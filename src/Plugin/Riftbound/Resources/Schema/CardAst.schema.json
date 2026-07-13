@@ -1,0 +1,2084 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://tcg-engine.local/schema/riftbound/CardAst.schema.json",
+    "title": "Riftbound Card AST",
+    "description": "Validation schema for the syntax-oriented abstract syntax tree generated from a normalized Riftbound card. The AST preserves the printed wording and grammatical structure without performing final semantic resolution.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schemaVersion",
+        "cardId",
+        "source",
+        "abilities",
+        "diagnostics"
+    ],
+    "properties": {
+        "schemaVersion": {
+            "type": "string",
+            "enum": [
+                "1.2"
+            ]
+        },
+        "cardId": {
+            "type": "string",
+            "minLength": 1
+        },
+        "source": {
+            "$ref": "#/$defs/source"
+        },
+        "abilities": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/abilityNode"
+            }
+        },
+        "diagnostics": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/diagnostic"
+            }
+        }
+    },
+    "$defs": {
+        "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "name",
+                "rulesText"
+            ],
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "rulesText": {
+                    "type": "string"
+                }
+            }
+        },
+        "sourceSpan": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "abilityIndex",
+                "sentenceIndex",
+                "startOffset",
+                "endOffset",
+                "rawText"
+            ],
+            "properties": {
+                "abilityIndex": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 0
+                },
+                "sentenceIndex": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 0
+                },
+                "startOffset": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "endOffset": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "rawText": {
+                    "type": "string"
+                }
+            }
+        },
+        "nodeId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$"
+        },
+        "abilityId": {
+            "type": "string",
+            "pattern": "^ability-[1-9][0-9]*$"
+        },
+        "abilityKeywordNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "AbilityKeywordNode"
+                    ]
+                },
+                "keyword": {
+                    "$ref": "#/$defs/lexicalSymbol"
+                },
+                "arguments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/valueExpressionNode"
+                    }
+                },
+                "reminderText": {
+                    "anyOf": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            },
+            "required": [
+                "nodeId",
+                "nodeType",
+                "keyword",
+                "arguments",
+                "reminderText",
+                "sourceSpan"
+            ]
+        },
+        "lexicalSymbol": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "rawText",
+                "normalizedText",
+                "symbolType",
+                "candidates"
+            ],
+            "properties": {
+                "rawText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "normalizedText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "symbolType": {
+                    "type": "string",
+                    "enum": [
+                        "event",
+                        "effect",
+                        "keyword",
+                        "zone",
+                        "resource",
+                        "card_type",
+                        "supertype",
+                        "tag",
+                        "property",
+                        "timing",
+                        "other"
+                    ]
+                },
+                "candidates": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "abilityNode": {
+            "anyOf": [
+                {
+                    "$ref": "#/$defs/keywordAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/triggeredAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/activatedAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/staticAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/spellAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/replacementAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/unresolvedAbilityNode"
+                }
+            ]
+        },
+        "keywordAbilityNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "abilityId",
+                "nodeId",
+                "nodeType",
+                "keyword",
+                "arguments",
+                "reminderText",
+                "sourceSpan"
+            ],
+            "properties": {
+                "abilityId": {
+                    "$ref": "#/$defs/abilityId"
+                },
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "KeywordAbilityNode"
+                    ]
+                },
+                "keyword": {
+                    "$ref": "#/$defs/lexicalSymbol"
+                },
+                "arguments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/valueExpressionNode"
+                    }
+                },
+                "reminderText": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "triggeredAbilityNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "abilityId",
+                "nodeId",
+                "nodeType",
+                "trigger",
+                "interveningCondition",
+                "body",
+                "sourceSpan"
+            ],
+            "properties": {
+                "abilityId": {
+                    "$ref": "#/$defs/abilityId"
+                },
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "TriggeredAbilityNode"
+                    ]
+                },
+                "trigger": {
+                    "$ref": "#/$defs/eventExpressionNode"
+                },
+                "interveningCondition": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/conditionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "body": {
+                    "$ref": "#/$defs/statementNode"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "activatedAbilityNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "abilityId",
+                "nodeId",
+                "nodeType",
+                "cost",
+                "body",
+                "timingExpression",
+                "sourceSpan"
+            ],
+            "properties": {
+                "abilityId": {
+                    "$ref": "#/$defs/abilityId"
+                },
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "ActivatedAbilityNode"
+                    ]
+                },
+                "cost": {
+                    "$ref": "#/$defs/costExpressionNode"
+                },
+                "body": {
+                    "$ref": "#/$defs/statementNode"
+                },
+                "timingExpression": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/timingExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "staticAbilityNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "abilityId",
+                "nodeId",
+                "nodeType",
+                "body",
+                "sourceSpan"
+            ],
+            "properties": {
+                "abilityId": {
+                    "$ref": "#/$defs/abilityId"
+                },
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "StaticAbilityNode"
+                    ]
+                },
+                "body": {
+                    "$ref": "#/$defs/statementNode"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "spellAbilityNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "abilityId",
+                "nodeId",
+                "nodeType",
+                "keywords",
+                "body",
+                "sourceSpan"
+            ],
+            "properties": {
+                "abilityId": {
+                    "$ref": "#/$defs/abilityId"
+                },
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "SpellAbilityNode"
+                    ]
+                },
+                "keywords": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/abilityKeywordNode"
+                    }
+                },
+                "body": {
+                    "$ref": "#/$defs/statementNode"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "replacementAbilityNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "abilityId",
+                "nodeId",
+                "nodeType",
+                "replacement",
+                "sourceSpan"
+            ],
+            "properties": {
+                "abilityId": {
+                    "$ref": "#/$defs/abilityId"
+                },
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "ReplacementAbilityNode"
+                    ]
+                },
+                "replacement": {
+                    "$ref": "#/$defs/replacementExpressionNode"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "unresolvedAbilityNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "abilityId",
+                "nodeId",
+                "nodeType",
+                "rawText",
+                "reason",
+                "sourceSpan"
+            ],
+            "properties": {
+                "abilityId": {
+                    "$ref": "#/$defs/abilityId"
+                },
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "UnresolvedAbilityNode"
+                    ]
+                },
+                "rawText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "reason": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "statementNode": {
+            "anyOf": [
+                {
+                    "$ref": "#/$defs/actionExpressionNode"
+                },
+                {
+                    "$ref": "#/$defs/sequenceNode"
+                },
+                {
+                    "$ref": "#/$defs/optionalNode"
+                },
+                {
+                    "$ref": "#/$defs/conditionalNode"
+                },
+                {
+                    "$ref": "#/$defs/choiceNode"
+                },
+                {
+                    "$ref": "#/$defs/replacementExpressionNode"
+                },
+                {
+                    "$ref": "#/$defs/keywordGrantExpressionNode"
+                },
+                {
+                    "$ref": "#/$defs/repeatNode"
+                },
+                {
+                    "$ref": "#/$defs/forEachNode"
+                },
+                {
+                    "$ref": "#/$defs/unresolvedStatementNode"
+                }
+            ]
+        },
+        "sequenceNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "children",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "SequenceNode"
+                    ]
+                },
+                "children": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/statementNode"
+                    }
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "optionalNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "cost",
+                "body",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "OptionalNode"
+                    ]
+                },
+                "cost": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/costExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "body": {
+                    "$ref": "#/$defs/statementNode"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "conditionalNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "condition",
+                "then",
+                "else",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "ConditionalNode"
+                    ]
+                },
+                "condition": {
+                    "$ref": "#/$defs/conditionNode"
+                },
+                "then": {
+                    "$ref": "#/$defs/statementNode"
+                },
+                "else": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/statementNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "choiceNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "minimumChoices",
+                "maximumChoices",
+                "options",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "ChoiceNode"
+                    ]
+                },
+                "minimumChoices": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "maximumChoices": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "options": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/statementNode"
+                    }
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "repeatNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "body",
+                "count",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "RepeatNode"
+                    ]
+                },
+                "body": {
+                    "$ref": "#/$defs/statementNode"
+                },
+                "count": {
+                    "$ref": "#/$defs/valueExpressionNode"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "forEachNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "collection",
+                "body",
+                "bindingName",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "ForEachNode"
+                    ]
+                },
+                "collection": {
+                    "$ref": "#/$defs/selectionExpressionNode"
+                },
+                "body": {
+                    "$ref": "#/$defs/statementNode"
+                },
+                "bindingName": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "actionExpressionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "verb",
+                "arguments",
+                "object",
+                "sourceComplement",
+                "destinationComplement",
+                "duration",
+                "resultBinding",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "ActionExpressionNode"
+                    ]
+                },
+                "verb": {
+                    "$ref": "#/$defs/lexicalSymbol"
+                },
+                "arguments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/namedValue"
+                    }
+                },
+                "object": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/selectionExpressionNode"
+                        },
+                        {
+                            "$ref": "#/$defs/referenceExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "sourceComplement": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/zoneExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "destinationComplement": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/zoneExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "duration": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/durationExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "resultBinding": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "keywordGrantExpressionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "keyword",
+                "arguments",
+                "target",
+                "duration",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "KeywordGrantExpressionNode"
+                    ]
+                },
+                "keyword": {
+                    "$ref": "#/$defs/lexicalSymbol"
+                },
+                "arguments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/valueExpressionNode"
+                    }
+                },
+                "target": {
+                    "$ref": "#/$defs/selectionExpressionNode"
+                },
+                "duration": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/durationExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "replacementExpressionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "replacedExpression",
+                "replacementExpression",
+                "condition",
+                "subject",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "ReplacementExpressionNode"
+                    ]
+                },
+                "replacedExpression": {
+                    "$ref": "#/$defs/statementNode"
+                },
+                "replacementExpression": {
+                    "$ref": "#/$defs/statementNode"
+                },
+                "condition": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/conditionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "subject": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/referenceExpressionNode"
+                        },
+                        {
+                            "$ref": "#/$defs/selectionExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "unresolvedStatementNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "rawText",
+                "reason",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "UnresolvedStatementNode"
+                    ]
+                },
+                "rawText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "reason": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "eventExpressionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "event",
+                "subject",
+                "arguments",
+                "timingMarker",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "EventExpressionNode"
+                    ]
+                },
+                "event": {
+                    "$ref": "#/$defs/lexicalSymbol"
+                },
+                "subject": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/referenceExpressionNode"
+                        },
+                        {
+                            "$ref": "#/$defs/selectionExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "arguments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/namedValue"
+                    }
+                },
+                "timingMarker": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "when",
+                        "whenever",
+                        "after",
+                        "before",
+                        "as",
+                        "at",
+                        null
+                    ]
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "conditionNode": {
+            "anyOf": [
+                {
+                    "$ref": "#/$defs/comparisonConditionNode"
+                },
+                {
+                    "$ref": "#/$defs/logicalConditionNode"
+                },
+                {
+                    "$ref": "#/$defs/existenceConditionNode"
+                },
+                {
+                    "$ref": "#/$defs/customConditionNode"
+                },
+                {
+                    "$ref": "#/$defs/unresolvedConditionNode"
+                }
+            ]
+        },
+        "comparisonConditionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "operator",
+                "left",
+                "right",
+                "negated",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "ComparisonConditionNode"
+                    ]
+                },
+                "operator": {
+                    "type": "string",
+                    "enum": [
+                        "equals",
+                        "not_equals",
+                        "greater_than",
+                        "greater_than_or_equal",
+                        "less_than",
+                        "less_than_or_equal",
+                        "contains"
+                    ]
+                },
+                "left": {
+                    "$ref": "#/$defs/valueExpressionNode"
+                },
+                "right": {
+                    "$ref": "#/$defs/valueExpressionNode"
+                },
+                "negated": {
+                    "type": "boolean"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "logicalConditionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "operator",
+                "children",
+                "negated",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "LogicalConditionNode"
+                    ]
+                },
+                "operator": {
+                    "type": "string",
+                    "enum": [
+                        "and",
+                        "or"
+                    ]
+                },
+                "children": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                        "$ref": "#/$defs/conditionNode"
+                    }
+                },
+                "negated": {
+                    "type": "boolean"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "existenceConditionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "subject",
+                "negated",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "ExistenceConditionNode"
+                    ]
+                },
+                "subject": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/selectionExpressionNode"
+                        },
+                        {
+                            "$ref": "#/$defs/referenceExpressionNode"
+                        }
+                    ]
+                },
+                "negated": {
+                    "type": "boolean"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "customConditionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "rawText",
+                "arguments",
+                "negated",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "CustomConditionNode"
+                    ]
+                },
+                "rawText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "arguments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/namedValue"
+                    }
+                },
+                "negated": {
+                    "type": "boolean"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "unresolvedConditionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "rawText",
+                "reason",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "UnresolvedConditionNode"
+                    ]
+                },
+                "rawText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "reason": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "costExpressionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "items",
+                "separator",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "CostExpressionNode"
+                    ]
+                },
+                "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/actionExpressionNode"
+                    }
+                },
+                "separator": {
+                    "type": "string",
+                    "enum": [
+                        "single",
+                        "and",
+                        "or",
+                        "sequence"
+                    ]
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "selectionExpressionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "determiner",
+                "entityTerms",
+                "qualifiers",
+                "quantity",
+                "reference",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "SelectionExpressionNode"
+                    ]
+                },
+                "determiner": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "a",
+                        "an",
+                        "the",
+                        "target",
+                        "chosen",
+                        "each",
+                        "all",
+                        "any",
+                        "up_to",
+                        "another",
+                        "other",
+                        null
+                    ]
+                },
+                "entityTerms": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/lexicalSymbol"
+                    }
+                },
+                "qualifiers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/conditionNode"
+                    }
+                },
+                "quantity": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/valueExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "reference": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/referenceExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "referenceExpressionNode": {
+            "anyOf": [
+                {
+                    "$ref": "#/$defs/selfReferenceNode"
+                },
+                {
+                    "$ref": "#/$defs/playerReferenceNode"
+                },
+                {
+                    "$ref": "#/$defs/anaphoricReferenceNode"
+                },
+                {
+                    "$ref": "#/$defs/boundReferenceNode"
+                },
+                {
+                    "$ref": "#/$defs/unresolvedReferenceNode"
+                }
+            ]
+        },
+        "selfReferenceNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "rawText",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "SelfReferenceNode"
+                    ]
+                },
+                "rawText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "playerReferenceNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "rawText",
+                "relation",
+                "possessorOf",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "PlayerReferenceNode"
+                    ]
+                },
+                "rawText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "relation": {
+                    "type": "string",
+                    "enum": [
+                        "you",
+                        "opponent",
+                        "ally",
+                        "enemy",
+                        "any_player",
+                        "active_player",
+                        "owner",
+                        "controller",
+                        "that_player",
+                        "each_player",
+                        "other"
+                    ]
+                },
+                "possessorOf": {
+                    "description": "Entity whose owner/controller this player reference designates (e.g. \"its owner\", \"their controller\"). Null for direct player references.",
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/referenceExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "anaphoricReferenceNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "rawText",
+                "grammaticalNumber",
+                "candidateAntecedentNodeIds",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "AnaphoricReferenceNode"
+                    ]
+                },
+                "rawText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "grammaticalNumber": {
+                    "type": "string",
+                    "enum": [
+                        "singular",
+                        "plural",
+                        "unknown"
+                    ]
+                },
+                "candidateAntecedentNodeIds": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/nodeId"
+                    }
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "boundReferenceNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "rawText",
+                "bindingName",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "BoundReferenceNode"
+                    ]
+                },
+                "rawText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "bindingName": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "unresolvedReferenceNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "rawText",
+                "reason",
+                "candidateAntecedentNodeIds",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "UnresolvedReferenceNode"
+                    ]
+                },
+                "rawText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "reason": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "candidateAntecedentNodeIds": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/nodeId"
+                    }
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "zoneExpressionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "zone",
+                "possessor",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "ZoneExpressionNode"
+                    ]
+                },
+                "zone": {
+                    "$ref": "#/$defs/lexicalSymbol"
+                },
+                "possessor": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/playerReferenceNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "durationExpressionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "marker",
+                "value",
+                "condition",
+                "event",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "DurationExpressionNode"
+                    ]
+                },
+                "marker": {
+                    "type": "string",
+                    "enum": [
+                        "this_turn",
+                        "until_end_of_turn",
+                        "while",
+                        "until",
+                        "for",
+                        "permanent",
+                        "instant",
+                        "custom"
+                    ]
+                },
+                "value": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/valueExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "condition": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/conditionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "event": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/eventExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "timingExpressionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "marker",
+                "rawText",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "TimingExpressionNode"
+                    ]
+                },
+                "marker": {
+                    "type": "string",
+                    "enum": [
+                        "as",
+                        "when",
+                        "whenever",
+                        "after",
+                        "before",
+                        "during",
+                        "only_during",
+                        "custom"
+                    ]
+                },
+                "rawText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "namedValue": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "name",
+                "value"
+            ],
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "value": {
+                    "$ref": "#/$defs/valueExpressionNode"
+                }
+            }
+        },
+        "valueExpressionNode": {
+            "anyOf": [
+                {
+                    "$ref": "#/$defs/literalValueNode"
+                },
+                {
+                    "$ref": "#/$defs/variableValueNode"
+                },
+                {
+                    "$ref": "#/$defs/referenceValueNode"
+                },
+                {
+                    "$ref": "#/$defs/propertyAccessValueNode"
+                },
+                {
+                    "$ref": "#/$defs/countValueNode"
+                },
+                {
+                    "$ref": "#/$defs/binaryValueNode"
+                },
+                {
+                    "$ref": "#/$defs/rangeValueNode"
+                },
+                {
+                    "$ref": "#/$defs/unresolvedValueNode"
+                }
+            ]
+        },
+        "literalValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "valueType",
+                "value"
+            ],
+            "properties": {
+                "valueType": {
+                    "type": "string",
+                    "enum": [
+                        "literal"
+                    ]
+                },
+                "value": {
+                    "type": [
+                        "integer",
+                        "number",
+                        "string",
+                        "boolean"
+                    ]
+                }
+            }
+        },
+        "variableValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "valueType",
+                "name"
+            ],
+            "properties": {
+                "valueType": {
+                    "type": "string",
+                    "enum": [
+                        "variable"
+                    ]
+                },
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+                }
+            }
+        },
+        "referenceValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "valueType",
+                "reference"
+            ],
+            "properties": {
+                "valueType": {
+                    "type": "string",
+                    "enum": [
+                        "reference"
+                    ]
+                },
+                "reference": {
+                    "$ref": "#/$defs/referenceExpressionNode"
+                }
+            }
+        },
+        "propertyAccessValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "valueType",
+                "subject",
+                "property"
+            ],
+            "properties": {
+                "valueType": {
+                    "type": "string",
+                    "enum": [
+                        "property_access"
+                    ]
+                },
+                "subject": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/referenceExpressionNode"
+                        },
+                        {
+                            "$ref": "#/$defs/selectionExpressionNode"
+                        }
+                    ]
+                },
+                "property": {
+                    "$ref": "#/$defs/lexicalSymbol"
+                }
+            }
+        },
+        "countValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "valueType",
+                "collection"
+            ],
+            "properties": {
+                "valueType": {
+                    "type": "string",
+                    "enum": [
+                        "count"
+                    ]
+                },
+                "collection": {
+                    "$ref": "#/$defs/selectionExpressionNode"
+                }
+            }
+        },
+        "binaryValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "valueType",
+                "operator",
+                "left",
+                "right"
+            ],
+            "properties": {
+                "valueType": {
+                    "type": "string",
+                    "enum": [
+                        "binary_expression"
+                    ]
+                },
+                "operator": {
+                    "type": "string",
+                    "enum": [
+                        "add",
+                        "subtract",
+                        "multiply",
+                        "divide",
+                        "minimum",
+                        "maximum"
+                    ]
+                },
+                "left": {
+                    "$ref": "#/$defs/valueExpressionNode"
+                },
+                "right": {
+                    "$ref": "#/$defs/valueExpressionNode"
+                }
+            }
+        },
+        "rangeValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "valueType",
+                "minimum",
+                "maximum"
+            ],
+            "properties": {
+                "valueType": {
+                    "type": "string",
+                    "enum": [
+                        "range"
+                    ]
+                },
+                "minimum": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/valueExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "maximum": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/valueExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                }
+            }
+        },
+        "unresolvedValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "valueType",
+                "rawText",
+                "reason"
+            ],
+            "properties": {
+                "valueType": {
+                    "type": "string",
+                    "enum": [
+                        "unresolved"
+                    ]
+                },
+                "rawText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "reason": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "diagnostic": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "code",
+                "severity",
+                "stage",
+                "message",
+                "abilityId",
+                "nodeId",
+                "sourceSpan",
+                "recoverable"
+            ],
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z][A-Z0-9_]*$"
+                },
+                "severity": {
+                    "type": "string",
+                    "enum": [
+                        "info",
+                        "warning",
+                        "error",
+                        "fatal"
+                    ]
+                },
+                "stage": {
+                    "type": "string",
+                    "enum": [
+                        "segmentation",
+                        "syntax_parsing",
+                        "schema_validation",
+                        "consistency_validation"
+                    ]
+                },
+                "message": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "abilityId": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/abilityId"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "nodeId": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/nodeId"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "sourceSpan": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/sourceSpan"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "details": {
+                    "type": "object",
+                    "additionalProperties": false
+                },
+                "recoverable": {
+                    "type": "boolean"
+                }
+            }
+        }
+    }
+}

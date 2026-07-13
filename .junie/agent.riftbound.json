@@ -1,0 +1,26 @@
+{
+  "name": "RiftBound",
+  "data_root": "src/Plugin/Riftbound",
+  "guideline_path": "src/Plugin/Riftbound/Resources/Prompt/system.md",
+  "rulebook": {
+    "primary": "src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md",
+    "translations": [
+      "src/Plugin/Riftbound/document/RiftboundCoreRules_fr_FR.md"
+    ],
+    "authoritative_language": "en_EN"
+  },
+  "analysis_policies": {
+    "missing_data": "ask",
+    "use_only_explicit_rules": true,
+    "preserve_official_terminology": true,
+    "json_property_language": "en",
+    "deterministic_output": true
+  },
+  "schemas": {
+    "selection": "deferred"
+  },
+  "output": {
+    "format": "json"
+  },
+  "notes": "Use only the en_EN rulebook as source of truth. fr_FR is for translation only."
+}

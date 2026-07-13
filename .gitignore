@@ -12,3 +12,6 @@ unit/phpunit ###
 var/
 vendor/
 
+locale/
+
+*.local

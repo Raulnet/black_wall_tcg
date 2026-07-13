@@ -1,0 +1,344 @@
+{
+  "version": "1.0",
+  "events": [
+    {
+      "id": "card_played",
+      "name": "Play",
+      "type": "CARD",
+      "rawType": null,
+      "aliases": ["played", "plays a card"],
+      "triggerable": true,
+      "parameters": [
+        { "name": "card", "type": "card", "required": true },
+        { "name": "controller", "type": "player", "required": true }
+      ],
+      "conditions": [
+        "card placed on the Chain and finalized per rules"
+      ],
+      "description": "A player places a card on the Chain to be finalized (rules 349, 419)."
+    },
+    {
+      "id": "ability_activated",
+      "name": "Activate Ability",
+      "type": "OBJECT",
+      "rawType": null,
+      "aliases": ["activated ability"],
+      "triggerable": true,
+      "parameters": [
+        { "name": "source", "type": "game_object", "required": true },
+        { "name": "ability_kind", "type": "string", "required": false }
+      ],
+      "conditions": [
+        "follows same steps as playing cards"
+      ],
+      "description": "An activated ability is put on the Chain and processed (rules 377–405, 399)."
+    },
+    {
+      "id": "chain_item_resolved",
+      "name": "Resolve Chain Item",
+      "type": "OTHER",
+      "rawType": "chain",
+      "aliases": ["chain resolves", "item resolves"],
+      "triggerable": true,
+      "parameters": [
+        { "name": "item_type", "type": "string", "required": true },
+        { "name": "source", "type": "game_object", "required": false }
+      ],
+      "conditions": [],
+      "description": "The newest item on the Chain resolves and its effects are executed (rule 340)."
+    },
+    {
+      "id": "draw",
+      "name": "Draw",
+      "type": "CARD",
+      "rawType": null,
+      "aliases": ["draws", "draw a card"],
+      "triggerable": true,
+      "parameters": [
+        { "name": "player", "type": "player", "required": true },
+        { "name": "count", "type": "integer", "required": false }
+      ],
+      "conditions": [
+        "default from Main Deck",
+        "Burn Out if deck empty, then continue draw"
+      ],
+      "description": "A player takes card(s) from a zone (default Main Deck) to their Hand (rule 413)."
+    },
+    {
+      "id": "card_discarded",
+      "name": "Discard",
+      "type": "CARD",
+      "rawType": null,
+      "aliases": ["discarded"],
+      "triggerable": true,
+      "parameters": [
+        { "name": "player", "type": "player", "required": true },
+        { "name": "card", "type": "card", "required": true }
+      ],
+      "conditions": [
+        "moved from Hand to Trash without being played"
+      ],
+      "description": "A card moves from a player's Hand directly to their Trash (rule 422)."
+    },
+    {
+      "id": "deal_damage",
+      "name": "Deal Damage",
+      "type": "COMBAT",
+      "rawType": null,
+      "aliases": ["damage dealt", "deals damage"],
+      "triggerable": true,
+      "parameters": [
+        { "name": "source", "type": "game_object", "required": false },
+        { "name": "target", "type": "card", "required": true },
+        { "name": "amount", "type": "integer", "required": true },
+        { "name": "is_combat", "type": "boolean", "required": false }
+      ],
+      "conditions": [
+        "assigning damage is not dealing; damage is dealt simultaneously after assignment in combat",
+        "only valid damage is dealt"
+      ],
+      "description": "Damage is marked on unit(s); may be from combat assignment or non-combat Deal actions (rule 417, 460.2)."
+    },
+    {
+      "id": "permanent_killed",
+      "name": "Kill",
+      "type": "OBJECT",
+      "rawType": null,
+      "aliases": ["killed", "kill action"],
+      "triggerable": true,
+      "parameters": [
+        { "name": "permanent", "type": "card", "required": true },
+        { "name": "cause", "type": "string", "required": false },
+        { "name": "source", "type": "game_object", "required": false }
+      ],
+      "conditions": [
+        "origin zone is on-board",
+        "can be Active (instruction), Passive (lethal damage/condition), or via Cleanup"
+      ],
+      "description": "A permanent goes to Trash from the board and is considered Killed (rule 428)."
+    },
+    {
+      "id": "attach",
+      "name": "Attach",
+      "type": "OBJECT",
+      "rawType": null,
+      "aliases": ["attached"],
+      "triggerable": false,
+      "parameters": [
+        { "name": "attached_card", "type": "card", "required": true },
+        { "name": "top_most_card", "type": "card", "required": true }
+      ],
+      "conditions": [
+        "card becomes Attached to a Top-Most Card"
+      ],
+      "description": "Two cards are linked; the attached card appends Effect Text and Might Bonus to the Top-Most card (rule 434)."
+    },
+    {
+      "id": "detach",
+      "name": "Detach",
+      "type": "OBJECT",
+      "rawType": null,
+      "aliases": ["detached"],
+      "triggerable": false,
+      "parameters": [
+        { "name": "detached_card", "type": "card", "required": true },
+        { "name": "top_most_card", "type": "card", "required": false }
+      ],
+      "conditions": [
+        "card ceases to be Attached"
+      ],
+      "description": "Previously linked cards are unlinked; attached state ends (rule 435)."
+    },
+    {
+      "id": "recycle",
+      "name": "Recycle",
+      "type": "ZONE",
+      "rawType": null,
+      "aliases": ["recycled"],
+      "triggerable": false,
+      "parameters": [
+        { "name": "player", "type": "player", "required": true },
+        { "name": "count", "type": "integer", "required": false },
+        { "name": "from_zone", "type": "zone", "required": false }
+      ],
+      "conditions": [],
+      "description": "Cards are moved from a zone back to the Main Deck as specified (rule 416)."
+    },
+    {
+      "id": "channel",
+      "name": "Channel",
+      "type": "RESOURCE",
+      "rawType": null,
+      "aliases": ["channel runes"],
+      "triggerable": false,
+      "parameters": [
+        { "name": "player", "type": "player", "required": true },
+        { "name": "amount", "type": "integer", "required": true }
+      ],
+      "conditions": [],
+      "description": "A player channels runes per the instruction (rules 430–433)."
+    },
+    {
+      "id": "burn_out",
+      "name": "Burn Out",
+      "type": "PLAYER",
+      "rawType": null,
+      "aliases": ["burns out"],
+      "triggerable": false,
+      "parameters": [
+        { "name": "player", "type": "player", "required": true }
+      ],
+      "conditions": [
+        "attempted to draw more cards than available from Main Deck"
+      ],
+      "description": "Player performs Burn Out procedure when drawing from an empty deck (rule 431)."
+    },
+    {
+      "id": "cleanup_started",
+      "name": "Cleanup",
+      "type": "TURN",
+      "rawType": null,
+      "aliases": ["cleanup occurs", "special cleanup", "combat cleanup"],
+      "triggerable": false,
+      "parameters": [
+        { "name": "kind", "type": "string", "required": false }
+      ],
+      "conditions": [
+        "invoked when required by rules; cannot interleave with resolving Chain Items"
+      ],
+      "description": "A Cleanup begins; tasks are processed, possibly including Kills and Recalls (rule 318)."
+    },
+    {
+      "id": "combat_opened",
+      "name": "Combat Opens",
+      "type": "COMBAT",
+      "rawType": null,
+      "aliases": ["combat starts", "combat opens at battlefield"],
+      "triggerable": true,
+      "parameters": [
+        { "name": "battlefield", "type": "location", "required": true },
+        { "name": "attacker", "type": "player", "required": true },
+        { "name": "defender", "type": "player", "required": true }
+      ],
+      "conditions": [
+        "opened per 459 when conditions met and after cleanup"
+      ],
+      "description": "Combat opens at a contested Battlefield and Attacker/Defender roles are established (rules 455, 459)."
+    },
+    {
+      "id": "gains_attacker_designation",
+      "name": "Gain Attacker designation",
+      "type": "COMBAT",
+      "rawType": null,
+      "aliases": ["becomes an attacker"],
+      "triggerable": true,
+      "parameters": [
+        { "name": "unit", "type": "card", "required": true },
+        { "name": "battlefield", "type": "location", "required": true }
+      ],
+      "conditions": [
+        "designation assigned during Combat per rules"
+      ],
+      "description": "A unit gains the Attacker designation; Attack Triggers trigger when this occurs (rule 383.4.e)."
+    },
+    {
+      "id": "gains_defender_designation",
+      "name": "Gain Defender designation",
+      "type": "COMBAT",
+      "rawType": null,
+      "aliases": ["becomes a defender"],
+      "triggerable": false,
+      "parameters": [
+        { "name": "unit", "type": "card", "required": true },
+        { "name": "battlefield", "type": "location", "required": true }
+      ],
+      "conditions": [],
+      "description": "A unit gains the Defender designation during Combat (rules 459.2, 460)."
+    },
+    {
+      "id": "beginning_phase_started",
+      "name": "Beginning Phase starts",
+      "type": "TURN",
+      "rawType": null,
+      "aliases": ["start of beginning phase"],
+      "triggerable": true,
+      "parameters": [
+        { "name": "player", "type": "player", "required": true }
+      ],
+      "conditions": [],
+      "description": "A player's Beginning Phase starts; some keywords/abilities refer to this (rules 315.2, 816 Dawn)."
+    },
+    {
+      "id": "ready_step_started",
+      "name": "Ready Step starts",
+      "type": "TURN",
+      "rawType": null,
+      "aliases": ["start of ready step"],
+      "triggerable": false,
+      "parameters": [
+        { "name": "player", "type": "player", "required": true }
+      ],
+      "conditions": [],
+      "description": "During Beginning Phase, the player Readies controlled non-spell objects (rule 415)."
+    },
+    {
+      "id": "draw_step_started",
+      "name": "Draw Step starts",
+      "type": "TURN",
+      "rawType": null,
+      "aliases": ["start of draw step"],
+      "triggerable": false,
+      "parameters": [
+        { "name": "player", "type": "player", "required": true }
+      ],
+      "conditions": [],
+      "description": "During Beginning Phase, the Draw Step begins (rule 413, 315.4)."
+    },
+    {
+      "id": "control_changed",
+      "name": "Control changes",
+      "type": "PLAYER",
+      "rawType": null,
+      "aliases": ["gains control", "loses control"],
+      "triggerable": false,
+      "parameters": [
+        { "name": "object", "type": "game_object", "required": true },
+        { "name": "previous_controller", "type": "player", "required": true },
+        { "name": "new_controller", "type": "player", "required": true }
+      ],
+      "conditions": [],
+      "description": "Control of a game object or battlefield changes from one player to another (rules 187, 464)."
+    },
+    {
+      "id": "move_completed",
+      "name": "Move completes",
+      "type": "ZONE",
+      "rawType": null,
+      "aliases": ["move action complete"],
+      "triggerable": false,
+      "parameters": [
+        { "name": "object", "type": "game_object", "required": true },
+        { "name": "from_location", "type": "location", "required": true },
+        { "name": "to_location", "type": "location", "required": true }
+      ],
+      "conditions": [],
+      "description": "A Move action finishes; a Cleanup is then performed (rule 448)."
+    },
+    {
+      "id": "banish",
+      "name": "Banish",
+      "type": "ZONE",
+      "rawType": null,
+      "aliases": ["banished"],
+      "triggerable": false,
+      "parameters": [
+        { "name": "card", "type": "card", "required": true },
+        { "name": "from_zone", "type": "zone", "required": false }
+      ],
+      "conditions": [
+        "not a subset of Kill or Discard"
+      ],
+      "description": "A card is moved to Banishment as instructed (rule 427)."
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+    "schemaVersion": "1.2",
+    "cardId": "ogn-179-298",
+    "source": {
+        "name": "Acceptable Losses",
+        "rulesText": "[Action] (Play on your turn or in showdowns.)\nEach player kills one of their gear."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "KeywordAbilityNode",
+            "keyword": {
+                "rawText": "[Action]",
+                "normalizedText": "action",
+                "symbolType": "keyword",
+                "candidates": [
+                    "action"
+                ]
+            },
+            "arguments": [],
+            "reminderText": "Play on your turn or in showdowns.",
+            "sourceSpan": {
+                "abilityIndex": 0,
+                "sentenceIndex": 0,
+                "startOffset": 0,
+                "endOffset": 45,
+                "rawText": "[Action] (Play on your turn or in showdowns.)"
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "nodeType": "SpellAbilityNode",
+            "keywords": [],
+            "body": {
+                "nodeId": "a2.n1",
+                "nodeType": "ForEachNode",
+                "collection": {
+                    "nodeId": "a2.n2",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": "each",
+                    "entityTerms": [
+                        {
+                            "rawText": "player",
+                            "normalizedText": "player",
+                            "symbolType": "other",
+                            "candidates": [
+                                "player"
+                            ]
+                        }
+                    ],
+                    "qualifiers": [],
+                    "quantity": null,
+                    "reference": null,
+                    "sourceSpan": {
+                        "abilityIndex": 1,
+                        "sentenceIndex": 0,
+                        "startOffset": 46,
+                        "endOffset": 57,
+                        "rawText": "Each player"
+                    }
+                },
+                "body": {
+                    "nodeId": "a2.n3",
+                    "nodeType": "ActionExpressionNode",
+                    "verb": {
+                        "rawText": "kills",
+                        "normalizedText": "kill",
+                        "symbolType": "effect",
+                        "candidates": [
+                            "kill"
+                        ]
+                    },
+                    "arguments": [],
+                    "object": {
+                        "nodeId": "a2.n4",
+                        "nodeType": "SelectionExpressionNode",
+                        "determiner": "the",
+                        "entityTerms": [
+                            {
+                                "rawText": "gear",
+                                "normalizedText": "gear",
+                                "symbolType": "card_type",
+                                "candidates": [
+                                    "gear"
+                                ]
+                            }
+                        ],
+                        "qualifiers": [],
+                        "quantity": {
+                            "valueType": "literal",
+                            "value": 1
+                        },
+                        "reference": {
+                            "nodeId": "a2.n5",
+                            "nodeType": "BoundReferenceNode",
+                            "rawText": "their",
+                            "bindingName": "each_player",
+                            "sourceSpan": {
+                                "abilityIndex": 1,
+                                "sentenceIndex": 0,
+                                "startOffset": 71,
+                                "endOffset": 76,
+                                "rawText": "their"
+                            }
+                        },
+                        "sourceSpan": {
+                            "abilityIndex": 1,
+                            "sentenceIndex": 0,
+                            "startOffset": 64,
+                            "endOffset": 81,
+                            "rawText": "one of their gear"
+                        }
+                    },
+                    "sourceComplement": null,
+                    "destinationComplement": null,
+                    "duration": null,
+                    "resultBinding": null,
+                    "sourceSpan": {
+                        "abilityIndex": 1,
+                        "sentenceIndex": 0,
+                        "startOffset": 58,
+                        "endOffset": 82,
+                        "rawText": "kills one of their gear."
+                    }
+                },
+                "bindingName": "each_player",
+                "sourceSpan": {
+                    "abilityIndex": 1,
+                    "sentenceIndex": 0,
+                    "startOffset": 46,
+                    "endOffset": 82,
+                    "rawText": "Each player kills one of their gear."
+                }
+            },
+            "sourceSpan": {
+                "abilityIndex": 1,
+                "sentenceIndex": 0,
+                "startOffset": 46,
+                "endOffset": 82,
+                "rawText": "Each player kills one of their gear."
+            }
+        }
+    ],
+    "diagnostics": []
+}

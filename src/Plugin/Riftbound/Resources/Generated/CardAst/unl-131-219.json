@@ -1,0 +1,305 @@
+{
+    "schemaVersion": "1.2",
+    "cardId": "unl-131-219",
+    "source": {
+        "name": "Abandon",
+        "rulesText": "[Reaction] (Play any time, even before spells and abilities resolve.)\nCounter a spell. Return it to its owner's hand instead of putting it in their trash.\n[Predict]. (Look at the top card of your Main Deck. You may recycle it.)"
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "SpellAbilityNode",
+            "keywords": [
+                {
+                    "nodeId": "a1.k1",
+                    "nodeType": "AbilityKeywordNode",
+                    "keyword": {
+                        "rawText": "[Reaction]",
+                        "normalizedText": "reaction",
+                        "symbolType": "keyword",
+                        "candidates": [
+                            "reaction"
+                        ]
+                    },
+                    "arguments": [],
+                    "reminderText": "Play any time, even before spells and abilities resolve.",
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": null,
+                        "startOffset": 0,
+                        "endOffset": 69,
+                        "rawText": "[Reaction] (Play any time, even before spells and abilities resolve.)"
+                    }
+                }
+            ],
+            "body": {
+                "nodeId": "a1.body",
+                "nodeType": "SequenceNode",
+                "children": [
+                    {
+                        "nodeId": "a1.n1",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "rawText": "Counter",
+                            "normalizedText": "counter",
+                            "symbolType": "effect",
+                            "candidates": [
+                                "counter"
+                            ]
+                        },
+                        "arguments": [],
+                        "object": {
+                            "nodeId": "a1.n2",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": "a",
+                            "entityTerms": [
+                                {
+                                    "rawText": "spell",
+                                    "normalizedText": "spell",
+                                    "symbolType": "card_type",
+                                    "candidates": [
+                                        "spell"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [],
+                            "quantity": null,
+                            "reference": null,
+                            "sourceSpan": {
+                                "abilityIndex": 0,
+                                "sentenceIndex": 0,
+                                "startOffset": 78,
+                                "endOffset": 85,
+                                "rawText": "a spell"
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": "countered_spell",
+                        "sourceSpan": {
+                            "abilityIndex": 0,
+                            "sentenceIndex": 0,
+                            "startOffset": 70,
+                            "endOffset": 86,
+                            "rawText": "Counter a spell."
+                        }
+                    },
+                    {
+                        "nodeId": "a1.n3",
+                        "nodeType": "ReplacementExpressionNode",
+                        "replacedExpression": {
+                            "nodeId": "a1.n4",
+                            "nodeType": "ActionExpressionNode",
+                            "verb": {
+                                "rawText": "putting",
+                                "normalizedText": "put",
+                                "symbolType": "effect",
+                                "candidates": [
+                                    "put"
+                                ]
+                            },
+                            "arguments": [],
+                            "object": {
+                                "nodeId": "a1.n5",
+                                "nodeType": "BoundReferenceNode",
+                                "rawText": "it",
+                                "bindingName": "countered_spell",
+                                "sourceSpan": {
+                                    "abilityIndex": 0,
+                                    "sentenceIndex": 1,
+                                    "startOffset": 136,
+                                    "endOffset": 138,
+                                    "rawText": "it"
+                                }
+                            },
+                            "sourceComplement": null,
+                            "destinationComplement": {
+                                "nodeId": "a1.n6",
+                                "nodeType": "ZoneExpressionNode",
+                                "zone": {
+                                    "rawText": "trash",
+                                    "normalizedText": "trash",
+                                    "symbolType": "zone",
+                                    "candidates": [
+                                        "trash"
+                                    ]
+                                },
+                                "possessor": {
+                                    "nodeId": "a1.n7",
+                                    "nodeType": "PlayerReferenceNode",
+                                    "rawText": "their",
+                                    "relation": "owner",
+                                    "possessorOf": {
+                                        "nodeId": "a1.n7.ref",
+                                        "nodeType": "BoundReferenceNode",
+                                        "rawText": "their",
+                                        "bindingName": "countered_spell",
+                                        "sourceSpan": {
+                                            "abilityIndex": 0,
+                                            "sentenceIndex": 1,
+                                            "startOffset": 142,
+                                            "endOffset": 147,
+                                            "rawText": "their"
+                                        }
+                                    },
+                                    "sourceSpan": {
+                                        "abilityIndex": 0,
+                                        "sentenceIndex": 1,
+                                        "startOffset": 142,
+                                        "endOffset": 147,
+                                        "rawText": "their"
+                                    }
+                                },
+                                "sourceSpan": {
+                                    "abilityIndex": 0,
+                                    "sentenceIndex": 1,
+                                    "startOffset": 142,
+                                    "endOffset": 153,
+                                    "rawText": "their trash"
+                                }
+                            },
+                            "duration": null,
+                            "resultBinding": null,
+                            "sourceSpan": {
+                                "abilityIndex": 0,
+                                "sentenceIndex": 1,
+                                "startOffset": 128,
+                                "endOffset": 153,
+                                "rawText": "putting it in their trash"
+                            }
+                        },
+                        "replacementExpression": {
+                            "nodeId": "a1.n8",
+                            "nodeType": "ActionExpressionNode",
+                            "verb": {
+                                "rawText": "Return",
+                                "normalizedText": "return",
+                                "symbolType": "effect",
+                                "candidates": [
+                                    "return"
+                                ]
+                            },
+                            "arguments": [],
+                            "object": {
+                                "nodeId": "a1.n9",
+                                "nodeType": "BoundReferenceNode",
+                                "rawText": "it",
+                                "bindingName": "countered_spell",
+                                "sourceSpan": {
+                                    "abilityIndex": 0,
+                                    "sentenceIndex": 1,
+                                    "startOffset": 94,
+                                    "endOffset": 96,
+                                    "rawText": "it"
+                                }
+                            },
+                            "sourceComplement": null,
+                            "destinationComplement": {
+                                "nodeId": "a1.n10",
+                                "nodeType": "ZoneExpressionNode",
+                                "zone": {
+                                    "rawText": "hand",
+                                    "normalizedText": "hand",
+                                    "symbolType": "zone",
+                                    "candidates": [
+                                        "hand"
+                                    ]
+                                },
+                                "possessor": {
+                                    "nodeId": "a1.n11",
+                                    "nodeType": "PlayerReferenceNode",
+                                    "rawText": "its owner",
+                                    "relation": "owner",
+                                    "possessorOf": {
+                                        "nodeId": "a1.n12",
+                                        "nodeType": "BoundReferenceNode",
+                                        "rawText": "its",
+                                        "bindingName": "countered_spell",
+                                        "sourceSpan": {
+                                            "abilityIndex": 0,
+                                            "sentenceIndex": 1,
+                                            "startOffset": 100,
+                                            "endOffset": 103,
+                                            "rawText": "its"
+                                        }
+                                    },
+                                    "sourceSpan": {
+                                        "abilityIndex": 0,
+                                        "sentenceIndex": 1,
+                                        "startOffset": 100,
+                                        "endOffset": 109,
+                                        "rawText": "its owner"
+                                    }
+                                },
+                                "sourceSpan": {
+                                    "abilityIndex": 0,
+                                    "sentenceIndex": 1,
+                                    "startOffset": 100,
+                                    "endOffset": 116,
+                                    "rawText": "its owner's hand"
+                                }
+                            },
+                            "duration": null,
+                            "resultBinding": null,
+                            "sourceSpan": {
+                                "abilityIndex": 0,
+                                "sentenceIndex": 1,
+                                "startOffset": 87,
+                                "endOffset": 116,
+                                "rawText": "Return it to its owner's hand"
+                            }
+                        },
+                        "condition": null,
+                        "subject": null,
+                        "sourceSpan": {
+                            "abilityIndex": 0,
+                            "sentenceIndex": 1,
+                            "startOffset": 87,
+                            "endOffset": 154,
+                            "rawText": "Return it to its owner's hand instead of putting it in their trash."
+                        }
+                    }
+                ],
+                "sourceSpan": {
+                    "abilityIndex": 0,
+                    "sentenceIndex": null,
+                    "startOffset": 70,
+                    "endOffset": 154,
+                    "rawText": "Counter a spell. Return it to its owner's hand instead of putting it in their trash."
+                }
+            },
+            "sourceSpan": {
+                "abilityIndex": 0,
+                "sentenceIndex": null,
+                "startOffset": 0,
+                "endOffset": 154,
+                "rawText": "[Reaction] (Play any time, even before spells and abilities resolve.)\nCounter a spell. Return it to its owner's hand instead of putting it in their trash."
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "nodeType": "KeywordAbilityNode",
+            "keyword": {
+                "rawText": "[Predict]",
+                "normalizedText": "predict",
+                "symbolType": "keyword",
+                "candidates": [
+                    "predict"
+                ]
+            },
+            "arguments": [],
+            "reminderText": "Look at the top card of your Main Deck. You may recycle it.",
+            "sourceSpan": {
+                "abilityIndex": 1,
+                "sentenceIndex": null,
+                "startOffset": 155,
+                "endOffset": 227,
+                "rawText": "[Predict]. (Look at the top card of your Main Deck. You may recycle it.)"
+            }
+        }
+    ],
+    "diagnostics": []
+}

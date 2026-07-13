@@ -1,0 +1,160 @@
+{
+    "schemaVersion": "1.2",
+    "cardId": "unl-205-219",
+    "source": {
+        "name": "Abandoned Hall",
+        "rulesText": "When a player plays a spell, they may give a unit they control here +1 :rb_might: this turn."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a1.n1",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "rawText": "plays",
+                    "normalizedText": "play",
+                    "symbolType": "event",
+                    "candidates": [
+                        "card_played"
+                    ]
+                },
+                "subject": {
+                    "nodeId": "a1.n2",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": "a",
+                    "entityTerms": [
+                        {
+                            "rawText": "player",
+                            "normalizedText": "player",
+                            "symbolType": "other",
+                            "candidates": [
+                                "player"
+                            ]
+                        }
+                    ],
+                    "qualifiers": [],
+                    "quantity": null,
+                    "reference": null,
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 5,
+                        "endOffset": 13,
+                        "rawText": "a player"
+                    }
+                },
+                "arguments": [],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "abilityIndex": 0,
+                    "sentenceIndex": 0,
+                    "startOffset": 5,
+                    "endOffset": 27,
+                    "rawText": "a player plays a spell"
+                }
+            },
+            "interveningCondition": null,
+            "body": {
+                "nodeId": "a1.n3",
+                "nodeType": "OptionalNode",
+                "cost": null,
+                "body": {
+                    "nodeId": "a1.n4",
+                    "nodeType": "ActionExpressionNode",
+                    "verb": {
+                        "rawText": "give",
+                        "normalizedText": "give",
+                        "symbolType": "effect",
+                        "candidates": [
+                            "modify_stat"
+                        ]
+                    },
+                    "arguments": [
+                        {
+                            "name": "amount",
+                            "value": {
+                                "valueType": "literal",
+                                "value": 1
+                            }
+                        },
+                        {
+                            "name": "stat",
+                            "value": {
+                                "valueType": "literal",
+                                "value": ":rb_might:"
+                            }
+                        }
+                    ],
+                    "object": {
+                        "nodeId": "a1.n5",
+                        "nodeType": "SelectionExpressionNode",
+                        "determiner": "a",
+                        "entityTerms": [
+                            {
+                                "rawText": "unit",
+                                "normalizedText": "unit",
+                                "symbolType": "card_type",
+                                "candidates": [
+                                    "unit"
+                                ]
+                            }
+                        ],
+                        "qualifiers": [],
+                        "quantity": null,
+                        "reference": null,
+                        "sourceSpan": {
+                            "abilityIndex": 0,
+                            "sentenceIndex": 0,
+                            "startOffset": 43,
+                            "endOffset": 67,
+                            "rawText": "a unit they control here"
+                        }
+                    },
+                    "sourceComplement": null,
+                    "destinationComplement": null,
+                    "duration": {
+                        "nodeId": "a1.n6",
+                        "nodeType": "DurationExpressionNode",
+                        "marker": "this_turn",
+                        "value": null,
+                        "condition": null,
+                        "event": null,
+                        "sourceSpan": {
+                            "abilityIndex": 0,
+                            "sentenceIndex": 0,
+                            "startOffset": 82,
+                            "endOffset": 91,
+                            "rawText": "this turn"
+                        }
+                    },
+                    "resultBinding": null,
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 38,
+                        "endOffset": 91,
+                        "rawText": "give a unit they control here +1 :rb_might: this turn"
+                    }
+                },
+                "sourceSpan": {
+                    "abilityIndex": 0,
+                    "sentenceIndex": 0,
+                    "startOffset": 29,
+                    "endOffset": 91,
+                    "rawText": "they may give a unit they control here +1 :rb_might: this turn"
+                }
+            },
+            "sourceSpan": {
+                "abilityIndex": 0,
+                "sentenceIndex": 0,
+                "startOffset": 0,
+                "endOffset": 92,
+                "rawText": "When a player plays a spell, they may give a unit they control here +1 :rb_might: this turn."
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,1307 @@
+{
+  "version": "1.0",
+  "tokens": [
+    {
+      "type": "NUMBER",
+      "canonical": "NUMBER",
+      "aliases": [],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": "^[0-9]+$",
+      "description": "Integer literal",
+      "rawType": null
+    },
+    {
+      "type": "CONDITION",
+      "canonical": "if",
+      "aliases": [
+        "if"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Introduces a condition",
+      "rawType": null
+    },
+    {
+      "type": "CONDITION",
+      "canonical": "unless",
+      "aliases": [
+        "unless"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Negative condition",
+      "rawType": null
+    },
+    {
+      "type": "CONDITION",
+      "canonical": "while",
+      "aliases": [
+        "while"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Temporal/loop condition in rules text",
+      "rawType": null
+    },
+    {
+      "type": "CONDITION",
+      "canonical": "when",
+      "aliases": [
+        "when",
+        "whenever"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Triggered condition",
+      "rawType": null
+    },
+    {
+      "type": "CONDITION",
+      "canonical": "as",
+      "aliases": [
+        "as",
+        "as long as"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Conditional modifier",
+      "rawType": null
+    },
+    {
+      "type": "CONDITION",
+      "canonical": "before",
+      "aliases": [
+        "before"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Precedes an event or step",
+      "rawType": null
+    },
+    {
+      "type": "CONDITION",
+      "canonical": "after",
+      "aliases": [
+        "after"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Follows an event or step",
+      "rawType": null
+    },
+    {
+      "type": "CONNECTOR",
+      "canonical": "and",
+      "aliases": [
+        "and",
+        ", then"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Joins instructions",
+      "rawType": null
+    },
+    {
+      "type": "CONNECTOR",
+      "canonical": "or",
+      "aliases": [
+        "or"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Choice between options",
+      "rawType": null
+    },
+    {
+      "type": "CONNECTOR",
+      "canonical": "then",
+      "aliases": [
+        "then"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Sequencing connector",
+      "rawType": null
+    },
+    {
+      "type": "CONNECTOR",
+      "canonical": "otherwise",
+      "aliases": [
+        "otherwise"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Alternative branch",
+      "rawType": null
+    },
+    {
+      "type": "DURATION",
+      "canonical": "this turn",
+      "aliases": [
+        "this turn"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Effect lasts until the end of the current turn",
+      "rawType": null
+    },
+    {
+      "type": "DURATION",
+      "canonical": "until end of turn",
+      "aliases": [
+        "until end of turn",
+        "until the end of the turn"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Effect duration boundary",
+      "rawType": null
+    },
+    {
+      "type": "DURATION",
+      "canonical": "until your next turn",
+      "aliases": [
+        "until your next turn"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Persists through opponents' turns",
+      "rawType": null
+    },
+    {
+      "type": "DURATION",
+      "canonical": "at the start of",
+      "aliases": [
+        "at the start of",
+        "at start of"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Start-bound timing phrase",
+      "rawType": null
+    },
+    {
+      "type": "DURATION",
+      "canonical": "at the end of",
+      "aliases": [
+        "at the end of",
+        "at end of"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "End-bound timing phrase",
+      "rawType": null
+    },
+    {
+      "type": "EVENT",
+      "canonical": "attack",
+      "aliases": [
+        "attack",
+        "attacks",
+        "attacked"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Combat engagement event",
+      "rawType": null
+    },
+    {
+      "type": "EVENT",
+      "canonical": "block",
+      "aliases": [
+        "block",
+        "blocks",
+        "blocked"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Combat defense event",
+      "rawType": null
+    },
+    {
+      "type": "EVENT",
+      "canonical": "cast",
+      "aliases": [
+        "cast",
+        "casts",
+        "casted"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Spell casting event",
+      "rawType": null
+    },
+    {
+      "type": "EVENT",
+      "canonical": "die",
+      "aliases": [
+        "die",
+        "dies",
+        "died",
+        "killed"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "A unit is removed by lethal effect",
+      "rawType": null
+    },
+    {
+      "type": "EVENT",
+      "canonical": "burn out",
+      "aliases": [
+        "burn out",
+        "burnout"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Attempted draw with empty Main Deck (rules-defined event)",
+      "rawType": null
+    },
+    {
+      "type": "EVENT",
+      "canonical": "mulligan",
+      "aliases": [
+        "mulligan",
+        "mulligans"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Replace opening hand cards during setup",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "play",
+      "aliases": [
+        "play",
+        "plays",
+        "played",
+        "playing"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Execute a card from an allowed zone following play rules",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "draw",
+      "aliases": [
+        "draw",
+        "draws",
+        "drew",
+        "drawn"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Take the top card of a deck into hand unless specified otherwise",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "discard",
+      "aliases": [
+        "discard",
+        "discards",
+        "discarded"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Move a card from hand (or as specified) to Trash",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "reveal",
+      "aliases": [
+        "reveal",
+        "reveals",
+        "revealed"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Make hidden information public",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "search",
+      "aliases": [
+        "search",
+        "searches",
+        "searched",
+        "look"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Look through a zone for specified cards",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "shuffle",
+      "aliases": [
+        "shuffle",
+        "shuffles",
+        "shuffled"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Randomize the order of a deck",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "put",
+      "aliases": [
+        "put",
+        "puts",
+        "placed",
+        "place",
+        "move",
+        "moves",
+        "moved"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Relocate a card to a zone without playing it",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "attach",
+      "aliases": [
+        "attach",
+        "attaches",
+        "attached",
+        "equip",
+        "equips",
+        "equipped"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Attach a permanent (e.g., Gear) to another object",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "detach",
+      "aliases": [
+        "detach",
+        "detaches",
+        "detached",
+        "unequip",
+        "unequips",
+        "unequipped",
+        "remove"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Remove an attachment from a host object",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "deal",
+      "aliases": [
+        "deal",
+        "deals",
+        "dealt"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Deal damage or distribute effects",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "damage",
+      "aliases": [
+        "damage",
+        "damages",
+        "damaged"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Inflict harm on a target",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "heal",
+      "aliases": [
+        "heal",
+        "heals",
+        "healed",
+        "restore",
+        "restores",
+        "restored"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Remove damage or restore value",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "gain",
+      "aliases": [
+        "gain",
+        "gains",
+        "gained",
+        "get",
+        "gets",
+        "got"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Increase a value or acquire a resource/object",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "lose",
+      "aliases": [
+        "lose",
+        "loses",
+        "lost",
+        "spend",
+        "spends",
+        "spent"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Decrease a value or pay a cost",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "pay",
+      "aliases": [
+        "pay",
+        "pays",
+        "paid"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Satisfy a cost (often in resources)",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "activate",
+      "aliases": [
+        "activate",
+        "activates",
+        "activated"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Use an ability with an activation cost/timing",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "choose",
+      "aliases": [
+        "choose",
+        "chooses",
+        "chosen",
+        "pick",
+        "picks",
+        "picked",
+        "select",
+        "selects",
+        "selected"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Make a selection among options",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "return",
+      "aliases": [
+        "return",
+        "returns",
+        "returned",
+        "bounce",
+        "bounces",
+        "bounced"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Move an object back to a specified zone",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "banish",
+      "aliases": [
+        "banish",
+        "banishes",
+        "banished",
+        "exile",
+        "exiles",
+        "exiled"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Move a card to Banishment (out-of-normal play)",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "destroy",
+      "aliases": [
+        "destroy",
+        "destroys",
+        "destroyed",
+        "kill",
+        "kills",
+        "killed"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Cause a permanent to go to Trash or specified zone",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "control",
+      "aliases": [
+        "control",
+        "controls",
+        "controlled",
+        "gain control"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Obtain or have authority over a game object",
+      "rawType": null
+    },
+    {
+      "type": "ACTION",
+      "canonical": "recycle",
+      "aliases": [
+        "recycle",
+        "recycles",
+        "recycled"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Move cards from Trash to Deck as defined by rules",
+      "rawType": null
+    },
+    {
+      "type": "OBJECT",
+      "canonical": "card",
+      "aliases": [
+        "card",
+        "cards"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Any main deck card when referenced by card text",
+      "rawType": null
+    },
+    {
+      "type": "OBJECT",
+      "canonical": "unit",
+      "aliases": [
+        "unit",
+        "units"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Creature-like permanent",
+      "rawType": null
+    },
+    {
+      "type": "OBJECT",
+      "canonical": "gear",
+      "aliases": [
+        "gear"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Attachment-type permanent",
+      "rawType": null
+    },
+    {
+      "type": "OBJECT",
+      "canonical": "spell",
+      "aliases": [
+        "spell",
+        "spells"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Non-permanent card that resolves then goes to Trash",
+      "rawType": null
+    },
+    {
+      "type": "OBJECT",
+      "canonical": "rune",
+      "aliases": [
+        "rune",
+        "runes"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Special resource or effect card per rules",
+      "rawType": null
+    },
+    {
+      "type": "OBJECT",
+      "canonical": "battlefield",
+      "aliases": [
+        "battlefield",
+        "battlefields"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "A location object within the Battlefield Zone",
+      "rawType": null
+    },
+    {
+      "type": "OBJECT",
+      "canonical": "legend",
+      "aliases": [
+        "legend",
+        "legends",
+        "champion legend"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Legend-type card; the player's champion defines identity",
+      "rawType": null
+    },
+    {
+      "type": "OBJECT",
+      "canonical": "token",
+      "aliases": [
+        "token",
+        "tokens"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Game-generated marker representing an object",
+      "rawType": null
+    },
+    {
+      "type": "OBJECT",
+      "canonical": "permanent",
+      "aliases": [
+        "permanent",
+        "permanents"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "An object that remains on the board",
+      "rawType": null
+    },
+    {
+      "type": "OBJECT",
+      "canonical": "ability",
+      "aliases": [
+        "ability",
+        "abilities"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Activated, triggered, or static effects; may exist on the Chain",
+      "rawType": null
+    },
+    {
+      "type": "PLAYER",
+      "canonical": "you",
+      "aliases": [
+        "you"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "The controller of the resolving text",
+      "rawType": null
+    },
+    {
+      "type": "PLAYER",
+      "canonical": "opponent",
+      "aliases": [
+        "opponent",
+        "opponents",
+        "enemy",
+        "enemies"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "A player on the opposing side",
+      "rawType": null
+    },
+    {
+      "type": "PLAYER",
+      "canonical": "ally",
+      "aliases": [
+        "ally",
+        "allies",
+        "teammate",
+        "teammates"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "A player on your team",
+      "rawType": null
+    },
+    {
+      "type": "PLAYER",
+      "canonical": "controller",
+      "aliases": [
+        "controller",
+        "controls"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Player who currently controls an object",
+      "rawType": null
+    },
+    {
+      "type": "PLAYER",
+      "canonical": "owner",
+      "aliases": [
+        "owner",
+        "owns",
+        "owned"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Player who started the game with the card",
+      "rawType": null
+    },
+    {
+      "type": "TARGET",
+      "canonical": "target",
+      "aliases": [
+        "target",
+        "targets",
+        "targeted",
+        "choose target",
+        "chosen target"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Designates the object(s) to be affected",
+      "rawType": null
+    },
+    {
+      "type": "TARGET",
+      "canonical": "chosen",
+      "aliases": [
+        "chosen",
+        "choose",
+        "selected"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Marks something previously selected",
+      "rawType": null
+    },
+    {
+      "type": "RESOURCE",
+      "canonical": "energy",
+      "aliases": [
+        "energy"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Game resource (per GameStructure)",
+      "rawType": null
+    },
+    {
+      "type": "RESOURCE",
+      "canonical": "power",
+      "aliases": [
+        "power"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Game resource (per GameStructure)",
+      "rawType": null
+    },
+    {
+      "type": "ZONE",
+      "canonical": "hand",
+      "aliases": [
+        "hand",
+        "the hand"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Private zone where a player holds cards",
+      "rawType": null
+    },
+    {
+      "type": "ZONE",
+      "canonical": "main deck",
+      "aliases": [
+        "main deck",
+        "deck"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Primary draw pile; secret information",
+      "rawType": null
+    },
+    {
+      "type": "ZONE",
+      "canonical": "rune deck",
+      "aliases": [
+        "rune deck"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Separate deck of runes; secret information",
+      "rawType": null
+    },
+    {
+      "type": "ZONE",
+      "canonical": "battlefield zone",
+      "aliases": [
+        "battlefield zone",
+        "battlefield"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Public zone housing locations called Battlefields",
+      "rawType": null
+    },
+    {
+      "type": "ZONE",
+      "canonical": "base",
+      "aliases": [
+        "base",
+        "bases"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "A player's location zone for permanents and runes",
+      "rawType": null
+    },
+    {
+      "type": "ZONE",
+      "canonical": "facedown zone",
+      "aliases": [
+        "facedown zone",
+        "facedown",
+        "face down"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Sub-zone associated with a Battlefield; may hold facedown cards",
+      "rawType": null
+    },
+    {
+      "type": "ZONE",
+      "canonical": "legend zone",
+      "aliases": [
+        "legend zone"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Holds each player's Champion Legend",
+      "rawType": null
+    },
+    {
+      "type": "ZONE",
+      "canonical": "the chain",
+      "aliases": [
+        "the chain",
+        "chain"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Stack-like zone where cards/abilities resolve",
+      "rawType": null
+    },
+    {
+      "type": "ZONE",
+      "canonical": "trash",
+      "aliases": [
+        "trash",
+        "trashes",
+        "graveyard"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Public unordered discard zone",
+      "rawType": null
+    },
+    {
+      "type": "ZONE",
+      "canonical": "champion zone",
+      "aliases": [
+        "champion zone",
+        "chosen champion zone"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Holds a player's Chosen Champion at start",
+      "rawType": null
+    },
+    {
+      "type": "ZONE",
+      "canonical": "banishment",
+      "aliases": [
+        "banishment",
+        "exile"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Out-of-normal-play zone per rules",
+      "rawType": null
+    },
+    {
+      "type": "ZONE",
+      "canonical": "play area",
+      "aliases": [
+        "play area",
+        "board"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Collection of logical zones",
+      "rawType": null
+    },
+    {
+      "type": "PHASE",
+      "canonical": "start of turn",
+      "aliases": [
+        "start of turn",
+        "start step"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Turn phase grouping opening steps",
+      "rawType": null
+    },
+    {
+      "type": "PHASE",
+      "canonical": "awaken phase",
+      "aliases": [
+        "awaken phase"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Opening step as per rules",
+      "rawType": null
+    },
+    {
+      "type": "PHASE",
+      "canonical": "beginning phase",
+      "aliases": [
+        "beginning phase"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Phase with beginning/scoring steps",
+      "rawType": null
+    },
+    {
+      "type": "PHASE",
+      "canonical": "scoring step",
+      "aliases": [
+        "scoring step"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Part of beginning phase (per GameStructure)",
+      "rawType": null
+    },
+    {
+      "type": "PHASE",
+      "canonical": "channel phase",
+      "aliases": [
+        "channel phase",
+        "channel"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Phase defined in the turn structure",
+      "rawType": null
+    },
+    {
+      "type": "PHASE",
+      "canonical": "draw phase",
+      "aliases": [
+        "draw phase"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Phase where players draw",
+      "rawType": null
+    },
+    {
+      "type": "PHASE",
+      "canonical": "main phase",
+      "aliases": [
+        "main phase"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Primary action phase",
+      "rawType": null
+    },
+    {
+      "type": "PHASE",
+      "canonical": "ending phase",
+      "aliases": [
+        "ending phase"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Turn wrap-up phase",
+      "rawType": null
+    },
+    {
+      "type": "PHASE",
+      "canonical": "ending step",
+      "aliases": [
+        "ending step"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Step inside the ending phase",
+      "rawType": null
+    },
+    {
+      "type": "PHASE",
+      "canonical": "expiration step",
+      "aliases": [
+        "expiration step"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Effects with durations expire here",
+      "rawType": null
+    },
+    {
+      "type": "OPERATOR",
+      "canonical": "equal",
+      "aliases": [
+        "equal",
+        "equals",
+        "=",
+        "exactly"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Equality comparator",
+      "rawType": null
+    },
+    {
+      "type": "OPERATOR",
+      "canonical": "at least",
+      "aliases": [
+        "at least",
+        ">=",
+        "no less than"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Lower bound comparator",
+      "rawType": null
+    },
+    {
+      "type": "OPERATOR",
+      "canonical": "at most",
+      "aliases": [
+        "at most",
+        "<=",
+        "no more than"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Upper bound comparator",
+      "rawType": null
+    },
+    {
+      "type": "OPERATOR",
+      "canonical": "greater than",
+      "aliases": [
+        "greater than",
+        ">"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Strictly larger comparator",
+      "rawType": null
+    },
+    {
+      "type": "OPERATOR",
+      "canonical": "less than",
+      "aliases": [
+        "less than",
+        "<"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Strictly smaller comparator",
+      "rawType": null
+    },
+    {
+      "type": "OPERATOR",
+      "canonical": "up to",
+      "aliases": [
+        "up to"
+      ],
+      "caseSensitive": false,
+      "multiWord": true,
+      "pattern": null,
+      "description": "Upper limit including any value below it",
+      "rawType": null
+    },
+    {
+      "type": "OPERATOR",
+      "canonical": "plus",
+      "aliases": [
+        "plus",
+        "+"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Addition operator/connector",
+      "rawType": null
+    },
+    {
+      "type": "OPERATOR",
+      "canonical": "minus",
+      "aliases": [
+        "minus",
+        "-"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Subtraction operator",
+      "rawType": null
+    },
+    {
+      "type": "VARIABLE",
+      "canonical": "x",
+      "aliases": [
+        "x",
+        "X"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Dynamic placeholder value",
+      "rawType": null
+    },
+    {
+      "type": "VARIABLE",
+      "canonical": "n",
+      "aliases": [
+        "n",
+        "N"
+      ],
+      "caseSensitive": false,
+      "multiWord": false,
+      "pattern": null,
+      "description": "Generic count placeholder",
+      "rawType": null
+    }
+  ]
+}

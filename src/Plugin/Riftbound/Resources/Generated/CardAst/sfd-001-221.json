@@ -1,0 +1,156 @@
+{
+    "schemaVersion": "1.2",
+    "cardId": "sfd-001-221",
+    "source": {
+        "name": "Against the Odds",
+        "rulesText": "[Reaction] (Play any time, even before spells and abilities resolve.)\nGive a friendly unit at a battlefield +2 :rb_might: this turn for each enemy unit there."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "SpellAbilityNode",
+            "keywords": [
+                {
+                    "nodeId": "a1.k1",
+                    "nodeType": "AbilityKeywordNode",
+                    "keyword": {
+                        "rawText": "[Reaction]",
+                        "normalizedText": "reaction",
+                        "symbolType": "keyword",
+                        "candidates": [
+                            "reaction"
+                        ]
+                    },
+                    "arguments": [],
+                    "reminderText": "Play any time, even before spells and abilities resolve.",
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": null,
+                        "startOffset": 0,
+                        "endOffset": 69,
+                        "rawText": "[Reaction] (Play any time, even before spells and abilities resolve.)"
+                    }
+                }
+            ],
+            "body": {
+                "nodeId": "a1.n1",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "rawText": "Give",
+                    "normalizedText": "give",
+                    "symbolType": "effect",
+                    "candidates": [
+                        "modify_stat"
+                    ]
+                },
+                "arguments": [
+                    {
+                        "name": "amount",
+                        "value": {
+                            "valueType": "binary_expression",
+                            "operator": "multiply",
+                            "left": {
+                                "valueType": "literal",
+                                "value": 2
+                            },
+                            "right": {
+                                "valueType": "count",
+                                "collection": {
+                                    "nodeId": "a1.n5",
+                                    "nodeType": "SelectionExpressionNode",
+                                    "determiner": "the",
+                                    "entityTerms": [
+                                        {
+                                            "rawText": "unit",
+                                            "normalizedText": "unit",
+                                            "symbolType": "card_type",
+                                            "candidates": [
+                                                "unit"
+                                            ]
+                                        }
+                                    ],
+                                    "qualifiers": [],
+                                    "quantity": null,
+                                    "reference": null,
+                                    "sourceSpan": {
+                                        "abilityIndex": 0,
+                                        "sentenceIndex": 0,
+                                        "startOffset": 141,
+                                        "endOffset": 157,
+                                        "rawText": "enemy unit there"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "name": "stat",
+                        "value": {
+                            "valueType": "literal",
+                            "value": ":rb_might:"
+                        }
+                    }
+                ],
+                "object": {
+                    "nodeId": "a1.n2",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": "a",
+                    "entityTerms": [
+                        {
+                            "rawText": "unit",
+                            "normalizedText": "unit",
+                            "symbolType": "card_type",
+                            "candidates": [
+                                "unit"
+                            ]
+                        }
+                    ],
+                    "qualifiers": [],
+                    "quantity": null,
+                    "reference": null,
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 75,
+                        "endOffset": 107,
+                        "rawText": "a friendly unit at a battlefield"
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": null,
+                "duration": {
+                    "nodeId": "a1.n3",
+                    "nodeType": "DurationExpressionNode",
+                    "marker": "this_turn",
+                    "value": null,
+                    "condition": null,
+                    "event": null,
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 122,
+                        "endOffset": 131,
+                        "rawText": "this turn"
+                    }
+                },
+                "resultBinding": null,
+                "sourceSpan": {
+                    "abilityIndex": 0,
+                    "sentenceIndex": 0,
+                    "startOffset": 70,
+                    "endOffset": 158,
+                    "rawText": "Give a friendly unit at a battlefield +2 :rb_might: this turn for each enemy unit there."
+                }
+            },
+            "sourceSpan": {
+                "abilityIndex": 0,
+                "sentenceIndex": null,
+                "startOffset": 0,
+                "endOffset": 158,
+                "rawText": "[Reaction] (Play any time, even before spells and abilities resolve.)\nGive a friendly unit at a battlefield +2 :rb_might: this turn for each enemy unit there."
+            }
+        }
+    ],
+    "diagnostics": []
+}

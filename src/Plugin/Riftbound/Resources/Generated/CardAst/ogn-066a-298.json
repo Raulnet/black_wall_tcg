@@ -1,0 +1,110 @@
+{
+    "schemaVersion": "1.2",
+    "cardId": "ogn-066a-298",
+    "source": {
+        "name": "Ahri, Alluring",
+        "rulesText": "When I hold, you score 1 point."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a1.n1",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "rawText": "hold",
+                    "normalizedText": "hold",
+                    "symbolType": "event",
+                    "candidates": [
+                        "hold"
+                    ]
+                },
+                "subject": {
+                    "nodeId": "a1.n2",
+                    "nodeType": "SelfReferenceNode",
+                    "rawText": "I",
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 5,
+                        "endOffset": 6,
+                        "rawText": "I"
+                    }
+                },
+                "arguments": [],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "abilityIndex": 0,
+                    "sentenceIndex": 0,
+                    "startOffset": 5,
+                    "endOffset": 11,
+                    "rawText": "I hold"
+                }
+            },
+            "interveningCondition": null,
+            "body": {
+                "nodeId": "a1.n3",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "rawText": "score",
+                    "normalizedText": "score",
+                    "symbolType": "effect",
+                    "candidates": [
+                        "score_point"
+                    ]
+                },
+                "arguments": [
+                    {
+                        "name": "amount",
+                        "value": {
+                            "valueType": "literal",
+                            "value": 1
+                        }
+                    },
+                    {
+                        "name": "unit",
+                        "value": {
+                            "valueType": "literal",
+                            "value": "point"
+                        }
+                    }
+                ],
+                "object": {
+                    "nodeId": "a1.n4",
+                    "nodeType": "PlayerReferenceNode",
+                    "rawText": "you",
+                    "relation": "you",
+                    "possessorOf": null,
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 13,
+                        "endOffset": 16,
+                        "rawText": "you"
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": null,
+                "duration": null,
+                "resultBinding": null,
+                "sourceSpan": {
+                    "abilityIndex": 0,
+                    "sentenceIndex": 0,
+                    "startOffset": 13,
+                    "endOffset": 30,
+                    "rawText": "you score 1 point"
+                }
+            },
+            "sourceSpan": {
+                "abilityIndex": 0,
+                "sentenceIndex": 0,
+                "startOffset": 0,
+                "endOffset": 31,
+                "rawText": "When I hold, you score 1 point."
+            }
+        }
+    ],
+    "diagnostics": []
+}

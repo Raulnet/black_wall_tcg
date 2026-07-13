@@ -1,0 +1,844 @@
+{
+    "schemaVersion": "1.0",
+    "gameId": "riftbound",
+    "generatedAt": "2026-07-14T10:36:45+00:00",
+    "tokenPattern": "/:rb_[a-z0-9_]+:/i",
+    "summary": {
+        "cardsScanned": 1008,
+        "cardsWithTokens": 618,
+        "totalOccurrences": 1106,
+        "uniqueTokens": 18,
+        "knownTokens": 18,
+        "unknownTokens": 0
+    },
+    "tokens": [
+        {
+            "token": ":rb_energy_0:",
+            "occurrences": 37,
+            "cardCount": 37,
+            "known": true,
+            "detectedFamily": "energy",
+            "encodedValue": 0,
+            "examples": [
+                {
+                    "cardId": "unl-042-219",
+                    "cardName": "Back Off",
+                    "occurrenceIndex": 1,
+                    "startOffset": 65,
+                    "endOffset": 78,
+                    "context": "en] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\n[Action] (Play on your turn or in showdowns.)\n[Stun] a un"
+                },
+                {
+                    "cardId": "ogn-097-298",
+                    "cardName": "Blastcone Fae",
+                    "occurrenceIndex": 1,
+                    "startOffset": 65,
+                    "endOffset": 78,
+                    "context": "en] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\nWhen you play me, give a unit -2 :rb_might: this turn, to"
+                },
+                {
+                    "cardId": "ogn-057-298",
+                    "cardName": "Block",
+                    "occurrenceIndex": 1,
+                    "startOffset": 65,
+                    "endOffset": 78,
+                    "context": "en] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\n[Action] (Play on your turn or in showdowns.)\nGive a unit"
+                },
+                {
+                    "cardId": "unl-139-219",
+                    "cardName": "Bone Skewer",
+                    "occurrenceIndex": 1,
+                    "startOffset": 65,
+                    "endOffset": 78,
+                    "context": "en] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\nChoose a battlefield. An opponent reveals their hand. You"
+                },
+                {
+                    "cardId": "sfd-004-221",
+                    "cardName": "Bushwhack",
+                    "occurrenceIndex": 1,
+                    "startOffset": 65,
+                    "endOffset": 78,
+                    "context": "en] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\nFriendly units enter ready this turn. Play a Gold gear to"
+                }
+            ]
+        },
+        {
+            "token": ":rb_energy_1:",
+            "occurrences": 140,
+            "cardCount": 126,
+            "known": true,
+            "detectedFamily": "energy",
+            "encodedValue": 1,
+            "examples": [
+                {
+                    "cardId": "ven-136-166",
+                    "cardName": "Ambessa, Respected and Feared",
+                    "occurrenceIndex": 0,
+                    "startOffset": 10,
+                    "endOffset": 23,
+                    "context": "[Empower] :rb_energy_1::rb_rune_order::rb_rune_order: (:rb_energy_1::rb_rune_order:"
+                },
+                {
+                    "cardId": "ven-136-166",
+                    "cardName": "Ambessa, Respected and Feared",
+                    "occurrenceIndex": 3,
+                    "startOffset": 55,
+                    "endOffset": 68,
+                    "context": "[Empower] :rb_energy_1::rb_rune_order::rb_rune_order: (:rb_energy_1::rb_rune_order::rb_rune_order:: Empower me. Use only if not "
+                },
+                {
+                    "cardId": "ven-136a-166",
+                    "cardName": "Ambessa, Respected and Feared",
+                    "occurrenceIndex": 0,
+                    "startOffset": 10,
+                    "endOffset": 23,
+                    "context": "[Empower] :rb_energy_1::rb_rune_order::rb_rune_order:\n[Empowered][>] I have [Assaul"
+                },
+                {
+                    "cardId": "sfd-131-221",
+                    "cardName": "Ancient Warmonger",
+                    "occurrenceIndex": 0,
+                    "startOffset": 26,
+                    "endOffset": 39,
+                    "context": "[Accelerate] (You may pay :rb_energy_1::rb_rune_chaos: as an additional cost to have me enter ready"
+                },
+                {
+                    "cardId": "sfd-002-221",
+                    "cardName": "Armed Assailant",
+                    "occurrenceIndex": 0,
+                    "startOffset": 26,
+                    "endOffset": 39,
+                    "context": "[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready."
+                }
+            ]
+        },
+        {
+            "token": ":rb_energy_2:",
+            "occurrences": 47,
+            "cardCount": 43,
+            "known": true,
+            "detectedFamily": "energy",
+            "encodedValue": 2,
+            "examples": [
+                {
+                    "cardId": "ven-021-166",
+                    "cardName": "Akali, Deadly Weapon",
+                    "occurrenceIndex": 0,
+                    "startOffset": 10,
+                    "endOffset": 23,
+                    "context": "[Empower] :rb_energy_2::rb_rune_fury: (:rb_energy_2::rb_rune_fury:: Empower me. Use"
+                },
+                {
+                    "cardId": "ven-021-166",
+                    "cardName": "Akali, Deadly Weapon",
+                    "occurrenceIndex": 2,
+                    "startOffset": 39,
+                    "endOffset": 52,
+                    "context": "[Empower] :rb_energy_2::rb_rune_fury: (:rb_energy_2::rb_rune_fury:: Empower me. Use only if not Empowered.)\nWhen"
+                },
+                {
+                    "cardId": "sfd-151-221",
+                    "cardName": "Bonds of Strength",
+                    "occurrenceIndex": 0,
+                    "startOffset": 79,
+                    "endOffset": 92,
+                    "context": "y time, even before spells and abilities resolve.)\n[Repeat] :rb_energy_2: (You may pay the additional cost to repeat this spell's eff"
+                },
+                {
+                    "cardId": "ogn-002-298",
+                    "cardName": "Brazen Buccaneer",
+                    "occurrenceIndex": 0,
+                    "startOffset": 86,
+                    "endOffset": 99,
+                    "context": "scard 1 as an additional cost. If you do, reduce my cost by :rb_energy_2:."
+                },
+                {
+                    "cardId": "ven-190-166",
+                    "cardName": "Butcher of the Sands",
+                    "occurrenceIndex": 3,
+                    "startOffset": 70,
+                    "endOffset": 83,
+                    "context": "[>] :rb_rune_rainbow::rb_rune_rainbow:, :rb_exhaust:: [Add] :rb_energy_2:. Spend this Energy only to play units or activated abilitie"
+                }
+            ]
+        },
+        {
+            "token": ":rb_energy_3:",
+            "occurrences": 15,
+            "cardCount": 13,
+            "known": true,
+            "detectedFamily": "energy",
+            "encodedValue": 3,
+            "examples": [
+                {
+                    "cardId": "sfd-140-221",
+                    "cardName": "Fizz, Trickster",
+                    "occurrenceIndex": 0,
+                    "startOffset": 85,
+                    "endOffset": 98,
+                    "context": " play a spell from your trash with Energy cost no more than :rb_energy_3:, ignoring its Energy cost. Recycle that spell after you pla"
+                },
+                {
+                    "cardId": "sfd-165-221",
+                    "cardName": "Glasc Mixologist",
+                    "occurrenceIndex": 0,
+                    "startOffset": 60,
+                    "endOffset": 73,
+                    "context": "[Deathknell] — You may play a unit with cost no more than :rb_energy_3: and no more than :rb_rune_rainbow: from your trash, ignoring "
+                },
+                {
+                    "cardId": "sfd-111-221",
+                    "cardName": "Here to Help",
+                    "occurrenceIndex": 2,
+                    "startOffset": 208,
+                    "endOffset": 221,
+                    "context": "rom hand to a battlefield you control, reducing its cost by :rb_energy_3:."
+                },
+                {
+                    "cardId": "unl-188-219",
+                    "cardName": "Hextech Gauntlets",
+                    "occurrenceIndex": 0,
+                    "startOffset": 8,
+                    "endOffset": 21,
+                    "context": "[Equip] :rb_energy_3::rb_rune_rainbow:. This ability's Energy cost is reduced by "
+                },
+                {
+                    "cardId": "sfd-114-221",
+                    "cardName": "Marching Orders",
+                    "occurrenceIndex": 0,
+                    "startOffset": 55,
+                    "endOffset": 68,
+                    "context": "[Action] (Play on your turn or in showdowns.)\n[Repeat] :rb_energy_3: (You may pay the additional cost to repeat this spell's eff"
+                }
+            ]
+        },
+        {
+            "token": ":rb_energy_4:",
+            "occurrences": 19,
+            "cardCount": 19,
+            "known": true,
+            "detectedFamily": "energy",
+            "encodedValue": 4,
+            "examples": [
+                {
+                    "cardId": "unl-230-star-219",
+                    "cardName": "Bashful Bloom",
+                    "occurrenceIndex": 0,
+                    "startOffset": 0,
+                    "endOffset": 13,
+                    "context": ":rb_energy_4:, :rb_exhaust:: Play a ready 3 :rb_might: Sprite unit token "
+                },
+                {
+                    "cardId": "unl-189-219",
+                    "cardName": "Bashful Bloom",
+                    "occurrenceIndex": 0,
+                    "startOffset": 0,
+                    "endOffset": 13,
+                    "context": ":rb_energy_4:, :rb_exhaust:: Play a ready 3 :rb_might: Sprite unit token "
+                },
+                {
+                    "cardId": "unl-230-219",
+                    "cardName": "Bashful Bloom",
+                    "occurrenceIndex": 0,
+                    "startOffset": 0,
+                    "endOffset": 13,
+                    "context": ":rb_energy_4:, :rb_exhaust:: Play a ready 3 :rb_might: Sprite unit token "
+                },
+                {
+                    "cardId": "unl-091-219",
+                    "cardName": "Concentrate",
+                    "occurrenceIndex": 1,
+                    "startOffset": 117,
+                    "endOffset": 130,
+                    "context": "e you have 6+ XP, get the effect.)\n[Level 11][>] This costs :rb_energy_4: less instead."
+                },
+                {
+                    "cardId": "ogn-045-298",
+                    "cardName": "Defy",
+                    "occurrenceIndex": 0,
+                    "startOffset": 110,
+                    "endOffset": 123,
+                    "context": "abilities resolve.)\nCounter a spell that costs no more than :rb_energy_4: and no more than :rb_rune_rainbow:."
+                }
+            ]
+        },
+        {
+            "token": ":rb_energy_5:",
+            "occurrences": 7,
+            "cardCount": 6,
+            "known": true,
+            "detectedFamily": "energy",
+            "encodedValue": 5,
+            "examples": [
+                {
+                    "cardId": "ven-079-166",
+                    "cardName": "Dame the Despoiler",
+                    "occurrenceIndex": 0,
+                    "startOffset": 10,
+                    "endOffset": 23,
+                    "context": "[Empower] :rb_energy_5::rb_rune_body: (:rb_energy_5::rb_rune_body:: Empower me. Use"
+                },
+                {
+                    "cardId": "ven-079-166",
+                    "cardName": "Dame the Despoiler",
+                    "occurrenceIndex": 2,
+                    "startOffset": 39,
+                    "endOffset": 52,
+                    "context": "[Empower] :rb_energy_5::rb_rune_body: (:rb_energy_5::rb_rune_body:: Empower me. Use only if not Empowered.)\n[Emp"
+                },
+                {
+                    "cardId": "ogs-021-024",
+                    "cardName": "Lady of Luminosity - Starter",
+                    "occurrenceIndex": 0,
+                    "startOffset": 33,
+                    "endOffset": 46,
+                    "context": "When you play a spell that costs :rb_energy_5: or more, draw 1."
+                },
+                {
+                    "cardId": "ogs-006-024",
+                    "cardName": "Lux, Illuminated",
+                    "occurrenceIndex": 0,
+                    "startOffset": 33,
+                    "endOffset": 46,
+                    "context": "When you play a spell that costs :rb_energy_5: or more, give me +3 :rb_might: this turn."
+                },
+                {
+                    "cardId": "ogn-031-298",
+                    "cardName": "Raging Firebrand",
+                    "occurrenceIndex": 0,
+                    "startOffset": 58,
+                    "endOffset": 71,
+                    "context": "When you play me, the next spell you play this turn costs :rb_energy_5: less."
+                }
+            ]
+        },
+        {
+            "token": ":rb_energy_6:",
+            "occurrences": 2,
+            "cardCount": 2,
+            "known": true,
+            "detectedFamily": "energy",
+            "encodedValue": 6,
+            "examples": [
+                {
+                    "cardId": "unl-059-219",
+                    "cardName": "Master Yi, Unstoppable",
+                    "occurrenceIndex": 5,
+                    "startOffset": 191,
+                    "endOffset": 204,
+                    "context": "rune_calm::rb_rune_calm: less instead.\n[Level 11][>] I cost :rb_energy_6::rb_rune_calm::rb_rune_calm::rb_rune_calm: less instead.\n[Le"
+                },
+                {
+                    "cardId": "unl-059a-219",
+                    "cardName": "Master Yi, Unstoppable",
+                    "occurrenceIndex": 5,
+                    "startOffset": 151,
+                    "endOffset": 164,
+                    "context": "rune_calm::rb_rune_calm: less instead.\n[Level 11][>] I cost :rb_energy_6::rb_rune_calm::rb_rune_calm::rb_rune_calm: less instead.\n[Le"
+                }
+            ]
+        },
+        {
+            "token": ":rb_energy_7:",
+            "occurrences": 1,
+            "cardCount": 1,
+            "known": true,
+            "detectedFamily": "energy",
+            "encodedValue": 7,
+            "examples": [
+                {
+                    "cardId": "sfd-084-221",
+                    "cardName": "Jayce, Man of Progress",
+                    "occurrenceIndex": 0,
+                    "startOffset": 109,
+                    "endOffset": 122,
+                    "context": "f you do, you may play a gear with Energy cost no more than :rb_energy_7: from hand this turn, ignoring its Energy cost. (You must st"
+                }
+            ]
+        },
+        {
+            "token": ":rb_energy_8:",
+            "occurrences": 3,
+            "cardCount": 2,
+            "known": true,
+            "detectedFamily": "energy",
+            "encodedValue": 8,
+            "examples": [
+                {
+                    "cardId": "ven-046-166",
+                    "cardName": "Nasus, Ascended",
+                    "occurrenceIndex": 2,
+                    "startOffset": 116,
+                    "endOffset": 129,
+                    "context": "e_rainbow: to choose me with a spell or ability.)\n[Empower] :rb_energy_8: (:rb_energy_8:: Empower me. Use only if not Empowered.)\n[Em"
+                },
+                {
+                    "cardId": "ven-046-166",
+                    "cardName": "Nasus, Ascended",
+                    "occurrenceIndex": 3,
+                    "startOffset": 131,
+                    "endOffset": 144,
+                    "context": "hoose me with a spell or ability.)\n[Empower] :rb_energy_8: (:rb_energy_8:: Empower me. Use only if not Empowered.)\n[Empowered][>] Whe"
+                },
+                {
+                    "cardId": "ven-046a-166",
+                    "cardName": "Nasus, Ascended",
+                    "occurrenceIndex": 0,
+                    "startOffset": 22,
+                    "endOffset": 35,
+                    "context": "[Deflect 2]\n[Empower] :rb_energy_8:\n[Empowered][>] When I conquer, you score 1 point."
+                }
+            ]
+        },
+        {
+            "token": ":rb_exhaust:",
+            "occurrences": 117,
+            "cardCount": 110,
+            "known": true,
+            "detectedFamily": "exhaust",
+            "encodedValue": null,
+            "examples": [
+                {
+                    "cardId": "sfd-117-221",
+                    "cardName": "Ancient Henge",
+                    "occurrenceIndex": 0,
+                    "startOffset": 0,
+                    "endOffset": 12,
+                    "context": ":rb_exhaust:: [Reaction] — Pay any amount of Energy to [Add] that much :"
+                },
+                {
+                    "cardId": "ogn-124-298",
+                    "cardName": "Arena Bar",
+                    "occurrenceIndex": 0,
+                    "startOffset": 0,
+                    "endOffset": 12,
+                    "context": ":rb_exhaust:: Buff an exhausted friendly unit. (If it doesn't have a buf"
+                },
+                {
+                    "cardId": "unl-001-219",
+                    "cardName": "Arena Kingpin",
+                    "occurrenceIndex": 0,
+                    "startOffset": 15,
+                    "endOffset": 27,
+                    "context": "I enter ready.\n:rb_exhaust:: Give a unit +3 :rb_might: this turn."
+                },
+                {
+                    "cardId": "sfd-019-221",
+                    "cardName": "Assembly Rig",
+                    "occurrenceIndex": 2,
+                    "startOffset": 61,
+                    "endOffset": 73,
+                    "context": "rb_energy_1::rb_rune_fury:, Recycle a unit from your trash, :rb_exhaust:: Play a 3 :rb_might: Mech unit token to your base."
+                },
+                {
+                    "cardId": "ogn-242-298",
+                    "cardName": "Baited Hook",
+                    "occurrenceIndex": 2,
+                    "startOffset": 30,
+                    "endOffset": 42,
+                    "context": ":rb_energy_1::rb_rune_order:, :rb_exhaust:: Kill a friendly unit. Look at the top 5 cards of your Main"
+                }
+            ]
+        },
+        {
+            "token": ":rb_might:",
+            "occurrences": 345,
+            "cardCount": 313,
+            "known": true,
+            "detectedFamily": "might",
+            "encodedValue": null,
+            "examples": [
+                {
+                    "cardId": "unl-205-219",
+                    "cardName": "Abandoned Hall",
+                    "occurrenceIndex": 0,
+                    "startOffset": 71,
+                    "endOffset": 81,
+                    "context": "er plays a spell, they may give a unit they control here +1 :rb_might: this turn."
+                },
+                {
+                    "cardId": "ogn-056-298",
+                    "cardName": "Adaptatron",
+                    "occurrenceIndex": 0,
+                    "startOffset": 93,
+                    "endOffset": 103,
+                    "context": "ar. If you do, buff me. (If I don't have a buff, I get a +1 :rb_might: buff.)"
+                },
+                {
+                    "cardId": "sfd-001-221",
+                    "cardName": "Against the Odds",
+                    "occurrenceIndex": 0,
+                    "startOffset": 111,
+                    "endOffset": 121,
+                    "context": "bilities resolve.)\nGive a friendly unit at a battlefield +2 :rb_might: this turn for each enemy unit there."
+                },
+                {
+                    "cardId": "sfd-227-star-221",
+                    "cardName": "Ahri, Inquisitive",
+                    "occurrenceIndex": 0,
+                    "startOffset": 52,
+                    "endOffset": 62,
+                    "context": "When I attack or defend, give an enemy unit here -2 :rb_might: this turn, to a minimum of 1 :rb_might:."
+                },
+                {
+                    "cardId": "sfd-227-star-221",
+                    "cardName": "Ahri, Inquisitive",
+                    "occurrenceIndex": 1,
+                    "startOffset": 92,
+                    "endOffset": 102,
+                    "context": " enemy unit here -2 :rb_might: this turn, to a minimum of 1 :rb_might:."
+                }
+            ]
+        },
+        {
+            "token": ":rb_rune_body:",
+            "occurrences": 30,
+            "cardCount": 20,
+            "known": true,
+            "detectedFamily": "rune",
+            "encodedValue": "body",
+            "examples": [
+                {
+                    "cardId": "sfd-109-221",
+                    "cardName": "Akshan, Mischievous",
+                    "occurrenceIndex": 0,
+                    "startOffset": 27,
+                    "endOffset": 41,
+                    "context": "[Weaponmaster]\nYou may pay :rb_rune_body::rb_rune_body: as an additional cost to play me.\nWhen you pl"
+                },
+                {
+                    "cardId": "sfd-109-221",
+                    "cardName": "Akshan, Mischievous",
+                    "occurrenceIndex": 1,
+                    "startOffset": 41,
+                    "endOffset": 55,
+                    "context": "[Weaponmaster]\nYou may pay :rb_rune_body::rb_rune_body: as an additional cost to play me.\nWhen you play me, if you "
+                },
+                {
+                    "cardId": "sfd-118-221",
+                    "cardName": "Boneshiver",
+                    "occurrenceIndex": 1,
+                    "startOffset": 21,
+                    "endOffset": 35,
+                    "context": "[Equip] :rb_energy_1::rb_rune_body: (:rb_energy_1::rb_rune_body:: Attach this to a unit you con"
+                },
+                {
+                    "cardId": "sfd-118-221",
+                    "cardName": "Boneshiver",
+                    "occurrenceIndex": 3,
+                    "startOffset": 50,
+                    "endOffset": 64,
+                    "context": "[Equip] :rb_energy_1::rb_rune_body: (:rb_energy_1::rb_rune_body:: Attach this to a unit you control.)"
+                },
+                {
+                    "cardId": "ven-079-166",
+                    "cardName": "Dame the Despoiler",
+                    "occurrenceIndex": 1,
+                    "startOffset": 23,
+                    "endOffset": 37,
+                    "context": "[Empower] :rb_energy_5::rb_rune_body: (:rb_energy_5::rb_rune_body:: Empower me. Use only if not E"
+                }
+            ]
+        },
+        {
+            "token": ":rb_rune_calm:",
+            "occurrences": 33,
+            "cardCount": 17,
+            "known": true,
+            "detectedFamily": "rune",
+            "encodedValue": "calm",
+            "examples": [
+                {
+                    "cardId": "sfd-050a-221",
+                    "cardName": "Azir, Ascendant",
+                    "occurrenceIndex": 0,
+                    "startOffset": 0,
+                    "endOffset": 14,
+                    "context": ":rb_rune_calm:: [Action] — Choose a unit you control. Move me to its locat"
+                },
+                {
+                    "cardId": "sfd-050-221",
+                    "cardName": "Azir, Ascendant",
+                    "occurrenceIndex": 0,
+                    "startOffset": 0,
+                    "endOffset": 14,
+                    "context": ":rb_rune_calm:: [Action] — Choose a unit you control. Move me to its locat"
+                },
+                {
+                    "cardId": "sfd-042-221",
+                    "cardName": "Brutalizer",
+                    "occurrenceIndex": 0,
+                    "startOffset": 8,
+                    "endOffset": 22,
+                    "context": "[Equip] :rb_rune_calm: (:rb_rune_calm:: Attach this to a unit you control.)"
+                },
+                {
+                    "cardId": "sfd-042-221",
+                    "cardName": "Brutalizer",
+                    "occurrenceIndex": 1,
+                    "startOffset": 24,
+                    "endOffset": 38,
+                    "context": "[Equip] :rb_rune_calm: (:rb_rune_calm:: Attach this to a unit you control.)"
+                },
+                {
+                    "cardId": "ogn-044-298",
+                    "cardName": "Clockwork Keeper",
+                    "occurrenceIndex": 0,
+                    "startOffset": 28,
+                    "endOffset": 42,
+                    "context": "As you play me, you may pay :rb_rune_calm: as an additional cost. If you do, draw 1."
+                }
+            ]
+        },
+        {
+            "token": ":rb_rune_chaos:",
+            "occurrences": 23,
+            "cardCount": 19,
+            "known": true,
+            "detectedFamily": "rune",
+            "encodedValue": "chaos",
+            "examples": [
+                {
+                    "cardId": "sfd-131-221",
+                    "cardName": "Ancient Warmonger",
+                    "occurrenceIndex": 1,
+                    "startOffset": 39,
+                    "endOffset": 54,
+                    "context": "[Accelerate] (You may pay :rb_energy_1::rb_rune_chaos: as an additional cost to have me enter ready.)\nI have [Assa"
+                },
+                {
+                    "cardId": "sfd-133-221",
+                    "cardName": "Boots of Swiftness",
+                    "occurrenceIndex": 0,
+                    "startOffset": 8,
+                    "endOffset": 23,
+                    "context": "[Equip] :rb_rune_chaos: (:rb_rune_chaos:: Attach this to a unit you control.)"
+                },
+                {
+                    "cardId": "sfd-133-221",
+                    "cardName": "Boots of Swiftness",
+                    "occurrenceIndex": 1,
+                    "startOffset": 25,
+                    "endOffset": 40,
+                    "context": "[Equip] :rb_rune_chaos: (:rb_rune_chaos:: Attach this to a unit you control.)"
+                },
+                {
+                    "cardId": "sfd-122-221",
+                    "cardName": "Called Shot",
+                    "occurrenceIndex": 0,
+                    "startOffset": 55,
+                    "endOffset": 70,
+                    "context": "[Action] (Play on your turn or in showdowns.)\n[Repeat] :rb_rune_chaos: (You may pay the additional cost to repeat this spell's eff"
+                },
+                {
+                    "cardId": "unl-122-219",
+                    "cardName": "Crescent Guardian",
+                    "occurrenceIndex": 0,
+                    "startOffset": 48,
+                    "endOffset": 63,
+                    "context": "If you've played a spell this turn, you may pay :rb_rune_chaos: as an additional cost to play me. If you do, I enter ready."
+                }
+            ]
+        },
+        {
+            "token": ":rb_rune_fury:",
+            "occurrences": 43,
+            "cardCount": 37,
+            "known": true,
+            "detectedFamily": "rune",
+            "encodedValue": "fury",
+            "examples": [
+                {
+                    "cardId": "ven-021-166",
+                    "cardName": "Akali, Deadly Weapon",
+                    "occurrenceIndex": 1,
+                    "startOffset": 23,
+                    "endOffset": 37,
+                    "context": "[Empower] :rb_energy_2::rb_rune_fury: (:rb_energy_2::rb_rune_fury:: Empower me. Use only if not E"
+                },
+                {
+                    "cardId": "ven-021-166",
+                    "cardName": "Akali, Deadly Weapon",
+                    "occurrenceIndex": 3,
+                    "startOffset": 52,
+                    "endOffset": 66,
+                    "context": "[Empower] :rb_energy_2::rb_rune_fury: (:rb_energy_2::rb_rune_fury:: Empower me. Use only if not Empowered.)\nWhen I move, you m"
+                },
+                {
+                    "cardId": "sfd-002-221",
+                    "cardName": "Armed Assailant",
+                    "occurrenceIndex": 1,
+                    "startOffset": 39,
+                    "endOffset": 53,
+                    "context": "[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.)\n[Weaponmaste"
+                },
+                {
+                    "cardId": "sfd-019-221",
+                    "cardName": "Assembly Rig",
+                    "occurrenceIndex": 1,
+                    "startOffset": 13,
+                    "endOffset": 27,
+                    "context": ":rb_energy_1::rb_rune_fury:, Recycle a unit from your trash, :rb_exhaust:: Play a 3 :rb"
+                },
+                {
+                    "cardId": "ven-009-166",
+                    "cardName": "Baccai Reaper",
+                    "occurrenceIndex": 0,
+                    "startOffset": 27,
+                    "endOffset": 41,
+                    "context": "When I attack, you may pay :rb_rune_fury: to give me [Assault 2] this turn. (+2 :rb_might: while I'm "
+                }
+            ]
+        },
+        {
+            "token": ":rb_rune_mind:",
+            "occurrences": 34,
+            "cardCount": 21,
+            "known": true,
+            "detectedFamily": "rune",
+            "encodedValue": "mind",
+            "examples": [
+                {
+                    "cardId": "ogn-107-298",
+                    "cardName": "Ava Achiever",
+                    "occurrenceIndex": 0,
+                    "startOffset": 27,
+                    "endOffset": 41,
+                    "context": "When I attack, you may pay :rb_rune_mind: to play a card with [Hidden] from your hand here, ignoring "
+                },
+                {
+                    "cardId": "sfd-080-221",
+                    "cardName": "Bellows Breath",
+                    "occurrenceIndex": 1,
+                    "startOffset": 68,
+                    "endOffset": 82,
+                    "context": " (Play on your turn or in showdowns.)\n[Repeat] :rb_energy_1::rb_rune_mind: (You may pay the additional cost to repeat this spell's eff"
+                },
+                {
+                    "cardId": "sfd-064-221",
+                    "cardName": "Cloth Armor",
+                    "occurrenceIndex": 0,
+                    "startOffset": 95,
+                    "endOffset": 109,
+                    "context": "When you play it, attach it to a unit you control.)\n[Equip] :rb_rune_mind: (:rb_rune_mind:: Attach this to a unit you control.)"
+                },
+                {
+                    "cardId": "sfd-064-221",
+                    "cardName": "Cloth Armor",
+                    "occurrenceIndex": 1,
+                    "startOffset": 111,
+                    "endOffset": 125,
+                    "context": ", attach it to a unit you control.)\n[Equip] :rb_rune_mind: (:rb_rune_mind:: Attach this to a unit you control.)"
+                },
+                {
+                    "cardId": "ogn-110-298",
+                    "cardName": "Ekko, Recurrent",
+                    "occurrenceIndex": 1,
+                    "startOffset": 39,
+                    "endOffset": 53,
+                    "context": "[Accelerate] (You may pay :rb_energy_1::rb_rune_mind: as an additional cost to have me enter ready.)\n[Deathknell]"
+                }
+            ]
+        },
+        {
+            "token": ":rb_rune_order:",
+            "occurrences": 25,
+            "cardCount": 18,
+            "known": true,
+            "detectedFamily": "rune",
+            "encodedValue": "order",
+            "examples": [
+                {
+                    "cardId": "ven-136-166",
+                    "cardName": "Ambessa, Respected and Feared",
+                    "occurrenceIndex": 1,
+                    "startOffset": 23,
+                    "endOffset": 38,
+                    "context": "[Empower] :rb_energy_1::rb_rune_order::rb_rune_order: (:rb_energy_1::rb_rune_order::rb_rune_order:"
+                },
+                {
+                    "cardId": "ven-136-166",
+                    "cardName": "Ambessa, Respected and Feared",
+                    "occurrenceIndex": 2,
+                    "startOffset": 38,
+                    "endOffset": 53,
+                    "context": "[Empower] :rb_energy_1::rb_rune_order::rb_rune_order: (:rb_energy_1::rb_rune_order::rb_rune_order:: Empower me. U"
+                },
+                {
+                    "cardId": "ven-136-166",
+                    "cardName": "Ambessa, Respected and Feared",
+                    "occurrenceIndex": 4,
+                    "startOffset": 68,
+                    "endOffset": 83,
+                    "context": "] :rb_energy_1::rb_rune_order::rb_rune_order: (:rb_energy_1::rb_rune_order::rb_rune_order:: Empower me. Use only if not Empowered.)\n[Em"
+                },
+                {
+                    "cardId": "ven-136-166",
+                    "cardName": "Ambessa, Respected and Feared",
+                    "occurrenceIndex": 5,
+                    "startOffset": 83,
+                    "endOffset": 98,
+                    "context": ":rb_rune_order::rb_rune_order: (:rb_energy_1::rb_rune_order::rb_rune_order:: Empower me. Use only if not Empowered.)\n[Empowered][>] I h"
+                },
+                {
+                    "cardId": "ven-136a-166",
+                    "cardName": "Ambessa, Respected and Feared",
+                    "occurrenceIndex": 1,
+                    "startOffset": 23,
+                    "endOffset": 38,
+                    "context": "[Empower] :rb_energy_1::rb_rune_order::rb_rune_order:\n[Empowered][>] I have [Assault 2].\n[Empowere"
+                }
+            ]
+        },
+        {
+            "token": ":rb_rune_rainbow:",
+            "occurrences": 185,
+            "cardCount": 153,
+            "known": true,
+            "detectedFamily": "rune",
+            "encodedValue": "rainbow",
+            "examples": [
+                {
+                    "cardId": "unl-041-219",
+                    "cardName": "Allay, Eager Admirer",
+                    "occurrenceIndex": 0,
+                    "startOffset": 30,
+                    "endOffset": 47,
+                    "context": "[Deflect] (Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.)\nWhile I'm at a battl"
+                },
+                {
+                    "cardId": "unl-206-219",
+                    "cardName": "Altar of Blood",
+                    "occurrenceIndex": 0,
+                    "startOffset": 63,
+                    "endOffset": 80,
+                    "context": "a unit here would die during combat, its controller may pay :rb_rune_rainbow::rb_rune_rainbow::rb_rune_rainbow: to heal it, exhaust it, a"
+                },
+                {
+                    "cardId": "unl-206-219",
+                    "cardName": "Altar of Blood",
+                    "occurrenceIndex": 1,
+                    "startOffset": 80,
+                    "endOffset": 97,
+                    "context": " die during combat, its controller may pay :rb_rune_rainbow::rb_rune_rainbow::rb_rune_rainbow: to heal it, exhaust it, and recall it inst"
+                },
+                {
+                    "cardId": "unl-206-219",
+                    "cardName": "Altar of Blood",
+                    "occurrenceIndex": 2,
+                    "startOffset": 97,
+                    "endOffset": 114,
+                    "context": "t, its controller may pay :rb_rune_rainbow::rb_rune_rainbow::rb_rune_rainbow: to heal it, exhaust it, and recall it instead."
+                },
+                {
+                    "cardId": "sfd-117-221",
+                    "cardName": "Ancient Henge",
+                    "occurrenceIndex": 1,
+                    "startOffset": 73,
+                    "endOffset": 90,
+                    "context": " [Reaction] — Pay any amount of Energy to [Add] that much :rb_rune_rainbow:. (Abilities that add resources can't be reacted to.)"
+                }
+            ]
+        }
+    ]
+}

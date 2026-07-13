@@ -1,0 +1,306 @@
+<?php
+
+namespace App\Plugin\Riftbound\Analyser;
+
+use DOMDocument;
+use DOMXPath;
+use InvalidArgumentException;
+
+final class RiftboundCardNormalizer
+{
+    public function normalizeAll(): void
+    {
+        $inputPath = \dirname(__DIR__) . '/Resources/Cards/cards.json';
+        $outputPath = \dirname(__DIR__) . '/Resources/Cards/cards.normalized.json';
+
+        if (!is_file($inputPath)) {
+            throw new \RuntimeException(sprintf('Cards file not found at path: %s', $inputPath));
+        }
+
+        $json = file_get_contents($inputPath);
+        if ($json === false) {
+            throw new \RuntimeException(sprintf('Failed to read cards file: %s', $inputPath));
+        }
+
+        $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+
+        $cards = $data['cards'] ?? [];
+        if (!\is_array($cards)) {
+            throw new \RuntimeException('Invalid cards.json structure: "cards" must be an array.');
+        }
+
+        $normalized = [];
+        foreach ($cards as $card) {
+            if (!\is_array($card)) {
+                // Skip invalid entries quietly
+                continue;
+            }
+            $normalized[] = $this->normalize($card);
+        }
+
+        $newData = $normalized;
+
+        $encoded = json_encode($newData, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        if ($encoded === false) {
+            throw new \RuntimeException('Failed to encode normalized cards JSON.');
+        }
+
+        // Write to a new file to avoid overriding the original source file
+        $result = file_put_contents($outputPath, $encoded . PHP_EOL);
+        if ($result === false) {
+            throw new \RuntimeException(sprintf('Failed to write normalized cards file: %s', $outputPath));
+        }
+    }
+    /**
+     * @param array<string, mixed> $source
+     *
+     * @return array<string, mixed>
+     */
+    public function normalize(array $source): array
+    {
+        $id = $this->requiredString($source, 'id');
+        $name = $this->requiredString($source, 'name');
+        return [
+            'id' => $id,
+            'collectorNumber' => $this->nullableInt($source['collectorNumber'] ?? null),
+            'publicCode' => $this->nullableString($source['publicCode'] ?? null),
+            'name' => $name,
+
+            'set' => $this->normalizeSingleValue($source['set']['value'] ?? null),
+
+            'classification' => [
+                'cardTypes' => $this->normalizeValues(
+                    $source['cardType']['type'] ?? []
+                ),
+                'superTypes' => $this->normalizeValues(
+                    $source['cardType']['superType'] ?? []
+                ),
+                'tags' => $this->normalizeTags(
+                    $source['tags']['tags'] ?? []
+                ),
+            ],
+
+            'rarity' => $this->normalizeSingleValue(
+                $source['rarity']['value'] ?? null
+            ),
+
+            'domains' => $this->normalizeValues(
+                $source['domain']['values'] ?? []
+            ),
+
+            'costs' => [
+                'energy' => $this->extractNumericValue($source['energy'] ?? null),
+                'power' => $this->extractNumericValue($source['power'] ?? null),
+                'additional' => [],
+            ],
+
+            // Might is a separate numeric value on the source; expose it at the top level
+            // If it's not present or invalid, it should be null as per requirements
+            'might' => $this->extractNumericValue($source['might'] ?? null),
+
+            'rules' => [
+                'format' => 'plain_text',
+                'text' => $this->htmlToPlainText(
+                    $source['text']['richText']['body'] ?? ''
+                ),
+            ],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $source
+     */
+    private function requiredString(array $source, string $key): string
+    {
+        $value = $source[$key] ?? null;
+
+        if (!is_string($value) || trim($value) === '') {
+            throw new InvalidArgumentException(
+                sprintf('Missing or invalid required field "%s".', $key)
+            );
+        }
+
+        return trim($value);
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private function nullableString(mixed $value): ?string
+    {
+        if (!is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        return $value !== '' ? $value : null;
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private function nullableInt(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+
+        if (is_numeric($value)) {
+            return (int) $value;
+        }
+
+        return null;
+    }
+
+    /**
+     * @param mixed $value
+     *
+     * @return array{id: string|int|null, label: string|null}|null
+     */
+    private function normalizeSingleValue(mixed $value): ?array
+    {
+        if (!is_array($value)) {
+            return null;
+        }
+
+        return [
+            'id' => is_string($value['id'] ?? null) || is_int($value['id'] ?? null)
+                ? $value['id']
+                : null,
+            'label' => $this->nullableString($value['label'] ?? null),
+        ];
+    }
+
+    /**
+     * @param mixed $values
+     *
+     * @return list<array{id: string|int|null, label: string|null}>
+     */
+    private function normalizeValues(mixed $values): array
+    {
+        if (!is_array($values)) {
+            return [];
+        }
+
+        $normalized = [];
+
+        foreach ($values as $value) {
+            $item = $this->normalizeSingleValue($value);
+
+            if ($item !== null) {
+                $normalized[] = $item;
+            }
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * @param mixed $tags
+     *
+     * @return list<string>
+     */
+    private function normalizeTags(mixed $tags): array
+    {
+        if (!is_array($tags)) {
+            return [];
+        }
+
+        $normalized = [];
+
+        foreach ($tags as $tag) {
+            if (!is_string($tag)) {
+                continue;
+            }
+
+            $tag = trim($tag);
+
+            if ($tag !== '') {
+                $normalized[] = $tag;
+            }
+        }
+
+        return array_values(array_unique($normalized));
+    }
+
+    /**
+     * Extracts structures such as:
+     *
+     * {
+     *   "label": "Energy",
+     *   "value": {
+     *     "id": 4,
+     *     "label": "4"
+     *   }
+     * }
+     *
+     * @param mixed $field
+     */
+    private function extractNumericValue(mixed $field): ?int
+    {
+        if (!is_array($field)) {
+            return null;
+        }
+
+        return $this->nullableInt($field['value']['id'] ?? null);
+    }
+
+    private function htmlToPlainText(mixed $html): string
+    {
+        if (!is_string($html) || trim($html) === '') {
+            return '';
+        }
+
+        // Preserve semantic line breaks before loading the HTML.
+        $html = preg_replace(
+            '#<br\s*/?>#i',
+            "\n",
+            $html
+        ) ?? $html;
+
+        $html = preg_replace(
+            '#</p\s*>#i',
+            "\n",
+            $html
+        ) ?? $html;
+
+        $document = new DOMDocument('1.0', 'UTF-8');
+
+        $previous = libxml_use_internal_errors(true);
+
+        try {
+            $document->loadHTML(
+                '<?xml encoding="UTF-8"><body>' . $html . '</body>',
+                LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+            );
+
+            $xpath = new DOMXPath($document);
+            $body = $xpath->query('//body')->item(0);
+
+            $text = $body !== null
+                ? $body->textContent
+                : strip_tags($html);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+
+        $lines = preg_split('/\R/u', html_entity_decode($text, ENT_QUOTES | ENT_HTML5))
+            ?: [];
+
+        $lines = array_map(
+            static fn (string $line): string => trim($line),
+            $lines
+        );
+
+        $lines = array_values(
+            array_filter(
+                $lines,
+                static fn (string $line): bool => $line !== ''
+            )
+        );
+
+        return implode("\n", $lines);
+    }
+}

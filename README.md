@@ -1,1 +1,447 @@
 # black_wall_tcg
+
+# TCG Compiler Pipeline
+
+## Overview
+
+The TCG Engine is a generic framework designed to support multiple Trading Card Games (TCGs).
+
+Unlike traditional game engines, this project does not directly execute card text.
+
+Instead, it follows a **compiler pipeline** that progressively transforms human-readable game definitions into structured knowledge that can be consumed by the game engine, AI, simulations and Lua runtime.
+
+The goal is to separate:
+
+* Game rules
+* Card mechanics
+* Deck strategy
+* Game execution
+* Artificial Intelligence
+
+Each stage transforms one representation into another, producing deterministic artifacts.
+
+---
+
+# Architecture
+
+```
+                  Official Rulebook
+                         │
+                         ▼
+                Rule Compiler (Plugin)
+                         │
+                         ▼
+                 Rule Knowledge
+                         │
+                         ▼
+                Card Compiler (Plugin)
+                         │
+                         ▼
+                 Card Knowledge
+                         │
+                         ▼
+                Deck Compiler (Plugin)
+                         │
+                         ▼
+                 Deck Knowledge
+                         │
+                         ▼
+                    Game Plan
+                         │
+                         ▼
+                  AI Decision System
+                         │
+                         ▼
+                   Lua Game Runtime
+```
+
+The Core engine never understands a specific game.
+
+Each game plugin provides the knowledge required to understand its own language.
+
+---
+
+# Project Philosophy
+
+The engine is based on three principles.
+
+## 1. The Core is generic
+
+The Core never contains game-specific rules.
+
+It only provides:
+
+* contracts
+* orchestration
+* validation
+* runtime services
+* AI framework
+* Lua execution
+* simulations
+* snapshots
+
+The Core should be able to execute any supported Trading Card Game.
+
+---
+
+## 2. Each game owns its language
+
+Each plugin contains everything required to understand a game.
+
+Example:
+
+```
+Plugin/
+
+    Riftbound/
+
+    Magic/
+
+    Lorcana/
+
+    Pokemon/
+```
+
+Each plugin provides:
+
+* official rules
+* cards
+* prompts
+* schemas
+* analyzers
+* generated knowledge
+
+The Core never needs to know how a particular game works.
+
+---
+
+## 3. Knowledge is compiled
+
+The engine does not interpret rulebooks during gameplay.
+
+Instead, rulebooks are compiled into structured knowledge.
+
+This compiled knowledge is then reused everywhere.
+
+---
+
+# Plugin Architecture
+
+Each plugin follows the same organization.
+
+```
+Plugin/
+└── GameName/
+    ├── Analyzer/
+    │
+    ├── Resources/
+    │   ├── Rules/
+    │   ├── Cards/
+    │   ├── Prompt/
+    │   ├── Schema/
+    │   └── Knowledge/
+    │
+    └── GamePlugin.php
+```
+
+Each plugin is completely independent.
+
+Adding a new game should not require modifications to the Core.
+
+---
+
+# Compilation Pipeline
+
+## Phase 1 — Rule Compiler
+
+Input
+
+```
+Official Rulebook
+```
+
+Output
+
+```
+Knowledge/
+
+GameStructure.json
+
+Lexicon.json
+
+EventDictionary.json
+
+KeywordDictionary.json
+
+EffectDictionary.json
+
+GrammarDefinition.json
+```
+
+Purpose
+
+Transform official game rules into structured machine-readable knowledge.
+
+---
+
+## Phase 2 — Card Compiler
+
+Input
+
+```
+cards.json
+```
+
+Uses
+
+```
+Rule Knowledge
+```
+
+Output
+
+```
+CardKnowledge/
+```
+
+Purpose
+
+Transform card definitions into semantic card models.
+
+---
+
+## Phase 3 — Deck Compiler
+
+Input
+
+```
+Deck List
+```
+
+Uses
+
+```
+Card Knowledge
+```
+
+Output
+
+```
+DeckKnowledge
+
+GamePlan
+
+Combo Graph
+
+Strategy Profiles
+```
+
+Purpose
+
+Understand the role of a complete deck instead of isolated cards.
+
+---
+
+## Phase 4 — Match Analysis
+
+Input
+
+```
+Current Match State
+```
+
+Uses
+
+```
+GamePlan
+
+Snapshots
+
+History
+```
+
+Output
+
+```
+Decision
+
+Explanation
+
+Alternative Decisions
+```
+
+Purpose
+
+Support AI decisions and explain player actions.
+
+---
+
+# Knowledge Layers
+
+The project separates several knowledge levels.
+
+```
+Rules
+
+↓
+
+Rule Knowledge
+
+↓
+
+Card Knowledge
+
+↓
+
+Deck Knowledge
+
+↓
+
+Game Plan
+
+↓
+
+Runtime Decision
+```
+
+Each layer depends only on the previous one.
+
+---
+
+# Artificial Intelligence
+
+The AI never reasons directly on rule text.
+
+It reasons on compiled knowledge.
+
+```
+Rulebook
+
+↓
+
+Knowledge
+
+↓
+
+Card Model
+
+↓
+
+Deck Model
+
+↓
+
+Game Plan
+
+↓
+
+Behavior Tree
+
+↓
+
+Lua Execution
+```
+
+This makes the AI independent from the wording used by each game.
+
+---
+
+# Snapshots
+
+Every important game state can be stored as a Snapshot.
+
+Snapshots allow:
+
+* replay
+* debugging
+* AI explanation
+* What-If analysis
+* reinforcement learning
+
+The AI can compare multiple decisions from the same state without replaying an entire game.
+
+---
+
+# Lua Runtime
+
+Lua is responsible only for deterministic execution.
+
+Lua never parses English card text.
+
+It only executes structured operations generated by the compilation pipeline.
+
+Example:
+
+```
+GrantKeyword(
+    target,
+    Assault,
+    2,
+    UntilEndOfTurn
+)
+```
+
+The parsing work has already been completed.
+
+---
+
+# Multi-TCG Support
+
+The engine has no knowledge of any specific game.
+
+Everything specific belongs to the plugin.
+
+```
+Core
+
+↓
+
+Plugin
+
+↓
+
+Knowledge
+
+↓
+
+Runtime
+```
+
+The same Core can execute:
+
+* Riftbound
+* Magic
+* Lorcana
+* Pokémon
+* Future TCGs
+
+provided they supply the required analyzers and knowledge.
+
+---
+
+# Design Principles
+
+The project follows several architectural principles.
+
+* Plugin-oriented architecture
+* Dependency inversion
+* Compiler pipeline
+* Deterministic execution
+* Knowledge-driven AI
+* Separation of concerns
+* Extensible game support
+
+---
+
+# Project Goal
+
+The objective is not simply to build another Trading Card Game engine.
+
+The objective is to build a **generic TCG compilation framework** capable of transforming:
+
+* rulebooks,
+* card databases,
+* decks,
+* and game states
+
+into structured knowledge that powers deterministic gameplay, simulations and advanced AI reasoning across multiple Trading Card Games.

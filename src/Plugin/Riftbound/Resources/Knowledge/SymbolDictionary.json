@@ -1,0 +1,90 @@
+{
+    "schemaVersion": "1.0",
+    "gameId": "riftbound",
+    "symbols": [
+        {
+            "token": ":rb_might:",
+            "symbolId": "might",
+            "symbolKind": "statistic",
+            "mechanicalConcept": "might",
+            "renderKey": "round_badge_might",
+            "encodedValue": null
+        },
+        {
+            "token": ":rb_exhaust:",
+            "symbolId": "exhaust",
+            "symbolKind": "action",
+            "mechanicalConcept": "exhaust",
+            "renderKey": "round_badge_exhaust",
+            "encodedValue": null
+        },
+        {
+            "token": ":rb_rune_rainbow:",
+            "symbolId": "rune_any",
+            "symbolKind": "rune",
+            "mechanicalConcept": "rune",
+            "renderKey": "rune_rainbow",
+            "encodedValue": null
+        },
+        {
+            "token": ":rb_rune_body:",
+            "symbolId": "rune_body",
+            "symbolKind": "rune",
+            "mechanicalConcept": "rune",
+            "renderKey": "rune_body",
+            "encodedValue": null
+        },
+        {
+            "token": ":rb_rune_chaos:",
+            "symbolId": "rune_chaos",
+            "symbolKind": "rune",
+            "mechanicalConcept": "rune",
+            "renderKey": "rune_chaos",
+            "encodedValue": null
+        },
+        {
+            "token": ":rb_rune_fury:",
+            "symbolId": "rune_fury",
+            "symbolKind": "rune",
+            "mechanicalConcept": "rune",
+            "renderKey": "rune_body",
+            "encodedValue": null
+        },
+        {
+            "token": ":rb_rune_mind:",
+            "symbolId": "rune_mind",
+            "symbolKind": "rune",
+            "mechanicalConcept": "rune",
+            "renderKey": "rune_mind",
+            "encodedValue": null
+        },
+        {
+            "token": ":rb_rune_order:",
+            "symbolId": "rune_order",
+            "symbolKind": "rune",
+            "mechanicalConcept": "rune",
+            "renderKey": "rune_order",
+            "encodedValue": null
+        },
+        {
+            "token": ":rb_rune_calm:",
+            "symbolId": "rune_calm",
+            "symbolKind": "rune",
+            "mechanicalConcept": "rune",
+            "renderKey": "rune_calm",
+            "encodedValue": null
+        }
+    ],
+    "patterns": [
+        {
+            "patternId": "energy_badge",
+            "regularExpression": "^:rb_energy_([0-9]+):$",
+            "symbolId": "energy",
+            "symbolKind": "cost",
+            "mechanicalConcept": "energy",
+            "renderKeyTemplate": "round_badge_energy_{value}",
+            "valueGroup": 1
+        }
+    ],
+    "diagnostics": []
+}

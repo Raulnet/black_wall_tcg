@@ -1,0 +1,419 @@
+{
+  "version": "1.0",
+  "keywords": [
+    {
+      "id": "accelerate",
+      "name": "Accelerate",
+      "defined": true,
+      "category": "OTHER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [
+        "Only as you play the unit",
+        "Power portion matches unit's domain if single-domain"
+      ],
+      "modifies": [
+        "ready_state",
+        "cost"
+      ],
+      "description": "Optional additional cost on Units. As you play this, you may pay [1] and 1 Power; if you do, it enters ready. No function on board. Multiple instances are redundant."
+    },
+    {
+      "id": "action",
+      "name": "Action",
+      "defined": true,
+      "category": "OTHER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [],
+      "modifies": [
+        "trigger_window"
+      ],
+      "description": "Permissive keyword on Cards and Abilities that allows playing/activating during Showdowns on any player's turn. Does not change instructions; grants timing permission only."
+    },
+    {
+      "id": "assault",
+      "name": "Assault",
+      "defined": true,
+      "category": "COMBAT",
+      "rawCategory": null,
+      "aliases": [
+        "Assault X"
+      ],
+      "parameters": [
+        {
+          "name": "value",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "duration": null,
+      "restrictions": [
+        "Only while attacker"
+      ],
+      "modifies": [
+        "might"
+      ],
+      "description": "Passive Unit ability. While attacker, this has +X Might (default X=1). Multiple sources sum Assault values."
+    },
+    {
+      "id": "deathknell",
+      "name": "Deathknell",
+      "defined": true,
+      "category": "TRIGGER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [
+        "Triggers only if sent to Trash when killed"
+      ],
+      "modifies": [
+        "trigger_window"
+      ],
+      "description": "Triggered ability on Permanents. When this dies (is killed and sent to Trash), perform the listed effect. Each instance triggers separately."
+    },
+    {
+      "id": "deflect",
+      "name": "Deflect",
+      "defined": true,
+      "category": "DEFENSE",
+      "rawCategory": null,
+      "aliases": [
+        "Deflect X"
+      ],
+      "parameters": [
+        {
+          "name": "value",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "duration": null,
+      "restrictions": [
+        "Affects spells/abilities opponents control that choose this"
+      ],
+      "modifies": [
+        "cost"
+      ],
+      "description": "Passive Permanent ability. Spells and abilities an opponent controls that choose this cost Power equal to [value] more for each time they choose this (default value=1). Values from multiple sources sum."
+    },
+    {
+      "id": "ganking",
+      "name": "Ganking",
+      "defined": true,
+      "category": "MOVEMENT",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [],
+      "modifies": [
+        "movement"
+      ],
+      "description": "Passive Unit ability that adds permission to perform a standard move from one battlefield to another. Multiple instances are redundant."
+    },
+    {
+      "id": "hidden",
+      "name": "Hidden",
+      "defined": true,
+      "category": "OTHER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [
+        "Hide only during Open States on your turn",
+        "Hide only to a battlefield you control that has no facedown card",
+        "While hidden, Reaction timing applies when played from facedown",
+        "Some choices restricted to the battlefield where hidden"
+      ],
+      "modifies": [
+        "trigger_window"
+      ],
+      "description": "Keyword on Spells, Units, and Gear acting as a prerequisite to Hide. While in hand or Champion Zone during an Open State on your turn, you may pay [A] to hide this facedown at a battlefield you control with no facedown card. Beginning on the next turn, it has Reaction and may be played ignoring base cost; certain choices are restricted to that battlefield."
+    },
+    {
+      "id": "legion",
+      "name": "Legion",
+      "defined": true,
+      "category": "OTHER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [],
+      "modifies": [
+        "buff"
+      ],
+      "description": "Dependent Keyword formatted as \"[Legion][>] [Text]\" meaning: If you have played another card this turn, this card gains [Text]. All Legion on a player's cards are satisfied by that player having played one card this turn."
+    },
+    {
+      "id": "reaction",
+      "name": "Reaction",
+      "defined": true,
+      "category": "OTHER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [],
+      "modifies": [
+        "trigger_window"
+      ],
+      "description": "Permissive keyword on Cards and Abilities that includes all permissions of Action and additionally allows playing/activating during Closed States on any player's turn."
+    },
+    {
+      "id": "shield",
+      "name": "Shield",
+      "defined": true,
+      "category": "COMBAT",
+      "rawCategory": null,
+      "aliases": [
+        "Shield X"
+      ],
+      "parameters": [
+        {
+          "name": "value",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "duration": null,
+      "restrictions": [
+        "Only while defender"
+      ],
+      "modifies": [
+        "might"
+      ],
+      "description": "Passive Unit ability. While defender, this has +X Might (default X=1). Multiple sources sum Shield values."
+    },
+    {
+      "id": "tank",
+      "name": "Tank",
+      "defined": true,
+      "category": "DEFENSE",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [
+        "Affects combat damage assignment"
+      ],
+      "modifies": [
+        "survivability"
+      ],
+      "description": "Passive Unit ability. During combat damage assignment, units with Tank you control must be assigned lethal damage before any of your units without Tank. Multiple instances are redundant."
+    },
+    {
+      "id": "temporary",
+      "name": "Temporary",
+      "defined": true,
+      "category": "TRIGGER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [],
+      "modifies": [],
+      "description": "Triggered ability on Permanents: At the start of this permanent's controller's Beginning Phase, before scoring, kill this. Multiple instances are redundant (triggers only once)."
+    },
+    {
+      "id": "vision",
+      "name": "Vision",
+      "defined": true,
+      "category": "CARD_ADVANTAGE",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [],
+      "modifies": [
+        "card_draw"
+      ],
+      "description": "Triggered ability on Permanents: When this is played, look at the top card of your Main Deck. You may recycle it. Multiple instances trigger separately."
+    },
+    {
+      "id": "equip",
+      "name": "Equip",
+      "defined": true,
+      "category": "OTHER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [
+        {
+          "name": "cost",
+          "type": "cost",
+          "required": true
+        }
+      ],
+      "duration": null,
+      "restrictions": [
+        "Choose a target Unit you control"
+      ],
+      "modifies": [],
+      "description": "Activated Ability on Gear (Equipment). Format: Equip [Cost]. [Cost]: Attach this gear to a unit you control. The choice is a target. Multiple instances are separate activations."
+    },
+    {
+      "id": "quick_draw",
+      "name": "Quick-Draw",
+      "defined": true,
+      "category": "TRIGGER",
+      "rawCategory": null,
+      "aliases": [
+        "Quick Draw"
+      ],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [
+        "Present on Gear with Equip"
+      ],
+      "modifies": [
+        "trigger_window"
+      ],
+      "description": "Triggered and permissive keyword on Gear with Equip. Cards with Quick-Draw have Reaction inherently and when played, attach to a Unit you control. Multiple instances have no additional effect."
+    },
+    {
+      "id": "repeat",
+      "name": "Repeat",
+      "defined": true,
+      "category": "OTHER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [
+        {
+          "name": "cost",
+          "type": "cost",
+          "required": true
+        }
+      ],
+      "duration": null,
+      "restrictions": [
+        "Present on Spells only",
+        "Each Repeat cost can be paid at most once"
+      ],
+      "modifies": [
+        "cost"
+      ],
+      "description": "Optional Additional Cost on Spells. Format: Repeat [Cost]. As you play this spell, you may pay [Cost]; if you do, execute this spell's instructions one additional time. Multiple Repeat instances may be paid separately."
+    },
+    {
+      "id": "weaponmaster",
+      "name": "Weaponmaster",
+      "defined": true,
+      "category": "TRIGGER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [
+        "Present on Units"
+      ],
+      "modifies": [
+        "cost"
+      ],
+      "description": "Triggered Play Effect on Units. When you play this, you may choose Equipment you control. Pay its Equip cost reduced by [A] to attach it to this unit (subject to usual legality). Multiple instances trigger separately."
+    },
+    {
+      "id": "ambush",
+      "name": "Ambush",
+      "defined": true,
+      "category": "OTHER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [
+        "Unit may be played to a battlefield where you control Units",
+        "Grants Reaction only while being played to such a battlefield"
+      ],
+      "modifies": [
+        "targeting",
+        "trigger_window"
+      ],
+      "description": "Passive Unit ability. You may play this to a battlefield where you control Units and it has Reaction while being played to such a battlefield. Multiple instances are redundant."
+    },
+    {
+      "id": "hunt",
+      "name": "Hunt",
+      "defined": true,
+      "category": "RESOURCE",
+      "rawCategory": null,
+      "aliases": [
+        "Hunt X"
+      ],
+      "parameters": [
+        {
+          "name": "value",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "duration": null,
+      "restrictions": [
+        "Triggers on Conquer or Hold"
+      ],
+      "modifies": [
+        "resource_gain"
+      ],
+      "description": "Triggered Unit ability. When this Conquers or Holds, its controller gains X XP (default X=1). Values from multiple sources sum."
+    },
+    {
+      "id": "level",
+      "name": "Level",
+      "defined": true,
+      "category": "OTHER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [
+        {
+          "name": "threshold",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "duration": null,
+      "restrictions": [],
+      "modifies": [
+        "buff"
+      ],
+      "description": "Dependent Keyword formatted as \"[Level N][>] [Text]\" meaning: While you have N or more XP, this card gains [Text]. Becomes inactive when controller has less than N XP."
+    },
+    {
+      "id": "unique",
+      "name": "Unique",
+      "defined": true,
+      "category": "OTHER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [
+        "Deck construction: one copy per named card"
+      ],
+      "modifies": [],
+      "description": "Deck Constraint Permission. A deck can contain only one card of a given name with Unique. No additional gameplay effect."
+    },
+    {
+      "id": "backline",
+      "name": "Backline",
+      "defined": true,
+      "category": "DEFENSE",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [
+        "Affects combat damage assignment"
+      ],
+      "modifies": [
+        "survivability"
+      ],
+      "description": "Passive Unit ability. During combat damage assignment, units without Backline must be assigned lethal damage before any unit with Backline you control. Multiple instances are redundant."
+    }
+  ]
+}

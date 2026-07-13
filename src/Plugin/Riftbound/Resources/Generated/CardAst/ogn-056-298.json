@@ -1,0 +1,325 @@
+{
+    "schemaVersion": "1.2",
+    "cardId": "ogn-056-298",
+    "source": {
+        "name": "Adaptatron",
+        "rulesText": "When I conquer, you may kill a gear. If you do, buff me. (If I don't have a buff, I get a +1 :rb_might: buff.)"
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a1.n1",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "rawText": "conquer",
+                    "normalizedText": "conquer",
+                    "symbolType": "event",
+                    "candidates": [
+                        "conquer"
+                    ]
+                },
+                "subject": {
+                    "nodeId": "a1.n2",
+                    "nodeType": "SelfReferenceNode",
+                    "rawText": "I",
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 5,
+                        "endOffset": 6,
+                        "rawText": "I"
+                    }
+                },
+                "arguments": [],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "abilityIndex": 0,
+                    "sentenceIndex": 0,
+                    "startOffset": 5,
+                    "endOffset": 14,
+                    "rawText": "I conquer"
+                }
+            },
+            "interveningCondition": null,
+            "body": {
+                "nodeId": "a1.n3",
+                "nodeType": "OptionalNode",
+                "cost": {
+                    "nodeId": "a1.n3c",
+                    "nodeType": "CostExpressionNode",
+                    "items": [
+                        {
+                            "nodeId": "a1.n4",
+                            "nodeType": "ActionExpressionNode",
+                            "verb": {
+                                "rawText": "kill",
+                                "normalizedText": "kill",
+                                "symbolType": "effect",
+                                "candidates": [
+                                    "kill"
+                                ]
+                            },
+                            "arguments": [],
+                            "object": {
+                                "nodeId": "a1.n5",
+                                "nodeType": "SelectionExpressionNode",
+                                "determiner": "a",
+                                "entityTerms": [
+                                    {
+                                        "rawText": "gear",
+                                        "normalizedText": "gear",
+                                        "symbolType": "card_type",
+                                        "candidates": [
+                                            "gear"
+                                        ]
+                                    }
+                                ],
+                                "qualifiers": [],
+                                "quantity": null,
+                                "reference": null,
+                                "sourceSpan": {
+                                    "abilityIndex": 0,
+                                    "sentenceIndex": 0,
+                                    "startOffset": 29,
+                                    "endOffset": 35,
+                                    "rawText": "a gear"
+                                }
+                            },
+                            "sourceComplement": null,
+                            "destinationComplement": null,
+                            "duration": null,
+                            "resultBinding": null,
+                            "sourceSpan": {
+                                "abilityIndex": 0,
+                                "sentenceIndex": 0,
+                                "startOffset": 24,
+                                "endOffset": 35,
+                                "rawText": "kill a gear"
+                            }
+                        }
+                    ],
+                    "separator": "single",
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 24,
+                        "endOffset": 35,
+                        "rawText": "kill a gear"
+                    }
+                },
+                "body": {
+                    "nodeId": "a1.n3b",
+                    "nodeType": "SequenceNode",
+                    "children": [
+                        {
+                            "nodeId": "a1.n6c",
+                            "nodeType": "ConditionalNode",
+                            "condition": {
+                                "nodeId": "a1.n6",
+                                "nodeType": "CustomConditionNode",
+                                "rawText": "you do",
+                                "arguments": [],
+                                "negated": false,
+                                "sourceSpan": {
+                                    "abilityIndex": 0,
+                                    "sentenceIndex": 1,
+                                    "startOffset": 40,
+                                    "endOffset": 46,
+                                    "rawText": "you do"
+                                }
+                            },
+                            "then": {
+                                "nodeId": "a1.n7",
+                                "nodeType": "ActionExpressionNode",
+                                "verb": {
+                                    "rawText": "buff",
+                                    "normalizedText": "buff",
+                                    "symbolType": "effect",
+                                    "candidates": [
+                                        "buff"
+                                    ]
+                                },
+                                "arguments": [],
+                                "object": {
+                                    "nodeId": "a1.n8",
+                                    "nodeType": "SelfReferenceNode",
+                                    "rawText": "me",
+                                    "sourceSpan": {
+                                        "abilityIndex": 0,
+                                        "sentenceIndex": 1,
+                                        "startOffset": 53,
+                                        "endOffset": 55,
+                                        "rawText": "me"
+                                    }
+                                },
+                                "sourceComplement": null,
+                                "destinationComplement": null,
+                                "duration": null,
+                                "resultBinding": null,
+                                "sourceSpan": {
+                                    "abilityIndex": 0,
+                                    "sentenceIndex": 1,
+                                    "startOffset": 48,
+                                    "endOffset": 55,
+                                    "rawText": "buff me"
+                                }
+                            },
+                            "else": null,
+                            "sourceSpan": {
+                                "abilityIndex": 0,
+                                "sentenceIndex": 1,
+                                "startOffset": 37,
+                                "endOffset": 56,
+                                "rawText": "If you do, buff me."
+                            }
+                        },
+                        {
+                            "nodeId": "a1.n9",
+                            "nodeType": "SequenceNode",
+                            "children": [
+                                {
+                                    "nodeId": "a1.n10c",
+                                    "nodeType": "ConditionalNode",
+                                    "condition": {
+                                        "nodeId": "a1.n10",
+                                        "nodeType": "CustomConditionNode",
+                                        "rawText": "I don't have a buff",
+                                        "arguments": [],
+                                        "negated": true,
+                                        "sourceSpan": {
+                                            "abilityIndex": 0,
+                                            "sentenceIndex": 2,
+                                            "startOffset": 61,
+                                            "endOffset": 80,
+                                            "rawText": "I don't have a buff"
+                                        }
+                                    },
+                                    "then": {
+                                        "nodeId": "a1.n11",
+                                        "nodeType": "ActionExpressionNode",
+                                        "verb": {
+                                            "rawText": "get",
+                                            "normalizedText": "gain",
+                                            "symbolType": "effect",
+                                            "candidates": []
+                                        },
+                                        "arguments": [
+                                            {
+                                                "name": "recipient",
+                                                "value": {
+                                                    "valueType": "reference",
+                                                    "reference": {
+                                                        "nodeId": "a1.n12",
+                                                        "nodeType": "SelfReferenceNode",
+                                                        "rawText": "I",
+                                                        "sourceSpan": {
+                                                            "abilityIndex": 0,
+                                                            "sentenceIndex": 2,
+                                                            "startOffset": 82,
+                                                            "endOffset": 83,
+                                                            "rawText": "I"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "name": "amount",
+                                                "value": {
+                                                    "valueType": "literal",
+                                                    "value": 1
+                                                }
+                                            },
+                                            {
+                                                "name": "stat",
+                                                "value": {
+                                                    "valueType": "literal",
+                                                    "value": ":rb_might:"
+                                                }
+                                            }
+                                        ],
+                                        "object": {
+                                            "nodeId": "a1.n13",
+                                            "nodeType": "SelectionExpressionNode",
+                                            "determiner": "a",
+                                            "entityTerms": [
+                                                {
+                                                    "rawText": "buff",
+                                                    "normalizedText": "buff",
+                                                    "symbolType": "other",
+                                                    "candidates": [
+                                                        "buff"
+                                                    ]
+                                                }
+                                            ],
+                                            "qualifiers": [],
+                                            "quantity": null,
+                                            "reference": null,
+                                            "sourceSpan": {
+                                                "abilityIndex": 0,
+                                                "sentenceIndex": 2,
+                                                "startOffset": 88,
+                                                "endOffset": 108,
+                                                "rawText": "a +1 :rb_might: buff"
+                                            }
+                                        },
+                                        "sourceComplement": null,
+                                        "destinationComplement": null,
+                                        "duration": null,
+                                        "resultBinding": null,
+                                        "sourceSpan": {
+                                            "abilityIndex": 0,
+                                            "sentenceIndex": 2,
+                                            "startOffset": 82,
+                                            "endOffset": 108,
+                                            "rawText": "I get a +1 :rb_might: buff"
+                                        }
+                                    },
+                                    "else": null,
+                                    "sourceSpan": {
+                                        "abilityIndex": 0,
+                                        "sentenceIndex": 2,
+                                        "startOffset": 58,
+                                        "endOffset": 109,
+                                        "rawText": "If I don't have a buff, I get a +1 :rb_might: buff."
+                                    }
+                                }
+                            ],
+                            "sourceSpan": {
+                                "abilityIndex": 0,
+                                "sentenceIndex": 2,
+                                "startOffset": 57,
+                                "endOffset": 110,
+                                "rawText": "(If I don't have a buff, I get a +1 :rb_might: buff.)"
+                            }
+                        }
+                    ],
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": null,
+                        "startOffset": 37,
+                        "endOffset": 110,
+                        "rawText": "If you do, buff me. (If I don't have a buff, I get a +1 :rb_might: buff.)"
+                    }
+                },
+                "sourceSpan": {
+                    "abilityIndex": 0,
+                    "sentenceIndex": null,
+                    "startOffset": 16,
+                    "endOffset": 110,
+                    "rawText": "you may kill a gear. If you do, buff me. (If I don't have a buff, I get a +1 :rb_might: buff.)"
+                }
+            },
+            "sourceSpan": {
+                "abilityIndex": 0,
+                "sentenceIndex": null,
+                "startOffset": 0,
+                "endOffset": 110,
+                "rawText": "When I conquer, you may kill a gear. If you do, buff me. (If I don't have a buff, I get a +1 :rb_might: buff.)"
+            }
+        }
+    ],
+    "diagnostics": []
+}

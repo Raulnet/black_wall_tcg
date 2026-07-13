@@ -1,0 +1,143 @@
+{
+    "schemaVersion": "1.2",
+    "cardId": "ogn-119a-298",
+    "source": {
+        "name": "Ahri, Inquisitive",
+        "rulesText": "When I attack or defend, give an enemy unit here -2 :rb_might: this turn, to a minimum of 1 :rb_might:."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a1.n1",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "rawText": "attack or defend",
+                    "normalizedText": "attack or defend",
+                    "symbolType": "event",
+                    "candidates": [
+                        "attack",
+                        "defend"
+                    ]
+                },
+                "subject": {
+                    "nodeId": "a1.n2",
+                    "nodeType": "SelfReferenceNode",
+                    "rawText": "I",
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 5,
+                        "endOffset": 6,
+                        "rawText": "I"
+                    }
+                },
+                "arguments": [],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "abilityIndex": 0,
+                    "sentenceIndex": 0,
+                    "startOffset": 5,
+                    "endOffset": 23,
+                    "rawText": "I attack or defend"
+                }
+            },
+            "interveningCondition": null,
+            "body": {
+                "nodeId": "a1.n3",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "rawText": "give",
+                    "normalizedText": "give",
+                    "symbolType": "effect",
+                    "candidates": [
+                        "modify_stat"
+                    ]
+                },
+                "arguments": [
+                    {
+                        "name": "amount",
+                        "value": {
+                            "valueType": "literal",
+                            "value": -2
+                        }
+                    },
+                    {
+                        "name": "stat",
+                        "value": {
+                            "valueType": "literal",
+                            "value": ":rb_might:"
+                        }
+                    },
+                    {
+                        "name": "minimum",
+                        "value": {
+                            "valueType": "literal",
+                            "value": 1
+                        }
+                    }
+                ],
+                "object": {
+                    "nodeId": "a1.n4",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": "an",
+                    "entityTerms": [
+                        {
+                            "rawText": "unit",
+                            "normalizedText": "unit",
+                            "symbolType": "card_type",
+                            "candidates": [
+                                "unit"
+                            ]
+                        }
+                    ],
+                    "qualifiers": [],
+                    "quantity": null,
+                    "reference": null,
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 30,
+                        "endOffset": 48,
+                        "rawText": "an enemy unit here"
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": null,
+                "duration": {
+                    "nodeId": "a1.n5",
+                    "nodeType": "DurationExpressionNode",
+                    "marker": "this_turn",
+                    "value": null,
+                    "condition": null,
+                    "event": null,
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 63,
+                        "endOffset": 72,
+                        "rawText": "this turn"
+                    }
+                },
+                "resultBinding": null,
+                "sourceSpan": {
+                    "abilityIndex": 0,
+                    "sentenceIndex": 0,
+                    "startOffset": 25,
+                    "endOffset": 102,
+                    "rawText": "give an enemy unit here -2 :rb_might: this turn, to a minimum of 1 :rb_might:"
+                }
+            },
+            "sourceSpan": {
+                "abilityIndex": 0,
+                "sentenceIndex": 0,
+                "startOffset": 0,
+                "endOffset": 103,
+                "rawText": "When I attack or defend, give an enemy unit here -2 :rb_might: this turn, to a minimum of 1 :rb_might:."
+            }
+        }
+    ],
+    "diagnostics": []
+}
