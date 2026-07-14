@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Ast\Grammar;
+
+/**
+ * Maps a leaf effect clause's verb (canonical form) to an EffectDictionary id.
+ * Covers direct, executable actions only - NOT "give" (introduces a
+ * ModifierEffectNode, not an action - see EffectClauseParser) and NOT
+ * "choose"/"chosen" (establishes a target binding for a later sentence to
+ * reference, not an action in itself).
+ *
+ * Built from the leading-verb frequency of all 961 single-sentence effect
+ * clauses (Triggered-after-comma, Activated-after-colon, and full Spell texts)
+ * in the 952-card corpus.
+ */
+final class EffectVerbMap
+{
+    /** @var array<string, string> */
+    private const VERBS = [
+        'play' => 'play',
+        'deal' => 'deal_damage',
+        'draw' => 'draw',
+        'move' => 'move',
+        'buff' => 'buff',
+        'kill' => 'kill',
+        'recall' => 'recall',
+        'reveal' => 'reveal',
+        'predict' => 'predict',
+        'discard' => 'discard',
+        'recycle' => 'recycle',
+        'stun' => 'stun',
+        'banish' => 'banish',
+        'counter' => 'counter',
+        'attach' => 'attach',
+        'detach' => 'detach',
+        'double' => 'double',
+        'channel' => 'channel',
+        'add' => 'add_resource',
+        'ready' => 'ready',
+        'put' => 'place_in_zone',
+        'heal' => 'heal',
+        'swap' => 'swap_values',
+        'replace' => 'replace',
+        'hide' => 'hide',
+    ];
+
+    public function match(string $canonicalVerb): ?string
+    {
+        return self::VERBS[$canonicalVerb] ?? null;
+    }
+
+    /** "gain 1 XP" is the one verb needing its object to disambiguate the id. */
+    public function matchGain(array $canonicalWordsAfterGain): ?string
+    {
+        return ($canonicalWordsAfterGain[1] ?? null) === 'xp' ? 'gain_xp' : null;
+    }
+}

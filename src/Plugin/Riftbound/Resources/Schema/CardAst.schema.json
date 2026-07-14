@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "1.4"
+                "1.6"
             ]
         },
         "cardId": {
@@ -133,9 +133,10 @@
                 "stun",
                 "play",
                 "ready",
-                "place_in_zone"
+                "place_in_zone",
+                "gain_xp"
             ],
-            "$comment": "Sourced from EffectDictionary.json v1.2 (28 entries). Any effect not in this list is a schema/dictionary gap, not a free-text fallback."
+            "$comment": "Sourced from EffectDictionary.json v1.3 (29 entries). Any effect not in this list is a schema/dictionary gap, not a free-text fallback."
         },
         "EventId": {
             "type": "string",
@@ -1153,6 +1154,9 @@
                     "$ref": "#/$defs/OptionalEffectNode"
                 },
                 {
+                    "$ref": "#/$defs/CostGatedEffectNode"
+                },
+                {
                     "$ref": "#/$defs/ForEachEffectNode"
                 },
                 {
@@ -1171,6 +1175,27 @@
                     "$ref": "#/$defs/UnresolvedEffectNode"
                 }
             ]
+        },
+        "CostGatedEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "cost",
+                "then"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "cost_gated"
+                },
+                "cost": {
+                    "$ref": "#/$defs/CostNode"
+                },
+                "then": {
+                    "$ref": "#/$defs/EffectNode"
+                }
+            },
+            "$comment": "Reuses the SAME CostNode vocabulary already validated for ActivatedAbilityNode.costs (ResourceCostNode, ExhaustCostNode, KillCostNode, DiscardCostNode, RecycleCostNode, BanishCostNode, SpendBuffCostNode) - no separate cost vocabulary needed. Added after realizing 'you may kill a gear. If you do, buff me.' (Adaptatron) is structurally identical to 'you may pay 1 Energy to Add that much Fury' (Ancient Henge): sacrificing a permanent removes value from the board exactly as spending a resource removes value from the pool - both are a cost gating a dependent effect, just a different CostNode variant. The two card-text surface forms - '<optional cost>. If you do, <effect>' (GrammarDefinition's res_if_you_do) and '<optional cost> to <effect>' - are the same construct; the parser normalizes both into this one node. Distinct from OptionalEffectNode, which is for a bare 'you may <effect>' with no dependent follow-up effect and nothing sacrificed to enable it (e.g. 'You may recycle a card from your trash' as the entire instruction)."
         },
         "ActionEffectNode": {
             "type": "object",

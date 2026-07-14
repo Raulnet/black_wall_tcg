@@ -40,8 +40,7 @@ final class CostClauseParser
 {
     public function __construct(
         private readonly CostTargetParser $targetParser,
-    )
-    {
+    ) {
     }
 
     /**
@@ -83,18 +82,31 @@ final class CostClauseParser
     }
 
     /**
+     * Parses a single cost segment (already split from its siblings by the
+     * caller). Public so EffectWrapperParser can reuse it for the "cost part"
+     * of a compact "<cost> to <effect>" clause, without duplicating the
+     * classification logic.
+     *
      * @param list<LexicalToken> $segmentTokens
-     * @return list<array> usually one CostNode, but a concatenated symbol run
-     *     (e.g. "[1][Fury]") expands to one ResourceCostNode per symbol
+     * @return list<array>
      */
-    private function parseSegment(array $segmentTokens): array
+    public function parseSegment(array $segmentTokens): array
     {
+        // "Pay :rb_energy_1: to..." - "pay" is a skippable verb signalling that
+        // what follows is a symbol-based resource cost; the symbol group itself
+        // carries the actual amount/domain.
+        if ($segmentTokens !== []
+            && mb_strtolower($segmentTokens[0]->canonical ?? $segmentTokens[0]->raw) === 'pay'
+        ) {
+            $segmentTokens = array_slice($segmentTokens, 1);
+        }
+
         if ($segmentTokens !== [] && $segmentTokens[0]->type === LexicalTokenType::Symbol) {
             return $this->parseSymbolGroup($segmentTokens);
         }
 
         $canonicalWords = array_map(
-            static fn(LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
             $segmentTokens,
         );
         $rest = array_slice($canonicalWords, 1);
@@ -116,7 +128,7 @@ final class CostClauseParser
 
         return [[
             'kind' => 'unresolved',
-            'rawText' => implode(' ', array_map(static fn(LexicalToken $t): string => $t->raw, $segmentTokens)),
+            'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $segmentTokens)),
             'reason' => 'unrecognized cost segment shape',
         ]];
     }
@@ -171,7 +183,7 @@ final class CostClauseParser
         if (($words[0] ?? null) !== null && ctype_digit($words[0])) {
             return [
                 'kind' => 'recycle',
-                'amount' => ['kind' => 'constant', 'amount' => (int)$words[0]],
+                'amount' => ['kind' => 'constant', 'amount' => (int) $words[0]],
                 'target' => ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => [], 'zone' => null],
             ];
         }
@@ -193,7 +205,7 @@ final class CostClauseParser
     private function parseDiscard(array $words): ?array
     {
         if (($words[0] ?? null) !== null && ctype_digit($words[0])) {
-            return ['kind' => 'discard', 'amount' => ['kind' => 'constant', 'amount' => (int)$words[0]]];
+            return ['kind' => 'discard', 'amount' => ['kind' => 'constant', 'amount' => (int) $words[0]]];
         }
 
         return null;
@@ -219,7 +231,7 @@ final class CostClauseParser
     private function parseChannel(array $words): ?array
     {
         if (($words[0] ?? null) !== null && ctype_digit($words[0])) {
-            return ['kind' => 'channel', 'amount' => ['kind' => 'constant', 'amount' => (int)$words[0]]];
+            return ['kind' => 'channel', 'amount' => ['kind' => 'constant', 'amount' => (int) $words[0]]];
         }
 
         return null;
@@ -240,7 +252,7 @@ final class CostClauseParser
 
         // "N XP" -> ResourceCostNode(resource: xp).
         if (($words[0] ?? null) !== null && ctype_digit($words[0]) && ($words[1] ?? null) === 'xp') {
-            return ['kind' => 'resource', 'resource' => 'xp', 'amount' => (int)$words[0], 'domain' => null];
+            return ['kind' => 'resource', 'resource' => 'xp', 'amount' => (int) $words[0], 'domain' => null];
         }
 
         return null;

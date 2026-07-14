@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Ast\Grammar;
+
+use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
+use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
+
+/**
+ * Stage 3e of the CardAst generation pipeline: wraps ActionEffectParser's leaf
+ * output with OptionalEffectNode and CostGatedEffectNode where the clause calls
+ * for it, reusing CostClauseParser.parseSegment() for the cost side rather than
+ * a second cost vocabulary.
+ *
+ * Handles a SINGLE sentence only. Two surface forms of "optional cost gating an
+ * effect" exist in the corpus (see CostGatedEffectNode's $comment in
+ * CardAst.schema.json):
+ *
+ *   - Compact, single-sentence: "<cost> to <effect>" (e.g. "exhaust me to draw
+ *     1", "pay 1 Energy to gain 1 XP") - fully handled here.
+ *   - Two-sentence: "you may <cost>. If you do, <effect>." (e.g. Adaptatron:
+ *     "you may kill a gear. If you do, buff me.") - NOT handled here, since it
+ *     requires seeing both sentences together; that is SequenceEffectNode's
+ *     job (not yet built) calling into this class per-sentence and wiring the
+ *     "if you do" back-reference itself.
+ *
+ * The key disambiguation problem this class solves: "to" is NOT always a
+ * cost/effect separator. "Deal 3 to all enemy units here" and "Move a unit... to
+ * its base" both contain "to" as an ordinary targeting/destination preposition,
+ * not a cost gate. The rule used: only treat "to" as a cost gate if the text
+ * BEFORE it actually parses as a resolved (non-Unresolved) CostNode via
+ * CostClauseParser.parseSegment() - "deal 3" and "move a unit... its base" both
+ * fail that parse (no such cost verb), so they correctly fall through to a
+ * plain ActionEffectNode where "to" is left as part of the leaf parser's own
+ * target-preposition handling. Validated against representative "to"-clauses
+ * spanning both readings in the corpus; PHP itself not executed in the
+ * authoring environment, as with every prior stage - see this class's Python
+ * counterpart used to confirm the disambiguation rule before transcription.
+ */
+final class EffectWrapperParser
+{
+    public function __construct(
+        private readonly ActionEffectParser $actionParser,
+        private readonly CostClauseParser $costParser,
+    ) {
+    }
+
+    /**
+     * @param list<LexicalToken> $clauseTokens a single sentence's tokens
+     * @return array an EffectNode-shaped array (action, optional, or cost_gated)
+     */
+    public function parse(array $clauseTokens): array
+    {
+        $words = array_values(array_filter(
+            $clauseTokens,
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+
+        $isOptional = false;
+        if (count($words) >= 2
+            && mb_strtolower($words[0]->canonical ?? $words[0]->raw) === 'you'
+            && mb_strtolower($words[1]->canonical ?? $words[1]->raw) === 'may'
+        ) {
+            $isOptional = true;
+            $words = array_slice($words, 2);
+        }
+
+        $toIndex = null;
+        foreach ($words as $i => $token) {
+            if (mb_strtolower($token->canonical ?? $token->raw) === 'to') {
+                $toIndex = $i;
+                break;
+            }
+        }
+
+        if ($toIndex !== null) {
+            $beforeTokens = array_slice($words, 0, $toIndex);
+            $costResult = $this->costParser->parseSegment($beforeTokens);
+            $costIsResolved = $costResult !== [] && $costResult[0]['kind'] !== 'unresolved';
+
+            if ($costIsResolved) {
+                $afterTokens = array_slice($words, $toIndex + 1);
+                $effect = $this->actionParser->parse($afterTokens) ?? $this->unresolved($afterTokens, 'unrecognized effect after cost gate');
+
+                // A cost-gated effect is inherently optional (paying the cost is
+                // the "may") - "you may" is consumed above but not double-wrapped
+                // here, since CostGatedEffectNode already carries that meaning.
+                return ['kind' => 'cost_gated', 'cost' => $costResult[0], 'then' => $effect];
+            }
+        }
+
+        $effect = $this->actionParser->parse($words) ?? $this->unresolved($words, 'unrecognized leaf effect');
+
+        return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens
+     */
+    private function unresolved(array $tokens, string $reason): array
+    {
+        return [
+            'kind' => 'unresolved',
+            'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $tokens)),
+            'reason' => $reason,
+        ];
+    }
+}

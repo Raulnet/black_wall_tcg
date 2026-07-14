@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Ast\Grammar;
+
+/**
+ * Generalizes CostTargetParser for effect targets: adds "up to N", the
+ * exhaust/buff/ready adjective skip (namedConditions, same pattern as
+ * TriggerSubjectParser's "buffed" handling), and "it"/"me"/"them" pronoun
+ * targets (referencing an earlier binding or the source).
+ *
+ * NOTE ON DUPLICATION: this, CostTargetParser, and TriggerSubjectParser's
+ * object-matcher still do not share one implementation. Unifying them is
+ * flagged again (see CostTargetParser's docblock) now that there are three
+ * data points instead of two - a real candidate for the next refactor, done
+ * deliberately after the shapes stabilize rather than guessing at the
+ * abstraction early.
+ */
+final class TargetPhraseParser
+{
+    private const OBJECT_TYPE_WORDS = ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend', 'card', 'permanent'];
+    private const CONTROLLER_WORDS = ['you' => 'friendly', 'opponent' => 'enemy'];
+    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready'];
+    private const PRONOUNS = ['it' => 'target_binding', 'them' => 'target_binding', 'me' => 'self', 'this' => 'self'];
+
+    /**
+     * @param list<string> $canonicalWords
+     * @return array{target: array, consumed: int}|null
+     */
+    public function parse(array $canonicalWords): ?array
+    {
+        if ($canonicalWords === []) {
+            return null;
+        }
+
+        if (isset(self::PRONOUNS[$canonicalWords[0]])) {
+            $role = self::PRONOUNS[$canonicalWords[0]];
+            $reference = $role === 'target_binding'
+                ? ['role' => 'target_binding', 'targetBindingId' => null]
+                : ['role' => 'self'];
+
+            return [
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null, '_reference' => $reference],
+                'consumed' => 1,
+            ];
+        }
+
+        $pos = 0;
+        $count = count($canonicalWords);
+        $quantity = null;
+
+        if ($canonicalWords[0] === 'up' && ($canonicalWords[1] ?? null) === 'to' && isset($canonicalWords[2]) && ctype_digit($canonicalWords[2])) {
+            $quantity = ['kind' => 'constant', 'amount' => (int) $canonicalWords[2]];
+            $pos = 3;
+        } elseif (!in_array($canonicalWords[0], ['a', 'one', 'each', 'every', 'all', 'target'], true)) {
+            return null;
+        } else {
+            $pos = 1;
+        }
+
+        $determinerWord = $quantity !== null ? 'up_to' : $canonicalWords[0];
+
+        $namedConditions = [];
+        if ($pos < $count && isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]])) {
+            $namedConditions[] = self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]];
+            $pos++;
+        }
+
+        $controller = null;
+        if ($pos < $count && isset(self::CONTROLLER_WORDS[$canonicalWords[$pos]])) {
+            $controller = self::CONTROLLER_WORDS[$canonicalWords[$pos]];
+            $pos++;
+        }
+
+        $cardTypeIds = [];
+        while ($pos < $count) {
+            $word = rtrim($canonicalWords[$pos], 's');
+            if (!in_array($word, self::OBJECT_TYPE_WORDS, true)) {
+                break;
+            }
+            $cardTypeIds[] = $word;
+            $pos++;
+            if ($pos + 1 < $count && $canonicalWords[$pos] === 'or'
+                && in_array(rtrim($canonicalWords[$pos + 1], 's'), self::OBJECT_TYPE_WORDS, true)
+            ) {
+                $pos++;
+            } else {
+                break;
+            }
+        }
+
+        if ($cardTypeIds === []) {
+            return null;
+        }
+
+        if ($pos + 1 < $count && $canonicalWords[$pos] === 'you' && $canonicalWords[$pos + 1] === 'control') {
+            $controller ??= 'friendly';
+            $pos += 2;
+        }
+
+        $determiner = in_array($determinerWord, ['each', 'every', 'all'], true) ? 'each'
+            : ($determinerWord === 'target' ? 'target' : ($quantity !== null ? 'up_to' : 'a'));
+
+        return [
+            'target' => [
+                'bindingId' => null,
+                'determiner' => $determiner,
+                'quantity' => $quantity,
+                'filter' => ['cardTypeIds' => $cardTypeIds, 'controller' => $controller, 'namedConditions' => $namedConditions],
+                'zone' => null,
+            ],
+            'consumed' => $pos,
+        ];
+    }
+}

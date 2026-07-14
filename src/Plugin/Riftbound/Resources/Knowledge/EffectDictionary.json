@@ -1,5 +1,5 @@
 {
-    "version": "1.2",
+    "version": "1.3",
     "effects": [
         {
             "id": "draw",
@@ -724,6 +724,30 @@
             "duration": null,
             "stackable": true,
             "description": "Move one or more cards directly into a specified zone, optionally at a specific position (e.g. the top or bottom of the Main Deck) - unlike Recycle (rule 416, always to the bottom, randomized when multiple cards), 'put'/'place' language lets the effect specify top vs bottom explicitly. CONFIDENCE NOTE, unlike this dictionary's other entries: no single numbered rule defines 'Put'/'Place' as its own Game Action - the core rules only use this phrasing informally within an example for Reveal (rule 424.4.a: 'Put one into your hand and Recycle the other') and never give it a dedicated section. This entry is inferred from consistent card-text usage (Altar of Memories, Minefield, Ravenbloom Conservatory, Keeper's Verdict) rather than from a cited rule - treat with correspondingly lower confidence than the rest of this dictionary, and revisit if a clearer rule reference turns up."
+        },
+        {
+            "id": "gain_xp",
+            "name": "Gain XP",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "gain xp",
+                "gains xp"
+            ],
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": true,
+            "description": "Increase the value of XP marked on a player (rule 730.1). Added: 'Gain 1 XP' appears 16 times in the corpus with no corresponding EffectDictionary action; distinct from add_resource, which only covers Energy/Power."
         }
     ]
 }
