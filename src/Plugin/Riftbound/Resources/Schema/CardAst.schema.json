@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "1.2"
+                "1.3"
             ]
         },
         "cardId": {
@@ -167,9 +167,14 @@
                 "banish",
                 "combat_won",
                 "combat_lost",
-                "chosen"
+                "chosen",
+                "unit_buffed",
+                "unit_readied",
+                "card_hidden",
+                "buff_spent",
+                "showdown_started"
             ],
-            "$comment": "Sourced from EventDictionary.json v1.2 (28 entries)."
+            "$comment": "Sourced from EventDictionary.json v1.5 (33 entries)."
         },
         "KeywordId": {
             "type": "string",
@@ -1543,10 +1548,13 @@
                             "$ref": "#/$defs/ReferenceNode"
                         },
                         {
+                            "$ref": "#/$defs/TargetNode"
+                        },
+                        {
                             "type": "null"
                         }
                     ],
-                    "$comment": "Which participant of the event this ability cares about being itself, e.g. role='self' for 'When I move...'."
+                    "$comment": "Two distinct shapes, found necessary after validating trigger-clause parsing against the full 952-card corpus (91.5% of the 389 Triggered abilities matched a simple ReferenceNode subject; the remaining ~8% needed this TargetNode branch). A ReferenceNode covers a fixed player/self role, e.g. role='self' for 'When I move...', role='controller' for 'When you conquer...'. A TargetNode covers a FILTERED OBJECT subject instead, used constantly when the trigger concerns a kind of game object rather than a player action, e.g. 'When a friendly unit dies' (filter: controller='friendly', cardTypeIds=['unit']), 'When an enemy unit attacks a battlefield you control', 'When one or more enemy units die' (quantity), 'When another friendly unit dies' (filter.excludes: role='self', reusing SelectorFilterNode.excludes). Do not force every trigger subject into a ReferenceNode role; check whether the subject is qualified by an adjective/type filter first."
                 },
                 "filters": {
                     "type": "array",

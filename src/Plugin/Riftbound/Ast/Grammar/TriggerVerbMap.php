@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Ast\Grammar;
+
+/**
+ * Maps a trigger clause's verb (already in CANONICAL form, i.e. the Lexer's
+ * resolved form - "plays"/"played"/"playing" all arrive here as "play") to one
+ * or more EventDictionary ids. Deliberately independent of LexicalTokenType:
+ * some verbs the Lexer tags as ACTION (e.g. "move", "kill") are trigger events
+ * here, and vice versa - this table is the single place that resolves that
+ * polysemy for trigger-clause parsing specifically.
+ *
+ * Two entries are NOT canonicalized by Lexicon at all and are matched on raw
+ * lowercased surface form instead, noted inline below.
+ *
+ * Built and validated against all 401 Triggered-shape ContentAbility groups in
+ * the 952-card corpus (97.2% - 378/389 non-duplicate groups - resolve with this
+ * table; see TriggerClauseParser's docblock for the documented remainder).
+ */
+final class TriggerVerbMap
+{
+    /** @var array<string, list<string>> multi-word phrases, checked before single words */
+    private const PHRASES = [
+        'win a combat' => ['combat_won'], 'wins a combat' => ['combat_won'], 'won a combat' => ['combat_won'],
+        'lose a combat' => ['combat_lost'], 'loses a combat' => ['combat_lost'], 'lost a combat' => ['combat_lost'],
+        'lose a buff' => ['buff_spent'], 'loses a buff' => ['buff_spent'], 'lost a buff' => ['buff_spent'],
+        // ^ "spend/spends/spent a buff" in card text - Lexicon canonicalizes
+        // spend->lose (see Lexicon.json ACTION "lose" aliases), so the phrase
+        // must be matched in that canonical form, not the card's literal wording.
+    ];
+
+    /** @var array<string, list<string>> */
+    private const SINGLE_VERBS = [
+        'play' => ['card_played'],
+        'attack' => ['gains_attacker_designation'],
+        'defend' => ['gains_defender_designation'],
+        'conquer' => ['conquered'],
+        'hold' => ['held'],
+        'move' => ['move_completed'],
+        'die' => ['permanent_killed'],
+        'kill' => ['permanent_killed'],
+        'discard' => ['card_discarded'],
+        'draw' => ['draw'],
+        'stun' => ['unit_stunned'],
+        'choose' => ['chosen'],
+        'chosen' => ['chosen'],
+        'attach' => ['attach'],
+        'banish' => ['banish'],
+        'channel' => ['channel'],
+        'recycle' => ['recycle'],
+        'use' => ['ability_activated'],
+        'buff' => ['unit_buffed'],
+        'ready' => ['unit_readied'],
+        'hide' => ['card_hidden'],
+        // "score"/"scores"/"scored" are not in Lexicon.json at all (they map to
+        // TWO events depending on how the Battlefield was Scored, rule 466.2 -
+        // no single canonical form to alias to), so all three inflections are
+        // listed explicitly rather than relying on Lexer canonicalization.
+        'score' => ['conquered', 'held'],
+        'scores' => ['conquered', 'held'],
+        'scored' => ['conquered', 'held'],
+    ];
+
+    /**
+     * @return array{0: list<string>, 1: int}|null [eventIds, wordsConsumed], or null if no match
+     */
+    public function match(array $canonicalWords, int $start): ?array
+    {
+        for ($window = 3; $window >= 2; $window--) {
+            if ($start + $window <= count($canonicalWords)) {
+                $phrase = implode(' ', array_slice($canonicalWords, $start, $window));
+                if (isset(self::PHRASES[$phrase])) {
+                    return [self::PHRASES[$phrase], $window];
+                }
+            }
+        }
+
+        if ($start < count($canonicalWords) && isset(self::SINGLE_VERBS[$canonicalWords[$start]])) {
+            return [self::SINGLE_VERBS[$canonicalWords[$start]], 1];
+        }
+
+        return null;
+    }
+}
