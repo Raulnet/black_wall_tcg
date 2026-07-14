@@ -1,5 +1,5 @@
 {
-    "version": "1.1",
+    "version": "1.4",
     "tokens": [
         {
             "type": "NUMBER",
@@ -725,7 +725,8 @@
             "type": "PLAYER",
             "canonical": "you",
             "aliases": [
-                "you"
+                "you",
+                "friendly"
             ],
             "caseSensitive": false,
             "multiWord": false,
@@ -1271,6 +1272,268 @@
             "pattern": null,
             "description": "Look at card(s) from the top of the Main Deck and choose whether to Recycle them (rule 436. Predict). Added: was missing despite being a defined Game Action; 'look' was previously misfiled as an alias of the removed, non-existent 'search' action.",
             "rawType": null
+        },
+        {
+            "type": "ACTION",
+            "canonical": "add",
+            "aliases": [
+                "add",
+                "adds",
+                "added"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "description": "Put Energy or domain Power into the acting player's Rune Pool (rule 429. Add). Added: missing despite being a real EffectDictionary action ('add_resource'), appearing in 46/932 corpus cards (e.g. Chem-Baroness's '[ADD] an additional Energy', Blue Sentinel's 'When I hold, [Add] rune...').",
+            "rawType": null
+        },
+        {
+            "type": "ACTION",
+            "canonical": "counter",
+            "aliases": [
+                "counter",
+                "counters",
+                "countered"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Negate execution/activation/playing of a card or ability (rule 425. Counter). Added: missing despite appearing in Abandon, our very first example card, and being a defined EffectDictionary action ('counter')."
+        },
+        {
+            "type": "ACTION",
+            "canonical": "ready",
+            "aliases": [
+                "ready",
+                "readies",
+                "readied"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Mark a non-spell Game Object as available for action (rule 415. Ready). Added: 106 occurrences in the corpus as a plain verb, missing despite 'ready' being added to EffectDictionary."
+        },
+        {
+            "type": "ACTION",
+            "canonical": "exhaust",
+            "aliases": [
+                "exhaust",
+                "exhausts",
+                "exhausted"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Mark a non-spell Game Object as spent (rule 414. Exhaust). Added: appears constantly as a cost/effect verb (47+65 occurrences of 'exhaust'/'exhausted' combined) yet was entirely absent from Lexicon."
+        },
+        {
+            "type": "ACTION",
+            "canonical": "buff",
+            "aliases": [
+                "buff",
+                "buffs",
+                "buffed"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Place a Buff counter on a unit (rule 426. Buff). Added: 136 occurrences in the corpus, missing despite 'buff' being a defined EffectDictionary action."
+        },
+        {
+            "type": "EVENT",
+            "canonical": "conquer",
+            "aliases": [
+                "conquer",
+                "conquers",
+                "conquered"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "A player Scores by gaining Control of a Battlefield (rule 464.1). Added: 68 occurrences in the corpus; Conquer/Hold are the game's two scoring methods yet were entirely absent from Lexicon, consistent with the same gap found and fixed earlier in EventDictionary."
+        },
+        {
+            "type": "EVENT",
+            "canonical": "hold",
+            "aliases": [
+                "hold",
+                "holds",
+                "held"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "A player Scores by maintaining Control of a Battlefield (rule 464.2). Added: 52 occurrences in the corpus, same gap as Conquer above."
+        },
+        {
+            "type": "DETERMINER",
+            "canonical": "a",
+            "aliases": [
+                "a",
+                "an"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Indefinite article, maps to TargetNode.determiner='a' (61% of corpus cards)."
+        },
+        {
+            "type": "DETERMINER",
+            "canonical": "the",
+            "aliases": [
+                "the"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Definite article, maps to TargetNode.determiner='the' (26% of corpus cards)."
+        },
+        {
+            "type": "DETERMINER",
+            "canonical": "each",
+            "aliases": [
+                "each"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Universal quantifier, maps to TargetNode.determiner='each' (10% of corpus cards)."
+        },
+        {
+            "type": "DETERMINER",
+            "canonical": "all",
+            "aliases": [
+                "all"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Universal quantifier, maps to TargetNode.determiner='all' (3% of corpus cards)."
+        },
+        {
+            "type": "DETERMINER",
+            "canonical": "any",
+            "aliases": [
+                "any"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Existential quantifier, maps to TargetNode.determiner='any' (9% of corpus cards)."
+        },
+        {
+            "type": "DETERMINER",
+            "canonical": "another",
+            "aliases": [
+                "another"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Exclusion qualifier (5% of corpus cards). NOT yet in CardAst.schema.json's TargetNode.determiner enum - likely maps to a filter-exclusion property (excludes the ability's source) rather than sitting alongside a/the/each/all/any. Flagged for schema reconciliation, not resolved here."
+        },
+        {
+            "type": "DETERMINER",
+            "canonical": "other",
+            "aliases": [
+                "other",
+                "others"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Exclusion qualifier (5% of corpus cards), same open reconciliation note as 'another'."
+        },
+        {
+            "type": "MODIFIER",
+            "canonical": "give",
+            "aliases": [
+                "give",
+                "gives",
+                "given"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Signals a Trait- or Ability-layer grant (rule 472.1.c, 472.2.b) - which layer depends on what follows (a keyword vs a trait value), decided by the GrammarMatcher, not here. 128 occurrences in the corpus; has no EffectDictionary equivalent, it is not an executable game action."
+        },
+        {
+            "type": "MODIFIER",
+            "canonical": "become",
+            "aliases": [
+                "become",
+                "becomes"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Signals a Trait-layer set/replace (rule 472.1.c, e.g. \"A unit's Might becomes 4\"). 10 occurrences."
+        },
+        {
+            "type": "MODIFIER",
+            "canonical": "have",
+            "aliases": [
+                "have",
+                "has"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Signals an Ability-layer keyword/text grant (rule 472.2.b, e.g. \"Other friendly units have [Vision]\"). 201 occurrences combined - the most common modifier-signal verb in the corpus."
+        },
+        {
+            "type": "MODIFIER",
+            "canonical": "lose",
+            "aliases": [
+                "lose",
+                "loses"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Signals removal of a trait/ability (rule 472.2.b). Only 1 occurrence in this corpus, kept because it is explicitly named by the rule text, not inferred."
+        },
+        {
+            "type": "STAT",
+            "canonical": "might",
+            "aliases": [
+                "might"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Maps to ValueNode.stat='might'. 44 occurrences as a plain word (on top of 623 :rb_might: symbol occurrences already handled by SymbolDictionary)."
+        },
+        {
+            "type": "STAT",
+            "canonical": "xp",
+            "aliases": [
+                "xp",
+                "experience"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Maps to ValueNode.stat='xp' (rule 728. XP). 46 occurrences."
         }
     ]
 }

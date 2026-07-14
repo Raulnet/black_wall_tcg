@@ -1,283 +1,493 @@
 {
-    "version": "1.1",
+    "version": "1.2",
     "effects": [
         {
             "id": "draw",
             "name": "Draw",
             "type": "DRAW",
             "rawType": null,
-            "aliases": ["draw X", "draw a card", "draw cards"],
-            "parameters": [
-                { "name": "amount", "type": "number", "required": true },
-                { "name": "from", "type": "string", "required": false }
+            "aliases": [
+                "draw X",
+                "draw a card",
+                "draw cards"
             ],
-            "targeting": { "required": false, "targetTypes": [] },
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": true
+                },
+                {
+                    "name": "from",
+                    "type": "string",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
             "duration": null,
             "stackable": false,
             "description": "Move X cards into the player's hand (default from Main Deck). See 413. Draw."
         },
-
         {
             "id": "deal_damage",
             "name": "Deal Damage",
             "type": "DAMAGE",
             "rawType": null,
-            "aliases": ["deal X", "deal damage"],
-            "parameters": [
-                { "name": "amount", "type": "number", "required": true },
-                { "name": "source", "type": "string", "required": false },
-                { "name": "bonus", "type": "number", "required": false }
+            "aliases": [
+                "deal X",
+                "deal damage"
             ],
-            "targeting": { "required": true, "targetTypes": ["unit"] },
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": true
+                },
+                {
+                    "name": "source",
+                    "type": "string",
+                    "required": false
+                },
+                {
+                    "name": "bonus",
+                    "type": "number",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Mark the specified amount of damage on target unit(s). Only damage can be dealt. See 417. Deal."
         },
-
         {
             "id": "heal",
             "name": "Heal",
             "type": "HEAL",
             "rawType": null,
-            "aliases": ["heals", "healed"],
-            "parameters": [
-                { "name": "amount", "type": "number", "required": false }
+            "aliases": [
+                "heals",
+                "healed"
             ],
-            "targeting": { "required": true, "targetTypes": ["unit"] },
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Clear damage from target unit(s). If amount omitted, clear all damage. See 418. Heal."
         },
-
         {
             "id": "discard",
             "name": "Discard",
             "type": "MOVE_ZONE",
             "rawType": null,
-            "aliases": ["discard X", "discard a card"],
-            "parameters": [
-                { "name": "amount", "type": "number", "required": true }
+            "aliases": [
+                "discard X",
+                "discard a card"
             ],
-            "targeting": { "required": false, "targetTypes": [] },
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
             "duration": null,
             "stackable": false,
             "description": "Move X cards from the acting player's hand to their trash. See 422. Discard."
         },
-
         {
             "id": "banish",
             "name": "Banish",
             "type": "MOVE_ZONE",
             "rawType": null,
-            "aliases": ["banish a card", "banish permanents"],
+            "aliases": [
+                "banish a card",
+                "banish permanents"
+            ],
             "parameters": [],
-            "targeting": { "required": true, "targetTypes": ["card", "permanent"] },
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card",
+                    "permanent"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Move target card or permanent to Banishment from its current zone. Not a subset of Kill or Discard. See 427. Banish."
         },
-
         {
             "id": "kill",
             "name": "Kill",
             "type": "DESTROY_OBJECT",
             "rawType": null,
-            "aliases": ["kill a unit", "kill this", "kill all gear"],
+            "aliases": [
+                "kill a unit",
+                "kill this",
+                "kill all gear"
+            ],
             "parameters": [],
-            "targeting": { "required": true, "targetTypes": ["unit", "gear", "permanent"] },
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit",
+                    "gear",
+                    "permanent"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Move target permanent from the board to its owner's trash. See 428. Kill."
         },
-
         {
             "id": "add_resource",
             "name": "Add",
             "type": "RESOURCE",
             "rawType": null,
-            "aliases": ["add [E]", "add power"],
-            "parameters": [
-                { "name": "resource", "type": "string", "required": true },
-                { "name": "amount", "type": "number", "required": true }
+            "aliases": [
+                "add [E]",
+                "add power"
             ],
-            "targeting": { "required": false, "targetTypes": [] },
+            "parameters": [
+                {
+                    "name": "resource",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
             "duration": null,
             "stackable": true,
             "description": "Add Energy or domain Power to the acting player's Rune Pool. See 429. Add."
         },
-
         {
             "id": "channel",
             "name": "Channel",
             "type": "RESOURCE",
             "rawType": null,
-            "aliases": ["channel runes"],
-            "parameters": [
-                { "name": "amount", "type": "number", "required": true },
-                { "name": "enterExhausted", "type": "boolean", "required": false }
+            "aliases": [
+                "channel runes"
             ],
-            "targeting": { "required": false, "targetTypes": [] },
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": true
+                },
+                {
+                    "name": "enterExhausted",
+                    "type": "boolean",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
             "duration": null,
             "stackable": true,
             "description": "Put the top X runes from the Rune Deck onto the board (to base), possibly exhausted. See 430. Channel."
         },
-
         {
             "id": "burn_out",
             "name": "Burn Out",
             "type": "OTHER",
             "rawType": null,
-            "aliases": ["burning out"],
+            "aliases": [
+                "burning out"
+            ],
             "parameters": [],
-            "targeting": { "required": false, "targetTypes": [] },
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
             "duration": null,
             "stackable": false,
             "description": "Replacement effect performed when attempting to move more cards from Main Deck than available. See 431. Burn Out."
         },
-
         {
             "id": "double",
             "name": "Double",
             "type": "MODIFY_STAT",
             "rawType": null,
-            "aliases": ["double X"],
-            "parameters": [
-                { "name": "attribute", "type": "string", "required": true }
+            "aliases": [
+                "double X"
             ],
-            "targeting": { "required": true, "targetTypes": ["unit"] },
+            "parameters": [
+                {
+                    "name": "attribute",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
             "duration": null,
             "stackable": true,
             "description": "Increase a numeric attribute by an amount equal to its current value for the duration specified by the source effect. See 432. Double."
         },
-
         {
             "id": "swap_values",
             "name": "Swap",
             "type": "MODIFY_STAT",
             "rawType": null,
-            "aliases": ["swap X and Y"],
-            "parameters": [
-                { "name": "attributeA", "type": "string", "required": true },
-                { "name": "attributeB", "type": "string", "required": true }
+            "aliases": [
+                "swap X and Y"
             ],
-            "targeting": { "required": true, "targetTypes": ["unit"] },
+            "parameters": [
+                {
+                    "name": "attributeA",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "attributeB",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Reverse two numeric attributes on one or more game objects by increasing one and decreasing the other. See 433. Swap."
         },
-
         {
             "id": "attach",
             "name": "Attach",
             "type": "OTHER",
             "rawType": null,
-            "aliases": ["attach to"],
+            "aliases": [
+                "attach to"
+            ],
             "parameters": [],
-            "targeting": { "required": true, "targetTypes": ["card", "unit", "gear"] },
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card",
+                    "unit",
+                    "gear"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Link cards so one becomes Attached and the other becomes the Top-Most card, appending effect text and might bonuses. See 434. Attach."
         },
-
         {
             "id": "detach",
             "name": "Detach",
             "type": "OTHER",
             "rawType": null,
-            "aliases": ["detach from"],
+            "aliases": [
+                "detach from"
+            ],
             "parameters": [],
-            "targeting": { "required": true, "targetTypes": ["card"] },
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Unlink attached cards; the detached card ceases being Attached. See 435. Detach."
         },
-
         {
             "id": "predict",
             "name": "Predict",
             "type": "OTHER",
             "rawType": null,
-            "aliases": ["predict X"],
-            "parameters": [
-                { "name": "amount", "type": "number", "required": false }
+            "aliases": [
+                "predict X"
             ],
-            "targeting": { "required": false, "targetTypes": [] },
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
             "duration": null,
             "stackable": false,
             "description": "Look at the top X card(s) of the Main Deck and choose any number to recycle; reorder the rest. Default X=1. See 436. Predict."
         },
-
         {
             "id": "prevent_damage",
             "name": "Prevent",
             "type": "OTHER",
             "rawType": null,
-            "aliases": ["prevent the next X damage", "prevent all damage"],
-            "parameters": [
-                { "name": "amount", "type": "string", "required": true },
-                { "name": "source", "type": "string", "required": false }
+            "aliases": [
+                "prevent the next X damage",
+                "prevent all damage"
             ],
-            "targeting": { "required": true, "targetTypes": ["unit"] },
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "source",
+                    "type": "string",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
             "duration": null,
             "stackable": true,
             "description": "Reduce damage a unit would take by the specified amount (number or 'All'); tracks remaining prevent value. See 437. Prevent."
         },
-
         {
             "id": "replace",
             "name": "Replace",
             "type": "CREATE_OBJECT",
             "rawType": null,
-            "aliases": ["replace X with Y", "swap back"],
-            "parameters": [
-                { "name": "targetType", "type": "string", "required": true },
-                { "name": "token", "type": "string", "required": true }
+            "aliases": [
+                "replace X with Y",
+                "swap back"
             ],
-            "targeting": { "required": true, "targetTypes": ["card", "token"] },
+            "parameters": [
+                {
+                    "name": "targetType",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "token",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card",
+                    "token"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Create a token in place of another object without playing it; the replaced object goes to Banishment; may swap back. See 438. Replace."
         },
-
         {
             "id": "create_object",
             "name": "Create",
             "type": "CREATE_OBJECT",
             "rawType": null,
-            "aliases": ["create X to Y", "add X to Y"],
-            "parameters": [
-                { "name": "objectType", "type": "string", "required": true },
-                { "name": "zone", "type": "string", "required": false }
+            "aliases": [
+                "create X to Y",
+                "add X to Y"
             ],
-            "targeting": { "required": false, "targetTypes": [] },
+            "parameters": [
+                {
+                    "name": "objectType",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "zone",
+                    "type": "string",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
             "duration": null,
             "stackable": true,
             "description": "Produce one or more game objects directly to specified zones; if zone omitted, use default for type. See 439. Create."
         },
-
         {
             "id": "move",
             "name": "Move",
             "type": "MOVE_OBJECT",
             "rawType": null,
-            "aliases": ["move unit", "standard move"],
-            "parameters": [
-                { "name": "destination", "type": "string", "required": true }
+            "aliases": [
+                "move unit",
+                "standard move"
             ],
-            "targeting": { "required": true, "targetTypes": ["unit"] },
+            "parameters": [
+                {
+                    "name": "destination",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Move a unit between locations on the Board. Not a zone change. See 420–446. Move/Movement."
         },
-
         {
             "id": "recall",
             "name": "Recall",
             "type": "MOVE_OBJECT",
             "rawType": null,
-            "aliases": ["recalled"],
+            "aliases": [
+                "recalled"
+            ],
             "parameters": [],
-            "targeting": { "required": true, "targetTypes": ["permanent", "gear", "unit"] },
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "permanent",
+                    "gear",
+                    "unit"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Relocate a permanent to its controller's Base without it being a Move. See 449–453. Recalls."
@@ -287,9 +497,17 @@
             "name": "Hide",
             "type": "MOVE_ZONE",
             "rawType": null,
-            "aliases": ["hide a card", "hidden"],
+            "aliases": [
+                "hide a card",
+                "hidden"
+            ],
             "parameters": [],
-            "targeting": { "required": true, "targetTypes": ["card"] },
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Place a card facedown at a battlefield you control, into its Facedown Zone. See 421. Hide."
@@ -299,51 +517,89 @@
             "name": "Reveal",
             "type": "REVEAL",
             "rawType": null,
-            "aliases": ["reveal from", "reveal X"],
-            "parameters": [
-                { "name": "amount", "type": "number", "required": true },
-                { "name": "zone", "type": "string", "required": true }
+            "aliases": [
+                "reveal from",
+                "reveal X"
             ],
-            "targeting": { "required": false, "targetTypes": [] },
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": true
+                },
+                {
+                    "name": "zone",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
             "duration": null,
             "stackable": false,
             "description": "Present cards from a private/secret zone to all players; cards remain in their origin zone while revealed. See 424. Reveal."
         },
-
         {
             "id": "counter",
             "name": "Counter",
             "type": "OTHER",
             "rawType": null,
-            "aliases": ["counter target spell", "counter an ability"],
+            "aliases": [
+                "counter target spell",
+                "counter an ability"
+            ],
             "parameters": [],
-            "targeting": { "required": true, "targetTypes": ["card", "ability"] },
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card",
+                    "ability"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Negate execution/activation/playing of a card or ability; clear it from the chain. See 425. Counter."
         },
-
         {
             "id": "buff",
             "name": "Buff",
             "type": "MODIFY_STAT",
             "rawType": null,
-            "aliases": ["buff a unit"],
+            "aliases": [
+                "buff a unit"
+            ],
             "parameters": [],
-            "targeting": { "required": true, "targetTypes": ["unit"] },
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Place a Buff counter on a unit if it does not have one; confers effects per 701. Buffs. See 426. Buff."
         },
-
         {
             "id": "ready",
             "name": "Ready",
             "type": "OTHER",
             "rawType": null,
-            "aliases": ["ready a unit", "ready this", "readied"],
+            "aliases": [
+                "ready a unit",
+                "ready this",
+                "readied"
+            ],
             "parameters": [],
-            "targeting": { "required": true, "targetTypes": ["unit", "gear", "permanent"] },
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit",
+                    "gear",
+                    "permanent"
+                ]
+            },
             "duration": null,
             "stackable": false,
             "description": "Mark a non-spell Game Object on the board as available for action. Symmetric to Exhaust, but usable as a card effect (not only as a cost): 'Players may also Ready Game Objects on the board when effects or spells instruct them to do so.' A Unit that is already Ready cannot be Readied again; nothing additional happens if instructed to do so. See 415. Ready. Note: unlike Ready, Exhaust has no confirmed example in the core rules of being used as a card effect rather than a cost, so it is intentionally not duplicated here as a separate effect entry."
@@ -353,45 +609,121 @@
             "name": "Recycle",
             "type": "MOVE_ZONE",
             "rawType": null,
-            "aliases": ["recycle X from zone"],
-            "parameters": [
-                { "name": "amount", "type": "number", "required": true },
-                { "name": "from", "type": "string", "required": true },
-                { "name": "toDeck", "type": "string", "required": true }
+            "aliases": [
+                "recycle X from zone"
             ],
-            "targeting": { "required": false, "targetTypes": [] },
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": true
+                },
+                {
+                    "name": "from",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "toDeck",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
             "duration": null,
             "stackable": true,
             "description": "Move cards from a specified zone to the bottom of the Main Deck or Rune Deck (randomized for Main Deck when multiple). See 416. Recycle."
         },
-
         {
             "id": "stun",
             "name": "Stun",
             "type": "OTHER",
             "rawType": null,
-            "aliases": ["stun a unit", "stunned"],
+            "aliases": [
+                "stun a unit",
+                "stunned"
+            ],
             "parameters": [],
-            "targeting": { "required": true, "targetTypes": ["unit"] },
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
             "duration": "until beginning of the next Ending Step",
             "stackable": false,
             "description": "Select unit(s) and render them Stunned (binary state). Stunned is cleared at the beginning of the next Ending Step. See 423. Stun."
         },
-
         {
             "id": "play",
             "name": "Play",
             "type": "OTHER",
             "rawType": null,
-            "aliases": ["play a card", "play it"],
-            "parameters": [
-                { "name": "card", "type": "string", "required": false },
-                { "name": "timing", "type": "string", "required": false }
+            "aliases": [
+                "play a card",
+                "play it"
             ],
-            "targeting": { "required": false, "targetTypes": [] },
+            "parameters": [
+                {
+                    "name": "card",
+                    "type": "string",
+                    "required": false
+                },
+                {
+                    "name": "timing",
+                    "type": "string",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
             "duration": null,
             "stackable": false,
             "description": "Treat the named card as being played (put on the chain and resolve) when an effect instructs you to play it. See 419. Play."
+        },
+        {
+            "id": "place_in_zone",
+            "name": "Place",
+            "type": "MOVE_ZONE",
+            "rawType": null,
+            "aliases": [
+                "put",
+                "puts",
+                "place",
+                "places",
+                "placed"
+            ],
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": false
+                },
+                {
+                    "name": "toZone",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "position",
+                    "type": "string",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card"
+                ]
+            },
+            "duration": null,
+            "stackable": true,
+            "description": "Move one or more cards directly into a specified zone, optionally at a specific position (e.g. the top or bottom of the Main Deck) - unlike Recycle (rule 416, always to the bottom, randomized when multiple cards), 'put'/'place' language lets the effect specify top vs bottom explicitly. CONFIDENCE NOTE, unlike this dictionary's other entries: no single numbered rule defines 'Put'/'Place' as its own Game Action - the core rules only use this phrasing informally within an example for Reveal (rule 424.4.a: 'Put one into your hand and Recycle the other') and never give it a dedicated section. This entry is inferred from consistent card-text usage (Altar of Memories, Minefield, Ravenbloom Conservatory, Keeper's Verdict) rather than from a cited rule - treat with correspondingly lower confidence than the rest of this dictionary, and revisit if a clearer rule reference turns up."
         }
     ]
 }

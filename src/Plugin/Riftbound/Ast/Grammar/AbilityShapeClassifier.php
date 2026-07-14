@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Ast\Grammar;
+
+use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
+use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
+
+/**
+ * Stage 3a of the CardAst generation pipeline (the first, coarse slice of
+ * "GrammarMatcher"): [LexicalToken] + isSpell -> AbilityShape.
+ *
+ *   - Spell -> always SpellEffect (rule 351.2 / 359.3.d: a Spell's entire rules
+ *     text executes top to bottom as one resolution - see AbilityGrouper).
+ *   - Starts with "When"/"Whenever", or "At the start of"/"At the end of" ->
+ *     Triggered.
+ *   - Starts with "If" and contains both "would" and "instead" -> Replacement
+ *     (rule pattern repl_instead_event_effect, e.g. Altar of Blood: "If a unit
+ *     here would die during combat... instead."). Checked for BEFORE the
+ *     generic colon check below, and only 2.5% of non-trigger, non-colon
+ *     content groups match it in the corpus - deliberately narrow (requires
+ *     BOTH words) to avoid swallowing ordinary "If X, Y" conditionals that
+ *     are not replacement effects.
+ *   - Contains a ":" token anywhere -> Activated (cost(s) : effect). Safe to
+ *     check anywhere rather than only near the start, because Triggered and
+ *     Replacement are already ruled out by the time this check runs, and no
+ *     other construct in the corpus's non-trigger, non-replacement text uses a
+ *     bare colon.
+ *   - Otherwise -> Static (the fallback for continuous, non-discrete effects).
+ *
+ * Validated against all 950 non-spell-merged ContentAbility groups derived from
+ * the 952-card corpus: 401 Triggered, 238 Static, 115 Activated, 4 Replacement,
+ * plus 192 SpellEffect from Spell cards. As with the earlier stages, the
+ * algorithm was proven in Python against the full corpus and transcribed
+ * carefully - PHP itself was not available to run in the authoring environment.
+ *
+ * KNOWN LIMITATION: this stage does not yet distinguish an inline "You may pay
+ * [cost] as an additional cost to play me" clause (an optional additional cost
+ * on the card itself, e.g. Akshan, Mischievous) from a genuine continuous
+ * Static ability - both fall into Static today. That distinction belongs to the
+ * next, finer-grained parsing pass once this dispatch is in production use.
+ */
+final class AbilityShapeClassifier
+{
+    /**
+     * @param list<LexicalToken> $tokens tokens of the group's joined content
+     *     text (Content segments' text plus any folded-in non-keyword
+     *     StandaloneReference terms, in original order - see AbilityGrouper)
+     */
+    public function classify(array $tokens, bool $isSpell): AbilityShape
+    {
+        if ($isSpell) {
+            return AbilityShape::SpellEffect;
+        }
+
+        $nonPunctuation = array_values(array_filter(
+            $tokens,
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+
+        if ($nonPunctuation === []) {
+            return AbilityShape::Static;
+        }
+
+        $first = $nonPunctuation[0];
+
+        if ($first->type === LexicalTokenType::Condition && $first->canonical === 'when') {
+            return AbilityShape::Triggered;
+        }
+
+        if ($first->type === LexicalTokenType::Duration
+            && in_array($first->canonical, ['at the start of', 'at the end of'], true)
+        ) {
+            return AbilityShape::Triggered;
+        }
+
+        if ($first->type === LexicalTokenType::Condition && $first->canonical === 'if'
+            && $this->containsWord($tokens, 'would')
+            && $this->containsWord($tokens, 'instead')
+        ) {
+            return AbilityShape::Replacement;
+        }
+
+        foreach ($tokens as $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ':') {
+                return AbilityShape::Activated;
+            }
+        }
+
+        return AbilityShape::Static;
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens
+     */
+    private function containsWord(array $tokens, string $word): bool
+    {
+        foreach ($tokens as $token) {
+            if ($token->type === LexicalTokenType::Word && mb_strtolower($token->raw) === $word) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

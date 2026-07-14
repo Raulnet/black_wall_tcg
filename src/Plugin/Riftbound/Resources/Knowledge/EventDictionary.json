@@ -1,16 +1,28 @@
 {
-    "version": "1.1",
+    "version": "1.2",
     "events": [
         {
             "id": "conquered",
             "name": "Conquer",
             "type": "SCORING",
             "rawType": null,
-            "aliases": ["conquers", "conquered", "conquer this turn"],
+            "aliases": [
+                "conquers",
+                "conquered",
+                "conquer this turn"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "player", "type": "player", "required": true },
-                { "name": "battlefield", "type": "location", "required": true }
+                {
+                    "name": "player",
+                    "type": "player",
+                    "required": true
+                },
+                {
+                    "name": "battlefield",
+                    "type": "location",
+                    "required": true
+                }
             ],
             "conditions": [
                 "player gains Control of a Battlefield they did not yet Score this turn",
@@ -23,11 +35,23 @@
             "name": "Hold",
             "type": "SCORING",
             "rawType": null,
-            "aliases": ["holds", "held", "hold this turn"],
+            "aliases": [
+                "holds",
+                "held",
+                "hold this turn"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "player", "type": "player", "required": true },
-                { "name": "battlefield", "type": "location", "required": true }
+                {
+                    "name": "player",
+                    "type": "player",
+                    "required": true
+                },
+                {
+                    "name": "battlefield",
+                    "type": "location",
+                    "required": true
+                }
             ],
             "conditions": [
                 "player maintains Control of a Battlefield during their Beginning Phase",
@@ -40,11 +64,22 @@
             "name": "Stun",
             "type": "COMBAT",
             "rawType": null,
-            "aliases": ["stuns", "stunned a unit"],
+            "aliases": [
+                "stuns",
+                "stunned a unit"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "unit", "type": "card", "required": true },
-                { "name": "source", "type": "game_object", "required": false }
+                {
+                    "name": "unit",
+                    "type": "card",
+                    "required": true
+                },
+                {
+                    "name": "source",
+                    "type": "game_object",
+                    "required": false
+                }
             ],
             "conditions": [
                 "only fires if the unit was not already Stunned (Stun is a binary state; re-stunning does nothing and does not trigger)"
@@ -56,11 +91,22 @@
             "name": "Play",
             "type": "CARD",
             "rawType": null,
-            "aliases": ["played", "plays a card"],
+            "aliases": [
+                "played",
+                "plays a card"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "card", "type": "card", "required": true },
-                { "name": "controller", "type": "player", "required": true }
+                {
+                    "name": "card",
+                    "type": "card",
+                    "required": true
+                },
+                {
+                    "name": "controller",
+                    "type": "player",
+                    "required": true
+                }
             ],
             "conditions": [
                 "card placed on the Chain and finalized per rules"
@@ -72,11 +118,21 @@
             "name": "Activate Ability",
             "type": "OBJECT",
             "rawType": null,
-            "aliases": ["activated ability"],
+            "aliases": [
+                "activated ability"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "source", "type": "game_object", "required": true },
-                { "name": "ability_kind", "type": "string", "required": false }
+                {
+                    "name": "source",
+                    "type": "game_object",
+                    "required": true
+                },
+                {
+                    "name": "ability_kind",
+                    "type": "string",
+                    "required": false
+                }
             ],
             "conditions": [
                 "follows same steps as playing cards"
@@ -88,11 +144,22 @@
             "name": "Resolve Chain Item",
             "type": "OTHER",
             "rawType": "chain",
-            "aliases": ["chain resolves", "item resolves"],
+            "aliases": [
+                "chain resolves",
+                "item resolves"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "item_type", "type": "string", "required": true },
-                { "name": "source", "type": "game_object", "required": false }
+                {
+                    "name": "item_type",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "source",
+                    "type": "game_object",
+                    "required": false
+                }
             ],
             "conditions": [],
             "description": "The newest item on the Chain resolves and its effects are executed (rule 340)."
@@ -102,11 +169,22 @@
             "name": "Draw",
             "type": "CARD",
             "rawType": null,
-            "aliases": ["draws", "draw a card"],
+            "aliases": [
+                "draws",
+                "draw a card"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "player", "type": "player", "required": true },
-                { "name": "count", "type": "integer", "required": false }
+                {
+                    "name": "player",
+                    "type": "player",
+                    "required": true
+                },
+                {
+                    "name": "count",
+                    "type": "integer",
+                    "required": false
+                }
             ],
             "conditions": [
                 "default from Main Deck",
@@ -119,11 +197,21 @@
             "name": "Discard",
             "type": "CARD",
             "rawType": null,
-            "aliases": ["discarded"],
+            "aliases": [
+                "discarded"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "player", "type": "player", "required": true },
-                { "name": "card", "type": "card", "required": true }
+                {
+                    "name": "player",
+                    "type": "player",
+                    "required": true
+                },
+                {
+                    "name": "card",
+                    "type": "card",
+                    "required": true
+                }
             ],
             "conditions": [
                 "moved from Hand to Trash without being played"
@@ -135,13 +223,32 @@
             "name": "Deal Damage",
             "type": "COMBAT",
             "rawType": null,
-            "aliases": ["damage dealt", "deals damage"],
+            "aliases": [
+                "damage dealt",
+                "deals damage"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "source", "type": "game_object", "required": false },
-                { "name": "target", "type": "card", "required": true },
-                { "name": "amount", "type": "integer", "required": true },
-                { "name": "is_combat", "type": "boolean", "required": false }
+                {
+                    "name": "source",
+                    "type": "game_object",
+                    "required": false
+                },
+                {
+                    "name": "target",
+                    "type": "card",
+                    "required": true
+                },
+                {
+                    "name": "amount",
+                    "type": "integer",
+                    "required": true
+                },
+                {
+                    "name": "is_combat",
+                    "type": "boolean",
+                    "required": false
+                }
             ],
             "conditions": [
                 "assigning damage is not dealing; damage is dealt simultaneously after assignment in combat",
@@ -154,12 +261,27 @@
             "name": "Kill",
             "type": "OBJECT",
             "rawType": null,
-            "aliases": ["killed", "kill action"],
+            "aliases": [
+                "killed",
+                "kill action"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "permanent", "type": "card", "required": true },
-                { "name": "cause", "type": "string", "required": false },
-                { "name": "source", "type": "game_object", "required": false }
+                {
+                    "name": "permanent",
+                    "type": "card",
+                    "required": true
+                },
+                {
+                    "name": "cause",
+                    "type": "string",
+                    "required": false
+                },
+                {
+                    "name": "source",
+                    "type": "game_object",
+                    "required": false
+                }
             ],
             "conditions": [
                 "origin zone is on-board",
@@ -172,11 +294,21 @@
             "name": "Attach",
             "type": "OBJECT",
             "rawType": null,
-            "aliases": ["attached"],
+            "aliases": [
+                "attached"
+            ],
             "triggerable": false,
             "parameters": [
-                { "name": "attached_card", "type": "card", "required": true },
-                { "name": "top_most_card", "type": "card", "required": true }
+                {
+                    "name": "attached_card",
+                    "type": "card",
+                    "required": true
+                },
+                {
+                    "name": "top_most_card",
+                    "type": "card",
+                    "required": true
+                }
             ],
             "conditions": [
                 "card becomes Attached to a Top-Most Card"
@@ -188,11 +320,21 @@
             "name": "Detach",
             "type": "OBJECT",
             "rawType": null,
-            "aliases": ["detached"],
+            "aliases": [
+                "detached"
+            ],
             "triggerable": false,
             "parameters": [
-                { "name": "detached_card", "type": "card", "required": true },
-                { "name": "top_most_card", "type": "card", "required": false }
+                {
+                    "name": "detached_card",
+                    "type": "card",
+                    "required": true
+                },
+                {
+                    "name": "top_most_card",
+                    "type": "card",
+                    "required": false
+                }
             ],
             "conditions": [
                 "card ceases to be Attached"
@@ -204,12 +346,26 @@
             "name": "Recycle",
             "type": "ZONE",
             "rawType": null,
-            "aliases": ["recycled"],
+            "aliases": [
+                "recycled"
+            ],
             "triggerable": false,
             "parameters": [
-                { "name": "player", "type": "player", "required": true },
-                { "name": "count", "type": "integer", "required": false },
-                { "name": "from_zone", "type": "zone", "required": false }
+                {
+                    "name": "player",
+                    "type": "player",
+                    "required": true
+                },
+                {
+                    "name": "count",
+                    "type": "integer",
+                    "required": false
+                },
+                {
+                    "name": "from_zone",
+                    "type": "zone",
+                    "required": false
+                }
             ],
             "conditions": [],
             "description": "Cards are moved from a zone back to the Main Deck as specified (rule 416)."
@@ -219,11 +375,21 @@
             "name": "Channel",
             "type": "RESOURCE",
             "rawType": null,
-            "aliases": ["channel runes"],
+            "aliases": [
+                "channel runes"
+            ],
             "triggerable": false,
             "parameters": [
-                { "name": "player", "type": "player", "required": true },
-                { "name": "amount", "type": "integer", "required": true }
+                {
+                    "name": "player",
+                    "type": "player",
+                    "required": true
+                },
+                {
+                    "name": "amount",
+                    "type": "integer",
+                    "required": true
+                }
             ],
             "conditions": [],
             "description": "A player channels runes per the instruction (rules 430–433)."
@@ -233,10 +399,16 @@
             "name": "Burn Out",
             "type": "PLAYER",
             "rawType": null,
-            "aliases": ["burns out"],
+            "aliases": [
+                "burns out"
+            ],
             "triggerable": false,
             "parameters": [
-                { "name": "player", "type": "player", "required": true }
+                {
+                    "name": "player",
+                    "type": "player",
+                    "required": true
+                }
             ],
             "conditions": [
                 "attempted to draw more cards than available from Main Deck"
@@ -248,10 +420,18 @@
             "name": "Cleanup",
             "type": "TURN",
             "rawType": null,
-            "aliases": ["cleanup occurs", "special cleanup", "combat cleanup"],
+            "aliases": [
+                "cleanup occurs",
+                "special cleanup",
+                "combat cleanup"
+            ],
             "triggerable": false,
             "parameters": [
-                { "name": "kind", "type": "string", "required": false }
+                {
+                    "name": "kind",
+                    "type": "string",
+                    "required": false
+                }
             ],
             "conditions": [
                 "invoked when required by rules; cannot interleave with resolving Chain Items"
@@ -263,12 +443,27 @@
             "name": "Combat Opens",
             "type": "COMBAT",
             "rawType": null,
-            "aliases": ["combat starts", "combat opens at battlefield"],
+            "aliases": [
+                "combat starts",
+                "combat opens at battlefield"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "battlefield", "type": "location", "required": true },
-                { "name": "attacker", "type": "player", "required": true },
-                { "name": "defender", "type": "player", "required": true }
+                {
+                    "name": "battlefield",
+                    "type": "location",
+                    "required": true
+                },
+                {
+                    "name": "attacker",
+                    "type": "player",
+                    "required": true
+                },
+                {
+                    "name": "defender",
+                    "type": "player",
+                    "required": true
+                }
             ],
             "conditions": [
                 "opened per 459 when conditions met and after cleanup"
@@ -280,11 +475,21 @@
             "name": "Gain Attacker designation",
             "type": "COMBAT",
             "rawType": null,
-            "aliases": ["becomes an attacker"],
+            "aliases": [
+                "becomes an attacker"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "unit", "type": "card", "required": true },
-                { "name": "battlefield", "type": "location", "required": true }
+                {
+                    "name": "unit",
+                    "type": "card",
+                    "required": true
+                },
+                {
+                    "name": "battlefield",
+                    "type": "location",
+                    "required": true
+                }
             ],
             "conditions": [
                 "designation assigned during Combat per rules"
@@ -296,11 +501,21 @@
             "name": "Gain Defender designation",
             "type": "COMBAT",
             "rawType": null,
-            "aliases": ["becomes a defender"],
+            "aliases": [
+                "becomes a defender"
+            ],
             "triggerable": false,
             "parameters": [
-                { "name": "unit", "type": "card", "required": true },
-                { "name": "battlefield", "type": "location", "required": true }
+                {
+                    "name": "unit",
+                    "type": "card",
+                    "required": true
+                },
+                {
+                    "name": "battlefield",
+                    "type": "location",
+                    "required": true
+                }
             ],
             "conditions": [],
             "description": "A unit gains the Defender designation during Combat (rules 459.2, 460)."
@@ -310,10 +525,16 @@
             "name": "Beginning Phase starts",
             "type": "TURN",
             "rawType": null,
-            "aliases": ["start of beginning phase"],
+            "aliases": [
+                "start of beginning phase"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "player", "type": "player", "required": true }
+                {
+                    "name": "player",
+                    "type": "player",
+                    "required": true
+                }
             ],
             "conditions": [],
             "description": "A player's Beginning Phase starts; some keywords/abilities refer to this, e.g. the Temporary keyword which kills its permanent at this timing, before Scoring (rules 315.2, 816)."
@@ -323,10 +544,17 @@
             "name": "Awaken Phase starts",
             "type": "TURN",
             "rawType": null,
-            "aliases": ["start of awaken phase", "ready step"],
+            "aliases": [
+                "start of awaken phase",
+                "ready step"
+            ],
             "triggerable": false,
             "parameters": [
-                { "name": "player", "type": "player", "required": true }
+                {
+                    "name": "player",
+                    "type": "player",
+                    "required": true
+                }
             ],
             "conditions": [],
             "description": "During the Turn Player's Awaken Phase (not Beginning Phase), the Turn Player Readies all Game Objects they control that are able to be Readied (rules 315.1, 415). Renamed from 'ready_step_started': there is no step named 'Ready Step' in the rules or in GameStructure.json's turnStructure, and the prior description misattributed this to the Beginning Phase."
@@ -336,10 +564,17 @@
             "name": "Draw Phase starts",
             "type": "TURN",
             "rawType": null,
-            "aliases": ["start of draw phase", "draw step"],
+            "aliases": [
+                "start of draw phase",
+                "draw step"
+            ],
             "triggerable": false,
             "parameters": [
-                { "name": "player", "type": "player", "required": true }
+                {
+                    "name": "player",
+                    "type": "player",
+                    "required": true
+                }
             ],
             "conditions": [],
             "description": "The Turn Player's Draw Phase begins; the Turn Player draws 1, then each player's Rune Pool empties (rule 413, 315.4). Renamed from 'draw_step_started': per GameStructure.json's turnStructure, Draw Phase is a sibling of Beginning Phase within Start of Turn, not a step nested inside it, and the rules call it 'Draw Phase', not 'Draw Step'."
@@ -349,12 +584,27 @@
             "name": "Control changes",
             "type": "PLAYER",
             "rawType": null,
-            "aliases": ["gains control", "loses control"],
+            "aliases": [
+                "gains control",
+                "loses control"
+            ],
             "triggerable": false,
             "parameters": [
-                { "name": "object", "type": "game_object", "required": true },
-                { "name": "previous_controller", "type": "player", "required": true },
-                { "name": "new_controller", "type": "player", "required": true }
+                {
+                    "name": "object",
+                    "type": "game_object",
+                    "required": true
+                },
+                {
+                    "name": "previous_controller",
+                    "type": "player",
+                    "required": true
+                },
+                {
+                    "name": "new_controller",
+                    "type": "player",
+                    "required": true
+                }
             ],
             "conditions": [],
             "description": "Control of a game object or battlefield changes from one player to another (rules 187, 464)."
@@ -364,13 +614,33 @@
             "name": "Move completes",
             "type": "MOVEMENT",
             "rawType": "ZONE",
-            "aliases": ["move action complete", "moves", "moved"],
+            "aliases": [
+                "move action complete",
+                "moves",
+                "moved"
+            ],
             "triggerable": true,
             "parameters": [
-                { "name": "object", "type": "game_object", "required": true },
-                { "name": "from_location", "type": "location", "required": true },
-                { "name": "to_location", "type": "location", "required": true },
-                { "name": "responsible_player", "type": "player", "required": false }
+                {
+                    "name": "object",
+                    "type": "game_object",
+                    "required": true
+                },
+                {
+                    "name": "from_location",
+                    "type": "location",
+                    "required": true
+                },
+                {
+                    "name": "to_location",
+                    "type": "location",
+                    "required": true
+                },
+                {
+                    "name": "responsible_player",
+                    "type": "player",
+                    "required": false
+                }
             ],
             "conditions": [
                 "a card changing game zones does not in itself constitute a Move (rule 441.2); this event is for board-to-board Location changes only"
@@ -382,16 +652,118 @@
             "name": "Banish",
             "type": "ZONE",
             "rawType": null,
-            "aliases": ["banished"],
+            "aliases": [
+                "banished"
+            ],
             "triggerable": false,
             "parameters": [
-                { "name": "card", "type": "card", "required": true },
-                { "name": "from_zone", "type": "zone", "required": false }
+                {
+                    "name": "card",
+                    "type": "card",
+                    "required": true
+                },
+                {
+                    "name": "from_zone",
+                    "type": "zone",
+                    "required": false
+                }
             ],
             "conditions": [
                 "not a subset of Kill or Discard"
             ],
             "description": "A card is moved to Banishment as instructed (rule 427)."
+        },
+        {
+            "id": "combat_won",
+            "name": "Win a Combat",
+            "type": "COMBAT",
+            "rawType": null,
+            "aliases": [
+                "win a combat",
+                "wins a combat",
+                "won a combat"
+            ],
+            "triggerable": true,
+            "parameters": [
+                {
+                    "name": "player",
+                    "type": "player",
+                    "required": true
+                },
+                {
+                    "name": "battlefield",
+                    "type": "location",
+                    "required": true
+                }
+            ],
+            "conditions": [
+                "the player received either the Attacker or Defender designation and is the only player with units remaining at the battlefield during the Resolution Step (rule 461.3.a)"
+            ],
+            "description": "A player wins a Combat during the Resolution Step's Combat Result determination (rule 461.3.a). Distinct from Conquer/Hold (scoring events, rule 464) and from winning the game (rule 467). Added: found via corpus cards (Draven, Vanquisher; Nidalee, Cat Form; Glorious Executioner; Voidreaver), all reading 'When I/you win a combat...', with no corresponding event until now."
+        },
+        {
+            "id": "combat_lost",
+            "name": "Lose a Combat",
+            "type": "COMBAT",
+            "rawType": null,
+            "aliases": [
+                "lose a combat",
+                "loses a combat",
+                "lost a combat"
+            ],
+            "triggerable": true,
+            "parameters": [
+                {
+                    "name": "player",
+                    "type": "player",
+                    "required": true
+                },
+                {
+                    "name": "battlefield",
+                    "type": "location",
+                    "required": true
+                }
+            ],
+            "conditions": [
+                "the player received either the Attacker or Defender designation and is the only player without any units remaining at the battlefield during the Resolution Step (rule 461.3.b)"
+            ],
+            "description": "The symmetric counterpart to combat_won (rule 461.3.b). Added for rule completeness even though, unlike combat_won, no card in the 952-card corpus currently uses 'lose a combat' as trigger text - flagged as lower-confidence/unconfirmed-by-card-evidence, unlike every other addition made during this audit."
+        },
+        {
+            "id": "chosen",
+            "name": "Chosen (Targeted)",
+            "type": "OBJECT",
+            "rawType": null,
+            "aliases": [
+                "choose",
+                "chooses",
+                "chosen",
+                "target",
+                "targets",
+                "targeted"
+            ],
+            "triggerable": true,
+            "parameters": [
+                {
+                    "name": "object",
+                    "type": "game_object",
+                    "required": true
+                },
+                {
+                    "name": "chooser",
+                    "type": "player",
+                    "required": false
+                },
+                {
+                    "name": "source",
+                    "type": "game_object",
+                    "required": false
+                }
+            ],
+            "conditions": [
+                "a card or ability Chooses one or more specific Game Objects to affect; this is Targeting unless indicated otherwise by the rules (rule 355.7)"
+            ],
+            "description": "A Game Object is Targeted by a spell or ability (rules 355.7-355.10). Added: found via corpus cards (Blade Dancer: 'When you choose a friendly unit...'; Jae Medarda: 'When you choose me with a spell, draw 1'; Irelia, Fervent: 'When you choose or ready me...'), all lacking a corresponding event until now."
         }
     ]
 }
