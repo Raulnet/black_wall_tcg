@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "1.8"
+                "1.9"
             ]
         },
         "cardId": {
@@ -1809,7 +1809,8 @@
                     ]
                 },
                 "modifier": {
-                    "$ref": "#/$defs/ModifierEffectNode"
+                    "$ref": "#/$defs/EffectNode",
+                    "$comment": "Widened from ModifierEffectNode to EffectNode: a multi-keyword grant ('Give a unit Shield and Tank' / 'Units here have Shield and Tank') produces several ModifierEffectNode entries, not one node with two keyword ids. EffectNode already includes SequenceEffectNode as one of its variants, so 'modifier' being multiple grants is expressed as a Sequence of ModifierEffectNode steps rather than a new node type - consistent with rule 803, which already treats even simultaneous multi-keyword grants as having an execution ORDER ('execute any effects of Keywords in the order listed when reading the card from top to bottom'), so a Sequence is the semantically correct container, not just a convenient reuse. In the common single-grant case, 'modifier' is still just one ModifierEffectNode directly - only multi-grant cases need the Sequence wrapper."
                 }
             }
         },

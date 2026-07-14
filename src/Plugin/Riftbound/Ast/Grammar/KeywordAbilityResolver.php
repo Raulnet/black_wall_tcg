@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
 use App\Plugin\Riftbound\Ast\Lexing\Lexer;
+use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegment;
+use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegmentKind;
 
 /**
  * Resolves a KeywordAbility-kind AbilityGroup (see AbilityGrouper) into an
@@ -35,11 +37,11 @@ use App\Plugin\Riftbound\Ast\Lexing\Lexer;
  *     its own node shape (an additional-cost-on-the-card-itself concept this
  *     pipeline has not modeled at all yet), not a variant of the three above.
  */
-final class KeywordAbilityResolver
+final readonly class KeywordAbilityResolver
 {
     public function __construct(
-        private readonly Lexer $lexer,
-        private readonly SequenceEffectParser $sequenceParser,
+        private Lexer                $lexer,
+        private SequenceEffectParser $sequenceParser,
     ) {
     }
 
@@ -127,19 +129,22 @@ final class KeywordAbilityResolver
         }
 
         $effect = $this->sequenceParser->parse($trailerTokens);
+        $isModifierOrModifierSequence = ($effect['kind'] ?? null) === 'modifier'
+            || (($effect['kind'] ?? null) === 'sequence'
+                && array_reduce($effect['steps'] ?? [], static fn (bool $ok, array $s): bool => $ok && ($s['kind'] ?? null) === 'modifier', true));
 
         // The Dependent Ability's text is a grant, not a standalone action - if
-        // the trailer parsed as a plain action rather than a modifier, wrap it
-        // as a best-effort ModifierEffectNode is out of scope here (ModifierEffectNode
-        // construction belongs to the "give"/ability-grant parser, not yet built -
-        // see ActionEffectParser's docblock) - surfaced via StaticAbilityNode's
-        // modifier field regardless, which the schema requires as a
-        // ModifierEffectNode specifically, so a non-modifier result is flagged.
-        if (($effect['kind'] ?? null) !== 'modifier') {
+        // the trailer parsed as a plain action rather than (a sequence of)
+        // modifier(s), a best-effort ModifierEffectNode conversion is out of
+        // scope here (ModifierEffectNode construction belongs to the "give"/
+        // "have" grant parser, not this class) - surfaced via StaticAbilityNode's
+        // modifier field regardless, which now accepts EffectNode (including
+        // SequenceEffectNode) since StaticAbilityNode.modifier was widened.
+        if (!$isModifierOrModifierSequence) {
             return [
                 'kind' => 'unresolved',
                 'rawText' => implode(' ', array_map(static fn ($t) => $t->raw, $trailerTokens)),
-                'reason' => 'dependent keyword trailer did not resolve to a ModifierEffectNode (grant-parsing via "give"/"have" not yet built)',
+                'reason' => 'dependent keyword trailer did not resolve to (a sequence of) ModifierEffectNode (grant-parsing via "give"/"have" not yet built)',
             ];
         }
 

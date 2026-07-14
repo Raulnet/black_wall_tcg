@@ -78,23 +78,23 @@ final readonly class StaticAbilityParser
 
         $grantTokens = array_slice($words, $pos);
         $grants = $this->grantParser->parse($grantTokens, $subjectMatch['target']);
-        $modifier = $grants[0];
 
-        if (count($grants) > 1 || ($modifier['kind'] ?? null) !== 'modifier') {
-            // StaticAbilityNode.modifier is typed as a single ModifierEffectNode
-            // (CardAst.schema.json) - a multi-keyword grant ("have Shield and
-            // Tank") produces several grants, which does not fit; surfaced
-            // rather than silently keeping only the first.
-            return [
-                'kind' => 'unresolved',
-                'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $bodyTokens)),
-                'reason' => count($grants) > 1
-                    ? 'static ability grants multiple keywords - StaticAbilityNode.modifier only holds one ModifierEffectNode, needs a schema decision'
-                    : 'grant after have/has did not resolve to a ModifierEffectNode',
-            ];
+        if (count($grants) === 1 && ($grants[0]['kind'] ?? null) === 'modifier') {
+            return ['kind' => 'static', 'condition' => $condition, 'modifier' => $grants[0]];
         }
 
-        return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+        if (count($grants) > 1 && array_reduce($grants, static fn (bool $ok, array $g): bool => $ok && ($g['kind'] ?? null) === 'modifier', true)) {
+            // Multi-keyword grant ("have Shield and Tank") - StaticAbilityNode.modifier
+            // accepts an EffectNode, so a Sequence of ModifierEffectNode steps is
+            // valid (rule 803: even simultaneous grants have an execution order).
+            return ['kind' => 'static', 'condition' => $condition, 'modifier' => ['kind' => 'sequence', 'steps' => $grants]];
+        }
+
+        return [
+            'kind' => 'unresolved',
+            'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $bodyTokens)),
+            'reason' => 'grant after have/has did not resolve to (a sequence of) ModifierEffectNode',
+        ];
     }
 
     /**
