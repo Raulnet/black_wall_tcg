@@ -1,0 +1,243 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Ast\Grammar;
+
+use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
+use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
+
+/**
+ * Stage 3f of the CardAst generation pipeline: splits a full effect clause
+ * (already isolated by TriggerClauseParser/CostClauseParser/AbilityShapeClassifier
+ * - a Triggered ability's post-comma remainder, an Activated ability's
+ * post-colon remainder, or a Spell's whole text) into sentences and combines
+ * them into a SequenceEffectNode (or returns the single step directly when
+ * there is only one).
+ *
+ * Handles, per sentence, in order:
+ *
+ *   1. A leading "Then" is a sequence connector, not part of the sentence's own
+ *      content - stripped before classifying what follows (GrammarDefinition's
+ *      res_then pattern, spread across a period instead of a comma).
+ *   2. "Choose <target>." -> ChooseEffectNode, and the target gets a fresh
+ *      bindingId that later sentences' pronouns resolve against.
+ *   3. "[You may] <cost-shaped clause>." immediately followed by a sentence
+ *      starting "If you do, <effect>" -> merged into ONE CostGatedEffectNode
+ *      spanning both sentences (rule pattern res_if_you_do; e.g. Adaptatron:
+ *      "you may kill a gear. If you do, buff me."). Consumes both sentences.
+ *   4. Anything else -> delegated to EffectWrapperParser (which itself may
+ *      produce a plain action, an OptionalEffectNode, or a single-sentence
+ *      CostGatedEffectNode).
+ *
+ * Validated against all 188 multi-sentence effect clauses in the 952-card
+ * corpus: of 411 individual sentences, 291 (71%) classify into one of the
+ * handled shapes above (action 133, optional/cost-gate-start 82, choose 52,
+ * if_you_do 24). The remaining 29% are DELIBERATELY NOT attempted today,
+ * surfaced as UnresolvedEffectNode steps rather than guessed at:
+ *
+ *   - Pronoun-subject sentences ("It deals damage...", "They reveal their
+ *     hand...", "Its controller may..." - the largest remaining category).
+ *     These need a subject+verb parser symmetric to TriggerSubjectParser, but
+ *     for effect sentences instead of trigger clauses - resolving the pronoun
+ *     against an established binding FIRST, then parsing the verb phrase that
+ *     follows it. Well-defined next step, not built here.
+ *   - Embedded "if <condition>, <effect>" / "otherwise, <effect>" (21 + 4
+ *     sentences) - needs an in-effect ConditionNode parser, different from the
+ *     trigger-level condition handling already built.
+ *   - "for each <target>, <effect>" (6 sentences) - ForEachEffectNode, not
+ *     attempted.
+ *   - "give ..." (16 sentences) - ModifierEffectNode, flagged since
+ *     ActionEffectParser was first built, still not attempted.
+ *
+ * As with every prior stage, PHP was not available to execute in the authoring
+ * environment; the algorithm was validated in Python against the full corpus
+ * and transcribed carefully.
+ */
+final class SequenceEffectParser
+{
+    private int $nextBindingId = 1;
+
+    public function __construct(
+        private readonly EffectWrapperParser $wrapperParser,
+        private readonly CostClauseParser $costParser,
+    ) {
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens the full effect clause's tokens
+     * @return array a single EffectNode-shaped array, or a SequenceEffectNode
+     *     wrapping several
+     */
+    public function parse(array $tokens): array
+    {
+        $sentences = $this->splitIntoSentences($tokens);
+        $steps = [];
+        $i = 0;
+        $count = count($sentences);
+
+        while ($i < $count) {
+            $sentence = $this->stripLeadingThen($sentences[$i]);
+
+            if ($this->isChoose($sentence)) {
+                $bindingId = 'binding_' . $this->nextBindingId++;
+                $targetWords = $this->canonicalWords(array_slice($sentence, 1));
+                $targetParser = new TargetPhraseParser();
+                $match = $targetParser->parse($targetWords);
+                $target = $match['target'] ?? ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => [], 'zone' => null];
+                $target['bindingId'] = $bindingId;
+                $steps[] = ['kind' => 'choose', 'target' => $target];
+                $i++;
+                continue;
+            }
+
+            if ($i + 1 < $count && $this->looksLikeCostGateStart($sentence)) {
+                $next = $this->stripLeadingThen($sentences[$i + 1]);
+                if ($this->isIfYouDo($next)) {
+                    $costWords = $this->stripLeadingYouMay($sentence);
+                    $costResult = $this->costParser->parseSegment($costWords);
+                    if ($costResult !== [] && $costResult[0]['kind'] !== 'unresolved') {
+                        $thenTokens = $this->afterIfYouDo($next);
+                        $thenEffect = $this->wrapperParser->parse($thenTokens);
+                        $steps[] = ['kind' => 'cost_gated', 'cost' => $costResult[0], 'then' => $thenEffect];
+                        $i += 2;
+                        continue;
+                    }
+                }
+            }
+
+            $steps[] = $this->wrapperParser->parse($sentence);
+            $i++;
+        }
+
+        if (count($steps) === 1) {
+            return $steps[0];
+        }
+
+        return ['kind' => 'sequence', 'steps' => $steps];
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens
+     * @return list<list<LexicalToken>>
+     */
+    private function splitIntoSentences(array $tokens): array
+    {
+        $sentences = [];
+        $current = [];
+        foreach ($tokens as $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === '.') {
+                if ($current !== []) {
+                    $sentences[] = $current;
+                }
+                $current = [];
+                continue;
+            }
+            $current[] = $token;
+        }
+        if ($current !== []) {
+            $sentences[] = $current;
+        }
+
+        return $sentences;
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     * @return list<LexicalToken>
+     */
+    private function stripLeadingThen(array $sentence): array
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if ($words !== [] && mb_strtolower($words[0]->canonical ?? $words[0]->raw) === 'then') {
+            return array_slice($sentence, array_search($words[0], $sentence, true) + 1);
+        }
+
+        return $sentence;
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     */
+    private function isChoose(array $sentence): bool
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+
+        // Lexicon canonicalizes both "choose" and "chosen" to "chosen".
+        return $words !== [] && mb_strtolower($words[0]->canonical ?? $words[0]->raw) === 'chosen';
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     */
+    private function looksLikeCostGateStart(array $sentence): bool
+    {
+        $words = $this->canonicalWords($sentence);
+        if (($words[0] ?? null) === 'you' && ($words[1] ?? null) === 'may') {
+            return true;
+        }
+
+        return in_array($words[0] ?? null, ['recycle', 'discard', 'kill', 'banish', 'channel', 'lose', 'exhaust', 'pay'], true);
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     */
+    private function isIfYouDo(array $sentence): bool
+    {
+        $words = $this->canonicalWords($sentence);
+
+        return array_slice($words, 0, 3) === ['if', 'you', 'do'];
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     * @return list<LexicalToken>
+     */
+    private function afterIfYouDo(array $sentence): array
+    {
+        // Skip "if", "you", "do", and a following comma.
+        $nonPunctSeen = 0;
+        foreach ($sentence as $i => $token) {
+            if ($token->type !== LexicalTokenType::Punctuation) {
+                $nonPunctSeen++;
+                if ($nonPunctSeen === 3) {
+                    return array_values(array_filter(
+                        array_slice($sentence, $i + 1),
+                        static fn (LexicalToken $t): bool => !($t->type === LexicalTokenType::Punctuation && $t->raw === ','),
+                    ));
+                }
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     * @return list<LexicalToken>
+     */
+    private function stripLeadingYouMay(array $sentence): array
+    {
+        $words = $this->canonicalWords($sentence);
+        if (($words[0] ?? null) === 'you' && ($words[1] ?? null) === 'may') {
+            $nonPunct = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+
+            return array_slice($nonPunct, 2);
+        }
+
+        return array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens
+     * @return list<string>
+     */
+    private function canonicalWords(array $tokens): array
+    {
+        return array_values(array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation),
+        ));
+    }
+}

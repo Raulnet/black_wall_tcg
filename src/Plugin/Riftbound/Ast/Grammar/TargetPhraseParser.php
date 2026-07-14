@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
+use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
+
 /**
  * Generalizes CostTargetParser for effect targets: adds "up to N", the
  * exhaust/buff/ready adjective skip (namedConditions, same pattern as
@@ -19,10 +21,16 @@ namespace App\Plugin\Riftbound\Ast\Grammar;
  */
 final class TargetPhraseParser
 {
+    public function __construct(
+        private readonly ?KeywordIdLookupInterface $keywordLookup = null,
+    ) {
+    }
+
     private const OBJECT_TYPE_WORDS = ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend', 'card', 'permanent'];
     private const CONTROLLER_WORDS = ['you' => 'friendly', 'opponent' => 'enemy'];
     private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready'];
     private const PRONOUNS = ['it' => 'target_binding', 'them' => 'target_binding', 'me' => 'self', 'this' => 'self'];
+    private const EXCLUDING_DETERMINERS = ['another', 'other'];
 
     /**
      * @param list<string> $canonicalWords
@@ -53,13 +61,14 @@ final class TargetPhraseParser
         if ($canonicalWords[0] === 'up' && ($canonicalWords[1] ?? null) === 'to' && isset($canonicalWords[2]) && ctype_digit($canonicalWords[2])) {
             $quantity = ['kind' => 'constant', 'amount' => (int) $canonicalWords[2]];
             $pos = 3;
-        } elseif (!in_array($canonicalWords[0], ['a', 'one', 'each', 'every', 'all', 'target'], true)) {
+        } elseif (!in_array($canonicalWords[0], ['a', 'one', 'each', 'every', 'all', 'target', 'another', 'other'], true)) {
             return null;
         } else {
             $pos = 1;
         }
 
         $determinerWord = $quantity !== null ? 'up_to' : $canonicalWords[0];
+        $excludesSelf = in_array($determinerWord, self::EXCLUDING_DETERMINERS, true);
 
         $namedConditions = [];
         if ($pos < $count && isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]])) {
@@ -99,7 +108,24 @@ final class TargetPhraseParser
             $pos += 2;
         }
 
-        $determiner = in_array($determinerWord, ['each', 'every', 'all'], true) ? 'each'
+        // "here" - a location qualifier, consumed but not yet represented as its
+        // own TargetNode field (see LocationQualifier gap noted while building
+        // AbilityShapeClassifier's trigger-subject work) - skipped rather than
+        // left dangling in the unparsed-context trailer.
+        if ($pos < $count && $canonicalWords[$pos] === 'here') {
+            $pos++;
+        }
+
+        $hasKeywordIds = [];
+        if ($this->keywordLookup !== null && $pos + 1 < $count && $canonicalWords[$pos] === 'with') {
+            $keywordWord = $this->normalizeKeywordWord($canonicalWords[$pos + 1]);
+            if ($this->keywordLookup->isKnownKeywordId($keywordWord)) {
+                $hasKeywordIds[] = $keywordWord;
+                $pos += 2;
+            }
+        }
+
+        $determiner = in_array($determinerWord, ['each', 'every', 'all', 'other'], true) ? 'each'
             : ($determinerWord === 'target' ? 'target' : ($quantity !== null ? 'up_to' : 'a'));
 
         return [
@@ -107,10 +133,22 @@ final class TargetPhraseParser
                 'bindingId' => null,
                 'determiner' => $determiner,
                 'quantity' => $quantity,
-                'filter' => ['cardTypeIds' => $cardTypeIds, 'controller' => $controller, 'namedConditions' => $namedConditions],
+                'filter' => [
+                    'cardTypeIds' => $cardTypeIds,
+                    'controller' => $controller,
+                    'namedConditions' => $namedConditions,
+                    'hasKeywordIds' => $hasKeywordIds,
+                    'excludes' => $excludesSelf ? ['role' => 'self'] : null,
+                ],
                 'zone' => null,
             ],
             'consumed' => $pos,
         ];
+    }
+
+    /** "Temporary" -> temporary ; "Quick-Draw" -> quick_draw */
+    private function normalizeKeywordWord(string $word): string
+    {
+        return mb_strtolower(str_replace('-', '_', $word));
     }
 }

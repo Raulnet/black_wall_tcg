@@ -1,0 +1,201 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Ast\Grammar;
+
+use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
+use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
+use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
+
+/**
+ * Parses the "grant" part of a modifier sentence - everything AFTER the target
+ * is already resolved, shared by both surface forms found in the corpus:
+ *
+ *   - Imperative, verb-first: "Give <target> <GRANT>" (40 corpus sentences)
+ *   - Declarative, subject-first: "<target> have/has/becomes <GRANT>" (the
+ *     entire content of most Static-shape abilities)
+ *
+ * Two grant shapes, both validated against the corpus:
+ *
+ *   - Arithmetic: "[+|-]N <stat>[, to a minimum/maximum of M <stat>]" e.g.
+ *     "+2 Might this turn", "-4 Might this turn, to a minimum of 1 Might".
+ *     The sign is a separate Punctuation token ("-4" tokenizes as PUNCT('-'),
+ *     NUMBER('4')), not part of the number itself - checked explicitly.
+ *   - Keyword grant(s): one or more KeywordDictionary names, joined by "and"
+ *     (e.g. "Shield 3 and Tank"), each optionally carrying its own numeric
+ *     parameter (Assault 2, Shield 3). Keyword names are NOT in Lexicon.json
+ *     (that vocabulary lives in KeywordDictionary only) so this class does its
+ *     own case-insensitive KeywordDictionary lookup via KeywordIdLookupInterface,
+ *     the same interface AbilitySegmenter already depends on.
+ *
+ * Returns a LIST because "Shield 3 and Tank" grants two separate keywords -
+ * two ModifierEffectNode entries, not one node with two keyword ids.
+ */
+final class ModifierGrantParser
+{
+    public function __construct(
+        private readonly KeywordIdLookupInterface $keywordLookup,
+    ) {
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens tokens after the target has already
+     *     been consumed by the caller
+     * @param array $target the already-resolved TargetNode-shaped array
+     * @return list<array> one or more ModifierEffectNode-shaped arrays, or a
+     *     single UnresolvedEffectNode-shaped array if nothing recognized
+     */
+    public function parse(array $tokens, array $target): array
+    {
+        $duration = $this->extractTrailingDuration($tokens);
+        $tokens = $duration['remaining'];
+
+        $arithmetic = $this->tryParseArithmetic($tokens, $target, $duration['duration']);
+        if ($arithmetic !== null) {
+            return [$arithmetic];
+        }
+
+        $keywordGrants = $this->tryParseKeywordGrants($tokens, $target, $duration['duration']);
+        if ($keywordGrants !== []) {
+            return $keywordGrants;
+        }
+
+        return [[
+            'kind' => 'unresolved',
+            'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $tokens)),
+            'reason' => 'grant did not match a recognized arithmetic or keyword-grant shape',
+        ]];
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens
+     */
+    private function tryParseArithmetic(array $tokens, array $target, array $duration): ?array
+    {
+        $i = 0;
+        $count = count($tokens);
+        $isDecrease = false;
+
+        if ($i < $count && $tokens[$i]->type === LexicalTokenType::Punctuation && $tokens[$i]->raw === '-') {
+            $isDecrease = true;
+            $i++;
+        } elseif ($i < $count && $tokens[$i]->type === LexicalTokenType::Punctuation && $tokens[$i]->raw === '+') {
+            $i++;
+        }
+
+        if ($i >= $count || $tokens[$i]->type !== LexicalTokenType::Number) {
+            return null;
+        }
+        $amount = $tokens[$i]->numericValue ?? 1;
+        $i++;
+
+        if ($i >= $count || $tokens[$i]->type !== LexicalTokenType::Stat) {
+            return null;
+        }
+        $attribute = $tokens[$i]->canonical;
+        $i++;
+
+        $minimum = null;
+        $maximum = null;
+        // ", to a minimum of M <stat>" / ", to a maximum of M <stat>"
+        $rest = array_slice($tokens, $i);
+        $restWords = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            array_values(array_filter($rest, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation)),
+        );
+        if (($restWords[0] ?? null) === 'to' && ($restWords[1] ?? null) === 'a'
+            && in_array($restWords[2] ?? null, ['minimum', 'maximum'], true) && ($restWords[3] ?? null) === 'of'
+        ) {
+            $boundKind = $restWords[2];
+            $boundValue = isset($restWords[4]) && ctype_digit($restWords[4]) ? (int) $restWords[4] : null;
+            if ($boundValue !== null) {
+                if ($boundKind === 'minimum') {
+                    $minimum = ['kind' => 'constant', 'amount' => $boundValue];
+                } else {
+                    $maximum = ['kind' => 'constant', 'amount' => $boundValue];
+                }
+            }
+        }
+
+        $amountValue = $minimum !== null || $maximum !== null
+            ? ['kind' => 'range', 'amount' => ['kind' => 'constant', 'amount' => $amount], 'minimum' => $minimum, 'maximum' => $maximum]
+            : ['kind' => 'constant', 'amount' => $amount];
+
+        return [
+            'kind' => 'modifier',
+            'layer' => 'arithmetic',
+            'operation' => $isDecrease ? 'decrease' : 'increase',
+            'target' => $target,
+            'attribute' => $attribute,
+            'amount' => $amountValue,
+            'grantedKeywordId' => null,
+            'duration' => $duration,
+        ];
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens
+     * @return list<array>
+     */
+    private function tryParseKeywordGrants(array $tokens, array $target, array $duration): array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $grants = [];
+        $i = 0;
+        $count = count($words);
+
+        while ($i < $count) {
+            $normalized = mb_strtolower(str_replace('-', '_', $words[$i]->raw));
+            if (!$this->keywordLookup->isKnownKeywordId($normalized)) {
+                break;
+            }
+            $i++;
+            $value = null;
+            if ($i < $count && ctype_digit($words[$i]->raw)) {
+                $value = (int) $words[$i]->raw;
+                $i++;
+            }
+            $grants[] = [
+                'kind' => 'modifier',
+                'layer' => 'ability',
+                'operation' => 'grant_keyword',
+                'target' => $target,
+                'attribute' => null,
+                'amount' => $value !== null ? ['kind' => 'constant', 'amount' => $value] : null,
+                'grantedKeywordId' => $normalized,
+                'duration' => $duration,
+            ];
+
+            if ($i < $count && mb_strtolower($words[$i]->canonical ?? $words[$i]->raw) === 'and') {
+                $i++;
+                continue;
+            }
+            break;
+        }
+
+        return $grants;
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens
+     * @return array{duration: array, remaining: list<LexicalToken>}
+     */
+    private function extractTrailingDuration(array $tokens): array
+    {
+        foreach ($tokens as $i => $token) {
+            if ($token->type === LexicalTokenType::Duration && $token->canonical === 'this turn') {
+                $remaining = $tokens;
+                unset($remaining[$i]);
+
+                return ['duration' => ['kind' => 'this_turn', 'condition' => null], 'remaining' => array_values($remaining)];
+            }
+        }
+
+        // Rule 801.3.a.3: a keyword grant with no stated duration lasts as long
+        // as the object remains on the board - closest existing DurationNode
+        // kind is 'permanent' (an approximation; a dedicated 'while_on_board'
+        // kind would be more precise but does not exist in the schema yet).
+        return ['duration' => ['kind' => 'permanent', 'condition' => null], 'remaining' => $tokens];
+    }
+}

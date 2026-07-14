@@ -38,11 +38,13 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  * authoring environment, as with every prior stage - see this class's Python
  * counterpart used to confirm the disambiguation rule before transcription.
  */
-final class EffectWrapperParser
+final readonly class EffectWrapperParser
 {
     public function __construct(
-        private readonly ActionEffectParser $actionParser,
-        private readonly CostClauseParser $costParser,
+        private ActionEffectParser  $actionParser,
+        private CostClauseParser    $costParser,
+        private TargetPhraseParser  $targetParser,
+        private ModifierGrantParser $grantParser,
     ) {
     }
 
@@ -87,6 +89,25 @@ final class EffectWrapperParser
                 // the "may") - "you may" is consumed above but not double-wrapped
                 // here, since CostGatedEffectNode already carries that meaning.
                 return ['kind' => 'cost_gated', 'cost' => $costResult[0], 'then' => $effect];
+            }
+        }
+
+        // "Give <target> <grant>" - imperative, verb-first modifier grant. Not
+        // an EffectDictionary action (see ActionEffectParser's docblock), so
+        // handled here rather than via EffectVerbMap.
+        if ($words !== [] && mb_strtolower($words[0]->canonical ?? $words[0]->raw) === 'give') {
+            $afterGive = array_slice($words, 1);
+            $canonicalAfterGive = array_map(
+                static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+                $afterGive,
+            );
+            $targetMatch = $this->targetParser->parse($canonicalAfterGive);
+            if ($targetMatch !== null) {
+                $grantTokens = array_slice($afterGive, $targetMatch['consumed']);
+                $grants = $this->grantParser->parse($grantTokens, $targetMatch['target']);
+                $effect = count($grants) === 1 ? $grants[0] : ['kind' => 'sequence', 'steps' => $grants];
+
+                return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
             }
         }
 

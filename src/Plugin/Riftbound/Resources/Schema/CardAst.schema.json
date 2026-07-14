@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "1.6"
+                "1.8"
             ]
         },
         "cardId": {
@@ -217,9 +217,10 @@
                 "is_buffed",
                 "is_attached",
                 "is_equipped",
-                "is_hidden_facedown"
+                "is_hidden_facedown",
+                "has_played_card_this_turn"
             ],
-            "$comment": "Derived boolean predicates defined directly by rule text rather than by an effect/event (e.g. 'is_mighty' = rule 706, Might >= 5, evaluated against the LayersResolver's current Might, not printed Might). These are NOT KeywordDictionary entries - a card does not 'have' Mighty the way it has Deflect, it either currently satisfies the predicate or not. Recommendation: promote this enum to a standalone ConditionDictionary.json alongside the others, following the same audit discipline, rather than leaving it inline here long-term."
+            "$comment": "Derived boolean predicates defined directly by rule text rather than by an effect/event (e.g. 'is_mighty' = rule 706, Might >= 5, evaluated against the LayersResolver's current Might, not printed Might). These are NOT KeywordDictionary entries - a card does not 'have' Mighty the way it has Deflect, it either currently satisfies the predicate or not. 'has_played_card_this_turn' added while building the KeywordAbilityResolver: needed to parse the Legion dependent keyword (rule 812.1.c - 'if you have played another card this turn'), tracked per-turn state rather than a simple stat comparison like Level's XP threshold. Recommendation: promote this enum to a standalone ConditionDictionary.json alongside the others, following the same audit discipline, rather than leaving it inline here long-term."
         },
         "ZoneId": {
             "type": "string",
@@ -1172,9 +1173,29 @@
                     "$ref": "#/$defs/CreateTokenEffectNode"
                 },
                 {
+                    "$ref": "#/$defs/ChooseEffectNode"
+                },
+                {
                     "$ref": "#/$defs/UnresolvedEffectNode"
                 }
             ]
+        },
+        "ChooseEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "target"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "choose"
+                },
+                "target": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            },
+            "$comment": "'Choose a friendly unit.' as its own sentence, common as the FIRST step of a multi-sentence spell/effect (45/188 multi-sentence effect clauses in the corpus start this way: Alpha Strike, Challenge, Clash of Giants...). Has no game effect of its own - selecting the target IS the instruction. target.bindingId MUST be set so later steps in the same SequenceEffectNode can reference it via ReferenceNode(role='target_binding'). Distinct from an ActionEffectNode's own target, which is also implicitly a valid binding source for later 'it'/'they' pronouns even without an explicit Choose step (e.g. Abandon: 'Counter a spell. Return IT to its owner's hand...' - 'it' binds to the spell targeted by Counter, not a separate Choose)."
         },
         "CostGatedEffectNode": {
             "type": "object",
