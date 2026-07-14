@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "cardId": "ogn-066a-298",
     "source": {
         "name": "Ahri, Alluring",
@@ -14,12 +14,23 @@
                 "nodeId": "a1.n1",
                 "nodeType": "EventExpressionNode",
                 "event": {
-                    "rawText": "hold",
-                    "normalizedText": "hold",
-                    "symbolType": "event",
-                    "candidates": [
-                        "hold"
-                    ]
+                    "nodeId": "a1.n1.event",
+                    "nodeType": "SingleEventNode",
+                    "event": {
+                        "rawText": "hold",
+                        "normalizedText": "hold",
+                        "symbolType": "event",
+                        "candidates": [
+                            "hold"
+                        ]
+                    },
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 7,
+                        "endOffset": 11,
+                        "rawText": "hold"
+                    }
                 },
                 "subject": {
                     "nodeId": "a1.n2",

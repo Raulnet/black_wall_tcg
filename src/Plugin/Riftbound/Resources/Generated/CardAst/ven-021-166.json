@@ -1,0 +1,458 @@
+{
+    "schemaVersion": "1.3",
+    "cardId": "ven-021-166",
+    "source": {
+        "name": "Akali, Deadly Weapon",
+        "rulesText": "[Empower] :rb_energy_2::rb_rune_fury: (:rb_energy_2::rb_rune_fury:: Empower me. Use only if not Empowered.)\nWhen I move, you may deal 1 to a unit at a battlefield I moved to or from. If I'm [Empowered], deal 2 instead.\n[Empowered][>] I have +1 :rb_might:."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "KeywordAbilityNode",
+            "keyword": {
+                "rawText": "[Empower]",
+                "normalizedText": "empower",
+                "symbolType": "keyword",
+                "candidates": []
+            },
+            "arguments": [
+                {
+                    "valueType": "symbol",
+                    "symbol": {
+                        "nodeId": "a1.arg1.symbol",
+                        "nodeType": "SymbolExpressionNode",
+                        "rawToken": ":rb_energy_2:",
+                        "symbolId": "energy",
+                        "symbolKind": "cost",
+                        "mechanicalConcept": "energy",
+                        "encodedValue": 2,
+                        "renderKey": "round_badge_energy_2",
+                        "sourceSpan": {
+                            "abilityIndex": 0,
+                            "sentenceIndex": null,
+                            "startOffset": 10,
+                            "endOffset": 23,
+                            "rawText": ":rb_energy_2:"
+                        }
+                    }
+                },
+                {
+                    "valueType": "symbol",
+                    "symbol": {
+                        "nodeId": "a1.arg2.symbol",
+                        "nodeType": "SymbolExpressionNode",
+                        "rawToken": ":rb_rune_fury:",
+                        "symbolId": "rune_fury",
+                        "symbolKind": "rune",
+                        "mechanicalConcept": "rune",
+                        "encodedValue": null,
+                        "renderKey": "rune_body",
+                        "sourceSpan": {
+                            "abilityIndex": 0,
+                            "sentenceIndex": null,
+                            "startOffset": 23,
+                            "endOffset": 37,
+                            "rawText": ":rb_rune_fury:"
+                        }
+                    }
+                }
+            ],
+            "reminderText": ":rb_energy_2::rb_rune_fury:: Empower me. Use only if not Empowered.",
+            "sourceSpan": {
+                "abilityIndex": 0,
+                "sentenceIndex": null,
+                "startOffset": 0,
+                "endOffset": 107,
+                "rawText": "[Empower] :rb_energy_2::rb_rune_fury: (:rb_energy_2::rb_rune_fury:: Empower me. Use only if not Empowered.)"
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a2.trigger",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "nodeId": "a2.trigger.event",
+                    "nodeType": "SingleEventNode",
+                    "event": {
+                        "rawText": "move",
+                        "normalizedText": "move",
+                        "symbolType": "event",
+                        "candidates": [
+                            "move_completed"
+                        ]
+                    },
+                    "sourceSpan": {
+                        "abilityIndex": 1,
+                        "sentenceIndex": 0,
+                        "startOffset": 115,
+                        "endOffset": 119,
+                        "rawText": "move"
+                    }
+                },
+                "subject": {
+                    "nodeId": "a2.trigger.subject",
+                    "nodeType": "SelfReferenceNode",
+                    "rawText": "I",
+                    "sourceSpan": {
+                        "abilityIndex": 1,
+                        "sentenceIndex": 0,
+                        "startOffset": 113,
+                        "endOffset": 114,
+                        "rawText": "I"
+                    }
+                },
+                "arguments": [],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "abilityIndex": 1,
+                    "sentenceIndex": 0,
+                    "startOffset": 113,
+                    "endOffset": 119,
+                    "rawText": "I move"
+                }
+            },
+            "interveningCondition": null,
+            "body": {
+                "nodeId": "a2.body",
+                "nodeType": "OptionalNode",
+                "cost": null,
+                "body": {
+                    "nodeId": "a2.replacement",
+                    "nodeType": "ReplacementExpressionNode",
+                    "replacedExpression": {
+                        "nodeId": "a2.replaced",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "rawText": "deal",
+                            "normalizedText": "deal",
+                            "symbolType": "effect",
+                            "candidates": [
+                                "deal_damage"
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "name": "amount",
+                                "value": {
+                                    "valueType": "literal",
+                                    "value": 1
+                                }
+                            }
+                        ],
+                        "object": {
+                            "nodeId": "a2.replaced.object",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": "a",
+                            "entityTerms": [
+                                {
+                                    "rawText": "unit",
+                                    "normalizedText": "unit",
+                                    "symbolType": "card_type",
+                                    "candidates": [
+                                        "unit"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [
+                                {
+                                    "nodeId": "a2.replaced.object.qual1",
+                                    "nodeType": "UnresolvedQualifierNode",
+                                    "rawText": "at a battlefield I moved to or from",
+                                    "reason": "The location qualifier contains a battlefield selection with coordinated direction wording “to or from”, while the current schema permits only a zone or reference as the location expression.",
+                                    "sourceSpan": {
+                                        "abilityIndex": 1,
+                                        "sentenceIndex": 0,
+                                        "startOffset": 146,
+                                        "endOffset": 181,
+                                        "rawText": "at a battlefield I moved to or from"
+                                    }
+                                }
+                            ],
+                            "quantity": null,
+                            "reference": null,
+                            "sourceSpan": {
+                                "abilityIndex": 1,
+                                "sentenceIndex": 0,
+                                "startOffset": 139,
+                                "endOffset": 181,
+                                "rawText": "a unit at a battlefield I moved to or from"
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "abilityIndex": 1,
+                            "sentenceIndex": 0,
+                            "startOffset": 129,
+                            "endOffset": 181,
+                            "rawText": "deal 1 to a unit at a battlefield I moved to or from"
+                        }
+                    },
+                    "replacementExpression": {
+                        "nodeId": "a2.replacement.action",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "rawText": "deal",
+                            "normalizedText": "deal",
+                            "symbolType": "effect",
+                            "candidates": [
+                                "deal_damage"
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "name": "amount",
+                                "value": {
+                                    "valueType": "literal",
+                                    "value": 2
+                                }
+                            }
+                        ],
+                        "object": null,
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "abilityIndex": 1,
+                            "sentenceIndex": 1,
+                            "startOffset": 203,
+                            "endOffset": 209,
+                            "rawText": "deal 2"
+                        }
+                    },
+                    "condition": {
+                        "nodeId": "a2.replacement.condition.qual",
+                        "nodeType": "ConditionQualifierNode",
+                        "condition": {
+                            "nodeId": "a2.replacement.condition",
+                            "nodeType": "CustomConditionNode",
+                            "rawText": "I'm [Empowered]",
+                            "arguments": [],
+                            "negated": false,
+                            "sourceSpan": {
+                                "abilityIndex": 1,
+                                "sentenceIndex": 1,
+                                "startOffset": 186,
+                                "endOffset": 201,
+                                "rawText": "I'm [Empowered]"
+                            }
+                        },
+                        "sourceSpan": {
+                            "abilityIndex": 1,
+                            "sentenceIndex": 1,
+                            "startOffset": 183,
+                            "endOffset": 201,
+                            "rawText": "If I'm [Empowered]"
+                        }
+                    },
+                    "subject": null,
+                    "sourceSpan": {
+                        "abilityIndex": 1,
+                        "sentenceIndex": null,
+                        "startOffset": 129,
+                        "endOffset": 218,
+                        "rawText": "deal 1 to a unit at a battlefield I moved to or from. If I'm [Empowered], deal 2 instead."
+                    }
+                },
+                "sourceSpan": {
+                    "abilityIndex": 1,
+                    "sentenceIndex": null,
+                    "startOffset": 121,
+                    "endOffset": 218,
+                    "rawText": "you may deal 1 to a unit at a battlefield I moved to or from. If I'm [Empowered], deal 2 instead."
+                }
+            },
+            "sourceSpan": {
+                "abilityIndex": 1,
+                "sentenceIndex": null,
+                "startOffset": 108,
+                "endOffset": 218,
+                "rawText": "When I move, you may deal 1 to a unit at a battlefield I moved to or from. If I'm [Empowered], deal 2 instead."
+            }
+        },
+        {
+            "abilityId": "ability-3",
+            "nodeId": "a3",
+            "nodeType": "StaticAbilityNode",
+            "body": {
+                "nodeId": "a3.body",
+                "nodeType": "SequenceNode",
+                "children": [
+                    {
+                        "nodeId": "a3.condition.node",
+                        "nodeType": "ConditionalNode",
+                        "condition": {
+                            "nodeId": "a3.condition",
+                            "nodeType": "CustomConditionNode",
+                            "rawText": "[Empowered]",
+                            "arguments": [],
+                            "negated": false,
+                            "sourceSpan": {
+                                "abilityIndex": 2,
+                                "sentenceIndex": 0,
+                                "startOffset": 219,
+                                "endOffset": 230,
+                                "rawText": "[Empowered]"
+                            }
+                        },
+                        "then": {
+                            "nodeId": "a3.action",
+                            "nodeType": "ActionExpressionNode",
+                            "verb": {
+                                "rawText": "have",
+                                "normalizedText": "have",
+                                "symbolType": "other",
+                                "candidates": []
+                            },
+                            "arguments": [
+                                {
+                                    "name": "modifier",
+                                    "value": {
+                                        "nodeId": "a3.modifier",
+                                        "nodeType": "ModifierExpressionNode",
+                                        "valueType": "modifier",
+                                        "amount": {
+                                            "valueType": "literal",
+                                            "value": 1
+                                        },
+                                        "property": {
+                                            "nodeId": "a3.modifier.property",
+                                            "nodeType": "SymbolExpressionNode",
+                                            "rawToken": ":rb_might:",
+                                            "symbolId": "might",
+                                            "symbolKind": "statistic",
+                                            "mechanicalConcept": "might",
+                                            "encodedValue": null,
+                                            "renderKey": "round_badge_might",
+                                            "sourceSpan": {
+                                                "abilityIndex": 2,
+                                                "sentenceIndex": 0,
+                                                "startOffset": 244,
+                                                "endOffset": 254,
+                                                "rawText": ":rb_might:"
+                                            }
+                                        },
+                                        "minimum": null,
+                                        "maximum": null,
+                                        "sourceSpan": {
+                                            "abilityIndex": 2,
+                                            "sentenceIndex": 0,
+                                            "startOffset": 241,
+                                            "endOffset": 254,
+                                            "rawText": "+1 :rb_might:"
+                                        }
+                                    }
+                                }
+                            ],
+                            "object": {
+                                "nodeId": "a3.action.object",
+                                "nodeType": "SelfReferenceNode",
+                                "rawText": "I",
+                                "sourceSpan": {
+                                    "abilityIndex": 2,
+                                    "sentenceIndex": 0,
+                                    "startOffset": 234,
+                                    "endOffset": 235,
+                                    "rawText": "I"
+                                }
+                            },
+                            "sourceComplement": null,
+                            "destinationComplement": null,
+                            "duration": null,
+                            "resultBinding": null,
+                            "sourceSpan": {
+                                "abilityIndex": 2,
+                                "sentenceIndex": 0,
+                                "startOffset": 234,
+                                "endOffset": 255,
+                                "rawText": "I have +1 :rb_might:."
+                            }
+                        },
+                        "else": null,
+                        "sourceSpan": {
+                            "abilityIndex": 2,
+                            "sentenceIndex": 0,
+                            "startOffset": 219,
+                            "endOffset": 255,
+                            "rawText": "[Empowered][>] I have +1 :rb_might:."
+                        }
+                    }
+                ],
+                "sourceSpan": {
+                    "abilityIndex": 2,
+                    "sentenceIndex": 0,
+                    "startOffset": 219,
+                    "endOffset": 255,
+                    "rawText": "[Empowered][>] I have +1 :rb_might:."
+                }
+            },
+            "sourceSpan": {
+                "abilityIndex": 2,
+                "sentenceIndex": 0,
+                "startOffset": 219,
+                "endOffset": 255,
+                "rawText": "[Empowered][>] I have +1 :rb_might:."
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRECOGNIZED_KEYWORD",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The bracketed keyword term “[Empower]” is not present in the supplied KeywordDictionary.",
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "sourceSpan": {
+                "abilityIndex": 0,
+                "sentenceIndex": null,
+                "startOffset": 0,
+                "endOffset": 9,
+                "rawText": "[Empower]"
+            },
+            "details": null,
+            "recoverable": true
+        },
+        {
+            "code": "UNRECOGNIZED_KEYWORD",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The bracketed keyword term “[Empowered]” is not present in the supplied KeywordDictionary.",
+            "abilityId": "ability-2",
+            "nodeId": "a2.replacement.condition",
+            "sourceSpan": {
+                "abilityIndex": 1,
+                "sentenceIndex": 1,
+                "startOffset": 190,
+                "endOffset": 201,
+                "rawText": "[Empowered]"
+            },
+            "details": null,
+            "recoverable": true
+        },
+        {
+            "code": "UNRESOLVED_QUALIFIER",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The location qualifier “at a battlefield I moved to or from” was preserved as an unresolved qualifier because its coordinated location wording is not directly representable by the current qualifier schema.",
+            "abilityId": "ability-2",
+            "nodeId": "a2.replaced.object.qual1",
+            "sourceSpan": {
+                "abilityIndex": 1,
+                "sentenceIndex": 0,
+                "startOffset": 146,
+                "endOffset": 181,
+                "rawText": "at a battlefield I moved to or from"
+            },
+            "details": null,
+            "recoverable": true
+        }
+    ]
+}

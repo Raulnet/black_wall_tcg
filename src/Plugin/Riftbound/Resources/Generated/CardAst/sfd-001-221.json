@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "cardId": "sfd-001-221",
     "source": {
         "name": "Against the Odds",
@@ -9,32 +9,32 @@
         {
             "abilityId": "ability-1",
             "nodeId": "a1",
+            "nodeType": "KeywordAbilityNode",
+            "keyword": {
+                "rawText": "[Reaction]",
+                "normalizedText": "reaction",
+                "symbolType": "keyword",
+                "candidates": [
+                    "reaction"
+                ]
+            },
+            "arguments": [],
+            "reminderText": "Play any time, even before spells and abilities resolve.",
+            "sourceSpan": {
+                "abilityIndex": 0,
+                "sentenceIndex": 0,
+                "startOffset": 0,
+                "endOffset": 69,
+                "rawText": "[Reaction] (Play any time, even before spells and abilities resolve.)"
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
             "nodeType": "SpellAbilityNode",
-            "keywords": [
-                {
-                    "nodeId": "a1.k1",
-                    "nodeType": "AbilityKeywordNode",
-                    "keyword": {
-                        "rawText": "[Reaction]",
-                        "normalizedText": "reaction",
-                        "symbolType": "keyword",
-                        "candidates": [
-                            "reaction"
-                        ]
-                    },
-                    "arguments": [],
-                    "reminderText": "Play any time, even before spells and abilities resolve.",
-                    "sourceSpan": {
-                        "abilityIndex": 0,
-                        "sentenceIndex": null,
-                        "startOffset": 0,
-                        "endOffset": 69,
-                        "rawText": "[Reaction] (Play any time, even before spells and abilities resolve.)"
-                    }
-                }
-            ],
+            "keywords": [],
             "body": {
-                "nodeId": "a1.n1",
+                "nodeId": "a2.n1",
                 "nodeType": "ActionExpressionNode",
                 "verb": {
                     "rawText": "Give",
@@ -57,9 +57,9 @@
                             "right": {
                                 "valueType": "count",
                                 "collection": {
-                                    "nodeId": "a1.n5",
+                                    "nodeId": "a2.n5",
                                     "nodeType": "SelectionExpressionNode",
-                                    "determiner": "the",
+                                    "determiner": null,
                                     "entityTerms": [
                                         {
                                             "rawText": "unit",
@@ -70,11 +70,39 @@
                                             ]
                                         }
                                     ],
-                                    "qualifiers": [],
+                                    "qualifiers": [
+                                        {
+                                            "nodeId": "a2.n5.q1",
+                                            "nodeType": "RelationQualifierNode",
+                                            "relation": "enemy",
+                                            "rawText": "enemy",
+                                            "sourceSpan": {
+                                                "abilityIndex": 1,
+                                                "sentenceIndex": 0,
+                                                "startOffset": 141,
+                                                "endOffset": 146,
+                                                "rawText": "enemy"
+                                            }
+                                        },
+                                        {
+                                            "nodeId": "a2.n5.q2",
+                                            "nodeType": "LocationQualifierNode",
+                                            "relation": "there",
+                                            "rawText": "there",
+                                            "location": null,
+                                            "sourceSpan": {
+                                                "abilityIndex": 1,
+                                                "sentenceIndex": 0,
+                                                "startOffset": 152,
+                                                "endOffset": 157,
+                                                "rawText": "there"
+                                            }
+                                        }
+                                    ],
                                     "quantity": null,
                                     "reference": null,
                                     "sourceSpan": {
-                                        "abilityIndex": 0,
+                                        "abilityIndex": 1,
                                         "sentenceIndex": 0,
                                         "startOffset": 141,
                                         "endOffset": 157,
@@ -87,13 +115,29 @@
                     {
                         "name": "stat",
                         "value": {
-                            "valueType": "literal",
-                            "value": ":rb_might:"
+                            "valueType": "symbol",
+                            "symbol": {
+                                "nodeId": "a2.sym1",
+                                "nodeType": "SymbolExpressionNode",
+                                "rawToken": ":rb_might:",
+                                "symbolId": "might",
+                                "symbolKind": "statistic",
+                                "mechanicalConcept": "might",
+                                "encodedValue": null,
+                                "renderKey": "round_badge_might",
+                                "sourceSpan": {
+                                    "abilityIndex": 1,
+                                    "sentenceIndex": 0,
+                                    "startOffset": 111,
+                                    "endOffset": 121,
+                                    "rawText": ":rb_might:"
+                                }
+                            }
                         }
                     }
                 ],
                 "object": {
-                    "nodeId": "a1.n2",
+                    "nodeId": "a2.n2",
                     "nodeType": "SelectionExpressionNode",
                     "determiner": "a",
                     "entityTerms": [
@@ -106,11 +150,39 @@
                             ]
                         }
                     ],
-                    "qualifiers": [],
+                    "qualifiers": [
+                        {
+                            "nodeId": "a2.n2.q1",
+                            "nodeType": "RelationQualifierNode",
+                            "relation": "friendly",
+                            "rawText": "friendly",
+                            "sourceSpan": {
+                                "abilityIndex": 1,
+                                "sentenceIndex": 0,
+                                "startOffset": 77,
+                                "endOffset": 85,
+                                "rawText": "friendly"
+                            }
+                        },
+                        {
+                            "nodeId": "a2.n2.q2",
+                            "nodeType": "LocationQualifierNode",
+                            "relation": "at",
+                            "rawText": "at a battlefield",
+                            "location": null,
+                            "sourceSpan": {
+                                "abilityIndex": 1,
+                                "sentenceIndex": 0,
+                                "startOffset": 91,
+                                "endOffset": 107,
+                                "rawText": "at a battlefield"
+                            }
+                        }
+                    ],
                     "quantity": null,
                     "reference": null,
                     "sourceSpan": {
-                        "abilityIndex": 0,
+                        "abilityIndex": 1,
                         "sentenceIndex": 0,
                         "startOffset": 75,
                         "endOffset": 107,
@@ -120,14 +192,14 @@
                 "sourceComplement": null,
                 "destinationComplement": null,
                 "duration": {
-                    "nodeId": "a1.n3",
+                    "nodeId": "a2.n3",
                     "nodeType": "DurationExpressionNode",
                     "marker": "this_turn",
                     "value": null,
                     "condition": null,
                     "event": null,
                     "sourceSpan": {
-                        "abilityIndex": 0,
+                        "abilityIndex": 1,
                         "sentenceIndex": 0,
                         "startOffset": 122,
                         "endOffset": 131,
@@ -136,7 +208,7 @@
                 },
                 "resultBinding": null,
                 "sourceSpan": {
-                    "abilityIndex": 0,
+                    "abilityIndex": 1,
                     "sentenceIndex": 0,
                     "startOffset": 70,
                     "endOffset": 158,
@@ -144,11 +216,11 @@
                 }
             },
             "sourceSpan": {
-                "abilityIndex": 0,
-                "sentenceIndex": null,
-                "startOffset": 0,
+                "abilityIndex": 1,
+                "sentenceIndex": 0,
+                "startOffset": 70,
                 "endOffset": 158,
-                "rawText": "[Reaction] (Play any time, even before spells and abilities resolve.)\nGive a friendly unit at a battlefield +2 :rb_might: this turn for each enemy unit there."
+                "rawText": "Give a friendly unit at a battlefield +2 :rb_might: this turn for each enemy unit there."
             }
         }
     ],

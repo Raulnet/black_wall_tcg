@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "cardId": "ogn-056-298",
     "source": {
         "name": "Adaptatron",
@@ -14,12 +14,23 @@
                 "nodeId": "a1.n1",
                 "nodeType": "EventExpressionNode",
                 "event": {
-                    "rawText": "conquer",
-                    "normalizedText": "conquer",
-                    "symbolType": "event",
-                    "candidates": [
-                        "conquer"
-                    ]
+                    "nodeId": "a1.n1.event",
+                    "nodeType": "SingleEventNode",
+                    "event": {
+                        "rawText": "conquer",
+                        "normalizedText": "conquer",
+                        "symbolType": "event",
+                        "candidates": [
+                            "conquer"
+                        ]
+                    },
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 7,
+                        "endOffset": 14,
+                        "rawText": "conquer"
+                    }
                 },
                 "subject": {
                     "nodeId": "a1.n2",
@@ -48,7 +59,7 @@
                 "nodeId": "a1.n3",
                 "nodeType": "OptionalNode",
                 "cost": {
-                    "nodeId": "a1.n3c",
+                    "nodeId": "a1.n3.cost",
                     "nodeType": "CostExpressionNode",
                     "items": [
                         {
@@ -111,14 +122,14 @@
                     }
                 },
                 "body": {
-                    "nodeId": "a1.n3b",
+                    "nodeId": "a1.n6",
                     "nodeType": "SequenceNode",
                     "children": [
                         {
-                            "nodeId": "a1.n6c",
+                            "nodeId": "a1.n7",
                             "nodeType": "ConditionalNode",
                             "condition": {
-                                "nodeId": "a1.n6",
+                                "nodeId": "a1.n8",
                                 "nodeType": "CustomConditionNode",
                                 "rawText": "you do",
                                 "arguments": [],
@@ -132,7 +143,7 @@
                                 }
                             },
                             "then": {
-                                "nodeId": "a1.n7",
+                                "nodeId": "a1.n9",
                                 "nodeType": "ActionExpressionNode",
                                 "verb": {
                                     "rawText": "buff",
@@ -144,7 +155,7 @@
                                 },
                                 "arguments": [],
                                 "object": {
-                                    "nodeId": "a1.n8",
+                                    "nodeId": "a1.n10",
                                     "nodeType": "SelfReferenceNode",
                                     "rawText": "me",
                                     "sourceSpan": {
@@ -175,149 +186,30 @@
                                 "endOffset": 56,
                                 "rawText": "If you do, buff me."
                             }
-                        },
-                        {
-                            "nodeId": "a1.n9",
-                            "nodeType": "SequenceNode",
-                            "children": [
-                                {
-                                    "nodeId": "a1.n10c",
-                                    "nodeType": "ConditionalNode",
-                                    "condition": {
-                                        "nodeId": "a1.n10",
-                                        "nodeType": "CustomConditionNode",
-                                        "rawText": "I don't have a buff",
-                                        "arguments": [],
-                                        "negated": true,
-                                        "sourceSpan": {
-                                            "abilityIndex": 0,
-                                            "sentenceIndex": 2,
-                                            "startOffset": 61,
-                                            "endOffset": 80,
-                                            "rawText": "I don't have a buff"
-                                        }
-                                    },
-                                    "then": {
-                                        "nodeId": "a1.n11",
-                                        "nodeType": "ActionExpressionNode",
-                                        "verb": {
-                                            "rawText": "get",
-                                            "normalizedText": "gain",
-                                            "symbolType": "effect",
-                                            "candidates": []
-                                        },
-                                        "arguments": [
-                                            {
-                                                "name": "recipient",
-                                                "value": {
-                                                    "valueType": "reference",
-                                                    "reference": {
-                                                        "nodeId": "a1.n12",
-                                                        "nodeType": "SelfReferenceNode",
-                                                        "rawText": "I",
-                                                        "sourceSpan": {
-                                                            "abilityIndex": 0,
-                                                            "sentenceIndex": 2,
-                                                            "startOffset": 82,
-                                                            "endOffset": 83,
-                                                            "rawText": "I"
-                                                        }
-                                                    }
-                                                }
-                                            },
-                                            {
-                                                "name": "amount",
-                                                "value": {
-                                                    "valueType": "literal",
-                                                    "value": 1
-                                                }
-                                            },
-                                            {
-                                                "name": "stat",
-                                                "value": {
-                                                    "valueType": "literal",
-                                                    "value": ":rb_might:"
-                                                }
-                                            }
-                                        ],
-                                        "object": {
-                                            "nodeId": "a1.n13",
-                                            "nodeType": "SelectionExpressionNode",
-                                            "determiner": "a",
-                                            "entityTerms": [
-                                                {
-                                                    "rawText": "buff",
-                                                    "normalizedText": "buff",
-                                                    "symbolType": "other",
-                                                    "candidates": [
-                                                        "buff"
-                                                    ]
-                                                }
-                                            ],
-                                            "qualifiers": [],
-                                            "quantity": null,
-                                            "reference": null,
-                                            "sourceSpan": {
-                                                "abilityIndex": 0,
-                                                "sentenceIndex": 2,
-                                                "startOffset": 88,
-                                                "endOffset": 108,
-                                                "rawText": "a +1 :rb_might: buff"
-                                            }
-                                        },
-                                        "sourceComplement": null,
-                                        "destinationComplement": null,
-                                        "duration": null,
-                                        "resultBinding": null,
-                                        "sourceSpan": {
-                                            "abilityIndex": 0,
-                                            "sentenceIndex": 2,
-                                            "startOffset": 82,
-                                            "endOffset": 108,
-                                            "rawText": "I get a +1 :rb_might: buff"
-                                        }
-                                    },
-                                    "else": null,
-                                    "sourceSpan": {
-                                        "abilityIndex": 0,
-                                        "sentenceIndex": 2,
-                                        "startOffset": 58,
-                                        "endOffset": 109,
-                                        "rawText": "If I don't have a buff, I get a +1 :rb_might: buff."
-                                    }
-                                }
-                            ],
-                            "sourceSpan": {
-                                "abilityIndex": 0,
-                                "sentenceIndex": 2,
-                                "startOffset": 57,
-                                "endOffset": 110,
-                                "rawText": "(If I don't have a buff, I get a +1 :rb_might: buff.)"
-                            }
                         }
                     ],
                     "sourceSpan": {
                         "abilityIndex": 0,
-                        "sentenceIndex": null,
+                        "sentenceIndex": 1,
                         "startOffset": 37,
-                        "endOffset": 110,
-                        "rawText": "If you do, buff me. (If I don't have a buff, I get a +1 :rb_might: buff.)"
+                        "endOffset": 56,
+                        "rawText": "If you do, buff me."
                     }
                 },
                 "sourceSpan": {
                     "abilityIndex": 0,
                     "sentenceIndex": null,
                     "startOffset": 16,
-                    "endOffset": 110,
-                    "rawText": "you may kill a gear. If you do, buff me. (If I don't have a buff, I get a +1 :rb_might: buff.)"
+                    "endOffset": 56,
+                    "rawText": "you may kill a gear. If you do, buff me."
                 }
             },
             "sourceSpan": {
                 "abilityIndex": 0,
                 "sentenceIndex": null,
                 "startOffset": 0,
-                "endOffset": 110,
-                "rawText": "When I conquer, you may kill a gear. If you do, buff me. (If I don't have a buff, I get a +1 :rb_might: buff.)"
+                "endOffset": 56,
+                "rawText": "When I conquer, you may kill a gear. If you do, buff me."
             }
         }
     ],

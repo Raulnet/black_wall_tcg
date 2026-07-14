@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "cardId": "ogn-179-298",
     "source": {
         "name": "Acceptable Losses",
@@ -35,97 +35,84 @@
             "keywords": [],
             "body": {
                 "nodeId": "a2.n1",
-                "nodeType": "ForEachNode",
-                "collection": {
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "rawText": "kills",
+                    "normalizedText": "kill",
+                    "symbolType": "effect",
+                    "candidates": [
+                        "kill"
+                    ]
+                },
+                "arguments": [
+                    {
+                        "name": "actor",
+                        "value": {
+                            "valueType": "reference",
+                            "reference": {
+                                "nodeId": "a2.n1.actor",
+                                "nodeType": "PlayerReferenceNode",
+                                "rawText": "Each player",
+                                "relation": "each_player",
+                                "possessorOf": null,
+                                "sourceSpan": {
+                                    "abilityIndex": 1,
+                                    "sentenceIndex": 0,
+                                    "startOffset": 46,
+                                    "endOffset": 57,
+                                    "rawText": "Each player"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "object": {
                     "nodeId": "a2.n2",
                     "nodeType": "SelectionExpressionNode",
-                    "determiner": "each",
+                    "determiner": "the",
                     "entityTerms": [
                         {
-                            "rawText": "player",
-                            "normalizedText": "player",
-                            "symbolType": "other",
+                            "rawText": "gear",
+                            "normalizedText": "gear",
+                            "symbolType": "card_type",
                             "candidates": [
-                                "player"
+                                "gear"
                             ]
                         }
                     ],
                     "qualifiers": [],
-                    "quantity": null,
-                    "reference": null,
-                    "sourceSpan": {
-                        "abilityIndex": 1,
-                        "sentenceIndex": 0,
-                        "startOffset": 46,
-                        "endOffset": 57,
-                        "rawText": "Each player"
-                    }
-                },
-                "body": {
-                    "nodeId": "a2.n3",
-                    "nodeType": "ActionExpressionNode",
-                    "verb": {
-                        "rawText": "kills",
-                        "normalizedText": "kill",
-                        "symbolType": "effect",
-                        "candidates": [
-                            "kill"
-                        ]
+                    "quantity": {
+                        "valueType": "literal",
+                        "value": 1
                     },
-                    "arguments": [],
-                    "object": {
-                        "nodeId": "a2.n4",
-                        "nodeType": "SelectionExpressionNode",
-                        "determiner": "the",
-                        "entityTerms": [
-                            {
-                                "rawText": "gear",
-                                "normalizedText": "gear",
-                                "symbolType": "card_type",
-                                "candidates": [
-                                    "gear"
-                                ]
-                            }
+                    "reference": {
+                        "nodeId": "a2.n3",
+                        "nodeType": "AnaphoricReferenceNode",
+                        "rawText": "their",
+                        "grammaticalNumber": "plural",
+                        "candidateAntecedentNodeIds": [
+                            "a2.n1.actor"
                         ],
-                        "qualifiers": [],
-                        "quantity": {
-                            "valueType": "literal",
-                            "value": 1
-                        },
-                        "reference": {
-                            "nodeId": "a2.n5",
-                            "nodeType": "BoundReferenceNode",
-                            "rawText": "their",
-                            "bindingName": "each_player",
-                            "sourceSpan": {
-                                "abilityIndex": 1,
-                                "sentenceIndex": 0,
-                                "startOffset": 71,
-                                "endOffset": 76,
-                                "rawText": "their"
-                            }
-                        },
                         "sourceSpan": {
                             "abilityIndex": 1,
                             "sentenceIndex": 0,
-                            "startOffset": 64,
-                            "endOffset": 81,
-                            "rawText": "one of their gear"
+                            "startOffset": 71,
+                            "endOffset": 76,
+                            "rawText": "their"
                         }
                     },
-                    "sourceComplement": null,
-                    "destinationComplement": null,
-                    "duration": null,
-                    "resultBinding": null,
                     "sourceSpan": {
                         "abilityIndex": 1,
                         "sentenceIndex": 0,
-                        "startOffset": 58,
-                        "endOffset": 82,
-                        "rawText": "kills one of their gear."
+                        "startOffset": 64,
+                        "endOffset": 81,
+                        "rawText": "one of their gear"
                     }
                 },
-                "bindingName": "each_player",
+                "sourceComplement": null,
+                "destinationComplement": null,
+                "duration": null,
+                "resultBinding": null,
                 "sourceSpan": {
                     "abilityIndex": 1,
                     "sentenceIndex": 0,

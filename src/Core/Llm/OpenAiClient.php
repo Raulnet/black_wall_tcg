@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Llm;
 
+use Psr\Log\LoggerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final readonly class OpenAiClient implements LlmClientInterface
@@ -12,8 +13,9 @@ final readonly class OpenAiClient implements LlmClientInterface
         private HttpClientInterface $httpClient,
         private string              $apiKey,
         private string              $model,
-    )
-    {
+        private string $projectDir,
+        private ?LoggerInterface $logger = null,
+    ) {
     }
 
     /**
@@ -56,14 +58,44 @@ final readonly class OpenAiClient implements LlmClientInterface
             parseExamples: $examples,
             card: $card,
             cardAstSchema: $schema,
-            gameStructure: $gameStructure,
-            lexicon: $lexicon,
-            eventDictionary: $eventDictionary,
-            keywordDictionary: $keywordDictionary,
-            effectDictionary: $effectDictionary,
-            grammarDefinition: $grammarDefinition,
             symbolDictionary: $symbolDictionary,
+            grammarDefinition: $grammarDefinition,
+            lexicon: $lexicon,
+            keywordDictionary: $keywordDictionary,
+            eventDictionary: $eventDictionary,
+            effectDictionary: $effectDictionary,
+            gameStructure: $gameStructure,
         );
+
+        file_put_contents(
+            sprintf(
+                '%s/var/openai-request-%s.json',
+                $this->projectDir,
+                $card['id'],
+            ),
+            json_encode(
+                $body,
+                JSON_THROW_ON_ERROR
+                | JSON_PRETTY_PRINT
+                | JSON_UNESCAPED_UNICODE
+                | JSON_UNESCAPED_SLASHES
+                | JSON_PRESERVE_ZERO_FRACTION,
+            ),
+        );
+
+        // Contexte pour le logging
+        /** @var string|null $promptCacheKey */
+        $promptCacheKey = is_array($body) ? ($body['prompt_cache_key'] ?? null) : null;
+        $staticContentHash = null;
+        if (is_string($promptCacheKey)) {
+            $lastColon = strrpos($promptCacheKey, ':');
+            if ($lastColon !== false) {
+                $staticContentHash = substr($promptCacheKey, $lastColon + 1);
+            }
+        }
+
+        /** @var string|int|null $cardId */
+        $cardId = $card['id'] ?? ($card['cardId'] ?? null);
 
         $response = $this->httpClient->request(
             'POST',
@@ -86,7 +118,35 @@ final readonly class OpenAiClient implements LlmClientInterface
         /** @var array<string, mixed> $ast */
         $ast = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
 
+        $this->logUsage($payload, [
+            'promptCacheKey' => $promptCacheKey,
+            'model' => $this->model,
+            'staticContentHash' => $staticContentHash,
+            'cardId' => $cardId,
+        ]);
+
         return $ast;
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function logUsage(array $payload, array $context = []): void
+    {
+        $usage = $payload['usage'] ?? [];
+        $inputDetails = $usage['input_tokens_details'] ?? [];
+
+        $this->logger->info('OpenAI CardAnalyzer usage', [
+            'inputTokens' => $usage['input_tokens'] ?? null,
+            'cachedTokens' => $inputDetails['cached_tokens'] ?? 0,
+            'cacheWriteTokens' => $inputDetails['cache_write_tokens'] ?? 0,
+            'outputTokens' => $usage['output_tokens'] ?? null,
+            // Contexte additionnel demandé
+            'promptCacheKey' => $context['promptCacheKey'] ?? null,
+            'model' => $context['model'] ?? null,
+            'staticContentHash' => $context['staticContentHash'] ?? null,
+            'cardId' => $context['cardId'] ?? null,
+        ]);
     }
 
     /**
@@ -112,13 +172,13 @@ final readonly class OpenAiClient implements LlmClientInterface
     /**
      * @param array<string, mixed> $card
      * @param array<string, mixed> $cardAstSchema
-     * @param array<string, mixed> $gameStructure
-     * @param array<string, mixed> $lexicon
-     * @param array<string, mixed> $eventDictionary
-     * @param array<string, mixed> $keywordDictionary
-     * @param array<string, mixed> $effectDictionary
-     * @param array<string, mixed> $grammarDefinition
      * @param array<string, mixed> $symbolDictionary
+     * @param array<string, mixed> $grammarDefinition
+     * @param array<string, mixed> $lexicon
+     * @param array<string, mixed> $keywordDictionary
+     * @param array<string, mixed> $eventDictionary
+     * @param array<string, mixed> $effectDictionary
+     * @param array<string, mixed> $gameStructure
      *
      * @return array<string, mixed>
      */
@@ -130,30 +190,74 @@ final readonly class OpenAiClient implements LlmClientInterface
         string $parseExamples,
         array  $card,
         array  $cardAstSchema,
-        array  $gameStructure,
-        array  $lexicon,
-        array  $eventDictionary,
-        array  $keywordDictionary,
-        array  $effectDictionary,
-        array  $grammarDefinition,
         array  $symbolDictionary,
-    ): array
-    {
+        array  $grammarDefinition,
+        array  $lexicon,
+        array  $keywordDictionary,
+        array  $eventDictionary,
+        array  $effectDictionary,
+        array  $gameStructure,
+    ): array {
+        unset($card['_knowledge']);
+
+        $staticInstruction = <<<'PROMPT'
+Generate the Card AST for the normalized card supplied at the end of this request.
+
+Required behavior:
+
+1. Parse the card itself. Do not describe a parser implementation.
+2. Use SymbolDictionary as the authoritative source for every `:rb_...:` token.
+3. Use KeywordDictionary to recognize bracketed keywords such as `[Reaction]`, `[Action]` and `[Predict]`.
+4. Distinguish a standalone keyword ability from a keyword attached to another ability.
+5. Do not segment abilities by line alone.
+6. Reminder text belongs to the immediately preceding keyword when the grammar indicates that relationship.
+7. Preserve all actions, costs, selections, references, symbols, quantities, durations, conditions and replacement expressions.
+8. Use unresolved nodes only for genuine textual or grammatical ambiguity.
+9. Never use implementation-related reasons such as “parser not implemented”.
+10. Return only the Card AST JSON required by the supplied Structured Output schema.
+PROMPT;
+
+        /*
+         * Cette empreinte change automatiquement quand une ressource statique
+         * ou le schéma change.
+         *
+         * Elle reste identique pour toutes les cartes analysées avec exactement
+         * les mêmes ressources.
+         */
+        $staticContentHash = $this->buildStaticContentHash(
+            model: $model,
+            systemPrompt: $systemPrompt,
+            parsePrompt: $parsePrompt,
+            parseExamples: $parseExamples,
+            staticInstruction: $staticInstruction,
+            cardAstSchema: $cardAstSchema,
+            symbolDictionary: $symbolDictionary,
+            grammarDefinition: $grammarDefinition,
+            lexicon: $lexicon,
+            keywordDictionary: $keywordDictionary,
+            eventDictionary: $eventDictionary,
+            effectDictionary: $effectDictionary,
+            gameStructure: $gameStructure,
+        );
+
         return [
             'model' => $model,
+
+            /*
+             * Même clé pour toutes les cartes utilisant exactement le même
+             * préfixe statique.
+             */
+            'prompt_cache_key' => sprintf(
+                'riftbound:card-parser:%s',
+                $staticContentHash,
+            ),
 
             'reasoning' => [
                 'effort' => $reasoningEffort,
             ],
 
             /*
-             * system.md
-             *
-             * Rôle permanent du CardAnalyzer :
-             * - parser Riftbound ;
-             * - ne pas évaluer la carte ;
-             * - ne pas produire de modèle sémantique ;
-             * - respecter le schéma.
+             * Doit rester strictement identique entre les cartes.
              */
             'instructions' => $systemPrompt,
 
@@ -161,6 +265,14 @@ final readonly class OpenAiClient implements LlmClientInterface
                 [
                     'role' => 'user',
                     'content' => [
+                        /*
+                         * ──────────────────────────────────────────────
+                         * PRÉFIXE STATIQUE CACHEABLE
+                         * Ne pas insérer de données propres à la carte
+                         * avant la fin de cette section.
+                         * ──────────────────────────────────────────────
+                         */
+
                         [
                             'type' => 'input_text',
                             'text' => $this->formatPromptSection(
@@ -173,13 +285,6 @@ final readonly class OpenAiClient implements LlmClientInterface
                             'text' => $this->formatPromptSection(
                                 title: 'NORMATIVE PARSING EXAMPLES',
                                 content: $parseExamples,
-                            ),
-                        ],
-                        [
-                            'type' => 'input_text',
-                            'text' => $this->formatJsonSection(
-                                title: 'NORMALIZED CARD TO PARSE',
-                                payload: $card,
                             ),
                         ],
                         [
@@ -233,52 +338,106 @@ final readonly class OpenAiClient implements LlmClientInterface
                         ],
                         [
                             'type' => 'input_text',
-                            'text' => <<<'PROMPT'
-Generate the Card AST for the normalized card supplied above.
+                            'text' => $this->formatPromptSection(
+                                title: 'FINAL PARSING REQUIREMENTS',
+                                content: $staticInstruction,
+                            ),
+                        ],
 
-Required behavior:
-
-1. Parse the card itself. Do not describe a parser implementation.
-2. Use SymbolDictionary as the authoritative source for every `:rb_...:` token.
-3. Use KeywordDictionary to recognize bracketed keywords such as `[Reaction]`, `[Action]` and `[Predict]`.
-4. Distinguish a standalone keyword ability from a keyword attached to another ability.
-5. Do not segment abilities by line alone.
-6. Reminder text belongs to the immediately preceding keyword when the grammar indicates that relationship.
-7. Preserve all actions, costs, selections, references, symbols, quantities, durations, conditions and replacement expressions.
-8. Use unresolved nodes only for genuine textual or grammatical ambiguity.
-9. Never use implementation-related reasons such as “parser not implemented”.
-10. Return only the Card AST JSON required by the response schema.
-PROMPT,
+                        /*
+                         * ──────────────────────────────────────────────
+                         * CONTENU DYNAMIQUE
+                         * La carte doit toujours être le dernier bloc.
+                         * ──────────────────────────────────────────────
+                         */
+                        [
+                            'type' => 'input_text',
+                            'text' => $this->formatJsonSection(
+                                title: 'NORMALIZED CARD TO PARSE',
+                                payload: $card,
+                            ),
                         ],
                     ],
                 ],
             ],
 
-            /*
-             * Structured Output.
-             *
-             * Le schéma doit déjà être compatible avec le sous-ensemble
-             * JSON Schema accepté par OpenAI.
-             */
             'text' => [
                 'format' => [
                     'type' => 'json_schema',
                     'name' => 'riftbound_card_ast',
-                    'description' => sprintf(
-                        'Syntax-oriented Riftbound Card AST for card %s.',
-                        (string)($card['id'] ?? 'unknown'),
-                    ),
+
+                    /*
+                     * IMPORTANT :
+                     * ne pas inclure le cardId ici.
+                     *
+                     * Le schéma Structured Output participe au préfixe
+                     * cacheable. Une description variable casserait le cache.
+                     */
+                    'description' =>
+                        'Syntax-oriented Card AST generated from one normalized Riftbound card.',
+
                     'strict' => true,
                     'schema' => $cardAstSchema,
                 ],
             ],
 
-            /*
-             * Évite de conserver automatiquement les réponses côté API
-             * si tu n'as pas besoin de cette fonctionnalité.
-             */
             'store' => false,
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $cardAstSchema
+     * @param array<string, mixed> $symbolDictionary
+     * @param array<string, mixed> $grammarDefinition
+     * @param array<string, mixed> $lexicon
+     * @param array<string, mixed> $keywordDictionary
+     * @param array<string, mixed> $eventDictionary
+     * @param array<string, mixed> $effectDictionary
+     * @param array<string, mixed> $gameStructure
+     */
+    private function buildStaticContentHash(
+        string $model,
+        string $systemPrompt,
+        string $parsePrompt,
+        string $parseExamples,
+        string $staticInstruction,
+        array $cardAstSchema,
+        array $symbolDictionary,
+        array $grammarDefinition,
+        array $lexicon,
+        array $keywordDictionary,
+        array $eventDictionary,
+        array $effectDictionary,
+        array $gameStructure,
+    ): string {
+        $staticContent = [
+            'model' => $model,
+            'systemPrompt' => $systemPrompt,
+            'parsePrompt' => $parsePrompt,
+            'parseExamples' => $parseExamples,
+            'staticInstruction' => $staticInstruction,
+            'cardAstSchema' => $cardAstSchema,
+            'symbolDictionary' => $symbolDictionary,
+            'grammarDefinition' => $grammarDefinition,
+            'lexicon' => $lexicon,
+            'keywordDictionary' => $keywordDictionary,
+            'eventDictionary' => $eventDictionary,
+            'effectDictionary' => $effectDictionary,
+            'gameStructure' => $gameStructure,
+        ];
+
+        $json = json_encode(
+            $staticContent,
+            JSON_THROW_ON_ERROR
+            | JSON_UNESCAPED_UNICODE
+            | JSON_UNESCAPED_SLASHES,
+        );
+
+        /*
+         * 16 caractères suffisent pour une clé lisible tout en différenciant
+         * les versions de ressources.
+         */
+        return substr(hash('sha256', $json), 0, 16);
     }
 
     /**
@@ -286,9 +445,8 @@ PROMPT,
      */
     private function formatJsonSection(
         string $title,
-        array  $payload,
-    ): string
-    {
+        array $payload,
+    ): string {
         return sprintf(
             "=== %s ===\n%s",
             $title,
@@ -296,8 +454,9 @@ PROMPT,
                 $payload,
                 JSON_THROW_ON_ERROR
                 | JSON_PRETTY_PRINT
+                | JSON_UNESCAPED_UNICODE
                 | JSON_UNESCAPED_SLASHES
-                | JSON_UNESCAPED_UNICODE,
+                | JSON_PRESERVE_ZERO_FRACTION,
             ),
         );
     }

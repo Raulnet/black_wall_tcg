@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "cardId": "unl-205-219",
     "source": {
         "name": "Abandoned Hall",
@@ -14,12 +14,23 @@
                 "nodeId": "a1.n1",
                 "nodeType": "EventExpressionNode",
                 "event": {
-                    "rawText": "plays",
-                    "normalizedText": "play",
-                    "symbolType": "event",
-                    "candidates": [
-                        "card_played"
-                    ]
+                    "nodeId": "a1.n1.event",
+                    "nodeType": "SingleEventNode",
+                    "event": {
+                        "rawText": "plays",
+                        "normalizedText": "play",
+                        "symbolType": "event",
+                        "candidates": [
+                            "card_played"
+                        ]
+                    },
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 14,
+                        "endOffset": 19,
+                        "rawText": "plays"
+                    }
                 },
                 "subject": {
                     "nodeId": "a1.n2",
@@ -74,17 +85,41 @@
                     },
                     "arguments": [
                         {
-                            "name": "amount",
+                            "name": "modifier",
                             "value": {
-                                "valueType": "literal",
-                                "value": 1
-                            }
-                        },
-                        {
-                            "name": "stat",
-                            "value": {
-                                "valueType": "literal",
-                                "value": ":rb_might:"
+                                "nodeId": "a1.n6",
+                                "nodeType": "ModifierExpressionNode",
+                                "valueType": "modifier",
+                                "amount": {
+                                    "valueType": "literal",
+                                    "value": 1
+                                },
+                                "property": {
+                                    "nodeId": "a1.n7",
+                                    "nodeType": "SymbolExpressionNode",
+                                    "rawToken": ":rb_might:",
+                                    "symbolId": "might",
+                                    "symbolKind": "statistic",
+                                    "mechanicalConcept": "might",
+                                    "encodedValue": null,
+                                    "renderKey": "round_badge_might",
+                                    "sourceSpan": {
+                                        "abilityIndex": 0,
+                                        "sentenceIndex": 0,
+                                        "startOffset": 71,
+                                        "endOffset": 81,
+                                        "rawText": ":rb_might:"
+                                    }
+                                },
+                                "minimum": null,
+                                "maximum": null,
+                                "sourceSpan": {
+                                    "abilityIndex": 0,
+                                    "sentenceIndex": 0,
+                                    "startOffset": 68,
+                                    "endOffset": 81,
+                                    "rawText": "+1 :rb_might:"
+                                }
                             }
                         }
                     ],
@@ -102,7 +137,70 @@
                                 ]
                             }
                         ],
-                        "qualifiers": [],
+                        "qualifiers": [
+                            {
+                                "nodeId": "a1.n5.q1",
+                                "nodeType": "ConditionQualifierNode",
+                                "condition": {
+                                    "nodeId": "a1.n5.q1.c",
+                                    "nodeType": "CustomConditionNode",
+                                    "rawText": "they control",
+                                    "arguments": [
+                                        {
+                                            "name": "controller",
+                                            "value": {
+                                                "valueType": "reference",
+                                                "reference": {
+                                                    "nodeId": "a1.n5.q1.r1",
+                                                    "nodeType": "AnaphoricReferenceNode",
+                                                    "rawText": "they",
+                                                    "grammaticalNumber": "plural",
+                                                    "candidateAntecedentNodeIds": [
+                                                        "a1.n2"
+                                                    ],
+                                                    "sourceSpan": {
+                                                        "abilityIndex": 0,
+                                                        "sentenceIndex": 0,
+                                                        "startOffset": 50,
+                                                        "endOffset": 54,
+                                                        "rawText": "they"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "negated": false,
+                                    "sourceSpan": {
+                                        "abilityIndex": 0,
+                                        "sentenceIndex": 0,
+                                        "startOffset": 50,
+                                        "endOffset": 62,
+                                        "rawText": "they control"
+                                    }
+                                },
+                                "sourceSpan": {
+                                    "abilityIndex": 0,
+                                    "sentenceIndex": 0,
+                                    "startOffset": 50,
+                                    "endOffset": 62,
+                                    "rawText": "they control"
+                                }
+                            },
+                            {
+                                "nodeId": "a1.n5.q2",
+                                "nodeType": "LocationQualifierNode",
+                                "relation": "here",
+                                "rawText": "here",
+                                "location": null,
+                                "sourceSpan": {
+                                    "abilityIndex": 0,
+                                    "sentenceIndex": 0,
+                                    "startOffset": 63,
+                                    "endOffset": 67,
+                                    "rawText": "here"
+                                }
+                            }
+                        ],
                         "quantity": null,
                         "reference": null,
                         "sourceSpan": {
@@ -116,7 +214,7 @@
                     "sourceComplement": null,
                     "destinationComplement": null,
                     "duration": {
-                        "nodeId": "a1.n6",
+                        "nodeId": "a1.n8",
                         "nodeType": "DurationExpressionNode",
                         "marker": "this_turn",
                         "value": null,

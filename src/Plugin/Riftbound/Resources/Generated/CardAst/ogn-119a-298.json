@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "cardId": "ogn-119a-298",
     "source": {
         "name": "Ahri, Inquisitive",
@@ -14,13 +14,56 @@
                 "nodeId": "a1.n1",
                 "nodeType": "EventExpressionNode",
                 "event": {
-                    "rawText": "attack or defend",
-                    "normalizedText": "attack or defend",
-                    "symbolType": "event",
-                    "candidates": [
-                        "attack",
-                        "defend"
-                    ]
+                    "nodeId": "a1.n1.event",
+                    "nodeType": "LogicalEventNode",
+                    "operator": "or",
+                    "events": [
+                        {
+                            "nodeId": "a1.n1.event.1",
+                            "nodeType": "SingleEventNode",
+                            "event": {
+                                "rawText": "attack",
+                                "normalizedText": "attack",
+                                "symbolType": "event",
+                                "candidates": [
+                                    "attack"
+                                ]
+                            },
+                            "sourceSpan": {
+                                "abilityIndex": 0,
+                                "sentenceIndex": 0,
+                                "startOffset": 7,
+                                "endOffset": 13,
+                                "rawText": "attack"
+                            }
+                        },
+                        {
+                            "nodeId": "a1.n1.event.2",
+                            "nodeType": "SingleEventNode",
+                            "event": {
+                                "rawText": "defend",
+                                "normalizedText": "defend",
+                                "symbolType": "event",
+                                "candidates": [
+                                    "defend"
+                                ]
+                            },
+                            "sourceSpan": {
+                                "abilityIndex": 0,
+                                "sentenceIndex": 0,
+                                "startOffset": 17,
+                                "endOffset": 23,
+                                "rawText": "defend"
+                            }
+                        }
+                    ],
+                    "sourceSpan": {
+                        "abilityIndex": 0,
+                        "sentenceIndex": 0,
+                        "startOffset": 7,
+                        "endOffset": 23,
+                        "rawText": "attack or defend"
+                    }
                 },
                 "subject": {
                     "nodeId": "a1.n2",
@@ -67,15 +110,60 @@
                     {
                         "name": "stat",
                         "value": {
-                            "valueType": "literal",
-                            "value": ":rb_might:"
+                            "valueType": "symbol",
+                            "symbol": {
+                                "nodeId": "a1.n3.arg.stat.symbol",
+                                "nodeType": "SymbolExpressionNode",
+                                "rawToken": ":rb_might:",
+                                "symbolId": "might",
+                                "symbolKind": "statistic",
+                                "mechanicalConcept": "might",
+                                "encodedValue": null,
+                                "renderKey": "round_badge_might",
+                                "sourceSpan": {
+                                    "abilityIndex": 0,
+                                    "sentenceIndex": 0,
+                                    "startOffset": 52,
+                                    "endOffset": 62,
+                                    "rawText": ":rb_might:"
+                                }
+                            }
                         }
                     },
                     {
                         "name": "minimum",
                         "value": {
-                            "valueType": "literal",
-                            "value": 1
+                            "nodeId": "a1.n3.arg.minimum",
+                            "nodeType": "PropertyValueNode",
+                            "valueType": "property_value",
+                            "amount": {
+                                "valueType": "literal",
+                                "value": 1
+                            },
+                            "property": {
+                                "nodeId": "a1.n3.arg.minimum.property",
+                                "nodeType": "SymbolExpressionNode",
+                                "rawToken": ":rb_might:",
+                                "symbolId": "might",
+                                "symbolKind": "statistic",
+                                "mechanicalConcept": "might",
+                                "encodedValue": null,
+                                "renderKey": "round_badge_might",
+                                "sourceSpan": {
+                                    "abilityIndex": 0,
+                                    "sentenceIndex": 0,
+                                    "startOffset": 92,
+                                    "endOffset": 102,
+                                    "rawText": ":rb_might:"
+                                }
+                            },
+                            "sourceSpan": {
+                                "abilityIndex": 0,
+                                "sentenceIndex": 0,
+                                "startOffset": 90,
+                                "endOffset": 102,
+                                "rawText": "1 :rb_might:"
+                            }
                         }
                     }
                 ],
@@ -93,7 +181,35 @@
                             ]
                         }
                     ],
-                    "qualifiers": [],
+                    "qualifiers": [
+                        {
+                            "nodeId": "a1.n4.q1",
+                            "nodeType": "RelationQualifierNode",
+                            "relation": "enemy",
+                            "rawText": "enemy",
+                            "sourceSpan": {
+                                "abilityIndex": 0,
+                                "sentenceIndex": 0,
+                                "startOffset": 33,
+                                "endOffset": 38,
+                                "rawText": "enemy"
+                            }
+                        },
+                        {
+                            "nodeId": "a1.n4.q2",
+                            "nodeType": "LocationQualifierNode",
+                            "relation": "here",
+                            "rawText": "here",
+                            "location": null,
+                            "sourceSpan": {
+                                "abilityIndex": 0,
+                                "sentenceIndex": 0,
+                                "startOffset": 44,
+                                "endOffset": 48,
+                                "rawText": "here"
+                            }
+                        }
+                    ],
                     "quantity": null,
                     "reference": null,
                     "sourceSpan": {

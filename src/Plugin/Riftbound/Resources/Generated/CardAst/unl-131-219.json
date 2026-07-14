@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.2",
+    "schemaVersion": "1.3",
     "cardId": "unl-131-219",
     "source": {
         "name": "Abandon",
@@ -50,7 +50,7 @@
                         },
                         "arguments": [],
                         "object": {
-                            "nodeId": "a1.n2",
+                            "nodeId": "a1.n1.object",
                             "nodeType": "SelectionExpressionNode",
                             "determiner": "a",
                             "entityTerms": [
@@ -87,10 +87,10 @@
                         }
                     },
                     {
-                        "nodeId": "a1.n3",
+                        "nodeId": "a1.n2",
                         "nodeType": "ReplacementExpressionNode",
                         "replacedExpression": {
-                            "nodeId": "a1.n4",
+                            "nodeId": "a1.n2.replaced",
                             "nodeType": "ActionExpressionNode",
                             "verb": {
                                 "rawText": "putting",
@@ -102,7 +102,7 @@
                             },
                             "arguments": [],
                             "object": {
-                                "nodeId": "a1.n5",
+                                "nodeId": "a1.n2.replaced.object",
                                 "nodeType": "BoundReferenceNode",
                                 "rawText": "it",
                                 "bindingName": "countered_spell",
@@ -116,7 +116,7 @@
                             },
                             "sourceComplement": null,
                             "destinationComplement": {
-                                "nodeId": "a1.n6",
+                                "nodeId": "a1.n2.replaced.destination",
                                 "nodeType": "ZoneExpressionNode",
                                 "zone": {
                                     "rawText": "trash",
@@ -127,12 +127,12 @@
                                     ]
                                 },
                                 "possessor": {
-                                    "nodeId": "a1.n7",
+                                    "nodeId": "a1.n2.replaced.destination.possessor",
                                     "nodeType": "PlayerReferenceNode",
                                     "rawText": "their",
                                     "relation": "owner",
                                     "possessorOf": {
-                                        "nodeId": "a1.n7.ref",
+                                        "nodeId": "a1.n2.replaced.destination.possessor.ref",
                                         "nodeType": "BoundReferenceNode",
                                         "rawText": "their",
                                         "bindingName": "countered_spell",
@@ -171,7 +171,7 @@
                             }
                         },
                         "replacementExpression": {
-                            "nodeId": "a1.n8",
+                            "nodeId": "a1.n2.replacement",
                             "nodeType": "ActionExpressionNode",
                             "verb": {
                                 "rawText": "Return",
@@ -183,7 +183,7 @@
                             },
                             "arguments": [],
                             "object": {
-                                "nodeId": "a1.n9",
+                                "nodeId": "a1.n2.replacement.object",
                                 "nodeType": "BoundReferenceNode",
                                 "rawText": "it",
                                 "bindingName": "countered_spell",
@@ -197,7 +197,7 @@
                             },
                             "sourceComplement": null,
                             "destinationComplement": {
-                                "nodeId": "a1.n10",
+                                "nodeId": "a1.n2.replacement.destination",
                                 "nodeType": "ZoneExpressionNode",
                                 "zone": {
                                     "rawText": "hand",
@@ -208,12 +208,12 @@
                                     ]
                                 },
                                 "possessor": {
-                                    "nodeId": "a1.n11",
+                                    "nodeId": "a1.n2.replacement.destination.possessor",
                                     "nodeType": "PlayerReferenceNode",
                                     "rawText": "its owner",
                                     "relation": "owner",
                                     "possessorOf": {
-                                        "nodeId": "a1.n12",
+                                        "nodeId": "a1.n2.replacement.destination.possessor.ref",
                                         "nodeType": "BoundReferenceNode",
                                         "rawText": "its",
                                         "bindingName": "countered_spell",
