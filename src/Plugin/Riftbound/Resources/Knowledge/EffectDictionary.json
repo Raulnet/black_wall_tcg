@@ -1,5 +1,5 @@
 {
-    "version": "1.3",
+    "version": "1.4",
     "effects": [
         {
             "id": "draw",
@@ -748,6 +748,29 @@
             "duration": null,
             "stackable": true,
             "description": "Increase the value of XP marked on a player (rule 730.1). Added: 'Gain 1 XP' appears 16 times in the corpus with no corresponding EffectDictionary action; distinct from add_resource, which only covers Energy/Power."
+        },
+        {
+            "id": "exhaust",
+            "name": "Exhaust",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "exhaust",
+                "exhausts",
+                "exhausted"
+            ],
+            "parameters": [],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit",
+                    "gear",
+                    "permanent"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Mark a non-spell Game Object as spent (rule 414). Added: 65 corpus cards use 'enters exhausted' as a replacement effect (e.g. Honeyfruit, Iron Ballista) - real textual evidence now exists, unlike when 'ready' was added earlier and this was deliberately left out for lack of it."
         }
     ]
 }

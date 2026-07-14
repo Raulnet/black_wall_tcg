@@ -1,5 +1,5 @@
 {
-    "version": "1.5",
+    "version": "1.6",
     "events": [
         {
             "id": "conquered",
@@ -901,6 +901,28 @@
                 "begins when Control of a Battlefield is Contested and the turn is in a Neutral Open State (rule 344); broader than combat_opened - covers both Combat and Non-Combat Showdowns (rule 341, 348.2)"
             ],
             "description": "A Showdown begins (rule 344). Added: found via corpus card Diana, Lunari: 'When a showdown begins here, you may pay 1 Energy...'. Distinct from combat_opened, which is specifically the Combat case; a Showdown can also occur without Combat (rule 348.2, Non-Combat Showdown)."
+        },
+        {
+            "id": "entered_board",
+            "name": "Enter the Board",
+            "type": "OBJECT",
+            "rawType": null,
+            "aliases": [
+                "enters",
+                "enter"
+            ],
+            "triggerable": true,
+            "parameters": [
+                {
+                    "name": "object",
+                    "type": "game_object",
+                    "required": true
+                }
+            ],
+            "conditions": [
+                "a Permanent becomes a Game Object when Played (rule 351.1) - this is that moment specifically, distinct from card_played (the Play action itself)"
+            ],
+            "description": "A Permanent enters the board as a Game Object (rule 351.1). Added: needed for the replacement pattern 'This enters exhausted'/'I enter ready' (26 corpus cards using the bare pattern, 65 including keyword-reminder overlaps like Accelerate), which has no other event to attach to."
         }
     ]
 }

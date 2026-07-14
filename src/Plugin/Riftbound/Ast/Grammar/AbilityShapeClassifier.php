@@ -82,6 +82,20 @@ final class AbilityShapeClassifier
             return AbilityShape::Replacement;
         }
 
+        // "I/This enter(s) ready/exhausted[, if...]" - rule pattern
+        // repl_as_it_enters (26 corpus cards). Distinguished from the "if...
+        // would...instead" case above by a completely different opening shape
+        // (subject + enter(s)), checked separately rather than folded into one
+        // regex-like condition.
+        if ($nonPunctuation[0]->type === LexicalTokenType::Word
+            && in_array(mb_strtolower($nonPunctuation[0]->raw), ['i', 'this'], true)
+            && isset($nonPunctuation[1])
+            && $nonPunctuation[1]->type === LexicalTokenType::Event
+            && $nonPunctuation[1]->canonical === 'entered_board'
+        ) {
+            return AbilityShape::Replacement;
+        }
+
         foreach ($tokens as $token) {
             if ($token->type === LexicalTokenType::Punctuation && $token->raw === ':') {
                 return AbilityShape::Activated;

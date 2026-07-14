@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "1.9"
+                "2.2"
             ]
         },
         "cardId": {
@@ -134,9 +134,10 @@
                 "play",
                 "ready",
                 "place_in_zone",
-                "gain_xp"
+                "gain_xp",
+                "exhaust"
             ],
-            "$comment": "Sourced from EffectDictionary.json v1.3 (29 entries). Any effect not in this list is a schema/dictionary gap, not a free-text fallback."
+            "$comment": "Sourced from EffectDictionary.json v1.4 (30 entries). Any effect not in this list is a schema/dictionary gap, not a free-text fallback."
         },
         "EventId": {
             "type": "string",
@@ -173,9 +174,10 @@
                 "unit_readied",
                 "card_hidden",
                 "buff_spent",
-                "showdown_started"
+                "showdown_started",
+                "entered_board"
             ],
-            "$comment": "Sourced from EventDictionary.json v1.5 (33 entries)."
+            "$comment": "Sourced from EventDictionary.json v1.6 (34 entries)."
         },
         "KeywordId": {
             "type": "string",
@@ -1516,7 +1518,9 @@
                         "remove_keyword",
                         "append_text",
                         "increase",
-                        "decrease"
+                        "decrease",
+                        "grant_permission",
+                        "restrict_permission"
                     ]
                 },
                 "target": {
@@ -1554,11 +1558,34 @@
                         }
                     ]
                 },
+                "permissionId": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "enum": [
+                                "play_to_occupied_battlefield",
+                                "play_to_attacking_battlefield",
+                                "play_to_battlefield_with_enemies",
+                                "chosen_by_enemy_spells",
+                                "move_to_base",
+                                "deal_combat_damage",
+                                "take_damage",
+                                "multiple_buffs",
+                                "be_readied",
+                                "assigned_damage_last"
+                            ]
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Required (non-null) only when operation is grant_permission/restrict_permission. A closed, growing catalog (matching the NamedConditionId/DomainId precedent) rather than free text - grounded in the 11 distinct corpus sentences found ('I can be played to an occupied battlefield', 'I can't be chosen by enemy spells and abilities', 'I must be assigned combat damage last'...). 'can'/'may' -> grant_permission (removes a default restriction); 'can't'/'don't'/'must not' -> restrict_permission (adds a restriction); 'must' -> restrict_permission on the negation (e.g. 'must be assigned last' = 'restricted from being assigned anywhere but last'). Recommend promoting to a standalone PermissionDictionary.json once enough entries accumulate, same recommendation as NamedConditionId."
+                },
                 "duration": {
                     "$ref": "#/$defs/DurationNode"
                 }
             },
-            "$comment": "This is the node the rejected schema's generic modifierValueNode was gesturing at, but grounded in the actual Layers system rather than free-standing amount/property fields. 'increase'/'decrease' order (all increases before decreases, rule 472.3.d) is an EXECUTION-time rule the LayersResolver enforces; it is not encoded per-node here since it's a property of the whole layer, not of one modifier."
+            "$comment": "This is the node the rejected schema's generic modifierValueNode was gesturing at, but grounded in the actual Layers system rather than free-standing amount/property fields. 'increase'/'decrease' order (all increases before decreases, rule 472.3.d) is an EXECUTION-time rule the LayersResolver enforces; it is not encoded per-node here since it's a property of the whole layer, not of one modifier. grant_permission/restrict_permission added for the 'can'/'can't'/'must'/'don't' family of Static abilities (rule 472.2's Ability layer covers this: these modify what a permanent CAN or CANNOT do, conceptually parallel to granting/removing a keyword, just not a named one from KeywordDictionary)."
         },
         "CreateTokenEffectNode": {
             "type": "object",
@@ -1671,6 +1698,9 @@
                 },
                 {
                     "$ref": "#/$defs/ReplacementAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/AdditionalCostAbilityNode"
                 },
                 {
                     "$ref": "#/$defs/UnresolvedAbilityNode"
@@ -1856,6 +1886,36 @@
                     "$ref": "#/$defs/EffectNode"
                 }
             }
+        },
+        "AdditionalCostAbilityNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "keywordId",
+                "costChoices"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "additional_cost"
+                },
+                "keywordId": {
+                    "type": "string",
+                    "enum": [
+                        "repeat",
+                        "accelerate"
+                    ]
+                },
+                "costChoices": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/CostNode"
+                    },
+                    "$comment": "One entry = the (only) cost. More than one entry means PAY ANY ONE of these (an OR, unlike ActivatedAbilityNode.costs' implicit AND) - e.g. Curtain Call: 'Repeat - [E] / [Fury] / [E][Fury]'. Confirmed rare: 1/23 corpus Repeat cards uses alternatives: every other card has a single-element array. Each entry is itself a single CostNode, not a CostNode list - no corpus example combines multiple AND-joined costs within one alternative, so that generalization was deliberately not built."
+                }
+            },
+            "$comment": "Repeat (rule 820) and Accelerate (rule 805) share this shape: an Optional Additional Cost paid at play time, whose CONSEQUENCE is fixed by the keyword itself and never spelled out in card text - Repeat always means 'execute this spell's instructions one additional time', Accelerate always means 'this enters ready'. Confirmed by all 23 corpus Repeat cards: the trailer is ALWAYS just a cost, never cost+effect like Equip. This is why keywordId alone (not a separate effect field) is enough to know the consequence. Deliberately NOT modeling here: 'grant Repeat/Accelerate to another object' (Syndra, Transcendent: 'your spells have [Repeat] [cost]'; Temporal Portal: 'give the next spell... [Repeat] equal to its cost') - a different, rarer construct (~4 corpus cards) where the keyword is being GRANTED via a modifier rather than printed on the card itself; stays Unresolved for now."
         },
         "UnresolvedAbilityNode": {
             "type": "object",

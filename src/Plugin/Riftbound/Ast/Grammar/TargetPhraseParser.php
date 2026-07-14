@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
-use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
-
 /**
  * Generalizes CostTargetParser for effect targets: adds "up to N", the
  * exhaust/buff/ready adjective skip (namedConditions, same pattern as
@@ -22,14 +20,14 @@ use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
 final class TargetPhraseParser
 {
     public function __construct(
-        private readonly ?KeywordIdLookupInterface $keywordLookup = null,
+        private readonly ?\App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface $keywordLookup = null,
     ) {
     }
 
     private const OBJECT_TYPE_WORDS = ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend', 'card', 'permanent'];
     private const CONTROLLER_WORDS = ['you' => 'friendly', 'opponent' => 'enemy'];
     private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready'];
-    private const PRONOUNS = ['it' => 'target_binding', 'them' => 'target_binding', 'me' => 'self', 'this' => 'self'];
+    private const PRONOUNS = ['it' => 'target_binding', 'them' => 'target_binding', 'me' => 'self', 'this' => 'self', 'i' => 'self'];
     private const EXCLUDING_DETERMINERS = ['another', 'other'];
 
     /**
@@ -57,8 +55,19 @@ final class TargetPhraseParser
         $pos = 0;
         $count = count($canonicalWords);
         $quantity = null;
+        $impliedController = null;
 
-        if ($canonicalWords[0] === 'up' && ($canonicalWords[1] ?? null) === 'to' && isset($canonicalWords[2]) && ctype_digit($canonicalWords[2])) {
+        if ($canonicalWords[0] === 'your') {
+            // "Your units", "Your other units" - possessive, no article. Implies
+            // determiner='each' (bare plural, no "a") and controller='friendly',
+            // both overridable by what follows.
+            $impliedController = 'friendly';
+            $pos = 1;
+            $determinerWord = 'each';
+            if (($canonicalWords[1] ?? null) === 'other') {
+                $pos = 2;
+            }
+        } elseif ($canonicalWords[0] === 'up' && ($canonicalWords[1] ?? null) === 'to' && isset($canonicalWords[2]) && ctype_digit($canonicalWords[2])) {
             $quantity = ['kind' => 'constant', 'amount' => (int) $canonicalWords[2]];
             $pos = 3;
         } elseif (!in_array($canonicalWords[0], ['a', 'one', 'each', 'every', 'all', 'target', 'another', 'other'], true)) {
@@ -67,8 +76,10 @@ final class TargetPhraseParser
             $pos = 1;
         }
 
-        $determinerWord = $quantity !== null ? 'up_to' : $canonicalWords[0];
-        $excludesSelf = in_array($determinerWord, self::EXCLUDING_DETERMINERS, true);
+        $determinerWord ??= ($quantity !== null ? 'up_to' : $canonicalWords[0]);
+        $controller = $impliedController;
+        $excludesSelf = in_array($determinerWord, self::EXCLUDING_DETERMINERS, true)
+            || ($canonicalWords[0] === 'your' && ($canonicalWords[1] ?? null) === 'other');
 
         $namedConditions = [];
         if ($pos < $count && isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]])) {
@@ -76,7 +87,6 @@ final class TargetPhraseParser
             $pos++;
         }
 
-        $controller = null;
         if ($pos < $count && isset(self::CONTROLLER_WORDS[$canonicalWords[$pos]])) {
             $controller = self::CONTROLLER_WORDS[$canonicalWords[$pos]];
             $pos++;

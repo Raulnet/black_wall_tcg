@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
 use App\Plugin\Riftbound\Ast\Lexing\Lexer;
-use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegment;
-use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegmentKind;
 
 /**
  * Resolves a KeywordAbility-kind AbilityGroup (see AbilityGrouper) into an
@@ -23,25 +21,23 @@ use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegmentKind;
  *     1 rune: Attach...") -> which AbilityNode shape depends on WHICH keyword
  *     it is, per rule 800's Keyword Glossary:
  *
- *     | Keyword                        | Shape                                    |
- *     |---------------------------------|-------------------------------------------|
- *     | deathknell                      | Triggered, event=permanent_killed         |
- *     | weaponmaster, vision, quick_draw| Triggered, event=card_played              |
- *     | hunt                            | Triggered, events=[conquered,held] OR     |
- *     | temporary                       | Triggered, event=beginning_phase_started  |
- *     | legion                          | Static, condition=has_played_card_this_turn |
- *     | level                           | Static, condition=XP >= N (comparison)    |
- *     | equip                           | Activated, cost=trailer, effect=Attach    |
- *
- *     repeat and accelerate are NOT handled (see UNRESOLVED below) - each needs
- *     its own node shape (an additional-cost-on-the-card-itself concept this
- *     pipeline has not modeled at all yet), not a variant of the three above.
+ *     | Keyword                          | Shape                                      |
+ *     |----------------------------------|---------------------------------------------|
+ *     | deathknell                       | Triggered, event=permanent_killed          |
+ *     | weaponmaster, vision, quick_draw | Triggered, event=card_played               |
+ *     | hunt                             | Triggered, events=[conquered,held] OR      |
+ *     | temporary                        | Triggered, event=beginning_phase_started   |
+ *     | legion                           | Static, condition=has_played_card_this_turn|
+ *     | level                            | Static, condition=XP >= N (comparison)     |
+ *     | equip                            | Activated, cost=trailer, effect=Attach     |
+ *     | repeat, accelerate               | AdditionalCostAbilityNode: optional cost   |
+ *     |                                  | at play time, consequence fixed by keyword |
  */
-final readonly class KeywordAbilityResolver
+final class KeywordAbilityResolver
 {
     public function __construct(
-        private Lexer                $lexer,
-        private SequenceEffectParser $sequenceParser,
+        private readonly Lexer $lexer,
+        private readonly SequenceEffectParser $sequenceParser,
     ) {
     }
 
@@ -79,10 +75,11 @@ final readonly class KeywordAbilityResolver
                 $trailerTokens,
             ),
             'equip' => $this->buildEquip($segment, $trailerTokens),
+            'repeat', 'accelerate' => $this->buildAdditionalCost($keywordId, $segment->trailer ?? ''),
             default => [
                 'kind' => 'unresolved',
                 'rawText' => trim(($segment->term ?? '') . ' ' . ($segment->trailer ?? '')),
-                'reason' => "keyword '{$keywordId}' with trailer has no KeywordAbilityResolver mapping (e.g. repeat, accelerate need their own node shape, not yet modeled)",
+                'reason' => "keyword '{$keywordId}' with trailer has no KeywordAbilityResolver mapping",
             ],
         };
     }
@@ -149,6 +146,39 @@ final readonly class KeywordAbilityResolver
         }
 
         return ['kind' => 'static', 'condition' => $condition, 'modifier' => $effect];
+    }
+
+    private function buildAdditionalCost(string $keywordId, string $trailerText): array
+    {
+        // Confirmed by all 23 corpus Repeat cards: the trailer is ALWAYS just a
+        // cost (never cost+effect like Equip) - the consequence is fixed by the
+        // keyword itself (see AdditionalCostAbilityNode's $comment in the schema).
+        // "/" separates ALTERNATIVE costs (pay any ONE) - rare (1/23 cards,
+        // Curtain Call), but cheap to support since it's a simple split.
+        $alternatives = array_map('trim', explode('/', $trailerText));
+        $costParser = new CostClauseParser(new CostTargetParser());
+        $costChoices = [];
+
+        foreach ($alternatives as $alternative) {
+            if ($alternative === '') {
+                continue;
+            }
+            $tokens = $this->lexer->tokenize($alternative);
+            $parsed = $costParser->parseSegment($tokens);
+            // Each alternative is expected to be a single cost (no corpus
+            // example combines multiple AND-joined costs within one "/" branch).
+            $costChoices[] = $parsed[0] ?? ['kind' => 'unresolved', 'rawText' => $alternative, 'reason' => 'empty cost alternative'];
+        }
+
+        if ($costChoices === []) {
+            return [
+                'kind' => 'unresolved',
+                'rawText' => $trailerText,
+                'reason' => "'{$keywordId}' trailer produced no parseable cost",
+            ];
+        }
+
+        return ['kind' => 'additional_cost', 'keywordId' => $keywordId, 'costChoices' => $costChoices];
     }
 
     private function buildEquip(AbilitySegment $segment, array $trailerTokens): array

@@ -1,5 +1,5 @@
 {
-    "version": "1.4",
+    "version": "1.7",
     "tokens": [
         {
             "type": "NUMBER",
@@ -342,10 +342,7 @@
                 "put",
                 "puts",
                 "placed",
-                "place",
-                "move",
-                "moves",
-                "moved"
+                "place"
             ],
             "caseSensitive": false,
             "multiWord": false,
@@ -1489,13 +1486,15 @@
             "canonical": "have",
             "aliases": [
                 "have",
-                "has"
+                "has",
+                "get",
+                "gets"
             ],
             "caseSensitive": false,
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Signals an Ability-layer keyword/text grant (rule 472.2.b, e.g. \"Other friendly units have [Vision]\"). 201 occurrences combined - the most common modifier-signal verb in the corpus."
+            "description": "Signals an Ability-layer keyword/text grant (rule 472.2.b, e.g. \"Other friendly units have [Vision]\"). 201 occurrences combined - the most common modifier-signal verb in the corpus. 'get'/'gets' added as synonyms after corpus validation (Sett, Kingpin: 'I get +1 Might for each...')."
         },
         {
             "type": "MODIFIER",
@@ -1534,6 +1533,63 @@
             "pattern": null,
             "rawType": null,
             "description": "Maps to ValueNode.stat='xp' (rule 728. XP). 46 occurrences."
+        },
+        {
+            "type": "ACTION",
+            "canonical": "move",
+            "aliases": [
+                "move",
+                "moves",
+                "moved"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Move a unit between Locations on the Board, not a zone change (rule 420. Move). Split out of the 'put' entry: 23 corpus occurrences of 'move'/'moves'/'moved' were being silently mis-tagged under 'put', a different and unrelated action."
+        },
+        {
+            "type": "EVENT",
+            "canonical": "defend",
+            "aliases": [
+                "defend",
+                "defends",
+                "defended",
+                "defending"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "A unit gains the Defender designation during Combat (rules 459.2, 460 - EventDictionary 'gains_defender_designation'). Added: 9 occurrences, always paired with 'attack' in corpus text, yet entirely absent from Lexicon until now."
+        },
+        {
+            "type": "EVENT",
+            "canonical": "stun",
+            "aliases": [
+                "stun",
+                "stuns",
+                "stunned"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "A Unit is rendered Stunned (rule 423 - EventDictionary 'unit_stunned', added earlier). Added: 'When you stun an enemy unit...' (Eclipse Herald-style triggers) were tagged as plain WORD, missing despite the event already existing in EventDictionary."
+        },
+        {
+            "type": "EVENT",
+            "canonical": "entered_board",
+            "aliases": [
+                "enter",
+                "enters",
+                "entered"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "A Permanent enters the board as a Game Object (rule 351.1). Added for the 'This enters exhausted'/'I enter ready' replacement pattern, paired with the new entered_board EventDictionary entry."
         }
     ]
 }

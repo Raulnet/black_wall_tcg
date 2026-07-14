@@ -21,6 +21,14 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  * never a bare player reference ("You have..." does not occur as a Static
  * ability opener in the corpus).
  *
+ * The verb after the subject determines which sub-parser handles the rest:
+ * "have"/"has" -> ModifierGrantParser (arithmetic/keyword grants); anything
+ * else -> PermissionModifierParser (the "can"/"can't"/"must"/"don't" family -
+ * see its own docblock). "have any number of buffs" is the one case where the
+ * verb is "have" but the shape is actually a permission grant, not a normal
+ * arithmetic/keyword one - handled by trying PermissionModifierParser as a
+ * fallback when ModifierGrantParser can't make sense of what follows "have".
+ *
  * A leading "While <condition>," / "As long as <condition>," clause (e.g. "As
  * you play me, ..." or "While I'm at a battlefield, ...") is detected but NOT
  * parsed into a real ConditionNode yet - the in-effect condition parser this
@@ -29,11 +37,12 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  * resulting StaticAbilityNode's condition field via UnresolvedConditionNode
  * rather than dropped.
  */
-final readonly class StaticAbilityParser
+final class StaticAbilityParser
 {
     public function __construct(
-        private TargetPhraseParser  $subjectParser,
-        private ModifierGrantParser $grantParser,
+        private readonly TargetPhraseParser $subjectParser,
+        private readonly ModifierGrantParser $grantParser,
+        private readonly PermissionModifierParser $permissionParser,
     ) {
     }
 
@@ -67,11 +76,22 @@ final readonly class StaticAbilityParser
         }
 
         $pos = $subjectMatch['consumed'];
-        if (($canonicalWords[$pos] ?? null) !== 'have') {
+        $verb = $canonicalWords[$pos] ?? null;
+
+        if ($verb !== 'have') {
+            // Not the "have"/"has" grant shape - try the "can"/"can't"/"must"/
+            // "don't" permission family (PermissionModifierParser) before
+            // giving up entirely. $words is already punctuation-filtered, so a
+            // plain word-index slice is a valid (if punctuation-free) token list.
+            $permission = $this->permissionParser->parse(array_slice($words, $pos), $subjectMatch['target']);
+            if ($permission !== null) {
+                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $permission];
+            }
+
             return [
                 'kind' => 'unresolved',
                 'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $bodyTokens)),
-                'reason' => 'static ability verb after subject was not have/has (become(s)/is/are not yet handled)',
+                'reason' => 'static ability verb after subject was not have/has, and did not match the can/can\'t/must/don\'t permission catalog either',
             ];
         }
         $pos++;
@@ -88,6 +108,14 @@ final readonly class StaticAbilityParser
             // accepts an EffectNode, so a Sequence of ModifierEffectNode steps is
             // valid (rule 803: even simultaneous grants have an execution order).
             return ['kind' => 'static', 'condition' => $condition, 'modifier' => ['kind' => 'sequence', 'steps' => $grants]];
+        }
+
+        // "have" followed by something the normal grant parser could not
+        // resolve - try the permission catalog's special case ("have any
+        // number of buffs") before giving up.
+        $permission = $this->permissionParser->parse(array_slice($words, $pos - 1), $subjectMatch['target']);
+        if ($permission !== null) {
+            return ['kind' => 'static', 'condition' => $condition, 'modifier' => $permission];
         }
 
         return [
