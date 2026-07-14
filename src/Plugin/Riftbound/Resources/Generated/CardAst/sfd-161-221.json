@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "cardId": "sfd-161-221",
     "source": {
         "name": "B.F. Sword",
@@ -8,10 +8,10 @@
     "abilities": [
         {
             "abilityId": "ability-1",
-            "nodeId": "a1",
+            "nodeId": "ability.1",
             "nodeType": "KeywordAbilityNode",
             "keyword": {
-                "text": "[Equip]",
+                "text": "Equip",
                 "candidates": [
                     "equip"
                 ]
@@ -33,7 +33,7 @@
             "reminderText": ":rb_rune_order:: Attach this to a unit you control.",
             "sourceSpan": {
                 "start": 0,
-                "end": 77
+                "end": 78
             }
         }
     ],

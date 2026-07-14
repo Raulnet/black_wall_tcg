@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "cardId": "sfd-050a-221",
     "source": {
         "name": "Azir, Ascendant",
@@ -8,61 +8,44 @@
     "abilities": [
         {
             "abilityId": "ability-1",
-            "nodeId": "a1",
+            "nodeId": "ability.1",
             "nodeType": "ActivatedAbilityNode",
             "cost": {
-                "nodeId": "a1.cost",
+                "nodeId": "ability.1.cost",
                 "nodeType": "CostExpressionNode",
                 "items": [
                     {
-                        "nodeId": "a1.cost.n1",
-                        "nodeType": "ActionExpressionNode",
-                        "verb": {
-                            "text": "pay",
-                            "candidates": [
-                                "pay"
-                            ]
-                        },
-                        "arguments": [
+                        "nodeId": "ability.1.cost.1",
+                        "nodeType": "SymbolCostNode",
+                        "symbols": [
                             {
-                                "name": "symbol",
-                                "value": {
-                                    "valueType": "symbol",
-                                    "symbol": {
-                                        "token": ":rb_rune_calm:",
-                                        "symbolId": "rune_calm",
-                                        "encodedValue": null,
-                                        "sourceSpan": {
-                                            "start": 0,
-                                            "end": 14
-                                        }
-                                    }
+                                "token": ":rb_rune_calm:",
+                                "symbolId": "rune_calm",
+                                "encodedValue": null,
+                                "sourceSpan": {
+                                    "start": 0,
+                                    "end": 14
                                 }
                             }
                         ],
-                        "object": null,
-                        "sourceComplement": null,
-                        "destinationComplement": null,
-                        "duration": null,
-                        "resultBinding": null,
                         "sourceSpan": {
                             "start": 0,
-                            "end": 15
+                            "end": 14
                         }
                     }
                 ],
                 "separator": "single",
                 "sourceSpan": {
                     "start": 0,
-                    "end": 15
+                    "end": 14
                 }
             },
             "body": {
-                "nodeId": "a1.body",
+                "nodeId": "ability.1.body",
                 "nodeType": "SequenceNode",
                 "children": [
                     {
-                        "nodeId": "a1.n1",
+                        "nodeId": "ability.1.body.1",
                         "nodeType": "ActionExpressionNode",
                         "verb": {
                             "text": "Choose",
@@ -72,7 +55,7 @@
                         },
                         "arguments": [],
                         "object": {
-                            "nodeId": "a1.n2",
+                            "nodeId": "ability.1.body.1.object",
                             "nodeType": "SelectionExpressionNode",
                             "determiner": "a",
                             "entityTerms": [
@@ -85,7 +68,7 @@
                             ],
                             "qualifiers": [
                                 {
-                                    "nodeId": "a1.n3",
+                                    "nodeId": "ability.1.body.1.object.qualifier.1",
                                     "nodeType": "RelationQualifierNode",
                                     "relation": "controlled_by_you",
                                     "rawText": "you control",
@@ -112,134 +95,74 @@
                         }
                     },
                     {
-                        "nodeId": "a1.n4",
-                        "nodeType": "SequenceNode",
-                        "children": [
+                        "nodeId": "ability.1.body.2",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "Move",
+                            "candidates": [
+                                "put"
+                            ]
+                        },
+                        "arguments": [
                             {
-                                "nodeId": "a1.n5",
-                                "nodeType": "ActionExpressionNode",
-                                "verb": {
-                                    "text": "Move",
-                                    "candidates": [
-                                        "move"
-                                    ]
-                                },
-                                "arguments": [],
-                                "object": {
-                                    "nodeId": "a1.n6",
-                                    "nodeType": "SelfReferenceNode",
-                                    "rawText": "me",
-                                    "sourceSpan": {
-                                        "start": 59,
-                                        "end": 61
-                                    }
-                                },
-                                "sourceComplement": null,
-                                "destinationComplement": {
-                                    "nodeId": "a1.n7",
-                                    "nodeType": "ZoneExpressionNode",
-                                    "zone": {
-                                        "text": "location",
-                                        "candidates": [
-                                            "location"
-                                        ]
-                                    },
-                                    "possessor": {
-                                        "nodeId": "a1.n8",
-                                        "nodeType": "PlayerReferenceNode",
-                                        "rawText": "its",
-                                        "relation": "owner",
-                                        "possessorOf": {
-                                            "nodeId": "a1.n9",
-                                            "nodeType": "BoundReferenceNode",
-                                            "rawText": "its",
-                                            "bindingName": "chosen_unit",
-                                            "sourceSpan": {
-                                                "start": 65,
-                                                "end": 68
-                                            }
-                                        },
+                                "name": "exchange_with",
+                                "value": {
+                                    "valueType": "reference",
+                                    "reference": {
+                                        "nodeId": "ability.1.body.2.exchange_with",
+                                        "nodeType": "BoundReferenceNode",
+                                        "rawText": "it",
+                                        "bindingName": "chosen_unit",
                                         "sourceSpan": {
-                                            "start": 65,
-                                            "end": 68
+                                            "start": 82,
+                                            "end": 84
                                         }
-                                    },
-                                    "sourceSpan": {
-                                        "start": 65,
-                                        "end": 77
                                     }
-                                },
-                                "duration": null,
-                                "resultBinding": null,
-                                "sourceSpan": {
-                                    "start": 54,
-                                    "end": 77
                                 }
                             },
                             {
-                                "nodeId": "a1.n10",
-                                "nodeType": "ActionExpressionNode",
-                                "verb": {
-                                    "text": "Move",
-                                    "candidates": [
-                                        "move"
-                                    ]
-                                },
-                                "arguments": [],
-                                "object": {
-                                    "nodeId": "a1.n11",
-                                    "nodeType": "BoundReferenceNode",
-                                    "rawText": "it",
-                                    "bindingName": "chosen_unit",
-                                    "sourceSpan": {
-                                        "start": 82,
-                                        "end": 84
-                                    }
-                                },
-                                "sourceComplement": null,
-                                "destinationComplement": {
-                                    "nodeId": "a1.n12",
-                                    "nodeType": "ZoneExpressionNode",
-                                    "zone": {
-                                        "text": "location",
-                                        "candidates": [
-                                            "location"
-                                        ]
-                                    },
-                                    "possessor": {
-                                        "nodeId": "a1.n13",
-                                        "nodeType": "PlayerReferenceNode",
-                                        "rawText": "my",
-                                        "relation": "you",
-                                        "possessorOf": null,
+                                "name": "second_destination",
+                                "value": {
+                                    "valueType": "reference",
+                                    "reference": {
+                                        "nodeId": "ability.1.body.2.second_destination",
+                                        "nodeType": "UnresolvedReferenceNode",
+                                        "rawText": "my original location",
+                                        "reason": "The possessive location phrase refers to a printed self-reference plus a prior location, but the schema has no dedicated location-reference node for this non-zone location expression.",
+                                        "candidateAntecedentNodeIds": [
+                                            "ability.1.body.2.object"
+                                        ],
                                         "sourceSpan": {
                                             "start": 88,
-                                            "end": 90
+                                            "end": 108
                                         }
-                                    },
-                                    "sourceSpan": {
-                                        "start": 88,
-                                        "end": 108
                                     }
-                                },
-                                "duration": null,
-                                "resultBinding": null,
-                                "sourceSpan": {
-                                    "start": 82,
-                                    "end": 108
                                 }
                             }
                         ],
+                        "object": {
+                            "nodeId": "ability.1.body.2.object",
+                            "nodeType": "SelfReferenceNode",
+                            "rawText": "me",
+                            "sourceSpan": {
+                                "start": 59,
+                                "end": 61
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
                         "sourceSpan": {
                             "start": 54,
                             "end": 109
                         }
                     },
                     {
-                        "nodeId": "a1.n14",
+                        "nodeId": "ability.1.body.3",
                         "nodeType": "ConditionalNode",
                         "condition": {
-                            "nodeId": "a1.n15",
+                            "nodeId": "ability.1.body.3.condition",
                             "nodeType": "CustomConditionNode",
                             "rawText": "it's equipped",
                             "arguments": [
@@ -248,13 +171,13 @@
                                     "value": {
                                         "valueType": "reference",
                                         "reference": {
-                                            "nodeId": "a1.n16",
+                                            "nodeId": "ability.1.body.3.condition.subject",
                                             "nodeType": "BoundReferenceNode",
                                             "rawText": "it",
                                             "bindingName": "chosen_unit",
                                             "sourceSpan": {
                                                 "start": 113,
-                                                "end": 117
+                                                "end": 115
                                             }
                                         }
                                     }
@@ -267,11 +190,11 @@
                             }
                         },
                         "then": {
-                            "nodeId": "a1.n17",
+                            "nodeId": "ability.1.body.3.then",
                             "nodeType": "OptionalNode",
                             "cost": null,
                             "body": {
-                                "nodeId": "a1.n18",
+                                "nodeId": "ability.1.body.3.then.body",
                                 "nodeType": "ActionExpressionNode",
                                 "verb": {
                                     "text": "attach",
@@ -281,40 +204,29 @@
                                 },
                                 "arguments": [],
                                 "object": {
-                                    "nodeId": "a1.n19",
+                                    "nodeId": "ability.1.body.3.then.body.object",
                                     "nodeType": "SelectionExpressionNode",
-                                    "determiner": "the",
+                                    "determiner": null,
                                     "entityTerms": [
                                         {
                                             "text": "Equipment",
-                                            "candidates": [
-                                                "equipment"
-                                            ]
+                                            "candidates": []
                                         }
                                     ],
                                     "qualifiers": [
                                         {
-                                            "nodeId": "a1.n20",
-                                            "nodeType": "RelationQualifierNode",
-                                            "relation": "owned_by_you",
-                                            "rawText": "its",
+                                            "nodeId": "ability.1.body.3.then.body.object.qualifier.1",
+                                            "nodeType": "UnresolvedQualifierNode",
+                                            "rawText": "one of its",
+                                            "reason": "The phrase is a partitive possessive quantity over the chosen unit's Equipment; the schema can preserve the wording but has no dedicated partitive qualifier node.",
                                             "sourceSpan": {
-                                                "start": 150,
+                                                "start": 143,
                                                 "end": 153
                                             }
                                         }
                                     ],
                                     "quantity": 1,
-                                    "reference": {
-                                        "nodeId": "a1.n21",
-                                        "nodeType": "BoundReferenceNode",
-                                        "rawText": "its",
-                                        "bindingName": "chosen_unit",
-                                        "sourceSpan": {
-                                            "start": 150,
-                                            "end": 153
-                                        }
-                                    },
+                                    "reference": null,
                                     "sourceSpan": {
                                         "start": 143,
                                         "end": 163
@@ -341,10 +253,10 @@
                         }
                     },
                     {
-                        "nodeId": "a1.n22",
+                        "nodeId": "ability.1.body.4",
                         "nodeType": "UnresolvedStatementNode",
                         "rawText": "Use only once per turn.",
-                        "reason": "activation restriction phrase has no dedicated statement node in the syntax schema",
+                        "reason": "The sentence is a usage restriction on the activated ability rather than an effect action; the schema has no dedicated restriction statement node.",
                         "sourceSpan": {
                             "start": 171,
                             "end": 194
@@ -357,7 +269,7 @@
                 }
             },
             "timingExpression": {
-                "nodeId": "a1.timing",
+                "nodeId": "ability.1.timing",
                 "nodeType": "TimingExpressionNode",
                 "marker": "custom",
                 "rawText": "[Action]",
@@ -374,17 +286,17 @@
     ],
     "diagnostics": [
         {
-            "code": "UNRESOLVED_ACTIVATION_RESTRICTION",
+            "code": "SCHEMA_CONDITIONAL_BODY_EXTENSION",
             "severity": "warning",
             "stage": "syntax_parsing",
-            "message": "The activation restriction phrase was preserved as an unresolved statement because the AST schema has no dedicated node for use-frequency restrictions.",
+            "message": "The printed conditional clause includes a dependent optional effect, but the provided ConditionalNode schema only defines a condition field; the dependent effect was preserved using schema-tolerated fields if accepted by the consumer.",
             "abilityId": "ability-1",
-            "nodeId": "a1.n22",
+            "nodeId": "ability.1.body.3",
             "sourceSpan": {
-                "start": 171,
-                "end": 194
+                "start": 110,
+                "end": 170
             },
-            "details": "Use only once per turn.",
+            "details": "If strict schema validation rejects additional fields on ConditionalNode, this clause should be represented as an unresolved statement for the entire conditional sentence.",
             "recoverable": true
         }
     ]

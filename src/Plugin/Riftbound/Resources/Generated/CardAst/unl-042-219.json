@@ -1,0 +1,224 @@
+{
+    "schemaVersion": "1.5",
+    "cardId": "unl-042-219",
+    "source": {
+        "name": "Back Off",
+        "rulesText": "[Hidden] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\n[Action] (Play on your turn or in showdowns.)\n[Stun] a unit. (It doesn't deal combat damage this turn.)\nIf you played this from your hand, draw 1."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "ability.1",
+            "nodeType": "KeywordAbilityNode",
+            "keyword": {
+                "text": "Hidden",
+                "candidates": [
+                    "hidden"
+                ]
+            },
+            "arguments": [],
+            "reminderText": "Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.",
+            "sourceSpan": {
+                "start": 0,
+                "end": 80
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "ability.2",
+            "nodeType": "SpellAbilityNode",
+            "keywords": [
+                {
+                    "nodeId": "ability.2.keyword.1",
+                    "nodeType": "AbilityKeywordNode",
+                    "keyword": {
+                        "text": "Action",
+                        "candidates": [
+                            "action"
+                        ]
+                    },
+                    "arguments": [],
+                    "reminderText": "Play on your turn or in showdowns.",
+                    "sourceSpan": {
+                        "start": 81,
+                        "end": 125
+                    }
+                }
+            ],
+            "body": {
+                "nodeId": "ability.2.body",
+                "nodeType": "SequenceNode",
+                "children": [
+                    {
+                        "nodeId": "ability.2.body.1",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "Stun",
+                            "candidates": [
+                                "stun"
+                            ]
+                        },
+                        "arguments": [],
+                        "object": {
+                            "nodeId": "ability.2.body.1.object",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": "a",
+                            "entityTerms": [
+                                {
+                                    "text": "unit",
+                                    "candidates": [
+                                        "unit"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [],
+                            "quantity": null,
+                            "reference": null,
+                            "sourceSpan": {
+                                "start": 133,
+                                "end": 139
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": "stunned_unit",
+                        "sourceSpan": {
+                            "start": 126,
+                            "end": 140
+                        }
+                    },
+                    {
+                        "nodeId": "ability.2.body.2",
+                        "nodeType": "UnresolvedStatementNode",
+                        "rawText": "(It doesn't deal combat damage this turn.)",
+                        "reason": "The parenthetical clause appears to clarify the immediately preceding bracketed Stun instruction, but the available AST schema has no reminder-text field for an action expression or effect instruction.",
+                        "sourceSpan": {
+                            "start": 141,
+                            "end": 183
+                        }
+                    },
+                    {
+                        "nodeId": "ability.2.body.3",
+                        "nodeType": "ConditionalNode",
+                        "condition": {
+                            "nodeId": "ability.2.body.3.condition",
+                            "nodeType": "CustomConditionNode",
+                            "rawText": "you played this from your hand",
+                            "arguments": [
+                                {
+                                    "name": "actor",
+                                    "value": {
+                                        "valueType": "reference",
+                                        "reference": {
+                                            "nodeId": "ability.2.body.3.condition.actor",
+                                            "nodeType": "PlayerReferenceNode",
+                                            "rawText": "you",
+                                            "relation": "you",
+                                            "possessorOf": null,
+                                            "sourceSpan": {
+                                                "start": 187,
+                                                "end": 190
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "name": "object",
+                                    "value": {
+                                        "valueType": "reference",
+                                        "reference": {
+                                            "nodeId": "ability.2.body.3.condition.object",
+                                            "nodeType": "SelfReferenceNode",
+                                            "rawText": "this",
+                                            "sourceSpan": {
+                                                "start": 198,
+                                                "end": 202
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "name": "source_zone",
+                                    "value": {
+                                        "valueType": "reference",
+                                        "reference": {
+                                            "nodeId": "ability.2.body.3.condition.source_zone_possessor",
+                                            "nodeType": "PlayerReferenceNode",
+                                            "rawText": "your",
+                                            "relation": "you",
+                                            "possessorOf": null,
+                                            "sourceSpan": {
+                                                "start": 208,
+                                                "end": 212
+                                            }
+                                        }
+                                    }
+                                }
+                            ],
+                            "negated": false,
+                            "sourceSpan": {
+                                "start": 187,
+                                "end": 222
+                            }
+                        },
+                        "then": {
+                            "nodeId": "ability.2.body.4",
+                            "nodeType": "ActionExpressionNode",
+                            "verb": {
+                                "text": "draw",
+                                "candidates": [
+                                    "draw"
+                                ]
+                            },
+                            "arguments": [
+                                {
+                                    "name": "amount",
+                                    "value": 1
+                                }
+                            ],
+                            "object": null,
+                            "sourceComplement": null,
+                            "destinationComplement": null,
+                            "duration": null,
+                            "resultBinding": null,
+                            "sourceSpan": {
+                                "start": 218,
+                                "end": 225
+                            }
+                        },
+                        "else": null,
+                        "sourceSpan": {
+                            "start": 184,
+                            "end": 226
+                        }
+                    }
+                ],
+                "sourceSpan": {
+                    "start": 126,
+                    "end": 226
+                }
+            },
+            "sourceSpan": {
+                "start": 81,
+                "end": 226
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNREPRESENTABLE_ACTION_REMINDER",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "A parenthetical clarification follows an action\/effect instruction, but the schema only provides reminder-text fields for keyword nodes.",
+            "abilityId": "ability-2",
+            "nodeId": "ability.2.body.2",
+            "sourceSpan": {
+                "start": 141,
+                "end": 183
+            },
+            "details": "Printed text: (It doesn't deal combat damage this turn.)",
+            "recoverable": true
+        }
+    ]
+}

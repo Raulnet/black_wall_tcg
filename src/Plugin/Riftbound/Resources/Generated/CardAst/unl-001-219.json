@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "cardId": "unl-001-219",
     "source": {
         "name": "Arena Kingpin",
@@ -8,13 +8,34 @@
     "abilities": [
         {
             "abilityId": "ability-1",
-            "nodeId": "a1",
+            "nodeId": "ability.1",
             "nodeType": "StaticAbilityNode",
             "body": {
-                "nodeId": "a1.n1",
-                "nodeType": "UnresolvedStatementNode",
-                "rawText": "I enter ready.",
-                "reason": "The construction uses 'enter ready', which is not recognized as an effect verb in the provided EffectDictionary.",
+                "nodeId": "ability.1.body",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "text": "enter",
+                    "candidates": []
+                },
+                "arguments": [
+                    {
+                        "name": "state",
+                        "value": "ready"
+                    }
+                ],
+                "object": {
+                    "nodeId": "ability.1.body.object",
+                    "nodeType": "SelfReferenceNode",
+                    "rawText": "I",
+                    "sourceSpan": {
+                        "start": 0,
+                        "end": 1
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": null,
+                "duration": null,
+                "resultBinding": null,
                 "sourceSpan": {
                     "start": 0,
                     "end": 14
@@ -27,51 +48,26 @@
         },
         {
             "abilityId": "ability-2",
-            "nodeId": "a2",
+            "nodeId": "ability.2",
             "nodeType": "ActivatedAbilityNode",
             "cost": {
-                "nodeId": "a2.cost",
+                "nodeId": "ability.2.cost",
                 "nodeType": "CostExpressionNode",
                 "items": [
                     {
-                        "nodeId": "a2.n1",
-                        "nodeType": "ActionExpressionNode",
-                        "verb": {
-                            "text": ":rb_exhaust:",
-                            "candidates": [
-                                "exhaust"
-                            ]
-                        },
-                        "arguments": [
+                        "nodeId": "ability.2.cost.1",
+                        "nodeType": "SymbolCostNode",
+                        "symbols": [
                             {
-                                "name": "symbol",
-                                "value": {
-                                    "valueType": "symbol",
-                                    "symbol": {
-                                        "token": ":rb_exhaust:",
-                                        "symbolId": "exhaust",
-                                        "encodedValue": null,
-                                        "sourceSpan": {
-                                            "start": 15,
-                                            "end": 27
-                                        }
-                                    }
+                                "token": ":rb_exhaust:",
+                                "symbolId": "exhaust",
+                                "encodedValue": null,
+                                "sourceSpan": {
+                                    "start": 15,
+                                    "end": 27
                                 }
                             }
                         ],
-                        "object": {
-                            "nodeId": "a2.n2",
-                            "nodeType": "SelfReferenceNode",
-                            "rawText": "this",
-                            "sourceSpan": {
-                                "start": 15,
-                                "end": 27
-                            }
-                        },
-                        "sourceComplement": null,
-                        "destinationComplement": null,
-                        "duration": null,
-                        "resultBinding": null,
                         "sourceSpan": {
                             "start": 15,
                             "end": 27
@@ -85,37 +81,38 @@
                 }
             },
             "body": {
-                "nodeId": "a2.n3",
+                "nodeId": "ability.2.body",
                 "nodeType": "ActionExpressionNode",
                 "verb": {
                     "text": "Give",
-                    "candidates": [
-                        "modify_stat"
-                    ]
+                    "candidates": []
                 },
                 "arguments": [
                     {
-                        "name": "amount",
-                        "value": 3
-                    },
-                    {
-                        "name": "stat",
+                        "name": "modifier",
                         "value": {
-                            "valueType": "symbol",
-                            "symbol": {
+                            "valueType": "modifier",
+                            "amount": 3,
+                            "property": {
                                 "token": ":rb_might:",
                                 "symbolId": "might",
                                 "encodedValue": null,
                                 "sourceSpan": {
-                                    "start": 45,
-                                    "end": 55
+                                    "start": 44,
+                                    "end": 54
                                 }
+                            },
+                            "minimum": null,
+                            "maximum": null,
+                            "sourceSpan": {
+                                "start": 41,
+                                "end": 54
                             }
                         }
                     }
                 ],
                 "object": {
-                    "nodeId": "a2.n4",
+                    "nodeId": "ability.2.body.object",
                     "nodeType": "SelectionExpressionNode",
                     "determiner": "a",
                     "entityTerms": [
@@ -137,41 +134,55 @@
                 "sourceComplement": null,
                 "destinationComplement": null,
                 "duration": {
-                    "nodeId": "a2.n5",
+                    "nodeId": "ability.2.body.duration",
                     "nodeType": "DurationExpressionNode",
                     "marker": "this_turn",
                     "value": null,
                     "condition": null,
                     "event": null,
                     "sourceSpan": {
-                        "start": 56,
-                        "end": 65
+                        "start": 55,
+                        "end": 64
                     }
                 },
                 "resultBinding": null,
                 "sourceSpan": {
                     "start": 29,
-                    "end": 66
+                    "end": 65
                 }
             },
             "timingExpression": null,
             "sourceSpan": {
                 "start": 15,
-                "end": 66
+                "end": 65
             }
         }
     ],
     "diagnostics": [
         {
-            "code": "UNRECOGNIZED_EFFECT_VERB",
+            "code": "UNRECOGNIZED_ACTION_VERB",
             "severity": "warning",
             "stage": "syntax_parsing",
-            "message": "The phrase 'I enter ready.' could not be fully parsed because 'enter ready' is not present in the provided EffectDictionary.",
+            "message": "The printed verb “enter” is not present in the supplied Riftbound action lexicon.",
             "abilityId": "ability-1",
-            "nodeId": "a1.n1",
+            "nodeId": "ability.1.body",
             "sourceSpan": {
-                "start": 0,
-                "end": 14
+                "start": 2,
+                "end": 7
+            },
+            "details": null,
+            "recoverable": true
+        },
+        {
+            "code": "UNRECOGNIZED_ACTION_VERB",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The printed verb “Give” is not present in the supplied Riftbound action lexicon.",
+            "abilityId": "ability-2",
+            "nodeId": "ability.2.body",
+            "sourceSpan": {
+                "start": 29,
+                "end": 33
             },
             "details": null,
             "recoverable": true

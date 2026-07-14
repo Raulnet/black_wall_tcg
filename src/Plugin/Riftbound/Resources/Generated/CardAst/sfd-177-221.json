@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "cardId": "sfd-177-221",
     "source": {
         "name": "Azir, Sovereign",
@@ -8,10 +8,10 @@
     "abilities": [
         {
             "abilityId": "ability-1",
-            "nodeId": "a1",
+            "nodeId": "ability.1",
             "nodeType": "KeywordAbilityNode",
             "keyword": {
-                "text": "[Accelerate]",
+                "text": "Accelerate",
                 "candidates": [
                     "accelerate"
                 ]
@@ -20,18 +20,18 @@
             "reminderText": "You may pay :rb_energy_1::rb_rune_order: as an additional cost to have me enter ready.",
             "sourceSpan": {
                 "start": 0,
-                "end": 101
+                "end": 102
             }
         },
         {
             "abilityId": "ability-2",
-            "nodeId": "a2",
+            "nodeId": "ability.2",
             "nodeType": "TriggeredAbilityNode",
             "trigger": {
-                "nodeId": "a2.n1",
+                "nodeId": "ability.2.trigger",
                 "nodeType": "EventExpressionNode",
                 "event": {
-                    "nodeId": "a2.n1.e1",
+                    "nodeId": "ability.2.trigger.event",
                     "nodeType": "SingleEventNode",
                     "event": {
                         "text": "attack",
@@ -40,52 +40,65 @@
                         ]
                     },
                     "sourceSpan": {
-                        "start": 109,
-                        "end": 115
+                        "start": 110,
+                        "end": 116
                     }
                 },
                 "subject": {
-                    "nodeId": "a2.n2",
+                    "nodeId": "ability.2.trigger.subject",
                     "nodeType": "SelfReferenceNode",
                     "rawText": "I",
                     "sourceSpan": {
-                        "start": 107,
-                        "end": 108
+                        "start": 108,
+                        "end": 109
                     }
                 },
                 "arguments": [],
                 "timingMarker": "when",
                 "sourceSpan": {
-                    "start": 107,
-                    "end": 115
+                    "start": 103,
+                    "end": 116
                 }
             },
             "interveningCondition": null,
             "body": {
-                "nodeId": "a2.n3",
+                "nodeId": "ability.2.body",
                 "nodeType": "OptionalNode",
                 "cost": null,
                 "body": {
-                    "nodeId": "a2.n4",
+                    "nodeId": "ability.2.body.action",
                     "nodeType": "ActionExpressionNode",
                     "verb": {
                         "text": "move",
                         "candidates": [
+                            "put",
                             "move"
                         ]
                     },
-                    "arguments": [],
+                    "arguments": [
+                        {
+                            "name": "destination",
+                            "value": {
+                                "valueType": "reference",
+                                "reference": {
+                                    "nodeId": "ability.2.body.action.destination.reference",
+                                    "nodeType": "UnresolvedReferenceNode",
+                                    "rawText": "this battlefield",
+                                    "reason": "The phrase “this battlefield” is a location reference, but the available reference node types do not provide a dedicated battlefield-location reference form.",
+                                    "candidateAntecedentNodeIds": [],
+                                    "sourceSpan": {
+                                        "start": 175,
+                                        "end": 191
+                                    }
+                                }
+                            }
+                        }
+                    ],
                     "object": {
-                        "nodeId": "a2.n5",
+                        "nodeId": "ability.2.body.action.object",
                         "nodeType": "SelectionExpressionNode",
                         "determiner": "any",
                         "entityTerms": [
-                            {
-                                "text": "token",
-                                "candidates": [
-                                    "token"
-                                ]
-                            },
                             {
                                 "text": "units",
                                 "candidates": [
@@ -95,60 +108,89 @@
                         ],
                         "qualifiers": [
                             {
-                                "nodeId": "a2.n6",
+                                "nodeId": "ability.2.body.action.object.qualifier.1",
                                 "nodeType": "RelationQualifierNode",
-                                "relation": "owned_by_you",
+                                "relation": "controlled_by_you",
                                 "rawText": "your",
                                 "sourceSpan": {
-                                    "start": 143,
-                                    "end": 147
+                                    "start": 151,
+                                    "end": 155
+                                }
+                            },
+                            {
+                                "nodeId": "ability.2.body.action.object.qualifier.2",
+                                "nodeType": "LexicalQualifierNode",
+                                "term": {
+                                    "text": "token",
+                                    "candidates": [
+                                        "token"
+                                    ]
+                                },
+                                "sourceSpan": {
+                                    "start": 157,
+                                    "end": 162
                                 }
                             }
                         ],
                         "quantity": {
                             "valueType": "unresolved",
-                            "rawText": "any number of",
-                            "reason": "Open-ended quantity phrase is syntactically recognized but has no bounded numeric value."
+                            "rawText": "any number",
+                            "reason": "The printed open-ended quantity “any number” is not a fixed literal and no explicit range bounds are printed."
                         },
                         "reference": null,
                         "sourceSpan": {
-                            "start": 129,
-                            "end": 159
+                            "start": 134,
+                            "end": 169
                         }
                     },
                     "sourceComplement": null,
-                    "destinationComplement": {
-                        "nodeId": "a2.n7",
-                        "nodeType": "ZoneExpressionNode",
-                        "zone": {
-                            "text": "battlefield",
-                            "candidates": [
-                                "battlefield"
-                            ]
-                        },
-                        "possessor": null,
-                        "sourceSpan": {
-                            "start": 163,
-                            "end": 179
-                        }
-                    },
+                    "destinationComplement": null,
                     "duration": null,
                     "resultBinding": null,
                     "sourceSpan": {
-                        "start": 124,
-                        "end": 179
+                        "start": 128,
+                        "end": 191
                     }
                 },
                 "sourceSpan": {
-                    "start": 116,
-                    "end": 179
+                    "start": 118,
+                    "end": 191
                 }
             },
             "sourceSpan": {
-                "start": 102,
-                "end": 180
+                "start": 103,
+                "end": 193
             }
         }
     ],
-    "diagnostics": []
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_LOCATION_REFERENCE",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The phrase “this battlefield” was preserved as an unresolved reference because the schema has no dedicated battlefield-location reference node.",
+            "abilityId": "ability-2",
+            "nodeId": "ability.2.body.action.destination.reference",
+            "sourceSpan": {
+                "start": 175,
+                "end": 191
+            },
+            "details": "Printed phrase: this battlefield",
+            "recoverable": true
+        },
+        {
+            "code": "UNRESOLVED_QUANTITY",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The quantity phrase “any number” was preserved as an unresolved value expression.",
+            "abilityId": "ability-2",
+            "nodeId": "ability.2.body.action.object",
+            "sourceSpan": {
+                "start": 134,
+                "end": 144
+            },
+            "details": "The phrase is an open-ended quantity without printed numeric bounds.",
+            "recoverable": true
+        }
+    ]
 }

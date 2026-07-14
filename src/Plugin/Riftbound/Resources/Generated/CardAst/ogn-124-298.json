@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "cardId": "ogn-124-298",
     "source": {
         "name": "Arena Bar",
@@ -8,43 +8,26 @@
     "abilities": [
         {
             "abilityId": "ability-1",
-            "nodeId": "a1",
+            "nodeId": "ability.1",
             "nodeType": "ActivatedAbilityNode",
             "cost": {
-                "nodeId": "a1.n1",
+                "nodeId": "ability.1.cost",
                 "nodeType": "CostExpressionNode",
                 "items": [
                     {
-                        "nodeId": "a1.n2",
-                        "nodeType": "ActionExpressionNode",
-                        "verb": {
-                            "text": "exhaust",
-                            "candidates": [
-                                "exhaust"
-                            ]
-                        },
-                        "arguments": [
+                        "nodeId": "ability.1.cost.1",
+                        "nodeType": "SymbolCostNode",
+                        "symbols": [
                             {
-                                "name": "symbol",
-                                "value": {
-                                    "valueType": "symbol",
-                                    "symbol": {
-                                        "token": ":rb_exhaust:",
-                                        "symbolId": "exhaust",
-                                        "encodedValue": null,
-                                        "sourceSpan": {
-                                            "start": 0,
-                                            "end": 12
-                                        }
-                                    }
+                                "token": ":rb_exhaust:",
+                                "symbolId": "exhaust",
+                                "encodedValue": null,
+                                "sourceSpan": {
+                                    "start": 0,
+                                    "end": 12
                                 }
                             }
                         ],
-                        "object": null,
-                        "sourceComplement": null,
-                        "destinationComplement": null,
-                        "duration": null,
-                        "resultBinding": null,
                         "sourceSpan": {
                             "start": 0,
                             "end": 12
@@ -54,79 +37,112 @@
                 "separator": "single",
                 "sourceSpan": {
                     "start": 0,
-                    "end": 13
+                    "end": 12
                 }
             },
             "body": {
-                "nodeId": "a1.n3",
-                "nodeType": "ActionExpressionNode",
-                "verb": {
-                    "text": "Buff",
-                    "candidates": [
-                        "buff"
-                    ]
-                },
-                "arguments": [],
-                "object": {
-                    "nodeId": "a1.n4",
-                    "nodeType": "SelectionExpressionNode",
-                    "determiner": "an",
-                    "entityTerms": [
-                        {
-                            "text": "unit",
+                "nodeId": "ability.1.body",
+                "nodeType": "SequenceNode",
+                "children": [
+                    {
+                        "nodeId": "ability.1.body.1",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "Buff",
                             "candidates": [
-                                "unit"
+                                "buff"
                             ]
-                        }
-                    ],
-                    "qualifiers": [
-                        {
-                            "nodeId": "a1.n5",
-                            "nodeType": "LexicalQualifierNode",
-                            "term": {
-                                "text": "exhausted",
-                                "candidates": [
-                                    "exhausted"
-                                ]
-                            },
+                        },
+                        "arguments": [],
+                        "object": {
+                            "nodeId": "ability.1.body.1.object",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": "an",
+                            "entityTerms": [
+                                {
+                                    "text": "unit",
+                                    "candidates": [
+                                        "unit"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [
+                                {
+                                    "nodeId": "ability.1.body.1.object.qualifier.1",
+                                    "nodeType": "LexicalQualifierNode",
+                                    "term": {
+                                        "text": "exhausted",
+                                        "candidates": []
+                                    },
+                                    "sourceSpan": {
+                                        "start": 23,
+                                        "end": 32
+                                    }
+                                },
+                                {
+                                    "nodeId": "ability.1.body.1.object.qualifier.2",
+                                    "nodeType": "RelationQualifierNode",
+                                    "relation": "friendly",
+                                    "rawText": "friendly",
+                                    "sourceSpan": {
+                                        "start": 34,
+                                        "end": 42
+                                    }
+                                }
+                            ],
+                            "quantity": null,
+                            "reference": null,
                             "sourceSpan": {
-                                "start": 22,
-                                "end": 31
+                                "start": 19,
+                                "end": 48
                             }
                         },
-                        {
-                            "nodeId": "a1.n6",
-                            "nodeType": "RelationQualifierNode",
-                            "relation": "friendly",
-                            "rawText": "friendly",
-                            "sourceSpan": {
-                                "start": 32,
-                                "end": 40
-                            }
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": "buffed_unit",
+                        "sourceSpan": {
+                            "start": 14,
+                            "end": 48
                         }
-                    ],
-                    "quantity": null,
-                    "reference": null,
-                    "sourceSpan": {
-                        "start": 19,
-                        "end": 45
+                    },
+                    {
+                        "nodeId": "ability.1.body.2",
+                        "nodeType": "UnresolvedStatementNode",
+                        "rawText": "(If it doesn't have a buff, it gets a +1 :rb_might: buff.)",
+                        "reason": "The parenthetical conditional clarification contains both a condition and a resulting stat-buff description, but the available syntax schema does not provide a conditional statement node with an attached body that can preserve the complete parenthetical structure without flattening it.",
+                        "sourceSpan": {
+                            "start": 50,
+                            "end": 109
+                        }
                     }
-                },
-                "sourceComplement": null,
-                "destinationComplement": null,
-                "duration": null,
-                "resultBinding": null,
+                ],
                 "sourceSpan": {
                     "start": 14,
-                    "end": 46
+                    "end": 109
                 }
             },
             "timingExpression": null,
             "sourceSpan": {
                 "start": 0,
-                "end": 46
+                "end": 109
             }
         }
     ],
-    "diagnostics": []
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_PARENTHTICAL_CONDITIONAL",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "Parenthetical conditional clarification was preserved as an unresolved statement because its condition and body cannot both be represented by the available conditional statement shape.",
+            "abilityId": "ability-1",
+            "nodeId": "ability.1.body.2",
+            "sourceSpan": {
+                "start": 50,
+                "end": 109
+            },
+            "details": "Printed text: (If it doesn't have a buff, it gets a +1 :rb_might: buff.)",
+            "recoverable": true
+        }
+    ]
 }

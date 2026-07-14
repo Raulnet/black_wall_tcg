@@ -1,8 +1,8 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://tcg-engine.local/schema/riftbound/CardAst.schema.json",
-    "title": "Riftbound Card AST",
-    "description": "Validation schema for the compact syntax-oriented abstract syntax tree generated from a normalized Riftbound card. The AST preserves grammatical structure and source offsets while referencing compiled Knowledge instead of duplicating it.",
+    "title": "Riftbound Card AST 1.5",
+    "description": "Validation schema for the syntax-oriented abstract syntax tree generated from a normalized Riftbound card. Version 1.6 distinguishes selections of existing objects from specifications of objects that are played, created or generated.",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "1.4"
+                "1.6"
             ]
         },
         "cardId": {
@@ -1056,6 +1056,9 @@
                             "$ref": "#/$defs/referenceExpressionNode"
                         },
                         {
+                            "$ref": "#/$defs/cardSpecificationNode"
+                        },
+                        {
                             "type": "null"
                         }
                     ]
@@ -1196,6 +1199,9 @@
                         },
                         {
                             "$ref": "#/$defs/selectionExpressionNode"
+                        },
+                        {
+                            "$ref": "#/$defs/cardSpecificationNode"
                         },
                         {
                             "type": "null"
@@ -1624,7 +1630,7 @@
                     "type": "array",
                     "minItems": 1,
                     "items": {
-                        "$ref": "#/$defs/actionExpressionNode"
+                        "$ref": "#/$defs/costItemNode"
                     }
                 },
                 "separator": {
@@ -1634,12 +1640,14 @@
                         "and",
                         "or",
                         "sequence"
-                    ]
+                    ],
+                    "description": "How cost items are grammatically combined. Use and for comma-separated cumulative costs; use or only for alternatives; use sequence only when the printed grammar explicitly makes ordered completion significant."
                 },
                 "sourceSpan": {
                     "$ref": "#/$defs/sourceSpan"
                 }
-            }
+            },
+            "description": "A printed activation or optional cost. Items preserve printed order. Use SymbolCostNode for one or more adjacent :rb_*: tokens and ActionCostNode for an explicitly printed action used as a cost. Never invent a verb or target for a symbol-only cost."
         },
         "selectionExpressionNode": {
             "type": "object",
@@ -2464,6 +2472,186 @@
                 },
                 "recoverable": {
                     "type": "boolean"
+                }
+            }
+        },
+        "costItemNode": {
+            "anyOf": [
+                {
+                    "$ref": "#/$defs/symbolCostNode"
+                },
+                {
+                    "$ref": "#/$defs/actionCostNode"
+                },
+                {
+                    "$ref": "#/$defs/unresolvedCostNode"
+                }
+            ]
+        },
+        "symbolCostNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "symbols",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "SymbolCostNode"
+                    ]
+                },
+                "symbols": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/symbolExpressionNode"
+                    }
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "actionCostNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "action",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "ActionCostNode"
+                    ]
+                },
+                "action": {
+                    "$ref": "#/$defs/actionExpressionNode"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "unresolvedCostNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "rawText",
+                "reason",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "UnresolvedCostNode"
+                    ]
+                },
+                "rawText": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "reason": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "specifiedPropertyNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "property",
+                "value",
+                "sourceSpan"
+            ],
+            "properties": {
+                "property": {
+                    "$ref": "#/$defs/symbolExpressionNode"
+                },
+                "value": {
+                    "$ref": "#/$defs/valueExpressionNode"
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
+                }
+            }
+        },
+        "cardSpecificationNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "nodeId",
+                "nodeType",
+                "entityType",
+                "traits",
+                "printedProperties",
+                "quantity",
+                "sourceSpan"
+            ],
+            "properties": {
+                "nodeId": {
+                    "$ref": "#/$defs/nodeId"
+                },
+                "nodeType": {
+                    "type": "string",
+                    "enum": [
+                        "CardSpecificationNode"
+                    ]
+                },
+                "entityType": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/lexicalSymbol"
+                    }
+                },
+                "traits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/lexicalSymbol"
+                    }
+                },
+                "printedProperties": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/specifiedPropertyNode"
+                    }
+                },
+                "quantity": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/valueExpressionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "sourceSpan": {
+                    "$ref": "#/$defs/sourceSpan"
                 }
             }
         }

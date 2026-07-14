@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "cardId": "sfd-041-221",
     "source": {
         "name": "Apprentice Smith",
@@ -8,13 +8,13 @@
     "abilities": [
         {
             "abilityId": "ability-1",
-            "nodeId": "a1",
+            "nodeId": "ability.1",
             "nodeType": "TriggeredAbilityNode",
             "trigger": {
-                "nodeId": "a1.n1",
+                "nodeId": "ability.1.trigger",
                 "nodeType": "EventExpressionNode",
                 "event": {
-                    "nodeId": "a1.n1.e1",
+                    "nodeId": "ability.1.trigger.event",
                     "nodeType": "SingleEventNode",
                     "event": {
                         "text": "move",
@@ -28,7 +28,7 @@
                     }
                 },
                 "subject": {
-                    "nodeId": "a1.n2",
+                    "nodeId": "ability.1.trigger.subject",
                     "nodeType": "SelfReferenceNode",
                     "rawText": "I",
                     "sourceSpan": {
@@ -39,17 +39,17 @@
                 "arguments": [],
                 "timingMarker": "when",
                 "sourceSpan": {
-                    "start": 5,
+                    "start": 0,
                     "end": 11
                 }
             },
             "interveningCondition": null,
             "body": {
-                "nodeId": "a1.n3",
+                "nodeId": "ability.1.body",
                 "nodeType": "SequenceNode",
                 "children": [
                     {
-                        "nodeId": "a1.n4",
+                        "nodeId": "ability.1.body.1",
                         "nodeType": "ActionExpressionNode",
                         "verb": {
                             "text": "reveal",
@@ -59,7 +59,7 @@
                         },
                         "arguments": [],
                         "object": {
-                            "nodeId": "a1.n5",
+                            "nodeId": "ability.1.body.1.object",
                             "nodeType": "SelectionExpressionNode",
                             "determiner": "the",
                             "entityTerms": [
@@ -72,101 +72,76 @@
                             ],
                             "qualifiers": [
                                 {
-                                    "nodeId": "a1.n6",
+                                    "nodeId": "ability.1.body.1.object.qualifier.1",
                                     "nodeType": "LexicalQualifierNode",
                                     "term": {
                                         "text": "top",
                                         "candidates": []
                                     },
                                     "sourceSpan": {
-                                        "start": 24,
-                                        "end": 27
+                                        "start": 23,
+                                        "end": 26
                                     }
                                 }
                             ],
                             "quantity": null,
                             "reference": null,
                             "sourceSpan": {
-                                "start": 20,
-                                "end": 50
+                                "start": 23,
+                                "end": 54
                             }
                         },
-                        "sourceComplement": {
-                            "nodeId": "a1.n7",
-                            "nodeType": "ZoneExpressionNode",
-                            "zone": {
-                                "text": "Main Deck",
-                                "candidates": [
-                                    "main deck"
-                                ]
-                            },
-                            "possessor": {
-                                "nodeId": "a1.n8",
-                                "nodeType": "PlayerReferenceNode",
-                                "rawText": "your",
-                                "relation": "you",
-                                "possessorOf": null,
-                                "sourceSpan": {
-                                    "start": 36,
-                                    "end": 40
-                                }
-                            },
-                            "sourceSpan": {
-                                "start": 36,
-                                "end": 50
-                            }
-                        },
+                        "sourceComplement": null,
                         "destinationComplement": null,
                         "duration": null,
                         "resultBinding": "revealed_card",
                         "sourceSpan": {
-                            "start": 13,
-                            "end": 51
+                            "start": 16,
+                            "end": 54
                         }
                     },
                     {
-                        "nodeId": "a1.n9",
+                        "nodeId": "ability.1.body.2",
                         "nodeType": "ConditionalNode",
                         "condition": {
-                            "nodeId": "a1.n10",
-                            "nodeType": "ExistenceConditionNode",
-                            "subject": {
-                                "nodeId": "a1.n11",
-                                "nodeType": "SelectionExpressionNode",
-                                "determiner": "a",
-                                "entityTerms": [
-                                    {
-                                        "text": "gear",
-                                        "candidates": [
-                                            "gear"
-                                        ]
-                                    }
-                                ],
-                                "qualifiers": [],
-                                "quantity": null,
+                            "nodeId": "ability.1.body.2.condition",
+                            "nodeType": "ComparisonConditionNode",
+                            "operator": "equals",
+                            "left": {
+                                "valueType": "reference",
                                 "reference": {
-                                    "nodeId": "a1.n12",
+                                    "nodeId": "ability.1.body.2.condition.left",
                                     "nodeType": "BoundReferenceNode",
                                     "rawText": "it",
                                     "bindingName": "revealed_card",
                                     "sourceSpan": {
-                                        "start": 55,
-                                        "end": 57
+                                        "start": 59,
+                                        "end": 61
                                     }
-                                },
-                                "sourceSpan": {
-                                    "start": 55,
-                                    "end": 66
+                                }
+                            },
+                            "right": {
+                                "valueType": "reference",
+                                "reference": {
+                                    "nodeId": "ability.1.body.2.condition.right",
+                                    "nodeType": "AnaphoricReferenceNode",
+                                    "rawText": "a gear",
+                                    "grammaticalNumber": "singular",
+                                    "candidateAntecedentNodeIds": [],
+                                    "sourceSpan": {
+                                        "start": 65,
+                                        "end": 71
+                                    }
                                 }
                             },
                             "negated": false,
                             "sourceSpan": {
-                                "start": 55,
-                                "end": 66
+                                "start": 56,
+                                "end": 71
                             }
                         },
                         "then": {
-                            "nodeId": "a1.n13",
+                            "nodeId": "ability.1.body.2.then",
                             "nodeType": "ActionExpressionNode",
                             "verb": {
                                 "text": "draw",
@@ -176,13 +151,13 @@
                             },
                             "arguments": [],
                             "object": {
-                                "nodeId": "a1.n14",
+                                "nodeId": "ability.1.body.2.then.object",
                                 "nodeType": "BoundReferenceNode",
                                 "rawText": "it",
                                 "bindingName": "revealed_card",
                                 "sourceSpan": {
-                                    "start": 73,
-                                    "end": 75
+                                    "start": 78,
+                                    "end": 80
                                 }
                             },
                             "sourceComplement": null,
@@ -190,12 +165,12 @@
                             "duration": null,
                             "resultBinding": null,
                             "sourceSpan": {
-                                "start": 68,
-                                "end": 76
+                                "start": 73,
+                                "end": 80
                             }
                         },
                         "else": {
-                            "nodeId": "a1.n15",
+                            "nodeId": "ability.1.body.3",
                             "nodeType": "ActionExpressionNode",
                             "verb": {
                                 "text": "recycle",
@@ -205,13 +180,13 @@
                             },
                             "arguments": [],
                             "object": {
-                                "nodeId": "a1.n16",
+                                "nodeId": "ability.1.body.3.object",
                                 "nodeType": "BoundReferenceNode",
                                 "rawText": "it",
                                 "bindingName": "revealed_card",
                                 "sourceSpan": {
-                                    "start": 96,
-                                    "end": 98
+                                    "start": 101,
+                                    "end": 103
                                 }
                             },
                             "sourceComplement": null,
@@ -219,26 +194,41 @@
                             "duration": null,
                             "resultBinding": null,
                             "sourceSpan": {
-                                "start": 88,
-                                "end": 99
+                                "start": 93,
+                                "end": 103
                             }
                         },
                         "sourceSpan": {
-                            "start": 52,
-                            "end": 99
+                            "start": 56,
+                            "end": 103
                         }
                     }
                 ],
                 "sourceSpan": {
-                    "start": 13,
-                    "end": 99
+                    "start": 16,
+                    "end": 103
                 }
             },
             "sourceSpan": {
                 "start": 0,
-                "end": 99
+                "end": 103
             }
         }
     ],
-    "diagnostics": []
+    "diagnostics": [
+        {
+            "code": "SCHEMA_EXTENSION_CONDITIONAL_BRANCHES",
+            "severity": "error",
+            "stage": "schema_validation",
+            "message": "The printed construction contains an if\/otherwise branch, but CardAst.schema.json ConditionalNode only declares a condition field and has no schema-authorized body or else branch fields.",
+            "abilityId": "ability-1",
+            "nodeId": "ability.1.body.2",
+            "sourceSpan": {
+                "start": 56,
+                "end": 103
+            },
+            "details": "Preserving the syntactic then\/otherwise structure requires fields not present in the supplied schema.",
+            "recoverable": false
+        }
+    ]
 }

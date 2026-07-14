@@ -1,347 +1,392 @@
 {
-  "version": "1.0",
-  "grammarRules": [
-    {
-      "id": "trig_when_event_effect",
-      "name": "When, then effect",
-      "type": "TRIGGER",
-      "pattern": "WHEN <EVENT>, <EFFECT>",
-      "components": [
-        { "name": "event", "type": "EVENT_REF", "required": true },
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["When you draw, gain 1 power.", "When a unit is killed, recycle it."],
-      "astNode": "TriggerNode",
-      "description": "Standard triggered ability using 'When'."
-    },
-    {
-      "id": "trig_whenever_event_effect",
-      "name": "Whenever, then effect",
-      "type": "TRIGGER",
-      "pattern": "WHENEVER <EVENT>, <EFFECT>",
-      "components": [
-        { "name": "event", "type": "EVENT_REF", "required": true },
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["Whenever you discard, draw a card.", "Whenever damage is dealt, heal 1."],
-      "astNode": "TriggerNode",
-      "description": "Recurring trigger using 'Whenever'."
-    },
-    {
-      "id": "trig_at_event_effect",
-      "name": "At [time], effect",
-      "type": "TRIGGER",
-      "pattern": "AT <EVENT>, <EFFECT>",
-      "components": [
-        { "name": "timing", "type": "EVENT_REF", "required": true },
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["At the start of your Beginning Phase, draw a card.", "At end of turn, heal your champion."],
-      "astNode": "TriggerNode",
-      "description": "Phase/step/turn-based triggers."
-    },
-    {
-      "id": "cond_if_then",
-      "name": "If condition, then effect",
-      "type": "CONDITIONAL",
-      "pattern": "IF <CONDITION>, <EFFECT>",
-      "components": [
-        { "name": "condition", "type": "CONDITION_REF", "required": true },
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["If you control a battlefield, add 1 energy.", "If a unit took damage this turn, heal it."],
-      "astNode": "ConditionalNode",
-      "description": "Simple conditional gate on an effect."
-    },
-    {
-      "id": "cond_unless",
-      "name": "Unless condition, effect",
-      "type": "CONDITIONAL",
-      "pattern": "UNLESS <CONDITION>, <EFFECT>",
-      "components": [
-        { "name": "condition", "type": "CONDITION_REF", "required": true },
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["Unless you control a unit here, discard a card."],
-      "astNode": "ConditionalNode",
-      "description": "Negative conditional form."
-    },
-    {
-      "id": "cond_as_long_as",
-      "name": "As long as condition, effect",
-      "type": "CONDITIONAL",
-      "pattern": "AS LONG AS <CONDITION>, <EFFECT>",
-      "components": [
-        { "name": "condition", "type": "CONDITION_REF", "required": true },
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["As long as you control this battlefield, your units here get +1 might."],
-      "astNode": "ConditionalNode",
-      "description": "Sustained conditional granting or modifying effects."
-    },
-    {
-      "id": "cost_pay_colon_effect",
-      "name": "Pay cost: effect",
-      "type": "COST",
-      "pattern": "PAY <COST>: <EFFECT>",
-      "components": [
-        { "name": "cost", "type": "COST_REF", "required": true },
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["Pay 1 energy: Draw a card.", "Pay 2 power: Deal 2 to target unit."],
-      "astNode": "CostNode",
-      "description": "Activated ability or instruction requiring an explicit payment."
-    },
-    {
-      "id": "cost_exhaust_source",
-      "name": "Exhaust this: effect",
-      "type": "COST",
-      "pattern": "EXHAUST <OBJECT>: <EFFECT>",
-      "components": [
-        { "name": "object", "type": "OBJECT_REF", "required": true },
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["Exhaust this: Add 1 energy.", "Exhaust a unit you control: Heal 2."],
-      "astNode": "CostNode",
-      "description": "Using Exhaust as a cost to activate an effect."
-    },
-    {
-      "id": "cost_discard_to_effect",
-      "name": "Discard as cost",
-      "type": "COST",
-      "pattern": "DISCARD <NUMBER> CARD(S): <EFFECT>",
-      "components": [
-        { "name": "amount", "type": "NUMBER", "required": true },
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["Discard 1 card: Draw a card.", "Discard 2 cards: Add 2 power."],
-      "astNode": "CostNode",
-      "description": "Discarding from hand to fuel an effect."
-    },
-    {
-      "id": "cost_channel_resource",
-      "name": "Channel as cost",
-      "type": "COST",
-      "pattern": "CHANNEL <NUMBER> <RESOURCE_REF>: <EFFECT>",
-      "components": [
-        { "name": "amount", "type": "NUMBER", "required": true },
-        { "name": "resource", "type": "RESOURCE_REF", "required": true },
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["Channel 2 energy: Draw a card.", "Channel 1 power: Heal target unit."],
-      "astNode": "CostNode",
-      "description": "Paying by channeling a resource to enable an effect."
-    },
-    {
-      "id": "tgt_target_then_effect",
-      "name": "Target: effect",
-      "type": "TARGETING",
-      "pattern": "TARGET <TARGET>: <EFFECT>",
-      "components": [
-        { "name": "target", "type": "TARGET_REF", "required": true },
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["Target unit: Deal 2 damage.", "Target gear: Banish it."],
-      "astNode": "TargetNode",
-      "description": "Explicit target declaration followed by an effect."
-    },
-    {
-      "id": "tgt_choose_target_effect",
-      "name": "Choose target: effect",
-      "type": "TARGETING",
-      "pattern": "CHOOSE <TARGET>: <EFFECT>",
-      "components": [
-        { "name": "target", "type": "TARGET_REF", "required": true },
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["Choose a unit you control: Heal 1.", "Choose a battlefield: Move a unit there."],
-      "astNode": "TargetNode",
-      "description": "Choice of a legal target, then apply an effect."
-    },
-    {
-      "id": "tgt_quantified_from_zone_location",
-      "name": "Quantified and qualified targets",
-      "type": "TARGETING",
-      "pattern": "CHOOSE UP TO <NUMBER> <TARGET> FROM <ZONE_OR_LOCATION>",
-      "components": [
-        { "name": "amount", "type": "NUMBER", "required": true },
-        { "name": "target", "type": "TARGET_REF", "required": true },
-        { "name": "zone_or_location", "type": "ZONE_REF", "required": false },
-        { "name": "at_location", "type": "LOCATION_REF", "required": false }
-      ],
-      "examples": ["Choose up to 2 units from your trash.", "Choose up to 1 gear at a battlefield."],
-      "astNode": "TargetNode",
-      "description": "Targeting with quantity limits and zone/location qualifiers."
-    },
-    {
-      "id": "dur_until_end_of_turn",
-      "name": "Effect until end of turn",
-      "type": "DURATION",
-      "pattern": "<EFFECT> UNTIL END OF TURN",
-      "components": [
-        { "name": "effect", "type": "EFFECT_REF", "required": true },
-        { "name": "duration", "type": "DURATION_REF", "required": false }
-      ],
-      "examples": ["Units you control get +1 might until end of turn.", "Prevent 2 damage to target unit until end of turn."],
-      "astNode": "DurationNode",
-      "description": "Temporary modification or prevention that expires at end of turn."
-    },
-    {
-      "id": "dur_during_event",
-      "name": "During [event], effect",
-      "type": "DURATION",
-      "pattern": "DURING <EVENT>, <EFFECT>",
-      "components": [
-        { "name": "event_window", "type": "EVENT_REF", "required": true },
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["During combat, prevent all non-combat damage.", "During your Main Phase, you may play one additional card."],
-      "astNode": "DurationNode",
-      "description": "Effect that applies within a named timing window."
-    },
-    {
-      "id": "choice_choose_one_modes",
-      "name": "Choose one — modes",
-      "type": "CHOICE",
-      "pattern": "CHOOSE ONE — <CHOICE>",
-      "components": [
-        { "name": "mode", "type": "CHOICE_REF", "required": true }
-      ],
-      "examples": ["Choose one — Deal 3 to a unit; or Draw 2.", "Choose one — Heal 3; or Kill target gear."],
-      "astNode": "ChoiceNode",
-      "description": "Modal instruction with exclusive options."
-    },
-    {
-      "id": "choice_you_may_effect",
-      "name": "You may [effect]",
-      "type": "CHOICE",
-      "pattern": "YOU MAY <EFFECT>",
-      "components": [
-        { "name": "effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["You may draw a card.", "You may recycle a card from your trash."],
-      "astNode": "ChoiceNode",
-      "description": "Optional action granted to the controller."
-    },
-    {
-      "id": "repl_instead_event_effect",
-      "name": "If event would occur, instead effect",
-      "type": "REPLACEMENT",
-      "pattern": "IF <EVENT> WOULD OCCUR, INSTEAD <EFFECT>",
-      "components": [
-        { "name": "watched_event", "type": "EVENT_REF", "required": true },
-        { "name": "replacement", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["If this would be killed, instead banish it.", "If you would draw a card, instead add 1 energy."],
-      "astNode": "ReplacementNode",
-      "description": "Replacement or redirection for a would-be event."
-    },
-    {
-      "id": "repl_prevent_effect",
-      "name": "Prevent [effect]",
-      "type": "REPLACEMENT",
-      "pattern": "PREVENT <EFFECT>",
-      "components": [
-        { "name": "prevented", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["Prevent the next 2 damage that would be dealt to target unit this turn."],
-      "astNode": "ReplacementNode",
-      "description": "Prevention shield against a specified effect (commonly damage)."
-    },
-    {
-      "id": "res_then",
-      "name": "Then connector",
-      "type": "RESOLUTION",
-      "pattern": "<EFFECT>, THEN <EFFECT>",
-      "components": [
-        { "name": "first", "type": "EFFECT_REF", "required": true },
-        { "name": "then", "type": "EFFECT_REF", "required": true },
-        { "name": "connector", "type": "CONNECTOR", "required": false }
-      ],
-      "examples": ["Draw a card, then discard a card.", "Deal 2 to a unit, then heal 1."],
-      "astNode": "ResolutionNode",
-      "description": "Sequential resolution with 'then'."
-    },
-    {
-      "id": "res_otherwise",
-      "name": "Otherwise connector",
-      "type": "RESOLUTION",
-      "pattern": "<EFFECT>; OTHERWISE, <EFFECT>",
-      "components": [
-        { "name": "primary", "type": "EFFECT_REF", "required": true },
-        { "name": "fallback", "type": "EFFECT_REF", "required": true },
-        { "name": "connector", "type": "CONNECTOR", "required": false }
-      ],
-      "examples": ["If you control a battlefield, draw 2; otherwise, draw 1.", "Recycle a card; otherwise, add 1 energy."],
-      "astNode": "ResolutionNode",
-      "description": "Branching resolution using 'otherwise'."
-    },
-    {
-      "id": "comp_for_each",
-      "name": "For each X, do Y",
-      "type": "COMPOUND",
-      "pattern": "FOR EACH <TARGET>, <EFFECT>",
-      "components": [
-        { "name": "each_target", "type": "TARGET_REF", "required": true },
-        { "name": "per_effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["For each unit you control, add 1 power.", "For each card in your hand, deal 1 to a unit."],
-      "astNode": "CompoundNode",
-      "description": "Iteration over a set of objects applying an effect per object."
-    },
-    {
-      "id": "comp_repeat_n_times",
-      "name": "Repeat N times",
-      "type": "COMPOUND",
-      "pattern": "REPEAT <NUMBER> TIMES: <EFFECT>",
-      "components": [
-        { "name": "times", "type": "NUMBER", "required": true },
-        { "name": "repeat_effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["Repeat 3 times: Add 1 energy.", "Repeat 2 times: Deal 1 to target unit."],
-      "astNode": "CompoundNode",
-      "description": "Looping instruction with a fixed count."
-    },
-    {
-      "id": "tgt_qualifiers",
-      "name": "Target qualifiers",
-      "type": "TARGETING",
-      "pattern": "<TARGET> <QUALIFIER>",
-      "components": [
-        { "name": "target", "type": "TARGET_REF", "required": true },
-        { "name": "qual_controller", "type": "PLAYER_REF", "required": false },
-        { "name": "qual_zone", "type": "ZONE_REF", "required": false },
-        { "name": "qual_location", "type": "LOCATION_REF", "required": false }
-      ],
-      "examples": ["target unit you control", "target card in your trash", "target unit at a battlefield"],
-      "astNode": "TargetNode",
-      "description": "Qualifier phrases narrowing legal targets by controller, zone, or location."
-    },
-    {
-      "id": "res_if_you_do",
-      "name": "If you do, then",
-      "type": "RESOLUTION",
-      "pattern": "<EFFECT>. IF YOU DO, <EFFECT>",
-      "components": [
-        { "name": "cost_or_precond", "type": "EFFECT_REF", "required": true },
-        { "name": "conditional_followup", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["Discard a card. If you do, draw two cards.", "Recycle a card. If you do, add 1 power."],
-      "astNode": "ResolutionNode",
-      "description": "Follow-up clause contingent on successfully doing the first part."
-    },
-    {
-      "id": "repl_as_it_enters",
-      "name": "As it enters, set/choose",
-      "type": "REPLACEMENT",
-      "pattern": "AS <OBJECT> ENTERS, <EFFECT>",
-      "components": [
-        { "name": "object", "type": "OBJECT_REF", "required": true },
-        { "name": "entering_effect", "type": "EFFECT_REF", "required": true }
-      ],
-      "examples": ["As this enters, choose a battlefield.", "As this enters, it enters exhausted."],
-      "astNode": "ReplacementNode",
-      "description": "Replacement/setting that modifies how an object enters."
-    }
-  ]
+    "version": "1.1",
+    "grammarRules": [
+        {
+            "id": "trig_when_event_effect",
+            "name": "When, then effect",
+            "type": "TRIGGER",
+            "pattern": "WHEN <EVENT>, <EFFECT>",
+            "components": [
+                { "name": "event", "type": "EVENT_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["When you draw, gain 1 power.", "When a unit is killed, recycle it."],
+            "astNode": "TriggerNode",
+            "description": "Standard triggered ability using 'When'."
+        },
+        {
+            "id": "trig_whenever_event_effect",
+            "name": "Whenever, then effect",
+            "type": "TRIGGER",
+            "pattern": "WHENEVER <EVENT>, <EFFECT>",
+            "components": [
+                { "name": "event", "type": "EVENT_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["Whenever you discard, draw a card.", "Whenever damage is dealt, heal 1."],
+            "astNode": "TriggerNode",
+            "description": "Recurring trigger using 'Whenever'."
+        },
+        {
+            "id": "trig_at_event_effect",
+            "name": "At [time], effect",
+            "type": "TRIGGER",
+            "pattern": "AT <EVENT>, <EFFECT>",
+            "components": [
+                { "name": "timing", "type": "EVENT_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["At the start of your Beginning Phase, draw a card.", "At end of turn, heal your champion."],
+            "astNode": "TriggerNode",
+            "description": "Phase/step/turn-based triggers."
+        },
+        {
+            "id": "cond_if_then",
+            "name": "If condition, then effect",
+            "type": "CONDITIONAL",
+            "pattern": "IF <CONDITION>, <EFFECT>",
+            "components": [
+                { "name": "condition", "type": "CONDITION_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["If you control a battlefield, add 1 energy.", "If a unit took damage this turn, heal it."],
+            "astNode": "ConditionalNode",
+            "description": "Simple conditional gate on an effect."
+        },
+        {
+            "id": "cond_unless",
+            "name": "Unless condition, effect",
+            "type": "CONDITIONAL",
+            "pattern": "UNLESS <CONDITION>, <EFFECT>",
+            "components": [
+                { "name": "condition", "type": "CONDITION_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["Unless you control a unit here, discard a card."],
+            "astNode": "ConditionalNode",
+            "description": "Negative conditional form."
+        },
+        {
+            "id": "cond_as_long_as",
+            "name": "As long as condition, effect",
+            "type": "CONDITIONAL",
+            "pattern": "AS LONG AS <CONDITION>, <EFFECT>",
+            "components": [
+                { "name": "condition", "type": "CONDITION_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["As long as you control this battlefield, your units here get +1 might."],
+            "astNode": "ConditionalNode",
+            "description": "Sustained conditional granting or modifying effects."
+        },
+        {
+            "id": "cost_pay_colon_effect",
+            "name": "Pay cost: effect",
+            "type": "COST",
+            "pattern": "PAY <COST>: <EFFECT>",
+            "components": [
+                { "name": "cost", "type": "COST_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["Pay 1 energy: Draw a card.", "Pay 2 power: Deal 2 to target unit."],
+            "astNode": "CostNode",
+            "description": "Activated ability or instruction requiring an explicit payment. Caveat: no card example in the core rules document uses the literal word 'Pay' before a resource cost — real cards juxtapose symbol tokens directly (see cost_resource_symbol_colon_effect). Keep this rule to tolerate a 'Pay X' phrasing variant if it appears in some card pool, but treat cost_resource_symbol_colon_effect as the primary template for basic resource costs."
+        },
+        {
+            "id": "cost_exhaust_source",
+            "name": "Exhaust this: effect",
+            "type": "COST",
+            "pattern": "EXHAUST <OBJECT>: <EFFECT>",
+            "components": [
+                { "name": "object", "type": "OBJECT_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["Exhaust this: Add 1 energy.", "Exhaust a unit you control: Heal 2."],
+            "astNode": "CostNode",
+            "description": "Using Exhaust as a cost to activate an effect."
+        },
+        {
+            "id": "cost_discard_to_effect",
+            "name": "Discard as cost",
+            "type": "COST",
+            "pattern": "DISCARD <NUMBER> CARD(S): <EFFECT>",
+            "components": [
+                { "name": "amount", "type": "NUMBER", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["Discard 1 card: Draw a card.", "Discard 2 cards: Add 2 power."],
+            "astNode": "CostNode",
+            "description": "Discarding from hand to fuel an effect."
+        },
+        {
+            "id": "cost_resource_symbol_colon_effect",
+            "name": "Resource symbol(s): effect",
+            "type": "COST",
+            "pattern": "<RESOURCE_SYMBOLS>: <EFFECT>",
+            "components": [
+                { "name": "resourceSymbols", "type": "SYMBOL_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["[E]: Deal 2 to a unit at a battlefield.", "Add [1][G].", "[1][C]: Draw 1."],
+            "astNode": "CostNode",
+            "description": "The base, most common activated-ability cost format: one or more Energy/Power symbol tokens juxtaposed directly before the colon, with no verb. This is distinct from cost_pay_colon_effect: no card text in the core rules examples uses the literal word 'Pay' before a resource cost (see Iron Ballista, rule 417.6.b.2.a, and the Add action's formatting examples, rule 429.5). cost_pay_colon_effect's 'PAY' keyword should be treated as an alias/synonym form to tolerate, not the primary template."
+        },
+        {
+            "id": "cost_compound_list_colon_effect",
+            "name": "Compound cost list: effect",
+            "type": "COST",
+            "pattern": "<COST_1>, <COST_2>(, <COST_N>)*: <EFFECT>",
+            "components": [
+                { "name": "costs", "type": "COST_REF", "required": true, "cardinality": "1..N" },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": [
+                "[1][R], Recycle a unit from your trash, [Exhaust]: Play a 3 [M] Mech unit token to your base.",
+                "Recycle 3 from your trash, [1], [E]: Draw.",
+                "Kill this, [2]: Draw 1."
+            ],
+            "astNode": "CostNode",
+            "description": "An activated ability cost made of two or more heterogeneous cost components (resource, sacrifice/Recycle, Exhaust, Kill, Discard...) joined by commas in a single clause, resolved as a logical AND — all components must be payable for the cost to be paid. This is the dominant real-world format for activated abilities in the core rules' own card examples (Assembly Rig, Garbage Grabber [416.5], Vi Destructive [416.3], rule 428.6's 'Kill this, [2]: Draw 1'), yet no prior grammar rule modeled a multi-cost clause; cost_pay_colon_effect, cost_exhaust_source, cost_discard_to_effect, and cost_channel_resource each only modeled a single isolated cost type. Each component in the list should independently match cost_resource_symbol_colon_effect, cost_exhaust_source, cost_discard_to_effect, cost_channel_resource, or a Recycle/Kill/Sacrifice cost pattern; this rule is the composition/aggregation layer over them, not a replacement."
+        },
+        {
+            "id": "cost_recycle_from_zone",
+            "name": "Recycle as cost",
+            "type": "COST",
+            "pattern": "RECYCLE <NUMBER|QUALIFIER> FROM <ZONE_REF>: <EFFECT>",
+            "components": [
+                { "name": "amount", "type": "NUMBER", "required": false },
+                { "name": "qualifier", "type": "TARGET_REF", "required": false },
+                { "name": "zone", "type": "ZONE_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["Recycle 1 from your trash: Give me +1 [M] this turn.", "Recycle a unit from your trash, [1][R], [Exhaust]: Play a 3 [M] Mech unit token to your base."],
+            "astNode": "CostNode",
+            "description": "Recycling one or more cards from a specified zone (usually the controller's trash) as a cost. If the cost cannot be completed (e.g. no card in the zone, or no card matching the stated qualifier such as 'a unit'), the cost cannot be paid and the ability cannot be activated (rule 416.3). Almost always appears as one component inside a cost_compound_list_colon_effect clause rather than alone."
+        },
+        {
+            "id": "cost_channel_resource",
+            "name": "Channel as cost",
+            "type": "COST",
+            "pattern": "CHANNEL <NUMBER> <RESOURCE_REF>: <EFFECT>",
+            "components": [
+                { "name": "amount", "type": "NUMBER", "required": true },
+                { "name": "resource", "type": "RESOURCE_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["Channel 2 energy: Draw a card.", "Channel 1 power: Heal target unit."],
+            "astNode": "CostNode",
+            "description": "Paying by channeling a resource to enable an effect."
+        },
+        {
+            "id": "tgt_target_then_effect",
+            "name": "Target: effect",
+            "type": "TARGETING",
+            "pattern": "TARGET <TARGET>: <EFFECT>",
+            "components": [
+                { "name": "target", "type": "TARGET_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["Target unit: Deal 2 damage.", "Target gear: Banish it."],
+            "astNode": "TargetNode",
+            "description": "Explicit target declaration followed by an effect."
+        },
+        {
+            "id": "tgt_choose_target_effect",
+            "name": "Choose target: effect",
+            "type": "TARGETING",
+            "pattern": "CHOOSE <TARGET>: <EFFECT>",
+            "components": [
+                { "name": "target", "type": "TARGET_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["Choose a unit you control: Heal 1.", "Choose a battlefield: Move a unit there."],
+            "astNode": "TargetNode",
+            "description": "Choice of a legal target, then apply an effect."
+        },
+        {
+            "id": "tgt_quantified_from_zone_location",
+            "name": "Quantified and qualified targets",
+            "type": "TARGETING",
+            "pattern": "CHOOSE UP TO <NUMBER> <TARGET> FROM <ZONE_OR_LOCATION>",
+            "components": [
+                { "name": "amount", "type": "NUMBER", "required": true },
+                { "name": "target", "type": "TARGET_REF", "required": true },
+                { "name": "zone_or_location", "type": "ZONE_REF", "required": false },
+                { "name": "at_location", "type": "LOCATION_REF", "required": false }
+            ],
+            "examples": ["Choose up to 2 units from your trash.", "Choose up to 1 gear at a battlefield."],
+            "astNode": "TargetNode",
+            "description": "Targeting with quantity limits and zone/location qualifiers."
+        },
+        {
+            "id": "dur_until_end_of_turn",
+            "name": "Effect until end of turn",
+            "type": "DURATION",
+            "pattern": "<EFFECT> UNTIL END OF TURN",
+            "components": [
+                { "name": "effect", "type": "EFFECT_REF", "required": true },
+                { "name": "duration", "type": "DURATION_REF", "required": false }
+            ],
+            "examples": ["Units you control get +1 might until end of turn.", "Prevent 2 damage to target unit until end of turn."],
+            "astNode": "DurationNode",
+            "description": "Temporary modification or prevention that expires at end of turn."
+        },
+        {
+            "id": "dur_during_event",
+            "name": "During [event], effect",
+            "type": "DURATION",
+            "pattern": "DURING <EVENT>, <EFFECT>",
+            "components": [
+                { "name": "event_window", "type": "EVENT_REF", "required": true },
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["During combat, prevent all non-combat damage.", "During your Main Phase, you may play one additional card."],
+            "astNode": "DurationNode",
+            "description": "Effect that applies within a named timing window."
+        },
+        {
+            "id": "choice_choose_one_modes",
+            "name": "Choose one — modes",
+            "type": "CHOICE",
+            "pattern": "CHOOSE ONE — <CHOICE>",
+            "components": [
+                { "name": "mode", "type": "CHOICE_REF", "required": true }
+            ],
+            "examples": ["Choose one — Deal 3 to a unit; or Draw 2.", "Choose one — Heal 3; or Kill target gear."],
+            "astNode": "ChoiceNode",
+            "description": "Modal instruction with exclusive options."
+        },
+        {
+            "id": "choice_you_may_effect",
+            "name": "You may [effect]",
+            "type": "CHOICE",
+            "pattern": "YOU MAY <EFFECT>",
+            "components": [
+                { "name": "effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["You may draw a card.", "You may recycle a card from your trash."],
+            "astNode": "ChoiceNode",
+            "description": "Optional action granted to the controller."
+        },
+        {
+            "id": "repl_instead_event_effect",
+            "name": "If event would occur, instead effect",
+            "type": "REPLACEMENT",
+            "pattern": "IF <EVENT> WOULD OCCUR, INSTEAD <EFFECT>",
+            "components": [
+                { "name": "watched_event", "type": "EVENT_REF", "required": true },
+                { "name": "replacement", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["If this would be killed, instead banish it.", "If you would draw a card, instead add 1 energy."],
+            "astNode": "ReplacementNode",
+            "description": "Replacement or redirection for a would-be event."
+        },
+        {
+            "id": "repl_prevent_effect",
+            "name": "Prevent [effect]",
+            "type": "REPLACEMENT",
+            "pattern": "PREVENT <EFFECT>",
+            "components": [
+                { "name": "prevented", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["Prevent the next 2 damage that would be dealt to target unit this turn."],
+            "astNode": "ReplacementNode",
+            "description": "Prevention shield against a specified effect (commonly damage)."
+        },
+        {
+            "id": "res_then",
+            "name": "Then connector",
+            "type": "RESOLUTION",
+            "pattern": "<EFFECT>, THEN <EFFECT>",
+            "components": [
+                { "name": "first", "type": "EFFECT_REF", "required": true },
+                { "name": "then", "type": "EFFECT_REF", "required": true },
+                { "name": "connector", "type": "CONNECTOR", "required": false }
+            ],
+            "examples": ["Draw a card, then discard a card.", "Deal 2 to a unit, then heal 1."],
+            "astNode": "ResolutionNode",
+            "description": "Sequential resolution with 'then'."
+        },
+        {
+            "id": "res_otherwise",
+            "name": "Otherwise connector",
+            "type": "RESOLUTION",
+            "pattern": "<EFFECT>; OTHERWISE, <EFFECT>",
+            "components": [
+                { "name": "primary", "type": "EFFECT_REF", "required": true },
+                { "name": "fallback", "type": "EFFECT_REF", "required": true },
+                { "name": "connector", "type": "CONNECTOR", "required": false }
+            ],
+            "examples": ["If you control a battlefield, draw 2; otherwise, draw 1.", "Recycle a card; otherwise, add 1 energy."],
+            "astNode": "ResolutionNode",
+            "description": "Branching resolution using 'otherwise'."
+        },
+        {
+            "id": "comp_for_each",
+            "name": "For each X, do Y",
+            "type": "COMPOUND",
+            "pattern": "FOR EACH <TARGET>, <EFFECT>",
+            "components": [
+                { "name": "each_target", "type": "TARGET_REF", "required": true },
+                { "name": "per_effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["For each unit you control, add 1 power.", "For each card in your hand, deal 1 to a unit."],
+            "astNode": "CompoundNode",
+            "description": "Iteration over a set of objects applying an effect per object."
+        },
+        {
+            "id": "comp_repeat_n_times",
+            "name": "Repeat N times",
+            "type": "COMPOUND",
+            "pattern": "REPEAT <NUMBER> TIMES: <EFFECT>",
+            "components": [
+                { "name": "times", "type": "NUMBER", "required": true },
+                { "name": "repeat_effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["Repeat 3 times: Add 1 energy.", "Repeat 2 times: Deal 1 to target unit."],
+            "astNode": "CompoundNode",
+            "description": "Looping instruction with a fixed count."
+        },
+        {
+            "id": "tgt_qualifiers",
+            "name": "Target qualifiers",
+            "type": "TARGETING",
+            "pattern": "<TARGET> <QUALIFIER>",
+            "components": [
+                { "name": "target", "type": "TARGET_REF", "required": true },
+                { "name": "qual_controller", "type": "PLAYER_REF", "required": false },
+                { "name": "qual_zone", "type": "ZONE_REF", "required": false },
+                { "name": "qual_location", "type": "LOCATION_REF", "required": false }
+            ],
+            "examples": ["target unit you control", "target card in your trash", "target unit at a battlefield"],
+            "astNode": "TargetNode",
+            "description": "Qualifier phrases narrowing legal targets by controller, zone, or location."
+        },
+        {
+            "id": "res_if_you_do",
+            "name": "If you do, then",
+            "type": "RESOLUTION",
+            "pattern": "<EFFECT>. IF YOU DO, <EFFECT>",
+            "components": [
+                { "name": "cost_or_precond", "type": "EFFECT_REF", "required": true },
+                { "name": "conditional_followup", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["Discard a card. If you do, draw two cards.", "Recycle a card. If you do, add 1 power."],
+            "astNode": "ResolutionNode",
+            "description": "Follow-up clause contingent on successfully doing the first part."
+        },
+        {
+            "id": "repl_as_it_enters",
+            "name": "As it enters, set/choose",
+            "type": "REPLACEMENT",
+            "pattern": "AS <OBJECT> ENTERS, <EFFECT>",
+            "components": [
+                { "name": "object", "type": "OBJECT_REF", "required": true },
+                { "name": "entering_effect", "type": "EFFECT_REF", "required": true }
+            ],
+            "examples": ["As this enters, choose a battlefield.", "As this enters, it enters exhausted."],
+            "astNode": "ReplacementNode",
+            "description": "Replacement/setting that modifies how an object enters."
+        }
+    ]
 }

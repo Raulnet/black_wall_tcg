@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "cardId": "ogn-107-298",
     "source": {
         "name": "Ava Achiever",
@@ -8,13 +8,13 @@
     "abilities": [
         {
             "abilityId": "ability-1",
-            "nodeId": "a1",
+            "nodeId": "ability.1",
             "nodeType": "TriggeredAbilityNode",
             "trigger": {
-                "nodeId": "a1.n1",
+                "nodeId": "ability.1.trigger",
                 "nodeType": "EventExpressionNode",
                 "event": {
-                    "nodeId": "a1.n1.e1",
+                    "nodeId": "ability.1.trigger.event",
                     "nodeType": "SingleEventNode",
                     "event": {
                         "text": "attack",
@@ -28,7 +28,7 @@
                     }
                 },
                 "subject": {
-                    "nodeId": "a1.n2",
+                    "nodeId": "ability.1.trigger.subject",
                     "nodeType": "SelfReferenceNode",
                     "rawText": "I",
                     "sourceSpan": {
@@ -39,31 +39,45 @@
                 "arguments": [],
                 "timingMarker": "when",
                 "sourceSpan": {
-                    "start": 5,
+                    "start": 0,
                     "end": 13
                 }
             },
             "interveningCondition": null,
             "body": {
-                "nodeId": "a1.n3",
+                "nodeId": "ability.1.body",
                 "nodeType": "OptionalNode",
                 "cost": {
-                    "nodeId": "a1.n4",
+                    "nodeId": "ability.1.body.cost",
                     "nodeType": "CostExpressionNode",
                     "items": [
                         {
-                            "nodeId": "a1.n5",
-                            "nodeType": "ActionExpressionNode",
-                            "verb": {
-                                "text": "pay",
-                                "candidates": [
-                                    "pay"
-                                ]
-                            },
-                            "arguments": [
-                                {
-                                    "name": "cost",
-                                    "value": {
+                            "nodeId": "ability.1.body.cost.1",
+                            "nodeType": "ActionCostNode",
+                            "action": {
+                                "nodeId": "ability.1.body.cost.1.action",
+                                "nodeType": "ActionExpressionNode",
+                                "verb": {
+                                    "text": "pay",
+                                    "candidates": [
+                                        "pay"
+                                    ]
+                                },
+                                "arguments": [],
+                                "object": {
+                                    "nodeId": "ability.1.body.cost.1.action.object",
+                                    "nodeType": "SelectionExpressionNode",
+                                    "determiner": null,
+                                    "entityTerms": [
+                                        {
+                                            "text": ":rb_rune_mind:",
+                                            "candidates": [
+                                                "rune"
+                                            ]
+                                        }
+                                    ],
+                                    "qualifiers": [],
+                                    "quantity": {
                                         "valueType": "symbol",
                                         "symbol": {
                                             "token": ":rb_rune_mind:",
@@ -74,14 +88,22 @@
                                                 "end": 41
                                             }
                                         }
+                                    },
+                                    "reference": null,
+                                    "sourceSpan": {
+                                        "start": 27,
+                                        "end": 41
                                     }
+                                },
+                                "sourceComplement": null,
+                                "destinationComplement": null,
+                                "duration": null,
+                                "resultBinding": null,
+                                "sourceSpan": {
+                                    "start": 23,
+                                    "end": 41
                                 }
-                            ],
-                            "object": null,
-                            "sourceComplement": null,
-                            "destinationComplement": null,
-                            "duration": null,
-                            "resultBinding": null,
+                            },
                             "sourceSpan": {
                                 "start": 23,
                                 "end": 41
@@ -95,7 +117,7 @@
                     }
                 },
                 "body": {
-                    "nodeId": "a1.n6",
+                    "nodeId": "ability.1.body.action",
                     "nodeType": "ActionExpressionNode",
                     "verb": {
                         "text": "play",
@@ -105,33 +127,24 @@
                     },
                     "arguments": [
                         {
-                            "name": "ignore_cost",
+                            "name": "location",
                             "value": {
-                                "valueType": "property_access",
-                                "subject": {
-                                    "nodeId": "a1.n7",
-                                    "nodeType": "AnaphoricReferenceNode",
-                                    "rawText": "its",
-                                    "grammaticalNumber": "singular",
-                                    "candidateAntecedentNodeIds": [
-                                        "a1.n8"
-                                    ],
-                                    "sourceSpan": {
-                                        "start": 101,
-                                        "end": 104
-                                    }
-                                },
-                                "property": {
-                                    "text": "cost",
-                                    "candidates": [
-                                        "cost"
-                                    ]
-                                }
+                                "valueType": "unresolved",
+                                "rawText": "here",
+                                "reason": "The location word “here” is printed as a destination or placement qualifier for the play action, but the current syntax schema has no non-zone destination complement for this occurrence."
+                            }
+                        },
+                        {
+                            "name": "cost_modifier",
+                            "value": {
+                                "valueType": "unresolved",
+                                "rawText": "ignoring its cost",
+                                "reason": "The participial phrase modifies how the play action treats the referenced card's cost; the schema has no dedicated syntax node for an ignoring-cost modifier."
                             }
                         }
                     ],
                     "object": {
-                        "nodeId": "a1.n8",
+                        "nodeId": "ability.1.body.action.object",
                         "nodeType": "SelectionExpressionNode",
                         "determiner": "a",
                         "entityTerms": [
@@ -144,10 +157,10 @@
                         ],
                         "qualifiers": [
                             {
-                                "nodeId": "a1.n9",
+                                "nodeId": "ability.1.body.action.object.qualifier.1",
                                 "nodeType": "LexicalQualifierNode",
                                 "term": {
-                                    "text": "[Hidden]",
+                                    "text": "Hidden",
                                     "candidates": [
                                         "hidden"
                                     ]
@@ -156,28 +169,17 @@
                                     "start": 62,
                                     "end": 70
                                 }
-                            },
-                            {
-                                "nodeId": "a1.n10",
-                                "nodeType": "LocationQualifierNode",
-                                "relation": "here",
-                                "rawText": "here",
-                                "location": null,
-                                "sourceSpan": {
-                                    "start": 86,
-                                    "end": 90
-                                }
                             }
                         ],
                         "quantity": null,
                         "reference": null,
                         "sourceSpan": {
                             "start": 50,
-                            "end": 90
+                            "end": 70
                         }
                     },
                     "sourceComplement": {
-                        "nodeId": "a1.n11",
+                        "nodeId": "ability.1.body.action.source",
                         "nodeType": "ZoneExpressionNode",
                         "zone": {
                             "text": "hand",
@@ -186,7 +188,7 @@
                             ]
                         },
                         "possessor": {
-                            "nodeId": "a1.n12",
+                            "nodeId": "ability.1.body.action.source.possessor",
                             "nodeType": "PlayerReferenceNode",
                             "rawText": "your",
                             "relation": "you",
@@ -220,5 +222,34 @@
             }
         }
     ],
-    "diagnostics": []
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_ACTION_LOCATION",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The play-action location word “here” is preserved as an unresolved argument because the schema only provides zone complements for action destinations.",
+            "abilityId": "ability-1",
+            "nodeId": "ability.1.body.action",
+            "sourceSpan": {
+                "start": 86,
+                "end": 90
+            },
+            "details": "Printed phrase: “here”.",
+            "recoverable": true
+        },
+        {
+            "code": "UNRESOLVED_ACTION_MODIFIER",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The phrase “ignoring its cost” is preserved as an unresolved action modifier; its internal reference “its” points grammatically to the card being played, but the schema has no dedicated ignoring-cost syntax node.",
+            "abilityId": "ability-1",
+            "nodeId": "ability.1.body.action",
+            "sourceSpan": {
+                "start": 92,
+                "end": 109
+            },
+            "details": "Printed phrase: “ignoring its cost”.",
+            "recoverable": true
+        }
+    ]
 }

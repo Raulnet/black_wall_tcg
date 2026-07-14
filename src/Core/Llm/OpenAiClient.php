@@ -52,7 +52,7 @@ final readonly class OpenAiClient implements LlmClientInterface
 
         $body = $this->buildRequestBody(
             model: $this->model,
-            reasoningEffort: 'medium',
+            reasoningEffort: 'low',
             systemPrompt: $systemPrompt,
             parsePrompt: $parsePrompt,
             parseExamples: $examples,
@@ -280,13 +280,13 @@ PROMPT;
                                 content: $parsePrompt,
                             ),
                         ],
-                        [
-                            'type' => 'input_text',
-                            'text' => $this->formatPromptSection(
-                                title: 'NORMATIVE PARSING EXAMPLES',
-                                content: $parseExamples,
-                            ),
-                        ],
+//                        [
+//                            'type' => 'input_text',
+//                            'text' => $this->formatPromptSection(
+//                                title: 'NORMATIVE PARSING EXAMPLES',
+//                                content: $parseExamples,
+//                            ),
+//                        ],
                         [
                             'type' => 'input_text',
                             'text' => $this->formatJsonSection(

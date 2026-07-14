@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "cardId": "ogn-276-298",
     "source": {
         "name": "Aspirant's Climb",
@@ -8,37 +8,78 @@
     "abilities": [
         {
             "abilityId": "ability-1",
-            "nodeId": "a1",
+            "nodeId": "ability.1",
             "nodeType": "StaticAbilityNode",
             "body": {
-                "nodeId": "a1.n1",
-                "nodeType": "UnresolvedStatementNode",
-                "rawText": "Increase the points needed to win the game by 1.",
-                "reason": "No EffectDictionary action verb matches the printed verb \"Increase\" in this construction.",
+                "nodeId": "ability.1.body",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "text": "Increase",
+                    "candidates": []
+                },
+                "arguments": [
+                    {
+                        "name": "amount",
+                        "value": 1
+                    }
+                ],
+                "object": {
+                    "nodeId": "ability.1.body.object",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": "the",
+                    "entityTerms": [
+                        {
+                            "text": "points",
+                            "candidates": []
+                        }
+                    ],
+                    "qualifiers": [
+                        {
+                            "nodeId": "ability.1.body.object.qualifier.1",
+                            "nodeType": "UnresolvedQualifierNode",
+                            "rawText": "needed to win the game",
+                            "reason": "The phrase modifies “points” as a requirement description, but the supplied grammar has no specific qualifier production for requirement-purpose wording of the form “needed to win the game”.",
+                            "sourceSpan": {
+                                "start": 20,
+                                "end": 42
+                            }
+                        }
+                    ],
+                    "quantity": null,
+                    "reference": null,
+                    "sourceSpan": {
+                        "start": 9,
+                        "end": 42
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": null,
+                "duration": null,
+                "resultBinding": null,
                 "sourceSpan": {
                     "start": 0,
-                    "end": 48
+                    "end": 47
                 }
             },
             "sourceSpan": {
                 "start": 0,
-                "end": 48
+                "end": 47
             }
         }
     ],
     "diagnostics": [
         {
-            "code": "UNRECOGNIZED_EFFECT_VERB",
+            "code": "UNRECOGNIZED_ACTION_VERB",
             "severity": "warning",
             "stage": "syntax_parsing",
-            "message": "The printed verb \"Increase\" is not recognized as an effect verb by the provided EffectDictionary.",
+            "message": "The verb “Increase” is not present as an action\/effect identifier in the supplied Riftbound knowledge dictionaries.",
             "abilityId": "ability-1",
-            "nodeId": "a1.n1",
+            "nodeId": "ability.1.body",
             "sourceSpan": {
                 "start": 0,
                 "end": 8
             },
-            "details": "Printed text: \"Increase the points needed to win the game by 1.\"",
+            "details": null,
             "recoverable": true
         }
     ]

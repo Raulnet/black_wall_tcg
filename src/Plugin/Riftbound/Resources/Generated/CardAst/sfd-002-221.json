@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "cardId": "sfd-002-221",
     "source": {
         "name": "Armed Assailant",
@@ -8,10 +8,10 @@
     "abilities": [
         {
             "abilityId": "ability-1",
-            "nodeId": "a1",
+            "nodeId": "ability.1",
             "nodeType": "KeywordAbilityNode",
             "keyword": {
-                "text": "[Accelerate]",
+                "text": "Accelerate",
                 "candidates": [
                     "accelerate"
                 ]
@@ -20,15 +20,15 @@
             "reminderText": "You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.",
             "sourceSpan": {
                 "start": 0,
-                "end": 100
+                "end": 101
             }
         },
         {
             "abilityId": "ability-2",
-            "nodeId": "a2",
+            "nodeId": "ability.2",
             "nodeType": "KeywordAbilityNode",
             "keyword": {
-                "text": "[Weaponmaster]",
+                "text": "Weaponmaster",
                 "candidates": [
                     "weaponmaster"
                 ]
@@ -36,8 +36,8 @@
             "arguments": [],
             "reminderText": "When you play me, you may [Equip] one of your Equipment to me for :rb_rune_rainbow: less, even if it's already attached.",
             "sourceSpan": {
-                "start": 101,
-                "end": 238
+                "start": 102,
+                "end": 239
             }
         }
     ],

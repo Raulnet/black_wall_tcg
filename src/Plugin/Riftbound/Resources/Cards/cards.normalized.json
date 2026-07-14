@@ -489,102 +489,6 @@
         }
     },
     {
-        "id": "ven-sp3-006",
-        "collectorNumber": 3,
-        "publicCode": "VEN-SP3/006",
-        "name": "Ahri, Inquisitive",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Ahri",
-                "Ionia"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "mind",
-                "label": "Mind"
-            }
-        ],
-        "costs": {
-            "energy": 3,
-            "power": 1,
-            "additional": []
-        },
-        "might": 3,
-        "rules": {
-            "format": "plain_text",
-            "text": "When I attack or defend, give an enemy unit here -2 :rb_might: this turn, to a minimum of 1 :rb_might:."
-        }
-    },
-    {
-        "id": "ven-021-166",
-        "collectorNumber": 21,
-        "publicCode": "VEN-021/166",
-        "name": "Akali, Deadly Weapon",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Ionia",
-                "Akali"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "fury",
-                "label": "Fury"
-            }
-        ],
-        "costs": {
-            "energy": 3,
-            "power": null,
-            "additional": []
-        },
-        "might": 3,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Empower] :rb_energy_2::rb_rune_fury: (:rb_energy_2::rb_rune_fury:: Empower me. Use only if not Empowered.)\nWhen I move, you may deal 1 to a unit at a battlefield I moved to or from. If I'm [Empowered], deal 2 instead.\n[Empowered][>] I have +1 :rb_might:."
-        }
-    },
-    {
         "id": "sfd-109-221",
         "collectorNumber": 109,
         "publicCode": "SFD-109/221",
@@ -970,101 +874,6 @@
         "rules": {
             "format": "plain_text",
             "text": "When you hold here, you may move a unit at a battlefield to its base."
-        }
-    },
-    {
-        "id": "ven-136-166",
-        "collectorNumber": 136,
-        "publicCode": "VEN-136/166",
-        "name": "Ambessa, Respected and Feared",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Noxus",
-                "Ambessa"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "order",
-                "label": "Order"
-            }
-        ],
-        "costs": {
-            "energy": 5,
-            "power": null,
-            "additional": []
-        },
-        "might": 5,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Empower] :rb_energy_1::rb_rune_order::rb_rune_order: (:rb_energy_1::rb_rune_order::rb_rune_order:: Empower me. Use only if not Empowered.)\n[Empowered][>] I have [Assault 2]. (+2 :rb_might: while I'm an attacker.)\n[Empowered][>] When I attack, kill an enemy unit here with less Might than me."
-        }
-    },
-    {
-        "id": "ven-136a-166",
-        "collectorNumber": 136,
-        "publicCode": "VEN-136a/166",
-        "name": "Ambessa, Respected and Feared",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Ambessa"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "order",
-                "label": "Order"
-            }
-        ],
-        "costs": {
-            "energy": 5,
-            "power": null,
-            "additional": []
-        },
-        "might": 5,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Empower] :rb_energy_1::rb_rune_order::rb_rune_order:\n[Empowered][>] I have [Assault 2].\n[Empowered][>] When I attack, kill an enemy unit here with less Might than me."
         }
     },
     {
@@ -2327,48 +2136,6 @@
         }
     },
     {
-        "id": "ven-009-166",
-        "collectorNumber": 9,
-        "publicCode": "VEN-009/166",
-        "name": "Baccai Reaper",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Shurima"
-            ]
-        },
-        "rarity": {
-            "id": "uncommon",
-            "label": "Uncommon"
-        },
-        "domains": [
-            {
-                "id": "fury",
-                "label": "Fury"
-            }
-        ],
-        "costs": {
-            "energy": 3,
-            "power": 1,
-            "additional": []
-        },
-        "might": 4,
-        "rules": {
-            "format": "plain_text",
-            "text": "When I attack, you may pay :rb_rune_fury: to give me [Assault 2] this turn. (+2 :rb_might: while I'm an attacker.)"
-        }
-    },
-    {
         "id": "unl-042-219",
         "collectorNumber": 42,
         "publicCode": "UNL-042/219",
@@ -3627,49 +3394,6 @@
         }
     },
     {
-        "id": "ven-002-166",
-        "collectorNumber": 2,
-        "publicCode": "VEN-002/166",
-        "name": "Blade Twirler",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Yordle",
-                "Ionia"
-            ]
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "fury",
-                "label": "Fury"
-            }
-        ],
-        "costs": {
-            "energy": 4,
-            "power": null,
-            "additional": []
-        },
-        "might": 4,
-        "rules": {
-            "format": "plain_text",
-            "text": "The first time I move each turn, choose a player. They [Burn 1]. (They put the top card of their Main Deck into their trash.)"
-        }
-    },
-    {
         "id": "sfd-178-221",
         "collectorNumber": 178,
         "publicCode": "SFD-178/221",
@@ -4659,51 +4383,6 @@
         }
     },
     {
-        "id": "ven-r04",
-        "collectorNumber": 4,
-        "publicCode": "VEN-R04",
-        "name": "Body Rune",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "rune",
-                    "label": "Rune"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "basic",
-                    "label": "Basic"
-                }
-            ],
-            "tags": []
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "body",
-                "label": "Body"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[NO TEXT]"
-        }
-    },
-    {
         "id": "sfd-151-221",
         "collectorNumber": 151,
         "publicCode": "SFD-151/221",
@@ -5444,98 +5123,6 @@
         }
     },
     {
-        "id": "ven-190-166",
-        "collectorNumber": 190,
-        "publicCode": "VEN-190/166",
-        "name": "Butcher of the Sands",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "legend",
-                    "label": "Legend"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Renekton"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "fury",
-                "label": "Fury"
-            },
-            {
-                "id": "body",
-                "label": "Body"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Reaction][>] :rb_rune_rainbow::rb_rune_rainbow:, :rb_exhaust:: [Add] :rb_energy_2:. Spend this Energy only to play units or activated abilities of units."
-        }
-    },
-    {
-        "id": "ven-141-166",
-        "collectorNumber": 141,
-        "publicCode": "VEN-141/166",
-        "name": "Butcher of the Sands",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "legend",
-                    "label": "Legend"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Renekton"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "fury",
-                "label": "Fury"
-            },
-            {
-                "id": "body",
-                "label": "Body"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Reaction][>] :rb_rune_rainbow::rb_rune_rainbow:, :rb_exhaust:: [Add] :rb_energy_2:. Spend this Energy only to play units or activated abilities of units."
-        }
-    },
-    {
         "id": "ogn-068-298",
         "collectorNumber": 68,
         "publicCode": "OGN-068/298",
@@ -5791,51 +5378,6 @@
         "rules": {
             "format": "plain_text",
             "text": ""
-        }
-    },
-    {
-        "id": "ven-r02",
-        "collectorNumber": 2,
-        "publicCode": "VEN-R02",
-        "name": "Calm Rune",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "rune",
-                    "label": "Rune"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "basic",
-                    "label": "Basic"
-                }
-            ],
-            "tags": []
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "calm",
-                "label": "Calm"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[NO TEXT]"
         }
     },
     {
@@ -6304,51 +5846,6 @@
         }
     },
     {
-        "id": "ven-r05",
-        "collectorNumber": 5,
-        "publicCode": "VEN-R05",
-        "name": "Chaos Rune",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "rune",
-                    "label": "Rune"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "basic",
-                    "label": "Basic"
-                }
-            ],
-            "tags": []
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[NO TEXT]"
-        }
-    },
-    {
         "id": "ogn-043-298",
         "collectorNumber": 43,
         "publicCode": "OGN-043/298",
@@ -6767,49 +6264,6 @@
         "rules": {
             "format": "plain_text",
             "text": "[Quick-Draw] (This has [Reaction]. When you play it, attach it to a unit you control.)\n[Equip] :rb_rune_mind: (:rb_rune_mind:: Attach this to a unit you control.)"
-        }
-    },
-    {
-        "id": "ven-048-166",
-        "collectorNumber": 48,
-        "publicCode": "VEN-048/166",
-        "name": "Cloud Drake",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Dragon",
-                "Demacia"
-            ]
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "mind",
-                "label": "Mind"
-            }
-        ],
-        "costs": {
-            "energy": 6,
-            "power": null,
-            "additional": []
-        },
-        "might": 5,
-        "rules": {
-            "format": "plain_text",
-            "text": "When you play me, draw 1."
         }
     },
     {
@@ -7750,48 +7204,6 @@
         }
     },
     {
-        "id": "ven-079-166",
-        "collectorNumber": 79,
-        "publicCode": "VEN-079/166",
-        "name": "Dame the Despoiler",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Noxus"
-            ]
-        },
-        "rarity": {
-            "id": "uncommon",
-            "label": "Uncommon"
-        },
-        "domains": [
-            {
-                "id": "body",
-                "label": "Body"
-            }
-        ],
-        "costs": {
-            "energy": 5,
-            "power": null,
-            "additional": []
-        },
-        "might": 5,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Empower] :rb_energy_5::rb_rune_body: (:rb_energy_5::rb_rune_body:: Empower me. Use only if not Empowered.)\n[Empowered][>] When I attack or defend, choose a unit here. Increase my Might to its Might this turn, then give me +1 :rb_might: this turn."
-        }
-    },
-    {
         "id": "unl-020-219",
         "collectorNumber": 20,
         "publicCode": "UNL-020/219",
@@ -8661,57 +8073,6 @@
         }
     },
     {
-        "id": "ven-144-166",
-        "collectorNumber": 144,
-        "publicCode": "VEN-144/166",
-        "name": "Death Mark",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "spell",
-                    "label": "Spell"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "signature",
-                    "label": "Signature"
-                }
-            ],
-            "tags": [
-                "Zed"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "fury",
-                "label": "Fury"
-            },
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": 2,
-            "power": 1,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Burn 3]. (Put the top 3 cards of your Main Deck into your trash.)\nPlay a 0 :rb_might: Shadow Clone unit token. (It has \"When I attack, you may banish a unit from your trash. If you do, give me [Assault 4] this turn.\")\n[Flow] :rb_energy_1::rb_rune_rainbow::rb_rune_rainbow: (You may play this from your trash for its Flow cost. Then banish it.)"
-        }
-    },
-    {
         "id": "unl-186-219",
         "collectorNumber": 186,
         "publicCode": "UNL-186/219",
@@ -8989,46 +8350,6 @@
         "rules": {
             "format": "plain_text",
             "text": "[Action] (Play on your turn or in showdowns.)\nGive friendly units +2 :rb_might: this turn."
-        }
-    },
-    {
-        "id": "ven-061-166",
-        "collectorNumber": 61,
-        "publicCode": "VEN-061/166",
-        "name": "Decree of Insight",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "spell",
-                    "label": "Spell"
-                }
-            ],
-            "superTypes": [],
-            "tags": []
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "mind",
-                "label": "Mind"
-            }
-        ],
-        "costs": {
-            "energy": 1,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Reaction] (Play any time, even before spells and abilities resolve.)\nIgnore [Deflect] while paying this spell's cost.\nGive an enemy Body (:rb_rune_body:) unit -5 :rb_might: this turn."
         }
     },
     {
@@ -13828,51 +13149,6 @@
         }
     },
     {
-        "id": "ven-r01",
-        "collectorNumber": 1,
-        "publicCode": "VEN-R01",
-        "name": "Fury Rune",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "rune",
-                    "label": "Rune"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "basic",
-                    "label": "Basic"
-                }
-            ],
-            "tags": []
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "fury",
-                "label": "Fury"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[NO TEXT]"
-        }
-    },
-    {
         "id": "unl-171-219",
         "collectorNumber": 171,
         "publicCode": "UNL-171/219",
@@ -15921,100 +15197,6 @@
         }
     },
     {
-        "id": "ven-155-166",
-        "collectorNumber": 155,
-        "publicCode": "VEN-155/166",
-        "name": "Heart of the Tempest",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "legend",
-                    "label": "Legend"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Yordle",
-                "Kennen"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "order",
-                "label": "Order"
-            },
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "When you play a card from anywhere other than your hand, empower me.\n[Action][>] Disempower me, :rb_exhaust:: Give a unit [Assault 2] this turn. (+2 :rb_might: while it's an attacker.)"
-        }
-    },
-    {
-        "id": "ven-197-166",
-        "collectorNumber": 197,
-        "publicCode": "VEN-197/166",
-        "name": "Heart of the Tempest",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "legend",
-                    "label": "Legend"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Yordle",
-                "Kennen"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "order",
-                "label": "Order"
-            },
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "When you play a card from anywhere other than your hand, empower me.\n[Action][>] Disempower me, :rb_exhaust:: Give a unit [Assault 2] this turn."
-        }
-    },
-    {
         "id": "unl-142-219",
         "collectorNumber": 142,
         "publicCode": "UNL-142/219",
@@ -18005,48 +17187,6 @@
         }
     },
     {
-        "id": "ven-073-166",
-        "collectorNumber": 73,
-        "publicCode": "VEN-073/166",
-        "name": "Jagged Cutlass",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "gear",
-                    "label": "Gear"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Equipment"
-            ]
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "body",
-                "label": "Body"
-            }
-        ],
-        "costs": {
-            "energy": 3,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "Equip :rb_rune_body: (:rb_rune_body:: Attach this to a unit you control.)"
-        }
-    },
-    {
         "id": "sfd-053-221",
         "collectorNumber": 53,
         "publicCode": "SFD-053/221",
@@ -18326,196 +17466,6 @@
         "rules": {
             "format": "plain_text",
             "text": "[Weaponmaster] (When you play me, you may [Equip] one of your Equipment to me for :rb_rune_rainbow: less, even if it's already attached.)\nWhen you attach an Equipment to me, you may pay :rb_energy_1: to draw 1."
-        }
-    },
-    {
-        "id": "ven-068-166",
-        "collectorNumber": 68,
-        "publicCode": "VEN-068/166",
-        "name": "Jayce, Brilliant Inventor",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Jayce",
-                "Piltover"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "mind",
-                "label": "Mind"
-            }
-        ],
-        "costs": {
-            "energy": 6,
-            "power": 1,
-            "additional": []
-        },
-        "might": 6,
-        "rules": {
-            "format": "plain_text",
-            "text": "When you play me or the first time you play a non-token gear each turn, you may ready something besides me that's exhausted."
-        }
-    },
-    {
-        "id": "ven-068a-166",
-        "collectorNumber": 68,
-        "publicCode": "VEN-068a/166",
-        "name": "Jayce, Brilliant Inventor",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Jayce"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "mind",
-                "label": "Mind"
-            }
-        ],
-        "costs": {
-            "energy": 6,
-            "power": 1,
-            "additional": []
-        },
-        "might": 6,
-        "rules": {
-            "format": "plain_text",
-            "text": "When you play me or the first time you play a non-token gear each turn, you may ready something besides me that's exhausted."
-        }
-    },
-    {
-        "id": "ven-088-166",
-        "collectorNumber": 88,
-        "publicCode": "VEN-088/166",
-        "name": "Jayce, Hammer in Hand",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Jayce",
-                "Piltover"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "body",
-                "label": "Body"
-            }
-        ],
-        "costs": {
-            "energy": 4,
-            "power": 1,
-            "additional": []
-        },
-        "might": 5,
-        "rules": {
-            "format": "plain_text",
-            "text": "When I become ready, choose one to give me this turn \u2014\n[Assault 2] (+2 :rb_might: while I'm an attacker.)[Deflect 2] (Opponents must pay :rb_rune_rainbow::rb_rune_rainbow: to choose me with a spell or ability.)[Ganking] (I can move from battlefield to battlefield.)"
-        }
-    },
-    {
-        "id": "ven-088a-166",
-        "collectorNumber": 88,
-        "publicCode": "VEN-088a/166",
-        "name": "Jayce, Hammer in Hand",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Jayce"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "body",
-                "label": "Body"
-            }
-        ],
-        "costs": {
-            "energy": 4,
-            "power": 1,
-            "additional": []
-        },
-        "might": 5,
-        "rules": {
-            "format": "plain_text",
-            "text": "When I become ready, choose one to give me this turn \u2014\n[Assault 2][Deflect 2][Ganking]"
         }
     },
     {
@@ -19788,54 +18738,6 @@
         }
     },
     {
-        "id": "ven-113-166",
-        "collectorNumber": 113,
-        "publicCode": "VEN-113/166",
-        "name": "Kennen, Storm of Shuriken",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Yordle",
-                "Kennen"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": 3,
-            "power": 1,
-            "additional": []
-        },
-        "might": 4,
-        "rules": {
-            "format": "plain_text",
-            "text": "When you play me, [Burn 2]. (Put the top 2 cards of your Main Deck into your trash.)\nWhen I conquer, give a spell in your trash [Flow] equal to its cost this turn. (You may play it from your trash for its Flow cost. Then banish it.)"
-        }
-    },
-    {
         "id": "unl-119a-219",
         "collectorNumber": 119,
         "publicCode": "UNL-119a/219",
@@ -20028,46 +18930,6 @@
         }
     },
     {
-        "id": "ven-126-166",
-        "collectorNumber": 126,
-        "publicCode": "VEN-126/166",
-        "name": "Ki Barrier",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "spell",
-                    "label": "Spell"
-                }
-            ],
-            "superTypes": [],
-            "tags": []
-        },
-        "rarity": {
-            "id": "uncommon",
-            "label": "Uncommon"
-        },
-        "domains": [
-            {
-                "id": "order",
-                "label": "Order"
-            }
-        ],
-        "costs": {
-            "energy": 2,
-            "power": 1,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Reaction] (Play any time, even before spells and abilities resolve.)\nChoose a unit. Prevent the next 7 damage that would be dealt to it this turn. (Opponents can assign it extra combat damage to kill it.)"
-        }
-    },
-    {
         "id": "ogn-237-298",
         "collectorNumber": 237,
         "publicCode": "OGN-237/298",
@@ -20147,48 +19009,6 @@
         "rules": {
             "format": "plain_text",
             "text": "When you play me, draw 1 if your other units have total Might 5 or more."
-        }
-    },
-    {
-        "id": "ven-093-166",
-        "collectorNumber": 93,
-        "publicCode": "VEN-093/166",
-        "name": "Kinkou Lifeblade",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Ionia"
-            ]
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": 4,
-            "power": null,
-            "additional": []
-        },
-        "might": 4,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Empower] :rb_energy_2: (:rb_energy_2:: Empower me. Use only if not Empowered.)\n[Empowered][>] I have +1 :rb_might: and [Ganking]. (I can move from battlefield to battlefield.)"
         }
     },
     {
@@ -21295,57 +20115,6 @@
         "rules": {
             "format": "plain_text",
             "text": "If an opponent's score is within 3 points of the Victory Score, I enter ready.\nStunned enemy units here have -8 :rb_might:, to a minimum of 1 :rb_might:."
-        }
-    },
-    {
-        "id": "ven-156-166",
-        "collectorNumber": 156,
-        "publicCode": "VEN-156/166",
-        "name": "Lightning Rush",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "spell",
-                    "label": "Spell"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "signature",
-                    "label": "Signature"
-                }
-            ],
-            "tags": [
-                "Kennen"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "order",
-                "label": "Order"
-            },
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": 1,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "Look at the top 3 cards of your Main Deck. You may choose a card from among them and draw it. Put the rest into your trash.\n[Flow] :rb_energy_2::rb_rune_rainbow: (You may play this from your trash for its Flow cost. Then banish it.)"
         }
     },
     {
@@ -23017,98 +21786,6 @@
         }
     },
     {
-        "id": "ven-191-166",
-        "collectorNumber": 191,
-        "publicCode": "VEN-191/166",
-        "name": "Master of Shadows",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "legend",
-                    "label": "Legend"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Zed"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "fury",
-                "label": "Fury"
-            },
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "When you banish a card you own, empower me.\n[Action][>] Disempower me, :rb_exhaust:: Discard 1, then draw 1."
-        }
-    },
-    {
-        "id": "ven-143-166",
-        "collectorNumber": 143,
-        "publicCode": "VEN-143/166",
-        "name": "Master of Shadows",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "legend",
-                    "label": "Legend"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Zed"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "fury",
-                "label": "Fury"
-            },
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "When you banish a card you own, empower me. (I become Empowered if I'm not already.)\n[Action][>] Disempower me, :rb_exhaust:: Discard 1, then draw 1."
-        }
-    },
-    {
         "id": "sfd-240-221",
         "collectorNumber": 240,
         "publicCode": "SFD-240/221",
@@ -23326,101 +22003,6 @@
         }
     },
     {
-        "id": "ven-069-166",
-        "collectorNumber": 69,
-        "publicCode": "VEN-069/166",
-        "name": "Mel, Newly Awakened",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Noxus",
-                "Mel"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "mind",
-                "label": "Mind"
-            }
-        ],
-        "costs": {
-            "energy": 4,
-            "power": 1,
-            "additional": []
-        },
-        "might": 4,
-        "rules": {
-            "format": "plain_text",
-            "text": "When you play me, draw 1.\n[Empower] :rb_energy_3: (:rb_energy_3:: Empower me. Use only if not Empowered.)\n[Empowered][>] Your spells and abilities can't be countered. If a spell or ability you control would give -:rb_might: to a unit it chooses, it gives an additional -1 :rb_might:."
-        }
-    },
-    {
-        "id": "ven-069a-166",
-        "collectorNumber": 69,
-        "publicCode": "VEN-069a/166",
-        "name": "Mel, Newly Awakened",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Mel"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "mind",
-                "label": "Mind"
-            }
-        ],
-        "costs": {
-            "energy": 4,
-            "power": 1,
-            "additional": []
-        },
-        "might": 4,
-        "rules": {
-            "format": "plain_text",
-            "text": "When you play me, draw 1.\n[Empower] :rb_energy_3:\n[Empowered][>] Your spells and abilities can't be countered. If a spell or ability you control would give -:rb_might: to a unit it chooses, it gives an additional -1 :rb_might:."
-        }
-    },
-    {
         "id": "ogs-023-024",
         "collectorNumber": 23,
         "publicCode": "OGS-023/024",
@@ -23469,51 +22051,6 @@
         "rules": {
             "format": "plain_text",
             "text": "When you conquer, if you have 4+ units at that battlefield, draw 2."
-        }
-    },
-    {
-        "id": "ven-r03",
-        "collectorNumber": 3,
-        "publicCode": "VEN-R03",
-        "name": "Mind Rune",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "rune",
-                    "label": "Rune"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "basic",
-                    "label": "Basic"
-                }
-            ],
-            "tags": []
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "mind",
-                "label": "Mind"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[NO TEXT]"
         }
     },
     {
@@ -24737,103 +23274,6 @@
         }
     },
     {
-        "id": "ven-046-166",
-        "collectorNumber": 46,
-        "publicCode": "VEN-046/166",
-        "name": "Nasus, Ascended",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Dog",
-                "Shurima",
-                "Nasus"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "calm",
-                "label": "Calm"
-            }
-        ],
-        "costs": {
-            "energy": 8,
-            "power": 1,
-            "additional": []
-        },
-        "might": 8,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Deflect 2] (Opponents must pay :rb_rune_rainbow::rb_rune_rainbow: to choose me with a spell or ability.)\n[Empower] :rb_energy_8: (:rb_energy_8:: Empower me. Use only if not Empowered.)\n[Empowered][>] When I conquer, you score 1 point."
-        }
-    },
-    {
-        "id": "ven-046a-166",
-        "collectorNumber": 46,
-        "publicCode": "VEN-046a/166",
-        "name": "Nasus, Ascended",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Dog",
-                "Nasus"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "calm",
-                "label": "Calm"
-            }
-        ],
-        "costs": {
-            "energy": 8,
-            "power": 1,
-            "additional": []
-        },
-        "might": 8,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Deflect 2]\n[Empower] :rb_energy_8:\n[Empowered][>] When I conquer, you score 1 point."
-        }
-    },
-    {
         "id": "ogn-283-298",
         "collectorNumber": 283,
         "publicCode": "OGN-283/298",
@@ -25508,49 +23948,6 @@
         }
     },
     {
-        "id": "ven-115-166",
-        "collectorNumber": 115,
-        "publicCode": "VEN-115/166",
-        "name": "Ocean Drake",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Dragon",
-                "Ionia"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": 8,
-            "power": 2,
-            "additional": []
-        },
-        "might": 7,
-        "rules": {
-            "format": "plain_text",
-            "text": "You may play me to an open battlefield.\nWhen you play me, you may return a non-Dragon unit to its owner's hand."
-        }
-    },
-    {
         "id": "sfd-204-221",
         "collectorNumber": 204,
         "publicCode": "SFD-204/221",
@@ -25639,51 +24036,6 @@
         "rules": {
             "format": "plain_text",
             "text": ":rb_exhaust:: Give a unit -1 :rb_might: this turn, to a minimum of 1 :rb_might:."
-        }
-    },
-    {
-        "id": "ven-r06",
-        "collectorNumber": 6,
-        "publicCode": "VEN-R06",
-        "name": "Order Rune",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "rune",
-                    "label": "Rune"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "basic",
-                    "label": "Basic"
-                }
-            ],
-            "tags": []
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "order",
-                "label": "Order"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[NO TEXT]"
         }
     },
     {
@@ -26211,50 +24563,6 @@
         "rules": {
             "format": "plain_text",
             "text": "Each other player chooses Cards or Runes. For each player that chooses Cards, you and that player each draw 1. For each player that chooses Runes, you and that player each channel 1 rune exhausted."
-        }
-    },
-    {
-        "id": "ven-058-166",
-        "collectorNumber": 58,
-        "publicCode": "VEN-058/166",
-        "name": "Patched Porobot",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Mech",
-                "Poro",
-                "Piltover"
-            ]
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "mind",
-                "label": "Mind"
-            }
-        ],
-        "costs": {
-            "energy": 2,
-            "power": null,
-            "additional": []
-        },
-        "might": 2,
-        "rules": {
-            "format": "plain_text",
-            "text": "(I enter exhausted.)\nWhen you play me, if you control 3 or more other gear, draw 1."
         }
     },
     {
@@ -27981,49 +26289,6 @@
         }
     },
     {
-        "id": "ven-007-166",
-        "collectorNumber": 7,
-        "publicCode": "VEN-007/166",
-        "name": "Punching Poro",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Poro",
-                "Ionia"
-            ]
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "fury",
-                "label": "Fury"
-            }
-        ],
-        "costs": {
-            "energy": 2,
-            "power": null,
-            "additional": []
-        },
-        "might": 2,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Empower] \u2014 Discard 1 (Pay the cost: Empower me. Use only if not Empowered.)\n[Empowered][>] I have +1 :rb_might:."
-        }
-    },
-    {
         "id": "sfd-183-221",
         "collectorNumber": 183,
         "publicCode": "SFD-183/221",
@@ -28921,53 +27186,6 @@
         "set": {
             "id": "OGN",
             "label": "Origins"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "token",
-                    "label": "Token"
-                }
-            ],
-            "tags": [
-                "Recruit"
-            ]
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "colorless",
-                "label": "Colorless"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": 1,
-        "rules": {
-            "format": "plain_text",
-            "text": ""
-        }
-    },
-    {
-        "id": "ven-t04",
-        "collectorNumber": 4,
-        "publicCode": "VEN-T04",
-        "name": "Recruit (NX)",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
         },
         "classification": {
             "cardTypes": [
@@ -29977,101 +28195,6 @@
         }
     },
     {
-        "id": "ven-019-166",
-        "collectorNumber": 19,
-        "publicCode": "VEN-019/166",
-        "name": "Renekton, Rage Fueled",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Shurima",
-                "Renekton"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "fury",
-                "label": "Fury"
-            }
-        ],
-        "costs": {
-            "energy": 6,
-            "power": null,
-            "additional": []
-        },
-        "might": 6,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.)\nWhen I attack, if you control 4 or fewer runes, deal 2 to all enemy units here."
-        }
-    },
-    {
-        "id": "ven-019a-166",
-        "collectorNumber": 19,
-        "publicCode": "VEN-019a/166",
-        "name": "Renekton, Rage Fueled",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Renekton"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "fury",
-                "label": "Fury"
-            }
-        ],
-        "costs": {
-            "energy": 6,
-            "power": null,
-            "additional": []
-        },
-        "might": 6,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Accelerate]\nWhen I attack, if you control 4 or fewer runes, deal 2 to all enemy units here."
-        }
-    },
-    {
         "id": "sfd-025-221",
         "collectorNumber": 25,
         "publicCode": "SFD-025/221",
@@ -30822,94 +28945,6 @@
         }
     },
     {
-        "id": "ven-163-166",
-        "collectorNumber": 163,
-        "publicCode": "VEN-163/166",
-        "name": "Risen Altar",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "battlefield",
-                    "label": "Battlefield"
-                }
-            ],
-            "superTypes": [],
-            "tags": []
-        },
-        "rarity": {
-            "id": "uncommon",
-            "label": "Uncommon"
-        },
-        "domains": [
-            {
-                "id": "colorless",
-                "label": "Colorless"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Empower] costs of your units here cost :rb_energy_1: or :rb_rune_rainbow: less."
-        }
-    },
-    {
-        "id": "ven-041-166",
-        "collectorNumber": 41,
-        "publicCode": "VEN-041/166",
-        "name": "Riven, Shattered",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Noxus",
-                "Riven"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "calm",
-                "label": "Calm"
-            }
-        ],
-        "costs": {
-            "energy": 3,
-            "power": 1,
-            "additional": []
-        },
-        "might": 3,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Weaponmaster] (When you play me, you may [Equip] one of your Equipment to me for :rb_rune_rainbow: less, even if it's already attached.)\nWhen I attack, choose an enemy unit here. Deal 2 to it for each Equipment attached to me."
-        }
-    },
-    {
         "id": "sfd-077-221",
         "collectorNumber": 77,
         "publicCode": "SFD-077/221",
@@ -30987,52 +29022,6 @@
         "rules": {
             "format": "plain_text",
             "text": "Units can't be played here."
-        }
-    },
-    {
-        "id": "ven-139-166",
-        "collectorNumber": 139,
-        "publicCode": "VEN-139/166",
-        "name": "Rogue Assassin",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "legend",
-                    "label": "Legend"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Akali"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "fury",
-                "label": "Fury"
-            },
-            {
-                "id": "calm",
-                "label": "Calm"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Empower] :rb_energy_3::rb_rune_rainbow: (:rb_energy_3::rb_rune_rainbow:: Empower this. Use only if not Empowered.)\n[Action][>] :rb_exhaust:: If it's your turn, move a friendly unit in a showdown to base and if I'm [Empowered], ready it."
         }
     },
     {
@@ -31730,46 +29719,6 @@
         "rules": {
             "format": "plain_text",
             "text": "When you play me, kill an enemy unit with 3 :rb_might: or less."
-        }
-    },
-    {
-        "id": "ven-164-166",
-        "collectorNumber": 164,
-        "publicCode": "VEN-164/166",
-        "name": "Sandswept Tomb",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "battlefield",
-                    "label": "Battlefield"
-                }
-            ],
-            "superTypes": [],
-            "tags": []
-        },
-        "rarity": {
-            "id": "uncommon",
-            "label": "Uncommon"
-        },
-        "domains": [
-            {
-                "id": "colorless",
-                "label": "Colorless"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "Each spell that chooses one or more units here that are friendly to it costs :rb_rune_rainbow: less."
         }
     },
     {
@@ -32810,53 +30759,6 @@
         }
     },
     {
-        "id": "ven-sp4-006",
-        "collectorNumber": 4,
-        "publicCode": "VEN-SP4/006",
-        "name": "Sett, Brawler",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Sett"
-            ]
-        },
-        "rarity": {
-            "id": "epic",
-            "label": "Epic"
-        },
-        "domains": [
-            {
-                "id": "body",
-                "label": "Body"
-            }
-        ],
-        "costs": {
-            "energy": 5,
-            "power": 1,
-            "additional": []
-        },
-        "might": 4,
-        "rules": {
-            "format": "plain_text",
-            "text": "When you play me or when I conquer, buff me.\nSpend my buff: Give me +4 :rb_might: this turn."
-        }
-    },
-    {
         "id": "ogn-164a-298",
         "collectorNumber": 164,
         "publicCode": "OGN-164a/298",
@@ -33195,48 +31097,6 @@
         }
     },
     {
-        "id": "ven-095-166",
-        "collectorNumber": 95,
-        "publicCode": "VEN-095/166",
-        "name": "Shadow Order Disciple",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Ionia"
-            ]
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": 2,
-            "power": null,
-            "additional": []
-        },
-        "might": 2,
-        "rules": {
-            "format": "plain_text",
-            "text": "When I move, you may [Burn 1] to give me +1 :rb_might: this turn. (To Burn 1, put the top card of your Main Deck into your trash.)"
-        }
-    },
-    {
         "id": "unl-037-219",
         "collectorNumber": 37,
         "publicCode": "UNL-037/219",
@@ -33316,46 +31176,6 @@
         "rules": {
             "format": "plain_text",
             "text": "Choose a friendly unit without [Temporary]. Give it [Temporary]. Draw 2. (Kill it at the start of its controller's Beginning Phase, before scoring.)"
-        }
-    },
-    {
-        "id": "ven-103-166",
-        "collectorNumber": 103,
-        "publicCode": "VEN-103/166",
-        "name": "Shadows of the Past",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "spell",
-                    "label": "Spell"
-                }
-            ],
-            "superTypes": [],
-            "tags": []
-        },
-        "rarity": {
-            "id": "uncommon",
-            "label": "Uncommon"
-        },
-        "domains": [
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": 3,
-            "power": 1,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "Return up to 2 units from trashes to their owners' hands."
         }
     },
     {
@@ -33526,101 +31346,6 @@
         "rules": {
             "format": "plain_text",
             "text": "[Reaction] (Play any time, even before spells and abilities resolve, including to a battlefield you control.)\n[Shield 2] (+2 :rb_might: while I'm a defender.)\n[Tank] (I must be assigned combat damage first.)"
-        }
-    },
-    {
-        "id": "ven-042a-166",
-        "collectorNumber": 42,
-        "publicCode": "VEN-042a/166",
-        "name": "Shen, Scourge of Shadows",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Shen"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "calm",
-                "label": "Calm"
-            }
-        ],
-        "costs": {
-            "energy": 5,
-            "power": 1,
-            "additional": []
-        },
-        "might": 6,
-        "rules": {
-            "format": "plain_text",
-            "text": "When I hold, if there is exactly one other unit you control here, draw 1."
-        }
-    },
-    {
-        "id": "ven-042-166",
-        "collectorNumber": 42,
-        "publicCode": "VEN-042/166",
-        "name": "Shen, Scourge of Shadows",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Shen",
-                "Ionia"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "calm",
-                "label": "Calm"
-            }
-        ],
-        "costs": {
-            "energy": 5,
-            "power": 1,
-            "additional": []
-        },
-        "might": 6,
-        "rules": {
-            "format": "plain_text",
-            "text": "When I hold, if there is exactly one other unit you control here, draw 1."
         }
     },
     {
@@ -38410,48 +36135,6 @@
         }
     },
     {
-        "id": "ven-037-166",
-        "collectorNumber": 37,
-        "publicCode": "VEN-037/166",
-        "name": "Tomb-Raider Barbara",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Shurima"
-            ]
-        },
-        "rarity": {
-            "id": "uncommon",
-            "label": "Uncommon"
-        },
-        "domains": [
-            {
-                "id": "calm",
-                "label": "Calm"
-            }
-        ],
-        "costs": {
-            "energy": 4,
-            "power": null,
-            "additional": []
-        },
-        "might": 4,
-        "rules": {
-            "format": "plain_text",
-            "text": "When you play me, if you control 7 or more runes, choose an enemy gear. If it's [Empowered], disempower it. Otherwise, kill it."
-        }
-    },
-    {
         "id": "unl-099-219",
         "collectorNumber": 99,
         "publicCode": "UNL-099/219",
@@ -39119,46 +36802,6 @@
         "rules": {
             "format": "plain_text",
             "text": "Give a gear [Temporary]. (Kill it at the start of its controller's Beginning Phase, before scoring.)"
-        }
-    },
-    {
-        "id": "ven-031-166",
-        "collectorNumber": 31,
-        "publicCode": "VEN-031/166",
-        "name": "Twilight Shroud",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "spell",
-                    "label": "Spell"
-                }
-            ],
-            "superTypes": [],
-            "tags": []
-        },
-        "rarity": {
-            "id": "common",
-            "label": "Common"
-        },
-        "domains": [
-            {
-                "id": "calm",
-                "label": "Calm"
-            }
-        ],
-        "costs": {
-            "energy": 1,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "Give a friendly unit +1 :rb_might: this turn. It can't be chosen by enemy spells and abilities this turn.\n[Flow] :rb_energy_2: (You may play this from your trash for its Flow cost. Then banish it.)"
         }
     },
     {
@@ -42546,46 +40189,6 @@
         }
     },
     {
-        "id": "ven-089-166",
-        "collectorNumber": 89,
-        "publicCode": "VEN-089/166",
-        "name": "Wild Claw",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "spell",
-                    "label": "Spell"
-                }
-            ],
-            "superTypes": [],
-            "tags": []
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "body",
-                "label": "Body"
-            }
-        ],
-        "costs": {
-            "energy": 7,
-            "power": 1,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "Look at the top 5 cards of your Main Deck. You may banish a unit or gear from among them and play it, reducing its Energy cost by :rb_energy_5:. Recycle the rest. Then you may do this: Empower it. (It becomes Empowered if it's not already.)"
-        }
-    },
-    {
         "id": "ogn-147-298",
         "collectorNumber": 147,
         "publicCode": "OGN-147/298",
@@ -42707,46 +40310,6 @@
         "rules": {
             "format": "plain_text",
             "text": "[Reaction] (Play any time, even before spells and abilities resolve.)\nCounter a spell."
-        }
-    },
-    {
-        "id": "ven-106-166",
-        "collectorNumber": 106,
-        "publicCode": "VEN-106/166",
-        "name": "Wind and Ghosts",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "spell",
-                    "label": "Spell"
-                }
-            ],
-            "superTypes": [],
-            "tags": []
-        },
-        "rarity": {
-            "id": "uncommon",
-            "label": "Uncommon"
-        },
-        "domains": [
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": 3,
-            "power": 1,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": "[Action] (Play on your turn or in showdowns.)\nChoose a unit at a battlefield. If it has 3 :rb_might: or less, banish it. Otherwise, return it to its owner's hand."
         }
     },
     {
@@ -44111,101 +41674,6 @@
         "rules": {
             "format": "plain_text",
             "text": "When you play me, return another unit at a battlefield to its owner's hand."
-        }
-    },
-    {
-        "id": "ven-112-166",
-        "collectorNumber": 112,
-        "publicCode": "VEN-112/166",
-        "name": "Zed, Without a Sound",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Ionia",
-                "Zed"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": 5,
-            "power": null,
-            "additional": []
-        },
-        "might": 5,
-        "rules": {
-            "format": "plain_text",
-            "text": "When I conquer, play a 0 :rb_might: Shadow Clone unit token to your base. (It has \"When I attack, you may banish a unit from your trash. If you do, give me [Assault 4] this turn.\")\n[Action][>] :rb_energy_1::rb_rune_chaos:: Move me and a Shadow Clone you control to each other's locations."
-        }
-    },
-    {
-        "id": "ven-112a-166",
-        "collectorNumber": 112,
-        "publicCode": "VEN-112a/166",
-        "name": "Zed, Without a Sound",
-        "set": {
-            "id": "VEN",
-            "label": "Vendetta"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "unit",
-                    "label": "Unit"
-                }
-            ],
-            "superTypes": [
-                {
-                    "id": "champion",
-                    "label": "Champion"
-                }
-            ],
-            "tags": [
-                "Zed"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "chaos",
-                "label": "Chaos"
-            }
-        ],
-        "costs": {
-            "energy": 5,
-            "power": null,
-            "additional": []
-        },
-        "might": 5,
-        "rules": {
-            "format": "plain_text",
-            "text": "When I conquer, play a 0 :rb_might: Shadow Clone unit token to your base.\n[Action][>] :rb_energy_1::rb_rune_chaos:: Move me and a Shadow Clone you control to each other's locations."
         }
     },
     {

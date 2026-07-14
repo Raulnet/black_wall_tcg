@@ -1,0 +1,120 @@
+{
+    "schemaVersion": "1.5",
+    "cardId": "ogn-206-298",
+    "source": {
+        "name": "Back to Back",
+        "rulesText": "[Reaction] (Play any time, even before spells and abilities resolve.)\nGive two friendly units each +2 :rb_might: this turn."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "ability.1",
+            "nodeType": "SpellAbilityNode",
+            "keywords": [
+                {
+                    "nodeId": "ability.1.keyword.1",
+                    "nodeType": "AbilityKeywordNode",
+                    "keyword": {
+                        "text": "Reaction",
+                        "candidates": [
+                            "reaction"
+                        ]
+                    },
+                    "arguments": [],
+                    "reminderText": "Play any time, even before spells and abilities resolve.",
+                    "sourceSpan": {
+                        "start": 0,
+                        "end": 69
+                    }
+                }
+            ],
+            "body": {
+                "nodeId": "ability.1.body",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "text": "Give",
+                    "candidates": []
+                },
+                "arguments": [
+                    {
+                        "name": "modifier",
+                        "value": {
+                            "valueType": "modifier",
+                            "amount": 2,
+                            "property": {
+                                "token": ":rb_might:",
+                                "symbolId": "might",
+                                "encodedValue": null,
+                                "sourceSpan": {
+                                    "start": 102,
+                                    "end": 112
+                                }
+                            },
+                            "minimum": null,
+                            "maximum": null,
+                            "sourceSpan": {
+                                "start": 99,
+                                "end": 112
+                            }
+                        }
+                    }
+                ],
+                "object": {
+                    "nodeId": "ability.1.body.object",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": "each",
+                    "entityTerms": [
+                        {
+                            "text": "units",
+                            "candidates": [
+                                "unit"
+                            ]
+                        }
+                    ],
+                    "qualifiers": [
+                        {
+                            "nodeId": "ability.1.body.object.qualifier.1",
+                            "nodeType": "RelationQualifierNode",
+                            "relation": "friendly",
+                            "rawText": "friendly",
+                            "sourceSpan": {
+                                "start": 79,
+                                "end": 87
+                            }
+                        }
+                    ],
+                    "quantity": 2,
+                    "reference": null,
+                    "sourceSpan": {
+                        "start": 75,
+                        "end": 98
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": null,
+                "duration": {
+                    "nodeId": "ability.1.body.duration",
+                    "nodeType": "DurationExpressionNode",
+                    "marker": "this_turn",
+                    "value": null,
+                    "condition": null,
+                    "event": null,
+                    "sourceSpan": {
+                        "start": 113,
+                        "end": 123
+                    }
+                },
+                "resultBinding": null,
+                "sourceSpan": {
+                    "start": 70,
+                    "end": 123
+                }
+            },
+            "sourceSpan": {
+                "start": 0,
+                "end": 123
+            }
+        }
+    ],
+    "diagnostics": []
+}

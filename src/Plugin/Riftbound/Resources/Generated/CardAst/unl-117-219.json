@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "cardId": "unl-117-219",
     "source": {
         "name": "Arachnoid Horror",
@@ -8,7 +8,7 @@
     "abilities": [
         {
             "abilityId": "ability-1",
-            "nodeId": "a1",
+            "nodeId": "ability.1",
             "nodeType": "KeywordAbilityNode",
             "keyword": {
                 "text": "Hunt",
@@ -27,13 +27,58 @@
         },
         {
             "abilityId": "ability-2",
-            "nodeId": "a2",
+            "nodeId": "ability.2",
             "nodeType": "StaticAbilityNode",
             "body": {
-                "nodeId": "a2.n1",
-                "nodeType": "UnresolvedStatementNode",
-                "rawText": "I can be played to an occupied battlefield if an enemy unit is alone there.",
-                "reason": "Static permission with trailing if-condition is not uniquely represented by the supplied grammar productions.",
+                "nodeId": "ability.2.body",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "text": "played",
+                    "candidates": [
+                        "play"
+                    ]
+                },
+                "arguments": [
+                    {
+                        "name": "modal",
+                        "value": "can"
+                    },
+                    {
+                        "name": "condition",
+                        "value": {
+                            "valueType": "unresolved",
+                            "rawText": "if an enemy unit is alone there",
+                            "reason": "The conditional permission clause is grammatically attached to the play permission, but the current statement schema has no conditional node form that contains both a condition and a body."
+                        }
+                    }
+                ],
+                "object": {
+                    "nodeId": "ability.2.body.object",
+                    "nodeType": "SelfReferenceNode",
+                    "rawText": "I",
+                    "sourceSpan": {
+                        "start": 46,
+                        "end": 47
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": {
+                    "nodeId": "ability.2.body.destination",
+                    "nodeType": "ZoneExpressionNode",
+                    "zone": {
+                        "text": "battlefield",
+                        "candidates": [
+                            "battlefield zone"
+                        ]
+                    },
+                    "possessor": null,
+                    "sourceSpan": {
+                        "start": 76,
+                        "end": 87
+                    }
+                },
+                "duration": null,
+                "resultBinding": null,
                 "sourceSpan": {
                     "start": 46,
                     "end": 121
@@ -46,51 +91,118 @@
         },
         {
             "abilityId": "ability-3",
-            "nodeId": "a3",
+            "nodeId": "ability.3",
             "nodeType": "StaticAbilityNode",
             "body": {
-                "nodeId": "a3.n1",
-                "nodeType": "UnresolvedStatementNode",
-                "rawText": "Friendly units can be played to an occupied battlefield if an enemy unit is alone there.",
-                "reason": "Static permission with trailing if-condition is not uniquely represented by the supplied grammar productions.",
+                "nodeId": "ability.3.body",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "text": "played",
+                    "candidates": [
+                        "play"
+                    ]
+                },
+                "arguments": [
+                    {
+                        "name": "modal",
+                        "value": "can"
+                    },
+                    {
+                        "name": "condition",
+                        "value": {
+                            "valueType": "unresolved",
+                            "rawText": "if an enemy unit is alone there",
+                            "reason": "The conditional permission clause is grammatically attached to the play permission, but the current statement schema has no conditional node form that contains both a condition and a body."
+                        }
+                    }
+                ],
+                "object": {
+                    "nodeId": "ability.3.body.object",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": null,
+                    "entityTerms": [
+                        {
+                            "text": "units",
+                            "candidates": [
+                                "unit"
+                            ]
+                        }
+                    ],
+                    "qualifiers": [
+                        {
+                            "nodeId": "ability.3.body.object.qualifier.1",
+                            "nodeType": "RelationQualifierNode",
+                            "relation": "friendly",
+                            "rawText": "Friendly",
+                            "sourceSpan": {
+                                "start": 122,
+                                "end": 130
+                            }
+                        }
+                    ],
+                    "quantity": null,
+                    "reference": null,
+                    "sourceSpan": {
+                        "start": 122,
+                        "end": 136
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": {
+                    "nodeId": "ability.3.body.destination",
+                    "nodeType": "ZoneExpressionNode",
+                    "zone": {
+                        "text": "battlefield",
+                        "candidates": [
+                            "battlefield zone"
+                        ]
+                    },
+                    "possessor": null,
+                    "sourceSpan": {
+                        "start": 166,
+                        "end": 177
+                    }
+                },
+                "duration": null,
+                "resultBinding": null,
                 "sourceSpan": {
                     "start": 122,
-                    "end": 210
+                    "end": 211
                 }
             },
             "sourceSpan": {
                 "start": 122,
-                "end": 210
+                "end": 211
             }
         }
     ],
     "diagnostics": [
         {
-            "code": "UNRESOLVED_STATIC_PERMISSION_CONDITION",
+            "code": "CONDITIONAL_PERMISSION_BODY_NOT_SCHEMA_REPRESENTABLE",
             "severity": "warning",
             "stage": "syntax_parsing",
-            "message": "Static permission with trailing if-condition could not be mapped unambiguously to an available statement production.",
+            "message": "The permission wording contains an if-clause attached to a play permission; the available ConditionalNode shape cannot preserve both the condition and the permitted action as a single conditional statement body.",
             "abilityId": "ability-2",
-            "nodeId": "a2.n1",
+            "nodeId": "ability.2.body",
             "sourceSpan": {
-                "start": 46,
-                "end": 121
+                "start": 88,
+                "end": 120
             },
-            "details": null,
+            "details": "if an enemy unit is alone there",
             "recoverable": true
         },
         {
-            "code": "UNRESOLVED_STATIC_PERMISSION_CONDITION",
+            "code": "CONDITIONAL_PERMISSION_BODY_NOT_SCHEMA_REPRESENTABLE",
             "severity": "warning",
             "stage": "syntax_parsing",
-            "message": "Static permission with trailing if-condition could not be mapped unambiguously to an available statement production.",
+            "message": "The permission wording contains an if-clause attached to a play permission; the available ConditionalNode shape cannot preserve both the condition and the permitted action as a single conditional statement body.",
             "abilityId": "ability-3",
-            "nodeId": "a3.n1",
+            "nodeId": "ability.3.body",
             "sourceSpan": {
-                "start": 122,
+                "start": 178,
                 "end": 210
             },
-            "details": null,
+            "details": "if an enemy unit is alone there",
             "recoverable": true
         }
     ]

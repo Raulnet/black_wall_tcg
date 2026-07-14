@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.4",
+    "schemaVersion": "1.5",
     "cardId": "sfd-061-221",
     "source": {
         "name": "Aspiring Engineer",
@@ -8,19 +8,19 @@
     "abilities": [
         {
             "abilityId": "ability-1",
-            "nodeId": "a1",
+            "nodeId": "ability.1",
             "nodeType": "TriggeredAbilityNode",
             "trigger": {
-                "nodeId": "a1.n1",
+                "nodeId": "ability.1.trigger",
                 "nodeType": "EventExpressionNode",
                 "event": {
-                    "nodeId": "a1.n1.e1",
+                    "nodeId": "ability.1.trigger.event",
                     "nodeType": "SingleEventNode",
                     "event": {
                         "text": "play",
                         "candidates": [
-                            "card_played",
-                            "play"
+                            "play",
+                            "card_played"
                         ]
                     },
                     "sourceSpan": {
@@ -29,7 +29,7 @@
                     }
                 },
                 "subject": {
-                    "nodeId": "a1.n2",
+                    "nodeId": "ability.1.trigger.subject",
                     "nodeType": "PlayerReferenceNode",
                     "rawText": "you",
                     "relation": "you",
@@ -41,11 +41,11 @@
                 },
                 "arguments": [
                     {
-                        "name": "card",
+                        "name": "object",
                         "value": {
                             "valueType": "reference",
                             "reference": {
-                                "nodeId": "a1.n3",
+                                "nodeId": "ability.1.trigger.object",
                                 "nodeType": "SelfReferenceNode",
                                 "rawText": "me",
                                 "sourceSpan": {
@@ -58,13 +58,13 @@
                 ],
                 "timingMarker": "when",
                 "sourceSpan": {
-                    "start": 5,
+                    "start": 0,
                     "end": 16
                 }
             },
             "interveningCondition": null,
             "body": {
-                "nodeId": "a1.n4",
+                "nodeId": "ability.1.body",
                 "nodeType": "ActionExpressionNode",
                 "verb": {
                     "text": "return",
@@ -74,7 +74,7 @@
                 },
                 "arguments": [],
                 "object": {
-                    "nodeId": "a1.n5",
+                    "nodeId": "ability.1.body.object",
                     "nodeType": "SelectionExpressionNode",
                     "determiner": "a",
                     "entityTerms": [
@@ -94,7 +94,7 @@
                     }
                 },
                 "sourceComplement": {
-                    "nodeId": "a1.n6",
+                    "nodeId": "ability.1.body.source",
                     "nodeType": "ZoneExpressionNode",
                     "zone": {
                         "text": "trash",
@@ -103,7 +103,7 @@
                         ]
                     },
                     "possessor": {
-                        "nodeId": "a1.n7",
+                        "nodeId": "ability.1.body.source.possessor",
                         "nodeType": "PlayerReferenceNode",
                         "rawText": "your",
                         "relation": "you",
@@ -119,7 +119,7 @@
                     }
                 },
                 "destinationComplement": {
-                    "nodeId": "a1.n8",
+                    "nodeId": "ability.1.body.destination",
                     "nodeType": "ZoneExpressionNode",
                     "zone": {
                         "text": "hand",
@@ -128,7 +128,7 @@
                         ]
                     },
                     "possessor": {
-                        "nodeId": "a1.n9",
+                        "nodeId": "ability.1.body.destination.possessor",
                         "nodeType": "PlayerReferenceNode",
                         "rawText": "your",
                         "relation": "you",

@@ -94,6 +94,9 @@ final class RiftboundParseCardsCommand extends Command
             // Also ignore Rune cards: when the first card type is 'rune'
             $firstCardTypeId = strtolower((string)($card['classification']['cardTypes'][0]['id'] ?? ''));
             if ($firstCardTypeId === 'rune') { continue; }
+            // Skip cards whose id starts with 'ven'
+            $idLower = strtolower((string)($card['id'] ?? ''));
+            if ($idLower !== '' && str_starts_with($idLower, 'ven')) { continue; }
             if ($onlyCard && (($card['id'] ?? '') !== $onlyCard)) { continue; }
             $selected[] = $card;
         }

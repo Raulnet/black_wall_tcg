@@ -35,6 +35,11 @@ final class RiftboundCardNormalizer
                 // Skip invalid entries quietly
                 continue;
             }
+            // Skip vendor/internal placeholder cards whose id starts with "ven-"
+            $rawId = $card['id'] ?? null;
+            if (is_string($rawId) && str_starts_with($rawId, 'ven-')) {
+                continue;
+            }
             $normalized[] = $this->normalize($card);
         }
 

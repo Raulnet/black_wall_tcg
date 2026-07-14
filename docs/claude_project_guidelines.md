@@ -1,0 +1,318 @@
+# Riftbound AI — Guide de construction du projet
+
+> Document vivant. Il synthétise les décisions d'architecture prises et sert de référence
+> pour que chaque nouvelle brique reste cohérente avec les principes posés ici.
+> À mettre à jour à chaque décision structurante — pas seulement à la fin.
+
+## 1. Contexte du projet
+
+- **Nature** : R&D personnelle, local, non-commercial. Aucune contrainte de scalabilité,
+  sécurité multi-tenant ou charge production — la priorité est la qualité architecturale
+  et l'explicabilité, pas la performance à grande échelle.
+- **Produit visé** : plateforme en ligne pour apprendre et jouer à des TCG. Premier jeu
+  cible : **Riftbound**.
+- **Stack technique** : PHP 8 / Symfony 8.
+- **Besoin central** : un mode solo contre une **IA déterministe** — explicitement pas un
+  LLM. L'objectif n'est pas seulement de jouer, mais de pouvoir dire *pourquoi* l'IA a
+  choisi telle carte ou telle séquence, et de faire progresser l'IA (et le joueur humain)
+  via des snapshots de partie rejouables.
+
+## 2. Principes directeurs (non négociables)
+
+Ces principes ont émergé au fil des décisions et doivent contraindre tout ajout futur :
+
+1. **Déterminisme avant tout.** Aucune décision de l'IA ne doit dépendre d'un modèle
+   opaque. Toute valeur produite (score, poids, decision) doit être une fonction pure et
+   traçable de features explicites.
+2. **Vocabulaire fermé, jamais de texte libre à deviner plus tard.** Chaque concept de
+   jeu (effet, event, mot-clé, zone, symbole) doit référencer un identifiant d'un des
+   dictionnaires validés — jamais une chaîne libre accompagnée d'une liste de
+   "candidats" à désambiguïser en aval. C'est la leçon de l'échec du premier essai de
+   `CardAst.schema.json` (généré par LLM) : un arbre de *syntaxe* anglaise générique
+   (verbe/objet/complément, anaphores, candidats) n'est pas un arbre *sémantique* de
+   jeu, et déplace l'ambiguïté au lieu de la résoudre.
+3. **Chaque hypothèse de design est adossée à un numéro de règle exact.** Si une
+   hypothèse ne peut pas être vérifiée dans le texte des règles, elle doit être marquée
+   explicitement comme hypothèse ouverte (voir §11), jamais implémentée comme si elle
+   était confirmée.
+4. **Versionner systématiquement.** Chaque artefact dérivé (dictionnaire, `CardAst`,
+   `CardKnowledge`, profils de poids) porte un `schemaVersion` et, quand il dérive d'un
+   autre artefact, un `computedFromXVersion`. Objectif : détecter la péremption sans y
+   penser manuellement.
+5. **Séparer strictement l'offline (analyse) du runtime (calcul en partie).**
+   `CardKnowledge` (métriques de carte, graphe de synergie) est calculé une fois, hors
+   contexte de partie. Le `Layers resolver` (stats effectives), l'`EffectExecutor` et la
+   fonction d'évaluation runtime tournent en direct pendant une partie. Ne jamais
+   confondre les deux : l'un décrit le potentiel d'une carte, l'autre l'état réel du jeu.
+6. **Indexer, ne jamais comparer exhaustivement.** Toute analyse à l'échelle du pool de
+   cartes (potentiellement des milliers de cartes) doit passer par un index inversé
+   (clé `provides`/`requires` → cartes), jamais par une boucle imbriquée carte × carte.
+   La comparaison exhaustive n'est acceptable qu'à l'échelle d'un deck (40+8 cartes).
+7. **Geler les versions de l'IA, ne jamais tuner en continu.** L'auto-amélioration par
+   self-play doit produire des versions figées et versionnées, évaluées contre toute une
+   population de versions passées — jamais seulement contre la dernière — pour éviter le
+   cycle non-transitif (pierre-papier-ciseaux) inhérent à un métagame de TCG.
+8. **La simulation prime sur l'heuristique à la main.** Chaque fois que c'est possible,
+   une valeur (synergie entre cartes, valeur d'une boucle) doit être obtenue en rejouant
+   l'`EffectExecutor` sur des états contrefactuels plutôt qu'assignée arbitrairement.
+
+## 3. Vue d'ensemble des couches
+
+| # | Couche | Statut | Rôle |
+|---|---|---|---|
+| 0 | Connaissance (dictionnaires + `CardAst`) | Dictionnaires audités et corrigés ; schéma `CardAst` à refaire (le premier essai est rejeté) | Vocabulaire fermé et structure exécutable des cartes |
+| 1 | Analyse de carte (`CardKnowledge`) | Conçue, pas codée | Métriques standalone + graphe d'interaction/synergie/cycles |
+| 2 | Deck & game plan | Conçue, pas codée | Détection d'archétype, profil de poids associé |
+| 3 | Moteur de décision runtime | Conçue, pas codée | Features → évaluation → recherche → décision + trace |
+| 4 | Matchup & meta | Conçue, pas codée | Adaptation à l'adversaire, sideboard, self-play/population |
+| 5 | Snapshot / Replay | Conçue, pas codée | Reproductibilité, renforcement IA, comparaison humain/IA |
+
+Ce document détaille chaque couche dans les sections suivantes.
+
+## 4. Couche 0 — Connaissance
+
+### 4.1 Dictionnaires (`Resources/Knowledge/`)
+
+État actuel, tous corrigés et audités contre le texte des règles :
+
+- `Lexicon.json` — tokens canoniques + alias, purgé des termes étrangers au jeu
+  (`cast`, `block`, `search`, `bounce` supprimés/renommés).
+- `SymbolDictionary.json` — mapping token → rendu visuel.
+- `EffectDictionary.json` — vocabulaire fermé des effets de carte (27 entrées).
+- `EventDictionary.json` — vocabulaire fermé des triggers (25 entrées, incluant
+  `conquered`/`held`, absents du premier jet malgré leur rôle central dans le scoring).
+- `KeywordDictionary.json` — 22 mots-clés, vérifiés un à un contre la section 800 des
+  règles. Aucune correction nécessaire — à garder comme référence de rigueur.
+- `GrammarDefinition.json` — patrons de composition texte → AST (29 règles, incluant les
+  coûts composés, absents du premier jet malgré leur prévalence dans les cartes réelles).
+- `GameStructure.json` — structure de partie, zones, phases, scoring.
+
+**Règle de maintenance** : toute nouvelle carte qui introduit un effet, un trigger ou un
+mot-clé non couvert par ces dictionnaires doit d'abord faire grandir le dictionnaire
+concerné — jamais être absorbée comme cas particulier dans le parseur ou dans l'AST.
+
+### 4.2 `CardAst` — à concevoir (le premier essai est invalidé)
+
+Erreurs identifiées dans le premier schéma (généré par LLM) à ne pas reproduire :
+
+- Un mot-clé, un verbe d'action, une zone ne doivent **jamais** être stockés comme texte
+  libre + liste de candidats (`lexicalSymbol { text, candidates }`). Ils référencent
+  directement l'id du dictionnaire concerné (enum fermé).
+- Les auto-références ("this", "it", "me") ne nécessitent pas de résolution d'anaphore
+  générique (NLP) — l'ensemble des référents possibles dans un TCG est fermé et minuscule
+  (soi-même, cible choisie n°1/2, contrôleur, adversaire). Un enum de rôles suffit.
+- Un arbre de syntaxe anglaise (sujet/verbe/complément) peut rester un artefact
+  intermédiaire jetable du pipeline de parsing, mais **jamais** le `CardAst` canonique
+  stocké et consommé en aval.
+- Les nœuds de coût composés (plusieurs coûts séparés par des virgules dans une seule
+  clause) doivent être représentables nativement — c'est le format dominant des vraies
+  cartes (`Assembly Rig`, `Garbage Grabber`, `Vi Destructive`).
+- Les nœuds "modificateur" (Might Bonus, buff arithmétique) doivent porter une référence
+  explicite à la **layer** dans laquelle ils s'appliquent (voir §7.3) et à leur nature
+  (augmentation/diminution, continue/ponctuelle) — pas juste `amount`/`property` neutres.
+
+## 5. Couche 1 — Analyse de carte (`CardKnowledge`)
+
+Calcul **offline**, indépendant de toute partie en cours. Une commande console idempotente
+(`riftbound:knowledge:compute-cards`) parcourt les `CardAst` et écrit le résultat.
+
+### 5.1 Métriques standalone
+
+| Dimension | Dérivée de |
+|---|---|
+| Tempo | trigger OnPlay/statique vs Deathknell/Level/gated |
+| Efficacité de coût | ratio effet produit / coût payé (table de conversion coûts non-ressource → équivalent Energy, à valider empiriquement via self-play) |
+| Card advantage | effets DRAW nets moins coûts Discard/Recycle |
+| Contrôle de board | Deal/Kill/Banish/Stun pondérés par la menace neutralisée |
+| Génération de ressources | effets RESOURCE (Add, Channel) |
+| Exposition à la variance | flag `isDeterministic()` remonté des nœuds RNG |
+| Flexibilité | présence de nœuds Choice |
+
+### 5.2 Graphe d'interaction — détection typée, pas de tag-matching plat
+
+Une interaction entre deux cartes doit être classée par le **slot AST** qui matche, pas
+par une simple intersection de tags :
+
+| Type | Slots AST comparés |
+|---|---|
+| Trigger-enabling | `effect` de A produit un event que `trigger` de B écoute |
+| Condition-enabling | `effect` de A crée un état que `condition` de B vérifie |
+| Target-enabling | `effect` de A crée un objet qui entre dans `targetType` de B |
+| Cost-enabling | `effect` de A remplit une ressource/zone que `cost` de B consomme |
+| Keyword-composition | `effect` de A accorde un keyword qui change la fenêtre de jeu de B |
+
+### 5.3 Indexation (obligatoire au-delà de quelques dizaines de cartes)
+
+1. Construire une fois, sur tout le pool, un index inversé clé `provides`/`requires` →
+   liste de cartes (O(n), une passe par carte).
+2. Pour un deck donné, ne construire le graphe qu'à partir des cartes de ce deck, via des
+   lookups dans l'index — jamais de comparaison exhaustive à l'échelle du pool.
+
+### 5.4 Valeur de synergie — simulation contrefactuelle, pas heuristique à la main
+
+```
+synergie(A, B) = Eval(baseline + A + B) − Eval(baseline + A) − Eval(baseline + B) + Eval(baseline)
+```
+
+Calculée en rejouant l'`EffectExecutor` en mode simulation (sans effet de bord réel) sur
+les états contrefactuels, puis en lisant la fonction d'évaluation runtime (§7.2). La
+correspondance typée (§5.2) sert uniquement de filtre pour savoir quelles paires méritent
+d'être simulées — jamais de source de valeur en soi.
+
+### 5.5 Combos à N cartes et détection de boucles
+
+- Le même principe s'étend à des chaînes de 2-3 cartes via une simulation à horizon
+  limité, réservée aux clusters déjà repérés par le filtre structurel.
+- Un **cycle** dans le graphe d'interaction (A→B→C→A) se détecte par un algorithme de
+  graphe standard (DFS/back-edges ou Tarjan SCC) — jamais en essayant de dérouler la
+  boucle.
+- Chaque cycle détecté est ensuite testé par un **bilan de flux de ressource net sur une
+  itération** : si le bilan est positif/nul sur toutes les ressources qui limiteraient la
+  répétition, la boucle est considérée non bornée. Sinon, elle se chiffre comme une
+  chaîne finie classique (§5.4).
+- **Une boucle non bornée n'est pas automatiquement un état terminal.** Si le défenseur
+  dispose d'une réponse `Reaction` légale dans les fenêtres de priorité rouvertes à
+  chaque itération de la boucle (rule 312.2.d, 813), le nœud de recherche doit modéliser
+  un petit sous-jeu à 2-3 branches (interrompre maintenant / laisser converger puis
+  évaluer / ne jamais interrompre) plutôt qu'un court-circuit direct. Ce n'est un vrai
+  court-circuit terminal que si aucune réponse n'est disponible.
+- Aucune règle officielle ne couvre la gestion des boucles infinies dans le texte de
+  règles actuel (vérifié, absent) — le moteur doit s'en prémunir indépendamment du
+  règlement.
+
+## 6. Couche 2 — Deck & game plan
+
+- Signaux d'archétype dérivés du deck (agrégation des `CardKnowledge`) : centre de
+  gravité de la courbe d'Energy, densité Hunt/Assault (aggro/Conquer) vs
+  Vision/Predict/Draw (control/Hold), concentration de paires à haute synergie avec
+  courbe basse (combo).
+- Le **Legend** (la 41ᵉ carte) sert de **prior précoce** sur l'archétype adverse, avant
+  toute carte jouée — à dériver offline (table Legend → distribution d'archétypes
+  typiques dans le méta courant), affiné en direct ensuite.
+- Le "game plan" qui sort de cette analyse est un **profil de poids** concret pour la
+  fonction d'évaluation runtime — pas du texte descriptif.
+- **Point de correction identifié** : `GameStructure.json` a un champ
+  `Legend Zone.visibility` vide (`""`). Il doit être `"Public Information"` — sans ça,
+  l'inférence par Legend n'a pas de fondement légal dans le modèle de zones.
+
+## 7. Couche 3 — Moteur de décision runtime
+
+### 7.1 Pipeline
+
+`Inputs (AST + état de jeu)` → `Features` → `Evaluation (score pondéré)` →
+`Search engine (action + trace)`.
+
+### 7.2 Choix de l'algorithme de recherche
+
+- Fonction d'évaluation = somme pondérée de features lisibles, jamais une boîte noire.
+- Riftbound est **2 à 4 joueurs** → Minimax classique ne s'applique pas directement ;
+  utiliser **Maxn** (chaque joueur maximise son propre vecteur de score).
+- Riftbound a de **l'information cachée** (ordre du Main/Rune Deck, main adverse) →
+  Minimax/Maxn seuls supposent l'information parfaite ; utiliser une **détermination**
+  (PIMC — échantillonner une configuration plausible de l'information cachée, résoudre en
+  info parfaite, répéter, agréger). Reste déterministe/reproductible si la seed
+  d'échantillonnage est fixée.
+- Le jeu a des composantes RNG explicites (mélange lors d'un Recycle multiple) → utiliser
+  **Expectiminimax** aux nœuds concernés, identifiés via le flag `isDeterministic()` posé
+  sur les nœuds AST dès la conception initiale.
+
+### 7.3 `Layers resolver` — composant runtime distinct
+
+Les stats d'un objet en jeu (Might, etc.) ne sont **jamais** lues depuis les données
+imprimées directement — toujours via un résolveur qui rejoue les 3 layers ordonnées
+(rule 468-475) :
+
+1. Trait-Altering Effects (traits inhérents, assignation directe du Might)
+2. Ability-Altering Effects (mots-clés accordés, texte des cartes Attached ajouté)
+3. Arithmetic (augmentations puis diminutions ; Might Bonus des cartes Attached)
+
+avec résolution de dépendance (rule 473-474) et ordre de timestamp (rule 475) en cas
+d'ambiguïté au sein d'une même layer. Ce recalcul est **order-independent** pour l'état
+final (jouer l'unité puis équiper, ou l'inverse, donne le même résultat) — la seule vraie
+contrainte d'ordre vient de la **légalité de ciblage** (ex: Equip a besoin d'une unité
+existante à cibler), pas du calcul arithmétique lui-même.
+
+La `Features extraction` (§7.1) doit systématiquement interroger ce résolveur plutôt que
+les données brutes, sous peine de sous-évaluer toute unité modifiée.
+
+## 8. Couche 4 — Matchup & meta
+
+- Le profil de poids devient une **matrice** `profil[mon_archétype][archétype adverse]`,
+  pas un vecteur unique par deck.
+- L'archétype adverse est inféré en direct (prior via Legend, affiné par les cartes
+  révélées) comme une distribution de probabilité, pas une étiquette dure — le profil de
+  poids utilisé est une interpolation pondérée par cette distribution.
+- **Sideboard (40+8)** : entre les parties d'un même match, décision d'optimisation
+  combinatoire à faible échelle (8 cartes max) — exhaustif ou glouton, toujours
+  déterministe. Réutilise les cartes étiquetées "contre" tel archétype dans le graphe de
+  synergie (§5.2).
+- **Boucle self-play** : évaluer tout candidat contre **toute une population de versions
+  gelées**, jamais seulement contre la dernière — pour éviter le cycle non-transitif
+  inhérent à un métagame TCG (aucun deck n'est universellement dominant). Garder la
+  matrice complète de win-rate entre versions plutôt qu'un rating scalaire (Elo/Glicko)
+  tant que la transitivité du méta n'est pas empiriquement établie.
+- Résultats de self-play à lire en **différentiel** (variation d'un seul paramètre à la
+  fois), jamais en absolu — la fonction d'évaluation elle-même peut être mal calibrée.
+
+## 9. Snapshot / Replay
+
+- Le snapshot doit capturer **l'état complet, y compris l'information cachée** (ordre
+  exact des decks, seed RNG) — sans ça, un replay ré-échantillonne une configuration
+  différente à chaque fois et perd toute reproductibilité.
+- Deux usages distincts :
+    - **Renforcement IA** : rejouer depuis un point, modifier des poids, comparer.
+    - **Comparaison humain/IA** : présenter comme un *diff de raisonnement* ("l'IA a
+      favorisé X pour raison Y, le joueur a choisi Z"), jamais comme une notation — le choix
+      de l'IA n'est pas une vérité terrain, surtout tant que sa calibration n'est pas
+      éprouvée.
+
+## 10. Correspondance avec l'arborescence Symfony
+
+```
+src/Plugin/Riftbound/Resources/Knowledge/
+├─ CardAst/              → Couche 0, sortie du parseur sémantique (à refaire)
+├─ CardKnowledge/         → Couche 1, sortie de riftbound:knowledge:compute-cards
+├─ EffectDictionary.json  → Couche 0, vocabulaire fermé des effets
+├─ EventDictionary.json   → Couche 0, vocabulaire fermé des triggers
+├─ GameStructure.json     → Couche 0, structure de partie (zones, phases, scoring)
+├─ GrammarDefinition.json → Couche 0, patrons texte → AST
+├─ KeywordDictionary.json → Couche 0, mots-clés
+├─ Lexicon.json           → Couche 0, tokens canoniques + alias
+└─ SymbolDictionary.json  → Couche 0, rendu des symboles
+```
+
+Composants runtime à créer, hors de `Knowledge/` (logique, pas données) :
+`EffectExecutor` (exécution + simulation), `LayersResolver`, `FeatureExtractor`,
+`EvaluationFunction`, `SearchEngine` (Maxn/Expectiminimax + PIMC), `SnapshotStore`,
+`ReplayEngine`.
+
+## 11. Questions ouvertes / hypothèses non confirmées
+
+- Table de conversion coût non-ressource → équivalent Energy (§5.1) : hypothèse de
+  départ grossière, à corriger empiriquement via self-play, pas à deviner précisément
+  maintenant.
+- Table Legend → distribution d'archétypes typiques (§6) : à dériver une fois qu'un
+  corpus de decks/méta existe, pas déductible des seules règles.
+- Légalité et contraintes exactes du sideboard 40+8 en tournoi : mentionné par
+  l'utilisateur, pas encore présent dans `GameStructure.json` — à documenter dès que la
+  règle exacte est connue.
+- Transitivité réelle du méta Riftbound : inconnue tant qu'aucune partie n'a été simulée
+  — condition le choix entre rating scalaire et matrice complète de win-rate (§8).
+- Absence de règle officielle sur les boucles infinies (§5.5) : confirmé absent du texte
+  de règles actuel ; à vérifier si un règlement de tournoi séparé la couvre.
+
+## 12. Ordre d'implémentation suggéré
+
+1. Refaire `CardAst` (schéma ancré sur les dictionnaires, §4.2) — bloquant pour tout le
+   reste.
+2. `EffectExecutor` minimal (exécution réelle + mode simulation) sur un sous-ensemble de
+   cartes.
+3. `LayersResolver` (§7.3) — nécessaire dès qu'une carte modifie une autre.
+4. `CardKnowledge` — métriques standalone (§5.1) d'abord, graphe d'interaction (§5.2-5.4)
+   ensuite.
+5. `FeatureExtractor` + `EvaluationFunction` runtime (§7.1-7.2) sur un plateau simplifié.
+6. `SearchEngine` (Maxn + Expectiminimax, sans PIMC dans un premier temps — ajouter
+   l'information cachée une fois le reste stable).
+7. `SnapshotStore` / `ReplayEngine` (§9) — dès que des parties réelles peuvent tourner.
+8. Détection d'archétype de deck (§6) et boucle self-play (§8) — nécessitent un corpus de
+   parties, donc arrivent après que 1-7 tournent.

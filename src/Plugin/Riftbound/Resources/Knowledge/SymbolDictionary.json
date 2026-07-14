@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.0",
+    "schemaVersion": "1.1",
     "gameId": "riftbound",
     "symbols": [
         {
@@ -47,7 +47,7 @@
             "symbolId": "rune_fury",
             "symbolKind": "rune",
             "mechanicalConcept": "rune",
-            "renderKey": "rune_body",
+            "renderKey": "rune_fury",
             "encodedValue": null
         },
         {
@@ -86,5 +86,11 @@
             "valueGroup": 1
         }
     ],
-    "diagnostics": []
+    "diagnostics": [
+        {
+            "severity": "fixed",
+            "schemaVersion": "1.1",
+            "message": "rune_fury renderKey corrigé de 'rune_body' vers 'rune_fury' (bug de copier-coller)."
+        }
+    ]
 }
