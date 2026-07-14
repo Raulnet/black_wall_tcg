@@ -1,0 +1,224 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "ogn-107-298",
+    "source": {
+        "name": "Ava Achiever",
+        "rulesText": "When I attack, you may pay :rb_rune_mind: to play a card with [Hidden] from your hand here, ignoring its cost."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a1.n1",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "nodeId": "a1.n1.e1",
+                    "nodeType": "SingleEventNode",
+                    "event": {
+                        "text": "attack",
+                        "candidates": [
+                            "attack"
+                        ]
+                    },
+                    "sourceSpan": {
+                        "start": 7,
+                        "end": 13
+                    }
+                },
+                "subject": {
+                    "nodeId": "a1.n2",
+                    "nodeType": "SelfReferenceNode",
+                    "rawText": "I",
+                    "sourceSpan": {
+                        "start": 5,
+                        "end": 6
+                    }
+                },
+                "arguments": [],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "start": 5,
+                    "end": 13
+                }
+            },
+            "interveningCondition": null,
+            "body": {
+                "nodeId": "a1.n3",
+                "nodeType": "OptionalNode",
+                "cost": {
+                    "nodeId": "a1.n4",
+                    "nodeType": "CostExpressionNode",
+                    "items": [
+                        {
+                            "nodeId": "a1.n5",
+                            "nodeType": "ActionExpressionNode",
+                            "verb": {
+                                "text": "pay",
+                                "candidates": [
+                                    "pay"
+                                ]
+                            },
+                            "arguments": [
+                                {
+                                    "name": "cost",
+                                    "value": {
+                                        "valueType": "symbol",
+                                        "symbol": {
+                                            "token": ":rb_rune_mind:",
+                                            "symbolId": "rune_mind",
+                                            "encodedValue": null,
+                                            "sourceSpan": {
+                                                "start": 27,
+                                                "end": 41
+                                            }
+                                        }
+                                    }
+                                }
+                            ],
+                            "object": null,
+                            "sourceComplement": null,
+                            "destinationComplement": null,
+                            "duration": null,
+                            "resultBinding": null,
+                            "sourceSpan": {
+                                "start": 23,
+                                "end": 41
+                            }
+                        }
+                    ],
+                    "separator": "single",
+                    "sourceSpan": {
+                        "start": 23,
+                        "end": 41
+                    }
+                },
+                "body": {
+                    "nodeId": "a1.n6",
+                    "nodeType": "ActionExpressionNode",
+                    "verb": {
+                        "text": "play",
+                        "candidates": [
+                            "play"
+                        ]
+                    },
+                    "arguments": [
+                        {
+                            "name": "ignore_cost",
+                            "value": {
+                                "valueType": "property_access",
+                                "subject": {
+                                    "nodeId": "a1.n7",
+                                    "nodeType": "AnaphoricReferenceNode",
+                                    "rawText": "its",
+                                    "grammaticalNumber": "singular",
+                                    "candidateAntecedentNodeIds": [
+                                        "a1.n8"
+                                    ],
+                                    "sourceSpan": {
+                                        "start": 101,
+                                        "end": 104
+                                    }
+                                },
+                                "property": {
+                                    "text": "cost",
+                                    "candidates": [
+                                        "cost"
+                                    ]
+                                }
+                            }
+                        }
+                    ],
+                    "object": {
+                        "nodeId": "a1.n8",
+                        "nodeType": "SelectionExpressionNode",
+                        "determiner": "a",
+                        "entityTerms": [
+                            {
+                                "text": "card",
+                                "candidates": [
+                                    "card"
+                                ]
+                            }
+                        ],
+                        "qualifiers": [
+                            {
+                                "nodeId": "a1.n9",
+                                "nodeType": "LexicalQualifierNode",
+                                "term": {
+                                    "text": "[Hidden]",
+                                    "candidates": [
+                                        "hidden"
+                                    ]
+                                },
+                                "sourceSpan": {
+                                    "start": 62,
+                                    "end": 70
+                                }
+                            },
+                            {
+                                "nodeId": "a1.n10",
+                                "nodeType": "LocationQualifierNode",
+                                "relation": "here",
+                                "rawText": "here",
+                                "location": null,
+                                "sourceSpan": {
+                                    "start": 86,
+                                    "end": 90
+                                }
+                            }
+                        ],
+                        "quantity": null,
+                        "reference": null,
+                        "sourceSpan": {
+                            "start": 50,
+                            "end": 90
+                        }
+                    },
+                    "sourceComplement": {
+                        "nodeId": "a1.n11",
+                        "nodeType": "ZoneExpressionNode",
+                        "zone": {
+                            "text": "hand",
+                            "candidates": [
+                                "hand"
+                            ]
+                        },
+                        "possessor": {
+                            "nodeId": "a1.n12",
+                            "nodeType": "PlayerReferenceNode",
+                            "rawText": "your",
+                            "relation": "you",
+                            "possessorOf": null,
+                            "sourceSpan": {
+                                "start": 76,
+                                "end": 80
+                            }
+                        },
+                        "sourceSpan": {
+                            "start": 76,
+                            "end": 85
+                        }
+                    },
+                    "destinationComplement": null,
+                    "duration": null,
+                    "resultBinding": null,
+                    "sourceSpan": {
+                        "start": 45,
+                        "end": 109
+                    }
+                },
+                "sourceSpan": {
+                    "start": 15,
+                    "end": 109
+                }
+            },
+            "sourceSpan": {
+                "start": 0,
+                "end": 110
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,171 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "sfd-117-221",
+    "source": {
+        "name": "Ancient Henge",
+        "rulesText": ":rb_exhaust:: [Reaction] — Pay any amount of Energy to [Add] that much :rb_rune_rainbow:. (Abilities that add resources can't be reacted to.)"
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "ActivatedAbilityNode",
+            "cost": {
+                "nodeId": "a1.cost",
+                "nodeType": "CostExpressionNode",
+                "items": [
+                    {
+                        "nodeId": "a1.n1",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": ":rb_exhaust:",
+                            "candidates": [
+                                "exhaust"
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "name": "symbol",
+                                "value": {
+                                    "valueType": "symbol",
+                                    "symbol": {
+                                        "token": ":rb_exhaust:",
+                                        "symbolId": "exhaust",
+                                        "encodedValue": null,
+                                        "sourceSpan": {
+                                            "start": 0,
+                                            "end": 12
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        "object": null,
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 0,
+                            "end": 12
+                        }
+                    }
+                ],
+                "separator": "single",
+                "sourceSpan": {
+                    "start": 0,
+                    "end": 12
+                }
+            },
+            "body": {
+                "nodeId": "a1.n2",
+                "nodeType": "OptionalNode",
+                "cost": {
+                    "nodeId": "a1.n3",
+                    "nodeType": "CostExpressionNode",
+                    "items": [
+                        {
+                            "nodeId": "a1.n4",
+                            "nodeType": "ActionExpressionNode",
+                            "verb": {
+                                "text": "Pay",
+                                "candidates": [
+                                    "pay"
+                                ]
+                            },
+                            "arguments": [
+                                {
+                                    "name": "amount",
+                                    "value": {
+                                        "valueType": "variable",
+                                        "name": "any_amount"
+                                    }
+                                },
+                                {
+                                    "name": "resource",
+                                    "value": "Energy"
+                                }
+                            ],
+                            "object": null,
+                            "sourceComplement": null,
+                            "destinationComplement": null,
+                            "duration": null,
+                            "resultBinding": "paid_amount",
+                            "sourceSpan": {
+                                "start": 27,
+                                "end": 51
+                            }
+                        }
+                    ],
+                    "separator": "single",
+                    "sourceSpan": {
+                        "start": 27,
+                        "end": 51
+                    }
+                },
+                "body": {
+                    "nodeId": "a1.n5",
+                    "nodeType": "ActionExpressionNode",
+                    "verb": {
+                        "text": "[Add]",
+                        "candidates": [
+                            "add_resource"
+                        ]
+                    },
+                    "arguments": [
+                        {
+                            "name": "amount",
+                            "value": {
+                                "valueType": "variable",
+                                "name": "paid_amount"
+                            }
+                        },
+                        {
+                            "name": "resource",
+                            "value": {
+                                "valueType": "symbol",
+                                "symbol": {
+                                    "token": ":rb_rune_rainbow:",
+                                    "symbolId": "rune_any",
+                                    "encodedValue": null,
+                                    "sourceSpan": {
+                                        "start": 71,
+                                        "end": 88
+                                    }
+                                }
+                            }
+                        }
+                    ],
+                    "object": null,
+                    "sourceComplement": null,
+                    "destinationComplement": null,
+                    "duration": null,
+                    "resultBinding": null,
+                    "sourceSpan": {
+                        "start": 55,
+                        "end": 88
+                    }
+                },
+                "sourceSpan": {
+                    "start": 27,
+                    "end": 89
+                }
+            },
+            "timingExpression": {
+                "nodeId": "a1.timing",
+                "nodeType": "TimingExpressionNode",
+                "marker": "custom",
+                "rawText": "[Reaction]",
+                "sourceSpan": {
+                    "start": 14,
+                    "end": 24
+                }
+            },
+            "sourceSpan": {
+                "start": 0,
+                "end": 89
+            }
+        }
+    ],
+    "diagnostics": []
+}

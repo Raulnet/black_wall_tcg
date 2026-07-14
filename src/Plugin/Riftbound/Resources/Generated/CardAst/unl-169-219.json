@@ -1,0 +1,382 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "unl-169-219",
+    "source": {
+        "name": "Ashe, Focused",
+        "rulesText": "When you play me, choose an opponent. They reveal their hand. Choose a card revealed this way and banish it. When they hold, return it to their hand (even if I'm no longer on the board)."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a1.n1",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "nodeId": "a1.n1.e1",
+                    "nodeType": "SingleEventNode",
+                    "event": {
+                        "text": "play",
+                        "candidates": [
+                            "card_played"
+                        ]
+                    },
+                    "sourceSpan": {
+                        "start": 9,
+                        "end": 13
+                    }
+                },
+                "subject": {
+                    "nodeId": "a1.n2",
+                    "nodeType": "PlayerReferenceNode",
+                    "rawText": "you",
+                    "relation": "you",
+                    "possessorOf": null,
+                    "sourceSpan": {
+                        "start": 5,
+                        "end": 8
+                    }
+                },
+                "arguments": [
+                    {
+                        "name": "object",
+                        "value": {
+                            "valueType": "reference",
+                            "reference": {
+                                "nodeId": "a1.n3",
+                                "nodeType": "SelfReferenceNode",
+                                "rawText": "me",
+                                "sourceSpan": {
+                                    "start": 14,
+                                    "end": 16
+                                }
+                            }
+                        }
+                    }
+                ],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "start": 5,
+                    "end": 16
+                }
+            },
+            "interveningCondition": null,
+            "body": {
+                "nodeId": "a1.n4",
+                "nodeType": "SequenceNode",
+                "children": [
+                    {
+                        "nodeId": "a1.n5",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "choose",
+                            "candidates": [
+                                "choose"
+                            ]
+                        },
+                        "arguments": [],
+                        "object": {
+                            "nodeId": "a1.n6",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": "an",
+                            "entityTerms": [
+                                {
+                                    "text": "opponent",
+                                    "candidates": [
+                                        "opponent"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [],
+                            "quantity": null,
+                            "reference": null,
+                            "sourceSpan": {
+                                "start": 25,
+                                "end": 36
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": "chosen_opponent",
+                        "sourceSpan": {
+                            "start": 18,
+                            "end": 37
+                        }
+                    },
+                    {
+                        "nodeId": "a1.n7",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "reveal",
+                            "candidates": [
+                                "reveal"
+                            ]
+                        },
+                        "arguments": [],
+                        "object": {
+                            "nodeId": "a1.n8",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": null,
+                            "entityTerms": [
+                                {
+                                    "text": "hand",
+                                    "candidates": [
+                                        "hand"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [],
+                            "quantity": null,
+                            "reference": null,
+                            "sourceSpan": {
+                                "start": 50,
+                                "end": 60
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": "revealed_cards",
+                        "sourceSpan": {
+                            "start": 38,
+                            "end": 61
+                        }
+                    },
+                    {
+                        "nodeId": "a1.n9",
+                        "nodeType": "SequenceNode",
+                        "children": [
+                            {
+                                "nodeId": "a1.n10",
+                                "nodeType": "ActionExpressionNode",
+                                "verb": {
+                                    "text": "Choose",
+                                    "candidates": [
+                                        "choose"
+                                    ]
+                                },
+                                "arguments": [],
+                                "object": {
+                                    "nodeId": "a1.n11",
+                                    "nodeType": "SelectionExpressionNode",
+                                    "determiner": "a",
+                                    "entityTerms": [
+                                        {
+                                            "text": "card",
+                                            "candidates": [
+                                                "card"
+                                            ]
+                                        }
+                                    ],
+                                    "qualifiers": [
+                                        {
+                                            "nodeId": "a1.n12",
+                                            "nodeType": "UnresolvedQualifierNode",
+                                            "rawText": "revealed this way",
+                                            "reason": "anaphoric adverbial qualifier refers to prior reveal instruction",
+                                            "sourceSpan": {
+                                                "start": 76,
+                                                "end": 93
+                                            }
+                                        }
+                                    ],
+                                    "quantity": null,
+                                    "reference": null,
+                                    "sourceSpan": {
+                                        "start": 69,
+                                        "end": 93
+                                    }
+                                },
+                                "sourceComplement": null,
+                                "destinationComplement": null,
+                                "duration": null,
+                                "resultBinding": "chosen_card",
+                                "sourceSpan": {
+                                    "start": 62,
+                                    "end": 93
+                                }
+                            },
+                            {
+                                "nodeId": "a1.n13",
+                                "nodeType": "ActionExpressionNode",
+                                "verb": {
+                                    "text": "banish",
+                                    "candidates": [
+                                        "banish"
+                                    ]
+                                },
+                                "arguments": [],
+                                "object": {
+                                    "nodeId": "a1.n14",
+                                    "nodeType": "BoundReferenceNode",
+                                    "rawText": "it",
+                                    "bindingName": "chosen_card",
+                                    "sourceSpan": {
+                                        "start": 105,
+                                        "end": 107
+                                    }
+                                },
+                                "sourceComplement": null,
+                                "destinationComplement": null,
+                                "duration": null,
+                                "resultBinding": null,
+                                "sourceSpan": {
+                                    "start": 98,
+                                    "end": 108
+                                }
+                            }
+                        ],
+                        "sourceSpan": {
+                            "start": 62,
+                            "end": 108
+                        }
+                    }
+                ],
+                "sourceSpan": {
+                    "start": 18,
+                    "end": 108
+                }
+            },
+            "sourceSpan": {
+                "start": 0,
+                "end": 108
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a2.n1",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "nodeId": "a2.n1.e1",
+                    "nodeType": "SingleEventNode",
+                    "event": {
+                        "text": "hold",
+                        "candidates": [
+                            "hold"
+                        ]
+                    },
+                    "sourceSpan": {
+                        "start": 120,
+                        "end": 124
+                    }
+                },
+                "subject": {
+                    "nodeId": "a2.n2",
+                    "nodeType": "BoundReferenceNode",
+                    "rawText": "they",
+                    "bindingName": "chosen_opponent",
+                    "sourceSpan": {
+                        "start": 115,
+                        "end": 119
+                    }
+                },
+                "arguments": [],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "start": 115,
+                    "end": 124
+                }
+            },
+            "interveningCondition": null,
+            "body": {
+                "nodeId": "a2.n3",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "text": "return",
+                    "candidates": [
+                        "return"
+                    ]
+                },
+                "arguments": [],
+                "object": {
+                    "nodeId": "a2.n4",
+                    "nodeType": "BoundReferenceNode",
+                    "rawText": "it",
+                    "bindingName": "chosen_card",
+                    "sourceSpan": {
+                        "start": 133,
+                        "end": 135
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": {
+                    "nodeId": "a2.n5",
+                    "nodeType": "ZoneExpressionNode",
+                    "zone": {
+                        "text": "hand",
+                        "candidates": [
+                            "hand"
+                        ]
+                    },
+                    "possessor": {
+                        "nodeId": "a2.n6",
+                        "nodeType": "PlayerReferenceNode",
+                        "rawText": "their",
+                        "relation": "that_player",
+                        "possessorOf": null,
+                        "sourceSpan": {
+                            "start": 139,
+                            "end": 144
+                        }
+                    },
+                    "sourceSpan": {
+                        "start": 139,
+                        "end": 149
+                    }
+                },
+                "duration": {
+                    "nodeId": "a2.n7",
+                    "nodeType": "DurationExpressionNode",
+                    "marker": "custom",
+                    "value": "even if I'm no longer on the board",
+                    "condition": {
+                        "nodeId": "a2.n8",
+                        "nodeType": "CustomConditionNode",
+                        "rawText": "I'm no longer on the board",
+                        "arguments": [],
+                        "negated": false,
+                        "sourceSpan": {
+                            "start": 159,
+                            "end": 185
+                        }
+                    },
+                    "event": null,
+                    "sourceSpan": {
+                        "start": 151,
+                        "end": 186
+                    }
+                },
+                "resultBinding": null,
+                "sourceSpan": {
+                    "start": 126,
+                    "end": 187
+                }
+            },
+            "sourceSpan": {
+                "start": 109,
+                "end": 187
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "CROSS_ABILITY_BINDING",
+            "severity": "info",
+            "stage": "syntax_parsing",
+            "message": "The second triggered ability uses pronouns whose antecedents are introduced by the preceding triggered ability.",
+            "abilityId": "ability-2",
+            "nodeId": "a2.n4",
+            "sourceSpan": {
+                "start": 133,
+                "end": 135
+            },
+            "details": "Printed references 'they', 'it', and 'their' are linked to the chosen opponent and chosen card from the preceding ability text.",
+            "recoverable": true
+        }
+    ]
+}

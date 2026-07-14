@@ -1,0 +1,163 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "sfd-198-221",
+    "source": {
+        "name": "Arise!",
+        "rulesText": "Play a 2 :rb_might: Sand Soldier unit token for each Equipment you control. Then ready two of them."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "SpellAbilityNode",
+            "keywords": [],
+            "body": {
+                "nodeId": "a1.body",
+                "nodeType": "SequenceNode",
+                "children": [
+                    {
+                        "nodeId": "a1.n1",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "Play",
+                            "candidates": [
+                                "play"
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "name": "count",
+                                "value": {
+                                    "valueType": "count",
+                                    "collection": {
+                                        "nodeId": "a1.n4",
+                                        "nodeType": "SelectionExpressionNode",
+                                        "determiner": "each",
+                                        "entityTerms": [
+                                            {
+                                                "text": "Equipment",
+                                                "candidates": [
+                                                    "gear"
+                                                ]
+                                            }
+                                        ],
+                                        "qualifiers": [
+                                            {
+                                                "nodeId": "a1.n5",
+                                                "nodeType": "RelationQualifierNode",
+                                                "relation": "controlled_by_you",
+                                                "rawText": "you control",
+                                                "sourceSpan": {
+                                                    "start": 64,
+                                                    "end": 75
+                                                }
+                                            }
+                                        ],
+                                        "quantity": null,
+                                        "reference": null,
+                                        "sourceSpan": {
+                                            "start": 49,
+                                            "end": 75
+                                        }
+                                    }
+                                }
+                            },
+                            {
+                                "name": "might",
+                                "value": {
+                                    "valueType": "property_value",
+                                    "amount": 2,
+                                    "property": {
+                                        "token": ":rb_might:",
+                                        "symbolId": "might",
+                                        "encodedValue": null,
+                                        "sourceSpan": {
+                                            "start": 10,
+                                            "end": 20
+                                        }
+                                    },
+                                    "sourceSpan": {
+                                        "start": 8,
+                                        "end": 20
+                                    }
+                                }
+                            }
+                        ],
+                        "object": {
+                            "nodeId": "a1.n2",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": "a",
+                            "entityTerms": [
+                                {
+                                    "text": "Sand Soldier",
+                                    "candidates": []
+                                },
+                                {
+                                    "text": "unit",
+                                    "candidates": [
+                                        "unit"
+                                    ]
+                                },
+                                {
+                                    "text": "token",
+                                    "candidates": [
+                                        "token"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [],
+                            "quantity": null,
+                            "reference": null,
+                            "sourceSpan": {
+                                "start": 5,
+                                "end": 44
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": "played_tokens",
+                        "sourceSpan": {
+                            "start": 0,
+                            "end": 76
+                        }
+                    },
+                    {
+                        "nodeId": "a1.n6",
+                        "nodeType": "UnresolvedStatementNode",
+                        "rawText": "Then ready two of them.",
+                        "reason": "The verb \"ready\" is not defined as an effect verb in the supplied EffectDictionary.",
+                        "sourceSpan": {
+                            "start": 77,
+                            "end": 100
+                        }
+                    }
+                ],
+                "sourceSpan": {
+                    "start": 0,
+                    "end": 100
+                }
+            },
+            "sourceSpan": {
+                "start": 0,
+                "end": 100
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNKNOWN_EFFECT_VERB",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The instruction \"ready two of them\" contains an effect verb not present in the supplied EffectDictionary.",
+            "abilityId": "ability-1",
+            "nodeId": "a1.n6",
+            "sourceSpan": {
+                "start": 82,
+                "end": 99
+            },
+            "details": "ready",
+            "recoverable": true
+        }
+    ]
+}

@@ -1,0 +1,177 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "sfd-177a-221",
+    "source": {
+        "name": "Azir, Sovereign",
+        "rulesText": "[Accelerate] (You may pay :rb_energy_1::rb_rune_order: as an additional cost to have me enter ready.)\nWhen I attack, you may move any number of your token units to this battlefield."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "KeywordAbilityNode",
+            "keyword": {
+                "text": "[Accelerate]",
+                "candidates": [
+                    "accelerate"
+                ]
+            },
+            "arguments": [],
+            "reminderText": "You may pay :rb_energy_1::rb_rune_order: as an additional cost to have me enter ready.",
+            "sourceSpan": {
+                "start": 0,
+                "end": 101
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a2.n1",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "nodeId": "a2.n2",
+                    "nodeType": "SingleEventNode",
+                    "event": {
+                        "text": "attack",
+                        "candidates": [
+                            "attack"
+                        ]
+                    },
+                    "sourceSpan": {
+                        "start": 109,
+                        "end": 115
+                    }
+                },
+                "subject": {
+                    "nodeId": "a2.n3",
+                    "nodeType": "SelfReferenceNode",
+                    "rawText": "I",
+                    "sourceSpan": {
+                        "start": 107,
+                        "end": 108
+                    }
+                },
+                "arguments": [],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "start": 107,
+                    "end": 115
+                }
+            },
+            "interveningCondition": null,
+            "body": {
+                "nodeId": "a2.n4",
+                "nodeType": "OptionalNode",
+                "cost": null,
+                "body": {
+                    "nodeId": "a2.n5",
+                    "nodeType": "ActionExpressionNode",
+                    "verb": {
+                        "text": "move",
+                        "candidates": [
+                            "move"
+                        ]
+                    },
+                    "arguments": [],
+                    "object": {
+                        "nodeId": "a2.n6",
+                        "nodeType": "SelectionExpressionNode",
+                        "determiner": "any",
+                        "entityTerms": [
+                            {
+                                "text": "unit",
+                                "candidates": [
+                                    "unit"
+                                ]
+                            }
+                        ],
+                        "qualifiers": [
+                            {
+                                "nodeId": "a2.n7",
+                                "nodeType": "RelationQualifierNode",
+                                "relation": "controlled_by_you",
+                                "rawText": "your",
+                                "sourceSpan": {
+                                    "start": 144,
+                                    "end": 148
+                                }
+                            },
+                            {
+                                "nodeId": "a2.n8",
+                                "nodeType": "LexicalQualifierNode",
+                                "term": {
+                                    "text": "token",
+                                    "candidates": [
+                                        "token"
+                                    ]
+                                },
+                                "sourceSpan": {
+                                    "start": 149,
+                                    "end": 154
+                                }
+                            }
+                        ],
+                        "quantity": {
+                            "valueType": "unresolved",
+                            "rawText": "any number",
+                            "reason": "open-ended quantity phrase"
+                        },
+                        "reference": null,
+                        "sourceSpan": {
+                            "start": 130,
+                            "end": 160
+                        }
+                    },
+                    "sourceComplement": null,
+                    "destinationComplement": {
+                        "nodeId": "a2.n9",
+                        "nodeType": "ZoneExpressionNode",
+                        "zone": {
+                            "text": "battlefield",
+                            "candidates": [
+                                "battlefield"
+                            ]
+                        },
+                        "possessor": null,
+                        "sourceSpan": {
+                            "start": 164,
+                            "end": 180
+                        }
+                    },
+                    "duration": null,
+                    "resultBinding": null,
+                    "sourceSpan": {
+                        "start": 125,
+                        "end": 180
+                    }
+                },
+                "sourceSpan": {
+                    "start": 117,
+                    "end": 180
+                }
+            },
+            "sourceSpan": {
+                "start": 102,
+                "end": 181
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "OPEN_ENDED_QUANTITY",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The phrase \"any number\" is an open-ended quantity rather than a numeric literal.",
+            "abilityId": "ability-2",
+            "nodeId": "a2.n6",
+            "sourceSpan": {
+                "start": 130,
+                "end": 140
+            },
+            "details": null,
+            "recoverable": true
+        }
+    ]
+}

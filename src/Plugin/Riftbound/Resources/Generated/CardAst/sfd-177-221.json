@@ -1,0 +1,154 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "sfd-177-221",
+    "source": {
+        "name": "Azir, Sovereign",
+        "rulesText": "[Accelerate] (You may pay :rb_energy_1::rb_rune_order: as an additional cost to have me enter ready.)\nWhen I attack, you may move any number of your token units to this battlefield."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "KeywordAbilityNode",
+            "keyword": {
+                "text": "[Accelerate]",
+                "candidates": [
+                    "accelerate"
+                ]
+            },
+            "arguments": [],
+            "reminderText": "You may pay :rb_energy_1::rb_rune_order: as an additional cost to have me enter ready.",
+            "sourceSpan": {
+                "start": 0,
+                "end": 101
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a2.n1",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "nodeId": "a2.n1.e1",
+                    "nodeType": "SingleEventNode",
+                    "event": {
+                        "text": "attack",
+                        "candidates": [
+                            "attack"
+                        ]
+                    },
+                    "sourceSpan": {
+                        "start": 109,
+                        "end": 115
+                    }
+                },
+                "subject": {
+                    "nodeId": "a2.n2",
+                    "nodeType": "SelfReferenceNode",
+                    "rawText": "I",
+                    "sourceSpan": {
+                        "start": 107,
+                        "end": 108
+                    }
+                },
+                "arguments": [],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "start": 107,
+                    "end": 115
+                }
+            },
+            "interveningCondition": null,
+            "body": {
+                "nodeId": "a2.n3",
+                "nodeType": "OptionalNode",
+                "cost": null,
+                "body": {
+                    "nodeId": "a2.n4",
+                    "nodeType": "ActionExpressionNode",
+                    "verb": {
+                        "text": "move",
+                        "candidates": [
+                            "move"
+                        ]
+                    },
+                    "arguments": [],
+                    "object": {
+                        "nodeId": "a2.n5",
+                        "nodeType": "SelectionExpressionNode",
+                        "determiner": "any",
+                        "entityTerms": [
+                            {
+                                "text": "token",
+                                "candidates": [
+                                    "token"
+                                ]
+                            },
+                            {
+                                "text": "units",
+                                "candidates": [
+                                    "unit"
+                                ]
+                            }
+                        ],
+                        "qualifiers": [
+                            {
+                                "nodeId": "a2.n6",
+                                "nodeType": "RelationQualifierNode",
+                                "relation": "owned_by_you",
+                                "rawText": "your",
+                                "sourceSpan": {
+                                    "start": 143,
+                                    "end": 147
+                                }
+                            }
+                        ],
+                        "quantity": {
+                            "valueType": "unresolved",
+                            "rawText": "any number of",
+                            "reason": "Open-ended quantity phrase is syntactically recognized but has no bounded numeric value."
+                        },
+                        "reference": null,
+                        "sourceSpan": {
+                            "start": 129,
+                            "end": 159
+                        }
+                    },
+                    "sourceComplement": null,
+                    "destinationComplement": {
+                        "nodeId": "a2.n7",
+                        "nodeType": "ZoneExpressionNode",
+                        "zone": {
+                            "text": "battlefield",
+                            "candidates": [
+                                "battlefield"
+                            ]
+                        },
+                        "possessor": null,
+                        "sourceSpan": {
+                            "start": 163,
+                            "end": 179
+                        }
+                    },
+                    "duration": null,
+                    "resultBinding": null,
+                    "sourceSpan": {
+                        "start": 124,
+                        "end": 179
+                    }
+                },
+                "sourceSpan": {
+                    "start": 116,
+                    "end": 179
+                }
+            },
+            "sourceSpan": {
+                "start": 102,
+                "end": 180
+            }
+        }
+    ],
+    "diagnostics": []
+}

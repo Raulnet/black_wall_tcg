@@ -1,0 +1,291 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "unl-170-219",
+    "source": {
+        "name": "Atakhan",
+        "rulesText": "You may kill a friendly unit as an additional cost to play me. If you do, I cost :rb_energy_1: less for each Energy it costs and :rb_rune_order: less for each Power it costs.\n[Ganking] (I can move from battlefield to battlefield.)\nWhen I attack, the defender must kill one of their units here."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "StaticAbilityNode",
+            "body": {
+                "nodeId": "a1.body",
+                "nodeType": "SequenceNode",
+                "children": [
+                    {
+                        "nodeId": "a1.n1",
+                        "nodeType": "OptionalNode",
+                        "cost": {
+                            "nodeId": "a1.n2",
+                            "nodeType": "CostExpressionNode",
+                            "items": [
+                                {
+                                    "nodeId": "a1.n3",
+                                    "nodeType": "ActionExpressionNode",
+                                    "verb": {
+                                        "text": "kill",
+                                        "candidates": [
+                                            "kill"
+                                        ]
+                                    },
+                                    "arguments": [],
+                                    "object": {
+                                        "nodeId": "a1.n4",
+                                        "nodeType": "SelectionExpressionNode",
+                                        "determiner": "a",
+                                        "entityTerms": [
+                                            {
+                                                "text": "unit",
+                                                "candidates": [
+                                                    "unit"
+                                                ]
+                                            }
+                                        ],
+                                        "qualifiers": [
+                                            {
+                                                "nodeId": "a1.n5",
+                                                "nodeType": "RelationQualifierNode",
+                                                "relation": "friendly",
+                                                "rawText": "friendly",
+                                                "sourceSpan": {
+                                                    "start": 15,
+                                                    "end": 23
+                                                }
+                                            }
+                                        ],
+                                        "quantity": null,
+                                        "reference": null,
+                                        "sourceSpan": {
+                                            "start": 13,
+                                            "end": 28
+                                        }
+                                    },
+                                    "sourceComplement": null,
+                                    "destinationComplement": null,
+                                    "duration": null,
+                                    "resultBinding": null,
+                                    "sourceSpan": {
+                                        "start": 8,
+                                        "end": 28
+                                    }
+                                }
+                            ],
+                            "separator": "single",
+                            "sourceSpan": {
+                                "start": 8,
+                                "end": 28
+                            }
+                        },
+                        "body": {
+                            "nodeId": "a1.n6",
+                            "nodeType": "ActionExpressionNode",
+                            "verb": {
+                                "text": "play",
+                                "candidates": [
+                                    "play"
+                                ]
+                            },
+                            "arguments": [],
+                            "object": {
+                                "nodeId": "a1.n7",
+                                "nodeType": "SelfReferenceNode",
+                                "rawText": "me",
+                                "sourceSpan": {
+                                    "start": 59,
+                                    "end": 61
+                                }
+                            },
+                            "sourceComplement": null,
+                            "destinationComplement": null,
+                            "duration": null,
+                            "resultBinding": null,
+                            "sourceSpan": {
+                                "start": 54,
+                                "end": 61
+                            }
+                        },
+                        "sourceSpan": {
+                            "start": 0,
+                            "end": 62
+                        }
+                    },
+                    {
+                        "nodeId": "a1.n8",
+                        "nodeType": "UnresolvedStatementNode",
+                        "rawText": "If you do, I cost :rb_energy_1: less for each Energy it costs and :rb_rune_order: less for each Power it costs.",
+                        "reason": "conditional cost-reduction text contains two per-cost-component reductions whose syntactic attachment is not fully determined by the available grammar",
+                        "sourceSpan": {
+                            "start": 63,
+                            "end": 172
+                        }
+                    }
+                ],
+                "sourceSpan": {
+                    "start": 0,
+                    "end": 172
+                }
+            },
+            "sourceSpan": {
+                "start": 0,
+                "end": 172
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "nodeType": "KeywordAbilityNode",
+            "keyword": {
+                "text": "[Ganking]",
+                "candidates": [
+                    "ganking"
+                ]
+            },
+            "arguments": [],
+            "reminderText": "I can move from battlefield to battlefield.",
+            "sourceSpan": {
+                "start": 173,
+                "end": 227
+            }
+        },
+        {
+            "abilityId": "ability-3",
+            "nodeId": "a3",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a3.n1",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "nodeId": "a3.n2",
+                    "nodeType": "SingleEventNode",
+                    "event": {
+                        "text": "attack",
+                        "candidates": [
+                            "attack"
+                        ]
+                    },
+                    "sourceSpan": {
+                        "start": 235,
+                        "end": 241
+                    }
+                },
+                "subject": {
+                    "nodeId": "a3.n3",
+                    "nodeType": "SelfReferenceNode",
+                    "rawText": "I",
+                    "sourceSpan": {
+                        "start": 233,
+                        "end": 234
+                    }
+                },
+                "arguments": [],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "start": 233,
+                    "end": 241
+                }
+            },
+            "interveningCondition": null,
+            "body": {
+                "nodeId": "a3.n4",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "text": "kill",
+                    "candidates": [
+                        "kill"
+                    ]
+                },
+                "arguments": [
+                    {
+                        "name": "actor",
+                        "value": {
+                            "valueType": "reference",
+                            "reference": {
+                                "nodeId": "a3.n5",
+                                "nodeType": "PlayerReferenceNode",
+                                "rawText": "the defender",
+                                "relation": "other",
+                                "possessorOf": null,
+                                "sourceSpan": {
+                                    "start": 243,
+                                    "end": 255
+                                }
+                            }
+                        }
+                    }
+                ],
+                "object": {
+                    "nodeId": "a3.n6",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": "the",
+                    "entityTerms": [
+                        {
+                            "text": "units",
+                            "candidates": [
+                                "unit"
+                            ]
+                        }
+                    ],
+                    "qualifiers": [
+                        {
+                            "nodeId": "a3.n7",
+                            "nodeType": "RelationQualifierNode",
+                            "relation": "controlled_by_opponent",
+                            "rawText": "their",
+                            "sourceSpan": {
+                                "start": 273,
+                                "end": 278
+                            }
+                        },
+                        {
+                            "nodeId": "a3.n8",
+                            "nodeType": "LocationQualifierNode",
+                            "relation": "here",
+                            "rawText": "here",
+                            "location": null,
+                            "sourceSpan": {
+                                "start": 285,
+                                "end": 289
+                            }
+                        }
+                    ],
+                    "quantity": 1,
+                    "reference": null,
+                    "sourceSpan": {
+                        "start": 266,
+                        "end": 289
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": null,
+                "duration": null,
+                "resultBinding": null,
+                "sourceSpan": {
+                    "start": 243,
+                    "end": 290
+                }
+            },
+            "sourceSpan": {
+                "start": 228,
+                "end": 290
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_COST_REDUCTION_SYNTAX",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "Conditional cost-reduction sentence was preserved as unresolved because the available grammar does not determine a complete structured parse for its two symbol-denominated reductions.",
+            "abilityId": "ability-1",
+            "nodeId": "a1.n8",
+            "sourceSpan": {
+                "start": 63,
+                "end": 172
+            },
+            "details": ":rb_energy_1: resolves to symbolId energy with encodedValue 1; :rb_rune_order: resolves to symbolId rune_order with encodedValue null.",
+            "recoverable": true
+        }
+    ]
+}

@@ -1,0 +1,87 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "ven-136-166",
+    "source": {
+        "name": "Ambessa, Respected and Feared",
+        "rulesText": "[Empower] :rb_energy_1::rb_rune_order::rb_rune_order: (:rb_energy_1::rb_rune_order::rb_rune_order:: Empower me. Use only if not Empowered.)\n[Empowered][>] I have [Assault 2]. (+2 :rb_might: while I'm an attacker.)\n[Empowered][>] When I attack, kill an enemy unit here with less Might than me."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "UnresolvedAbilityNode",
+            "rawText": "[Empower] :rb_energy_1::rb_rune_order::rb_rune_order: (:rb_energy_1::rb_rune_order::rb_rune_order:: Empower me. Use only if not Empowered.)",
+            "reason": "Bracketed term \"Empower\" is not present in KeywordDictionary; the printed construction cannot be classified as a known keyword, activated ability, or static ability using the supplied knowledge.",
+            "sourceSpan": {
+                "start": 0,
+                "end": 139
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "nodeType": "UnresolvedAbilityNode",
+            "rawText": "[Empowered][>] I have [Assault 2]. (+2 :rb_might: while I'm an attacker.)",
+            "reason": "Dependent header \"[Empowered][>]\" is not present in KeywordDictionary; its condition or attachment semantics cannot be classified using the supplied knowledge.",
+            "sourceSpan": {
+                "start": 140,
+                "end": 213
+            }
+        },
+        {
+            "abilityId": "ability-3",
+            "nodeId": "a3",
+            "nodeType": "UnresolvedAbilityNode",
+            "rawText": "[Empowered][>] When I attack, kill an enemy unit here with less Might than me.",
+            "reason": "Dependent header \"[Empowered][>]\" is not present in KeywordDictionary; the relationship between the header and the following triggered ability cannot be classified using the supplied knowledge.",
+            "sourceSpan": {
+                "start": 214,
+                "end": 292
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNKNOWN_KEYWORD",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "Bracketed term \"Empower\" is not defined in KeywordDictionary.",
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "sourceSpan": {
+                "start": 0,
+                "end": 9
+            },
+            "details": null,
+            "recoverable": true
+        },
+        {
+            "code": "UNKNOWN_KEYWORD",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "Bracketed term \"Empowered\" is not defined in KeywordDictionary.",
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "sourceSpan": {
+                "start": 140,
+                "end": 151
+            },
+            "details": null,
+            "recoverable": true
+        },
+        {
+            "code": "UNKNOWN_KEYWORD",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "Bracketed term \"Empowered\" is not defined in KeywordDictionary.",
+            "abilityId": "ability-3",
+            "nodeId": "a3",
+            "sourceSpan": {
+                "start": 214,
+                "end": 225
+            },
+            "details": null,
+            "recoverable": true
+        }
+    ]
+}

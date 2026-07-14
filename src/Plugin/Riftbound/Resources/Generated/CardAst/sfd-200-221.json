@@ -1,0 +1,259 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "sfd-200-221",
+    "source": {
+        "name": "Arcane Shift",
+        "rulesText": "[Action] (Play on your turn or in showdowns.)\nBanish a friendly unit, then its owner plays it, ignoring its cost. Deal 3 to an enemy unit at a battlefield. Banish this."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "KeywordAbilityNode",
+            "keyword": {
+                "text": "[Action]",
+                "candidates": [
+                    "action"
+                ]
+            },
+            "arguments": [],
+            "reminderText": "Play on your turn or in showdowns.",
+            "sourceSpan": {
+                "start": 0,
+                "end": 45
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "nodeType": "SpellAbilityNode",
+            "keywords": [],
+            "body": {
+                "nodeId": "a2.body",
+                "nodeType": "SequenceNode",
+                "children": [
+                    {
+                        "nodeId": "a2.n1",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "Banish",
+                            "candidates": [
+                                "banish"
+                            ]
+                        },
+                        "arguments": [],
+                        "object": {
+                            "nodeId": "a2.n2",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": "a",
+                            "entityTerms": [
+                                {
+                                    "text": "unit",
+                                    "candidates": [
+                                        "unit"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [
+                                {
+                                    "nodeId": "a2.n3",
+                                    "nodeType": "RelationQualifierNode",
+                                    "relation": "friendly",
+                                    "rawText": "friendly",
+                                    "sourceSpan": {
+                                        "start": 55,
+                                        "end": 63
+                                    }
+                                }
+                            ],
+                            "quantity": null,
+                            "reference": null,
+                            "sourceSpan": {
+                                "start": 53,
+                                "end": 68
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": "banished_unit",
+                        "sourceSpan": {
+                            "start": 46,
+                            "end": 68
+                        }
+                    },
+                    {
+                        "nodeId": "a2.n4",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "plays",
+                            "candidates": [
+                                "play"
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "name": "modifier",
+                                "value": {
+                                    "valueType": "unresolved",
+                                    "rawText": "ignoring its cost",
+                                    "reason": "Printed cost-ignoring modifier is syntactically attached to the play action but has no dedicated compact value form."
+                                }
+                            }
+                        ],
+                        "object": {
+                            "nodeId": "a2.n5",
+                            "nodeType": "BoundReferenceNode",
+                            "rawText": "it",
+                            "bindingName": "banished_unit",
+                            "sourceSpan": {
+                                "start": 91,
+                                "end": 93
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 75,
+                            "end": 112
+                        }
+                    },
+                    {
+                        "nodeId": "a2.n6",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "Deal",
+                            "candidates": [
+                                "deal_damage"
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "name": "amount",
+                                "value": 3
+                            }
+                        ],
+                        "object": {
+                            "nodeId": "a2.n7",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": "an",
+                            "entityTerms": [
+                                {
+                                    "text": "unit",
+                                    "candidates": [
+                                        "unit"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [
+                                {
+                                    "nodeId": "a2.n8",
+                                    "nodeType": "RelationQualifierNode",
+                                    "relation": "enemy",
+                                    "rawText": "enemy",
+                                    "sourceSpan": {
+                                        "start": 127,
+                                        "end": 132
+                                    }
+                                },
+                                {
+                                    "nodeId": "a2.n9",
+                                    "nodeType": "LocationQualifierNode",
+                                    "relation": "at",
+                                    "rawText": "at a battlefield",
+                                    "location": {
+                                        "nodeId": "a2.n10",
+                                        "nodeType": "ZoneExpressionNode",
+                                        "zone": {
+                                            "text": "battlefield",
+                                            "candidates": [
+                                                "battlefield"
+                                            ]
+                                        },
+                                        "possessor": null,
+                                        "sourceSpan": {
+                                            "start": 143,
+                                            "end": 154
+                                        }
+                                    },
+                                    "sourceSpan": {
+                                        "start": 138,
+                                        "end": 154
+                                    }
+                                }
+                            ],
+                            "quantity": null,
+                            "reference": null,
+                            "sourceSpan": {
+                                "start": 124,
+                                "end": 154
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 114,
+                            "end": 155
+                        }
+                    },
+                    {
+                        "nodeId": "a2.n11",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "Banish",
+                            "candidates": [
+                                "banish"
+                            ]
+                        },
+                        "arguments": [],
+                        "object": {
+                            "nodeId": "a2.n12",
+                            "nodeType": "SelfReferenceNode",
+                            "rawText": "this",
+                            "sourceSpan": {
+                                "start": 163,
+                                "end": 167
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 156,
+                            "end": 168
+                        }
+                    }
+                ],
+                "sourceSpan": {
+                    "start": 46,
+                    "end": 168
+                }
+            },
+            "sourceSpan": {
+                "start": 46,
+                "end": 168
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_ACTION_MODIFIER",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The phrase \"ignoring its cost\" was preserved as an unresolved action modifier attached to the play action.",
+            "abilityId": "ability-2",
+            "nodeId": "a2.n4",
+            "sourceSpan": {
+                "start": 95,
+                "end": 112
+            },
+            "details": null,
+            "recoverable": true
+        }
+    ]
+}

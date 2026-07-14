@@ -1,0 +1,97 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "unl-117-219",
+    "source": {
+        "name": "Arachnoid Horror",
+        "rulesText": "[Hunt 2] (When I conquer or hold, gain 2 XP.)\nI can be played to an occupied battlefield if an enemy unit is alone there.\nFriendly units can be played to an occupied battlefield if an enemy unit is alone there."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "KeywordAbilityNode",
+            "keyword": {
+                "text": "Hunt",
+                "candidates": [
+                    "hunt"
+                ]
+            },
+            "arguments": [
+                2
+            ],
+            "reminderText": "When I conquer or hold, gain 2 XP.",
+            "sourceSpan": {
+                "start": 0,
+                "end": 45
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "nodeType": "StaticAbilityNode",
+            "body": {
+                "nodeId": "a2.n1",
+                "nodeType": "UnresolvedStatementNode",
+                "rawText": "I can be played to an occupied battlefield if an enemy unit is alone there.",
+                "reason": "Static permission with trailing if-condition is not uniquely represented by the supplied grammar productions.",
+                "sourceSpan": {
+                    "start": 46,
+                    "end": 121
+                }
+            },
+            "sourceSpan": {
+                "start": 46,
+                "end": 121
+            }
+        },
+        {
+            "abilityId": "ability-3",
+            "nodeId": "a3",
+            "nodeType": "StaticAbilityNode",
+            "body": {
+                "nodeId": "a3.n1",
+                "nodeType": "UnresolvedStatementNode",
+                "rawText": "Friendly units can be played to an occupied battlefield if an enemy unit is alone there.",
+                "reason": "Static permission with trailing if-condition is not uniquely represented by the supplied grammar productions.",
+                "sourceSpan": {
+                    "start": 122,
+                    "end": 210
+                }
+            },
+            "sourceSpan": {
+                "start": 122,
+                "end": 210
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_STATIC_PERMISSION_CONDITION",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "Static permission with trailing if-condition could not be mapped unambiguously to an available statement production.",
+            "abilityId": "ability-2",
+            "nodeId": "a2.n1",
+            "sourceSpan": {
+                "start": 46,
+                "end": 121
+            },
+            "details": null,
+            "recoverable": true
+        },
+        {
+            "code": "UNRESOLVED_STATIC_PERMISSION_CONDITION",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "Static permission with trailing if-condition could not be mapped unambiguously to an available statement production.",
+            "abilityId": "ability-3",
+            "nodeId": "a3.n1",
+            "sourceSpan": {
+                "start": 122,
+                "end": 210
+            },
+            "details": null,
+            "recoverable": true
+        }
+    ]
+}

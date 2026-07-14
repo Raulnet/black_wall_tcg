@@ -1,0 +1,322 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "ven-136a-166",
+    "source": {
+        "name": "Ambessa, Respected and Feared",
+        "rulesText": "[Empower] :rb_energy_1::rb_rune_order::rb_rune_order:\n[Empowered][>] I have [Assault 2].\n[Empowered][>] When I attack, kill an enemy unit here with less Might than me."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "KeywordAbilityNode",
+            "keyword": {
+                "text": "Empower",
+                "candidates": []
+            },
+            "arguments": [
+                {
+                    "valueType": "symbol",
+                    "symbol": {
+                        "token": ":rb_energy_1:",
+                        "symbolId": "energy",
+                        "encodedValue": 1,
+                        "sourceSpan": {
+                            "start": 10,
+                            "end": 23
+                        }
+                    }
+                },
+                {
+                    "valueType": "symbol",
+                    "symbol": {
+                        "token": ":rb_rune_order:",
+                        "symbolId": "rune_order",
+                        "encodedValue": null,
+                        "sourceSpan": {
+                            "start": 23,
+                            "end": 38
+                        }
+                    }
+                },
+                {
+                    "valueType": "symbol",
+                    "symbol": {
+                        "token": ":rb_rune_order:",
+                        "symbolId": "rune_order",
+                        "encodedValue": null,
+                        "sourceSpan": {
+                            "start": 38,
+                            "end": 53
+                        }
+                    }
+                }
+            ],
+            "reminderText": null,
+            "sourceSpan": {
+                "start": 0,
+                "end": 53
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "nodeType": "StaticAbilityNode",
+            "body": {
+                "nodeId": "a2.body",
+                "nodeType": "SequenceNode",
+                "children": [
+                    {
+                        "nodeId": "a2.n1",
+                        "nodeType": "ConditionalNode",
+                        "condition": {
+                            "nodeId": "a2.n2",
+                            "nodeType": "CustomConditionNode",
+                            "rawText": "[Empowered][>]",
+                            "arguments": [],
+                            "negated": false,
+                            "sourceSpan": {
+                                "start": 54,
+                                "end": 68
+                            }
+                        },
+                        "then": {
+                            "nodeId": "a2.n3",
+                            "nodeType": "KeywordGrantExpressionNode",
+                            "keyword": {
+                                "text": "Assault",
+                                "candidates": [
+                                    "assault"
+                                ]
+                            },
+                            "arguments": [
+                                2
+                            ],
+                            "target": {
+                                "nodeId": "a2.n4",
+                                "nodeType": "SelectionExpressionNode",
+                                "determiner": null,
+                                "entityTerms": [
+                                    {
+                                        "text": "I",
+                                        "candidates": []
+                                    }
+                                ],
+                                "qualifiers": [],
+                                "quantity": null,
+                                "reference": {
+                                    "nodeId": "a2.n5",
+                                    "nodeType": "SelfReferenceNode",
+                                    "rawText": "I",
+                                    "sourceSpan": {
+                                        "start": 69,
+                                        "end": 70
+                                    }
+                                },
+                                "sourceSpan": {
+                                    "start": 69,
+                                    "end": 70
+                                }
+                            },
+                            "duration": null,
+                            "sourceSpan": {
+                                "start": 69,
+                                "end": 87
+                            }
+                        },
+                        "else": null,
+                        "sourceSpan": {
+                            "start": 54,
+                            "end": 88
+                        }
+                    }
+                ],
+                "sourceSpan": {
+                    "start": 54,
+                    "end": 88
+                }
+            },
+            "sourceSpan": {
+                "start": 54,
+                "end": 88
+            }
+        },
+        {
+            "abilityId": "ability-3",
+            "nodeId": "a3",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a3.n1",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "nodeId": "a3.n2",
+                    "nodeType": "SingleEventNode",
+                    "event": {
+                        "text": "attack",
+                        "candidates": [
+                            "gains_attacker_designation"
+                        ]
+                    },
+                    "sourceSpan": {
+                        "start": 111,
+                        "end": 117
+                    }
+                },
+                "subject": {
+                    "nodeId": "a3.n3",
+                    "nodeType": "SelfReferenceNode",
+                    "rawText": "I",
+                    "sourceSpan": {
+                        "start": 109,
+                        "end": 110
+                    }
+                },
+                "arguments": [],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "start": 109,
+                    "end": 117
+                }
+            },
+            "interveningCondition": {
+                "nodeId": "a3.n4",
+                "nodeType": "CustomConditionNode",
+                "rawText": "[Empowered][>]",
+                "arguments": [],
+                "negated": false,
+                "sourceSpan": {
+                    "start": 89,
+                    "end": 103
+                }
+            },
+            "body": {
+                "nodeId": "a3.n5",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "text": "kill",
+                    "candidates": [
+                        "kill"
+                    ]
+                },
+                "arguments": [],
+                "object": {
+                    "nodeId": "a3.n6",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": "an",
+                    "entityTerms": [
+                        {
+                            "text": "unit",
+                            "candidates": [
+                                "unit"
+                            ]
+                        }
+                    ],
+                    "qualifiers": [
+                        {
+                            "nodeId": "a3.n7",
+                            "nodeType": "RelationQualifierNode",
+                            "relation": "enemy",
+                            "rawText": "enemy",
+                            "sourceSpan": {
+                                "start": 127,
+                                "end": 132
+                            }
+                        },
+                        {
+                            "nodeId": "a3.n8",
+                            "nodeType": "LocationQualifierNode",
+                            "relation": "here",
+                            "rawText": "here",
+                            "location": null,
+                            "sourceSpan": {
+                                "start": 138,
+                                "end": 142
+                            }
+                        },
+                        {
+                            "nodeId": "a3.n9",
+                            "nodeType": "ConditionQualifierNode",
+                            "condition": {
+                                "nodeId": "a3.n10",
+                                "nodeType": "CustomConditionNode",
+                                "rawText": "less Might than me",
+                                "arguments": [],
+                                "negated": false,
+                                "sourceSpan": {
+                                    "start": 148,
+                                    "end": 166
+                                }
+                            },
+                            "sourceSpan": {
+                                "start": 143,
+                                "end": 166
+                            }
+                        }
+                    ],
+                    "quantity": null,
+                    "reference": null,
+                    "sourceSpan": {
+                        "start": 124,
+                        "end": 166
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": null,
+                "duration": null,
+                "resultBinding": null,
+                "sourceSpan": {
+                    "start": 119,
+                    "end": 166
+                }
+            },
+            "sourceSpan": {
+                "start": 89,
+                "end": 167
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNKNOWN_KEYWORD",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "Bracketed term is not present in KeywordDictionary.",
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "sourceSpan": {
+                "start": 0,
+                "end": 9
+            },
+            "details": "[Empower]",
+            "recoverable": true
+        },
+        {
+            "code": "UNKNOWN_DEPENDENCY_MARKER",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "Bracketed dependency marker is not present in KeywordDictionary.",
+            "abilityId": "ability-2",
+            "nodeId": "a2.n2",
+            "sourceSpan": {
+                "start": 54,
+                "end": 68
+            },
+            "details": "[Empowered][>]",
+            "recoverable": true
+        },
+        {
+            "code": "UNKNOWN_DEPENDENCY_MARKER",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "Bracketed dependency marker is not present in KeywordDictionary.",
+            "abilityId": "ability-3",
+            "nodeId": "a3.n4",
+            "sourceSpan": {
+                "start": 89,
+                "end": 103
+            },
+            "details": "[Empowered][>]",
+            "recoverable": true
+        }
+    ]
+}

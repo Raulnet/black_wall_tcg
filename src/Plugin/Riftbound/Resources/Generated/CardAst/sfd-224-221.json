@@ -1,0 +1,211 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "sfd-224-221",
+    "source": {
+        "name": "Aphelios, Exalted",
+        "rulesText": "When you attach an Equipment to me, choose one that hasn't been chosen this turn —\nReady 2 runes.Channel 1 rune exhausted.Buff a friendly unit."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a1.n1",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "nodeId": "a1.n1.e1",
+                    "nodeType": "SingleEventNode",
+                    "event": {
+                        "text": "attach",
+                        "candidates": [
+                            "attach"
+                        ]
+                    },
+                    "sourceSpan": {
+                        "start": 9,
+                        "end": 15
+                    }
+                },
+                "subject": {
+                    "nodeId": "a1.n2",
+                    "nodeType": "PlayerReferenceNode",
+                    "rawText": "you",
+                    "relation": "you",
+                    "possessorOf": null,
+                    "sourceSpan": {
+                        "start": 5,
+                        "end": 8
+                    }
+                },
+                "arguments": [
+                    {
+                        "name": "object",
+                        "value": "an Equipment"
+                    },
+                    {
+                        "name": "recipient",
+                        "value": {
+                            "valueType": "reference",
+                            "reference": {
+                                "nodeId": "a1.n3",
+                                "nodeType": "SelfReferenceNode",
+                                "rawText": "me",
+                                "sourceSpan": {
+                                    "start": 32,
+                                    "end": 34
+                                }
+                            }
+                        }
+                    }
+                ],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "start": 5,
+                    "end": 34
+                }
+            },
+            "interveningCondition": null,
+            "body": {
+                "nodeId": "a1.n4",
+                "nodeType": "ChoiceNode",
+                "minimumChoices": 1,
+                "maximumChoices": 1,
+                "options": [
+                    {
+                        "nodeId": "a1.n6",
+                        "nodeType": "UnresolvedStatementNode",
+                        "rawText": "Ready 2 runes.",
+                        "reason": "The printed effect verb \"Ready\" is not present in EffectDictionary.",
+                        "sourceSpan": {
+                            "start": 83,
+                            "end": 97
+                        }
+                    },
+                    {
+                        "nodeId": "a1.n7",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "Channel",
+                            "candidates": [
+                                "channel"
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "name": "amount",
+                                "value": 1
+                            },
+                            {
+                                "name": "enterExhausted",
+                                "value": true
+                            }
+                        ],
+                        "object": {
+                            "nodeId": "a1.n8",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": null,
+                            "entityTerms": [
+                                {
+                                    "text": "rune",
+                                    "candidates": [
+                                        "rune"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [],
+                            "quantity": 1,
+                            "reference": null,
+                            "sourceSpan": {
+                                "start": 105,
+                                "end": 111
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 97,
+                            "end": 122
+                        }
+                    },
+                    {
+                        "nodeId": "a1.n9",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "Buff",
+                            "candidates": [
+                                "buff"
+                            ]
+                        },
+                        "arguments": [],
+                        "object": {
+                            "nodeId": "a1.n10",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": "a",
+                            "entityTerms": [
+                                {
+                                    "text": "unit",
+                                    "candidates": [
+                                        "unit"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [
+                                {
+                                    "nodeId": "a1.n11",
+                                    "nodeType": "RelationQualifierNode",
+                                    "relation": "friendly",
+                                    "rawText": "friendly",
+                                    "sourceSpan": {
+                                        "start": 129,
+                                        "end": 137
+                                    }
+                                }
+                            ],
+                            "quantity": null,
+                            "reference": null,
+                            "sourceSpan": {
+                                "start": 127,
+                                "end": 142
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 122,
+                            "end": 143
+                        }
+                    }
+                ],
+                "sourceSpan": {
+                    "start": 36,
+                    "end": 143
+                }
+            },
+            "sourceSpan": {
+                "start": 0,
+                "end": 143
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNKNOWN_EFFECT_VERB",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The printed effect verb \"Ready\" is not present in EffectDictionary.",
+            "abilityId": "ability-1",
+            "nodeId": "a1.n6",
+            "sourceSpan": {
+                "start": 83,
+                "end": 97
+            },
+            "details": "Ready 2 runes.",
+            "recoverable": true
+        }
+    ]
+}

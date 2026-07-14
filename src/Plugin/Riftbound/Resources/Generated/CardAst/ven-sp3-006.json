@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.3",
+    "schemaVersion": "1.4",
     "cardId": "ven-sp3-006",
     "source": {
         "name": "Ahri, Inquisitive",
@@ -14,55 +14,42 @@
                 "nodeId": "a1.n1",
                 "nodeType": "EventExpressionNode",
                 "event": {
-                    "nodeId": "a1.n1.event",
+                    "nodeId": "a1.n1.e",
                     "nodeType": "LogicalEventNode",
                     "operator": "or",
                     "events": [
                         {
-                            "nodeId": "a1.n1.event.1",
+                            "nodeId": "a1.n1.e1",
                             "nodeType": "SingleEventNode",
                             "event": {
-                                "rawText": "attack",
-                                "normalizedText": "attack",
-                                "symbolType": "event",
+                                "text": "attack",
                                 "candidates": [
                                     "attack"
                                 ]
                             },
                             "sourceSpan": {
-                                "abilityIndex": 0,
-                                "sentenceIndex": 0,
-                                "startOffset": 7,
-                                "endOffset": 13,
-                                "rawText": "attack"
+                                "start": 7,
+                                "end": 13
                             }
                         },
                         {
-                            "nodeId": "a1.n1.event.2",
+                            "nodeId": "a1.n1.e2",
                             "nodeType": "SingleEventNode",
                             "event": {
-                                "rawText": "defend",
-                                "normalizedText": "defend",
-                                "symbolType": "event",
+                                "text": "defend",
                                 "candidates": [
                                     "defend"
                                 ]
                             },
                             "sourceSpan": {
-                                "abilityIndex": 0,
-                                "sentenceIndex": 0,
-                                "startOffset": 17,
-                                "endOffset": 23,
-                                "rawText": "defend"
+                                "start": 17,
+                                "end": 23
                             }
                         }
                     ],
                     "sourceSpan": {
-                        "abilityIndex": 0,
-                        "sentenceIndex": 0,
-                        "startOffset": 7,
-                        "endOffset": 23,
-                        "rawText": "attack or defend"
+                        "start": 7,
+                        "end": 23
                     }
                 },
                 "subject": {
@@ -70,21 +57,15 @@
                     "nodeType": "SelfReferenceNode",
                     "rawText": "I",
                     "sourceSpan": {
-                        "abilityIndex": 0,
-                        "sentenceIndex": 0,
-                        "startOffset": 5,
-                        "endOffset": 6,
-                        "rawText": "I"
+                        "start": 5,
+                        "end": 6
                     }
                 },
                 "arguments": [],
                 "timingMarker": "when",
                 "sourceSpan": {
-                    "abilityIndex": 0,
-                    "sentenceIndex": 0,
-                    "startOffset": 5,
-                    "endOffset": 23,
-                    "rawText": "I attack or defend"
+                    "start": 5,
+                    "end": 23
                 }
             },
             "interveningCondition": null,
@@ -92,9 +73,7 @@
                 "nodeId": "a1.n3",
                 "nodeType": "ActionExpressionNode",
                 "verb": {
-                    "rawText": "give",
-                    "normalizedText": "give",
-                    "symbolType": "effect",
+                    "text": "give",
                     "candidates": [
                         "modify_stat"
                     ]
@@ -103,74 +82,38 @@
                     {
                         "name": "modifier",
                         "value": {
-                            "nodeId": "a1.n6",
-                            "nodeType": "ModifierExpressionNode",
                             "valueType": "modifier",
-                            "amount": {
-                                "valueType": "literal",
-                                "value": -2
-                            },
+                            "amount": -2,
                             "property": {
-                                "nodeId": "a1.n7",
-                                "nodeType": "SymbolExpressionNode",
-                                "rawToken": ":rb_might:",
+                                "token": ":rb_might:",
                                 "symbolId": "might",
-                                "symbolKind": "statistic",
-                                "mechanicalConcept": "might",
                                 "encodedValue": null,
-                                "renderKey": "round_badge_might",
                                 "sourceSpan": {
-                                    "abilityIndex": 0,
-                                    "sentenceIndex": 0,
-                                    "startOffset": 52,
-                                    "endOffset": 62,
-                                    "rawText": ":rb_might:"
+                                    "start": 52,
+                                    "end": 62
                                 }
                             },
-                            "minimum": null,
+                            "minimum": {
+                                "valueType": "property_value",
+                                "amount": 1,
+                                "property": {
+                                    "token": ":rb_might:",
+                                    "symbolId": "might",
+                                    "encodedValue": null,
+                                    "sourceSpan": {
+                                        "start": 92,
+                                        "end": 102
+                                    }
+                                },
+                                "sourceSpan": {
+                                    "start": 90,
+                                    "end": 102
+                                }
+                            },
                             "maximum": null,
                             "sourceSpan": {
-                                "abilityIndex": 0,
-                                "sentenceIndex": 0,
-                                "startOffset": 49,
-                                "endOffset": 62,
-                                "rawText": "-2 :rb_might:"
-                            }
-                        }
-                    },
-                    {
-                        "name": "minimum",
-                        "value": {
-                            "nodeId": "a1.n8",
-                            "nodeType": "PropertyValueNode",
-                            "valueType": "property_value",
-                            "amount": {
-                                "valueType": "literal",
-                                "value": 1
-                            },
-                            "property": {
-                                "nodeId": "a1.n9",
-                                "nodeType": "SymbolExpressionNode",
-                                "rawToken": ":rb_might:",
-                                "symbolId": "might",
-                                "symbolKind": "statistic",
-                                "mechanicalConcept": "might",
-                                "encodedValue": null,
-                                "renderKey": "round_badge_might",
-                                "sourceSpan": {
-                                    "abilityIndex": 0,
-                                    "sentenceIndex": 0,
-                                    "startOffset": 92,
-                                    "endOffset": 102,
-                                    "rawText": ":rb_might:"
-                                }
-                            },
-                            "sourceSpan": {
-                                "abilityIndex": 0,
-                                "sentenceIndex": 0,
-                                "startOffset": 90,
-                                "endOffset": 102,
-                                "rawText": "1 :rb_might:"
+                                "start": 49,
+                                "end": 102
                             }
                         }
                     }
@@ -181,9 +124,7 @@
                     "determiner": "an",
                     "entityTerms": [
                         {
-                            "rawText": "unit",
-                            "normalizedText": "unit",
-                            "symbolType": "card_type",
+                            "text": "unit",
                             "candidates": [
                                 "unit"
                             ]
@@ -196,11 +137,8 @@
                             "relation": "enemy",
                             "rawText": "enemy",
                             "sourceSpan": {
-                                "abilityIndex": 0,
-                                "sentenceIndex": 0,
-                                "startOffset": 33,
-                                "endOffset": 38,
-                                "rawText": "enemy"
+                                "start": 33,
+                                "end": 38
                             }
                         },
                         {
@@ -210,22 +148,16 @@
                             "rawText": "here",
                             "location": null,
                             "sourceSpan": {
-                                "abilityIndex": 0,
-                                "sentenceIndex": 0,
-                                "startOffset": 44,
-                                "endOffset": 48,
-                                "rawText": "here"
+                                "start": 44,
+                                "end": 48
                             }
                         }
                     ],
                     "quantity": null,
                     "reference": null,
                     "sourceSpan": {
-                        "abilityIndex": 0,
-                        "sentenceIndex": 0,
-                        "startOffset": 30,
-                        "endOffset": 48,
-                        "rawText": "an enemy unit here"
+                        "start": 30,
+                        "end": 48
                     }
                 },
                 "sourceComplement": null,
@@ -238,28 +170,19 @@
                     "condition": null,
                     "event": null,
                     "sourceSpan": {
-                        "abilityIndex": 0,
-                        "sentenceIndex": 0,
-                        "startOffset": 63,
-                        "endOffset": 72,
-                        "rawText": "this turn"
+                        "start": 63,
+                        "end": 72
                     }
                 },
                 "resultBinding": null,
                 "sourceSpan": {
-                    "abilityIndex": 0,
-                    "sentenceIndex": 0,
-                    "startOffset": 25,
-                    "endOffset": 102,
-                    "rawText": "give an enemy unit here -2 :rb_might: this turn, to a minimum of 1 :rb_might:"
+                    "start": 25,
+                    "end": 102
                 }
             },
             "sourceSpan": {
-                "abilityIndex": 0,
-                "sentenceIndex": 0,
-                "startOffset": 0,
-                "endOffset": 103,
-                "rawText": "When I attack or defend, give an enemy unit here -2 :rb_might: this turn, to a minimum of 1 :rb_might:."
+                "start": 0,
+                "end": 103
             }
         }
     ],

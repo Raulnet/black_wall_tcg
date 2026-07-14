@@ -1,0 +1,168 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "unl-041-219",
+    "source": {
+        "name": "Allay, Eager Admirer",
+        "rulesText": "[Deflect] (Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.)\nWhile I'm at a battlefield, your other units here have [Deflect]."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "KeywordAbilityNode",
+            "keyword": {
+                "text": "[Deflect]",
+                "candidates": [
+                    "deflect"
+                ]
+            },
+            "arguments": [],
+            "reminderText": "Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.",
+            "sourceSpan": {
+                "start": 0,
+                "end": 86
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "nodeType": "StaticAbilityNode",
+            "body": {
+                "nodeId": "a2.n1",
+                "nodeType": "KeywordGrantExpressionNode",
+                "keyword": {
+                    "text": "[Deflect]",
+                    "candidates": [
+                        "deflect"
+                    ]
+                },
+                "arguments": [],
+                "target": {
+                    "nodeId": "a2.n2",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": "other",
+                    "entityTerms": [
+                        {
+                            "text": "units",
+                            "candidates": [
+                                "unit"
+                            ]
+                        }
+                    ],
+                    "qualifiers": [
+                        {
+                            "nodeId": "a2.n2.q1",
+                            "nodeType": "RelationQualifierNode",
+                            "relation": "controlled_by_you",
+                            "rawText": "your",
+                            "sourceSpan": {
+                                "start": 115,
+                                "end": 119
+                            }
+                        },
+                        {
+                            "nodeId": "a2.n2.q2",
+                            "nodeType": "LocationQualifierNode",
+                            "relation": "here",
+                            "rawText": "here",
+                            "location": null,
+                            "sourceSpan": {
+                                "start": 132,
+                                "end": 136
+                            }
+                        }
+                    ],
+                    "quantity": null,
+                    "reference": null,
+                    "sourceSpan": {
+                        "start": 115,
+                        "end": 136
+                    }
+                },
+                "duration": {
+                    "nodeId": "a2.n3",
+                    "nodeType": "DurationExpressionNode",
+                    "marker": "while",
+                    "value": null,
+                    "condition": {
+                        "nodeId": "a2.n4",
+                        "nodeType": "ExistenceConditionNode",
+                        "subject": {
+                            "nodeId": "a2.n5",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": null,
+                            "entityTerms": [
+                                {
+                                    "text": "I",
+                                    "candidates": [
+                                        "self"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [
+                                {
+                                    "nodeId": "a2.n5.q1",
+                                    "nodeType": "LocationQualifierNode",
+                                    "relation": "at",
+                                    "rawText": "at a battlefield",
+                                    "location": {
+                                        "nodeId": "a2.n6",
+                                        "nodeType": "ZoneExpressionNode",
+                                        "zone": {
+                                            "text": "battlefield",
+                                            "candidates": [
+                                                "battlefield"
+                                            ]
+                                        },
+                                        "possessor": null,
+                                        "sourceSpan": {
+                                            "start": 102,
+                                            "end": 113
+                                        }
+                                    },
+                                    "sourceSpan": {
+                                        "start": 97,
+                                        "end": 113
+                                    }
+                                }
+                            ],
+                            "quantity": null,
+                            "reference": {
+                                "nodeId": "a2.n7",
+                                "nodeType": "SelfReferenceNode",
+                                "rawText": "I",
+                                "sourceSpan": {
+                                    "start": 93,
+                                    "end": 94
+                                }
+                            },
+                            "sourceSpan": {
+                                "start": 93,
+                                "end": 113
+                            }
+                        },
+                        "negated": false,
+                        "sourceSpan": {
+                            "start": 93,
+                            "end": 113
+                        }
+                    },
+                    "event": null,
+                    "sourceSpan": {
+                        "start": 87,
+                        "end": 113
+                    }
+                },
+                "sourceSpan": {
+                    "start": 87,
+                    "end": 152
+                }
+            },
+            "sourceSpan": {
+                "start": 87,
+                "end": 152
+            }
+        }
+    ],
+    "diagnostics": []
+}

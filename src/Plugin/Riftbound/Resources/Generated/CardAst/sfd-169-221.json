@@ -1,0 +1,260 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "sfd-169-221",
+    "source": {
+        "name": "Altar of Memories",
+        "rulesText": "When a friendly unit dies, you may exhaust me to draw 1, then put a card from your hand on the top or bottom of your Main Deck."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "TriggeredAbilityNode",
+            "trigger": {
+                "nodeId": "a1.n1",
+                "nodeType": "EventExpressionNode",
+                "event": {
+                    "nodeId": "a1.n1.e1",
+                    "nodeType": "SingleEventNode",
+                    "event": {
+                        "text": "dies",
+                        "candidates": [
+                            "permanent_killed"
+                        ]
+                    },
+                    "sourceSpan": {
+                        "start": 21,
+                        "end": 25
+                    }
+                },
+                "subject": {
+                    "nodeId": "a1.n2",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": "a",
+                    "entityTerms": [
+                        {
+                            "text": "unit",
+                            "candidates": [
+                                "unit"
+                            ]
+                        }
+                    ],
+                    "qualifiers": [
+                        {
+                            "nodeId": "a1.n3",
+                            "nodeType": "RelationQualifierNode",
+                            "relation": "friendly",
+                            "rawText": "friendly",
+                            "sourceSpan": {
+                                "start": 7,
+                                "end": 15
+                            }
+                        }
+                    ],
+                    "quantity": null,
+                    "reference": null,
+                    "sourceSpan": {
+                        "start": 5,
+                        "end": 20
+                    }
+                },
+                "arguments": [],
+                "timingMarker": "when",
+                "sourceSpan": {
+                    "start": 5,
+                    "end": 25
+                }
+            },
+            "interveningCondition": null,
+            "body": {
+                "nodeId": "a1.n4",
+                "nodeType": "OptionalNode",
+                "cost": {
+                    "nodeId": "a1.n5",
+                    "nodeType": "CostExpressionNode",
+                    "items": [
+                        {
+                            "nodeId": "a1.n6",
+                            "nodeType": "ActionExpressionNode",
+                            "verb": {
+                                "text": "exhaust",
+                                "candidates": [
+                                    "exhaust"
+                                ]
+                            },
+                            "arguments": [],
+                            "object": {
+                                "nodeId": "a1.n7",
+                                "nodeType": "SelfReferenceNode",
+                                "rawText": "me",
+                                "sourceSpan": {
+                                    "start": 43,
+                                    "end": 45
+                                }
+                            },
+                            "sourceComplement": null,
+                            "destinationComplement": null,
+                            "duration": null,
+                            "resultBinding": null,
+                            "sourceSpan": {
+                                "start": 35,
+                                "end": 45
+                            }
+                        }
+                    ],
+                    "separator": "single",
+                    "sourceSpan": {
+                        "start": 35,
+                        "end": 45
+                    }
+                },
+                "body": {
+                    "nodeId": "a1.n8",
+                    "nodeType": "SequenceNode",
+                    "children": [
+                        {
+                            "nodeId": "a1.n9",
+                            "nodeType": "ActionExpressionNode",
+                            "verb": {
+                                "text": "draw",
+                                "candidates": [
+                                    "draw"
+                                ]
+                            },
+                            "arguments": [
+                                {
+                                    "name": "amount",
+                                    "value": 1
+                                }
+                            ],
+                            "object": {
+                                "nodeId": "a1.n10",
+                                "nodeType": "PlayerReferenceNode",
+                                "rawText": "you",
+                                "relation": "you",
+                                "possessorOf": null,
+                                "sourceSpan": {
+                                    "start": 27,
+                                    "end": 30
+                                }
+                            },
+                            "sourceComplement": null,
+                            "destinationComplement": null,
+                            "duration": null,
+                            "resultBinding": null,
+                            "sourceSpan": {
+                                "start": 49,
+                                "end": 55
+                            }
+                        },
+                        {
+                            "nodeId": "a1.n11",
+                            "nodeType": "ActionExpressionNode",
+                            "verb": {
+                                "text": "put",
+                                "candidates": [
+                                    "move"
+                                ]
+                            },
+                            "arguments": [
+                                {
+                                    "name": "position",
+                                    "value": "top or bottom"
+                                }
+                            ],
+                            "object": {
+                                "nodeId": "a1.n12",
+                                "nodeType": "SelectionExpressionNode",
+                                "determiner": "a",
+                                "entityTerms": [
+                                    {
+                                        "text": "card",
+                                        "candidates": [
+                                            "card"
+                                        ]
+                                    }
+                                ],
+                                "qualifiers": [],
+                                "quantity": null,
+                                "reference": null,
+                                "sourceSpan": {
+                                    "start": 66,
+                                    "end": 72
+                                }
+                            },
+                            "sourceComplement": {
+                                "nodeId": "a1.n13",
+                                "nodeType": "ZoneExpressionNode",
+                                "zone": {
+                                    "text": "hand",
+                                    "candidates": [
+                                        "hand"
+                                    ]
+                                },
+                                "possessor": {
+                                    "nodeId": "a1.n14",
+                                    "nodeType": "PlayerReferenceNode",
+                                    "rawText": "your",
+                                    "relation": "you",
+                                    "possessorOf": null,
+                                    "sourceSpan": {
+                                        "start": 78,
+                                        "end": 82
+                                    }
+                                },
+                                "sourceSpan": {
+                                    "start": 78,
+                                    "end": 87
+                                }
+                            },
+                            "destinationComplement": {
+                                "nodeId": "a1.n15",
+                                "nodeType": "ZoneExpressionNode",
+                                "zone": {
+                                    "text": "Main Deck",
+                                    "candidates": [
+                                        "main deck"
+                                    ]
+                                },
+                                "possessor": {
+                                    "nodeId": "a1.n16",
+                                    "nodeType": "PlayerReferenceNode",
+                                    "rawText": "your",
+                                    "relation": "you",
+                                    "possessorOf": null,
+                                    "sourceSpan": {
+                                        "start": 112,
+                                        "end": 116
+                                    }
+                                },
+                                "sourceSpan": {
+                                    "start": 112,
+                                    "end": 126
+                                }
+                            },
+                            "duration": null,
+                            "resultBinding": null,
+                            "sourceSpan": {
+                                "start": 62,
+                                "end": 126
+                            }
+                        }
+                    ],
+                    "sourceSpan": {
+                        "start": 49,
+                        "end": 126
+                    }
+                },
+                "sourceSpan": {
+                    "start": 27,
+                    "end": 126
+                }
+            },
+            "sourceSpan": {
+                "start": 0,
+                "end": 127
+            }
+        }
+    ],
+    "diagnostics": []
+}

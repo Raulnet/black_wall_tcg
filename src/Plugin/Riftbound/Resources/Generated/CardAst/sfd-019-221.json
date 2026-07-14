@@ -1,0 +1,286 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "sfd-019-221",
+    "source": {
+        "name": "Assembly Rig",
+        "rulesText": ":rb_energy_1::rb_rune_fury:, Recycle a unit from your trash, :rb_exhaust:: Play a 3 :rb_might: Mech unit token to your base."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "ActivatedAbilityNode",
+            "cost": {
+                "nodeId": "a1.cost",
+                "nodeType": "CostExpressionNode",
+                "items": [
+                    {
+                        "nodeId": "a1.n1",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "pay",
+                            "candidates": [
+                                "pay"
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "name": "cost",
+                                "value": {
+                                    "valueType": "symbol",
+                                    "symbol": {
+                                        "token": ":rb_energy_1:",
+                                        "symbolId": "energy",
+                                        "encodedValue": 1,
+                                        "sourceSpan": {
+                                            "start": 0,
+                                            "end": 13
+                                        }
+                                    }
+                                }
+                            },
+                            {
+                                "name": "cost",
+                                "value": {
+                                    "valueType": "symbol",
+                                    "symbol": {
+                                        "token": ":rb_rune_fury:",
+                                        "symbolId": "rune_fury",
+                                        "encodedValue": null,
+                                        "sourceSpan": {
+                                            "start": 13,
+                                            "end": 28
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        "object": null,
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 0,
+                            "end": 28
+                        }
+                    },
+                    {
+                        "nodeId": "a1.n2",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "Recycle",
+                            "candidates": [
+                                "recycle"
+                            ]
+                        },
+                        "arguments": [],
+                        "object": {
+                            "nodeId": "a1.n3",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": "a",
+                            "entityTerms": [
+                                {
+                                    "text": "unit",
+                                    "candidates": [
+                                        "unit"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [],
+                            "quantity": null,
+                            "reference": null,
+                            "sourceSpan": {
+                                "start": 38,
+                                "end": 44
+                            }
+                        },
+                        "sourceComplement": {
+                            "nodeId": "a1.n4",
+                            "nodeType": "ZoneExpressionNode",
+                            "zone": {
+                                "text": "trash",
+                                "candidates": [
+                                    "trash"
+                                ]
+                            },
+                            "possessor": {
+                                "nodeId": "a1.n5",
+                                "nodeType": "PlayerReferenceNode",
+                                "rawText": "your",
+                                "relation": "you",
+                                "possessorOf": null,
+                                "sourceSpan": {
+                                    "start": 50,
+                                    "end": 54
+                                }
+                            },
+                            "sourceSpan": {
+                                "start": 50,
+                                "end": 60
+                            }
+                        },
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 30,
+                            "end": 60
+                        }
+                    },
+                    {
+                        "nodeId": "a1.n6",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": ":rb_exhaust:",
+                            "candidates": [
+                                "exhaust"
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "name": "symbol",
+                                "value": {
+                                    "valueType": "symbol",
+                                    "symbol": {
+                                        "token": ":rb_exhaust:",
+                                        "symbolId": "exhaust",
+                                        "encodedValue": null,
+                                        "sourceSpan": {
+                                            "start": 62,
+                                            "end": 74
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        "object": {
+                            "nodeId": "a1.n7",
+                            "nodeType": "SelfReferenceNode",
+                            "rawText": "this",
+                            "sourceSpan": {
+                                "start": 62,
+                                "end": 74
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 62,
+                            "end": 74
+                        }
+                    }
+                ],
+                "separator": "sequence",
+                "sourceSpan": {
+                    "start": 0,
+                    "end": 74
+                }
+            },
+            "body": {
+                "nodeId": "a1.n8",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "text": "Play",
+                    "candidates": [
+                        "play"
+                    ]
+                },
+                "arguments": [
+                    {
+                        "name": "property",
+                        "value": {
+                            "valueType": "property_value",
+                            "amount": 3,
+                            "property": {
+                                "token": ":rb_might:",
+                                "symbolId": "might",
+                                "encodedValue": null,
+                                "sourceSpan": {
+                                    "start": 85,
+                                    "end": 95
+                                }
+                            },
+                            "sourceSpan": {
+                                "start": 83,
+                                "end": 95
+                            }
+                        }
+                    }
+                ],
+                "object": {
+                    "nodeId": "a1.n9",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": "a",
+                    "entityTerms": [
+                        {
+                            "text": "Mech",
+                            "candidates": [
+                                "Mech"
+                            ]
+                        },
+                        {
+                            "text": "unit",
+                            "candidates": [
+                                "unit"
+                            ]
+                        },
+                        {
+                            "text": "token",
+                            "candidates": [
+                                "token"
+                            ]
+                        }
+                    ],
+                    "qualifiers": [],
+                    "quantity": null,
+                    "reference": null,
+                    "sourceSpan": {
+                        "start": 81,
+                        "end": 111
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": {
+                    "nodeId": "a1.n10",
+                    "nodeType": "ZoneExpressionNode",
+                    "zone": {
+                        "text": "base",
+                        "candidates": [
+                            "base"
+                        ]
+                    },
+                    "possessor": {
+                        "nodeId": "a1.n11",
+                        "nodeType": "PlayerReferenceNode",
+                        "rawText": "your",
+                        "relation": "you",
+                        "possessorOf": null,
+                        "sourceSpan": {
+                            "start": 115,
+                            "end": 119
+                        }
+                    },
+                    "sourceSpan": {
+                        "start": 115,
+                        "end": 124
+                    }
+                },
+                "duration": null,
+                "resultBinding": null,
+                "sourceSpan": {
+                    "start": 76,
+                    "end": 125
+                }
+            },
+            "timingExpression": null,
+            "sourceSpan": {
+                "start": 0,
+                "end": 125
+            }
+        }
+    ],
+    "diagnostics": []
+}

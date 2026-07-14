@@ -1,0 +1,45 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "ogn-276-298",
+    "source": {
+        "name": "Aspirant's Climb",
+        "rulesText": "Increase the points needed to win the game by 1."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "StaticAbilityNode",
+            "body": {
+                "nodeId": "a1.n1",
+                "nodeType": "UnresolvedStatementNode",
+                "rawText": "Increase the points needed to win the game by 1.",
+                "reason": "No EffectDictionary action verb matches the printed verb \"Increase\" in this construction.",
+                "sourceSpan": {
+                    "start": 0,
+                    "end": 48
+                }
+            },
+            "sourceSpan": {
+                "start": 0,
+                "end": 48
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRECOGNIZED_EFFECT_VERB",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The printed verb \"Increase\" is not recognized as an effect verb by the provided EffectDictionary.",
+            "abilityId": "ability-1",
+            "nodeId": "a1.n1",
+            "sourceSpan": {
+                "start": 0,
+                "end": 8
+            },
+            "details": "Printed text: \"Increase the points needed to win the game by 1.\"",
+            "recoverable": true
+        }
+    ]
+}

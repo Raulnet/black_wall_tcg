@@ -1,0 +1,120 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "ogs-001-024",
+    "source": {
+        "name": "Annie, Fiery",
+        "rulesText": "Your spells and abilities deal 1 Bonus Damage. (Each instance of damage the spell deals is increased by 1.)"
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "StaticAbilityNode",
+            "body": {
+                "nodeId": "a1.n1",
+                "nodeType": "SequenceNode",
+                "children": [
+                    {
+                        "nodeId": "a1.n2",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "deal",
+                            "candidates": [
+                                "deal_damage"
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "name": "amount",
+                                "value": 1
+                            },
+                            {
+                                "name": "modifier",
+                                "value": "Bonus Damage"
+                            }
+                        ],
+                        "object": {
+                            "nodeId": "a1.n3",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": null,
+                            "entityTerms": [
+                                {
+                                    "text": "spells",
+                                    "candidates": [
+                                        "spell"
+                                    ]
+                                },
+                                {
+                                    "text": "abilities",
+                                    "candidates": [
+                                        "ability"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [
+                                {
+                                    "nodeId": "a1.n4",
+                                    "nodeType": "RelationQualifierNode",
+                                    "relation": "controlled_by_you",
+                                    "rawText": "Your",
+                                    "sourceSpan": {
+                                        "start": 0,
+                                        "end": 4
+                                    }
+                                }
+                            ],
+                            "quantity": null,
+                            "reference": null,
+                            "sourceSpan": {
+                                "start": 0,
+                                "end": 25
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 0,
+                            "end": 46
+                        }
+                    },
+                    {
+                        "nodeId": "a1.n5",
+                        "nodeType": "UnresolvedStatementNode",
+                        "rawText": "(Each instance of damage the spell deals is increased by 1.)",
+                        "reason": "Parenthetical explanatory text for Bonus Damage is not defined as a keyword reminder or action pattern in the provided grammar.",
+                        "sourceSpan": {
+                            "start": 47,
+                            "end": 107
+                        }
+                    }
+                ],
+                "sourceSpan": {
+                    "start": 0,
+                    "end": 107
+                }
+            },
+            "sourceSpan": {
+                "start": 0,
+                "end": 107
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "PARENTHETICAL_UNRESOLVED",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "Parenthetical explanatory text could not be attached as keyword reminder or parsed as a defined effect construction.",
+            "abilityId": "ability-1",
+            "nodeId": "a1.n5",
+            "sourceSpan": {
+                "start": 47,
+                "end": 107
+            },
+            "details": "(Each instance of damage the spell deals is increased by 1.)",
+            "recoverable": true
+        }
+    ]
+}

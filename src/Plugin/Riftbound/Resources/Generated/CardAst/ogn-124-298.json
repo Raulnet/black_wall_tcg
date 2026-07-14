@@ -1,0 +1,132 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "ogn-124-298",
+    "source": {
+        "name": "Arena Bar",
+        "rulesText": ":rb_exhaust:: Buff an exhausted friendly unit. (If it doesn't have a buff, it gets a +1 :rb_might: buff.)"
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "ActivatedAbilityNode",
+            "cost": {
+                "nodeId": "a1.n1",
+                "nodeType": "CostExpressionNode",
+                "items": [
+                    {
+                        "nodeId": "a1.n2",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "exhaust",
+                            "candidates": [
+                                "exhaust"
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "name": "symbol",
+                                "value": {
+                                    "valueType": "symbol",
+                                    "symbol": {
+                                        "token": ":rb_exhaust:",
+                                        "symbolId": "exhaust",
+                                        "encodedValue": null,
+                                        "sourceSpan": {
+                                            "start": 0,
+                                            "end": 12
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        "object": null,
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 0,
+                            "end": 12
+                        }
+                    }
+                ],
+                "separator": "single",
+                "sourceSpan": {
+                    "start": 0,
+                    "end": 13
+                }
+            },
+            "body": {
+                "nodeId": "a1.n3",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "text": "Buff",
+                    "candidates": [
+                        "buff"
+                    ]
+                },
+                "arguments": [],
+                "object": {
+                    "nodeId": "a1.n4",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": "an",
+                    "entityTerms": [
+                        {
+                            "text": "unit",
+                            "candidates": [
+                                "unit"
+                            ]
+                        }
+                    ],
+                    "qualifiers": [
+                        {
+                            "nodeId": "a1.n5",
+                            "nodeType": "LexicalQualifierNode",
+                            "term": {
+                                "text": "exhausted",
+                                "candidates": [
+                                    "exhausted"
+                                ]
+                            },
+                            "sourceSpan": {
+                                "start": 22,
+                                "end": 31
+                            }
+                        },
+                        {
+                            "nodeId": "a1.n6",
+                            "nodeType": "RelationQualifierNode",
+                            "relation": "friendly",
+                            "rawText": "friendly",
+                            "sourceSpan": {
+                                "start": 32,
+                                "end": 40
+                            }
+                        }
+                    ],
+                    "quantity": null,
+                    "reference": null,
+                    "sourceSpan": {
+                        "start": 19,
+                        "end": 45
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": null,
+                "duration": null,
+                "resultBinding": null,
+                "sourceSpan": {
+                    "start": 14,
+                    "end": 46
+                }
+            },
+            "timingExpression": null,
+            "sourceSpan": {
+                "start": 0,
+                "end": 46
+            }
+        }
+    ],
+    "diagnostics": []
+}

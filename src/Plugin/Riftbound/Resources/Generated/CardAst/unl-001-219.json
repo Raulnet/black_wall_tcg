@@ -1,0 +1,180 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "unl-001-219",
+    "source": {
+        "name": "Arena Kingpin",
+        "rulesText": "I enter ready.\n:rb_exhaust:: Give a unit +3 :rb_might: this turn."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "StaticAbilityNode",
+            "body": {
+                "nodeId": "a1.n1",
+                "nodeType": "UnresolvedStatementNode",
+                "rawText": "I enter ready.",
+                "reason": "The construction uses 'enter ready', which is not recognized as an effect verb in the provided EffectDictionary.",
+                "sourceSpan": {
+                    "start": 0,
+                    "end": 14
+                }
+            },
+            "sourceSpan": {
+                "start": 0,
+                "end": 14
+            }
+        },
+        {
+            "abilityId": "ability-2",
+            "nodeId": "a2",
+            "nodeType": "ActivatedAbilityNode",
+            "cost": {
+                "nodeId": "a2.cost",
+                "nodeType": "CostExpressionNode",
+                "items": [
+                    {
+                        "nodeId": "a2.n1",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": ":rb_exhaust:",
+                            "candidates": [
+                                "exhaust"
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "name": "symbol",
+                                "value": {
+                                    "valueType": "symbol",
+                                    "symbol": {
+                                        "token": ":rb_exhaust:",
+                                        "symbolId": "exhaust",
+                                        "encodedValue": null,
+                                        "sourceSpan": {
+                                            "start": 15,
+                                            "end": 27
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        "object": {
+                            "nodeId": "a2.n2",
+                            "nodeType": "SelfReferenceNode",
+                            "rawText": "this",
+                            "sourceSpan": {
+                                "start": 15,
+                                "end": 27
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 15,
+                            "end": 27
+                        }
+                    }
+                ],
+                "separator": "single",
+                "sourceSpan": {
+                    "start": 15,
+                    "end": 27
+                }
+            },
+            "body": {
+                "nodeId": "a2.n3",
+                "nodeType": "ActionExpressionNode",
+                "verb": {
+                    "text": "Give",
+                    "candidates": [
+                        "modify_stat"
+                    ]
+                },
+                "arguments": [
+                    {
+                        "name": "amount",
+                        "value": 3
+                    },
+                    {
+                        "name": "stat",
+                        "value": {
+                            "valueType": "symbol",
+                            "symbol": {
+                                "token": ":rb_might:",
+                                "symbolId": "might",
+                                "encodedValue": null,
+                                "sourceSpan": {
+                                    "start": 45,
+                                    "end": 55
+                                }
+                            }
+                        }
+                    }
+                ],
+                "object": {
+                    "nodeId": "a2.n4",
+                    "nodeType": "SelectionExpressionNode",
+                    "determiner": "a",
+                    "entityTerms": [
+                        {
+                            "text": "unit",
+                            "candidates": [
+                                "unit"
+                            ]
+                        }
+                    ],
+                    "qualifiers": [],
+                    "quantity": null,
+                    "reference": null,
+                    "sourceSpan": {
+                        "start": 34,
+                        "end": 40
+                    }
+                },
+                "sourceComplement": null,
+                "destinationComplement": null,
+                "duration": {
+                    "nodeId": "a2.n5",
+                    "nodeType": "DurationExpressionNode",
+                    "marker": "this_turn",
+                    "value": null,
+                    "condition": null,
+                    "event": null,
+                    "sourceSpan": {
+                        "start": 56,
+                        "end": 65
+                    }
+                },
+                "resultBinding": null,
+                "sourceSpan": {
+                    "start": 29,
+                    "end": 66
+                }
+            },
+            "timingExpression": null,
+            "sourceSpan": {
+                "start": 15,
+                "end": 66
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRECOGNIZED_EFFECT_VERB",
+            "severity": "warning",
+            "stage": "syntax_parsing",
+            "message": "The phrase 'I enter ready.' could not be fully parsed because 'enter ready' is not present in the provided EffectDictionary.",
+            "abilityId": "ability-1",
+            "nodeId": "a1.n1",
+            "sourceSpan": {
+                "start": 0,
+                "end": 14
+            },
+            "details": null,
+            "recoverable": true
+        }
+    ]
+}

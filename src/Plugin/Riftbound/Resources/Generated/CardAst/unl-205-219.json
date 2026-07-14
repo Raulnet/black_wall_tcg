@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "1.3",
+    "schemaVersion": "1.4",
     "cardId": "unl-205-219",
     "source": {
         "name": "Abandoned Hall",
@@ -14,22 +14,17 @@
                 "nodeId": "a1.n1",
                 "nodeType": "EventExpressionNode",
                 "event": {
-                    "nodeId": "a1.n1.event",
+                    "nodeId": "a1.n1.e1",
                     "nodeType": "SingleEventNode",
                     "event": {
-                        "rawText": "plays",
-                        "normalizedText": "play",
-                        "symbolType": "event",
+                        "text": "plays",
                         "candidates": [
                             "card_played"
                         ]
                     },
                     "sourceSpan": {
-                        "abilityIndex": 0,
-                        "sentenceIndex": 0,
-                        "startOffset": 14,
-                        "endOffset": 19,
-                        "rawText": "plays"
+                        "start": 14,
+                        "end": 19
                     }
                 },
                 "subject": {
@@ -38,9 +33,7 @@
                     "determiner": "a",
                     "entityTerms": [
                         {
-                            "rawText": "player",
-                            "normalizedText": "player",
-                            "symbolType": "other",
+                            "text": "player",
                             "candidates": [
                                 "player"
                             ]
@@ -50,21 +43,15 @@
                     "quantity": null,
                     "reference": null,
                     "sourceSpan": {
-                        "abilityIndex": 0,
-                        "sentenceIndex": 0,
-                        "startOffset": 5,
-                        "endOffset": 13,
-                        "rawText": "a player"
+                        "start": 5,
+                        "end": 13
                     }
                 },
                 "arguments": [],
                 "timingMarker": "when",
                 "sourceSpan": {
-                    "abilityIndex": 0,
-                    "sentenceIndex": 0,
-                    "startOffset": 5,
-                    "endOffset": 27,
-                    "rawText": "a player plays a spell"
+                    "start": 5,
+                    "end": 27
                 }
             },
             "interveningCondition": null,
@@ -76,49 +63,28 @@
                     "nodeId": "a1.n4",
                     "nodeType": "ActionExpressionNode",
                     "verb": {
-                        "rawText": "give",
-                        "normalizedText": "give",
-                        "symbolType": "effect",
+                        "text": "give",
                         "candidates": [
                             "modify_stat"
                         ]
                     },
                     "arguments": [
                         {
-                            "name": "modifier",
+                            "name": "amount",
+                            "value": 1
+                        },
+                        {
+                            "name": "stat",
                             "value": {
-                                "nodeId": "a1.n6",
-                                "nodeType": "ModifierExpressionNode",
-                                "valueType": "modifier",
-                                "amount": {
-                                    "valueType": "literal",
-                                    "value": 1
-                                },
-                                "property": {
-                                    "nodeId": "a1.n7",
-                                    "nodeType": "SymbolExpressionNode",
-                                    "rawToken": ":rb_might:",
+                                "valueType": "symbol",
+                                "symbol": {
+                                    "token": ":rb_might:",
                                     "symbolId": "might",
-                                    "symbolKind": "statistic",
-                                    "mechanicalConcept": "might",
                                     "encodedValue": null,
-                                    "renderKey": "round_badge_might",
                                     "sourceSpan": {
-                                        "abilityIndex": 0,
-                                        "sentenceIndex": 0,
-                                        "startOffset": 71,
-                                        "endOffset": 81,
-                                        "rawText": ":rb_might:"
+                                        "start": 71,
+                                        "end": 81
                                     }
-                                },
-                                "minimum": null,
-                                "maximum": null,
-                                "sourceSpan": {
-                                    "abilityIndex": 0,
-                                    "sentenceIndex": 0,
-                                    "startOffset": 68,
-                                    "endOffset": 81,
-                                    "rawText": "+1 :rb_might:"
                                 }
                             }
                         }
@@ -129,9 +95,7 @@
                         "determiner": "a",
                         "entityTerms": [
                             {
-                                "rawText": "unit",
-                                "normalizedText": "unit",
-                                "symbolType": "card_type",
+                                "text": "unit",
                                 "candidates": [
                                     "unit"
                                 ]
@@ -139,76 +103,32 @@
                         ],
                         "qualifiers": [
                             {
-                                "nodeId": "a1.n5.q1",
-                                "nodeType": "ConditionQualifierNode",
-                                "condition": {
-                                    "nodeId": "a1.n5.q1.c",
-                                    "nodeType": "CustomConditionNode",
-                                    "rawText": "they control",
-                                    "arguments": [
-                                        {
-                                            "name": "controller",
-                                            "value": {
-                                                "valueType": "reference",
-                                                "reference": {
-                                                    "nodeId": "a1.n5.q1.r1",
-                                                    "nodeType": "AnaphoricReferenceNode",
-                                                    "rawText": "they",
-                                                    "grammaticalNumber": "plural",
-                                                    "candidateAntecedentNodeIds": [
-                                                        "a1.n2"
-                                                    ],
-                                                    "sourceSpan": {
-                                                        "abilityIndex": 0,
-                                                        "sentenceIndex": 0,
-                                                        "startOffset": 50,
-                                                        "endOffset": 54,
-                                                        "rawText": "they"
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    ],
-                                    "negated": false,
-                                    "sourceSpan": {
-                                        "abilityIndex": 0,
-                                        "sentenceIndex": 0,
-                                        "startOffset": 50,
-                                        "endOffset": 62,
-                                        "rawText": "they control"
-                                    }
-                                },
+                                "nodeId": "a1.n6",
+                                "nodeType": "RelationQualifierNode",
+                                "relation": "other",
+                                "rawText": "they control",
                                 "sourceSpan": {
-                                    "abilityIndex": 0,
-                                    "sentenceIndex": 0,
-                                    "startOffset": 50,
-                                    "endOffset": 62,
-                                    "rawText": "they control"
+                                    "start": 50,
+                                    "end": 62
                                 }
                             },
                             {
-                                "nodeId": "a1.n5.q2",
+                                "nodeId": "a1.n7",
                                 "nodeType": "LocationQualifierNode",
                                 "relation": "here",
                                 "rawText": "here",
                                 "location": null,
                                 "sourceSpan": {
-                                    "abilityIndex": 0,
-                                    "sentenceIndex": 0,
-                                    "startOffset": 63,
-                                    "endOffset": 67,
-                                    "rawText": "here"
+                                    "start": 63,
+                                    "end": 67
                                 }
                             }
                         ],
                         "quantity": null,
                         "reference": null,
                         "sourceSpan": {
-                            "abilityIndex": 0,
-                            "sentenceIndex": 0,
-                            "startOffset": 43,
-                            "endOffset": 67,
-                            "rawText": "a unit they control here"
+                            "start": 43,
+                            "end": 67
                         }
                     },
                     "sourceComplement": null,
@@ -221,36 +141,24 @@
                         "condition": null,
                         "event": null,
                         "sourceSpan": {
-                            "abilityIndex": 0,
-                            "sentenceIndex": 0,
-                            "startOffset": 82,
-                            "endOffset": 91,
-                            "rawText": "this turn"
+                            "start": 82,
+                            "end": 91
                         }
                     },
                     "resultBinding": null,
                     "sourceSpan": {
-                        "abilityIndex": 0,
-                        "sentenceIndex": 0,
-                        "startOffset": 38,
-                        "endOffset": 91,
-                        "rawText": "give a unit they control here +1 :rb_might: this turn"
+                        "start": 38,
+                        "end": 91
                     }
                 },
                 "sourceSpan": {
-                    "abilityIndex": 0,
-                    "sentenceIndex": 0,
-                    "startOffset": 29,
-                    "endOffset": 91,
-                    "rawText": "they may give a unit they control here +1 :rb_might: this turn"
+                    "start": 29,
+                    "end": 91
                 }
             },
             "sourceSpan": {
-                "abilityIndex": 0,
-                "sentenceIndex": 0,
-                "startOffset": 0,
-                "endOffset": 92,
-                "rawText": "When a player plays a spell, they may give a unit they control here +1 :rb_might: this turn."
+                "start": 0,
+                "end": 92
             }
         }
     ],

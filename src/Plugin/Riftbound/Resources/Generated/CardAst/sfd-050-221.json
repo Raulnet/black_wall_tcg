@@ -1,0 +1,327 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "sfd-050-221",
+    "source": {
+        "name": "Azir, Ascendant",
+        "rulesText": ":rb_rune_calm:: [Action] — Choose a unit you control. Move me to its location and it to my original location. If it's equipped, you may attach one of its Equipment to me. Use only once per turn."
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "ActivatedAbilityNode",
+            "cost": {
+                "nodeId": "a1.cost",
+                "nodeType": "CostExpressionNode",
+                "items": [
+                    {
+                        "nodeId": "a1.c1",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "pay",
+                            "candidates": [
+                                "pay"
+                            ]
+                        },
+                        "arguments": [
+                            {
+                                "name": "resource",
+                                "value": {
+                                    "valueType": "symbol",
+                                    "symbol": {
+                                        "token": ":rb_rune_calm:",
+                                        "symbolId": "rune_calm",
+                                        "encodedValue": null,
+                                        "sourceSpan": {
+                                            "start": 0,
+                                            "end": 14
+                                        }
+                                    }
+                                }
+                            }
+                        ],
+                        "object": null,
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 0,
+                            "end": 14
+                        }
+                    }
+                ],
+                "separator": "single",
+                "sourceSpan": {
+                    "start": 0,
+                    "end": 15
+                }
+            },
+            "body": {
+                "nodeId": "a1.body",
+                "nodeType": "SequenceNode",
+                "children": [
+                    {
+                        "nodeId": "a1.n1",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "Choose",
+                            "candidates": [
+                                "choose"
+                            ]
+                        },
+                        "arguments": [],
+                        "object": {
+                            "nodeId": "a1.n2",
+                            "nodeType": "SelectionExpressionNode",
+                            "determiner": "a",
+                            "entityTerms": [
+                                {
+                                    "text": "unit",
+                                    "candidates": [
+                                        "unit"
+                                    ]
+                                }
+                            ],
+                            "qualifiers": [
+                                {
+                                    "nodeId": "a1.n3",
+                                    "nodeType": "RelationQualifierNode",
+                                    "relation": "controlled_by_you",
+                                    "rawText": "you control",
+                                    "sourceSpan": {
+                                        "start": 42,
+                                        "end": 53
+                                    }
+                                }
+                            ],
+                            "quantity": null,
+                            "reference": null,
+                            "sourceSpan": {
+                                "start": 35,
+                                "end": 53
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": null,
+                        "duration": null,
+                        "resultBinding": "chosen_unit",
+                        "sourceSpan": {
+                            "start": 28,
+                            "end": 54
+                        }
+                    },
+                    {
+                        "nodeId": "a1.n4",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "Move",
+                            "candidates": [
+                                "move"
+                            ]
+                        },
+                        "arguments": [],
+                        "object": {
+                            "nodeId": "a1.n5",
+                            "nodeType": "SelfReferenceNode",
+                            "rawText": "me",
+                            "sourceSpan": {
+                                "start": 60,
+                                "end": 62
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": {
+                            "nodeId": "a1.n6",
+                            "nodeType": "ZoneExpressionNode",
+                            "zone": {
+                                "text": "location",
+                                "candidates": [
+                                    "location"
+                                ]
+                            },
+                            "possessor": null,
+                            "sourceSpan": {
+                                "start": 66,
+                                "end": 78
+                            }
+                        },
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 55,
+                            "end": 78
+                        }
+                    },
+                    {
+                        "nodeId": "a1.n7",
+                        "nodeType": "ActionExpressionNode",
+                        "verb": {
+                            "text": "Move",
+                            "candidates": [
+                                "move"
+                            ]
+                        },
+                        "arguments": [],
+                        "object": {
+                            "nodeId": "a1.n8",
+                            "nodeType": "BoundReferenceNode",
+                            "rawText": "it",
+                            "bindingName": "chosen_unit",
+                            "sourceSpan": {
+                                "start": 83,
+                                "end": 85
+                            }
+                        },
+                        "sourceComplement": null,
+                        "destinationComplement": {
+                            "nodeId": "a1.n9",
+                            "nodeType": "ZoneExpressionNode",
+                            "zone": {
+                                "text": "location",
+                                "candidates": [
+                                    "location"
+                                ]
+                            },
+                            "possessor": null,
+                            "sourceSpan": {
+                                "start": 89,
+                                "end": 109
+                            }
+                        },
+                        "duration": null,
+                        "resultBinding": null,
+                        "sourceSpan": {
+                            "start": 83,
+                            "end": 110
+                        }
+                    },
+                    {
+                        "nodeId": "a1.n10",
+                        "nodeType": "ConditionalNode",
+                        "condition": {
+                            "nodeId": "a1.n11",
+                            "nodeType": "CustomConditionNode",
+                            "rawText": "it's equipped",
+                            "arguments": [
+                                {
+                                    "name": "subject",
+                                    "value": {
+                                        "valueType": "reference",
+                                        "reference": {
+                                            "nodeId": "a1.n12",
+                                            "nodeType": "BoundReferenceNode",
+                                            "rawText": "it",
+                                            "bindingName": "chosen_unit",
+                                            "sourceSpan": {
+                                                "start": 114,
+                                                "end": 116
+                                            }
+                                        }
+                                    }
+                                }
+                            ],
+                            "negated": false,
+                            "sourceSpan": {
+                                "start": 114,
+                                "end": 127
+                            }
+                        },
+                        "then": {
+                            "nodeId": "a1.n13",
+                            "nodeType": "OptionalNode",
+                            "cost": null,
+                            "body": {
+                                "nodeId": "a1.n14",
+                                "nodeType": "ActionExpressionNode",
+                                "verb": {
+                                    "text": "attach",
+                                    "candidates": [
+                                        "attach"
+                                    ]
+                                },
+                                "arguments": [],
+                                "object": {
+                                    "nodeId": "a1.n15",
+                                    "nodeType": "SelectionExpressionNode",
+                                    "determiner": "the",
+                                    "entityTerms": [
+                                        {
+                                            "text": "Equipment",
+                                            "candidates": [
+                                                "equipment"
+                                            ]
+                                        }
+                                    ],
+                                    "qualifiers": [
+                                        {
+                                            "nodeId": "a1.n16",
+                                            "nodeType": "RelationQualifierNode",
+                                            "relation": "owned_by_you",
+                                            "rawText": "its",
+                                            "sourceSpan": {
+                                                "start": 151,
+                                                "end": 154
+                                            }
+                                        }
+                                    ],
+                                    "quantity": 1,
+                                    "reference": {
+                                        "nodeId": "a1.n17",
+                                        "nodeType": "BoundReferenceNode",
+                                        "rawText": "its",
+                                        "bindingName": "chosen_unit",
+                                        "sourceSpan": {
+                                            "start": 151,
+                                            "end": 154
+                                        }
+                                    },
+                                    "sourceSpan": {
+                                        "start": 144,
+                                        "end": 164
+                                    }
+                                },
+                                "sourceComplement": null,
+                                "destinationComplement": null,
+                                "duration": null,
+                                "resultBinding": null,
+                                "sourceSpan": {
+                                    "start": 137,
+                                    "end": 170
+                                }
+                            },
+                            "sourceSpan": {
+                                "start": 129,
+                                "end": 170
+                            }
+                        },
+                        "else": null,
+                        "sourceSpan": {
+                            "start": 111,
+                            "end": 171
+                        }
+                    }
+                ],
+                "sourceSpan": {
+                    "start": 28,
+                    "end": 171
+                }
+            },
+            "timingExpression": {
+                "nodeId": "a1.t1",
+                "nodeType": "TimingExpressionNode",
+                "marker": "custom",
+                "rawText": "[Action]. Use only once per turn.",
+                "sourceSpan": {
+                    "start": 16,
+                    "end": 195
+                }
+            },
+            "sourceSpan": {
+                "start": 0,
+                "end": 195
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,41 @@
+{
+    "schemaVersion": "1.4",
+    "cardId": "sfd-161-221",
+    "source": {
+        "name": "B.F. Sword",
+        "rulesText": "[Equip] :rb_rune_order: (:rb_rune_order:: Attach this to a unit you control.)"
+    },
+    "abilities": [
+        {
+            "abilityId": "ability-1",
+            "nodeId": "a1",
+            "nodeType": "KeywordAbilityNode",
+            "keyword": {
+                "text": "[Equip]",
+                "candidates": [
+                    "equip"
+                ]
+            },
+            "arguments": [
+                {
+                    "valueType": "symbol",
+                    "symbol": {
+                        "token": ":rb_rune_order:",
+                        "symbolId": "rune_order",
+                        "encodedValue": null,
+                        "sourceSpan": {
+                            "start": 8,
+                            "end": 23
+                        }
+                    }
+                }
+            ],
+            "reminderText": ":rb_rune_order:: Attach this to a unit you control.",
+            "sourceSpan": {
+                "start": 0,
+                "end": 77
+            }
+        }
+    ],
+    "diagnostics": []
+}
