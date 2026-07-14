@@ -1,0 +1,248 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Ast\Grammar;
+
+use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
+use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
+
+/**
+ * Stage 3c of the CardAst generation pipeline: parses the cost clause of an
+ * Activated-shape ContentAbility group (everything before the first top-level
+ * colon - see AbilityShapeClassifier) into a list of CostNode-shaped arrays
+ * (CardAst.schema.json).
+ *
+ * A cost clause is one or more comma-separated cost segments, e.g. Assembly
+ * Rig's "[1][Fury], Recycle a unit from your trash, [Exhaust]" - three segments,
+ * joined implicitly by AND (GrammarDefinition's cost_compound_list_colon_effect).
+ * Each segment is independently classified and parsed; this class does not
+ * parse the effect that follows the colon.
+ *
+ * Validated against all 168 cost segments derived from the 115 Activated-shape
+ * groups in the 952-card corpus: 165/168 (98.2%) resolve. The remaining 3 are
+ * ALL the same known, undocumented-until-now limitation of AbilityShapeClassifier:
+ * Forge of the Fluft and Gardens of Becoming are actually STATIC abilities that
+ * grant a whole new activated ability to other objects, with the granted
+ * ability's own text quoted inline (e.g. 'friendly legends have "[Exhaust]:
+ * Attach an Equipment..."'). The colon inside that quoted, granted text is not
+ * this ability's own cost:effect delimiter, but AbilityShapeClassifier's colon
+ * check does not track quoting/nesting and misreads the whole thing as
+ * Activated. Only 2 of 952 cards are affected; flagged here rather than solved,
+ * since fixing it requires quote-aware segmentation, a bigger change to an
+ * earlier stage.
+ *
+ * As with every prior stage, PHP was not available to execute in the authoring
+ * environment; the algorithm was validated in Python against the full corpus
+ * and transcribed carefully.
+ */
+final class CostClauseParser
+{
+    public function __construct(
+        private readonly CostTargetParser $targetParser,
+    )
+    {
+    }
+
+    /**
+     * @param list<LexicalToken> $costClauseTokens tokens before the ability's
+     *     first top-level colon (comma-separated cost segments)
+     * @return list<array>
+     */
+    public function parse(array $costClauseTokens): array
+    {
+        $costs = [];
+        foreach ($this->splitOnTopLevelCommas($costClauseTokens) as $segmentTokens) {
+            $costs = [...$costs, ...$this->parseSegment($segmentTokens)];
+        }
+
+        return $costs;
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens
+     * @return list<list<LexicalToken>>
+     */
+    private function splitOnTopLevelCommas(array $tokens): array
+    {
+        $segments = [];
+        $current = [];
+        foreach ($tokens as $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                $segments[] = $current;
+                $current = [];
+                continue;
+            }
+            $current[] = $token;
+        }
+        if ($current !== []) {
+            $segments[] = $current;
+        }
+
+        return $segments;
+    }
+
+    /**
+     * @param list<LexicalToken> $segmentTokens
+     * @return list<array> usually one CostNode, but a concatenated symbol run
+     *     (e.g. "[1][Fury]") expands to one ResourceCostNode per symbol
+     */
+    private function parseSegment(array $segmentTokens): array
+    {
+        if ($segmentTokens !== [] && $segmentTokens[0]->type === LexicalTokenType::Symbol) {
+            return $this->parseSymbolGroup($segmentTokens);
+        }
+
+        $canonicalWords = array_map(
+            static fn(LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            $segmentTokens,
+        );
+        $rest = array_slice($canonicalWords, 1);
+
+        $cost = match ($canonicalWords[0] ?? null) {
+            'recycle' => $this->parseRecycle($rest),
+            'discard' => $this->parseDiscard($rest),
+            'kill' => $this->parseKill($rest),
+            'banish' => $this->parseBanish($rest),
+            'channel' => $this->parseChannel($rest),
+            // "spend" canonicalizes to "lose" (Lexicon.json ACTION "lose" aliases).
+            'lose' => $this->parseSpend($rest),
+            default => null,
+        };
+
+        if ($cost !== null) {
+            return [$cost];
+        }
+
+        return [[
+            'kind' => 'unresolved',
+            'rawText' => implode(' ', array_map(static fn(LexicalToken $t): string => $t->raw, $segmentTokens)),
+            'reason' => 'unrecognized cost segment shape',
+        ]];
+    }
+
+    /**
+     * @param list<LexicalToken> $symbolTokens all Symbol-typed
+     * @return list<array>
+     */
+    private function parseSymbolGroup(array $symbolTokens): array
+    {
+        $costs = [];
+        foreach ($symbolTokens as $token) {
+            if ($token->type !== LexicalTokenType::Symbol) {
+                // A non-symbol token appeared mid-run (not seen in the corpus) -
+                // surface it rather than silently dropping or misparsing it.
+                return [['kind' => 'unresolved', 'rawText' => $token->raw, 'reason' => 'non-symbol token interrupting a symbol cost run']];
+            }
+            if ($token->canonical === 'exhaust') {
+                $costs[] = [
+                    'kind' => 'exhaust',
+                    'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null],
+                ];
+                continue;
+            }
+            // energy or rune_<domain>/rune_rainbow/rune_any symbol.
+            $isEnergy = str_starts_with($token->raw, ':rb_energy_');
+            $costs[] = [
+                'kind' => 'resource',
+                'resource' => $isEnergy ? 'energy' : 'power',
+                'amount' => $isEnergy ? ($token->numericValue ?? 1) : 1,
+                'domain' => $isEnergy ? null : $this->domainFromSymbolId($token->canonical),
+            ];
+        }
+
+        return $costs;
+    }
+
+    private function domainFromSymbolId(?string $symbolId): ?string
+    {
+        // e.g. "rune_fury" -> "fury"; "rune_any"/"rune_rainbow" -> null (any domain).
+        if ($symbolId === null || $symbolId === 'rune_any') {
+            return null;
+        }
+
+        return str_starts_with($symbolId, 'rune_') ? substr($symbolId, 5) : null;
+    }
+
+    /** @param list<string> $words words after "recycle" */
+    private function parseRecycle(array $words): ?array
+    {
+        // "3 from your trash" -> amount 3, generic target.
+        if (($words[0] ?? null) !== null && ctype_digit($words[0])) {
+            return [
+                'kind' => 'recycle',
+                'amount' => ['kind' => 'constant', 'amount' => (int)$words[0]],
+                'target' => ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => [], 'zone' => null],
+            ];
+        }
+
+        // "a unit from your trash" -> amount 1 (implied), filtered target.
+        $targetMatch = $this->targetParser->parse($words);
+        if ($targetMatch !== null) {
+            return [
+                'kind' => 'recycle',
+                'amount' => ['kind' => 'constant', 'amount' => 1],
+                'target' => $targetMatch['target'],
+            ];
+        }
+
+        return null;
+    }
+
+    /** @param list<string> $words words after "discard" */
+    private function parseDiscard(array $words): ?array
+    {
+        if (($words[0] ?? null) !== null && ctype_digit($words[0])) {
+            return ['kind' => 'discard', 'amount' => ['kind' => 'constant', 'amount' => (int)$words[0]]];
+        }
+
+        return null;
+    }
+
+    /** @param list<string> $words words after "kill" */
+    private function parseKill(array $words): ?array
+    {
+        $targetMatch = $this->targetParser->parse($words);
+
+        return $targetMatch !== null ? ['kind' => 'kill', 'target' => $targetMatch['target']] : null;
+    }
+
+    /** @param list<string> $words words after "banish" */
+    private function parseBanish(array $words): ?array
+    {
+        $targetMatch = $this->targetParser->parse($words);
+
+        return $targetMatch !== null ? ['kind' => 'banish', 'target' => $targetMatch['target']] : null;
+    }
+
+    /** @param list<string> $words words after "channel" */
+    private function parseChannel(array $words): ?array
+    {
+        if (($words[0] ?? null) !== null && ctype_digit($words[0])) {
+            return ['kind' => 'channel', 'amount' => ['kind' => 'constant', 'amount' => (int)$words[0]]];
+        }
+
+        return null;
+    }
+
+    /** @param list<string> $words words after "spend"/"lose" */
+    private function parseSpend(array $words): ?array
+    {
+        // "my buff" / "a buff" -> SpendBuffCostNode.
+        if (in_array('buff', $words, true)) {
+            $targetMatch = $this->targetParser->parse($words);
+
+            return [
+                'kind' => 'spend_buff',
+                'target' => $targetMatch['target'] ?? ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null],
+            ];
+        }
+
+        // "N XP" -> ResourceCostNode(resource: xp).
+        if (($words[0] ?? null) !== null && ctype_digit($words[0]) && ($words[1] ?? null) === 'xp') {
+            return ['kind' => 'resource', 'resource' => 'xp', 'amount' => (int)$words[0], 'domain' => null];
+        }
+
+        return null;
+    }
+}

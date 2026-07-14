@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "1.3"
+                "1.4"
             ]
         },
         "cardId": {
@@ -278,9 +278,10 @@
             "type": "string",
             "enum": [
                 "energy",
-                "power"
+                "power",
+                "xp"
             ],
-            "$comment": "Sourced from GameStructure.json resources[]. Power is always qualified by a DomainId when concrete (e.g. 1 Power of Fury); 'any domain' Power ([A] symbol) is represented with domain: null."
+            "$comment": "Energy/Power sourced from GameStructure.json resources[]. Power is always qualified by a DomainId when concrete (e.g. 1 Power of Fury); 'any domain' Power ([A] symbol) is represented with domain: null. 'xp' added after corpus validation: rule 728 defines XP as its own resource ('accrued, spent, or otherwise modified'), spent as a cost via plain text ('Spend 3 XP', not a symbol) rather than GameStructure.json's Energy/Power - GameStructure.json's resources[] should be updated to list XP alongside them for consistency."
         },
         "ReferenceNode": {
             "type": "object",
@@ -840,10 +841,50 @@
                     "$ref": "#/$defs/ChannelCostNode"
                 },
                 {
+                    "$ref": "#/$defs/BanishCostNode"
+                },
+                {
+                    "$ref": "#/$defs/SpendBuffCostNode"
+                },
+                {
                     "$ref": "#/$defs/UnresolvedCostNode"
                 }
             ],
-            "$comment": "An ActivatedAbilityNode.costs array of these, joined implicitly by AND, is the grounded replacement for GrammarDefinition's cost_compound_list_colon_effect pattern (Assembly Rig, Garbage Grabber, Vi Destructive all compose 2-3 of these in one clause)."
+            "$comment": "An ActivatedAbilityNode.costs array of these, joined implicitly by AND, is the grounded replacement for GrammarDefinition's cost_compound_list_colon_effect pattern (Assembly Rig, Garbage Grabber, Vi Destructive all compose 2-3 of these in one clause). BanishCostNode/SpendBuffCostNode added after corpus validation of Activated-ability cost clauses (The Zero Drive: 'Banish this'; Sett, Brawler: 'Spend my buff')."
+        },
+        "BanishCostNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "target"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "banish"
+                },
+                "target": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            },
+            "$comment": "Sacrifice via Banish rather than Kill (rule 427) - explicitly 'not a subset of Kill' per the rules, so this is a distinct cost kind, not KillCostNode with a flag."
+        },
+        "SpendBuffCostNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "target"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "spend_buff"
+                },
+                "target": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            },
+            "$comment": "Removes a Buff counter as a cost (rule 702.2.b) - cannot be paid from a unit without a Buff, or spent on a unit the payer doesn't control. Cost-side counterpart to the buff_spent EventDictionary event added earlier."
         },
         "ResourceCostNode": {
             "type": "object",
@@ -874,7 +915,7 @@
                             "type": "null"
                         }
                     ],
-                    "$comment": "Null for Energy or for Power of any domain ([A] symbol)."
+                    "$comment": "Null for Energy or XP, or for Power of any domain ([A] symbol)."
                 }
             }
         },

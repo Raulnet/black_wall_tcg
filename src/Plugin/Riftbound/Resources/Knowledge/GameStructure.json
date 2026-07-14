@@ -1,234 +1,233 @@
 {
-  "version": "1.0",
-  "game": {
-    "name": "Riftbound",
-    "version": "2026-03-30",
-    "description": "Core Rules"
-  },
-  "players": {
-    "minimum": 2,
-    "maximum": 4,
-    "startingHandSize": 4,
-    "maximumHandSize": null
-  },
-  "scoring": {
-    "hasScoreSystem": true,
-    "victoryScore": null,
-    "scoreName": "Points",
-    "scoringMethods": [
-      "Conquer",
-      "Hold"
+    "version": "1.1",
+    "game": {
+        "name": "Riftbound",
+        "version": "2026-03-30",
+        "description": "Core Rules"
+    },
+    "players": {
+        "minimum": 2,
+        "maximum": 4,
+        "startingHandSize": 4,
+        "maximumHandSize": null
+    },
+    "scoring": {
+        "hasScoreSystem": true,
+        "victoryScore": null,
+        "scoreName": "Points",
+        "scoringMethods": [
+            "Conquer",
+            "Hold"
+        ],
+        "description": "Players Score by Conquer or Hold to Gain Points; Victory Score is set by the selected Mode of Play."
+    },
+    "deck": {
+        "minimumCards": 40,
+        "maximumCards": null,
+        "sideboardSize": null,
+        "constructionRules": [
+            "1 Champion Legend; placed in the Legend Zone at the start of the game.",
+            "Main Deck must abide by the Domain Identity dictated by the Champion Legend (single-domain cards permitted if the Domain matches; multi-domain cards permitted only if all Domains are included).",
+            "Main Deck: up to 3 copies of the same named card (includes the Chosen Champion).",
+            "Chosen Champion: must be a champion unit with a champion tag matching the tag on the Champion Legend; starts in the Champion Zone; all copies with the same name count as the Chosen Champion.",
+            "Signature cards: a deck may contain only 3 total Signature cards that share the Champion Legend's tag; Signature cards are not Champion units and cannot be placed in the Champion Zone.",
+            "During gameplay, the Main Deck is Secret Information and cannot be looked through or revealed unless instructed by a card effect.",
+            "Rune Deck: exactly 12 Rune cards; cards must match the Domain Identity of the Champion Legend; shuffled and kept separate from the Main Deck.",
+            "Battlefields: number used is dictated by the Mode of Play; subject to Domain Identity if applicable; cannot include more than one Battlefield of the same name when more than one is required for the deck."
+        ]
+    },
+    "resources": [
+        {
+            "name": "Energy",
+            "type": "numeric",
+            "description": "The numeral listed in a card's Cost. Unspent Energy is lost during the Expiration Step."
+        },
+        {
+            "name": "Power",
+            "type": "domainSymbols",
+            "description": "Domain symbols listed in a card's Cost. Unspent Power is lost during the Expiration Step."
+        },
+        {
+            "name": "XP",
+            "type": "numeric",
+            "description": "A resource accrued or spent by players through the course of play, not shared between allies in team modes, and not itself a Game Object (rule 728-733). Unlike Energy/Power, XP is not lost at the Expiration Step and has no upper limit."
+        }
     ],
-    "description": "Players Score by Conquer or Hold to Gain Points; Victory Score is set by the selected Mode of Play."
-  },
-  "deck": {
-    "minimumCards": 40,
-    "maximumCards": null,
-    "sideboardSize": null,
-    "constructionRules": [
-      "1 Champion Legend; placed in the Legend Zone at the start of the game.",
-      "Main Deck must abide by the Domain Identity dictated by the Champion Legend (single-domain cards permitted if the Domain matches; multi-domain cards permitted only if all Domains are included).",
-      "Main Deck: up to 3 copies of the same named card (includes the Chosen Champion).",
-      "Chosen Champion: must be a champion unit with a champion tag matching the tag on the Champion Legend; starts in the Champion Zone; all copies with the same name count as the Chosen Champion.",
-      "Signature cards: a deck may contain only 3 total Signature cards that share the Champion Legend's tag; Signature cards are not Champion units and cannot be placed in the Champion Zone.",
-      "During gameplay, the Main Deck is Secret Information and cannot be looked through or revealed unless instructed by a card effect.",
-      "Rune Deck: exactly 12 Rune cards; cards must match the Domain Identity of the Champion Legend; shuffled and kept separate from the Main Deck.",
-      "Battlefields: number used is dictated by the Mode of Play; subject to Domain Identity if applicable; cannot include more than one Battlefield of the same name when more than one is required for the deck."
+    "zones": [
+        {
+            "name": "Bases",
+            "visibility": "Public Information",
+            "ordered": null,
+            "isLocation": true,
+            "description": "Each player has a Base. Permanents and Runes controlled by a player reside in that player's Base."
+        },
+        {
+            "name": "Battlefield Zone",
+            "visibility": "Public Information",
+            "ordered": null,
+            "isLocation": null,
+            "description": "Houses multiple Battlefields."
+        },
+        {
+            "name": "Battlefield",
+            "visibility": "Public Information",
+            "ordered": null,
+            "isLocation": true,
+            "description": "Each Battlefield is individually a Location within the Battlefield Zone."
+        },
+        {
+            "name": "Facedown Zones",
+            "visibility": "Private Information",
+            "ordered": null,
+            "isLocation": false,
+            "description": "Each Battlefield has a Facedown Zone with a maximum occupancy of one card; only the controller of the Battlefield can place or occupy cards there."
+        },
+        {
+            "name": "Legend Zone",
+            "visibility": "Public Information",
+            "ordered": null,
+            "isLocation": false,
+            "description": "Space for each player's Champion Legend; not a Location; cannot be removed or displaced."
+        },
+        {
+            "name": "The Chain",
+            "visibility": "Public Information",
+            "ordered": true,
+            "isLocation": null,
+            "description": "Non-Board Zone where cards and abilities are placed as part of being played or activated."
+        },
+        {
+            "name": "Trashes",
+            "visibility": "Public Information",
+            "ordered": false,
+            "isLocation": null,
+            "description": "Each player has a Trash; unordered; contains cards that were killed, discarded, or finished resolving."
+        },
+        {
+            "name": "Champion Zones",
+            "visibility": "Public Information",
+            "ordered": null,
+            "isLocation": null,
+            "description": "Each player has a Champion Zone for their Chosen Champion at the start of the game."
+        },
+        {
+            "name": "Main Deck Zones",
+            "visibility": "Secret Information",
+            "ordered": true,
+            "isLocation": null,
+            "description": "Space for each player's Main Deck; order of cards is Secret Information during play."
+        },
+        {
+            "name": "Rune Deck Zones",
+            "visibility": "Secret Information",
+            "ordered": true,
+            "isLocation": null,
+            "description": "Space for each player's Rune Deck; order of runes is Secret Information during play."
+        },
+        {
+            "name": "Banishments",
+            "visibility": "Public Information",
+            "ordered": false,
+            "isLocation": null,
+            "description": "Each player has a Banishment; unordered; used for banished cards or temporarily while effects are processed."
+        },
+        {
+            "name": "The Hand",
+            "visibility": "Private Information",
+            "ordered": null,
+            "isLocation": null,
+            "description": "Zone where drawn cards go; contents are Private Information; hand size count is Public Information."
+        }
+    ],
+    "cardTypes": [
+        {
+            "name": "Unit",
+            "description": "Permanent Main Deck type that remains on the board after being played."
+        },
+        {
+            "name": "Gear",
+            "description": "Permanent Main Deck type that remains on the board after being played."
+        },
+        {
+            "name": "Spell",
+            "description": "Main Deck type that does not remain on the board after being played."
+        },
+        {
+            "name": "Rune",
+            "description": "Rune Deck type; runes are channeled rather than played and remain on the board, but are not permanents."
+        },
+        {
+            "name": "Battlefield",
+            "description": "Non-Deck type; starts the game on the board; each is a Location."
+        },
+        {
+            "name": "Legend",
+            "description": "Non-Deck type; starts the game in the Legend Zone and cannot leave it."
+        }
+    ],
+    "gameObjects": [
+        {
+            "name": "Main Deck cards",
+            "description": "Main Deck cards in any zone."
+        },
+        {
+            "name": "Runes",
+            "description": "Rune Deck cards in any zone."
+        },
+        {
+            "name": "Legends",
+            "description": "Legend cards."
+        },
+        {
+            "name": "Battlefields",
+            "description": "Battlefield cards."
+        },
+        {
+            "name": "Tokens",
+            "description": "Tokens of any type in any zone."
+        },
+        {
+            "name": "Abilities on the Chain",
+            "description": "Abilities of any type that are on the Chain."
+        },
+        {
+            "name": "Buffs and status markers",
+            "description": "Buffs and other status markers tracked on game objects."
+        }
+    ],
+    "turnStructure": [
+        {
+            "phase": "Start of Turn",
+            "steps": [
+                "Awaken Phase",
+                "Beginning Phase: Beginning Step",
+                "Beginning Phase: Scoring Step",
+                "Channel Phase",
+                "Draw Phase"
+            ]
+        },
+        {
+            "phase": "Main Phase",
+            "steps": []
+        },
+        {
+            "phase": "Ending Phase",
+            "steps": [
+                "Ending Step",
+                "Expiration Step"
+            ]
+        }
+    ],
+    "victoryConditions": [
+        {
+            "condition": "Cleanup victory check",
+            "description": "If a player has Points greater than or equal to the Victory Score, and more Points than any opponent, that player wins."
+        }
+    ],
+    "lossConditions": [
+        {
+            "condition": "Concede",
+            "description": "A player may concede at any time; when a player concedes, they are removed from the game. If only one other player remains, that player wins. In team modes, a teammate's concession causes the team to lose."
+        }
     ]
-  },
-  "resources": [
-    {
-      "name": "Energy",
-      "type": "numeric",
-      "description": "The numeral listed in a card's Cost. Unspent Energy is lost during the Expiration Step."
-    },
-    {
-      "name": "Power",
-      "type": "domainSymbols",
-      "description": "Domain symbols listed in a card's Cost. Unspent Power is lost during the Expiration Step."
-    }
-  ],
-
-  "zones": [
-    {
-      "name": "Bases",
-      "visibility": "Public Information",
-      "ordered": null,
-      "isLocation": true,
-      "description": "Each player has a Base. Permanents and Runes controlled by a player reside in that player's Base."
-    },
-    {
-      "name": "Battlefield Zone",
-      "visibility": "Public Information",
-      "ordered": null,
-      "isLocation": null,
-      "description": "Houses multiple Battlefields."
-    },
-    {
-      "name": "Battlefield",
-      "visibility": "Public Information",
-      "ordered": null,
-      "isLocation": true,
-      "description": "Each Battlefield is individually a Location within the Battlefield Zone."
-    },
-    {
-      "name": "Facedown Zones",
-      "visibility": "Private Information",
-      "ordered": null,
-      "isLocation": false,
-      "description": "Each Battlefield has a Facedown Zone with a maximum occupancy of one card; only the controller of the Battlefield can place or occupy cards there."
-    },
-    {
-      "name": "Legend Zone",
-      "visibility": "",
-      "ordered": null,
-      "isLocation": false,
-      "description": "Space for each player's Champion Legend; not a Location; cannot be removed or displaced."
-    },
-    {
-      "name": "The Chain",
-      "visibility": "Public Information",
-      "ordered": true,
-      "isLocation": null,
-      "description": "Non-Board Zone where cards and abilities are placed as part of being played or activated."
-    },
-    {
-      "name": "Trashes",
-      "visibility": "Public Information",
-      "ordered": false,
-      "isLocation": null,
-      "description": "Each player has a Trash; unordered; contains cards that were killed, discarded, or finished resolving."
-    },
-    {
-      "name": "Champion Zones",
-      "visibility": "Public Information",
-      "ordered": null,
-      "isLocation": null,
-      "description": "Each player has a Champion Zone for their Chosen Champion at the start of the game."
-    },
-    {
-      "name": "Main Deck Zones",
-      "visibility": "Secret Information",
-      "ordered": true,
-      "isLocation": null,
-      "description": "Space for each player's Main Deck; order of cards is Secret Information during play."
-    },
-    {
-      "name": "Rune Deck Zones",
-      "visibility": "Secret Information",
-      "ordered": true,
-      "isLocation": null,
-      "description": "Space for each player's Rune Deck; order of runes is Secret Information during play."
-    },
-    {
-      "name": "Banishments",
-      "visibility": "Public Information",
-      "ordered": false,
-      "isLocation": null,
-      "description": "Each player has a Banishment; unordered; used for banished cards or temporarily while effects are processed."
-    },
-    {
-      "name": "The Hand",
-      "visibility": "Private Information",
-      "ordered": null,
-      "isLocation": null,
-      "description": "Zone where drawn cards go; contents are Private Information; hand size count is Public Information."
-    }
-  ],
-
-  "cardTypes": [
-    {
-      "name": "Unit",
-      "description": "Permanent Main Deck type that remains on the board after being played."
-    },
-    {
-      "name": "Gear",
-      "description": "Permanent Main Deck type that remains on the board after being played."
-    },
-    {
-      "name": "Spell",
-      "description": "Main Deck type that does not remain on the board after being played."
-    },
-    {
-      "name": "Rune",
-      "description": "Rune Deck type; runes are channeled rather than played and remain on the board, but are not permanents."
-    },
-    {
-      "name": "Battlefield",
-      "description": "Non-Deck type; starts the game on the board; each is a Location."
-    },
-    {
-      "name": "Legend",
-      "description": "Non-Deck type; starts the game in the Legend Zone and cannot leave it."
-    }
-  ],
-
-  "gameObjects": [
-    {
-      "name": "Main Deck cards",
-      "description": "Main Deck cards in any zone."
-    },
-    {
-      "name": "Runes",
-      "description": "Rune Deck cards in any zone."
-    },
-    {
-      "name": "Legends",
-      "description": "Legend cards."
-    },
-    {
-      "name": "Battlefields",
-      "description": "Battlefield cards."
-    },
-    {
-      "name": "Tokens",
-      "description": "Tokens of any type in any zone."
-    },
-    {
-      "name": "Abilities on the Chain",
-      "description": "Abilities of any type that are on the Chain."
-    },
-    {
-      "name": "Buffs and status markers",
-      "description": "Buffs and other status markers tracked on game objects."
-    }
-  ],
-
-  "turnStructure": [
-    {
-      "phase": "Start of Turn",
-      "steps": [
-        "Awaken Phase",
-        "Beginning Phase: Beginning Step",
-        "Beginning Phase: Scoring Step",
-        "Channel Phase",
-        "Draw Phase"
-      ]
-    },
-    {
-      "phase": "Main Phase",
-      "steps": []
-    },
-    {
-      "phase": "Ending Phase",
-      "steps": [
-        "Ending Step",
-        "Expiration Step"
-      ]
-    }
-  ],
-
-  "victoryConditions": [
-    {
-      "condition": "Cleanup victory check",
-      "description": "If a player has Points greater than or equal to the Victory Score, and more Points than any opponent, that player wins."
-    }
-  ],
-
-  "lossConditions": [
-    {
-      "condition": "Concede",
-      "description": "A player may concede at any time; when a player concedes, they are removed from the game. If only one other player remains, that player wins. In team modes, a teammate's concession causes the team to lose."
-    }
-  ]
 }
