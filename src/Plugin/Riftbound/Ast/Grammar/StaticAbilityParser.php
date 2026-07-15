@@ -22,10 +22,11 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  * ability opener in the corpus).
  *
  * The verb after the subject determines which sub-parser handles the rest:
- * "have"/"has" -> ModifierGrantParser (arithmetic/keyword grants); anything
- * else -> PermissionModifierParser (the "can"/"can't"/"must"/"don't" family -
- * see its own docblock). "have any number of buffs" is the one case where the
- * verb is "have" but the shape is actually a permission grant, not a normal
+ * "have"/"has" -> ModifierGrantParser (arithmetic/keyword grants); "cost(s)"
+ * -> DynamicCostReductionParser (own_play_cost reductions); anything else ->
+ * PermissionModifierParser (the "can"/"can't"/"must"/"don't" family - see its
+ * own docblock). "have any number of buffs" is the one case where the verb is
+ * "have" but the shape is actually a permission grant, not a normal
  * arithmetic/keyword one - handled by trying PermissionModifierParser as a
  * fallback when ModifierGrantParser can't make sense of what follows "have".
  *
@@ -43,6 +44,7 @@ final class StaticAbilityParser
         private readonly TargetPhraseParser $subjectParser,
         private readonly ModifierGrantParser $grantParser,
         private readonly PermissionModifierParser $permissionParser,
+        private readonly DynamicCostReductionParser $costReductionParser,
     ) {
     }
 
@@ -79,10 +81,14 @@ final class StaticAbilityParser
         $verb = $canonicalWords[$pos] ?? null;
 
         if ($verb !== 'have') {
-            // Not the "have"/"has" grant shape - try the "can"/"can't"/"must"/
-            // "don't" permission family (PermissionModifierParser) before
-            // giving up entirely. $words is already punctuation-filtered, so a
-            // plain word-index slice is a valid (if punctuation-free) token list.
+            // Try the cost-reduction family first ("I/This cost(s) X less...").
+            $costModifier = $this->costReductionParser->parse(array_slice($words, $pos));
+            if ($costModifier !== null) {
+                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $costModifier];
+            }
+
+            // Not "have"/cost-reduction - try the "can"/"can't"/"must"/"don't"
+            // permission family (PermissionModifierParser) before giving up.
             $permission = $this->permissionParser->parse(array_slice($words, $pos), $subjectMatch['target']);
             if ($permission !== null) {
                 return ['kind' => 'static', 'condition' => $condition, 'modifier' => $permission];
@@ -91,7 +97,7 @@ final class StaticAbilityParser
             return [
                 'kind' => 'unresolved',
                 'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $bodyTokens)),
-                'reason' => 'static ability verb after subject was not have/has, and did not match the can/can\'t/must/don\'t permission catalog either',
+                'reason' => 'static ability verb after subject was not have/has, and did not match the cost-reduction or can/can\'t/must/don\'t permission catalogs either',
             ];
         }
         $pos++;

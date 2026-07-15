@@ -24,7 +24,9 @@ final class TargetPhraseParser
     ) {
     }
 
-    private const OBJECT_TYPE_WORDS = ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend', 'card', 'permanent'];
+    private const OBJECT_TYPE_WORDS = ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend'];
+    /** Generic terms consumed like a type word but NOT a real CardTypeId - "a card"/"a permanent" means no type restriction at all, not a 7th enum value. */
+    private const GENERIC_OBJECT_WORDS = ['card', 'permanent'];
     private const CONTROLLER_WORDS = ['you' => 'friendly', 'opponent' => 'enemy'];
     private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready'];
     private const PRONOUNS = ['it' => 'target_binding', 'them' => 'target_binding', 'me' => 'self', 'this' => 'self', 'i' => 'self'];
@@ -93,15 +95,21 @@ final class TargetPhraseParser
         }
 
         $cardTypeIds = [];
+        $matchedAnyObjectWord = false;
         while ($pos < $count) {
             $word = rtrim($canonicalWords[$pos], 's');
-            if (!in_array($word, self::OBJECT_TYPE_WORDS, true)) {
+            $isGeneric = in_array($word, self::GENERIC_OBJECT_WORDS, true);
+            if (!$isGeneric && !in_array($word, self::OBJECT_TYPE_WORDS, true)) {
                 break;
             }
-            $cardTypeIds[] = $word;
+            if (!$isGeneric) {
+                $cardTypeIds[] = $word;
+            }
+            $matchedAnyObjectWord = true;
             $pos++;
+            $nextWord = $pos + 1 < $count ? rtrim($canonicalWords[$pos + 1], 's') : null;
             if ($pos + 1 < $count && $canonicalWords[$pos] === 'or'
-                && in_array(rtrim($canonicalWords[$pos + 1], 's'), self::OBJECT_TYPE_WORDS, true)
+                && ($nextWord !== null && (in_array($nextWord, self::OBJECT_TYPE_WORDS, true) || in_array($nextWord, self::GENERIC_OBJECT_WORDS, true)))
             ) {
                 $pos++;
             } else {
@@ -109,7 +117,7 @@ final class TargetPhraseParser
             }
         }
 
-        if ($cardTypeIds === []) {
+        if (!$matchedAnyObjectWord) {
             return null;
         }
 
