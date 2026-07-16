@@ -8,7 +8,6 @@ use App\Plugin\Riftbound\Ast\Grammar\AbilityShapeClassifier;
 use App\Plugin\Riftbound\Ast\Grammar\ActionEffectParser;
 use App\Plugin\Riftbound\Ast\Grammar\AstAssembler;
 use App\Plugin\Riftbound\Ast\Grammar\CostClauseParser;
-use App\Plugin\Riftbound\Ast\Grammar\CostTargetParser;
 use App\Plugin\Riftbound\Ast\Grammar\DynamicCostReductionParser;
 use App\Plugin\Riftbound\Ast\Grammar\EffectSubjectParser;
 use App\Plugin\Riftbound\Ast\Grammar\EffectVerbMap;
@@ -286,12 +285,11 @@ final class GenerateCardAstCommand extends Command
         $grouper = new AbilityGrouper($keywordLookup);
         $shapeClassifier = new AbilityShapeClassifier();
 
-        $triggerParser = new TriggerClauseParser(new TriggerSubjectParser(), new TriggerVerbMap());
-
-        $costTargetParser = new CostTargetParser();
-        $costParser = new CostClauseParser($costTargetParser);
-
         $targetPhraseParser = new TargetPhraseParser($keywordLookup);
+        $triggerParser = new TriggerClauseParser(new TriggerSubjectParser($targetPhraseParser), new TriggerVerbMap());
+
+        $costParser = new CostClauseParser($targetPhraseParser);
+
         $actionEffectParser = new ActionEffectParser(new EffectVerbMap(), $targetPhraseParser);
         $modifierGrantParser = new ModifierGrantParser($keywordLookup);
         $effectWrapperParser = new EffectWrapperParser($actionEffectParser, $costParser, $targetPhraseParser, $modifierGrantParser);
@@ -308,7 +306,7 @@ final class GenerateCardAstCommand extends Command
 
         $staticParser = new StaticAbilityParser($targetPhraseParser, $modifierGrantParser, $permissionParser, $costReductionParser);
         $replacementParser = new ReplacementAbilityParser();
-        $keywordResolver = new KeywordAbilityResolver($lexer, $sequenceParser);
+        $keywordResolver = new KeywordAbilityResolver($lexer, $sequenceParser, $costParser);
 
         return new AstAssembler(
             $segmenter,

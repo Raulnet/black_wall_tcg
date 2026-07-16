@@ -40,6 +40,7 @@ final class KeywordAbilityResolver
     public function __construct(
         private readonly Lexer $lexer,
         private readonly SequenceEffectParser $sequenceParser,
+        private readonly CostClauseParser $costParser,
     ) {
     }
 
@@ -158,7 +159,6 @@ final class KeywordAbilityResolver
         // "/" separates ALTERNATIVE costs (pay any ONE) - rare (1/23 cards,
         // Curtain Call), but cheap to support since it's a simple split.
         $alternatives = array_map('trim', explode('/', $trailerText));
-        $costParser = new CostClauseParser(new CostTargetParser());
         $costChoices = [];
 
         foreach ($alternatives as $alternative) {
@@ -166,7 +166,7 @@ final class KeywordAbilityResolver
                 continue;
             }
             $tokens = $this->lexer->tokenize($alternative);
-            $parsed = $costParser->parseSegment($tokens);
+            $parsed = $this->costParser->parseSegment($tokens);
             // Each alternative is expected to be a single cost (no corpus
             // example combines multiple AND-joined costs within one "/" branch).
             $costChoices[] = $parsed[0] ?? ['kind' => 'unresolved', 'rawText' => $alternative, 'reason' => 'empty cost alternative'];
@@ -188,8 +188,7 @@ final class KeywordAbilityResolver
         // The trailer for Equip IS the cost (rule 818.1.c.2: "[Cost]: Attach this
         // gear to a unit you control.") - reuse CostClauseParser's own segment
         // classification rather than a third copy of it.
-        $costParser = new CostClauseParser(new CostTargetParser());
-        $costs = $costParser->parse($trailerTokens);
+        $costs = $this->costParser->parse($trailerTokens);
 
         return [
             'kind' => 'activated',

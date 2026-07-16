@@ -4,23 +4,34 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
+use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
+
 /**
- * Generalizes CostTargetParser for effect targets: adds "up to N", the
- * exhaust/buff/ready adjective skip (namedConditions, same pattern as
- * TriggerSubjectParser's "buffed" handling), and "it"/"me"/"them" pronoun
- * targets (referencing an earlier binding or the source).
+ * The single, shared target/subject-phrase parser for the whole pipeline:
+ * effect targets, cost targets (CostClauseParser), and trigger subjects
+ * (TriggerSubjectParser) all delegate to this class rather than keeping their
+ * own copies. Handles: determiners (a/one/each/every/all/target/another/other/
+ * "your"), "one of your"/"one or more" (trigger-subject phrasing), "up to N"
+ * quantities, the exhaust/buff/ready adjective skip (namedConditions),
+ * "with <Keyword>" filters, and "it"/"me"/"them"/"this" pronoun targets
+ * (referencing an earlier binding or the source).
  *
- * NOTE ON DUPLICATION: this, CostTargetParser, and TriggerSubjectParser's
- * object-matcher still do not share one implementation. Unifying them is
- * flagged again (see CostTargetParser's docblock) now that there are three
- * data points instead of two - a real candidate for the next refactor, done
- * deliberately after the shapes stabilize rather than guessing at the
- * abstraction early.
+ * UNIFIED (2nd revision) after CostTargetParser and TriggerSubjectParser's own
+ * object-matcher were found to have silently diverged from this class: this
+ * class alone gained "your"/"with <keyword>"/"up to N" support while building
+ * the Static-ability parsers, and neither of the other two copies was updated
+ * to match. That divergence caused a REAL bug, caught by comparing a live run
+ * of the actual PHP pipeline (GenerateCardAstCommand) against the Python
+ * validation script's numbers: the Python script only ever had one shared
+ * parse_target_phrase function and could not diverge this way, so it quietly
+ * over-predicted how many trigger subjects would resolve. CostTargetParser.php
+ * is kept in the repository only as a historical reference of the pre-
+ * unification shape; nothing in the pipeline constructs it anymore.
  */
 final class TargetPhraseParser
 {
     public function __construct(
-        private readonly ?\App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface $keywordLookup = null,
+        private readonly ?KeywordIdLookupInterface $keywordLookup = null,
     ) {
     }
 
@@ -82,6 +93,17 @@ final class TargetPhraseParser
         $controller = $impliedController;
         $excludesSelf = in_array($determinerWord, self::EXCLUDING_DETERMINERS, true)
             || ($canonicalWords[0] === 'your' && ($canonicalWords[1] ?? null) === 'other');
+
+        // "one of your ..." / "one or more ..." - trigger-subject phrasing
+        // ("one or more enemy units die"), moved here from TriggerSubjectParser
+        // when that class was unified to delegate to this one instead of
+        // keeping its own diverging copy of this logic.
+        if ($determinerWord === 'one' && $pos < $count && $canonicalWords[$pos] === 'of') {
+            $pos += 2; // skip "of your"
+            $controller ??= 'friendly';
+        } elseif ($determinerWord === 'one' && $pos < $count && $canonicalWords[$pos] === 'or') {
+            $pos += 2; // skip "or more"
+        }
 
         $namedConditions = [];
         if ($pos < $count && isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]])) {

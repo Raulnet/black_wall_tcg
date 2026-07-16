@@ -8,7 +8,7 @@ namespace App\Plugin\Riftbound\Ast\Grammar;
  * Parses the subject of a trigger clause into whichever shape
  * TriggerNode.reference (CardAst.schema.json) actually needs - discovered
  * empirically, not assumed: a fixed player/self ReferenceNode-shaped array
- * ("I", "you", "a player"...) for 93% of cases, or a filtered TargetNode-shaped
+ * ("I", "you", "a player"...) for most cases, or a filtered TargetNode-shaped
  * array ("a friendly unit", "an enemy unit", "one or more enemy units",
  * "another friendly unit"...) for the rest. See TriggerClauseParser's docblock
  * for the corpus validation numbers.
@@ -18,6 +18,18 @@ namespace App\Plugin\Riftbound\Ast\Grammar;
  * needed because e.g. "an enemy unit attacks" must not let the shorter "an
  * enemy" -> opponent role reading win over the fuller "an enemy unit" object
  * reading.
+ *
+ * UNIFIED with TargetPhraseParser (2nd revision): this class used to keep its
+ * own copy of the object-matching logic (determiner/controller/type-word/
+ * "with keyword" matching), duplicated from TargetPhraseParser and flagged
+ * as such in both classes' docblocks ("revisit once the shapes stabilize").
+ * That duplication caused a real, measured bug: TargetPhraseParser later
+ * gained "your"/"with <keyword>"/"up to N" handling (built for Static
+ * abilities) that this class never received, so real corpus runs resolved
+ * FEWER trigger subjects than the Python validation script predicted (which
+ * only ever had one shared parse_target_phrase and could not diverge this
+ * way). Now delegates the object-match branch to TargetPhraseParser directly
+ * instead of re-diverging a second time.
  */
 final class TriggerSubjectParser
 {
@@ -37,11 +49,10 @@ final class TriggerSubjectParser
         'you' => 'controller',
     ];
 
-    private const OBJECT_TYPE_WORDS = ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend', 'card', 'permanent'];
-    private const DETERMINER_START_WORDS = ['a', 'one', 'another', 'each', 'every'];
-
-    /** Keyed by CANONICAL form: Lexicon already resolves "friendly"->"you" and "enemy"->"opponent". */
-    private const CONTROLLER_WORDS = ['you' => 'friendly', 'opponent' => 'enemy'];
+    public function __construct(
+        private readonly TargetPhraseParser $targetParser,
+    ) {
+    }
 
     /**
      * @param list<string> $canonicalWords the trigger clause's words, in CANONICAL form
@@ -51,7 +62,7 @@ final class TriggerSubjectParser
      */
     public function parse(array $canonicalWords, array $rawWords): ?array
     {
-        $objectMatch = $this->matchObjectSubject($canonicalWords);
+        $objectMatch = $this->targetParser->parse($canonicalWords);
         if ($objectMatch !== null) {
             return ['kind' => 'object', 'value' => $objectMatch['target'], 'consumed' => $objectMatch['consumed']];
         }
@@ -86,76 +97,5 @@ final class TriggerSubjectParser
         }
 
         return null;
-    }
-
-    /**
-     * Recognizes: [determiner] ["another"->excludes self] ["buff"->is_buffed] [friendly|enemy] <object type>[s] ["you control"]
-     *
-     * @param list<string> $canonicalWords
-     * @return array{target: array, consumed: int}|null
-     */
-    private function matchObjectSubject(array $canonicalWords): ?array
-    {
-        $pos = 0;
-        $count = count($canonicalWords);
-        if ($pos >= $count) {
-            return null;
-        }
-
-        $determinerWord = $canonicalWords[$pos];
-        if (!in_array($determinerWord, self::DETERMINER_START_WORDS, true)) {
-            return null;
-        }
-        $pos++;
-
-        // "one of your ..." / "one or more ..."
-        if ($determinerWord === 'one' && $pos < $count && $canonicalWords[$pos] === 'of') {
-            $pos += 2; // skip "of your"
-        } elseif ($determinerWord === 'one' && $pos < $count && $canonicalWords[$pos] === 'or') {
-            $pos += 2; // skip "or more"
-        }
-
-        $excludesSelf = $determinerWord === 'another';
-
-        $namedConditions = [];
-        if ($pos < $count && $canonicalWords[$pos] === 'buff') {
-            $namedConditions[] = 'is_buffed';
-            $pos++;
-        }
-
-        $controller = null;
-        if ($pos < $count && isset(self::CONTROLLER_WORDS[$canonicalWords[$pos]])) {
-            $controller = self::CONTROLLER_WORDS[$canonicalWords[$pos]];
-            $pos++;
-        }
-
-        if ($pos >= $count || !in_array(rtrim($canonicalWords[$pos], 's'), self::OBJECT_TYPE_WORDS, true)) {
-            return null;
-        }
-        $cardTypeId = rtrim($canonicalWords[$pos], 's');
-        $pos++;
-
-        if ($pos + 1 < $count && $canonicalWords[$pos] === 'you' && $canonicalWords[$pos + 1] === 'control') {
-            $controller ??= 'friendly';
-            $pos += 2;
-        }
-
-        $determiner = in_array($determinerWord, ['each', 'every'], true) ? 'each' : 'a';
-
-        return [
-            'target' => [
-                'bindingId' => null,
-                'determiner' => $determiner,
-                'quantity' => null,
-                'filter' => [
-                    'cardTypeIds' => [$cardTypeId],
-                    'controller' => $controller,
-                    'namedConditions' => $namedConditions,
-                    'excludes' => $excludesSelf ? ['role' => 'self'] : null,
-                ],
-                'zone' => null,
-            ],
-            'consumed' => $pos,
-        ];
     }
 }

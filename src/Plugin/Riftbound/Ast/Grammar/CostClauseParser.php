@@ -39,7 +39,7 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 final class CostClauseParser
 {
     public function __construct(
-        private readonly CostTargetParser $targetParser,
+        private readonly TargetPhraseParser $targetParser,
     ) {
     }
 
