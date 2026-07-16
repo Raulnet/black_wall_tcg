@@ -33,22 +33,30 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  * Validated against all 188 multi-sentence effect clauses in the 952-card
  * corpus: of 411 individual sentences, 291 (71%) classify into one of the
  * handled shapes above (action 133, optional/cost-gate-start 82, choose 52,
- * if_you_do 24). The remaining 29% are DELIBERATELY NOT attempted today,
- * surfaced as UnresolvedEffectNode steps rather than guessed at:
+ * if_you_do 24). A 5th case, pronoun-led sentences ("It deals damage...",
+ * "They reveal their hand...", "Its controller may...") is now ALSO handled,
+ * via EffectSubjectParser resolving the pronoun to a ReferenceNode before
+ * delegating the rest of the sentence to EffectWrapperParser/
+ * PermissionModifierParser as appropriate - see parseWithPossiblePronounSubject.
+ * Correcting an earlier overestimate: a direct count found only ~36-50 corpus
+ * sentences are genuinely pronoun-LED (canon[0] is the pronoun) - most of the
+ * 309 "unrecognized leaf effect" cases seen in full-corpus validation come
+ * from OTHER causes below, not this one.
  *
- *   - Pronoun-subject sentences ("It deals damage...", "They reveal their
- *     hand...", "Its controller may..." - the largest remaining category).
- *     These need a subject+verb parser symmetric to TriggerSubjectParser, but
- *     for effect sentences instead of trigger clauses - resolving the pronoun
- *     against an established binding FIRST, then parsing the verb phrase that
- *     follows it. Well-defined next step, not built here.
- *   - Embedded "if <condition>, <effect>" / "otherwise, <effect>" (21 + 4
- *     sentences) - needs an in-effect ConditionNode parser, different from the
- *     trigger-level condition handling already built.
- *   - "for each <target>, <effect>" (6 sentences) - ForEachEffectNode, not
- *     attempted.
+ * Still NOT attempted (each its own separate, well-scoped gap):
+ *
+ *   - Embedded "if <condition>, <effect>" / "otherwise, <effect>" within an
+ *     effect sentence (not the ability-level trigger condition, which IS
+ *     handled) - needs an in-effect ConditionNode parser.
+ *   - "for each <target>, <effect>" - ForEachEffectNode, not attempted.
  *   - "give ..." (16 sentences) - ModifierEffectNode, flagged since
- *     ActionEffectParser was first built, still not attempted.
+ *     ActionEffectParser was first built, still not attempted at the leaf
+ *     level within a Sequence (only handled directly inside EffectWrapperParser
+ *     when "give" is the sentence's own first word, which it usually is).
+ *   - A "to X then Y" continuation after a cost-gate within ONE sentence
+ *     (e.g. Altar of Memories: "exhaust me to draw 1, then put a card...") -
+ *     the "then" here is mid-sentence, not a new sentence, so stripLeadingThen
+ *     does not catch it.
  *
  * As with every prior stage, PHP was not available to execute in the authoring
  * environment; the algorithm was validated in Python against the full corpus
@@ -61,6 +69,8 @@ final class SequenceEffectParser
     public function __construct(
         private readonly EffectWrapperParser $wrapperParser,
         private readonly CostClauseParser $costParser,
+        private readonly EffectSubjectParser $subjectParser,
+        private readonly PermissionModifierParser $permissionParser,
     ) {
     }
 
@@ -106,7 +116,7 @@ final class SequenceEffectParser
                 }
             }
 
-            $steps[] = $this->wrapperParser->parse($sentence);
+            $steps[] = $this->parseWithPossiblePronounSubject($sentence);
             $i++;
         }
 
@@ -115,6 +125,44 @@ final class SequenceEffectParser
         }
 
         return ['kind' => 'sequence', 'steps' => $steps];
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     */
+    private function parseWithPossiblePronounSubject(array $sentence): array
+    {
+        $subjectMatch = $this->subjectParser->parse($sentence);
+        if ($subjectMatch === null) {
+            return $this->wrapperParser->parse($sentence);
+        }
+
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $rest = array_slice($words, $subjectMatch['consumed']);
+
+        // "They can't move it this turn" - the permission family with a
+        // pronoun subject instead of an object-filter subject. Reuses
+        // PermissionModifierParser with the subject wrapped as a
+        // TargetNode carrying the resolved reference (same trick
+        // TargetPhraseParser's own pronoun handling already uses).
+        $wrappedSubjectTarget = [
+            'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null,
+            '_reference' => $subjectMatch['reference'],
+        ];
+        $permission = $this->permissionParser->parse($rest, $wrappedSubjectTarget);
+        if ($permission !== null) {
+            return $permission;
+        }
+
+        $effect = $this->wrapperParser->parse($rest);
+        if (($effect['kind'] ?? null) === 'action') {
+            $effect['source'] = $subjectMatch['reference'];
+        }
+        // Wrapped shapes (optional/cost_gated) are returned as-is, without a
+        // source attached to their inner effect - a known, narrower gap than
+        // dropping the sentence entirely (see class docblock).
+
+        return $effect;
     }
 
     /**

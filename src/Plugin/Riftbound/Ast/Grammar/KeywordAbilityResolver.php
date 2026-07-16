@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
 use App\Plugin\Riftbound\Ast\Lexing\Lexer;
+use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegment;
+use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegmentKind;
 
 /**
  * Resolves a KeywordAbility-kind AbilityGroup (see AbilityGrouper) into an

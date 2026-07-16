@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.3"
+                "2.4"
             ]
         },
         "cardId": {
@@ -308,9 +308,11 @@
                         "self_or_teammate",
                         "each_teammate",
                         "event_param",
-                        "target_binding"
+                        "target_binding",
+                        "controller_of_binding",
+                        "owner_of_binding"
                     ],
-                    "$comment": "A closed, small set of referents. This is the deliberate replacement for the rejected schema's generic AnaphoricReferenceNode (candidateAntecedentNodeIds, NLP-style pronoun resolution): in this game 'this'/'I'/'me'/'it' always resolves to one of these roles, decidable at parse time from the grammar pattern, never left as an open antecedent-search problem."
+                    "$comment": "A closed, small set of referents. This is the deliberate replacement for the rejected schema's generic AnaphoricReferenceNode (candidateAntecedentNodeIds, NLP-style pronoun resolution): in this game 'this'/'I'/'me'/'it' always resolves to one of these roles, decidable at parse time from the grammar pattern, never left as an open antecedent-search problem. controller_of_binding/owner_of_binding added for effect-sentence pronoun subjects ('Its controller may play this spell again' - Dancing Grenade; 'Its owner places it on top or bottom of their Main Deck' - Keeper's Verdict; 'Their owners recycle them' - Disposal Order): a PLAYER derived from an already-bound OBJECT, not a fixed role and not a fresh binding - both require targetBindingId, same as target_binding."
                 },
                 "eventParam": {
                     "type": [
@@ -324,7 +326,7 @@
                         "string",
                         "null"
                     ],
-                    "$comment": "Required when role='target_binding': refers back to a TargetNode.bindingId chosen earlier in the same ability (e.g. 'Choose a friendly unit and an enemy unit. They deal damage equal to their Mights to each other' needs two distinct bindings)."
+                    "$comment": "Required when role is target_binding, controller_of_binding, or owner_of_binding: refers back to a TargetNode.bindingId chosen earlier in the same ability (e.g. 'Choose a friendly unit and an enemy unit. They deal damage equal to their Mights to each other' needs two distinct bindings)."
                 }
             }
         },

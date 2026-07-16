@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Ast\Grammar;
+
+use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
+use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
+
+/**
+ * Resolves a pronoun-led effect sentence's subject into a ReferenceNode, the
+ * effect-sentence counterpart to TriggerSubjectParser (which resolves a
+ * TRIGGER clause's subject instead). Confirmed by corpus validation: 216
+ * distinct sentences fall into "unrecognized leaf effect", but only a minority
+ * (~36-50) are genuinely pronoun-subject sentences like this class handles -
+ * the rest are embedded "if"/"otherwise"/"for each" clauses and one-off
+ * complex phrasings, each its own separate gap (see SequenceEffectParser's
+ * docblock).
+ *
+ * Five pronoun shapes, all resolving to role='target_binding' (the actual
+ * binding is filled in by whichever earlier "Choose" step or targeted action
+ * established it - this class only decides WHICH KIND of reference applies,
+ * not which specific binding, same division of labor as TargetPhraseParser's
+ * existing pronoun handling for target position):
+ *
+ *   "it"/"them"     -> target_binding (the object itself)
+ *   "they"          -> target_binding (typically a player bound earlier, e.g.
+ *                      from a "When a player plays a spell" trigger subject -
+ *                      this class does not distinguish object vs player
+ *                      bindings structurally, consistent with target_binding
+ *                      already being untyped elsewhere in the schema)
+ *   "its controller"/"their controller" -> controller_of_binding
+ *   "its owner"/"their owner(s)"        -> owner_of_binding
+ */
+final class EffectSubjectParser
+{
+    private const BARE_PRONOUNS = ['it', 'them', 'they'];
+    private const POSSESSIVE_PRONOUNS = ['its', 'their'];
+    private const DERIVED_ROLE_WORDS = ['controller' => 'controller_of_binding', 'owner' => 'owner_of_binding', 'owners' => 'owner_of_binding'];
+
+    /**
+     * @param list<LexicalToken> $sentenceTokens
+     * @return array{reference: array, consumed: int}|null
+     */
+    public function parse(array $sentenceTokens): ?array
+    {
+        $words = array_values(array_filter($sentenceTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if ($words === []) {
+            return null;
+        }
+        $first = mb_strtolower($words[0]->canonical ?? $words[0]->raw);
+
+        if (in_array($first, self::BARE_PRONOUNS, true)) {
+            return ['reference' => ['role' => 'target_binding', 'targetBindingId' => null], 'consumed' => 1];
+        }
+
+        if (in_array($first, self::POSSESSIVE_PRONOUNS, true) && isset($words[1])) {
+            $second = mb_strtolower($words[1]->canonical ?? $words[1]->raw);
+            if (isset(self::DERIVED_ROLE_WORDS[$second])) {
+                return ['reference' => ['role' => self::DERIVED_ROLE_WORDS[$second], 'targetBindingId' => null], 'consumed' => 2];
+            }
+        }
+
+        return null;
+    }
+}

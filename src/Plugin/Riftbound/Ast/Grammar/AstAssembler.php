@@ -59,6 +59,8 @@ final class AstAssembler
         private readonly CostClauseParser $costParser,
         private readonly SequenceEffectParser $sequenceParser,
         private readonly KeywordAbilityResolver $keywordResolver,
+        private readonly StaticAbilityParser $staticParser,
+        private readonly ReplacementAbilityParser $replacementParser,
     ) {
     }
 
@@ -105,16 +107,8 @@ final class AstAssembler
             ],
             AbilityShape::Triggered => $this->buildTriggeredAbility($tokens),
             AbilityShape::Activated => $this->buildActivatedAbility($tokens),
-            AbilityShape::Static => [
-                'kind' => 'unresolved',
-                'rawText' => $text,
-                'reason' => 'Static shape not yet wired: needs the "give"/"have" -> ModifierEffectNode parser (flagged since ActionEffectParser was built)',
-            ],
-            AbilityShape::Replacement => [
-                'kind' => 'unresolved',
-                'rawText' => $text,
-                'reason' => 'Replacement shape detected but has no parser yet (watchedEvent/replacement fields unbuilt)',
-            ],
+            AbilityShape::Static => $this->staticParser->parse($tokens),
+            AbilityShape::Replacement => $this->replacementParser->parse($tokens),
         };
     }
 
