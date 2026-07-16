@@ -36,6 +36,7 @@ final class ModifierGrantParser
 {
     public function __construct(
         private readonly KeywordIdLookupInterface $keywordLookup,
+        private readonly TargetPhraseParser $targetParser,
     ) {
     }
 
@@ -90,7 +91,17 @@ final class ModifierGrantParser
         $amount = $tokens[$i]->numericValue ?? 1;
         $i++;
 
-        if ($i >= $count || $tokens[$i]->type !== LexicalTokenType::Stat) {
+        if ($i >= $count) {
+            return null;
+        }
+        $isStatToken = $tokens[$i]->type === LexicalTokenType::Stat;
+        // "Might" is frequently written as the :rb_might: SYMBOL rather than
+        // the plain word - found while tracing why "2 :rb_might: for each
+        // enemy unit there" (Against the Odds) failed entirely: this check
+        // only ever accepted the Stat token type, silently rejecting the far
+        // more common symbol-encoded form.
+        $isSymbolStat = $tokens[$i]->type === LexicalTokenType::Symbol && $tokens[$i]->canonical === 'might';
+        if (!$isStatToken && !$isSymbolStat) {
             return null;
         }
         $attribute = $tokens[$i]->canonical;
@@ -118,9 +129,19 @@ final class ModifierGrantParser
             }
         }
 
+        $forEachScale = null;
+        if (($restWords[0] ?? null) === 'for' && ($restWords[1] ?? null) === 'each') {
+            $scaleMatch = $this->targetParser->parse(array_slice($restWords, 2));
+            if ($scaleMatch !== null) {
+                $forEachScale = ['kind' => 'count', 'of' => $scaleMatch['target']];
+            }
+        }
+
         $amountValue = $minimum !== null || $maximum !== null
             ? ['kind' => 'range', 'amount' => ['kind' => 'constant', 'amount' => $amount], 'minimum' => $minimum, 'maximum' => $maximum]
-            : ['kind' => 'constant', 'amount' => $amount];
+            : ($forEachScale !== null
+                ? ['kind' => 'binary', 'op' => 'multiply', 'left' => ['kind' => 'constant', 'amount' => $amount], 'right' => $forEachScale]
+                : ['kind' => 'constant', 'amount' => $amount]);
 
         return [
             'kind' => 'modifier',

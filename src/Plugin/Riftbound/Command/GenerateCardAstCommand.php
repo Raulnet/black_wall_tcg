@@ -15,6 +15,8 @@ use App\Plugin\Riftbound\Ast\Grammar\EffectWrapperParser;
 use App\Plugin\Riftbound\Ast\Grammar\KeywordAbilityResolver;
 use App\Plugin\Riftbound\Ast\Grammar\ModifierGrantParser;
 use App\Plugin\Riftbound\Ast\Grammar\PermissionModifierParser;
+use App\Plugin\Riftbound\Ast\Grammar\PhaseTriggerParser;
+use App\Plugin\Riftbound\Ast\Grammar\PlayCostAbilityParser;
 use App\Plugin\Riftbound\Ast\Grammar\ReplacementAbilityParser;
 use App\Plugin\Riftbound\Ast\Grammar\SequenceEffectParser;
 use App\Plugin\Riftbound\Ast\Grammar\StaticAbilityParser;
@@ -291,7 +293,7 @@ final class GenerateCardAstCommand extends Command
         $costParser = new CostClauseParser($targetPhraseParser);
 
         $actionEffectParser = new ActionEffectParser(new EffectVerbMap(), $targetPhraseParser);
-        $modifierGrantParser = new ModifierGrantParser($keywordLookup);
+        $modifierGrantParser = new ModifierGrantParser($keywordLookup, $targetPhraseParser);
         $effectWrapperParser = new EffectWrapperParser($actionEffectParser, $costParser, $targetPhraseParser, $modifierGrantParser);
 
         $permissionParser = new PermissionModifierParser();
@@ -319,6 +321,8 @@ final class GenerateCardAstCommand extends Command
             $keywordResolver,
             $staticParser,
             $replacementParser,
+            new PhaseTriggerParser($sequenceParser),
+            new PlayCostAbilityParser($costParser, $targetPhraseParser, $sequenceParser),
         );
     }
 }

@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Ast\Grammar;
+
+use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
+use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
+
+/**
+ * Parses the "At the start/end of <owner>['s] [first] <Phase>, <effect>"
+ * trigger shape - a DIFFERENT grammar from "When <subject> <verb>", which
+ * TriggerClauseParser handles. AbilityShapeClassifier already routes BOTH
+ * shapes to "Triggered" (since both are triggered abilities from the rules'
+ * point of view), but they used to be fed through the SAME TriggerClauseParser,
+ * which blindly skipped one leading token and tried to parse the rest as
+ * SUBJECT VERB - nonsensical for a phase reference like "your Beginning
+ * Phase", which has no verb at all. Found via a live corpus run: 9 of 14
+ * "unknown_subject" diagnostics were actually this un-modeled shape, not
+ * genuine subject-parsing failures - a bigger, previously-missed gap than the
+ * "one or more"/"your" fixes made to TargetPhraseParser in the same session.
+ *
+ * Confirmed tokenization: the "At the start of"/"At the end of" phrase is
+ * ALWAYS one DURATION token (maximal-munch multi-word Lexicon entry), so
+ * AstAssembler can dispatch on token[0]'s type alone (Condition 'when' vs
+ * Duration 'at the start of'/'at the end of') before choosing which parser to
+ * call.
+ *
+ * Owner phrasing: "your" -> controller; "each player's" -> each_player. Phase
+ * phrasing: a PHASE-type token ("Beginning Phase" -> beginning_phase_started,
+ * "Draw Phase" -> draw_phase_started, "Awaken Phase" -> awaken_phase_started -
+ * all only ever seen with "start", never "end", in the corpus - no *_phase_ended
+ * event exists and none was needed) OR the bare word "turn", which combined
+ * with an "end" boundary maps to 'cleanup_started' (rule 318, Cleanups) - the
+ * only "end of X" case the corpus actually uses. "at the start of your turn"
+ * (bare "turn" + start boundary) never appears in the corpus and is NOT
+ * mapped; would need its own event if it appears later.
+ *
+ * A leading ordinal ("each player's FIRST Beginning Phase" - Obelisk of Power,
+ * The Arena's Greatest, meaning the very first one of the game) is captured as
+ * an UnresolvedConditionNode filter rather than dropped - modeling "the first
+ * time this phase type occurs" is a distinct feature not attempted here.
+ */
+final class PhaseTriggerParser
+{
+    private const PHASE_EVENT_MAP = [
+        'beginning phase' => 'beginning_phase_started',
+        'awaken phase' => 'awaken_phase_started',
+        'draw phase' => 'draw_phase_started',
+    ];
+
+    public function __construct(
+        private readonly SequenceEffectParser $sequenceParser,
+    ) {
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens the whole ContentAbility group's
+     *     tokens, starting with the "At the start/end of" DURATION token
+     * @return array a TriggeredAbilityNode-shaped array, or an
+     *     UnresolvedAbilityNode-shaped array
+     */
+    public function parse(array $tokens): array
+    {
+        $boundaryToken = $tokens[0];
+        $boundary = $boundaryToken->canonical === 'at the end of' ? 'end' : 'start';
+
+        $commaIndex = null;
+        foreach ($tokens as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                $commaIndex = $i;
+                break;
+            }
+        }
+        if ($commaIndex === null) {
+            return $this->unresolved($tokens, 'phase trigger has no comma separating the phase clause from the effect');
+        }
+
+        $clauseTokens = array_values(array_filter(
+            array_slice($tokens, 1, $commaIndex - 1),
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+        $remainderTokens = array_slice($tokens, $commaIndex + 1);
+
+        $pos = 0;
+        $count = count($clauseTokens);
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $clauseTokens);
+
+        if (($canon[0] ?? null) === 'your') {
+            $reference = ['role' => 'controller'];
+            $pos = 1;
+        } elseif (($canon[0] ?? null) === 'each' && isset($canon[1]) && rtrim($canon[1], "'s") === 'player') {
+            $reference = ['role' => 'each_player'];
+            $pos = 2;
+        } else {
+            return $this->unresolved($tokens, 'phase trigger owner was not "your"/"each player\'s"');
+        }
+
+        $filters = [];
+        if (($canon[$pos] ?? null) === 'first') {
+            $filters[] = [
+                'kind' => 'unresolved',
+                'rawText' => 'first',
+                'reason' => 'ordinal "first" phase-occurrence qualifier not parsed (means the very first such phase in the game)',
+            ];
+            $pos++;
+        }
+
+        if ($pos < $count && $clauseTokens[$pos]->type === LexicalTokenType::Phase) {
+            $eventId = self::PHASE_EVENT_MAP[$clauseTokens[$pos]->canonical] ?? null;
+            $pos++;
+        } elseif (($canon[$pos] ?? null) === 'turn' && $boundary === 'end') {
+            $eventId = 'cleanup_started';
+            $pos++;
+        } else {
+            $eventId = null;
+        }
+
+        if ($eventId === null) {
+            return $this->unresolved($tokens, "phase trigger's phase/turn reference did not resolve to a known event (boundary={$boundary})");
+        }
+
+        return [
+            'kind' => 'triggered',
+            'permissiveKeywordIds' => [],
+            'trigger' => [
+                'events' => [$eventId],
+                'logic' => null,
+                'reference' => $reference,
+                'filters' => $filters,
+            ],
+            'condition' => null,
+            'effect' => $this->sequenceParser->parse($remainderTokens),
+        ];
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens
+     */
+    private function unresolved(array $tokens, string $reason): array
+    {
+        return [
+            'kind' => 'unresolved',
+            'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $tokens)),
+            'reason' => $reason,
+        ];
+    }
+}

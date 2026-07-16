@@ -12,14 +12,12 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  * up most Static-shape ContentAbility groups (see AbilityShapeClassifier) -
  * the one shape AstAssembler previously always surfaced as Unresolved.
  *
- * Subject parsing reuses TargetPhraseParser as-is: a Static ability's subject
- * ("Other friendly units", "Units here with [Temporary]", "A unit") has
- * exactly the same shape as any other target phrase - determiner, optional
- * controller word, card type(s), optional keyword filter. No separate
- * subject-matcher was needed here, unlike TriggerSubjectParser's role/object
- * split, because a Static ability's subject is ALWAYS an object description,
- * never a bare player reference ("You have..." does not occur as a Static
- * ability opener in the corpus).
+ * Subject parsing tries TargetPhraseParser first (an object description -
+ * "Other friendly units", "Units here with [Temporary]", "A unit" - the vast
+ * majority of cases), falling back to matchRoleSubject() for the rarer bare
+ * plural PLAYER reference ("Opponents can't score points.") - corrected after
+ * corpus validation contradicted this class's original assumption that a
+ * Static subject is always an object, never a bare player reference.
  *
  * The verb after the subject determines which sub-parser handles the rest:
  * "have"/"has" -> ModifierGrantParser (arithmetic/keyword grants); "cost(s)"
@@ -49,6 +47,27 @@ final class StaticAbilityParser
     }
 
     /**
+     * A Static ability's subject is usually an object description (see class
+     * docblock), but a bare plural PLAYER reference does occur ("Opponents
+     * can't score points.", "Opponents can only play units to their base." -
+     * confirmed by corpus validation, contradicting what this class originally
+     * assumed). Tried only as a fallback when TargetPhraseParser's object
+     * match fails.
+     *
+     * @param list<string> $canonicalWords
+     * @return array{reference: array, consumed: int}|null
+     */
+    private function matchRoleSubject(array $canonicalWords): ?array
+    {
+        if (($canonicalWords[0] ?? null) === 'opponent') {
+            // Lexicon canonicalizes "opponents"/"enemies" -> "opponent" (singular).
+            return ['reference' => ['role' => 'all_opponents'], 'consumed' => 1];
+        }
+
+        return null;
+    }
+
+    /**
      * @param list<LexicalToken> $tokens the whole Static-shape group's tokens
      * @return array a StaticAbilityNode-shaped array, or an unresolved array
      */
@@ -70,10 +89,22 @@ final class StaticAbilityParser
 
         $subjectMatch = $this->subjectParser->parse($canonicalWords);
         if ($subjectMatch === null) {
-            return [
-                'kind' => 'unresolved',
-                'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $bodyTokens)),
-                'reason' => 'static ability subject did not match a recognized target phrase',
+            $roleMatch = $this->matchRoleSubject($canonicalWords);
+            if ($roleMatch === null) {
+                return [
+                    'kind' => 'unresolved',
+                    'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $bodyTokens)),
+                    'reason' => 'static ability subject did not match a recognized target phrase',
+                ];
+            }
+            // Wrap the role as a TargetNode carrying a reference, same trick
+            // TargetPhraseParser's own pronoun handling uses, so the rest of
+            // this class's machinery (grant/permission/cost-reduction parsers)
+            // can keep working with a single $target shape regardless of
+            // whether the subject was an object or a bare player reference.
+            $subjectMatch = [
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null, '_reference' => $roleMatch['reference']],
+                'consumed' => $roleMatch['consumed'],
             ];
         }
 

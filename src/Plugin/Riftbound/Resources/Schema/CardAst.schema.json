@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.4"
+                "2.6"
             ]
         },
         "cardId": {
@@ -220,9 +220,10 @@
                 "is_attached",
                 "is_equipped",
                 "is_hidden_facedown",
-                "has_played_card_this_turn"
+                "has_played_card_this_turn",
+                "is_token"
             ],
-            "$comment": "Derived boolean predicates defined directly by rule text rather than by an effect/event (e.g. 'is_mighty' = rule 706, Might >= 5, evaluated against the LayersResolver's current Might, not printed Might). These are NOT KeywordDictionary entries - a card does not 'have' Mighty the way it has Deflect, it either currently satisfies the predicate or not. 'has_played_card_this_turn' added while building the KeywordAbilityResolver: needed to parse the Legion dependent keyword (rule 812.1.c - 'if you have played another card this turn'), tracked per-turn state rather than a simple stat comparison like Level's XP threshold. Recommendation: promote this enum to a standalone ConditionDictionary.json alongside the others, following the same audit discipline, rather than leaving it inline here long-term."
+            "$comment": "Derived boolean predicates defined directly by rule text rather than by an effect/event (e.g. 'is_mighty' = rule 706, Might >= 5, evaluated against the LayersResolver's current Might, not printed Might). These are NOT KeywordDictionary entries - a card does not 'have' Mighty the way it has Deflect, it either currently satisfies the predicate or not. 'has_played_card_this_turn' added while building the KeywordAbilityResolver: needed to parse the Legion dependent keyword (rule 812.1.c - 'if you have played another card this turn'), tracked per-turn state rather than a simple stat comparison like Level's XP threshold. 'is_token' added after corpus validation: 'token' tokenizes as its own OBJECT-type token (Lexicon already had it), distinct from cardTypeIds, and modifies a subject the same way 'buffed'/'exhausted' do ('Your token units have Tank'). The negated form ('non-token', 'non-Recruit') is a separate, still-unhandled gap - documented since TriggerClauseParser was built, not solved by this addition. Recommendation: promote this enum to a standalone ConditionDictionary.json alongside the others, following the same audit discipline, rather than leaving it inline here long-term."
         },
         "ZoneId": {
             "type": "string",
@@ -1921,18 +1922,27 @@
             "required": [
                 "kind",
                 "keywordId",
-                "costChoices"
+                "costChoices",
+                "consequence"
             ],
             "properties": {
                 "kind": {
                     "const": "additional_cost"
                 },
                 "keywordId": {
-                    "type": "string",
-                    "enum": [
-                        "repeat",
-                        "accelerate"
-                    ]
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "enum": [
+                                "repeat",
+                                "accelerate"
+                            ]
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Null means a BARE optional additional cost, printed directly on the card with no named keyword at all (e.g. Sea Monkey: 'You may pay 1 Energy as an additional cost to play me.') - confirmed as the single largest sub-pattern in the whole Static-shape backlog, 9+ corpus cards with no consequence beyond enabling play."
                 },
                 "costChoices": {
                     "type": "array",
@@ -1941,9 +1951,23 @@
                         "$ref": "#/$defs/CostNode"
                     },
                     "$comment": "One entry = the (only) cost. More than one entry means PAY ANY ONE of these (an OR, unlike ActivatedAbilityNode.costs' implicit AND) - e.g. Curtain Call: 'Repeat - [E] / [Fury] / [E][Fury]'. Confirmed rare: 1/23 corpus Repeat cards uses alternatives: every other card has a single-element array. Each entry is itself a single CostNode, not a CostNode list - no corpus example combines multiple AND-joined costs within one alternative, so that generalization was deliberately not built."
+                },
+                "consequence": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/EffectNode"
+                        },
+                        {
+                            "$ref": "#/$defs/CostModifierNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Null when keywordId is set (Repeat/Accelerate's consequence is implied by the keyword, never restated) OR when a bare additional cost has no stated payoff at all (Sea Monkey). Otherwise: an EffectNode for 'If you do, <effect>' (Crescent Guardian: 'If you do, I enter ready'), or a CostModifierNode for 'Reduce my cost by <resource>[ for each <target>]' (Commander Ledros, Poppy) - reuses the SAME CostModifierNode built for Static's dynamic cost-reduction family rather than a third cost-reduction shape."
                 }
             },
-            "$comment": "Repeat (rule 820) and Accelerate (rule 805) share this shape: an Optional Additional Cost paid at play time, whose CONSEQUENCE is fixed by the keyword itself and never spelled out in card text - Repeat always means 'execute this spell's instructions one additional time', Accelerate always means 'this enters ready'. Confirmed by all 23 corpus Repeat cards: the trailer is ALWAYS just a cost, never cost+effect like Equip. This is why keywordId alone (not a separate effect field) is enough to know the consequence. Deliberately NOT modeling here: 'grant Repeat/Accelerate to another object' (Syndra, Transcendent: 'your spells have [Repeat] [cost]'; Temporal Portal: 'give the next spell... [Repeat] equal to its cost') - a different, rarer construct (~4 corpus cards) where the keyword is being GRANTED via a modifier rather than printed on the card itself; stays Unresolved for now."
+            "$comment": "Repeat (rule 820) and Accelerate (rule 805) share this shape: an Optional Additional Cost paid at play time. Widened after corpus validation to also cover the much more common BARE case - a Static-shape ability whose entire content is 'You may pay/kill/discard <cost> as an additional cost[ to play me][. If you do, <effect> / Reduce my cost by <cost>]', with no KeywordDictionary entry involved at all (11+ corpus cards, the single largest sub-pattern found in the Static backlog). Deliberately NOT modeling here: 'grant Repeat/Accelerate to another object' (Syndra, Transcendent: 'your spells have [Repeat] [cost]'; Temporal Portal: 'give the next spell... [Repeat] equal to its cost') - a different, rarer construct (~4 corpus cards) where the keyword is being GRANTED via a modifier rather than printed on the card itself; and the linkedCostBinding-scaled consequence ('I cost 1 less for each Energy it costs' - Atakhan), which needs the sacrificed object's own printed cost, not attempted here."
         },
         "UnresolvedAbilityNode": {
             "type": "object",

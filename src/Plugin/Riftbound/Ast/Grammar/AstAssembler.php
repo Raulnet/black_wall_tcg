@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
 use App\Plugin\Riftbound\Ast\Lexing\Lexer;
+use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 use App\Plugin\Riftbound\Ast\Segmentation\AbilityGroup;
 use App\Plugin\Riftbound\Ast\Segmentation\AbilityGroupKind;
@@ -61,6 +62,8 @@ final class AstAssembler
         private readonly KeywordAbilityResolver $keywordResolver,
         private readonly StaticAbilityParser $staticParser,
         private readonly ReplacementAbilityParser $replacementParser,
+        private readonly PhaseTriggerParser $phaseTriggerParser,
+        private readonly PlayCostAbilityParser $playCostParser,
     ) {
     }
 
@@ -107,13 +110,24 @@ final class AstAssembler
             ],
             AbilityShape::Triggered => $this->buildTriggeredAbility($tokens),
             AbilityShape::Activated => $this->buildActivatedAbility($tokens),
-            AbilityShape::Static => $this->staticParser->parse($tokens),
+            AbilityShape::Static => $this->playCostParser->parse($tokens) ?? $this->staticParser->parse($tokens),
             AbilityShape::Replacement => $this->replacementParser->parse($tokens),
         };
     }
 
     private function buildTriggeredAbility(array $tokens): array
     {
+        // AbilityShapeClassifier routes BOTH "When <subject> <verb>" and "At
+        // the start/end of <owner>'s <phase>" to the Triggered shape (both ARE
+        // triggered abilities per the rules), but they are different grammars
+        // needing different parsers - dispatch on the leading token's type
+        // rather than assuming "When" (see PhaseTriggerParser's docblock for
+        // why conflating them was a real, measured bug).
+        $nonPunctuation = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if ($nonPunctuation !== [] && $nonPunctuation[0]->type === LexicalTokenType::Duration) {
+            return $this->phaseTriggerParser->parse($tokens);
+        }
+
         $result = $this->triggerParser->parse($tokens);
         if (isset($result['failureReason'])) {
             return [

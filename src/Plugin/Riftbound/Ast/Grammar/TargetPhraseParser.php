@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
-use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
-
 /**
  * The single, shared target/subject-phrase parser for the whole pipeline:
  * effect targets, cost targets (CostClauseParser), and trigger subjects
@@ -31,7 +29,7 @@ use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
 final class TargetPhraseParser
 {
     public function __construct(
-        private readonly ?KeywordIdLookupInterface $keywordLookup = null,
+        private readonly ?\App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface $keywordLookup = null,
     ) {
     }
 
@@ -39,7 +37,7 @@ final class TargetPhraseParser
     /** Generic terms consumed like a type word but NOT a real CardTypeId - "a card"/"a permanent" means no type restriction at all, not a 7th enum value. */
     private const GENERIC_OBJECT_WORDS = ['card', 'permanent'];
     private const CONTROLLER_WORDS = ['you' => 'friendly', 'opponent' => 'enemy'];
-    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready'];
+    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token'];
     private const PRONOUNS = ['it' => 'target_binding', 'them' => 'target_binding', 'me' => 'self', 'this' => 'self', 'i' => 'self'];
     private const EXCLUDING_DETERMINERS = ['another', 'other'];
 
@@ -83,6 +81,35 @@ final class TargetPhraseParser
         } elseif ($canonicalWords[0] === 'up' && ($canonicalWords[1] ?? null) === 'to' && isset($canonicalWords[2]) && ctype_digit($canonicalWords[2])) {
             $quantity = ['kind' => 'constant', 'amount' => (int) $canonicalWords[2]];
             $pos = 3;
+        } elseif ($canonicalWords[0] === 'any' && ($canonicalWords[1] ?? null) === 'number' && ($canonicalWords[2] ?? null) === 'of') {
+            // "any number of friendly units" - unbounded quantity, TargetNode
+            // already has an 'any' determiner value that nothing produced yet.
+            $determinerWord = 'any';
+            $pos = 3;
+        } elseif (
+            isset(self::CONTROLLER_WORDS[$canonicalWords[0]])
+            && isset($canonicalWords[1])
+            && (in_array(rtrim($canonicalWords[1], 's'), self::OBJECT_TYPE_WORDS, true) || isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[1]]))
+        ) {
+            // "enemy unit" / "friendly unit" - bare CONTROLLER-word prefix, no
+            // article at all (not even "your"/"each") - e.g. Against the Odds:
+            // "for each enemy unit there". Distinct from "your X" only in
+            // using the plain controller word instead of the possessive.
+            $impliedController = self::CONTROLLER_WORDS[$canonicalWords[0]];
+            $determinerWord = 'each';
+            $pos = 1;
+        } elseif (
+            in_array(rtrim($canonicalWords[0], 's'), self::OBJECT_TYPE_WORDS, true)
+            || in_array(rtrim($canonicalWords[0], 's'), self::GENERIC_OBJECT_WORDS, true)
+            || isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[0]])
+        ) {
+            // "Units can't move to base.", "Token units have..." - a bare plural
+            // subject with NO determiner at all (not even "your"/"each") - rule
+            // text simply states the type/adjective directly. Implies determiner
+            // ='each' (a standing rule about every matching object), pos=0 since
+            // nothing was actually consumed as a determiner.
+            $determinerWord = 'each';
+            $pos = 0;
         } elseif (!in_array($canonicalWords[0], ['a', 'one', 'each', 'every', 'all', 'target', 'another', 'other'], true)) {
             return null;
         } else {
@@ -156,6 +183,22 @@ final class TargetPhraseParser
             $pos++;
         }
 
+        // "at a battlefield" - the same LocationQualifier gap as "here" (a
+        // WHERE, not a WHAT), consumed for the same reason: found blocking a
+        // following arithmetic/keyword grant from parsing at all otherwise
+        // (e.g. Curtain Call: "Give a unit at a battlefield 4 Might"). Checks
+        // the actual ZONE-type canonicals ('battlefield zone'/'base') rather
+        // than OBJECT_TYPE_WORDS: "battlefield" tokenizes as ZONE with
+        // canonical 'battlefield zone' in this "at a ___" position, a
+        // DIFFERENT canonical than the plain cardTypeId 'battlefield' - found
+        // only by actually executing the parser against a real card, not by
+        // tracing the code by hand (which missed this the first two times).
+        if ($pos + 2 < $count && $canonicalWords[$pos] === 'at' && in_array($canonicalWords[$pos + 1], ['a', 'an'], true)
+            && in_array($canonicalWords[$pos + 2], ['battlefield zone', 'base'], true)
+        ) {
+            $pos += 3;
+        }
+
         $hasKeywordIds = [];
         if ($this->keywordLookup !== null && $pos + 1 < $count && $canonicalWords[$pos] === 'with') {
             $keywordWord = $this->normalizeKeywordWord($canonicalWords[$pos + 1]);
@@ -166,7 +209,7 @@ final class TargetPhraseParser
         }
 
         $determiner = in_array($determinerWord, ['each', 'every', 'all', 'other'], true) ? 'each'
-            : ($determinerWord === 'target' ? 'target' : ($quantity !== null ? 'up_to' : 'a'));
+            : ($determinerWord === 'target' ? 'target' : ($determinerWord === 'any' ? 'any' : ($quantity !== null ? 'up_to' : 'a')));
 
         return [
             'target' => [
