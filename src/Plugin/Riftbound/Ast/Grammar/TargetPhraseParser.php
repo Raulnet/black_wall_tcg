@@ -137,9 +137,22 @@ final class TargetPhraseParser
         // ("one or more enemy units die"), moved here from TriggerSubjectParser
         // when that class was unified to delegate to this one instead of
         // keeping its own diverging copy of this logic.
-        if ($determinerWord === 'one' && $pos < $count && $canonicalWords[$pos] === 'of') {
+        if ($determinerWord === 'one' && $pos + 1 < $count && $canonicalWords[$pos] === 'of' && $canonicalWords[$pos + 1] === 'your') {
             $pos += 2; // skip "of your"
             $controller ??= 'friendly';
+        } elseif ($determinerWord === 'one' && $pos + 1 < $count && $canonicalWords[$pos] === 'of' && $canonicalWords[$pos + 1] === 'their') {
+            // "one of THEIR gear" (Acceptable Losses, Cull the Weak, Safety
+            // Inspector, Shard of Undoing) - "their" belongs to whichever
+            // player is performing this action (each_player/all_opponents,
+            // set by the enclosing sentence's subject), NOT a fixed
+            // friendly/enemy relationship. Found by testing "Each player
+            // kills one of their gear." and seeing controller wrongly come
+            // out 'friendly' regardless of what followed "of" - the ORIGINAL
+            // check here never verified the word after "of" was "your" at
+            // all. Left unresolved (no controller value) rather than
+            // guessing, since this schema has no "belongs to the acting
+            // player" controller value.
+            $pos += 2;
         } elseif ($determinerWord === 'one' && $pos < $count && $canonicalWords[$pos] === 'or') {
             $pos += 2; // skip "or more"
         }

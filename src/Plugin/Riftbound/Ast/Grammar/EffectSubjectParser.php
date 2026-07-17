@@ -54,6 +54,30 @@ final class EffectSubjectParser
             return ['reference' => ['role' => 'target_binding', 'targetBindingId' => null], 'consumed' => 1];
         }
 
+        // "you score 1 point.", "you win the game." - "you" as a bare subject
+        // (the ability's controller doing something), NOT "you may X" (that
+        // optional-wrapper phrasing is EffectWrapperParser's territory,
+        // reached only when this class returns null first) - guarded so the
+        // two do not compete for the same leading word.
+        if ($first === 'you' && !(isset($words[1]) && mb_strtolower($words[1]->canonical ?? $words[1]->raw) === 'may')) {
+            return ['reference' => ['role' => 'controller'], 'consumed' => 1];
+        }
+
+        // "Each player kills one of their gear.", "Each opponent reveals..." -
+        // the SAME effect executed once per matching player, reusing the
+        // each_player/all_opponents roles already used for TriggerNode's own
+        // reference (a per-player trigger and a per-player leaf effect are
+        // the same underlying concept: this executes once per player).
+        if ($first === 'each' && isset($words[1])) {
+            $second = mb_strtolower($words[1]->canonical ?? $words[1]->raw);
+            if ($second === 'player') {
+                return ['reference' => ['role' => 'each_player'], 'consumed' => 2];
+            }
+            if ($second === 'opponent') {
+                return ['reference' => ['role' => 'all_opponents'], 'consumed' => 2];
+            }
+        }
+
         if (in_array($first, self::POSSESSIVE_PRONOUNS, true) && isset($words[1])) {
             $second = mb_strtolower($words[1]->canonical ?? $words[1]->raw);
             if (isset(self::DERIVED_ROLE_WORDS[$second])) {

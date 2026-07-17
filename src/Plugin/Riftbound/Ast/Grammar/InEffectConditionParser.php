@@ -64,16 +64,23 @@ final class InEffectConditionParser
         }
 
         $pos = null;
+        $selfLead = false;
         if (($canon[0] ?? null) === "it's") {
             $pos = 1;
         } elseif (($canon[0] ?? null) === 'it' && in_array($canon[1] ?? null, ['is', 'was'], true)) {
             $pos = 2;
+        } elseif (($canon[0] ?? null) === "i'm" || (($canon[0] ?? null) === 'i' && ($canon[1] ?? null) === 'am')) {
+            // "While I'm buffed", "While I'm Mighty" - the source card's own
+            // state, same adjective/type-check machinery as "it's X", just
+            // self instead of a bound reference.
+            $pos = ($canon[0] ?? null) === "i'm" ? 1 : 2;
+            $selfLead = true;
         }
         if ($pos !== null) {
             if (($canon[$pos] ?? null) === 'already') {
                 $pos++;
             }
-            $boundReference = ['role' => 'target_binding', 'targetBindingId' => null];
+            $boundReference = $selfLead ? ['role' => 'self'] : ['role' => 'target_binding', 'targetBindingId' => null];
 
             $rest = array_slice($canon, $pos);
             if (isset(self::ADJECTIVE_STATE_WORDS[$rest[0] ?? null])) {
@@ -90,10 +97,49 @@ final class InEffectConditionParser
             }
         }
 
-        if (($canon[0] ?? null) === 'you' && in_array($canon[1] ?? null, ['control', 'have'], true)) {
-            $targetMatch = $this->targetParser->parse(array_slice($canon, 2));
+        // "you control/have X", "an opponent controls X", "a player has X" -
+        // existence, generalized beyond just "you" (found via "an opponent
+        // controls a stunned unit" - "controls" canonicalizes to 'controller',
+        // not 'control', a third form alongside "control"/"have"). Reflects
+        // the subject into the target's controller filter when it isn't
+        // already more specific (a bare "opponent"/"you" subject implies the
+        // existing unit belongs to that same player).
+        $existenceControllerHint = null;
+        $existencePos = null;
+        if (($canon[0] ?? null) === 'you' && in_array($canon[1] ?? null, ['control', 'controller', 'have'], true)) {
+            $existenceControllerHint = 'friendly';
+            $existencePos = 2;
+        } elseif (($canon[0] ?? null) === 'opponent' && in_array($canon[1] ?? null, ['control', 'controller', 'have'], true)) {
+            $existenceControllerHint = 'enemy';
+            $existencePos = 2;
+        } elseif (($canon[0] ?? null) === 'a' && ($canon[1] ?? null) === 'opponent' && in_array($canon[2] ?? null, ['control', 'controller', 'have'], true)) {
+            // "an opponent controls X" - "an" canonicalizes to "a" (same
+            // determiner-canonicalization surprise as the permission-phrase
+            // table earlier), so the article is NOT dropped and sits at
+            // index 0, unlike the bare "opponent controls X" case above.
+            $existenceControllerHint = 'enemy';
+            $existencePos = 3;
+        } elseif (($canon[0] ?? null) === 'a' && ($canon[1] ?? null) === 'player' && in_array($canon[2] ?? null, ['controls', 'controller', 'has'], true)) {
+            $existencePos = 3;
+        }
+        if ($existencePos !== null) {
+            $targetMatch = $this->targetParser->parse(array_slice($canon, $existencePos));
             if ($targetMatch !== null) {
-                return ['kind' => 'existence', 'negated' => false, 'target' => $targetMatch['target']];
+                $target = $targetMatch['target'];
+                // $target['filter'] is (object) [] (a stdClass, not an array)
+                // when the matched target came from TargetPhraseParser's
+                // pronoun branch (e.g. "you control it") - array-style access
+                // on a stdClass throws, caught only by a real PHP run
+                // ("Cannot use object of type stdClass as array"), not by the
+                // hand-written Python mirror (dicts don't have this
+                // distinction). A pronoun target has no meaningful filter to
+                // inject a controller hint into anyway - its 'reference'
+                // field already carries everything needed.
+                if ($existenceControllerHint !== null && is_array($target['filter']) && ($target['filter']['controller'] ?? null) === null) {
+                    $target['filter']['controller'] = $existenceControllerHint;
+                }
+
+                return ['kind' => 'existence', 'negated' => false, 'target' => $target];
             }
         }
 

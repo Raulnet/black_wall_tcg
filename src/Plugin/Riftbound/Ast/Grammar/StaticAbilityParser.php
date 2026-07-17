@@ -43,6 +43,7 @@ final class StaticAbilityParser
         private readonly ModifierGrantParser $grantParser,
         private readonly PermissionModifierParser $permissionParser,
         private readonly DynamicCostReductionParser $costReductionParser,
+        private readonly InEffectConditionParser $conditionParser,
     ) {
     }
 
@@ -77,11 +78,11 @@ final class StaticAbilityParser
 
         $condition = null;
         if ($conditionTokens !== []) {
-            $condition = [
-                'kind' => 'unresolved',
-                'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $conditionTokens)),
-                'reason' => 'leading While/As/If condition clause not yet parsed into a real ConditionNode',
-            ];
+            // The leading word (While/As/If) is not part of the condition's
+            // own content - InEffectConditionParser expects tokens AFTER it,
+            // same shape as an embedded "if" clause within an effect sentence
+            // (this is the ability-level counterpart of that same grammar).
+            $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
         }
 
         $words = array_values(array_filter($bodyTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
@@ -103,15 +104,22 @@ final class StaticAbilityParser
             // can keep working with a single $target shape regardless of
             // whether the subject was an object or a bare player reference.
             $subjectMatch = [
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null, '_reference' => $roleMatch['reference']],
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $roleMatch['reference']],
                 'consumed' => $roleMatch['consumed'],
             ];
         }
 
         $pos = $subjectMatch['consumed'];
+        if (($canonicalWords[$pos] ?? null) === 'each') {
+            // "Your Equipment EACH give Assault." - redundant emphasis (the
+            // subject's determiner is already plural/each-implied from "Your
+            // X"), not a second determiner or a verb. Skipped so the real
+            // verb ("give"/"have") is found right after.
+            $pos++;
+        }
         $verb = $canonicalWords[$pos] ?? null;
 
-        if ($verb !== 'have') {
+        if ($verb !== 'have' && $verb !== 'give') {
             // Try the cost-reduction family first ("I/This cost(s) X less...").
             $costModifier = $this->costReductionParser->parse(array_slice($words, $pos));
             if ($costModifier !== null) {

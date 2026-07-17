@@ -49,6 +49,13 @@ final class PermissionModifierParser
         // "you're" stays ONE token (not split), "readied"->"ready".
         ['words' => ['be', 'ready'], 'permissionId' => 'be_readied'],
         ['words' => ['any', 'number', 'of', 'buff'], 'permissionId' => 'multiple_buffs'],
+        // All 5 below re-verified word-by-word against real tokenizer output
+        // before being added, learning from the earlier permission-table bugs.
+        ['words' => ['move', 'here', 'from', 'anywhere'], 'permissionId' => 'move_here_from_anywhere'],
+        ['words' => ['be', 'play', 'here'], 'permissionId' => 'played_here'],
+        ['words' => ['move', 'from', 'here', 'to', 'base'], 'permissionId' => 'move_from_here_to_base'],
+        ['words' => ['play', 'unit', 'to', 'their', 'base'], 'permissionId' => 'play_units_to_base'],
+        ['words' => ['score', 'points'], 'permissionId' => 'score_points'],
     ];
 
     private const GRANT_VERBS = ['can', 'may'];
@@ -86,6 +93,12 @@ final class PermissionModifierParser
             // one verb word before the phrase content. Found by testing all
             // 10 phrases against real tokenizer output rather than assuming
             // the table was already correct a second time.
+            $rest = array_slice($rest, 1);
+        }
+        if (($rest[0] ?? null) === 'only') {
+            // "opponents can ONLY play units to their base." - "only" sits
+            // between the modal and the phrase content, same shape as the
+            // "can have" case above but for a different word.
             $rest = array_slice($rest, 1);
         }
         $match = $this->matchPhrase($rest);
