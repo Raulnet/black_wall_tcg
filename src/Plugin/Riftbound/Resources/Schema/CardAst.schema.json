@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.11"
+                "2.13"
             ]
         },
         "cardId": {
@@ -873,6 +873,9 @@
                     "$ref": "#/$defs/KillCostNode"
                 },
                 {
+                    "$ref": "#/$defs/RecallCostNode"
+                },
+                {
                     "$ref": "#/$defs/ChannelCostNode"
                 },
                 {
@@ -885,7 +888,23 @@
                     "$ref": "#/$defs/UnresolvedCostNode"
                 }
             ],
-            "$comment": "An ActivatedAbilityNode.costs array of these, joined implicitly by AND, is the grounded replacement for GrammarDefinition's cost_compound_list_colon_effect pattern (Assembly Rig, Garbage Grabber, Vi Destructive all compose 2-3 of these in one clause). BanishCostNode/SpendBuffCostNode added after corpus validation of Activated-ability cost clauses (The Zero Drive: 'Banish this'; Sett, Brawler: 'Spend my buff')."
+            "$comment": "An ActivatedAbilityNode.costs array of these, joined implicitly by AND, is the grounded replacement for GrammarDefinition's cost_compound_list_colon_effect pattern (Assembly Rig, Garbage Grabber, Vi Destructive all compose 2-3 of these in one clause). BanishCostNode/SpendBuffCostNode added after corpus validation of Activated-ability cost clauses (The Zero Drive: 'Banish this'; Sett, Brawler: 'Spend my buff'). RecallCostNode added for the additional-cost family (Legion Quartermaster: 'return a friendly gear to its owner's hand') but DELIBERATELY NOT wired into CostClauseParser: making 'recall' a recognized cost verb there breaks a much more common pattern - 'Return it to its owner's hand instead of...' (a normal ACTION sentence, not a cost) gets mis-detected by EffectWrapperParser's 'X to Y' cost-gate heuristic as a cost 'return it' gating a bogus consequence 'to its owner's hand'. Measured regression: +24 'effect after cost gate unresolved' for a 1-card gain, reverted immediately. The node stays defined (harmless, documents the gap precisely) for if a narrower fix - scoped to PlayCostAbilityParser's own cost-parsing only, not the shared CostClauseParser used everywhere - is built later."
+        },
+        "RecallCostNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "target"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "recall"
+                },
+                "target": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            }
         },
         "BanishCostNode": {
             "type": "object",
@@ -1570,7 +1589,8 @@
                         "increase",
                         "decrease",
                         "grant_permission",
-                        "restrict_permission"
+                        "restrict_permission",
+                        "become_copy_of"
                     ]
                 },
                 "target": {
@@ -1607,6 +1627,17 @@
                             "type": "null"
                         }
                     ]
+                },
+                "copySource": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/TargetNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Required (non-null) only when operation is become_copy_of - rule 472.1.b: 'becomes a copy of another unit there' (Deceiver), 'becomes a copy of that unit' (Mirror Image, where 'that' resolves via TargetNode.reference to the unit chosen earlier in the same ability). 'target' is who becomes the copy (self, typically the pronoun-subject already resolved by EffectSubjectParser); copySource is what it copies."
                 },
                 "permissionId": {
                     "anyOf": [

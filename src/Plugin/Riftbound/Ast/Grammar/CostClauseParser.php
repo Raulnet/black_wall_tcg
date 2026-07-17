@@ -155,7 +155,7 @@ final class CostClauseParser
             if ($token->canonical === 'exhaust') {
                 $costs[] = [
                     'kind' => 'exhaust',
-                    'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null],
+                    'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null],
                 ];
                 continue;
             }
@@ -190,7 +190,7 @@ final class CostClauseParser
             return [
                 'kind' => 'recycle',
                 'amount' => ['kind' => 'constant', 'amount' => (int) $words[0]],
-                'target' => ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => [], 'zone' => null],
+                'target' => ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => (object) [], 'zone' => null],
             ];
         }
 
@@ -260,7 +260,7 @@ final class CostClauseParser
 
             return [
                 'kind' => 'spend_buff',
-                'target' => $targetMatch['target'] ?? ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null],
+                'target' => $targetMatch['target'] ?? ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null],
             ];
         }
 

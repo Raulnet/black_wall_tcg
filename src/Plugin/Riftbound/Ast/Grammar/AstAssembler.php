@@ -66,6 +66,7 @@ final class AstAssembler
         private readonly PhaseTriggerParser $phaseTriggerParser,
         private readonly PlayCostAbilityParser $playCostParser,
         private readonly KeywordIdLookupInterface $keywordLookup,
+        private readonly FirstTimeTriggerParser $firstTimeTriggerParser,
     ) {
     }
 
@@ -128,6 +129,11 @@ final class AstAssembler
         $nonPunctuation = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         if ($nonPunctuation !== [] && $nonPunctuation[0]->type === LexicalTokenType::Duration) {
             return $this->phaseTriggerParser->parse($tokens);
+        }
+        if ($nonPunctuation !== [] && $nonPunctuation[0]->type === LexicalTokenType::Determiner
+            && mb_strtolower($nonPunctuation[0]->raw) === 'the'
+        ) {
+            return $this->firstTimeTriggerParser->parse($tokens);
         }
 
         $result = $this->triggerParser->parse($tokens);

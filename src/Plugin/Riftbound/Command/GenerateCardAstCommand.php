@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Ast\Grammar\DynamicCostReductionParser;
 use App\Plugin\Riftbound\Ast\Grammar\EffectSubjectParser;
 use App\Plugin\Riftbound\Ast\Grammar\EffectVerbMap;
 use App\Plugin\Riftbound\Ast\Grammar\EffectWrapperParser;
+use App\Plugin\Riftbound\Ast\Grammar\FirstTimeTriggerParser;
 use App\Plugin\Riftbound\Ast\Grammar\InEffectConditionParser;
 use App\Plugin\Riftbound\Ast\Grammar\JsonTagDictionaryLookup;
 use App\Plugin\Riftbound\Ast\Grammar\KeywordAbilityResolver;
@@ -290,7 +291,9 @@ final class GenerateCardAstCommand extends Command
         $shapeClassifier = new AbilityShapeClassifier();
 
         $targetPhraseParser = new TargetPhraseParser($keywordLookup, new JsonTagDictionaryLookup($dictionariesDir . '/TagDictionary.json'));
-        $triggerParser = new TriggerClauseParser(new TriggerSubjectParser($targetPhraseParser), new TriggerVerbMap());
+        $triggerSubjectParser = new TriggerSubjectParser($targetPhraseParser);
+        $triggerVerbMap = new TriggerVerbMap();
+        $triggerParser = new TriggerClauseParser($triggerSubjectParser, $triggerVerbMap);
 
         $costParser = new CostClauseParser($targetPhraseParser);
 
@@ -338,6 +341,7 @@ final class GenerateCardAstCommand extends Command
             $phaseTriggerParser,
             new PlayCostAbilityParser($costParser, $targetPhraseParser, $sequenceParser),
             $keywordLookup,
+            new FirstTimeTriggerParser($triggerSubjectParser, $triggerVerbMap, $sequenceParser),
         );
     }
 }

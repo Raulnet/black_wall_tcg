@@ -200,6 +200,13 @@ final class SequenceEffectParser
         $effect = $this->wrapperParser->parse($rest);
         if (($effect['kind'] ?? null) === 'action') {
             $effect['source'] = $subjectMatch['reference'];
+        } elseif (($effect['kind'] ?? null) === 'modifier') {
+            // "It becomes a copy of X" - the stripped pronoun subject ("It")
+            // IS the thing being modified. Reaching this branch already means
+            // a pronoun subject WAS stripped to get here, so overwriting
+            // target.reference unconditionally (rather than checking for a
+            // marker) is always correct in this call context.
+            $effect['target']['reference'] = $subjectMatch['reference'];
         }
         // Wrapped shapes (optional/cost_gated) are returned as-is, without a
         // source attached to their inner effect - a known, narrower gap than

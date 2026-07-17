@@ -38,13 +38,13 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  * authoring environment, as with every prior stage - see this class's Python
  * counterpart used to confirm the disambiguation rule before transcription.
  */
-final readonly class EffectWrapperParser
+final class EffectWrapperParser
 {
     public function __construct(
-        private ActionEffectParser  $actionParser,
-        private CostClauseParser    $costParser,
-        private TargetPhraseParser  $targetParser,
-        private ModifierGrantParser $grantParser,
+        private readonly ActionEffectParser $actionParser,
+        private readonly CostClauseParser $costParser,
+        private readonly TargetPhraseParser $targetParser,
+        private readonly ModifierGrantParser $grantParser,
     ) {
     }
 
@@ -106,6 +106,44 @@ final readonly class EffectWrapperParser
                 $grantTokens = array_slice($afterGive, $targetMatch['consumed']);
                 $grants = $this->grantParser->parse($grantTokens, $targetMatch['target']);
                 $effect = count($grants) === 1 ? $grants[0] : ['kind' => 'sequence', 'steps' => $grants];
+
+                return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
+            }
+        }
+
+        // "becomes a copy of <target>" (rule 472.1.b) - the pronoun subject
+        // ("It") stripped by SequenceEffectParser IS the thing becoming the
+        // copy; a placeholder target is left for that caller to fill in with
+        // the real reference (see its parseWithPossiblePronounSubject).
+        if (count($words) >= 4
+            && mb_strtolower($words[0]->canonical ?? $words[0]->raw) === 'become'
+            && mb_strtolower($words[1]->canonical ?? $words[1]->raw) === 'a'
+            && mb_strtolower($words[2]->raw) === 'copy'
+            && mb_strtolower($words[3]->raw) === 'of'
+        ) {
+            $sourceCanonical = array_map(
+                static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+                array_slice($words, 4),
+            );
+            $copySourceMatch = $this->targetParser->parse($sourceCanonical);
+            if ($copySourceMatch !== null) {
+                $effect = [
+                    'kind' => 'modifier',
+                    'layer' => 'trait',
+                    'operation' => 'become_copy_of',
+                    // 'self' is a safe, schema-valid default target if this
+                    // is ever reached WITHOUT a pronoun subject having been
+                    // stripped first (e.g. from a cost-gate's "then" clause) -
+                    // SequenceEffectParser's parseWithPossiblePronounSubject
+                    // overwrites this with the real reference whenever a
+                    // pronoun WAS stripped, which is the corpus-evidenced case.
+                    'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                    'attribute' => null,
+                    'amount' => null,
+                    'grantedKeywordId' => null,
+                    'copySource' => $copySourceMatch['target'],
+                    'duration' => ['kind' => 'permanent', 'condition' => null],
+                ];
 
                 return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
             }

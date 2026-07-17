@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
-use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
-
 /**
  * The single, shared target/subject-phrase parser for the whole pipeline:
  * effect targets, cost targets (CostClauseParser), and trigger subjects
@@ -31,8 +29,8 @@ use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
 final class TargetPhraseParser
 {
     public function __construct(
-        private readonly ?KeywordIdLookupInterface $keywordLookup = null,
-        private readonly ?TagIdLookupInterface     $tagLookup = null,
+        private readonly ?\App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface $keywordLookup = null,
+        private readonly ?TagIdLookupInterface $tagLookup = null,
     ) {
     }
 
@@ -70,6 +68,7 @@ final class TargetPhraseParser
         $count = count($canonicalWords);
         $quantity = null;
         $impliedController = null;
+        $boundReference = null;
 
         if ($canonicalWords[0] === 'your' || ($canonicalWords[0] === 'of' && ($canonicalWords[1] ?? null) === 'your')) {
             // "Your units", "Your other units" - possessive, no article. Implies
@@ -116,6 +115,13 @@ final class TargetPhraseParser
             // nothing was actually consumed as a determiner.
             $determinerWord = 'each';
             $pos = 0;
+        } elseif ($canonicalWords[0] === 'that') {
+            // "that unit" - refers back to an already-established target
+            // (Mirror Image: "Choose a unit... It becomes a copy of THAT
+            // unit."), the same target_binding reference "it" uses, just in
+            // determiner position before a noun instead of standing alone.
+            $boundReference = ['role' => 'target_binding', 'targetBindingId' => null];
+            $pos = 1;
         } elseif (!in_array($canonicalWords[0], ['a', 'one', 'each', 'every', 'all', 'target', 'another', 'other'], true)) {
             return null;
         } else {
@@ -294,6 +300,7 @@ final class TargetPhraseParser
                     'excludes' => $excludesSelf ? ['role' => 'self'] : null,
                 ],
                 'zone' => null,
+                'reference' => $boundReference,
             ],
             'consumed' => $pos,
         ];
