@@ -63,6 +63,32 @@ final class PlayCostAbilityParser
         $first = array_values(array_filter($sentences[0], static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $first);
 
+        // "As an additional cost to play me, <cost>." - the MANDATORY mirror
+        // of "You may <cost> as an additional cost..." (Cruel Patron, Legion
+        // Quartermaster): the cost clause comes AFTER this prefix, in the
+        // same sentence, not before "as an additional cost" and not in a
+        // separate "you may" sentence. Found by checking these cards' actual
+        // full text rather than assuming "kill a friendly unit." was a bare,
+        // subject-less action - it never appears alone, always preceded by
+        // this marker. Note: unlike keywordId=null's usual "you may" (truly
+        // optional) reading, this phrasing is grammatically MANDATORY - the
+        // schema does not currently distinguish the two, a known simplification.
+        if (array_slice($canon, 0, 7) === ['as', 'a', 'additional', 'cost', 'to', 'play', 'me']) {
+            $costTokens = array_slice($first, 7);
+            $costResult = $this->costParser->parseSegment($costTokens);
+            if ($costResult === [] || $costResult[0]['kind'] === 'unresolved') {
+                return null;
+            }
+            $consequence = count($sentences) > 1 ? $this->parseConsequence($sentences[1]) : null;
+
+            return [
+                'kind' => 'additional_cost',
+                'keywordId' => null,
+                'costChoices' => [$costResult[0]],
+                'consequence' => $consequence,
+            ];
+        }
+
         if (($canon[0] ?? null) !== 'you' || ($canon[1] ?? null) !== 'may') {
             return null;
         }
@@ -112,6 +138,16 @@ final class PlayCostAbilityParser
                 array_slice($sentence, 3),
                 static fn (LexicalToken $t): bool => !($t->type === LexicalTokenType::Punctuation && $t->raw === ','),
             ));
+
+            // "If you do, reduce my cost by X" combines BOTH patterns in one
+            // sentence - "if you do" wraps a "reduce my cost by" consequence,
+            // not a plain effect. Found by executing Brazen Buccaneer's exact
+            // text and seeing the reduction silently become a generic
+            // "unrecognized leaf effect" instead of a CostModifierNode.
+            $thenCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $thenWords);
+            if (array_slice($thenCanon, 0, 4) === ['reduce', 'my', 'cost', 'by']) {
+                return $this->parseReduceMyCost($thenWords, $thenCanon);
+            }
 
             return $this->sequenceParser->parse($thenWords);
         }

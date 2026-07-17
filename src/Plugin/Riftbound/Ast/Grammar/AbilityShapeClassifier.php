@@ -75,6 +75,21 @@ final class AbilityShapeClassifier
             return AbilityShape::Triggered;
         }
 
+        // "The first/second/third time <subject> <verb> each turn, <effect>" -
+        // a THIRD trigger-clause grammar (see FirstTimeTriggerParser's
+        // docblock). Checks the literal words rather than a token TYPE since
+        // "first"/"second"/"third"/"time" are all plain unmatched WORD tokens
+        // (no dedicated ordinal token type exists), and this shape must not
+        // be confused with an ordinary "The X..." Static sentence.
+        if ($nonPunctuation[0]->type === LexicalTokenType::Determiner
+            && mb_strtolower($nonPunctuation[0]->raw) === 'the'
+            && isset($nonPunctuation[1], $nonPunctuation[2])
+            && in_array(mb_strtolower($nonPunctuation[1]->raw), ['first', 'second', 'third', 'fourth', 'fifth'], true)
+            && mb_strtolower($nonPunctuation[2]->raw) === 'time'
+        ) {
+            return AbilityShape::Triggered;
+        }
+
         if ($first->type === LexicalTokenType::Condition && $first->canonical === 'if'
             && $this->containsWord($tokens, 'would')
             && $this->containsWord($tokens, 'instead')

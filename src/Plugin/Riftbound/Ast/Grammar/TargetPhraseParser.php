@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
+use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
+
 /**
  * The single, shared target/subject-phrase parser for the whole pipeline:
  * effect targets, cost targets (CostClauseParser), and trigger subjects
@@ -29,8 +31,8 @@ namespace App\Plugin\Riftbound\Ast\Grammar;
 final class TargetPhraseParser
 {
     public function __construct(
-        private readonly ?\App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface $keywordLookup = null,
-        private readonly ?TagIdLookupInterface $tagLookup = null,
+        private readonly ?KeywordIdLookupInterface $keywordLookup = null,
+        private readonly ?TagIdLookupInterface     $tagLookup = null,
     ) {
     }
 
@@ -134,6 +136,24 @@ final class TargetPhraseParser
             $controller ??= 'friendly';
         } elseif ($determinerWord === 'one' && $pos < $count && $canonicalWords[$pos] === 'or') {
             $pos += 2; // skip "or more"
+        }
+
+        // "non-token"/"non-Recruit" - "non" and the negated word are ADJACENT
+        // canonical words by this point (the hyphen between them is its own
+        // PUNCT token, already filtered out by the caller). Checked before
+        // the positive adjective/tag checks below since a negated word must
+        // not also be read as a positive one.
+        $lacksNamedConditions = [];
+        $lacksTags = [];
+        if ($pos + 1 < $count && $canonicalWords[$pos] === 'non') {
+            $negatedWord = $canonicalWords[$pos + 1];
+            if (isset(self::ADJECTIVE_CONDITIONS[$negatedWord])) {
+                $lacksNamedConditions[] = self::ADJECTIVE_CONDITIONS[$negatedWord];
+                $pos += 2;
+            } elseif ($this->tagLookup !== null && ($negatedTag = $this->tagLookup->lookupTag(rtrim($negatedWord, 's'))) !== null) {
+                $lacksTags[] = $negatedTag;
+                $pos += 2;
+            }
         }
 
         $namedConditions = [];
@@ -266,8 +286,10 @@ final class TargetPhraseParser
                 'filter' => [
                     'cardTypeIds' => $cardTypeIds,
                     'tags' => $tags,
+                    'lacksTags' => $lacksTags,
                     'controller' => $controller,
                     'namedConditions' => $namedConditions,
+                    'lacksNamedConditions' => $lacksNamedConditions,
                     'hasKeywordIds' => $hasKeywordIds,
                     'excludes' => $excludesSelf ? ['role' => 'self'] : null,
                 ],

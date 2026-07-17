@@ -31,16 +31,24 @@ final class PermissionModifierParser
 {
     /** @var list<array{words: list<string>, permissionId: string}> checked longest-first */
     private const PHRASES = [
-        ['words' => ['be', 'played', 'to', 'a', 'battlefield', 'you', 're', 'attacking'], 'permissionId' => 'play_to_attacking_battlefield'],
-        ['words' => ['be', 'played', 'to', 'a', 'battlefield', 'where', 'there', 'are', 'enemy', 'units'], 'permissionId' => 'play_to_battlefield_with_enemies'],
-        ['words' => ['be', 'played', 'to', 'an', 'occupied', 'battlefield'], 'permissionId' => 'play_to_occupied_battlefield'],
-        ['words' => ['be', 'chosen', 'by', 'enemy', 'spells', 'and', 'abilities'], 'permissionId' => 'chosen_by_enemy_spells'],
+        ['words' => ['be', 'play', 'to', 'a', 'battlefield zone', "you're", 'attacking'], 'permissionId' => 'play_to_attacking_battlefield'],
+        ['words' => ['be', 'play', 'to', 'a', 'battlefield zone', 'where', 'there', 'are', 'opponent', 'unit'], 'permissionId' => 'play_to_battlefield_with_enemies'],
+        ['words' => ['be', 'play', 'to', 'a', 'occupied', 'battlefield zone'], 'permissionId' => 'play_to_occupied_battlefield'],
+        ['words' => ['be', 'chosen', 'by', 'opponent', 'spell', 'and', 'ability'], 'permissionId' => 'chosen_by_enemy_spells'],
         ['words' => ['be', 'assigned', 'combat', 'damage', 'last'], 'permissionId' => 'assigned_damage_last'],
         ['words' => ['move', 'to', 'base'], 'permissionId' => 'move_to_base'],
         ['words' => ['deal', 'combat', 'damage'], 'permissionId' => 'deal_combat_damage'],
         ['words' => ['take', 'damage'], 'permissionId' => 'take_damage'],
-        ['words' => ['be', 'readied'], 'permissionId' => 'be_readied'],
-        ['words' => ['any', 'number', 'of', 'buffs'], 'permissionId' => 'multiple_buffs'],
+        // This whole table was originally written from the SURFACE English
+        // (played/enemy/spells/abilities/units/an/readied/buffs) and never
+        // checked against real tokenizer output. Re-verified word-by-word by
+        // actually running the tokenizer on all 10 corpus phrases:
+        // "played"->"play", "enemy"->"opponent", plurals->singular,
+        // "an"->"a" (canonical determiner), "battlefield" ALWAYS
+        // canonicalizes to 'battlefield zone' (not only after "at a"),
+        // "you're" stays ONE token (not split), "readied"->"ready".
+        ['words' => ['be', 'ready'], 'permissionId' => 'be_readied'],
+        ['words' => ['any', 'number', 'of', 'buff'], 'permissionId' => 'multiple_buffs'],
     ];
 
     private const GRANT_VERBS = ['can', 'may'];
@@ -72,6 +80,14 @@ final class PermissionModifierParser
         }
 
         $rest = array_slice($canon, 1);
+        if ($isGrant && ($rest[0] ?? null) === 'have') {
+            // "I can HAVE any number of buffs" - a modal ("can") stacked on a
+            // content verb ("have"), unlike every other phrase which has only
+            // one verb word before the phrase content. Found by testing all
+            // 10 phrases against real tokenizer output rather than assuming
+            // the table was already correct a second time.
+            $rest = array_slice($rest, 1);
+        }
         $match = $this->matchPhrase($rest);
         if ($match === null) {
             return null;

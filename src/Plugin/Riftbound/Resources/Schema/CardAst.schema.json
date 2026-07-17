@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.10"
+                "2.11"
             ]
         },
         "cardId": {
@@ -386,6 +386,14 @@
                     },
                     "$comment": "Free-form only here, deliberately: tags are an open, ever-growing set printed on cards (champion names, regions like 'Ionia', creature types like 'Mech'). They are not a fixed rules vocabulary the way effects/events/keywords are, so a closed enum would be wrong and would need constant schema edits for every new card. This is the one intentional exception to the closed-vocabulary principle, scoped narrowly to tag STRINGS."
                 },
+                "lacksTags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "$comment": "'non-Recruit', 'non-token' (the latter is actually a NamedConditionId, not a tag - see lacksNamedConditions below). Mirrors tags/hasKeywordIds's own has/lacks pairing."
+                },
                 "hasKeywordIds": {
                     "type": "array",
                     "items": {
@@ -403,6 +411,13 @@
                     "items": {
                         "$ref": "#/$defs/NamedConditionId"
                     }
+                },
+                "lacksNamedConditions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/NamedConditionId"
+                    },
+                    "$comment": "'non-token' (is_token negated) - the only corpus-evidenced case, but the field is symmetric with lacksKeywordIds/lacksTags rather than a one-off 'lacksIsToken' boolean, in case another named condition is negated later (e.g. a hypothetical 'non-stunned', not seen yet)."
                 },
                 "controller": {
                     "type": [
