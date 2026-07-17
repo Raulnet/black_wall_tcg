@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
 use App\Plugin\Riftbound\Ast\Lexing\Lexer;
+use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
+use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegment;
 use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegmentKind;
 
@@ -29,8 +31,9 @@ use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegmentKind;
  *     | weaponmaster, vision, quick_draw | Triggered, event=card_played               |
  *     | hunt                             | Triggered, events=[conquered,held] OR      |
  *     | temporary                        | Triggered, event=beginning_phase_started   |
- *     | legion                           | Static, condition=has_played_card_this_turn|
- *     | level                            | Static, condition=XP >= N (comparison)     |
+ *     | legion                           | Static, condition=has_played_card_this_turn; grant dispatches on the |
+ *     |                                  | trailer's OWN shape (modifier/cost/permission/replacement/nested When) |
+ *     | level                            | Static, condition=XP >= N (comparison); same dispatch as legion       |
  *     | equip                            | Activated, cost=trailer, effect=Attach     |
  *     | repeat, accelerate               | AdditionalCostAbilityNode: optional cost   |
  *     |                                  | at play time, consequence fixed by keyword |
@@ -41,6 +44,11 @@ final class KeywordAbilityResolver
         private readonly Lexer $lexer,
         private readonly SequenceEffectParser $sequenceParser,
         private readonly CostClauseParser $costParser,
+        private readonly AbilityShapeClassifier $shapeClassifier,
+        private readonly TriggerClauseParser $triggerParser,
+        private readonly PhaseTriggerParser $phaseTriggerParser,
+        private readonly ReplacementAbilityParser $replacementParser,
+        private readonly StaticAbilityParser $staticParser,
     ) {
     }
 
@@ -65,14 +73,25 @@ final class KeywordAbilityResolver
             'hunt' => $this->buildTriggered(['conquered', 'held'], 'or', $trailerTokens),
             'temporary' => $this->buildTriggered(['beginning_phase_started'], null, $trailerTokens),
             'legion' => $this->buildDependentStatic(
-                ['kind' => 'named', 'conditionId' => 'has_played_card_this_turn', 'of' => ['role' => 'controller']],
+                [
+                    'kind' => 'named',
+                    'conditionId' => 'has_played_card_this_turn',
+                    // NamedConditionNode.of is a TargetNode, not a bare
+                    // ReferenceNode - found while building a validation example
+                    // for this exact card (Dangerous Duo) and noticing the
+                    // condition's 'of' had no bindingId/determiner/filter/zone
+                    // at all, just {role:'controller'}, which is not valid
+                    // against the schema. Same wrapping pattern used everywhere
+                    // else a bare reference needs to sit in a TargetNode-typed slot.
+                    'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'controller']],
+                ],
                 $trailerTokens,
             ),
             'level' => $this->buildDependentStatic(
                 [
                     'kind' => 'comparison',
                     'operator' => 'greater_than_or_equal',
-                    'left' => ['kind' => 'stat_ref', 'stat' => 'xp', 'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null]],
+                    'left' => ['kind' => 'stat_ref', 'stat' => 'xp', 'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null]],
                     'right' => ['kind' => 'constant', 'amount' => $value ?? 1],
                 ],
                 $trailerTokens,
@@ -105,50 +124,94 @@ final class KeywordAbilityResolver
 
     private function buildDependentStatic(array $condition, array $trailerTokens): array
     {
-        $firstNonPunct = null;
-        foreach ($trailerTokens as $token) {
-            if ($token->type->name !== 'Punctuation') {
-                $firstNonPunct = $token;
-                break;
-            }
+        // Rule 812.1.b.1: "ANY text" may follow Legion/Level, not just a
+        // passive modifier - confirmed by corpus validation, which found
+        // replacement trailers ("I enter ready"), full nested triggered
+        // abilities ("When you play me, draw 1"), cost reductions ("This
+        // costs [1] less"), permission modifiers ("I can't be chosen..."),
+        // and bare actions ("Kill it now instead") alongside the originally-
+        // handled modifier grants. Dispatches on shape the same way
+        // AstAssembler does for TOP-LEVEL abilities, reusing the same
+        // classifier and parsers rather than only ever trying SequenceEffectParser
+        // (which cannot produce a CostModifierNode, ReplacementAbilityNode, or
+        // TriggeredAbilityNode - those are different classes' territory).
+        // KeywordAbilityResolver cannot depend on AstAssembler itself to reuse
+        // its dispatch method directly (AstAssembler already depends on this
+        // class, for StandaloneReference/KeywordWithTrailer resolution - a
+        // dependency the other way would cycle), so the classifier and each
+        // shape-specific parser are injected here independently instead.
+        $shape = $this->shapeClassifier->classify($trailerTokens, false);
+
+        $grant = match ($shape) {
+            AbilityShape::Replacement => $this->replacementParser->parse($trailerTokens),
+            AbilityShape::Static => $this->staticParser->parse($trailerTokens)['modifier'] ?? null,
+            AbilityShape::Triggered => $this->buildNestedTriggered($trailerTokens),
+            default => null, // Activated trailers are not evidenced clearly enough to build a path for (one odd corpus outlier); left unresolved below.
+        };
+        // Static-shape trailers land here already unwrapped to just the inner
+        // 'modifier' value above (via the null-coalesce in the match arm) -
+        // StaticAbilityParser itself returns {kind:'unresolved',...} on
+        // failure, which has no 'modifier' key, so a failed Static-shape
+        // trailer naturally falls through to $grant === null below.
+
+        if ($grant === null) {
+            // Fall back to the original path: a plain action or a modifier
+            // grant sequence via SequenceEffectParser, for shapes the
+            // classifier calls "static" but that are neither a have/can/cost
+            // sentence NOR a bare action (rare; e.g. malformed corpus text).
+            $effect = $this->sequenceParser->parse($trailerTokens);
+            $isUsableEffect = in_array($effect['kind'] ?? null, ['modifier', 'action', 'sequence', 'conditional', 'for_each', 'optional', 'cost_gated'], true);
+            $grant = $isUsableEffect ? $effect : null;
         }
 
-        // The granted [Text] can itself be a full nested ability (rule 812.1.b.1
-        // allows ANY text after Legion/Level, not just a bare modifier) - e.g.
-        // Dangerous Duo: "[Legion] — When you play me, give a unit +2 Might this
-        // turn." grants a whole triggered ability, not a passive stat/keyword
-        // grant. StaticAbilityNode.modifier is typed as ModifierEffectNode only
-        // (CardAst.schema.json) - a nested-ability grant does not fit that shape
-        // and has no designed node yet, so it is surfaced rather than mis-parsed.
-        if ($firstNonPunct !== null && mb_strtolower($firstNonPunct->canonical ?? $firstNonPunct->raw) === 'when') {
+        if ($grant === null) {
             return [
                 'kind' => 'unresolved',
                 'rawText' => implode(' ', array_map(static fn ($t) => $t->raw, $trailerTokens)),
-                'reason' => 'dependent keyword grants a full nested ability (starts with "When"), not a simple modifier - no node shape designed for this yet',
+                'reason' => 'dependent keyword trailer did not resolve to any recognized ability/modifier shape',
             ];
         }
 
-        $effect = $this->sequenceParser->parse($trailerTokens);
-        $isModifierOrModifierSequence = ($effect['kind'] ?? null) === 'modifier'
-            || (($effect['kind'] ?? null) === 'sequence'
-                && array_reduce($effect['steps'] ?? [], static fn (bool $ok, array $s): bool => $ok && ($s['kind'] ?? null) === 'modifier', true));
+        return ['kind' => 'static', 'condition' => $condition, 'modifier' => $grant];
+    }
 
-        // The Dependent Ability's text is a grant, not a standalone action - if
-        // the trailer parsed as a plain action rather than (a sequence of)
-        // modifier(s), a best-effort ModifierEffectNode conversion is out of
-        // scope here (ModifierEffectNode construction belongs to the "give"/
-        // "have" grant parser, not this class) - surfaced via StaticAbilityNode's
-        // modifier field regardless, which now accepts EffectNode (including
-        // SequenceEffectNode) since StaticAbilityNode.modifier was widened.
-        if (!$isModifierOrModifierSequence) {
-            return [
-                'kind' => 'unresolved',
-                'rawText' => implode(' ', array_map(static fn ($t) => $t->raw, $trailerTokens)),
-                'reason' => 'dependent keyword trailer did not resolve to (a sequence of) ModifierEffectNode (grant-parsing via "give"/"have" not yet built)',
-            ];
+    /**
+     * "When you play me, draw 1." as a Legion/Level trailer - the SAME "When
+     * <subject> <verb>, <effect>" grammar TriggerClauseParser already handles
+     * for top-level abilities, just reached from a different caller. Also
+     * dispatches to PhaseTriggerParser for the "At the start/end of..." sub-
+     * shape, mirroring AstAssembler's own buildTriggeredAbility exactly
+     * (same reason: AbilityShapeClassifier's Triggered shape covers both, see
+     * PhaseTriggerParser's docblock), without depending on AstAssembler itself.
+     *
+     * @param list<\App\Plugin\Riftbound\Ast\Lexing\LexicalToken> $trailerTokens
+     */
+    private function buildNestedTriggered(array $trailerTokens): ?array
+    {
+        $nonPunctuation = array_values(array_filter($trailerTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if ($nonPunctuation !== [] && $nonPunctuation[0]->type === LexicalTokenType::Duration) {
+            $result = $this->phaseTriggerParser->parse($trailerTokens);
+
+            return ($result['kind'] ?? null) === 'triggered' ? $result : null;
         }
 
-        return ['kind' => 'static', 'condition' => $condition, 'modifier' => $effect];
+        $result = $this->triggerParser->parse($trailerTokens);
+        if (isset($result['failureReason'])) {
+            return null;
+        }
+
+        return [
+            'kind' => 'triggered',
+            'permissiveKeywordIds' => [],
+            'trigger' => [
+                'events' => $result['triggerNode']['events'],
+                'logic' => $result['triggerNode']['logic'],
+                'reference' => $result['triggerNode']['reference'],
+                'filters' => [],
+            ],
+            'condition' => null,
+            'effect' => $this->sequenceParser->parse($result['remainderTokens']),
+        ];
     }
 
     private function buildAdditionalCost(string $keywordId, string $trailerText): array
@@ -198,7 +261,7 @@ final class KeywordAbilityResolver
             'effect' => [
                 'kind' => 'action',
                 'effectId' => 'attach',
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null],
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null],
                 'amount' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
                 'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
             ],

@@ -5,759 +5,2008 @@
     "$comment": "Design intent: this is a SEMANTIC AST, not a syntax tree. Every leaf reference (effectId, eventId, keywordId, conditionId, zoneId) must resolve to a closed vocabulary already validated against the core rules: EffectDictionary, EventDictionary, KeywordDictionary, GameStructure/Lexicon. There is deliberately no free-text 'candidates' mechanism anywhere in this schema (see the rejected v1.6 draft for why that failed: it deferred meaning resolution to a second pass and broke explainability). CardAst encodes ONLY the semantics of rules.text. Printed identity/cost/might/type live in the normalized card record and are cross-referenced by cardId, not duplicated here.",
     "type": "object",
     "additionalProperties": false,
-    "required": ["schemaVersion", "cardId", "abilities", "diagnostics"],
+    "required": [
+        "schemaVersion",
+        "cardId",
+        "abilities",
+        "diagnostics"
+    ],
     "properties": {
-        "schemaVersion": { "type": "string", "enum": ["2.9"] },
-        "cardId": { "type": "string", "minLength": 1, "$comment": "Matches the normalized card record's id, e.g. 'sfd-019-221'." },
+        "schemaVersion": {
+            "type": "string",
+            "enum": [
+                "2.10"
+            ]
+        },
+        "cardId": {
+            "type": "string",
+            "minLength": 1,
+            "$comment": "Matches the normalized card record's id, e.g. 'sfd-019-221'."
+        },
         "computedFromRulesTextHash": {
-            "type": ["string", "null"],
+            "type": [
+                "string",
+                "null"
+            ],
             "$comment": "Hash of the normalized card's rules.text at the time this AST was generated. Used to detect staleness if the source card is edited, per the versioning principle in the project guide (schemaVersion / computedFromXVersion)."
         },
         "abilities": {
             "type": "array",
-            "items": { "$ref": "#/$defs/AbilityNode" },
+            "items": {
+                "$ref": "#/$defs/AbilityNode"
+            },
             "$comment": "One entry per ability paragraph in rules.text, in reading order. A vanilla unit with no rules text has an empty array. Order matters: rule 803 requires executing keyword effects and abilities in the order printed."
         },
         "diagnostics": {
             "type": "array",
-            "items": { "$ref": "#/$defs/DiagnosticNode" },
+            "items": {
+                "$ref": "#/$defs/DiagnosticNode"
+            },
             "$comment": "Kept from the rejected draft: this part was sound. Any construct the parser could not resolve into the closed vocabulary below becomes an UnresolvedXNode PLUS a diagnostic entry here, rather than silently guessing."
         }
     },
-
     "$defs": {
-
         "DiagnosticNode": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["code", "severity", "stage", "message", "abilityIndex", "recoverable"],
+            "required": [
+                "code",
+                "severity",
+                "stage",
+                "message",
+                "abilityIndex",
+                "recoverable"
+            ],
             "properties": {
-                "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
-                "severity": { "type": "string", "enum": ["info", "warning", "error", "fatal"] },
-                "stage": { "type": "string", "enum": ["segmentation", "grammar_match", "vocabulary_resolution", "schema_validation"] },
-                "message": { "type": "string", "minLength": 1 },
-                "abilityIndex": { "type": ["integer", "null"], "minimum": 0 },
-                "path": { "type": ["string", "null"], "$comment": "JSON Pointer into the ability, e.g. '/effect/target/filter'. Simpler than the rejected draft's per-node nodeId/sourceSpan system; precise enough for debugging without bloating every leaf node." },
-                "recoverable": { "type": "boolean" }
+                "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z][A-Z0-9_]*$"
+                },
+                "severity": {
+                    "type": "string",
+                    "enum": [
+                        "info",
+                        "warning",
+                        "error",
+                        "fatal"
+                    ]
+                },
+                "stage": {
+                    "type": "string",
+                    "enum": [
+                        "segmentation",
+                        "grammar_match",
+                        "vocabulary_resolution",
+                        "schema_validation"
+                    ]
+                },
+                "message": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "abilityIndex": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 0
+                },
+                "path": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "$comment": "JSON Pointer into the ability, e.g. '/effect/target/filter'. Simpler than the rejected draft's per-node nodeId/sourceSpan system; precise enough for debugging without bloating every leaf node."
+                },
+                "recoverable": {
+                    "type": "boolean"
+                }
             }
         },
-
         "EffectId": {
             "type": "string",
             "enum": [
-                "draw", "deal_damage", "heal", "discard", "banish", "kill", "add_resource",
-                "channel", "burn_out", "double", "swap_values", "attach", "detach", "predict",
-                "prevent_damage", "replace", "create_object", "move", "recall", "hide", "reveal",
-                "counter", "buff", "recycle", "stun", "play", "ready", "place_in_zone", "gain_xp", "exhaust", "gain_point"
+                "draw",
+                "deal_damage",
+                "heal",
+                "discard",
+                "banish",
+                "kill",
+                "add_resource",
+                "channel",
+                "burn_out",
+                "double",
+                "swap_values",
+                "attach",
+                "detach",
+                "predict",
+                "prevent_damage",
+                "replace",
+                "create_object",
+                "move",
+                "recall",
+                "hide",
+                "reveal",
+                "counter",
+                "buff",
+                "recycle",
+                "stun",
+                "play",
+                "ready",
+                "place_in_zone",
+                "gain_xp",
+                "exhaust",
+                "gain_point"
             ],
             "$comment": "Sourced from EffectDictionary.json v1.5 (31 entries). Any effect not in this list is a schema/dictionary gap, not a free-text fallback."
         },
-
         "EventId": {
             "type": "string",
             "enum": [
-                "conquered", "held", "unit_stunned", "card_played", "ability_activated",
-                "chain_item_resolved", "draw", "card_discarded", "deal_damage", "permanent_killed",
-                "attach", "detach", "recycle", "channel", "burn_out", "cleanup_started",
-                "combat_opened", "gains_attacker_designation", "gains_defender_designation",
-                "beginning_phase_started", "awaken_phase_started", "draw_phase_started",
-                "control_changed", "move_completed", "banish", "combat_won", "combat_lost",
-                "chosen", "unit_buffed", "unit_readied", "card_hidden", "buff_spent",
-                "showdown_started", "entered_board"
+                "conquered",
+                "held",
+                "unit_stunned",
+                "card_played",
+                "ability_activated",
+                "chain_item_resolved",
+                "draw",
+                "card_discarded",
+                "deal_damage",
+                "permanent_killed",
+                "attach",
+                "detach",
+                "recycle",
+                "channel",
+                "burn_out",
+                "cleanup_started",
+                "combat_opened",
+                "gains_attacker_designation",
+                "gains_defender_designation",
+                "beginning_phase_started",
+                "awaken_phase_started",
+                "draw_phase_started",
+                "control_changed",
+                "move_completed",
+                "banish",
+                "combat_won",
+                "combat_lost",
+                "chosen",
+                "unit_buffed",
+                "unit_readied",
+                "card_hidden",
+                "buff_spent",
+                "showdown_started",
+                "entered_board"
             ],
             "$comment": "Sourced from EventDictionary.json v1.6 (34 entries)."
         },
-
         "KeywordId": {
             "type": "string",
             "enum": [
-                "accelerate", "action", "assault", "deathknell", "deflect", "ganking", "hidden",
-                "legion", "reaction", "shield", "tank", "temporary", "vision", "equip",
-                "quick_draw", "repeat", "weaponmaster", "ambush", "hunt", "level", "unique",
+                "accelerate",
+                "action",
+                "assault",
+                "deathknell",
+                "deflect",
+                "ganking",
+                "hidden",
+                "legion",
+                "reaction",
+                "shield",
+                "tank",
+                "temporary",
+                "vision",
+                "equip",
+                "quick_draw",
+                "repeat",
+                "weaponmaster",
+                "ambush",
+                "hunt",
+                "level",
+                "unique",
                 "backline"
             ],
             "$comment": "Sourced from KeywordDictionary.json (22 entries, verified 1:1 against rules 805-826)."
         },
-
         "NamedConditionId": {
             "type": "string",
             "enum": [
-                "is_mighty", "is_attacker", "is_defender", "is_exhausted", "is_ready",
-                "is_stunned", "is_buffed", "is_attached", "is_equipped", "is_hidden_facedown",
-                "has_played_card_this_turn", "is_token", "paid_additional_cost"
+                "is_mighty",
+                "is_attacker",
+                "is_defender",
+                "is_exhausted",
+                "is_ready",
+                "is_stunned",
+                "is_buffed",
+                "is_attached",
+                "is_equipped",
+                "is_hidden_facedown",
+                "has_played_card_this_turn",
+                "is_token",
+                "paid_additional_cost"
             ],
             "$comment": "Derived boolean predicates defined directly by rule text rather than by an effect/event (e.g. 'is_mighty' = rule 706, Might >= 5, evaluated against the LayersResolver's current Might, not printed Might). These are NOT KeywordDictionary entries - a card does not 'have' Mighty the way it has Deflect, it either currently satisfies the predicate or not. 'has_played_card_this_turn' added while building the KeywordAbilityResolver: needed to parse the Legion dependent keyword (rule 812.1.c - 'if you have played another card this turn'), tracked per-turn state rather than a simple stat comparison like Level's XP threshold. 'is_token' added after corpus validation: 'token' tokenizes as its own OBJECT-type token (Lexicon already had it), distinct from cardTypeIds, and modifies a subject the same way 'buffed'/'exhausted' do ('Your token units have Tank'). The negated form ('non-token', 'non-Recruit') is a separate, still-unhandled gap - documented since TriggerClauseParser was built, not solved by this addition. Recommendation: promote this enum to a standalone ConditionDictionary.json alongside the others, following the same audit discipline, rather than leaving it inline here long-term."
         },
-
         "ZoneId": {
             "type": "string",
             "enum": [
-                "hand", "main_deck", "rune_deck", "base", "battlefield_zone", "battlefield",
-                "facedown_zone", "legend_zone", "chain", "trash", "champion_zone", "banishment",
+                "hand",
+                "main_deck",
+                "rune_deck",
+                "base",
+                "battlefield_zone",
+                "battlefield",
+                "facedown_zone",
+                "legend_zone",
+                "chain",
+                "trash",
+                "champion_zone",
+                "banishment",
                 "board"
             ],
             "$comment": "Sourced from GameStructure.json zones + Lexicon.json ZONE tokens, ids normalized to snake_case. 'board' is a meta-value (not a real zone) meaning 'any Location on the Board', needed because Move (rule 420) operates on Locations, not zones."
         },
-
         "CardTypeId": {
             "type": "string",
-            "enum": ["unit", "gear", "spell", "rune", "battlefield", "legend"],
+            "enum": [
+                "unit",
+                "gear",
+                "spell",
+                "rune",
+                "battlefield",
+                "legend"
+            ],
             "$comment": "Sourced from GameStructure.json cardTypes, matches classification.cardTypes[].id in the normalized card corpus."
         },
-
         "SuperTypeId": {
             "type": "string",
-            "enum": ["champion", "signature", "token", "basic"],
+            "enum": [
+                "champion",
+                "signature",
+                "token",
+                "basic"
+            ],
             "$comment": "Observed in classification.superTypes[].id across the 952-card corpus."
         },
-
         "DomainId": {
             "type": "string",
-            "enum": ["order", "mind", "body", "calm", "chaos", "fury", "colorless"],
+            "enum": [
+                "order",
+                "mind",
+                "body",
+                "calm",
+                "chaos",
+                "fury",
+                "colorless"
+            ],
             "$comment": "Observed in domains[].id across the corpus; matches SymbolDictionary rune ids."
         },
-
         "ResourceId": {
             "type": "string",
-            "enum": ["energy", "power", "xp"],
+            "enum": [
+                "energy",
+                "power",
+                "xp"
+            ],
             "$comment": "Energy/Power sourced from GameStructure.json resources[]. Power is always qualified by a DomainId when concrete (e.g. 1 Power of Fury); 'any domain' Power ([A] symbol) is represented with domain: null. 'xp' added after corpus validation: rule 728 defines XP as its own resource ('accrued, spent, or otherwise modified'), spent as a cost via plain text ('Spend 3 XP', not a symbol) rather than GameStructure.json's Energy/Power - GameStructure.json's resources[] should be updated to list XP alongside them for consistency."
         },
-
         "ReferenceNode": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["role"],
+            "required": [
+                "role"
+            ],
             "properties": {
                 "role": {
                     "type": "string",
                     "enum": [
-                        "self", "controller", "opponent", "chosen_opponent", "all_opponents",
-                        "any_player", "each_player", "teammate", "self_or_teammate", "each_teammate",
-                        "event_param", "target_binding", "controller_of_binding", "owner_of_binding"
+                        "self",
+                        "controller",
+                        "opponent",
+                        "chosen_opponent",
+                        "all_opponents",
+                        "any_player",
+                        "each_player",
+                        "teammate",
+                        "self_or_teammate",
+                        "each_teammate",
+                        "event_param",
+                        "target_binding",
+                        "controller_of_binding",
+                        "owner_of_binding"
                     ],
                     "$comment": "A closed, small set of referents. This is the deliberate replacement for the rejected schema's generic AnaphoricReferenceNode (candidateAntecedentNodeIds, NLP-style pronoun resolution): in this game 'this'/'I'/'me'/'it' always resolves to one of these roles, decidable at parse time from the grammar pattern, never left as an open antecedent-search problem. controller_of_binding/owner_of_binding added for effect-sentence pronoun subjects ('Its controller may play this spell again' - Dancing Grenade; 'Its owner places it on top or bottom of their Main Deck' - Keeper's Verdict; 'Their owners recycle them' - Disposal Order): a PLAYER derived from an already-bound OBJECT, not a fixed role and not a fresh binding - both require targetBindingId, same as target_binding."
                 },
                 "eventParam": {
-                    "type": ["string", "null"],
+                    "type": [
+                        "string",
+                        "null"
+                    ],
                     "$comment": "Required when role='event_param': names which parameter of the enclosing TriggerNode's event this refers to (e.g. 'card' on card_discarded, to refer to the discarded card itself)."
                 },
                 "targetBindingId": {
-                    "type": ["string", "null"],
+                    "type": [
+                        "string",
+                        "null"
+                    ],
                     "$comment": "Required when role is target_binding, controller_of_binding, or owner_of_binding: refers back to a TargetNode.bindingId chosen earlier in the same ability (e.g. 'Choose a friendly unit and an enemy unit. They deal damage equal to their Mights to each other' needs two distinct bindings)."
                 }
             }
         },
-
         "ZoneRefNode": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["zoneId", "owner"],
+            "required": [
+                "zoneId",
+                "owner"
+            ],
             "properties": {
-                "zoneId": { "$ref": "#/$defs/ZoneId" },
+                "zoneId": {
+                    "$ref": "#/$defs/ZoneId"
+                },
                 "owner": {
-                    "anyOf": [{ "$ref": "#/$defs/ReferenceNode" }, { "type": "null" }],
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ReferenceNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "$comment": "null means the zone is not per-player (e.g. 'chain', 'battlefield_zone')."
                 },
                 "location": {
-                    "anyOf": [{ "$ref": "#/$defs/TargetNode" }, { "type": "null" }],
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/TargetNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "$comment": "For zoneId='battlefield' or 'facedown_zone', optionally narrows to a specific Battlefield Location, e.g. 'a battlefield you control'."
                 }
             }
         },
-
         "SelectorFilterNode": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-                "cardTypeIds": { "type": "array", "items": { "$ref": "#/$defs/CardTypeId" } },
-                "tags": { "type": "array", "items": { "type": "string", "minLength": 1 }, "$comment": "Free-form only here, deliberately: tags are an open, ever-growing set printed on cards (champion names, regions like 'Ionia', creature types like 'Mech'). They are not a fixed rules vocabulary the way effects/events/keywords are, so a closed enum would be wrong and would need constant schema edits for every new card. This is the one intentional exception to the closed-vocabulary principle, scoped narrowly to tag STRINGS." },
-                "hasKeywordIds": { "type": "array", "items": { "$ref": "#/$defs/KeywordId" } },
-                "lacksKeywordIds": { "type": "array", "items": { "$ref": "#/$defs/KeywordId" } },
-                "namedConditions": { "type": "array", "items": { "$ref": "#/$defs/NamedConditionId" } },
+                "cardTypeIds": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/CardTypeId"
+                    }
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "$comment": "Free-form only here, deliberately: tags are an open, ever-growing set printed on cards (champion names, regions like 'Ionia', creature types like 'Mech'). They are not a fixed rules vocabulary the way effects/events/keywords are, so a closed enum would be wrong and would need constant schema edits for every new card. This is the one intentional exception to the closed-vocabulary principle, scoped narrowly to tag STRINGS."
+                },
+                "hasKeywordIds": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/KeywordId"
+                    }
+                },
+                "lacksKeywordIds": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/KeywordId"
+                    }
+                },
+                "namedConditions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/NamedConditionId"
+                    }
+                },
                 "controller": {
-                    "type": ["string", "null"],
-                    "enum": ["friendly", "enemy", null],
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "friendly",
+                        "enemy",
+                        null
+                    ],
                     "$comment": "Sourced from RelationQualifier vocabulary already implicit in card text ('friendly unit', 'enemy unit')."
                 },
                 "statComparisons": {
                     "type": "array",
-                    "items": { "$ref": "#/$defs/ComparisonConditionNode" },
+                    "items": {
+                        "$ref": "#/$defs/ComparisonConditionNode"
+                    },
                     "$comment": "E.g. 'a unit with Might 3 or greater'."
                 },
                 "excludes": {
-                    "anyOf": [{ "$ref": "#/$defs/ReferenceNode" }, { "type": "null" }],
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ReferenceNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "$comment": "Covers the two dominant real uses of 'another'/'other' found in the corpus: role='self' excludes the ability's own source (singular 'another friendly Mech' - Bubble Bot; plural 'Other friendly units have +2 Might' - Baron Nashor, matching rule 472.1.c/472.2.b's own canonical example verbatim); role='target_binding' excludes a target already chosen earlier in the same ability ('Move an enemy unit. Then choose another enemy unit at its destination.' - Dragon's Rage). Singular vs plural is expressed via TargetNode.determiner ('a' vs 'each'/'all'), not here. Three rarer constructs sharing the same English words are deliberately NOT modeled by this property and stay as diagnosed UnresolvedXNode fallbacks for now (each under 10 cards in the 952-card corpus): the reciprocal 'X and Y ... deal damage to each other' idiom, 'other than <zone>' as a negation preposition, and 'the other' referring to the remainder of a previously revealed/chosen set. Revisit once GrammarMatcher has a real coverage budget to justify the added complexity."
                 }
             }
         },
-
         "TargetNode": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["determiner", "quantity", "filter"],
+            "required": [
+                "determiner",
+                "quantity",
+                "filter"
+            ],
             "properties": {
                 "bindingId": {
-                    "type": ["string", "null"],
+                    "type": [
+                        "string",
+                        "null"
+                    ],
                     "pattern": "^[a-z][a-z0-9_]*$",
                     "$comment": "Set when this selection needs to be referenced again later in the same ability (see ReferenceNode.targetBindingId)."
                 },
                 "determiner": {
                     "type": "string",
-                    "enum": ["a", "the", "target", "chosen", "each", "all", "any", "up_to", "self"]
+                    "enum": [
+                        "a",
+                        "the",
+                        "target",
+                        "chosen",
+                        "each",
+                        "all",
+                        "any",
+                        "up_to",
+                        "self"
+                    ]
                 },
                 "quantity": {
-                    "anyOf": [{ "$ref": "#/$defs/ValueNode" }, { "type": "null" }],
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ValueNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "$comment": "Null for determiners that don't need one (each/all/self). Required (a ConstantValueNode or CountValueNode) for 'up_to N'."
                 },
-                "filter": { "$ref": "#/$defs/SelectorFilterNode" },
+                "filter": {
+                    "$ref": "#/$defs/SelectorFilterNode"
+                },
                 "zone": {
-                    "anyOf": [{ "$ref": "#/$defs/ZoneRefNode" }, { "type": "null" }],
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ZoneRefNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "$comment": "Where the target is drawn from, e.g. 'a unit in your trash'. Null defaults to the board."
                 },
                 "reference": {
-                    "anyOf": [{ "$ref": "#/$defs/ReferenceNode" }, { "type": "null" }],
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ReferenceNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "$comment": "Set when this 'target' is not a fresh filtered selection at all but a pronoun referring back to something already established - 'it'/'them' (role=target_binding), 'me'/'this' (role=self), 'its controller' (role=controller_of_binding). When non-null, determiner/filter/quantity/zone are placeholder defaults (determiner='self', filter={}, quantity=null, zone=null) and carry no real meaning - 'reference' is the actual content. Added after realizing every ActionEffectNode/ModifierEffectNode/cost target that resolved to a pronoun had nowhere valid to put that fact: 'target' is typed as TargetNode only (not ReferenceNode), so a bare ReferenceNode could never have been used directly without widening every 'target' field across the schema. Adding one field to TargetNode itself was the narrower fix."
                 }
             }
         },
-
         "ValueNode": {
             "oneOf": [
-                { "$ref": "#/$defs/ConstantValueNode" },
-                { "$ref": "#/$defs/StatRefValueNode" },
-                { "$ref": "#/$defs/CountValueNode" },
-                { "$ref": "#/$defs/BinaryValueNode" },
-                { "$ref": "#/$defs/RangeValueNode" },
-                { "$ref": "#/$defs/UnresolvedValueNode" }
+                {
+                    "$ref": "#/$defs/ConstantValueNode"
+                },
+                {
+                    "$ref": "#/$defs/StatRefValueNode"
+                },
+                {
+                    "$ref": "#/$defs/CountValueNode"
+                },
+                {
+                    "$ref": "#/$defs/BinaryValueNode"
+                },
+                {
+                    "$ref": "#/$defs/RangeValueNode"
+                },
+                {
+                    "$ref": "#/$defs/UnresolvedValueNode"
+                }
             ]
         },
         "ConstantValueNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "amount"],
-            "properties": { "kind": { "const": "constant" }, "amount": { "type": "number" } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "amount"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "constant"
+                },
+                "amount": {
+                    "type": "number"
+                }
+            }
         },
         "StatRefValueNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "stat", "of"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "stat",
+                "of"
+            ],
             "properties": {
-                "kind": { "const": "stat_ref" },
-                "stat": { "type": "string", "enum": ["might", "hand_size", "xp", "energy_cost", "power_cost"] },
-                "of": { "$ref": "#/$defs/TargetNode" },
+                "kind": {
+                    "const": "stat_ref"
+                },
+                "stat": {
+                    "type": "string",
+                    "enum": [
+                        "might",
+                        "hand_size",
+                        "xp",
+                        "energy_cost",
+                        "power_cost"
+                    ]
+                },
+                "of": {
+                    "$ref": "#/$defs/TargetNode"
+                },
                 "$comment": "'might' is ALWAYS resolved through the LayersResolver's current value (rule 468-475), never printed Might, unless 'of' targets a card in a non-board zone (rule 711: inherent Might applies there)."
             }
         },
         "CountValueNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "of"],
-            "properties": { "kind": { "const": "count" }, "of": { "$ref": "#/$defs/TargetNode" } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "of"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "count"
+                },
+                "of": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            }
         },
         "BinaryValueNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "op", "left", "right"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "op",
+                "left",
+                "right"
+            ],
             "properties": {
-                "kind": { "const": "binary" },
-                "op": { "type": "string", "enum": ["add", "subtract", "multiply"] },
-                "left": { "$ref": "#/$defs/ValueNode" },
-                "right": { "$ref": "#/$defs/ValueNode" }
+                "kind": {
+                    "const": "binary"
+                },
+                "op": {
+                    "type": "string",
+                    "enum": [
+                        "add",
+                        "subtract",
+                        "multiply"
+                    ]
+                },
+                "left": {
+                    "$ref": "#/$defs/ValueNode"
+                },
+                "right": {
+                    "$ref": "#/$defs/ValueNode"
+                }
             }
         },
         "RangeValueNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "amount", "minimum", "maximum"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "amount",
+                "minimum",
+                "maximum"
+            ],
             "properties": {
-                "kind": { "const": "range" },
-                "amount": { "$ref": "#/$defs/ValueNode" },
-                "minimum": { "anyOf": [{ "$ref": "#/$defs/ValueNode" }, { "type": "null" }] },
-                "maximum": { "anyOf": [{ "$ref": "#/$defs/ValueNode" }, { "type": "null" }] },
+                "kind": {
+                    "const": "range"
+                },
+                "amount": {
+                    "$ref": "#/$defs/ValueNode"
+                },
+                "minimum": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ValueNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "maximum": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ValueNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
                 "$comment": "Rule 472.3.b 'snapshotting': e.g. '-4 Might to a minimum of 1'. The min/max is evaluated and frozen at the moment the effect applies, per the Arithmetic layer."
             }
         },
         "UnresolvedValueNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "rawText", "reason"],
-            "properties": { "kind": { "const": "unresolved" }, "rawText": { "type": "string" }, "reason": { "type": "string" } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "rawText",
+                "reason"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "unresolved"
+                },
+                "rawText": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
         },
-
         "ConditionNode": {
             "oneOf": [
-                { "$ref": "#/$defs/ComparisonConditionNode" },
-                { "$ref": "#/$defs/LogicalConditionNode" },
-                { "$ref": "#/$defs/ExistenceConditionNode" },
-                { "$ref": "#/$defs/NamedConditionNode" },
-                { "$ref": "#/$defs/MatchesFilterConditionNode" },
-                { "$ref": "#/$defs/UnresolvedConditionNode" }
+                {
+                    "$ref": "#/$defs/ComparisonConditionNode"
+                },
+                {
+                    "$ref": "#/$defs/LogicalConditionNode"
+                },
+                {
+                    "$ref": "#/$defs/ExistenceConditionNode"
+                },
+                {
+                    "$ref": "#/$defs/NamedConditionNode"
+                },
+                {
+                    "$ref": "#/$defs/MatchesFilterConditionNode"
+                },
+                {
+                    "$ref": "#/$defs/UnresolvedConditionNode"
+                }
             ]
         },
         "MatchesFilterConditionNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "of", "filter"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "of",
+                "filter"
+            ],
             "properties": {
-                "kind": { "const": "matches_filter" },
-                "of": { "$ref": "#/$defs/ReferenceNode" },
-                "filter": { "$ref": "#/$defs/SelectorFilterNode" }
+                "kind": {
+                    "const": "matches_filter"
+                },
+                "of": {
+                    "$ref": "#/$defs/ReferenceNode"
+                },
+                "filter": {
+                    "$ref": "#/$defs/SelectorFilterNode"
+                }
             },
             "$comment": "Checks whether a specific referenced object (typically an event_param) matches a filter, e.g. 'when a player plays a spell' constrains card_played's 'card' parameter to cardTypeIds=['spell']. Distinct from ExistenceConditionNode, which asks whether ANY matching object exists rather than checking one already-known object."
         },
         "ComparisonConditionNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "operator", "left", "right"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "operator",
+                "left",
+                "right"
+            ],
             "properties": {
-                "kind": { "const": "comparison" },
-                "operator": { "type": "string", "enum": ["equals", "not_equals", "greater_than", "greater_than_or_equal", "less_than", "less_than_or_equal"] },
-                "left": { "$ref": "#/$defs/ValueNode" },
-                "right": { "$ref": "#/$defs/ValueNode" }
+                "kind": {
+                    "const": "comparison"
+                },
+                "operator": {
+                    "type": "string",
+                    "enum": [
+                        "equals",
+                        "not_equals",
+                        "greater_than",
+                        "greater_than_or_equal",
+                        "less_than",
+                        "less_than_or_equal"
+                    ]
+                },
+                "left": {
+                    "$ref": "#/$defs/ValueNode"
+                },
+                "right": {
+                    "$ref": "#/$defs/ValueNode"
+                }
             }
         },
         "LogicalConditionNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "op", "conditions"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "op",
+                "conditions"
+            ],
             "properties": {
-                "kind": { "const": "logical" },
-                "op": { "type": "string", "enum": ["and", "or", "not"] },
-                "conditions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ConditionNode" } }
+                "kind": {
+                    "const": "logical"
+                },
+                "op": {
+                    "type": "string",
+                    "enum": [
+                        "and",
+                        "or",
+                        "not"
+                    ]
+                },
+                "conditions": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/ConditionNode"
+                    }
+                }
             }
         },
         "ExistenceConditionNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "negated", "target"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "negated",
+                "target"
+            ],
             "properties": {
-                "kind": { "const": "existence" },
-                "negated": { "type": "boolean" },
-                "target": { "$ref": "#/$defs/TargetNode" },
+                "kind": {
+                    "const": "existence"
+                },
+                "negated": {
+                    "type": "boolean"
+                },
+                "target": {
+                    "$ref": "#/$defs/TargetNode"
+                },
                 "$comment": "'if you control a battlefield' = existence check on a TargetNode with determiner 'a', controller filter 'friendly', cardTypeIds ['battlefield']."
             }
         },
         "NamedConditionNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "conditionId", "of"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "conditionId",
+                "of"
+            ],
             "properties": {
-                "kind": { "const": "named" },
-                "conditionId": { "$ref": "#/$defs/NamedConditionId" },
-                "of": { "$ref": "#/$defs/TargetNode" }
+                "kind": {
+                    "const": "named"
+                },
+                "conditionId": {
+                    "$ref": "#/$defs/NamedConditionId"
+                },
+                "of": {
+                    "$ref": "#/$defs/TargetNode"
+                }
             }
         },
         "UnresolvedConditionNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "rawText", "reason"],
-            "properties": { "kind": { "const": "unresolved" }, "rawText": { "type": "string" }, "reason": { "type": "string" } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "rawText",
+                "reason"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "unresolved"
+                },
+                "rawText": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
         },
-
         "CostNode": {
             "oneOf": [
-                { "$ref": "#/$defs/ResourceCostNode" },
-                { "$ref": "#/$defs/ExhaustCostNode" },
-                { "$ref": "#/$defs/RecycleCostNode" },
-                { "$ref": "#/$defs/DiscardCostNode" },
-                { "$ref": "#/$defs/KillCostNode" },
-                { "$ref": "#/$defs/ChannelCostNode" },
-                { "$ref": "#/$defs/BanishCostNode" },
-                { "$ref": "#/$defs/SpendBuffCostNode" },
-                { "$ref": "#/$defs/UnresolvedCostNode" }
+                {
+                    "$ref": "#/$defs/ResourceCostNode"
+                },
+                {
+                    "$ref": "#/$defs/ExhaustCostNode"
+                },
+                {
+                    "$ref": "#/$defs/RecycleCostNode"
+                },
+                {
+                    "$ref": "#/$defs/DiscardCostNode"
+                },
+                {
+                    "$ref": "#/$defs/KillCostNode"
+                },
+                {
+                    "$ref": "#/$defs/ChannelCostNode"
+                },
+                {
+                    "$ref": "#/$defs/BanishCostNode"
+                },
+                {
+                    "$ref": "#/$defs/SpendBuffCostNode"
+                },
+                {
+                    "$ref": "#/$defs/UnresolvedCostNode"
+                }
             ],
             "$comment": "An ActivatedAbilityNode.costs array of these, joined implicitly by AND, is the grounded replacement for GrammarDefinition's cost_compound_list_colon_effect pattern (Assembly Rig, Garbage Grabber, Vi Destructive all compose 2-3 of these in one clause). BanishCostNode/SpendBuffCostNode added after corpus validation of Activated-ability cost clauses (The Zero Drive: 'Banish this'; Sett, Brawler: 'Spend my buff')."
         },
         "BanishCostNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "target"],
-            "properties": { "kind": { "const": "banish" }, "target": { "$ref": "#/$defs/TargetNode" } },
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "target"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "banish"
+                },
+                "target": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            },
             "$comment": "Sacrifice via Banish rather than Kill (rule 427) - explicitly 'not a subset of Kill' per the rules, so this is a distinct cost kind, not KillCostNode with a flag."
         },
         "SpendBuffCostNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "target"],
-            "properties": { "kind": { "const": "spend_buff" }, "target": { "$ref": "#/$defs/TargetNode" } },
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "target"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "spend_buff"
+                },
+                "target": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            },
             "$comment": "Removes a Buff counter as a cost (rule 702.2.b) - cannot be paid from a unit without a Buff, or spent on a unit the payer doesn't control. Cost-side counterpart to the buff_spent EventDictionary event added earlier."
         },
         "ResourceCostNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "resource", "amount", "domain"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "resource",
+                "amount",
+                "domain"
+            ],
             "properties": {
-                "kind": { "const": "resource" },
-                "resource": { "$ref": "#/$defs/ResourceId" },
-                "amount": { "type": "integer", "minimum": 1 },
-                "domain": { "anyOf": [{ "$ref": "#/$defs/DomainId" }, { "type": "null" }], "$comment": "Null for Energy or XP, or for Power of any domain ([A] symbol)." }
+                "kind": {
+                    "const": "resource"
+                },
+                "resource": {
+                    "$ref": "#/$defs/ResourceId"
+                },
+                "amount": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "domain": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/DomainId"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Null for Energy or XP, or for Power of any domain ([A] symbol)."
+                }
             }
         },
         "ExhaustCostNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "target"],
-            "properties": { "kind": { "const": "exhaust" }, "target": { "$ref": "#/$defs/TargetNode" } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "target"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "exhaust"
+                },
+                "target": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            }
         },
         "RecycleCostNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "amount", "target"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "amount",
+                "target"
+            ],
             "properties": {
-                "kind": { "const": "recycle" },
-                "amount": { "$ref": "#/$defs/ValueNode" },
-                "target": { "$ref": "#/$defs/TargetNode" }
+                "kind": {
+                    "const": "recycle"
+                },
+                "amount": {
+                    "$ref": "#/$defs/ValueNode"
+                },
+                "target": {
+                    "$ref": "#/$defs/TargetNode"
+                }
             }
         },
         "DiscardCostNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "amount"],
-            "properties": { "kind": { "const": "discard" }, "amount": { "$ref": "#/$defs/ValueNode" } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "amount"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "discard"
+                },
+                "amount": {
+                    "$ref": "#/$defs/ValueNode"
+                }
+            }
         },
         "KillCostNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "target"],
-            "properties": { "kind": { "const": "kill" }, "target": { "$ref": "#/$defs/TargetNode" } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "target"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "kill"
+                },
+                "target": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            }
         },
         "ChannelCostNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "amount"],
-            "properties": { "kind": { "const": "channel" }, "amount": { "$ref": "#/$defs/ValueNode" } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "amount"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "channel"
+                },
+                "amount": {
+                    "$ref": "#/$defs/ValueNode"
+                }
+            }
         },
         "UnresolvedCostNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "rawText", "reason"],
-            "properties": { "kind": { "const": "unresolved" }, "rawText": { "type": "string" }, "reason": { "type": "string" } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "rawText",
+                "reason"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "unresolved"
+                },
+                "rawText": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
         },
-
         "CostModifierNode": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["appliesTo", "reductionPerMatch", "countedBy", "minimumCost"],
+            "required": [
+                "appliesTo",
+                "reductionPerMatch",
+                "countedBy",
+                "minimumCost"
+            ],
             "properties": {
-                "appliesTo": { "type": "string", "enum": ["own_play_cost", "ability_activation_cost"] },
-                "reductionPerMatch": { "$ref": "#/$defs/ResourceCostNode" },
+                "appliesTo": {
+                    "type": "string",
+                    "enum": [
+                        "own_play_cost",
+                        "ability_activation_cost"
+                    ]
+                },
+                "reductionPerMatch": {
+                    "$ref": "#/$defs/ResourceCostNode"
+                },
                 "countedBy": {
-                    "anyOf": [{ "$ref": "#/$defs/CountValueNode" }, { "type": "null" }],
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/CountValueNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "$comment": "E.g. 'costs [1] less for each friendly unit with [Temporary]': countedBy = count of friendly units with keyword temporary. Null means a FIXED (non-scaled) reduction applied exactly once - e.g. Concentrate's Level-gated 'This costs [2] less', which has no 'for each' at all. Widened from required-non-null after corpus validation showed fixed reductions are common (mostly gated by Level/Legion elsewhere, not expressed in the reduction itself)."
                 },
                 "minimumCost": {
-                    "anyOf": [{ "$ref": "#/$defs/ResourceCostNode" }, { "type": "null" }],
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ResourceCostNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "$comment": "'to a minimum of [1]' (Battering Ram). Null means no floor - the cost can theoretically reach 0."
                 },
                 "linkedCostBinding": {
-                    "type": ["string", "null"],
+                    "type": [
+                        "string",
+                        "null"
+                    ],
                     "$comment": "Handles the sharper case seen in the corpus: 'I cost 1 less for each Energy it costs' where the reduction scales with the printed cost of a SACRIFICED object (bound via an additional-cost KillCostNode's target), not a simple count. When set, reductionPerMatch is computed from that bound object's own printed cost rather than a flat per-match amount."
                 }
             },
             "$comment": "New node type, absent from GrammarDefinition v1.1. Generalizes comp_for_each to costs rather than effects. Confirmed necessary by 21 cards in the corpus, e.g. Bashful Bloom's Legend ability and the Legion/Temporary-synergy unit whose cost scales with a killed unit's own cost."
         },
-
         "TokenSpecNode": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["cardTypeIds", "tags", "might", "domains", "entersReady", "grantedKeywordIds"],
+            "required": [
+                "cardTypeIds",
+                "tags",
+                "might",
+                "domains",
+                "entersReady",
+                "grantedKeywordIds"
+            ],
             "properties": {
-                "cardTypeIds": { "type": "array", "items": { "$ref": "#/$defs/CardTypeId" } },
-                "tags": { "type": "array", "items": { "type": "string" } },
-                "might": { "type": ["integer", "null"] },
-                "domains": { "type": "array", "items": { "$ref": "#/$defs/DomainId" } },
-                "entersReady": { "type": "boolean" },
-                "grantedKeywordIds": { "type": "array", "items": { "$ref": "#/$defs/KeywordId" }, "$comment": "E.g. Temporary on a token created 'with [Temporary]'." }
+                "cardTypeIds": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/CardTypeId"
+                    }
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "might": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "domains": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DomainId"
+                    }
+                },
+                "entersReady": {
+                    "type": "boolean"
+                },
+                "grantedKeywordIds": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/KeywordId"
+                    },
+                    "$comment": "E.g. Temporary on a token created 'with [Temporary]'."
+                }
             }
         },
-
         "DurationNode": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["kind", "condition"],
+            "required": [
+                "kind",
+                "condition"
+            ],
             "properties": {
                 "kind": {
                     "type": "string",
-                    "enum": ["this_turn", "until_next_ending_step", "while_condition", "while_attached", "permanent"]
+                    "enum": [
+                        "this_turn",
+                        "until_next_ending_step",
+                        "while_condition",
+                        "while_attached",
+                        "permanent"
+                    ]
                 },
                 "condition": {
-                    "anyOf": [{ "$ref": "#/$defs/ConditionNode" }, { "type": "null" }],
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ConditionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "$comment": "Required (non-null) only when kind='while_condition', e.g. 'as long as you control this battlefield'."
                 }
             }
         },
-
         "EffectNode": {
             "oneOf": [
-                { "$ref": "#/$defs/ActionEffectNode" },
-                { "$ref": "#/$defs/SequenceEffectNode" },
-                { "$ref": "#/$defs/ConditionalEffectNode" },
-                { "$ref": "#/$defs/ChoiceEffectNode" },
-                { "$ref": "#/$defs/OptionalEffectNode" },
-                { "$ref": "#/$defs/CostGatedEffectNode" },
-                { "$ref": "#/$defs/ForEachEffectNode" },
-                { "$ref": "#/$defs/RepeatEffectNode" },
-                { "$ref": "#/$defs/DurationEffectNode" },
-                { "$ref": "#/$defs/ModifierEffectNode" },
-                { "$ref": "#/$defs/CreateTokenEffectNode" },
-                { "$ref": "#/$defs/ChooseEffectNode" },
-                { "$ref": "#/$defs/UnresolvedEffectNode" }
+                {
+                    "$ref": "#/$defs/ActionEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/SequenceEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/ConditionalEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/ChoiceEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/OptionalEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/CostGatedEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/ForEachEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/RepeatEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/DurationEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/ModifierEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/CreateTokenEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/ChooseEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/UnresolvedEffectNode"
+                }
             ]
         },
-
         "ChooseEffectNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "target"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "target"
+            ],
             "properties": {
-                "kind": { "const": "choose" },
-                "target": { "$ref": "#/$defs/TargetNode" }
+                "kind": {
+                    "const": "choose"
+                },
+                "target": {
+                    "$ref": "#/$defs/TargetNode"
+                }
             },
             "$comment": "'Choose a friendly unit.' as its own sentence, common as the FIRST step of a multi-sentence spell/effect (45/188 multi-sentence effect clauses in the corpus start this way: Alpha Strike, Challenge, Clash of Giants...). Has no game effect of its own - selecting the target IS the instruction. target.bindingId MUST be set so later steps in the same SequenceEffectNode can reference it via ReferenceNode(role='target_binding'). Distinct from an ActionEffectNode's own target, which is also implicitly a valid binding source for later 'it'/'they' pronouns even without an explicit Choose step (e.g. Abandon: 'Counter a spell. Return IT to its owner's hand...' - 'it' binds to the spell targeted by Counter, not a separate Choose)."
         },
         "CostGatedEffectNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "cost", "then"],
-            "properties": {
-                "kind": { "const": "cost_gated" },
-                "cost": { "$ref": "#/$defs/CostNode" },
-                "then": { "$ref": "#/$defs/EffectNode" }
-            },
-            "$comment": "Reuses the SAME CostNode vocabulary already validated for ActivatedAbilityNode.costs (ResourceCostNode, ExhaustCostNode, KillCostNode, DiscardCostNode, RecycleCostNode, BanishCostNode, SpendBuffCostNode) - no separate cost vocabulary needed. Added after realizing 'you may kill a gear. If you do, buff me.' (Adaptatron) is structurally identical to 'you may pay 1 Energy to Add that much Fury' (Ancient Henge): sacrificing a permanent removes value from the board exactly as spending a resource removes value from the pool - both are a cost gating a dependent effect, just a different CostNode variant. The two card-text surface forms - '<optional cost>. If you do, <effect>' (GrammarDefinition's res_if_you_do) and '<optional cost> to <effect>' - are the same construct; the parser normalizes both into this one node. Distinct from OptionalEffectNode, which is for a bare 'you may <effect>' with no dependent follow-up effect and nothing sacrificed to enable it (e.g. 'You may recycle a card from your trash' as the entire instruction)."
-        },    "ActionEffectNode": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["kind", "effectId"],
+            "required": [
+                "kind",
+                "cost",
+                "then"
+            ],
             "properties": {
-                "kind": { "const": "action" },
-                "effectId": { "$ref": "#/$defs/EffectId" },
-                "amount": { "anyOf": [{ "$ref": "#/$defs/ValueNode" }, { "type": "null" }] },
-                "target": { "anyOf": [{ "$ref": "#/$defs/TargetNode" }, { "type": "null" }] },
-                "source": { "anyOf": [{ "$ref": "#/$defs/ReferenceNode" }, { "type": "null" }] },
-                "fromZone": { "anyOf": [{ "$ref": "#/$defs/ZoneRefNode" }, { "type": "null" }] },
-                "toZone": { "anyOf": [{ "$ref": "#/$defs/ZoneRefNode" }, { "type": "null" }] },
-                "resource": { "anyOf": [{ "$ref": "#/$defs/ResourceId" }, { "type": "null" }] },
-                "domain": { "anyOf": [{ "$ref": "#/$defs/DomainId" }, { "type": "null" }] },
-                "attribute": { "type": ["string", "null"], "enum": ["might", "energy_cost", "power_cost", null], "$comment": "Used by 'double' and 'swap_values' (attributeA/attributeB collapse to two ActionEffectNode instances or a dedicated pair - kept as a single 'attribute' plus 'attributeB' below for the swap case)." },
-                "attributeB": { "type": ["string", "null"], "enum": ["might", "energy_cost", "power_cost", null] },
-                "enterExhausted": { "type": ["boolean", "null"], "$comment": "Channel-specific: 'Channel 1 rune exhausted'." }
+                "kind": {
+                    "const": "cost_gated"
+                },
+                "cost": {
+                    "$ref": "#/$defs/CostNode"
+                },
+                "then": {
+                    "$ref": "#/$defs/EffectNode"
+                }
+            },
+            "$comment": "Reuses the SAME CostNode vocabulary already validated for ActivatedAbilityNode.costs (ResourceCostNode, ExhaustCostNode, KillCostNode, DiscardCostNode, RecycleCostNode, BanishCostNode, SpendBuffCostNode) - no separate cost vocabulary needed. Added after realizing 'you may kill a gear. If you do, buff me.' (Adaptatron) is structurally identical to 'you may pay 1 Energy to Add that much Fury' (Ancient Henge): sacrificing a permanent removes value from the board exactly as spending a resource removes value from the pool - both are a cost gating a dependent effect, just a different CostNode variant. The two card-text surface forms - '<optional cost>. If you do, <effect>' (GrammarDefinition's res_if_you_do) and '<optional cost> to <effect>' - are the same construct; the parser normalizes both into this one node. Distinct from OptionalEffectNode, which is for a bare 'you may <effect>' with no dependent follow-up effect and nothing sacrificed to enable it (e.g. 'You may recycle a card from your trash' as the entire instruction)."
+        },
+        "ActionEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "effectId"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "action"
+                },
+                "effectId": {
+                    "$ref": "#/$defs/EffectId"
+                },
+                "amount": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ValueNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "target": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/TargetNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "source": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ReferenceNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "fromZone": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ZoneRefNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "toZone": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ZoneRefNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "resource": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ResourceId"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "domain": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/DomainId"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "attribute": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "might",
+                        "energy_cost",
+                        "power_cost",
+                        null
+                    ],
+                    "$comment": "Used by 'double' and 'swap_values' (attributeA/attributeB collapse to two ActionEffectNode instances or a dedicated pair - kept as a single 'attribute' plus 'attributeB' below for the swap case)."
+                },
+                "attributeB": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "might",
+                        "energy_cost",
+                        "power_cost",
+                        null
+                    ]
+                },
+                "enterExhausted": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "$comment": "Channel-specific: 'Channel 1 rune exhausted'."
+                }
             },
             "$comment": "Deliberate design tradeoff: one generic leaf shape covering the union of parameters used by EffectDictionary's 27 effects, rather than 27 separate rigid variants. Each effectId's own 'parameters' entry in EffectDictionary documents which of these fields are actually meaningful for it. This keeps the schema maintainable while the effect vocabulary is still evolving; revisit as a stricter per-effect oneOf once the parser has stabilized against the full card pool."
         },
-
         "SequenceEffectNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "steps"],
-            "properties": { "kind": { "const": "sequence" }, "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/EffectNode" } } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "steps"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "sequence"
+                },
+                "steps": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/EffectNode"
+                    }
+                }
+            }
         },
         "ConditionalEffectNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "condition", "then", "else"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "condition",
+                "then",
+                "else"
+            ],
             "properties": {
-                "kind": { "const": "conditional" },
-                "condition": { "$ref": "#/$defs/ConditionNode" },
-                "then": { "$ref": "#/$defs/EffectNode" },
-                "else": { "anyOf": [{ "$ref": "#/$defs/EffectNode" }, { "type": "null" }] }
+                "kind": {
+                    "const": "conditional"
+                },
+                "condition": {
+                    "$ref": "#/$defs/ConditionNode"
+                },
+                "then": {
+                    "$ref": "#/$defs/EffectNode"
+                },
+                "else": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/EffectNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                }
             },
             "$comment": "Covers grammar patterns cond_if_then, cond_unless (negate the condition), res_otherwise, and res_if_you_do (condition = ExistenceConditionNode checking the preceding cost/effect succeeded)."
         },
         "ChoiceEffectNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "modes"],
-            "properties": { "kind": { "const": "choice" }, "modes": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/EffectNode" } } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "modes"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "choice"
+                },
+                "modes": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                        "$ref": "#/$defs/EffectNode"
+                    }
+                }
+            }
         },
         "OptionalEffectNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "effect"],
-            "properties": { "kind": { "const": "optional" }, "effect": { "$ref": "#/$defs/EffectNode" } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "effect"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "optional"
+                },
+                "effect": {
+                    "$ref": "#/$defs/EffectNode"
+                }
+            }
         },
         "ForEachEffectNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "each", "effect"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "each",
+                "effect"
+            ],
             "properties": {
-                "kind": { "const": "for_each" },
-                "each": { "$ref": "#/$defs/TargetNode" },
-                "effect": { "$ref": "#/$defs/EffectNode" }
+                "kind": {
+                    "const": "for_each"
+                },
+                "each": {
+                    "$ref": "#/$defs/TargetNode"
+                },
+                "effect": {
+                    "$ref": "#/$defs/EffectNode"
+                }
             }
         },
         "RepeatEffectNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "times", "effect"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "times",
+                "effect"
+            ],
             "properties": {
-                "kind": { "const": "repeat" },
-                "times": { "$ref": "#/$defs/ValueNode" },
-                "effect": { "$ref": "#/$defs/EffectNode" }
+                "kind": {
+                    "const": "repeat"
+                },
+                "times": {
+                    "$ref": "#/$defs/ValueNode"
+                },
+                "effect": {
+                    "$ref": "#/$defs/EffectNode"
+                }
             }
         },
         "DurationEffectNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "duration", "effect"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "duration",
+                "effect"
+            ],
             "properties": {
-                "kind": { "const": "duration" },
-                "duration": { "$ref": "#/$defs/DurationNode" },
-                "effect": { "$ref": "#/$defs/EffectNode" }
+                "kind": {
+                    "const": "duration"
+                },
+                "duration": {
+                    "$ref": "#/$defs/DurationNode"
+                },
+                "effect": {
+                    "$ref": "#/$defs/EffectNode"
+                }
             }
         },
         "ModifierEffectNode": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["kind", "layer", "operation", "target", "duration"],
+            "required": [
+                "kind",
+                "layer",
+                "operation",
+                "target",
+                "duration"
+            ],
             "properties": {
-                "kind": { "const": "modifier" },
+                "kind": {
+                    "const": "modifier"
+                },
                 "layer": {
                     "type": "string",
-                    "enum": ["trait", "ability", "arithmetic"],
+                    "enum": [
+                        "trait",
+                        "ability",
+                        "arithmetic"
+                    ],
                     "$comment": "Rule 468-475. Trait = set/replace inherent traits (rule 472.1). Ability = grant/remove keywords or rules text, including Attached Effect Text (rule 472.2). Arithmetic = increase/decrease numeric traits, including Attached Might Bonus (rule 472.3)."
                 },
                 "operation": {
                     "type": "string",
-                    "enum": ["set_trait", "grant_keyword", "remove_keyword", "append_text", "increase", "decrease", "grant_permission", "restrict_permission"]
+                    "enum": [
+                        "set_trait",
+                        "grant_keyword",
+                        "remove_keyword",
+                        "append_text",
+                        "increase",
+                        "decrease",
+                        "grant_permission",
+                        "restrict_permission"
+                    ]
                 },
-                "target": { "$ref": "#/$defs/TargetNode" },
-                "attribute": { "type": ["string", "null"], "enum": ["might", "energy_cost", "power_cost", null] },
-                "amount": { "anyOf": [{ "$ref": "#/$defs/ValueNode" }, { "type": "null" }] },
-                "grantedKeywordId": { "anyOf": [{ "$ref": "#/$defs/KeywordId" }, { "type": "null" }] },
+                "target": {
+                    "$ref": "#/$defs/TargetNode"
+                },
+                "attribute": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "might",
+                        "energy_cost",
+                        "power_cost",
+                        null
+                    ]
+                },
+                "amount": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ValueNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "grantedKeywordId": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/KeywordId"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
                 "permissionId": {
                     "anyOf": [
                         {
                             "type": "string",
                             "enum": [
-                                "play_to_occupied_battlefield", "play_to_attacking_battlefield",
-                                "play_to_battlefield_with_enemies", "chosen_by_enemy_spells",
-                                "move_to_base", "deal_combat_damage", "take_damage",
-                                "multiple_buffs", "be_readied", "assigned_damage_last"
+                                "play_to_occupied_battlefield",
+                                "play_to_attacking_battlefield",
+                                "play_to_battlefield_with_enemies",
+                                "chosen_by_enemy_spells",
+                                "move_to_base",
+                                "deal_combat_damage",
+                                "take_damage",
+                                "multiple_buffs",
+                                "be_readied",
+                                "assigned_damage_last"
                             ]
                         },
-                        { "type": "null" }
+                        {
+                            "type": "null"
+                        }
                     ],
                     "$comment": "Required (non-null) only when operation is grant_permission/restrict_permission. A closed, growing catalog (matching the NamedConditionId/DomainId precedent) rather than free text - grounded in the 11 distinct corpus sentences found ('I can be played to an occupied battlefield', 'I can't be chosen by enemy spells and abilities', 'I must be assigned combat damage last'...). 'can'/'may' -> grant_permission (removes a default restriction); 'can't'/'don't'/'must not' -> restrict_permission (adds a restriction); 'must' -> restrict_permission on the negation (e.g. 'must be assigned last' = 'restricted from being assigned anywhere but last'). Recommend promoting to a standalone PermissionDictionary.json once enough entries accumulate, same recommendation as NamedConditionId."
                 },
-                "duration": { "$ref": "#/$defs/DurationNode" }
+                "duration": {
+                    "$ref": "#/$defs/DurationNode"
+                }
             },
             "$comment": "This is the node the rejected schema's generic modifierValueNode was gesturing at, but grounded in the actual Layers system rather than free-standing amount/property fields. 'increase'/'decrease' order (all increases before decreases, rule 472.3.d) is an EXECUTION-time rule the LayersResolver enforces; it is not encoded per-node here since it's a property of the whole layer, not of one modifier. grant_permission/restrict_permission added for the 'can'/'can't'/'must'/'don't' family of Static abilities (rule 472.2's Ability layer covers this: these modify what a permanent CAN or CANNOT do, conceptually parallel to granting/removing a keyword, just not a named one from KeywordDictionary)."
         },
         "CreateTokenEffectNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "token", "destination"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "token",
+                "destination"
+            ],
             "properties": {
-                "kind": { "const": "create_token" },
-                "token": { "$ref": "#/$defs/TokenSpecNode" },
-                "destination": { "$ref": "#/$defs/ZoneRefNode" }
+                "kind": {
+                    "const": "create_token"
+                },
+                "token": {
+                    "$ref": "#/$defs/TokenSpecNode"
+                },
+                "destination": {
+                    "$ref": "#/$defs/ZoneRefNode"
+                }
             },
             "$comment": "Specialization of ActionEffectNode(effectId='create_object') with a required TokenSpecNode, since token creation is common enough (Assembly Rig, Bashful Bloom, and many others) to deserve its own shape rather than a generic 'objectType' string."
         },
         "UnresolvedEffectNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "rawText", "reason"],
-            "properties": { "kind": { "const": "unresolved" }, "rawText": { "type": "string" }, "reason": { "type": "string" } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "rawText",
+                "reason"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "unresolved"
+                },
+                "rawText": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
         },
-
         "TriggerNode": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["events", "logic", "filters"],
+            "required": [
+                "events",
+                "logic",
+                "filters"
+            ],
             "properties": {
-                "events": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/EventId" } },
+                "events": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/EventId"
+                    }
+                },
                 "logic": {
-                    "type": ["string", "null"],
-                    "enum": ["and", "or", null],
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "and",
+                        "or",
+                        null
+                    ],
                     "$comment": "Null and events.length==1 is the common case. 'or' composes e.g. 'when you play or discard a card' if such a card exists."
                 },
                 "reference": {
-                    "anyOf": [{ "$ref": "#/$defs/ReferenceNode" }, { "$ref": "#/$defs/TargetNode" }, { "type": "null" }],
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ReferenceNode"
+                        },
+                        {
+                            "$ref": "#/$defs/TargetNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "$comment": "Two distinct shapes, found necessary after validating trigger-clause parsing against the full 952-card corpus (91.5% of the 389 Triggered abilities matched a simple ReferenceNode subject; the remaining ~8% needed this TargetNode branch). A ReferenceNode covers a fixed player/self role, e.g. role='self' for 'When I move...', role='controller' for 'When you conquer...'. A TargetNode covers a FILTERED OBJECT subject instead, used constantly when the trigger concerns a kind of game object rather than a player action, e.g. 'When a friendly unit dies' (filter: controller='friendly', cardTypeIds=['unit']), 'When an enemy unit attacks a battlefield you control', 'When one or more enemy units die' (quantity), 'When another friendly unit dies' (filter.excludes: role='self', reusing SelectorFilterNode.excludes). Do not force every trigger subject into a ReferenceNode role; check whether the subject is qualified by an adjective/type filter first."
                 },
                 "filters": {
                     "type": "array",
-                    "items": { "$ref": "#/$defs/ConditionNode" },
+                    "items": {
+                        "$ref": "#/$defs/ConditionNode"
+                    },
                     "$comment": "Additional constraints narrowing which occurrences of the event matter, e.g. 'when you kill a unit WITH A SPELL' constrains permanent_killed's attribution."
                 }
             }
         },
-
         "AbilityNode": {
             "oneOf": [
-                { "$ref": "#/$defs/KeywordAbilityNode" },
-                { "$ref": "#/$defs/TriggeredAbilityNode" },
-                { "$ref": "#/$defs/ActivatedAbilityNode" },
-                { "$ref": "#/$defs/StaticAbilityNode" },
-                { "$ref": "#/$defs/SpellEffectAbilityNode" },
-                { "$ref": "#/$defs/ReplacementAbilityNode" },
-                { "$ref": "#/$defs/AdditionalCostAbilityNode" },
-                { "$ref": "#/$defs/UnresolvedAbilityNode" }
+                {
+                    "$ref": "#/$defs/KeywordAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/TriggeredAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/ActivatedAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/StaticAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/SpellEffectAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/ReplacementAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/AdditionalCostAbilityNode"
+                },
+                {
+                    "$ref": "#/$defs/UnresolvedAbilityNode"
+                }
             ]
         },
         "KeywordAbilityNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "keywordId", "value"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "keywordId",
+                "value"
+            ],
             "properties": {
-                "kind": { "const": "keyword" },
-                "keywordId": { "$ref": "#/$defs/KeywordId" },
-                "value": { "type": ["integer", "null"], "$comment": "E.g. 3 for 'Assault 3'; null when the keyword has no numeric parameter or uses its default." },
-                "reminderText": { "type": ["string", "null"], "$comment": "Stripped from the parenthetical immediately following the bracket, kept for display purposes only - never parsed for meaning." }
+                "kind": {
+                    "const": "keyword"
+                },
+                "keywordId": {
+                    "$ref": "#/$defs/KeywordId"
+                },
+                "value": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "$comment": "E.g. 3 for 'Assault 3'; null when the keyword has no numeric parameter or uses its default."
+                },
+                "reminderText": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "$comment": "Stripped from the parenthetical immediately following the bracket, kept for display purposes only - never parsed for meaning."
+                }
             }
         },
         "TriggeredAbilityNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "trigger", "condition", "effect", "permissiveKeywordIds"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "trigger",
+                "condition",
+                "effect",
+                "permissiveKeywordIds"
+            ],
             "properties": {
-                "kind": { "const": "triggered" },
-                "trigger": { "$ref": "#/$defs/TriggerNode" },
-                "condition": { "anyOf": [{ "$ref": "#/$defs/ConditionNode" }, { "type": "null" }], "$comment": "The 'intervening condition' (rule pattern cond_if_then applied to a trigger, not a cost)." },
-                "effect": { "$ref": "#/$defs/EffectNode" },
+                "kind": {
+                    "const": "triggered"
+                },
+                "trigger": {
+                    "$ref": "#/$defs/TriggerNode"
+                },
+                "condition": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ConditionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "The 'intervening condition' (rule pattern cond_if_then applied to a trigger, not a cost)."
+                },
+                "effect": {
+                    "$ref": "#/$defs/EffectNode"
+                },
                 "permissiveKeywordIds": {
                     "type": "array",
-                    "items": { "$ref": "#/$defs/KeywordId" },
+                    "items": {
+                        "$ref": "#/$defs/KeywordId"
+                    },
                     "$comment": "Action/Reaction attached to this specific ability rather than the whole card, e.g. '[Deathknell][Reaction] ...' patterns if they exist; usually empty."
                 }
             }
         },
         "ActivatedAbilityNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "costs", "costModifiers", "effect", "permissiveKeywordIds"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "costs",
+                "costModifiers",
+                "effect",
+                "permissiveKeywordIds"
+            ],
             "properties": {
-                "kind": { "const": "activated" },
-                "costs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/CostNode" } },
-                "costModifiers": { "type": "array", "items": { "$ref": "#/$defs/CostModifierNode" } },
-                "effect": { "$ref": "#/$defs/EffectNode" },
-                "permissiveKeywordIds": { "type": "array", "items": { "$ref": "#/$defs/KeywordId" } }
+                "kind": {
+                    "const": "activated"
+                },
+                "costs": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/CostNode"
+                    }
+                },
+                "costModifiers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/CostModifierNode"
+                    }
+                },
+                "effect": {
+                    "$ref": "#/$defs/EffectNode"
+                },
+                "permissiveKeywordIds": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/KeywordId"
+                    }
+                }
             }
         },
         "StaticAbilityNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "condition", "modifier"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "condition",
+                "modifier"
+            ],
             "properties": {
-                "kind": { "const": "static" },
-                "condition": { "anyOf": [{ "$ref": "#/$defs/ConditionNode" }, { "type": "null" }] },
+                "kind": {
+                    "const": "static"
+                },
+                "condition": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ConditionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
                 "modifier": {
-                    "anyOf": [{ "$ref": "#/$defs/EffectNode" }, { "$ref": "#/$defs/CostModifierNode" }],
-                    "$comment": "Widened from ModifierEffectNode to EffectNode: a multi-keyword grant ('Give a unit Shield and Tank' / 'Units here have Shield and Tank') produces several ModifierEffectNode entries, not one node with two keyword ids. EffectNode already includes SequenceEffectNode as one of its variants, so 'modifier' being multiple grants is expressed as a Sequence of ModifierEffectNode steps rather than a new node type - consistent with rule 803, which already treats even simultaneous multi-keyword grants as having an execution ORDER ('execute any effects of Keywords in the order listed when reading the card from top to bottom'), so a Sequence is the semantically correct container, not just a convenient reuse. In the common single-grant case, 'modifier' is still just one ModifierEffectNode directly - only multi-grant cases need the Sequence wrapper. FURTHER widened to also accept CostModifierNode directly: 'I cost [1] less for each...' (21 corpus cards) is a Static-shape ability whose entire content IS a cost modifier, not a stat/keyword grant - reuses the SAME CostModifierNode already built for ActivatedAbilityNode.costModifiers rather than a parallel concept."
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/EffectNode"
+                        },
+                        {
+                            "$ref": "#/$defs/CostModifierNode"
+                        },
+                        {
+                            "$ref": "#/$defs/ReplacementAbilityNode"
+                        },
+                        {
+                            "$ref": "#/$defs/TriggeredAbilityNode"
+                        }
+                    ],
+                    "$comment": "Widened from ModifierEffectNode to EffectNode: a multi-keyword grant ('Give a unit Shield and Tank' / 'Units here have Shield and Tank') produces several ModifierEffectNode entries, not one node with two keyword ids. EffectNode already includes SequenceEffectNode as one of its variants, so 'modifier' being multiple grants is expressed as a Sequence of ModifierEffectNode steps rather than a new node type - consistent with rule 803, which already treats even simultaneous multi-keyword grants as having an execution ORDER ('execute any effects of Keywords in the order listed when reading the card from top to bottom'), so a Sequence is the semantically correct container, not just a convenient reuse. In the common single-grant case, 'modifier' is still just one ModifierEffectNode directly - only multi-grant cases need the Sequence wrapper. FURTHER widened to also accept CostModifierNode directly: 'I cost [1] less for each...' (21 corpus cards) is a Static-shape ability whose entire content IS a cost modifier, not a stat/keyword grant - reuses the SAME CostModifierNode already built for ActivatedAbilityNode.costModifiers rather than a parallel concept. FURTHER widened (3rd revision) to also accept ReplacementAbilityNode/TriggeredAbilityNode directly: this field is also reused as the Dependent Ability's grant for Legion/Level (rule 812.1.b.1 - 'ANY text' may follow Legion/Level, not just a passive modifier), and corpus validation confirmed trailers as varied as 'I enter ready' (replacement) and 'When you play me, draw 1' (a full nested triggered ability, e.g. Dangerous Duo, Darius Executioner) actually occur. The field name 'modifier' is now a misnomer for these cases but is kept rather than introducing a differently-named twin field, consistent with how this field has been incrementally widened rather than replaced each time a new corpus shape was found."
                 }
             }
         },
         "SpellEffectAbilityNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "effect", "permissiveKeywordIds"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "effect",
+                "permissiveKeywordIds"
+            ],
             "properties": {
-                "kind": { "const": "spell_effect" },
-                "effect": { "$ref": "#/$defs/EffectNode" },
-                "permissiveKeywordIds": { "type": "array", "items": { "$ref": "#/$defs/KeywordId" } }
+                "kind": {
+                    "const": "spell_effect"
+                },
+                "effect": {
+                    "$ref": "#/$defs/EffectNode"
+                },
+                "permissiveKeywordIds": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/KeywordId"
+                    }
+                }
             }
         },
         "ReplacementAbilityNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "watchedEvent", "replacement"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "watchedEvent",
+                "replacement"
+            ],
             "properties": {
-                "kind": { "const": "replacement" },
-                "watchedEvent": { "$ref": "#/$defs/TriggerNode" },
-                "replacement": { "$ref": "#/$defs/EffectNode" }
+                "kind": {
+                    "const": "replacement"
+                },
+                "watchedEvent": {
+                    "$ref": "#/$defs/TriggerNode"
+                },
+                "replacement": {
+                    "$ref": "#/$defs/EffectNode"
+                }
             }
         },
         "AdditionalCostAbilityNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "keywordId", "costChoices", "consequence"],
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "keywordId",
+                "costChoices",
+                "consequence"
+            ],
             "properties": {
-                "kind": { "const": "additional_cost" },
+                "kind": {
+                    "const": "additional_cost"
+                },
                 "keywordId": {
-                    "anyOf": [{ "type": "string", "enum": ["repeat", "accelerate"] }, { "type": "null" }],
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "enum": [
+                                "repeat",
+                                "accelerate"
+                            ]
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "$comment": "Null means a BARE optional additional cost, printed directly on the card with no named keyword at all (e.g. Sea Monkey: 'You may pay 1 Energy as an additional cost to play me.') - confirmed as the single largest sub-pattern in the whole Static-shape backlog, 9+ corpus cards with no consequence beyond enabling play."
                 },
                 "costChoices": {
-                    "type": "array", "minItems": 1,
-                    "items": { "$ref": "#/$defs/CostNode" },
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/CostNode"
+                    },
                     "$comment": "One entry = the (only) cost. More than one entry means PAY ANY ONE of these (an OR, unlike ActivatedAbilityNode.costs' implicit AND) - e.g. Curtain Call: 'Repeat - [E] / [Fury] / [E][Fury]'. Confirmed rare: 1/23 corpus Repeat cards uses alternatives: every other card has a single-element array. Each entry is itself a single CostNode, not a CostNode list - no corpus example combines multiple AND-joined costs within one alternative, so that generalization was deliberately not built."
                 },
                 "consequence": {
-                    "anyOf": [{ "$ref": "#/$defs/EffectNode" }, { "$ref": "#/$defs/CostModifierNode" }, { "type": "null" }],
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/EffectNode"
+                        },
+                        {
+                            "$ref": "#/$defs/CostModifierNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "$comment": "Null when keywordId is set (Repeat/Accelerate's consequence is implied by the keyword, never restated) OR when a bare additional cost has no stated payoff at all (Sea Monkey). Otherwise: an EffectNode for 'If you do, <effect>' (Crescent Guardian: 'If you do, I enter ready'), or a CostModifierNode for 'Reduce my cost by <resource>[ for each <target>]' (Commander Ledros, Poppy) - reuses the SAME CostModifierNode built for Static's dynamic cost-reduction family rather than a third cost-reduction shape."
                 }
             },
             "$comment": "Repeat (rule 820) and Accelerate (rule 805) share this shape: an Optional Additional Cost paid at play time. Widened after corpus validation to also cover the much more common BARE case - a Static-shape ability whose entire content is 'You may pay/kill/discard <cost> as an additional cost[ to play me][. If you do, <effect> / Reduce my cost by <cost>]', with no KeywordDictionary entry involved at all (11+ corpus cards, the single largest sub-pattern found in the Static backlog). Deliberately NOT modeling here: 'grant Repeat/Accelerate to another object' (Syndra, Transcendent: 'your spells have [Repeat] [cost]'; Temporal Portal: 'give the next spell... [Repeat] equal to its cost') - a different, rarer construct (~4 corpus cards) where the keyword is being GRANTED via a modifier rather than printed on the card itself; and the linkedCostBinding-scaled consequence ('I cost 1 less for each Energy it costs' - Atakhan), which needs the sacrificed object's own printed cost, not attempted here."
         },
-
         "UnresolvedAbilityNode": {
-            "type": "object", "additionalProperties": false,
-            "required": ["kind", "rawText", "reason"],
-            "properties": { "kind": { "const": "unresolved" }, "rawText": { "type": "string" }, "reason": { "type": "string" } }
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "rawText",
+                "reason"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "unresolved"
+                },
+                "rawText": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            }
         }
     }
 }
-

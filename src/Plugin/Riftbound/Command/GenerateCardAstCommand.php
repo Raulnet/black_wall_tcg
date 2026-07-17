@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Ast\Grammar\EffectSubjectParser;
 use App\Plugin\Riftbound\Ast\Grammar\EffectVerbMap;
 use App\Plugin\Riftbound\Ast\Grammar\EffectWrapperParser;
 use App\Plugin\Riftbound\Ast\Grammar\InEffectConditionParser;
+use App\Plugin\Riftbound\Ast\Grammar\JsonTagDictionaryLookup;
 use App\Plugin\Riftbound\Ast\Grammar\KeywordAbilityResolver;
 use App\Plugin\Riftbound\Ast\Grammar\ModifierGrantParser;
 use App\Plugin\Riftbound\Ast\Grammar\PermissionModifierParser;
@@ -288,7 +289,7 @@ final class GenerateCardAstCommand extends Command
         $grouper = new AbilityGrouper($keywordLookup);
         $shapeClassifier = new AbilityShapeClassifier();
 
-        $targetPhraseParser = new TargetPhraseParser($keywordLookup);
+        $targetPhraseParser = new TargetPhraseParser($keywordLookup, new JsonTagDictionaryLookup($dictionariesDir . '/TagDictionary.json'));
         $triggerParser = new TriggerClauseParser(new TriggerSubjectParser($targetPhraseParser), new TriggerVerbMap());
 
         $costParser = new CostClauseParser($targetPhraseParser);
@@ -311,7 +312,17 @@ final class GenerateCardAstCommand extends Command
 
         $staticParser = new StaticAbilityParser($targetPhraseParser, $modifierGrantParser, $permissionParser, $costReductionParser);
         $replacementParser = new ReplacementAbilityParser();
-        $keywordResolver = new KeywordAbilityResolver($lexer, $sequenceParser, $costParser);
+        $phaseTriggerParser = new PhaseTriggerParser($sequenceParser);
+        $keywordResolver = new KeywordAbilityResolver(
+            $lexer,
+            $sequenceParser,
+            $costParser,
+            $shapeClassifier,
+            $triggerParser,
+            $phaseTriggerParser,
+            $replacementParser,
+            $staticParser,
+        );
 
         return new AstAssembler(
             $segmenter,
@@ -324,7 +335,7 @@ final class GenerateCardAstCommand extends Command
             $keywordResolver,
             $staticParser,
             $replacementParser,
-            new PhaseTriggerParser($sequenceParser),
+            $phaseTriggerParser,
             new PlayCostAbilityParser($costParser, $targetPhraseParser, $sequenceParser),
             $keywordLookup,
         );

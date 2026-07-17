@@ -30,6 +30,7 @@ final class TargetPhraseParser
 {
     public function __construct(
         private readonly ?\App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface $keywordLookup = null,
+        private readonly ?TagIdLookupInterface $tagLookup = null,
     ) {
     }
 
@@ -146,8 +147,51 @@ final class TargetPhraseParser
             $pos++;
         }
 
+        // Tag list: "Mech" (bare, no type-word follows - "Your Mechs have
+        // Deflect"), or "Bird, Cat, Dog, and Poro units" (a comma/and-joined
+        // list before a type-word). Commas are already gone by this point
+        // (the caller filters punctuation before calling parse()), so "and"/
+        // "or" is the only separator left to skip. Tries a 2-word tag first
+        // ("Bandle City") before falling back to 1-word, and stops as soon as
+        // a word doesn't match any known tag - not guessed at, since ordinary
+        // capitalized words (sentence starts, unrelated proper nouns) must
+        // not be misread as tags (see TagDictionary.json's $comment).
+        $tags = [];
+        if ($this->tagLookup !== null) {
+            while ($pos < $count) {
+                $skipConnector = $tags !== [] && in_array($canonicalWords[$pos], ['and', 'or'], true);
+                $checkPos = $skipConnector ? $pos + 1 : $pos;
+                if ($checkPos >= $count) {
+                    break;
+                }
+
+                $tag = null;
+                $consumedTo = null;
+                if ($checkPos + 1 < $count) {
+                    $twoWord = $this->tagLookup->lookupTag($canonicalWords[$checkPos] . ' ' . $canonicalWords[$checkPos + 1]);
+                    if ($twoWord !== null) {
+                        $tag = $twoWord;
+                        $consumedTo = $checkPos + 2;
+                    }
+                }
+                if ($tag === null) {
+                    $oneWord = $this->tagLookup->lookupTag(rtrim($canonicalWords[$checkPos], 's'));
+                    if ($oneWord !== null) {
+                        $tag = $oneWord;
+                        $consumedTo = $checkPos + 1;
+                    }
+                }
+
+                if ($tag === null) {
+                    break;
+                }
+                $tags[] = $tag;
+                $pos = $consumedTo;
+            }
+        }
+
         $cardTypeIds = [];
-        $matchedAnyObjectWord = false;
+        $matchedAnyObjectWord = $tags !== [];
         while ($pos < $count) {
             $word = rtrim($canonicalWords[$pos], 's');
             $isGeneric = in_array($word, self::GENERIC_OBJECT_WORDS, true);
@@ -221,6 +265,7 @@ final class TargetPhraseParser
                 'quantity' => $quantity,
                 'filter' => [
                     'cardTypeIds' => $cardTypeIds,
+                    'tags' => $tags,
                     'controller' => $controller,
                     'namedConditions' => $namedConditions,
                     'hasKeywordIds' => $hasKeywordIds,
