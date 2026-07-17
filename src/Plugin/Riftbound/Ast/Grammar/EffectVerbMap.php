@@ -44,6 +44,14 @@ final class EffectVerbMap
         'swap' => 'swap_values',
         'replace' => 'replace',
         'hide' => 'hide',
+        // "score"/"scores"/"scored" not in Lexicon.json at all (same reason as
+        // TriggerVerbMap's copy: two different rule concepts share the word -
+        // rule 464's Score action vs rule 466.1's Gain a Point, and card text
+        // uses "score" for the latter when phrased as a direct effect
+        // instruction, e.g. "score 1 point" - Draven, Audacious).
+        'score' => 'gain_point',
+        'scores' => 'gain_point',
+        'scored' => 'gain_point',
     ];
 
     public function match(string $canonicalVerb): ?string

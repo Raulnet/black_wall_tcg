@@ -119,6 +119,12 @@ final class CostClauseParser
             'channel' => $this->parseChannel($rest),
             // "spend" canonicalizes to "lose" (Lexicon.json ACTION "lose" aliases).
             'lose' => $this->parseSpend($rest),
+            // "exhaust me"/"exhaust this" as the bare WORD (canonical 'exhaust',
+            // added for the "enters exhausted" replacement effect) - distinct
+            // from the :rb_exhaust: SYMBOL form already handled above by
+            // parseSymbolGroup. Found via corpus validation ("exhaust me to
+            // draw 1", "exhaust this to channel 1 rune exhausted").
+            'exhaust' => $this->parseExhaustWord($rest),
             default => null,
         };
 
@@ -217,6 +223,14 @@ final class CostClauseParser
         $targetMatch = $this->targetParser->parse($words);
 
         return $targetMatch !== null ? ['kind' => 'kill', 'target' => $targetMatch['target']] : null;
+    }
+
+    /** @param list<string> $words words after "exhaust" (bare word form) */
+    private function parseExhaustWord(array $words): ?array
+    {
+        $targetMatch = $this->targetParser->parse($words);
+
+        return $targetMatch !== null ? ['kind' => 'exhaust', 'target' => $targetMatch['target']] : null;
     }
 
     /** @param list<string> $words words after "banish" */

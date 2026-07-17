@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegment;
 use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegmentKind;
 use App\Plugin\Riftbound\Ast\Segmentation\AbilityGrouper;
 use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegmenter;
+use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
 
 /**
  * Stage 4, the final stage of the CardAst generation pipeline: orchestrates
@@ -64,6 +65,7 @@ final class AstAssembler
         private readonly ReplacementAbilityParser $replacementParser,
         private readonly PhaseTriggerParser $phaseTriggerParser,
         private readonly PlayCostAbilityParser $playCostParser,
+        private readonly KeywordIdLookupInterface $keywordLookup,
     ) {
     }
 
@@ -164,13 +166,78 @@ final class AstAssembler
         $costTokens = $colonIndex !== null ? array_slice($tokens, 0, $colonIndex) : [];
         $effectTokens = $colonIndex !== null ? array_slice($tokens, $colonIndex + 1) : $tokens;
 
+        [$permissiveKeywordIds, $effectTokens] = $this->extractPermissiveKeywords($effectTokens);
+
         return [
             'kind' => 'activated',
             'costs' => $this->costParser->parse($costTokens),
             'costModifiers' => [],
-            'permissiveKeywordIds' => [],
+            'permissiveKeywordIds' => $permissiveKeywordIds,
             'effect' => $this->sequenceParser->parse($effectTokens),
         ];
+    }
+
+    /**
+     * "[Reaction], [Legion] — Add 1 Energy." - the source text brackets these
+     * as if they were the ability's own leading keyword (AbilitySegmenter's
+     * territory), but they are actually appearing INSIDE an already-colon-
+     * prefixed Activated ability's effect, granting it the Reaction/Legion
+     * permissive keyword rather than describing a separate ability. Found via
+     * corpus validation: brackets are silently dropped by the Lexer (same
+     * fate as the "+" sign was, before that was fixed), so "[Reaction]"
+     * arrives here as the bare word "reaction" with no marker at all - the
+     * only signal left that it is NOT a normal effect verb is that it is
+     * followed (after an optional ", <keyword>" repeat) by an em-dash, and
+     * that the word itself is a real KeywordDictionary id. ~17 corpus cards
+     * (Seal of Rage/Focus/Insight/Strength/Discord/Unity, Energy Conduit,
+     * Hand of Noxus, Prodigal Explorer, Ezreal Dashing, Azir Ascendant...).
+     * The bracket around the FOLLOWING effect verb itself ("[Add]") needs no
+     * special handling - it already tokenizes correctly as a plain ACTION
+     * token regardless of the (dropped) brackets around it.
+     *
+     * @param list<LexicalToken> $effectTokens
+     * @return array{0: list<string>, 1: list<LexicalToken>}
+     */
+    private function extractPermissiveKeywords(array $effectTokens): array
+    {
+        $keywordIds = [];
+        $i = 0;
+        $count = count($effectTokens);
+        $expectingKeyword = true;
+
+        while ($i < $count) {
+            $token = $effectTokens[$i];
+
+            if ($expectingKeyword) {
+                if ($token->type === LexicalTokenType::Punctuation) {
+                    break; // a keyword word was expected here, not punctuation
+                }
+                $candidate = mb_strtolower($token->canonical ?? $token->raw);
+                if (!$this->keywordLookup->isKnownKeywordId($candidate)) {
+                    break;
+                }
+                $keywordIds[] = $candidate;
+                $i++;
+                $expectingKeyword = false;
+                continue;
+            }
+
+            // After a keyword word: a comma means another keyword word
+            // follows ("[Reaction], [Legion] —"); an em-dash ends the
+            // permissive-keyword prefix and starts the real effect; anything
+            // else means this wasn't a permissive-keyword prefix at all.
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                $i++;
+                $expectingKeyword = true;
+                continue;
+            }
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === '—') {
+                return [$keywordIds, array_slice($effectTokens, $i + 1)];
+            }
+            break;
+        }
+
+        return [[], $effectTokens];
     }
 
     /**

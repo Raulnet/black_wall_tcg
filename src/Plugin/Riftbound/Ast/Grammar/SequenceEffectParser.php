@@ -71,6 +71,7 @@ final class SequenceEffectParser
         private readonly CostClauseParser $costParser,
         private readonly EffectSubjectParser $subjectParser,
         private readonly PermissionModifierParser $permissionParser,
+        private readonly InEffectConditionParser $conditionParser,
     ) {
     }
 
@@ -94,7 +95,7 @@ final class SequenceEffectParser
                 $targetWords = $this->canonicalWords(array_slice($sentence, 1));
                 $targetParser = new TargetPhraseParser();
                 $match = $targetParser->parse($targetWords);
-                $target = $match['target'] ?? ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => [], 'zone' => null];
+                $target = $match['target'] ?? ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => (object) [], 'zone' => null];
                 $target['bindingId'] = $bindingId;
                 $steps[] = ['kind' => 'choose', 'target' => $target];
                 $i++;
@@ -114,6 +115,23 @@ final class SequenceEffectParser
                         continue;
                     }
                 }
+            }
+
+            if ($this->isEmbeddedIf($sentence)) {
+                [$conditionTokens, $thenTokens] = $this->splitAtFirstComma($sentence);
+                $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
+                $thenEffect = $this->parseWithPossiblePronounSubject($thenTokens);
+                $elseEffect = null;
+
+                if ($i + 1 < $count && $this->isOtherwise($this->stripLeadingThen($sentences[$i + 1]))) {
+                    $otherwiseSentence = $this->stripLeadingThen($sentences[$i + 1]);
+                    $elseEffect = $this->parseWithPossiblePronounSubject($this->afterOtherwise($otherwiseSentence));
+                    $i++;
+                }
+
+                $steps[] = ['kind' => 'conditional', 'condition' => $condition, 'then' => $thenEffect, 'else' => $elseEffect];
+                $i++;
+                continue;
             }
 
             $steps[] = $this->parseWithPossiblePronounSubject($sentence);
@@ -146,8 +164,8 @@ final class SequenceEffectParser
         // TargetNode carrying the resolved reference (same trick
         // TargetPhraseParser's own pronoun handling already uses).
         $wrappedSubjectTarget = [
-            'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null,
-            '_reference' => $subjectMatch['reference'],
+            'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+            'reference' => $subjectMatch['reference'],
         ];
         $permission = $this->permissionParser->parse($rest, $wrappedSubjectTarget);
         if ($permission !== null) {
@@ -236,6 +254,63 @@ final class SequenceEffectParser
         $words = $this->canonicalWords($sentence);
 
         return array_slice($words, 0, 3) === ['if', 'you', 'do'];
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     */
+    private function isEmbeddedIf(array $sentence): bool
+    {
+        $words = $this->canonicalWords($sentence);
+
+        return ($words[0] ?? null) === 'if';
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     */
+    private function isOtherwise(array $sentence): bool
+    {
+        $words = $this->canonicalWords($sentence);
+
+        return ($words[0] ?? null) === 'otherwise';
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     * @return list<LexicalToken>
+     */
+    private function afterOtherwise(array $sentence): array
+    {
+        $nonPunctSeen = 0;
+        foreach ($sentence as $i => $token) {
+            if ($token->type !== LexicalTokenType::Punctuation) {
+                $nonPunctSeen++;
+                if ($nonPunctSeen === 1) {
+                    return array_values(array_filter(
+                        array_slice($sentence, $i + 1),
+                        static fn (LexicalToken $t): bool => !($t->type === LexicalTokenType::Punctuation && $t->raw === ','),
+                    ));
+                }
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     * @return array{0: list<LexicalToken>, 1: list<LexicalToken>}
+     */
+    private function splitAtFirstComma(array $sentence): array
+    {
+        foreach ($sentence as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                return [array_slice($sentence, 0, $i), array_slice($sentence, $i + 1)];
+            }
+        }
+
+        return [$sentence, []];
     }
 
     /**
