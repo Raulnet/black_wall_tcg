@@ -72,6 +72,7 @@ final class SequenceEffectParser
         private readonly EffectSubjectParser $subjectParser,
         private readonly PermissionModifierParser $permissionParser,
         private readonly InEffectConditionParser $conditionParser,
+        private readonly TargetPhraseParser $targetParser,
     ) {
     }
 
@@ -132,6 +133,30 @@ final class SequenceEffectParser
                 $steps[] = ['kind' => 'conditional', 'condition' => $condition, 'then' => $thenEffect, 'else' => $elseEffect];
                 $i++;
                 continue;
+            }
+
+            if ($this->isLeadingForEach($sentence)) {
+                [$eachClauseTokens, $thenTokens] = $this->splitAtFirstComma($sentence);
+                $eachWords = array_values(array_filter(
+                    array_slice($eachClauseTokens, 2), // skip "for", "each"
+                    static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+                ));
+                $eachCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $eachWords);
+                $eachMatch = $this->targetParser->parse($eachCanon);
+
+                if ($eachMatch !== null) {
+                    $eachTarget = $eachMatch['target'];
+                    $eachTarget['bindingId'] ??= 'each_item';
+                    $thenEffect = $this->parseWithPossiblePronounSubject($thenTokens);
+                    $steps[] = ['kind' => 'for_each', 'each' => $eachTarget, 'effect' => $thenEffect];
+                    $i++;
+                    continue;
+                }
+                // Fall through to the generic handler (surfaces as
+                // "unrecognized leaf effect") if "for each <X>" itself did not
+                // resolve - e.g. "for each unit THIS KILLS" (a relative-clause
+                // qualifier) or "for each TIME this spell has dealt damage"
+                // (an event count, not an object count) - not guessed at.
             }
 
             $steps[] = $this->parseWithPossiblePronounSubject($sentence);
@@ -264,6 +289,16 @@ final class SequenceEffectParser
         $words = $this->canonicalWords($sentence);
 
         return ($words[0] ?? null) === 'if';
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     */
+    private function isLeadingForEach(array $sentence): bool
+    {
+        $words = $this->canonicalWords($sentence);
+
+        return array_slice($words, 0, 2) === ['for', 'each'];
     }
 
     /**

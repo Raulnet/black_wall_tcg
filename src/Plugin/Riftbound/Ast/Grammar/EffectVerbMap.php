@@ -62,6 +62,15 @@ final class EffectVerbMap
     /** "gain 1 XP" is the one verb needing its object to disambiguate the id. */
     public function matchGain(array $canonicalWordsAfterGain): ?string
     {
+        // Real corpus order is "gain N XP" (number then the word XP), not
+        // "gain XP N" - found only by executing "gain 1 XP" and seeing it
+        // fail entirely, despite gain_xp having existed in EffectDictionary
+        // since much earlier. Checks index 2 (after "gain"+number) as the
+        // primary case, index 1 (bare "gain XP", no number) as a fallback.
+        if (($canonicalWordsAfterGain[2] ?? null) === 'xp' && ctype_digit($canonicalWordsAfterGain[1] ?? '')) {
+            return 'gain_xp';
+        }
+
         return ($canonicalWordsAfterGain[1] ?? null) === 'xp' ? 'gain_xp' : null;
     }
 }

@@ -37,7 +37,7 @@ final class TargetPhraseParser
     /** Generic terms consumed like a type word but NOT a real CardTypeId - "a card"/"a permanent" means no type restriction at all, not a 7th enum value. */
     private const GENERIC_OBJECT_WORDS = ['card', 'permanent'];
     private const CONTROLLER_WORDS = ['you' => 'friendly', 'opponent' => 'enemy'];
-    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token'];
+    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token', 'stun' => 'is_stunned', 'mighty' => 'is_mighty'];
     private const PRONOUNS = ['it' => 'target_binding', 'them' => 'target_binding', 'me' => 'self', 'this' => 'self', 'i' => 'self'];
     private const EXCLUDING_DETERMINERS = ['another', 'other'];
 
@@ -58,7 +58,7 @@ final class TargetPhraseParser
                 : ['role' => 'self'];
 
             return [
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null, '_reference' => $reference],
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $reference],
                 'consumed' => 1,
             ];
         }
@@ -68,15 +68,18 @@ final class TargetPhraseParser
         $quantity = null;
         $impliedController = null;
 
-        if ($canonicalWords[0] === 'your') {
+        if ($canonicalWords[0] === 'your' || ($canonicalWords[0] === 'of' && ($canonicalWords[1] ?? null) === 'your')) {
             // "Your units", "Your other units" - possessive, no article. Implies
             // determiner='each' (bare plural, no "a") and controller='friendly',
-            // both overridable by what follows.
+            // both overridable by what follows. "of your units" is the same
+            // shape one word later - "for each OF YOUR Mighty units" (Jaull-
+            // Fish), the leading "of" left over after a caller (e.g.
+            // DynamicCostReductionParser) already consumed "for each" itself.
             $impliedController = 'friendly';
-            $pos = 1;
+            $pos = $canonicalWords[0] === 'of' ? 2 : 1;
             $determinerWord = 'each';
-            if (($canonicalWords[1] ?? null) === 'other') {
-                $pos = 2;
+            if (($canonicalWords[$pos] ?? null) === 'other') {
+                $pos++;
             }
         } elseif ($canonicalWords[0] === 'up' && ($canonicalWords[1] ?? null) === 'to' && isset($canonicalWords[2]) && ctype_digit($canonicalWords[2])) {
             $quantity = ['kind' => 'constant', 'amount' => (int) $canonicalWords[2]];

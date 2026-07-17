@@ -79,14 +79,33 @@ final class ActionEffectParser
         if ($effectId === null) {
             return null;
         }
-        if ($verb === 'gain') {
-            $pos = 2; // consume "gain" + "xp"
-        }
-
         $amount = null;
-        if ($pos < count($canonicalWords) && ctype_digit($canonicalWords[$pos])) {
+        if ($verb === 'gain') {
+            // "gain N XP" is the confirmed real corpus order (number before
+            // the word XP), not "gain XP N" - matchGain() already checks
+            // both; this extracts the amount from whichever position matched.
+            $numberThenXp = ctype_digit($canonicalWords[1] ?? '') && (($canonicalWords[2] ?? null) === 'xp');
+            if ($numberThenXp) {
+                $amount = ['kind' => 'constant', 'amount' => (int) $canonicalWords[1]];
+                $pos = 3;
+            } else {
+                $pos = 2; // bare "gain XP", no number
+            }
+        } elseif ($pos < count($canonicalWords) && ctype_digit($canonicalWords[$pos])) {
             $amount = ['kind' => 'constant', 'amount' => (int) $canonicalWords[$pos]];
             $pos++;
+        }
+
+        // "gain 1 XP for each friendly unit" - a scaling factor on the amount,
+        // not the effect's target. Mirrors the same "for each" scaling built
+        // for ModifierGrantParser's arithmetic grants - reuses BinaryValueNode
+        // (multiply) rather than a parallel concept.
+        if ($amount !== null && array_slice($canonicalWords, $pos, 2) === ['for', 'each']) {
+            $scaleMatch = $this->targetParser->parse(array_slice($canonicalWords, $pos + 2));
+            if ($scaleMatch !== null) {
+                $amount = ['kind' => 'binary', 'op' => 'multiply', 'left' => $amount, 'right' => ['kind' => 'count', 'of' => $scaleMatch['target']]];
+                $pos += 2 + $scaleMatch['consumed'];
+            }
         }
 
         $target = null;
