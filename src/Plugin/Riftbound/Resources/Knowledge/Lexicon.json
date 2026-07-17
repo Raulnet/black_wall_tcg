@@ -1,5 +1,5 @@
 {
-    "version": "1.7",
+    "version": "1.8",
     "tokens": [
         {
             "type": "NUMBER",
@@ -1051,8 +1051,7 @@
             "type": "PHASE",
             "canonical": "channel phase",
             "aliases": [
-                "channel phase",
-                "channel"
+                "channel phase"
             ],
             "caseSensitive": false,
             "multiWord": true,
@@ -1590,6 +1589,20 @@
             "pattern": null,
             "rawType": null,
             "description": "A Permanent enters the board as a Game Object (rule 351.1). Added for the 'This enters exhausted'/'I enter ready' replacement pattern, paired with the new entered_board EventDictionary entry."
+        },
+        {
+            "type": "ACTION",
+            "canonical": "channel",
+            "aliases": [
+                "channel",
+                "channels",
+                "channeled"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Channel a rune (rule reference: move a rune from the Rune Deck to a Zone). Found missing entirely: 'channel' had been mistakenly captured ONLY as an alias of the PHASE token 'channel phase', so 'Channel 1 rune exhausted' (a leaf effect, 5+ corpus cards) tokenized 'Channel' as PHASE type with canonical 'channel phase' - never matching any EFFECT_VERBS/cost-verb check for 'channel' at all, silently, for the whole session."
         }
     ]
 }

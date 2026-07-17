@@ -232,7 +232,15 @@ final class TargetPhraseParser
         $cardTypeIds = [];
         $matchedAnyObjectWord = $tags !== [];
         while ($pos < $count) {
-            $word = rtrim($canonicalWords[$pos], 's');
+            $word = $canonicalWords[$pos] === 'battlefield zone' ? 'battlefield' : rtrim($canonicalWords[$pos], 's');
+            // "battlefield" ALWAYS canonicalizes to 'battlefield zone', not
+            // just after "at a" (found while debugging "an opponent controls
+            // a battlefield" - the SAME canonical form appears here, a bare
+            // target-type position, as in the already-handled "at a
+            // battlefield" location-skip). Translated back to the cardTypeId
+            // 'battlefield' here rather than added to OBJECT_TYPE_WORDS
+            // directly, which would incorrectly store the literal string
+            // 'battlefield zone' as a cardTypeId value.
             $isGeneric = in_array($word, self::GENERIC_OBJECT_WORDS, true);
             if (!$isGeneric && !in_array($word, self::OBJECT_TYPE_WORDS, true)) {
                 break;

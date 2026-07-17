@@ -55,7 +55,13 @@ final class InEffectConditionParser
         $words = array_values(array_filter($conditionTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
-        if (array_slice($canon, 0, 5) === ['you', 'pay', 'the', 'additional', 'cost']) {
+        if (array_slice($canon, 0, 5) === ['you', 'pay', 'the', 'additional', 'cost']
+            || array_slice($canon, 0, 5) === ['you', 'pay', 'my', 'additional', 'cost']
+        ) {
+            // "you paid MY additional cost" (Safety Inspector) - a corpus
+            // variant using "my" instead of "the", found by testing this
+            // exact phrase and seeing it fail despite looking identical to
+            // the already-handled case.
             return [
                 'kind' => 'named',
                 'conditionId' => 'paid_additional_cost',
@@ -88,7 +94,7 @@ final class InEffectConditionParser
             }
 
             $targetMatch = $this->targetParser->parse($rest);
-            if ($targetMatch !== null && $targetMatch['target']['filter']['cardTypeIds'] !== []) {
+            if ($targetMatch !== null && ($targetMatch['target']['filter']['cardTypeIds'] !== [] || $targetMatch['target']['filter']['tags'] !== [])) {
                 return [
                     'kind' => 'matches_filter',
                     'of' => $boundReference,
