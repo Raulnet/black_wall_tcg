@@ -113,7 +113,7 @@ final class AstAssembler
             ],
             AbilityShape::Triggered => $this->buildTriggeredAbility($tokens),
             AbilityShape::Activated => $this->buildActivatedAbility($tokens),
-            AbilityShape::Static => $this->playCostParser->parse($tokens) ?? $this->staticParser->parse($tokens),
+            AbilityShape::Static => $this->buildStaticAbility($tokens),
             AbilityShape::Replacement => $this->replacementParser->parse($tokens),
         };
     }
@@ -157,6 +157,34 @@ final class AstAssembler
             'condition' => null,
             'effect' => $this->sequenceParser->parse($result['remainderTokens']),
         ];
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens
+     */
+    private function buildStaticAbility(array $tokens): array
+    {
+        $result = $this->playCostParser->parse($tokens) ?? $this->staticParser->parse($tokens);
+        if (($result['kind'] ?? null) === 'unresolved') {
+            // Bare action, no subject at all ("Add [Energy]2.", "Ready 2
+            // runes.") - AbilityShapeClassifier's "static" default catches
+            // anything that isn't Triggered/Activated/Replacement, so a real
+            // leaf action falls here too, not just declarative have/can/cost
+            // sentences. Tried ONLY after both other parsers fail (same
+            // ordering already proven safe in KeywordAbilityResolver's
+            // buildDependentStatic for Legion/Level trailers) - a naive
+            // unconditional fallback here earlier would have broken "As an
+            // additional cost to play me, kill a unit." by swallowing the
+            // cost-consequence sentence as a bare action - not an issue now
+            // since PlayCostAbilityParser already resolves that pattern
+            // before this fallback is ever reached.
+            $effect = $this->sequenceParser->parse($tokens);
+            if (in_array($effect['kind'] ?? null, ['action', 'sequence', 'conditional', 'for_each', 'optional', 'cost_gated'], true)) {
+                return $effect;
+            }
+        }
+
+        return $result;
     }
 
     private function buildActivatedAbility(array $tokens): array
