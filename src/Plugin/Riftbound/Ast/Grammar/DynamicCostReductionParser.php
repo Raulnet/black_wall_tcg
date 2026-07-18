@@ -21,10 +21,6 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  *
  * Deliberately NOT handled (returns null, caller surfaces Unresolved):
  *
- *   - A reduction spanning MULTIPLE resource symbols (Master Yi, Unstoppable:
- *     "[E4][Calm][Calm]") - CostModifierNode.reductionPerMatch is a single
- *     ResourceCostNode; a multi-symbol reduction does not fit without a
- *     schema change not made today.
  *   - "for each card you've played this turn" (Battering Ram) / "for each
  *     Energy it costs" (Atakhan, linkedCostBinding's intended case) - counting
  *     actions-this-turn or a sacrificed object's own cost is different from
@@ -63,13 +59,20 @@ final class DynamicCostReductionParser
         if ($i >= $count || $words[$i]->type !== LexicalTokenType::Symbol) {
             return null;
         }
-        // Single-symbol reduction only (see docblock) - a second consecutive
-        // symbol means a multi-resource reduction this class does not support.
-        if ($i + 1 < $count && $words[$i + 1]->type === LexicalTokenType::Symbol) {
-            return null;
+        // A RUN of consecutive symbols, not just one - Master Yi, Unstoppable:
+        // "I cost [Energy]4[Calm][Calm] less" (energy + two rune-domain power
+        // symbols, THREE ResourceCostNode entries). Single-symbol stays a bare
+        // ResourceCostNode (the common case, unchanged); a run of 2+ becomes
+        // an array - CostModifierNode.reductionPerMatch was widened for this
+        // after finding real corpus evidence (the same card's 3 Level-tiered
+        // variants), not attempted when this class was first built for lack
+        // of any example at the time.
+        $symbolCosts = [];
+        while ($i < $count && $words[$i]->type === LexicalTokenType::Symbol) {
+            $symbolCosts[] = $this->symbolToResourceCost($words[$i]);
+            $i++;
         }
-        $reduction = $this->symbolToResourceCost($words[$i]);
-        $i++;
+        $reduction = count($symbolCosts) === 1 ? $symbolCosts[0] : $symbolCosts;
 
         if ($i >= $count || mb_strtolower($words[$i]->canonical ?? $words[$i]->raw) !== 'less') {
             return null;

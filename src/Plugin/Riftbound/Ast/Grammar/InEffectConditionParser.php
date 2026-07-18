@@ -55,6 +55,21 @@ final class InEffectConditionParser
         $words = array_values(array_filter($conditionTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
+        if ($canon === ['this', 'kill', 'it']) {
+            // "If this kills it, draw 1." (Disintegrate, the only corpus card
+            // with this exact shape) - "this" is the preceding action (the
+            // damage just dealt), "it" is that action's target. Asking
+            // whether an object died as a RESULT of the preceding step is
+            // the same underlying fact as "the object no longer exists" -
+            // reuses ExistenceConditionNode(negated) rather than inventing a
+            // new outcome-check ConditionNode kind for a single card.
+            return [
+                'kind' => 'existence',
+                'negated' => true,
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => null]],
+            ];
+        }
+
         if (array_slice($canon, 0, 5) === ['you', 'pay', 'the', 'additional', 'cost']
             || array_slice($canon, 0, 5) === ['you', 'pay', 'my', 'additional', 'cost']
         ) {

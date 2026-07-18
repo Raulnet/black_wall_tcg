@@ -44,6 +44,8 @@ final class StaticAbilityParser
         private readonly PermissionModifierParser $permissionParser,
         private readonly DynamicCostReductionParser $costReductionParser,
         private readonly InEffectConditionParser $conditionParser,
+        private readonly CostClauseParser $costParser,
+        private readonly SequenceEffectParser $sequenceParser,
     ) {
     }
 
@@ -142,6 +144,61 @@ final class StaticAbilityParser
         $pos++;
 
         $grantTokens = array_slice($words, $pos);
+
+        // "friendly legends have "[Exhaust]: Attach an Equipment..."" - a
+        // whole quoted Activated ability being granted, not a stat/named
+        // keyword. The quote marks themselves carry no token (silently
+        // dropped by the Lexer); what actually distinguishes this from an
+        // ordinary keyword grant is a COLON appearing in the grant content,
+        // since the granted text is itself a cost:effect structure. Checked
+        // BEFORE the normal grant parser, which would otherwise see a bare
+        // SYMBOL/keyword-shaped run and misread or reject it. Uses
+        // $bodyTokens (still has punctuation) rather than $words/$grantTokens
+        // (already punctuation-filtered, so a colon could never be found
+        // there at all - found only by testing this exact sentence and
+        // seeing $colonIndex always come back null, not by re-reading the
+        // slicing logic a second time).
+        $nonPunctSeen = 0;
+        $bodyGrantStart = null;
+        foreach ($bodyTokens as $bi => $bt) {
+            if ($bt->type !== LexicalTokenType::Punctuation) {
+                if ($nonPunctSeen === $pos) {
+                    $bodyGrantStart = $bi;
+                    break;
+                }
+                $nonPunctSeen++;
+            }
+        }
+        $bodyGrantTokens = $bodyGrantStart !== null ? array_slice($bodyTokens, $bodyGrantStart) : [];
+        $colonIndex = null;
+        foreach ($bodyGrantTokens as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ':') {
+                $colonIndex = $i;
+                break;
+            }
+        }
+        if ($colonIndex !== null) {
+            $grantedAbility = [
+                'kind' => 'activated',
+                'costs' => $this->costParser->parse(array_slice($bodyGrantTokens, 0, $colonIndex)),
+                'costModifiers' => [],
+                'permissiveKeywordIds' => [],
+                'effect' => $this->sequenceParser->parse(array_slice($bodyGrantTokens, $colonIndex + 1)),
+            ];
+
+            return ['kind' => 'static', 'condition' => $condition, 'modifier' => [
+                'kind' => 'modifier',
+                'layer' => 'ability',
+                'operation' => 'grant_ability',
+                'target' => $subjectMatch['target'],
+                'attribute' => null,
+                'amount' => null,
+                'grantedKeywordId' => null,
+                'grantedAbility' => $grantedAbility,
+                'duration' => ['kind' => 'permanent', 'condition' => null],
+            ]];
+        }
+
         $grants = $this->grantParser->parse($grantTokens, $subjectMatch['target']);
 
         if (count($grants) === 1 && ($grants[0]['kind'] ?? null) === 'modifier') {

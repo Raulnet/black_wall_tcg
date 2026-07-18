@@ -89,6 +89,23 @@ final class PlayCostAbilityParser
             ];
         }
 
+        // "As you play me, you may discard 1 as an additional cost. If you
+        // do, reduce my cost by [1]." (Brazen Buccaneer, Clockwork Keeper,
+        // Commander Ledros) - a THIRD leading phrase for the same "you may
+        // X as an additional cost" shape, alongside the bare "You may X..."
+        // form and the mandatory "As an additional cost to play me, X" form
+        // above. Semantically redundant with "You may..." on its own - "as
+        // you play me" just states the obvious (this is about playing the
+        // card) - so it is simply skipped rather than given its own separate
+        // branch. Found by the user asking specifically about this exact
+        // card (ogn-002-298 / Brazen Buccaneer) after this class's own
+        // docblock already listed it as a card this parser was SUPPOSED to
+        // handle - it never did, because the prefix was never accounted for.
+        if (array_slice($canon, 0, 4) === ['as', 'you', 'play', 'me']) {
+            $first = array_slice($first, 4);
+            $canon = array_slice($canon, 4);
+        }
+
         if (($canon[0] ?? null) !== 'you' || ($canon[1] ?? null) !== 'may') {
             return null;
         }

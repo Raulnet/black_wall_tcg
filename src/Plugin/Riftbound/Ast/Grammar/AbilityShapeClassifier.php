@@ -115,6 +115,19 @@ final class AbilityShapeClassifier
             if ($token->type === LexicalTokenType::Punctuation && $token->raw === ':') {
                 return AbilityShape::Activated;
             }
+            // "Units here have "[Exhaust]: Gain 1 XP."" - a whole quoted
+            // Activated ability being GRANTED, not the group's own cost:effect
+            // structure. A real Activated ability never has "have"/"has"
+            // BEFORE its cost's colon - only StaticAbilityParser's "SUBJECT
+            // have X" shape does, where X sometimes turns out to be a colon-
+            // containing granted ability rather than a stat/keyword. The loop
+            // returns on the FIRST colon encountered (above), so reaching this
+            // check at all already means no colon has been seen yet - "have"
+            // appearing in a real Activated ability's EFFECT (after its own
+            // colon) is never reached here.
+            if ($token->type === LexicalTokenType::Modifier && $token->canonical === 'have') {
+                return AbilityShape::Static;
+            }
         }
 
         return AbilityShape::Static;

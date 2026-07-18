@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.14"
+                "2.18"
             ]
         },
         "cardId": {
@@ -176,7 +176,9 @@
                 "card_hidden",
                 "buff_spent",
                 "showdown_started",
-                "entered_board"
+                "entered_board",
+                "left_board",
+                "recalled"
             ],
             "$comment": "Sourced from EventDictionary.json v1.6 (34 entries)."
         },
@@ -1097,7 +1099,19 @@
                     ]
                 },
                 "reductionPerMatch": {
-                    "$ref": "#/$defs/ResourceCostNode"
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ResourceCostNode"
+                        },
+                        {
+                            "type": "array",
+                            "minItems": 2,
+                            "items": {
+                                "$ref": "#/$defs/ResourceCostNode"
+                            }
+                        }
+                    ],
+                    "$comment": "A single ResourceCostNode in the common case. An array when the reduction spans multiple symbols in one breath - Master Yi, Unstoppable: 'I cost [Energy]2[Calm] less' (energy + one rune-domain power, TWO ResourceCostNode entries) - deliberately flagged as unsupported when DynamicCostReductionParser was first built ('A reduction spanning MULTIPLE resource symbols... not attempted'), revisited once real corpus evidence (the same card's 3 Level-tiered variants) made the gap concrete rather than theoretical."
                 },
                 "countedBy": {
                     "anyOf": [
@@ -1592,7 +1606,8 @@
                         "decrease",
                         "grant_permission",
                         "restrict_permission",
-                        "become_copy_of"
+                        "become_copy_of",
+                        "grant_ability"
                     ]
                 },
                 "target": {
@@ -1629,6 +1644,17 @@
                             "type": "null"
                         }
                     ]
+                },
+                "grantedAbility": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/AbilityNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Required (non-null) only when operation is grant_ability. Some cards grant an entire quoted ability rather than a stat/named keyword - 'friendly legends have \"[Exhaust]: Attach an Equipment...\"' (Forge of the Fluft), 'Units here have \"[Exhaust]: Gain 1 XP.\"' (Gardens of Becoming). The quote marks themselves carry no token (silently dropped by the Lexer, same fate as other stray punctuation) - what actually distinguishes this from an ordinary keyword grant is a COLON appearing where a keyword name would normally be, since the granted text is itself a full cost:effect Activated ability. Recursively parsed the SAME way AstAssembler parses a top-level Activated ability, reusing this AbilityNode union rather than inventing a narrower nested shape - a granted ability can be just as rich as a printed one."
                 },
                 "copySource": {
                     "anyOf": [
