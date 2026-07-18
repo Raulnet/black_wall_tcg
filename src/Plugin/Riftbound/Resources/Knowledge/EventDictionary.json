@@ -1,5 +1,5 @@
 {
-    "version": "1.7",
+    "version": "1.8",
     "events": [
         {
             "id": "conquered",
@@ -946,6 +946,26 @@
                 "a Game Object stops being one when it leaves the board (rule 351.1, in reverse) - dying, being recalled, or being banished all end with this"
             ],
             "description": "The symmetric counterpart to entered_board (rule 351.1): a Game Object ceases to be one. Added: 'When this leaves the board, draw 1.' (Treasure Trove) had no matching event at all."
+        },
+        {
+            "id": "recalled",
+            "name": "Recalled",
+            "type": "OBJECT",
+            "rawType": null,
+            "aliases": [
+                "returned",
+                "recalled"
+            ],
+            "triggerable": true,
+            "parameters": [
+                {
+                    "name": "object",
+                    "type": "game_object",
+                    "required": true
+                }
+            ],
+            "conditions": [],
+            "description": "The trigger-event counterpart to the 'recall' effect/cost (moving a permanent to its owner's hand). Added: 'When a unit here is returned to a player's hand...' (Ripper's Bay) had no matching trigger event; 'recall' already existed as an EffectDictionary action and CostNode kind, just never as an EVENT."
         }
     ]
 }

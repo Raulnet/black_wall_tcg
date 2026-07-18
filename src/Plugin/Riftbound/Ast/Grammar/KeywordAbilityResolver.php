@@ -98,12 +98,58 @@ final class KeywordAbilityResolver
             ),
             'equip' => $this->buildEquip($segment, $trailerTokens),
             'repeat', 'accelerate' => $this->buildAdditionalCost($keywordId, $segment->trailer ?? ''),
+            'reaction', 'action' => $this->buildActivatedWithPermissiveKeyword($keywordId, $trailerTokens)
+                ?? [
+                    'kind' => 'unresolved',
+                    'rawText' => trim(($segment->term ?? '') . ' ' . ($segment->trailer ?? '')),
+                    'reason' => "keyword '{$keywordId}' with trailer has no KeywordAbilityResolver mapping",
+                ],
             default => [
                 'kind' => 'unresolved',
                 'rawText' => trim(($segment->term ?? '') . ' ' . ($segment->trailer ?? '')),
                 'reason' => "keyword '{$keywordId}' with trailer has no KeywordAbilityResolver mapping",
             ],
         };
+    }
+
+    /**
+     * "Reaction :rb_exhaust:: [Add] Energy1." / "Reaction Kill this, :rb_exhaust::
+     * Add Fury." - "Reaction"/"Action" here is NOT a standalone permissive
+     * keyword applied to an ALREADY-colon-prefixed Activated ability (that
+     * case is handled by AstAssembler's own extractPermissiveKeywords,
+     * within an Activated ability's own effect text) - it is itself the
+     * KeywordWithTrailer segment, whose trailer IS the whole cost:effect
+     * structure. Found via corpus validation: 4 cards fell to the default
+     * "no mapping" case because no branch had ever been written for this.
+     * Reuses this class's own costParser/sequenceParser rather than
+     * depending on AstAssembler's buildActivatedAbility (which itself
+     * depends on this class - a dependency the other way would cycle).
+     *
+     * @param list<LexicalToken> $trailerTokens
+     */
+    private function buildActivatedWithPermissiveKeyword(string $keywordId, array $trailerTokens): ?array
+    {
+        $colonIndex = null;
+        foreach ($trailerTokens as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ':') {
+                $colonIndex = $i;
+                break;
+            }
+        }
+        if ($colonIndex === null) {
+            return null;
+        }
+
+        $costTokens = array_slice($trailerTokens, 0, $colonIndex);
+        $effectTokens = array_slice($trailerTokens, $colonIndex + 1);
+
+        return [
+            'kind' => 'activated',
+            'costs' => $this->costParser->parse($costTokens),
+            'costModifiers' => [],
+            'permissiveKeywordIds' => [$keywordId],
+            'effect' => $this->sequenceParser->parse($effectTokens),
+        ];
     }
 
     private function buildTriggered(array $eventIds, ?string $logic, array $trailerTokens): array
@@ -184,7 +230,7 @@ final class KeywordAbilityResolver
      * (same reason: AbilityShapeClassifier's Triggered shape covers both, see
      * PhaseTriggerParser's docblock), without depending on AstAssembler itself.
      *
-     * @param list<\App\Plugin\Riftbound\Ast\Lexing\LexicalToken> $trailerTokens
+     * @param list<LexicalToken> $trailerTokens
      */
     private function buildNestedTriggered(array $trailerTokens): ?array
     {

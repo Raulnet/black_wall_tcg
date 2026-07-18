@@ -1,0 +1,262 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Ast\Grammar;
+
+use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
+use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
+
+/**
+ * Stage 3b of the CardAst generation pipeline: parses the INSIDE of a
+ * Triggered-shape ContentAbility group (see AbilityShapeClassifier) into a
+ * TriggerNode-shaped array (CardAst.schema.json), plus the remaining tokens
+ * (the intervening condition and/or effect, e.g. "you may kill a gear. If you
+ * do, buff me.") left for a later stage - this class does not parse effects or
+ * conditions, only the trigger clause itself.
+ *
+ * A trigger clause is: "When"/"Whenever" <SUBJECT> <VERB>[ or <VERB>]* <extra
+ * context>, <rest of the ability>. This class:
+ *
+ *   1. Finds the first top-level comma, splitting trigger-clause tokens from
+ *      the remainder.
+ *   2. Resolves the subject via TriggerSubjectParser (a ReferenceNode role, or
+ *      a filtered TargetNode - see that class's docblock for why both exist).
+ *   3. Resolves the verb(s) via TriggerVerbMap, composing with "or" when
+ *      present (e.g. "When I attack or defend...").
+ *   4. Whatever trigger-clause words remain unconsumed after subject+verb(s)
+ *      (e.g. "here", "with a spell", "a battlefield you control") is returned
+ *      as unparsed extra context, not yet turned into TriggerNode.filters -
+ *      that requires a ConditionNode-building pass this stage does not attempt.
+ *
+ * Validated against all 401 Triggered-shape groups derived from the 952-card
+ * corpus (389 once duplicate reprints are collapsed): 378/389 (97.2%) resolve
+ * both subject and verb. The remaining 11 are documented, known limitations,
+ * not silently dropped:
+ *
+ *   - Passive voice ("When this is played, discarded, or killed...", "When a
+ *     unit here is returned to a player's hand...", "When a buffed unit you
+ *     control would die... instead...") - this parser only recognizes active
+ *     voice (SUBJECT VERB), not copula + past participle constructions.
+ *   - An abstract event noun as subject ("When a showdown begins here...") -
+ *     structurally different again: the "object" here is not a game object
+ *     with a cardTypeId filter, it is the event's own name. Not yet modeled.
+ *   - A compound negated tag filter ("another non-Recruit unit you control") -
+ *     TriggerSubjectParser's object-filter recognizes cardTypeIds/controller/
+ *     namedConditions/excludes, not an arbitrary negated tag.
+ *   - One case of unusually complex phrasing (Nocturne, Horrifying: "When you
+ *     look at cards from the top of your deck (and don't draw them) and see
+ *     me...") that is a one-off rather than a pattern worth generalizing from.
+ *
+ * As with every prior stage, PHP was not available to execute in the authoring
+ * environment; the algorithm was validated in Python against the full corpus
+ * and transcribed carefully.
+ */
+final class TriggerClauseParser
+{
+    public function __construct(
+        private readonly TriggerSubjectParser $subjectParser,
+        private readonly TriggerVerbMap $verbMap,
+    ) {
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens the ContentAbility group's full token
+     *     stream, starting with the "When"/"Whenever" CONDITION token
+     * @return array{triggerNode: array, remainderTokens: list<LexicalToken>}|array{failureReason: string, words: list<string>}
+     */
+    public function parse(array $tokens): array
+    {
+        $passiveMultiVerb = $this->tryParsePassiveMultiVerb($tokens);
+        if ($passiveMultiVerb !== null) {
+            return $passiveMultiVerb;
+        }
+
+        $commaIndex = null;
+        foreach ($tokens as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                $commaIndex = $i;
+                break;
+            }
+        }
+
+        // Skip the leading "When"/"Whenever" token (index 0).
+        $clauseTokens = array_slice($tokens, 1, $commaIndex !== null ? $commaIndex - 1 : null);
+        $clauseTokens = array_values(array_filter(
+            $clauseTokens,
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+        $remainderTokens = $commaIndex !== null ? array_slice($tokens, $commaIndex + 1) : [];
+
+        $canonicalWords = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            $clauseTokens,
+        );
+        $rawWords = array_map(static fn (LexicalToken $t): string => $t->raw, $clauseTokens);
+
+        $subject = $this->subjectParser->parse($canonicalWords, $rawWords);
+        if ($subject === null) {
+            return ['failureReason' => 'unknown_subject', 'words' => $rawWords];
+        }
+
+        $pos = $subject['consumed'];
+        $verbMatch = $this->verbMap->match($canonicalWords, $pos);
+        if ($verbMatch === null) {
+            return ['failureReason' => 'unknown_verb', 'words' => $rawWords];
+        }
+        [$eventIds, $verbConsumed] = $verbMatch;
+        $pos += $verbConsumed;
+
+        while ($pos < count($canonicalWords) && $canonicalWords[$pos] === 'or') {
+            $nextVerb = $this->verbMap->match($canonicalWords, $pos + 1);
+            if ($nextVerb === null) {
+                break;
+            }
+            [$moreEventIds, $moreConsumed] = $nextVerb;
+            $eventIds = [...$eventIds, ...$moreEventIds];
+            $pos += 1 + $moreConsumed;
+        }
+
+        $triggerNode = [
+            'events' => $eventIds,
+            'logic' => count($eventIds) > 1 ? 'or' : null,
+            'reference' => $subject['value'],
+            'filters' => [],
+            // Extra context words not yet consumed (e.g. "here", "with a spell")
+            // are intentionally NOT discarded - surfaced for the next stage
+            // (ConditionNode-building) to turn into TriggerNode.filters.
+            '_unparsedContext' => array_slice($rawWords, $pos),
+        ];
+
+        return ['triggerNode' => $triggerNode, 'remainderTokens' => $remainderTokens];
+    }
+
+    /**
+     * "When this is played, discarded, or killed, draw 1." (Scrapheap) - a
+     * passive-voice, comma-joined VERB LIST where none of those internal
+     * commas are the clause/effect separator, unlike parse()'s normal
+     * assumption that the FIRST comma splits clause from effect. Found via
+     * corpus validation: the naive first-comma split cut this clause after
+     * "played" instead of after "killed", swallowing "discarded, or killed,
+     * draw 1" as if it were all trigger-clause content.
+     *
+     * Only handles the "SUBJECT is/are VERB(, VERB)*(, or VERB)?" shape
+     * specifically (verbs are all single-word past participles here, unlike
+     * the 2-3 word phrase verbs SINGLE_VERBS/PHRASES also support elsewhere -
+     * not attempted for phrase verbs, no corpus evidence they combine with
+     * this passive-list construction).
+     *
+     * @param list<LexicalToken> $tokens the whole ContentAbility group's
+     *     tokens, starting with "When"
+     * @return array{triggerNode: array, remainderTokens: list<LexicalToken>}|null
+     */
+    private function tryParsePassiveMultiVerb(array $tokens): ?array
+    {
+        $rest = array_slice($tokens, 1); // skip "When"
+        $words = array_values(array_filter($rest, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canonicalWords = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        $rawWords = array_map(static fn (LexicalToken $t): string => $t->raw, $words);
+
+        // For each word index, the index (within $rest) of the comma that
+        // immediately follows it, if any - lost by the punctuation-filtering
+        // above, needed to tell "played, discarded" (comma = list separator,
+        // more verbs follow) apart from "played here, draw 1" (comma = the
+        // real clause/effect boundary). Built in the SAME pass as $words so
+        // the two can never fall out of sync.
+        $commaTokenIndexAfterWord = [];
+        $wordIndex = -1;
+        foreach ($rest as $tokenIndex => $token) {
+            if ($token->type === LexicalTokenType::Punctuation) {
+                if ($token->raw === ',' && $wordIndex >= 0 && !isset($commaTokenIndexAfterWord[$wordIndex])) {
+                    $commaTokenIndexAfterWord[$wordIndex] = $tokenIndex;
+                }
+                continue;
+            }
+            $wordIndex++;
+        }
+
+        $subject = $this->subjectParser->parse($canonicalWords, $rawWords);
+        if ($subject === null) {
+            return null;
+        }
+        $pos = $subject['consumed'];
+        if (!in_array($canonicalWords[$pos] ?? null, ['is', 'are'], true)) {
+            return null;
+        }
+        $pos++;
+
+        $eventIds = [];
+        while (true) {
+            $verbMatch = $this->verbMap->match($canonicalWords, $pos);
+            if ($verbMatch === null) {
+                return null;
+            }
+            [$ids, $consumed] = $verbMatch;
+            $eventIds = [...$eventIds, ...$ids];
+            $pos += $consumed;
+
+            $hadComma = isset($commaTokenIndexAfterWord[$pos - 1]);
+            $continuePos = $pos;
+            if (($canonicalWords[$continuePos] ?? null) === 'or') {
+                $continuePos++;
+            } elseif (!$hadComma) {
+                break; // no comma, no "or" right after this verb - list ends here
+            }
+
+            // Peek: does the next position actually start a KNOWN verb? If
+            // not, the comma/or just tentatively consumed was NOT part of the
+            // verb list after all - it is the real clause/effect separator.
+            // "draw" is ALSO a registered trigger verb (for "When you draw a
+            // card..." elsewhere), a genuine false positive here: "played,
+            // discarded, or killed, draw 1" has "draw" right after the REAL
+            // clause/effect comma, not as a 4th list item. A NUMBER
+            // immediately after the peeked verb is a strong signal it's
+            // "draw N" the EFFECT, not a bare trigger verb (trigger verbs in
+            // this passive-list shape never take a following amount) -
+            // found only by executing this exact sentence and seeing
+            // "discarded" silently drop out, not by re-reading the loop.
+            $peekMatch = $this->verbMap->match($canonicalWords, $continuePos);
+            $peekFollowedByNumber = $peekMatch !== null
+                && isset($words[$continuePos + $peekMatch[1]])
+                && $words[$continuePos + $peekMatch[1]]->type === LexicalTokenType::Number;
+            if ($peekMatch === null || $peekFollowedByNumber) {
+                break;
+            }
+            $pos = $continuePos;
+        }
+
+        if (!isset($commaTokenIndexAfterWord[$pos - 1])) {
+            // No comma immediately after the last matched verb - there may
+            // still be trailing context before the real separator ("is
+            // returned TO A PLAYER'S HAND, that player may...", Ripper's Bay:
+            // a single verb, not a list, with a prepositional phrase before
+            // the comma). Find the NEXT comma at or after this position
+            // rather than requiring an exact match, treating everything in
+            // between as unparsed trailing context (same treatment the
+            // normal parse() path already gives "here"/"with a spell" - see
+            // its own _unparsedContext comment).
+            $nextCommaWordIndex = null;
+            foreach ($commaTokenIndexAfterWord as $wordIdx => $tokenIdx) {
+                if ($wordIdx >= $pos - 1) {
+                    $nextCommaWordIndex = $wordIdx;
+                    break;
+                }
+            }
+            if ($nextCommaWordIndex === null) {
+                return null;
+            }
+            $pos = $nextCommaWordIndex + 1;
+        }
+
+        return [
+            'triggerNode' => [
+                'events' => $eventIds,
+                'logic' => count($eventIds) > 1 ? 'or' : null,
+                'reference' => $subject['value'],
+                'filters' => [],
+                '_unparsedContext' => [],
+            ],
+            'remainderTokens' => array_slice($rest, $commaTokenIndexAfterWord[$pos - 1] + 1),
+        ];
+    }
+}

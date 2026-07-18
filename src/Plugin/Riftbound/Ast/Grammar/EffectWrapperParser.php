@@ -83,7 +83,16 @@ final class EffectWrapperParser
 
             if ($costIsResolved) {
                 $afterTokens = array_slice($words, $toIndex + 1);
-                $effect = $this->actionParser->parse($afterTokens) ?? $this->unresolved($afterTokens, 'unrecognized effect after cost gate');
+                // Was $this->actionParser->parse() only - too narrow, missed
+                // "give"/"become a copy of" if either appeared as the cost-
+                // gated consequence (Icevale Archer: "exhaust me to GIVE a
+                // unit here 1 Might this turn"). Recursing into this same
+                // parse() method is safe (each call operates on a strictly
+                // smaller token list) and is a strict capability superset -
+                // parse() already falls back to actionParser internally when
+                // nothing more specific matches, so already-working cases are
+                // unaffected.
+                $effect = $this->parse($afterTokens);
 
                 // A cost-gated effect is inherently optional (paying the cost is
                 // the "may") - "you may" is consumed above but not double-wrapped
