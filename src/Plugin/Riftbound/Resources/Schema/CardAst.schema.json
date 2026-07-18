@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.18"
+                "2.21"
             ]
         },
         "cardId": {
@@ -587,6 +587,21 @@
                 "of": {
                     "$ref": "#/$defs/TargetNode"
                 },
+                "aggregation": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "enum": [
+                                "highest",
+                                "lowest"
+                            ]
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Null when 'of' targets a single object (a chosen/self/target_binding reference - Hextech Gauntlets: 'the Might of the unit you choose'). Set when 'of' targets a FILTERED SET of objects and the value is an aggregate across them (Sky Splitter: 'the highest Might among units you control' - of.determiner='each', filter=[unit,friendly])."
+                },
                 "$comment": "'might' is ALWAYS resolved through the LayersResolver's current value (rule 468-475), never printed Might, unless 'of' targets a card in a non-board zone (rule 711: inherent Might applies there)."
             }
         },
@@ -961,8 +976,16 @@
                     "$ref": "#/$defs/ResourceId"
                 },
                 "amount": {
-                    "type": "integer",
-                    "minimum": 1
+                    "anyOf": [
+                        {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        {
+                            "$ref": "#/$defs/ValueNode"
+                        }
+                    ],
+                    "$comment": "A plain integer in the common (fixed-amount) case. A ValueNode when the amount is computed dynamically - Sky Splitter: 'This spell's Energy cost is reduced by the highest Might among units you control' (a StatRefValueNode with aggregation='highest', not a printed number)."
                 },
                 "domain": {
                     "anyOf": [
@@ -1085,12 +1108,17 @@
             "type": "object",
             "additionalProperties": false,
             "required": [
+                "kind",
                 "appliesTo",
                 "reductionPerMatch",
                 "countedBy",
                 "minimumCost"
             ],
             "properties": {
+                "kind": {
+                    "const": "cost_modifier",
+                    "$comment": "Added when this node started also appearing as one step in an effect SEQUENCE (Sky Splitter: 'This spell's Energy cost is reduced by the highest Might among units you control.', one sentence among several in the spell's effect text) rather than only ever sitting directly in StaticAbilityNode.modifier (which needed no discriminator, being the sole value at that position) - EffectNode's oneOf needs one to disambiguate cleanly from its other members."
+                },
                 "appliesTo": {
                     "type": "string",
                     "enum": [
@@ -1255,6 +1283,9 @@
                 },
                 {
                     "$ref": "#/$defs/ModifierEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/CostModifierNode"
                 },
                 {
                     "$ref": "#/$defs/CreateTokenEffectNode"
@@ -1681,7 +1712,13 @@
                                 "take_damage",
                                 "multiple_buffs",
                                 "be_readied",
-                                "assigned_damage_last"
+                                "assigned_damage_last",
+                                "move_here_from_anywhere",
+                                "played_here",
+                                "move_from_here_to_base",
+                                "play_units_to_base",
+                                "score_points",
+                                "revealed_here"
                             ]
                         },
                         {

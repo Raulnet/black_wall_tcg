@@ -102,6 +102,7 @@ final class DynamicCostReductionParser
         }
 
         return [
+            'kind' => 'cost_modifier',
             'appliesTo' => 'own_play_cost',
             'reductionPerMatch' => $reduction,
             'countedBy' => $countedBy,

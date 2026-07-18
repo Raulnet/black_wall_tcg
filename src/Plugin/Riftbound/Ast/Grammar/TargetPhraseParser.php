@@ -81,6 +81,16 @@ final class TargetPhraseParser
             $impliedController = 'friendly';
             $pos = $canonicalWords[0] === 'of' ? 2 : 1;
             $determinerWord = 'each';
+            if (($canonicalWords[$pos] ?? null) === "opponents'") {
+                // "Your opponents' [Hidden] cards..." (Noxus Saboteur) - the
+                // possessive belongs to the OPPONENT here, not to "you" -
+                // "Your" is just introducing "your opponents", not directly
+                // possessing the noun itself. The only corpus card with this
+                // exact construction, but a real reversal, not a guess: "your
+                // opponents' cards" unambiguously means enemy-controlled cards.
+                $impliedController = 'enemy';
+                $pos++;
+            }
             if (($canonicalWords[$pos] ?? null) === 'other') {
                 $pos++;
             }
@@ -184,7 +194,24 @@ final class TargetPhraseParser
         }
 
         $namedConditions = [];
+        $bareTokenAsNoun = false;
         if ($pos < $count && isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]])) {
+            // "Your tokens enter ready." (Renata Glasc, Industrialist) -
+            // "token" used as a bare NOUN (no "unit"/"gear" follows), unlike
+            // the far more common "a token unit" (a real adjective-then-noun
+            // pair). Consuming it here as an adjective without checking what
+            // follows previously left matchedAnyObjectWord false whenever
+            // nothing else came after it - found by testing 'your token' in
+            // isolation and getting null despite 'token' clearly being
+            // consumed, after an EARLIER attempt to handle this inside the
+            // object-type-word loop below turned out to be dead code (this
+            // adjective check runs first and already consumes 'token' before
+            // that loop is ever reached).
+            $nextWord = $canonicalWords[$pos + 1] ?? null;
+            $nextIsType = $nextWord !== null && (in_array(rtrim($nextWord, 's'), self::OBJECT_TYPE_WORDS, true) || in_array($nextWord, self::GENERIC_OBJECT_WORDS, true));
+            if ($canonicalWords[$pos] === 'token' && !$nextIsType) {
+                $bareTokenAsNoun = true;
+            }
             $namedConditions[] = self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]];
             $pos++;
         }
@@ -238,7 +265,24 @@ final class TargetPhraseParser
         }
 
         $cardTypeIds = [];
-        $matchedAnyObjectWord = $tags !== [];
+        $hasKeywordIds = [];
+        // "[Hidden] cards" - a keyword NAME used adjectivally before a noun,
+        // distinct from the fixed ADJECTIVE_CONDITIONS list (stun/buff/ready/
+        // token/mighty/exhaust are STATE words with their own NamedConditionId;
+        // an arbitrary keyword like Hidden/Deflect has no such id, it belongs
+        // in hasKeywordIds instead). Reuses the SAME normalizeKeywordWord +
+        // isKnownKeywordId lookup already used for the "with [Keyword]"
+        // trailing form below, just checked before the noun instead of after.
+        if ($this->keywordLookup !== null && $pos + 1 < $count) {
+            $keywordWord = $this->normalizeKeywordWord($canonicalWords[$pos]);
+            $nextWord = $canonicalWords[$pos + 1] === 'battlefield zone' ? 'battlefield' : rtrim($canonicalWords[$pos + 1], 's');
+            $nextIsNoun = in_array($nextWord, self::OBJECT_TYPE_WORDS, true) || in_array($nextWord, self::GENERIC_OBJECT_WORDS, true);
+            if ($nextIsNoun && $this->keywordLookup->isKnownKeywordId($keywordWord)) {
+                $hasKeywordIds[] = $keywordWord;
+                $pos++;
+            }
+        }
+        $matchedAnyObjectWord = $tags !== [] || $bareTokenAsNoun;
         while ($pos < $count) {
             $word = $canonicalWords[$pos] === 'battlefield zone' ? 'battlefield' : rtrim($canonicalWords[$pos], 's');
             // "battlefield" ALWAYS canonicalizes to 'battlefield zone', not
@@ -301,7 +345,6 @@ final class TargetPhraseParser
             $pos += 3;
         }
 
-        $hasKeywordIds = [];
         if ($this->keywordLookup !== null && $pos + 1 < $count && $canonicalWords[$pos] === 'with') {
             $keywordWord = $this->normalizeKeywordWord($canonicalWords[$pos + 1]);
             if ($this->keywordLookup->isKnownKeywordId($keywordWord)) {

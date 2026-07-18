@@ -97,18 +97,32 @@ final class AbilityShapeClassifier
             return AbilityShape::Replacement;
         }
 
-        // "I/This enter(s) ready/exhausted[, if...]" - rule pattern
-        // repl_as_it_enters (26 corpus cards). Distinguished from the "if...
-        // would...instead" case above by a completely different opening shape
-        // (subject + enter(s)), checked separately rather than folded into one
-        // regex-like condition.
-        if ($nonPunctuation[0]->type === LexicalTokenType::Word
-            && in_array(mb_strtolower($nonPunctuation[0]->raw), ['i', 'this'], true)
-            && isset($nonPunctuation[1])
-            && $nonPunctuation[1]->type === LexicalTokenType::Event
-            && $nonPunctuation[1]->canonical === 'entered_board'
-        ) {
-            return AbilityShape::Replacement;
+        // "<subject> enter(s) ready/exhausted[, if...]" - rule pattern
+        // repl_as_it_enters (26+ corpus cards for the self case, plus Magma
+        // Wurm/Bushwhack/Confront: "Other friendly units enter ready.",
+        // "Units you play this turn enter ready." - a continuously-active
+        // replacement for ANY qualifying object's entry, not just this
+        // card's own). Distinguished from the "if...would...instead" case
+        // above by a completely different opening shape (subject + enter(s)),
+        // checked separately rather than folded into one regex-like
+        // condition. Scans for the EVENT:entered_board token immediately
+        // followed by ready/exhaust ANYWHERE in the subject-leading portion,
+        // rather than requiring it at a fixed position right after the first
+        // word - the subject before it can be arbitrarily long ("Other
+        // friendly units", "Units you play this turn"), unlike the bare "I"/
+        // "This" case this check started with.
+        foreach ($tokens as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation) {
+                break;
+            }
+            if ($token->type === LexicalTokenType::Event
+                && $token->canonical === 'entered_board'
+                && isset($tokens[$i + 1])
+                && $tokens[$i + 1]->type === LexicalTokenType::Action
+                && in_array($tokens[$i + 1]->canonical, ['ready', 'exhaust'], true)
+            ) {
+                return AbilityShape::Replacement;
+            }
         }
 
         foreach ($tokens as $token) {

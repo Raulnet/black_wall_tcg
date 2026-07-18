@@ -68,6 +68,41 @@ final class EffectWrapperParser
             $words = array_slice($words, 2);
         }
 
+        // "This spell's Energy cost is reduced by the highest Might among
+        // units you control." (Sky Splitter) - a passive-voice cost
+        // reduction with a DYNAMICALLY COMPUTED amount, unlike
+        // DynamicCostReductionParser's "I/This cost(s) [symbol] less" (a
+        // fixed printed amount). Checked before the cost-gate "to" scan
+        // below since the example sentence contains no "to".
+        $canonAll = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        $reducedByIndex = null;
+        for ($i = 0; $i < count($canonAll) - 2; $i++) {
+            if ($canonAll[$i] === 'cost' && $canonAll[$i + 1] === 'is' && $canonAll[$i + 2] === 'reduced'
+                && (($canonAll[$i + 3] ?? null) === 'by')
+            ) {
+                $reducedByIndex = $i;
+                break;
+            }
+        }
+        if ($reducedByIndex !== null) {
+            $resourceWord = $reducedByIndex > 0 ? $canonAll[$reducedByIndex - 1] : null;
+            $resource = in_array($resourceWord, ['energy', 'power'], true) ? $resourceWord : null;
+            $valueWords = array_slice($words, $reducedByIndex + 4);
+            $value = $this->parseStatRefValue($valueWords);
+            if ($resource !== null && $value !== null) {
+                $effect = [
+                    'kind' => 'cost_modifier',
+                    'appliesTo' => 'own_play_cost',
+                    'reductionPerMatch' => ['kind' => 'resource', 'resource' => $resource, 'amount' => $value, 'domain' => null],
+                    'countedBy' => null,
+                    'minimumCost' => null,
+                    'linkedCostBinding' => null,
+                ];
+
+                return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
+            }
+        }
+
         $toIndex = null;
         foreach ($words as $i => $token) {
             if (mb_strtolower($token->canonical ?? $token->raw) === 'to') {
@@ -166,6 +201,36 @@ final class EffectWrapperParser
     /**
      * @param list<LexicalToken> $tokens
      */
+    /**
+     * "the highest/lowest <stat> among <target>" or "the <stat> of <target>" -
+     * @param list<LexicalToken> $words
+     */
+    private function parseStatRefValue(array $words): ?array
+    {
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (($canon[0] ?? null) !== 'the') {
+            return null;
+        }
+        $stats = ['might', 'xp', 'hand_size', 'energy_cost', 'power_cost'];
+
+        if (count($canon) >= 4 && in_array($canon[1] ?? null, ['highest', 'lowest'], true)
+            && in_array($canon[2] ?? null, $stats, true) && ($canon[3] ?? null) === 'among'
+        ) {
+            $targetMatch = $this->targetParser->parse(array_slice($canon, 4));
+            if ($targetMatch !== null) {
+                return ['kind' => 'stat_ref', 'stat' => $canon[2], 'of' => $targetMatch['target'], 'aggregation' => $canon[1]];
+            }
+        }
+        if (count($canon) >= 3 && in_array($canon[1] ?? null, $stats, true) && ($canon[2] ?? null) === 'of') {
+            $targetMatch = $this->targetParser->parse(array_slice($canon, 3));
+            if ($targetMatch !== null) {
+                return ['kind' => 'stat_ref', 'stat' => $canon[1], 'of' => $targetMatch['target'], 'aggregation' => null];
+            }
+        }
+
+        return null;
+    }
+
     private function unresolved(array $tokens, string $reason): array
     {
         return [
