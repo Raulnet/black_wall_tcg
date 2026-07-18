@@ -1,5 +1,5 @@
 {
-    "version": "1.8",
+    "version": "1.9",
     "tokens": [
         {
             "type": "NUMBER",
@@ -1603,6 +1603,20 @@
             "pattern": null,
             "rawType": null,
             "description": "Channel a rune (rule reference: move a rune from the Rune Deck to a Zone). Found missing entirely: 'channel' had been mistakenly captured ONLY as an alias of the PHASE token 'channel phase', so 'Channel 1 rune exhausted' (a leaf effect, 5+ corpus cards) tokenized 'Channel' as PHASE type with canonical 'channel phase' - never matching any EFFECT_VERBS/cost-verb check for 'channel' at all, silently, for the whole session."
+        },
+        {
+            "type": "EVENT",
+            "canonical": "leave",
+            "aliases": [
+                "leave",
+                "leaves",
+                "left"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Leave the board (rule 351.1, in reverse) - paired with the new left_board EventDictionary entry. 'left' is ambiguous with the STAT/other uses of 'left' elsewhere, but no conflicting Lexicon entry currently claims it."
         }
     ]
 }

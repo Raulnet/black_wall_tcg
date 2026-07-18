@@ -38,6 +38,8 @@ final class TriggerVerbMap
         'defend' => ['gains_defender_designation'],
         'conquer' => ['conquered'],
         'hold' => ['held'],
+        'win' => ['combat_won'],
+        'leave' => ['left_board'],
         'move' => ['move_completed'],
         'die' => ['permanent_killed'],
         'kill' => ['permanent_killed'],
