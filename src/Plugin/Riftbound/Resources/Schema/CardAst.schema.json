@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.13"
+                "2.14"
             ]
         },
         "cardId": {
@@ -479,8 +479,10 @@
                         "all",
                         "any",
                         "up_to",
+                        "exactly",
                         "self"
-                    ]
+                    ],
+                    "$comment": "'exactly' added for bare numeric-word determiners ('Give TWO friendly units...') - distinct from 'up_to' (a variable, at-most count) since 'two units' is a fixed requirement, not a ceiling."
                 },
                 "quantity": {
                     "anyOf": [

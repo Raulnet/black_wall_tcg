@@ -40,6 +40,7 @@ final class TargetPhraseParser
     private const CONTROLLER_WORDS = ['you' => 'friendly', 'opponent' => 'enemy'];
     private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token', 'stun' => 'is_stunned', 'mighty' => 'is_mighty'];
     private const PRONOUNS = ['it' => 'target_binding', 'them' => 'target_binding', 'me' => 'self', 'this' => 'self', 'i' => 'self'];
+    private const NUMBER_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
     private const EXCLUDING_DETERMINERS = ['another', 'other'];
 
     /**
@@ -91,6 +92,13 @@ final class TargetPhraseParser
             // already has an 'any' determiner value that nothing produced yet.
             $determinerWord = 'any';
             $pos = 3;
+        } elseif (isset(self::NUMBER_WORDS[$canonicalWords[0]])) {
+            // "Give TWO friendly units +2 Might" - a bare spelled-out number
+            // as the determiner (a fixed count, not a ceiling like "up to
+            // two" would be - hence 'exactly', not 'up_to').
+            $quantity = ['kind' => 'constant', 'amount' => self::NUMBER_WORDS[$canonicalWords[0]]];
+            $determinerWord = 'exactly';
+            $pos = 1;
         } elseif (
             isset(self::CONTROLLER_WORDS[$canonicalWords[0]])
             && isset($canonicalWords[1])
@@ -303,7 +311,7 @@ final class TargetPhraseParser
         }
 
         $determiner = in_array($determinerWord, ['each', 'every', 'all', 'other'], true) ? 'each'
-            : ($determinerWord === 'target' ? 'target' : ($determinerWord === 'any' ? 'any' : ($quantity !== null ? 'up_to' : 'a')));
+            : ($determinerWord === 'target' ? 'target' : ($determinerWord === 'any' ? 'any' : ($determinerWord === 'exactly' ? 'exactly' : ($quantity !== null ? 'up_to' : 'a'))));
 
         return [
             'target' => [

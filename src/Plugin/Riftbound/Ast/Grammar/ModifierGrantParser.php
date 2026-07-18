@@ -78,6 +78,15 @@ final class ModifierGrantParser
         $count = count($tokens);
         $isDecrease = false;
 
+        if ($i < $count && $tokens[$i]->type !== LexicalTokenType::Punctuation
+            && mb_strtolower($tokens[$i]->canonical ?? $tokens[$i]->raw) === 'each'
+        ) {
+            // "Give two friendly units EACH 2 Might" - redundant emphasis
+            // (the target already carries the "exactly two" count), not a
+            // second determiner or part of the amount itself.
+            $i++;
+        }
+
         if ($i < $count && $tokens[$i]->type === LexicalTokenType::Punctuation && $tokens[$i]->raw === '-') {
             $isDecrease = true;
             $i++;
