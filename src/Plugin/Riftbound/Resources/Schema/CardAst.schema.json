@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.23"
+                "2.25"
             ]
         },
         "cardId": {
@@ -1278,6 +1278,9 @@
                     "$ref": "#/$defs/ForEachEffectNode"
                 },
                 {
+                    "$ref": "#/$defs/DelayedEffectNode"
+                },
+                {
                     "$ref": "#/$defs/RepeatEffectNode"
                 },
                 {
@@ -1565,6 +1568,36 @@
                 }
             }
         },
+        "DelayedEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "filter",
+                "scope",
+                "appliedEffect"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "delayed"
+                },
+                "filter": {
+                    "$ref": "#/$defs/SelectorFilterNode"
+                },
+                "scope": {
+                    "type": "string",
+                    "enum": [
+                        "this_turn"
+                    ],
+                    "$comment": "Rule 390.4/391: the window during which this Delayed Passive Ability watches for its first match. Only 'this_turn' evidenced in the corpus (all 4 cards: Ravenborn Tome, Raging Firebrand, Sun Disc, Temporal Portal read 'this turn'), kept as a single-value enum rather than a free string so a differently-worded future card is forced to extend this deliberately rather than silently drift."
+                },
+                "appliedEffect": {
+                    "$ref": "#/$defs/EffectNode",
+                    "$comment": "What happens to the FIRST object matching 'filter' once played within 'scope' - Ravenborn Tome: a ModifierEffectNode (+1 Bonus Damage, layer='arithmetic'... actually a new concept, see note below). Applies only once, to that one object - not a continuous filter-wide effect like a normal ModifierEffectNode with a plural target would be."
+                },
+                "$comment": "Rule 390.4/391 (Delayed Passive Ability) / 390.3 (Delayed Replacement, when appliedEffect changes how an event resolves rather than adding a modifier - Sun Disc: 'The next unit you play this turn enters ready'). 'the next <filter> you <play/happens> <scope>, <effect>' - a delayed, one-shot effect bound to the FIRST future object matching filter, not a target-list of PRESENT objects (TargetNode's usual job). Distinct from ForEachEffectNode (which iterates PRESENT matches now) and from TriggeredAbilityNode (which fires on EVERY matching event, not just the first, and doesn't carry a filtered future OBJECT the way this does)."
+            }
+        },
         "RepeatEffectNode": {
             "type": "object",
             "additionalProperties": false,
@@ -1655,8 +1688,10 @@
                         "might",
                         "energy_cost",
                         "power_cost",
+                        "bonus_damage",
                         null
-                    ]
+                    ],
+                    "$comment": "'bonus_damage' added for rule 437-area 'Bonus Damage' (Ravenborn Tome: 'The next spell you play this turn deals 1 Bonus Damage' - each instance of damage that spell deals is increased by this amount)."
                 },
                 "amount": {
                     "anyOf": [

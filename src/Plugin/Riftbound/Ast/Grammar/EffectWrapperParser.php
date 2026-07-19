@@ -243,6 +243,11 @@ final class EffectWrapperParser
             }
         }
 
+        $delayed = $this->parseDelayedEffect($clauseTokens);
+        if ($delayed !== null) {
+            return $isOptional ? ['kind' => 'optional', 'effect' => $delayed] : $delayed;
+        }
+
         $effect = $this->actionParser->parse($words) ?? $this->unresolved($words, 'unrecognized leaf effect');
 
         return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
@@ -255,6 +260,95 @@ final class EffectWrapperParser
      * "the highest/lowest <stat> among <target>" or "the <stat> of <target>" -
      * @param list<LexicalToken> $words
      */
+    /**
+     * "The next <filter> you play this turn, <effect>." (rule 391, Delayed
+     * Passive Ability - Ravenborn Tome is the RULES' OWN canonical example)
+     * / "...enters ready" (rule 390.3, Delayed Replacement - Sun Disc). A
+     * one-shot effect bound to the FIRST future object matching filter, not
+     * TargetPhraseParser's usual job (present objects). Parsed narrowly here
+     * rather than through TargetPhraseParser, which has no notion of "next".
+     *
+     * @param list<LexicalToken> $tokens
+     */
+    private function parseDelayedEffect(array $tokens): ?array
+    {
+        $objectTypeWords = ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend'];
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        if (array_slice($canon, 0, 2) !== ['the', 'next']) {
+            return null;
+        }
+        if (!isset($canon[2]) || !in_array($canon[2], $objectTypeWords, true)) {
+            return null;
+        }
+        $cardType = $canon[2];
+        $pos = 3;
+        if (array_slice($canon, $pos, 2) === ['you', 'play']) {
+            $pos += 2;
+        } else {
+            return null;
+        }
+        if (($canon[$pos] ?? null) !== 'this turn') {
+            return null;
+        }
+        $pos++;
+
+        // No comma required - "The next spell you play this turn DEALS 1
+        // Bonus Damage." has none at all. Map the computed word position
+        // back to the matching TOKEN position (tokens still have
+        // punctuation, words does not).
+        $nonPunctSeen = 0;
+        $appliedTokenIdx = null;
+        foreach ($tokens as $ti => $t) {
+            if ($t->type !== LexicalTokenType::Punctuation) {
+                if ($nonPunctSeen === $pos) {
+                    $appliedTokenIdx = $ti;
+                    break;
+                }
+                $nonPunctSeen++;
+            }
+        }
+        if ($appliedTokenIdx === null) {
+            return null;
+        }
+        $appliedTokens = array_slice($tokens, $appliedTokenIdx);
+        $appliedWords = array_values(array_filter($appliedTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $appliedCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $appliedWords);
+
+        $filter = ['cardTypeIds' => [$cardType], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly',
+            'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null];
+
+        $eventParamRef = ['role' => 'event_param'];
+        $appliedEffect = null;
+        if (($appliedCanon[0] ?? null) === 'deal' && ($appliedCanon[2] ?? null) === 'bonus' && ctype_digit($appliedCanon[1] ?? '')) {
+            $appliedEffect = [
+                'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => 'increase',
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $eventParamRef],
+                'attribute' => 'bonus_damage', 'amount' => ['kind' => 'constant', 'amount' => (int) $appliedCanon[1]],
+                'grantedKeywordId' => null, 'duration' => ['kind' => 'permanent', 'condition' => null],
+            ];
+        } elseif (array_slice($appliedCanon, 0, 2) === ['entered_board', 'ready']) {
+            $appliedEffect = [
+                'kind' => 'action', 'effectId' => 'ready', 'amount' => null,
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $eventParamRef],
+                'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
+            ];
+        } elseif (in_array($appliedCanon[0] ?? null, ['cost', 'costs'], true)) {
+            $appliedEffect = $this->costReductionParser->parse($appliedWords);
+        } else {
+            $selfPlaceholder = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $eventParamRef];
+            $grants = $this->grantParser->parse($appliedWords, $selfPlaceholder);
+            $appliedEffect = ($grants[0]['kind'] ?? null) !== 'unresolved' ? ($grants[0] ?? null) : null;
+        }
+        if ($appliedEffect === null) {
+            return null;
+        }
+
+        return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'appliedEffect' => $appliedEffect];
+    }
+
     private function parseStatRefValue(array $words): ?array
     {
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
