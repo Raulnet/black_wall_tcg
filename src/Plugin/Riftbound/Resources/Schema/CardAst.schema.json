@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.21"
+                "2.23"
             ]
         },
         "cardId": {
@@ -136,7 +136,8 @@
                 "place_in_zone",
                 "gain_xp",
                 "exhaust",
-                "gain_point"
+                "gain_point",
+                "gain_control"
             ],
             "$comment": "Sourced from EffectDictionary.json v1.5 (31 entries). Any effect not in this list is a schema/dictionary gap, not a free-text fallback."
         },
@@ -1233,6 +1234,7 @@
                     "type": "string",
                     "enum": [
                         "this_turn",
+                        "this_combat",
                         "until_next_ending_step",
                         "while_condition",
                         "while_attached",

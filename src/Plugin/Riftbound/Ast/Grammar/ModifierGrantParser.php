@@ -220,6 +220,15 @@ final class ModifierGrantParser
 
                 return ['duration' => ['kind' => 'this_turn', 'condition' => null], 'remaining' => array_values($remaining)];
             }
+            if ($token->type === LexicalTokenType::Duration && $token->canonical === 'this combat') {
+                // "It gains [Shield 2] this combat." (Fortified Position) -
+                // distinct from 'this turn' (a combat can be shorter than a
+                // turn).
+                $remaining = $tokens;
+                unset($remaining[$i]);
+
+                return ['duration' => ['kind' => 'this_combat', 'condition' => null], 'remaining' => array_values($remaining)];
+            }
         }
 
         // Rule 801.3.a.3: a keyword grant with no stated duration lasts as long

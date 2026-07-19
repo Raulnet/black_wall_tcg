@@ -1,374 +1,194 @@
 {
-    "version": "1.8",
-    "events": [
-        {
-            "id": "conquered",
-            "name": "Conquer",
-            "type": "SCORING",
-            "rawType": null,
-            "aliases": [
-                "conquers",
-                "conquered",
-                "conquer this turn"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "player",
-                    "type": "player",
-                    "required": true
-                },
-                {
-                    "name": "battlefield",
-                    "type": "location",
-                    "required": true
-                }
-            ],
-            "conditions": [
-                "player gains Control of a Battlefield they did not yet Score this turn",
-                "Control is established after Contested is applied first"
-            ],
-            "description": "A player Scores by gaining Control of a Battlefield they have not yet Scored this turn. 'Conquer abilities' trigger at the Battlefield that was Conquered (rules 464.1, 466.2.a). Referenced by keywords such as Hunt (rule 823)."
-        },
-        {
-            "id": "held",
-            "name": "Hold",
-            "type": "SCORING",
-            "rawType": null,
-            "aliases": [
-                "holds",
-                "held",
-                "hold this turn"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "player",
-                    "type": "player",
-                    "required": true
-                },
-                {
-                    "name": "battlefield",
-                    "type": "location",
-                    "required": true
-                }
-            ],
-            "conditions": [
-                "player maintains Control of a Battlefield during their Beginning Phase",
-                "only one Score per Battlefield per turn, from either method"
-            ],
-            "description": "A player Scores by maintaining Control of a Battlefield during their Beginning Phase. 'Hold abilities' trigger at the Battlefield that was Held (rules 464.2, 466.2.b). Referenced by keywords such as Hunt (rule 823)."
-        },
-        {
-            "id": "unit_stunned",
-            "name": "Stun",
-            "type": "COMBAT",
-            "rawType": null,
-            "aliases": [
-                "stuns",
-                "stunned a unit"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "unit",
-                    "type": "card",
-                    "required": true
-                },
-                {
-                    "name": "source",
-                    "type": "game_object",
-                    "required": false
-                }
-            ],
-            "conditions": [
-                "only fires if the unit was not already Stunned (Stun is a binary state; re-stunning does nothing and does not trigger)"
-            ],
-            "description": "A Unit is rendered Stunned by a Stun action (rule 423). Example: Eclipse Herald reads 'When you stun an enemy unit, ready me and give me +1 [M] this turn' (rule 423.1.a.1)."
-        },
-        {
-            "id": "card_played",
-            "name": "Play",
-            "type": "CARD",
-            "rawType": null,
-            "aliases": [
-                "played",
-                "plays a card"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "card",
-                    "type": "card",
-                    "required": true
-                },
-                {
-                    "name": "controller",
-                    "type": "player",
-                    "required": true
-                }
-            ],
-            "conditions": [
-                "card placed on the Chain and finalized per rules"
-            ],
-            "description": "A player places a card on the Chain to be finalized (rules 349, 419)."
-        },
-        {
-            "id": "ability_activated",
-            "name": "Activate Ability",
-            "type": "OBJECT",
-            "rawType": null,
-            "aliases": [
-                "activated ability"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "source",
-                    "type": "game_object",
-                    "required": true
-                },
-                {
-                    "name": "ability_kind",
-                    "type": "string",
-                    "required": false
-                }
-            ],
-            "conditions": [
-                "follows same steps as playing cards"
-            ],
-            "description": "An activated ability is put on the Chain and processed (rules 377–405, 399)."
-        },
-        {
-            "id": "chain_item_resolved",
-            "name": "Resolve Chain Item",
-            "type": "OTHER",
-            "rawType": "chain",
-            "aliases": [
-                "chain resolves",
-                "item resolves"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "item_type",
-                    "type": "string",
-                    "required": true
-                },
-                {
-                    "name": "source",
-                    "type": "game_object",
-                    "required": false
-                }
-            ],
-            "conditions": [],
-            "description": "The newest item on the Chain resolves and its effects are executed (rule 340)."
-        },
+    "version": "1.6",
+    "effects": [
         {
             "id": "draw",
             "name": "Draw",
-            "type": "CARD",
+            "type": "DRAW",
             "rawType": null,
             "aliases": [
-                "draws",
-                "draw a card"
+                "draw X",
+                "draw a card",
+                "draw cards"
             ],
-            "triggerable": true,
             "parameters": [
                 {
-                    "name": "player",
-                    "type": "player",
+                    "name": "amount",
+                    "type": "number",
                     "required": true
                 },
                 {
-                    "name": "count",
-                    "type": "integer",
+                    "name": "from",
+                    "type": "string",
                     "required": false
                 }
             ],
-            "conditions": [
-                "default from Main Deck",
-                "Burn Out if deck empty, then continue draw"
-            ],
-            "description": "A player takes card(s) from a zone (default Main Deck) to their Hand (rule 413)."
-        },
-        {
-            "id": "card_discarded",
-            "name": "Discard",
-            "type": "CARD",
-            "rawType": null,
-            "aliases": [
-                "discarded"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "player",
-                    "type": "player",
-                    "required": true
-                },
-                {
-                    "name": "card",
-                    "type": "card",
-                    "required": true
-                }
-            ],
-            "conditions": [
-                "moved from Hand to Trash without being played"
-            ],
-            "description": "A card moves from a player's Hand directly to their Trash (rule 422)."
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Move X cards into the player's hand (default from Main Deck). See 413. Draw."
         },
         {
             "id": "deal_damage",
             "name": "Deal Damage",
-            "type": "COMBAT",
+            "type": "DAMAGE",
             "rawType": null,
             "aliases": [
-                "damage dealt",
-                "deals damage"
+                "deal X",
+                "deal damage"
             ],
-            "triggerable": true,
             "parameters": [
-                {
-                    "name": "source",
-                    "type": "game_object",
-                    "required": false
-                },
-                {
-                    "name": "target",
-                    "type": "card",
-                    "required": true
-                },
                 {
                     "name": "amount",
-                    "type": "integer",
+                    "type": "number",
                     "required": true
                 },
                 {
-                    "name": "is_combat",
-                    "type": "boolean",
-                    "required": false
-                }
-            ],
-            "conditions": [
-                "assigning damage is not dealing; damage is dealt simultaneously after assignment in combat",
-                "only valid damage is dealt"
-            ],
-            "description": "Damage is marked on unit(s); may be from combat assignment or non-combat Deal actions (rule 417, 460.2)."
-        },
-        {
-            "id": "permanent_killed",
-            "name": "Kill",
-            "type": "OBJECT",
-            "rawType": null,
-            "aliases": [
-                "killed",
-                "kill action"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "permanent",
-                    "type": "card",
-                    "required": true
-                },
-                {
-                    "name": "cause",
+                    "name": "source",
                     "type": "string",
                     "required": false
                 },
                 {
-                    "name": "source",
-                    "type": "game_object",
+                    "name": "bonus",
+                    "type": "number",
                     "required": false
                 }
             ],
-            "conditions": [
-                "origin zone is on-board",
-                "can be Active (instruction), Passive (lethal damage/condition), or via Cleanup"
-            ],
-            "description": "A permanent goes to Trash from the board and is considered Killed (rule 428)."
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Mark the specified amount of damage on target unit(s). Only damage can be dealt. See 417. Deal."
         },
         {
-            "id": "attach",
-            "name": "Attach",
-            "type": "OBJECT",
+            "id": "heal",
+            "name": "Heal",
+            "type": "HEAL",
             "rawType": null,
             "aliases": [
-                "attached"
+                "heals",
+                "healed"
             ],
-            "triggerable": true,
             "parameters": [
                 {
-                    "name": "attached_card",
-                    "type": "card",
-                    "required": true
-                },
-                {
-                    "name": "top_most_card",
-                    "type": "card",
-                    "required": true
+                    "name": "amount",
+                    "type": "number",
+                    "required": false
                 }
             ],
-            "conditions": [
-                "card becomes Attached to a Top-Most Card"
-            ],
-            "description": "Two cards are linked; the attached card appends Effect Text and Might Bonus to the Top-Most card (rule 434). Triggerable corrected from false to true: 'When you attach an Equipment to me...' is a real trigger (Aphelios, Exalted; Jax, Unrelenting)."
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Clear damage from target unit(s). If amount omitted, clear all damage. See 418. Heal."
         },
         {
-            "id": "detach",
-            "name": "Detach",
-            "type": "OBJECT",
+            "id": "discard",
+            "name": "Discard",
+            "type": "MOVE_ZONE",
             "rawType": null,
             "aliases": [
-                "detached"
+                "discard X",
+                "discard a card"
             ],
-            "triggerable": false,
             "parameters": [
                 {
-                    "name": "detached_card",
-                    "type": "card",
+                    "name": "amount",
+                    "type": "number",
                     "required": true
-                },
-                {
-                    "name": "top_most_card",
-                    "type": "card",
-                    "required": false
                 }
             ],
-            "conditions": [
-                "card ceases to be Attached"
-            ],
-            "description": "Previously linked cards are unlinked; attached state ends (rule 435)."
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Move X cards from the acting player's hand to their trash. See 422. Discard."
         },
         {
-            "id": "recycle",
-            "name": "Recycle",
-            "type": "ZONE",
+            "id": "banish",
+            "name": "Banish",
+            "type": "MOVE_ZONE",
             "rawType": null,
             "aliases": [
-                "recycled"
+                "banish a card",
+                "banish permanents"
             ],
-            "triggerable": true,
+            "parameters": [],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card",
+                    "permanent"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Move target card or permanent to Banishment from its current zone. Not a subset of Kill or Discard. See 427. Banish."
+        },
+        {
+            "id": "kill",
+            "name": "Kill",
+            "type": "DESTROY_OBJECT",
+            "rawType": null,
+            "aliases": [
+                "kill a unit",
+                "kill this",
+                "kill all gear"
+            ],
+            "parameters": [],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit",
+                    "gear",
+                    "permanent"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Move target permanent from the board to its owner's trash. See 428. Kill."
+        },
+        {
+            "id": "add_resource",
+            "name": "Add",
+            "type": "RESOURCE",
+            "rawType": null,
+            "aliases": [
+                "add [E]",
+                "add power"
+            ],
             "parameters": [
                 {
-                    "name": "player",
-                    "type": "player",
+                    "name": "resource",
+                    "type": "string",
                     "required": true
                 },
                 {
-                    "name": "count",
-                    "type": "integer",
-                    "required": false
-                },
-                {
-                    "name": "from_zone",
-                    "type": "zone",
-                    "required": false
+                    "name": "amount",
+                    "type": "number",
+                    "required": true
                 }
             ],
-            "conditions": [],
-            "description": "Cards are moved from a zone back to the Main Deck as specified (rule 416). Triggerable corrected from false to true: 'When you recycle a rune...' (Battle Mistress), 'When you recycle one or more cards...' (Karma, Channeler) are real triggers."
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": true,
+            "description": "Add Energy or domain Power to the acting player's Rune Pool. See 429. Add."
         },
         {
             "id": "channel",
@@ -378,594 +198,614 @@
             "aliases": [
                 "channel runes"
             ],
-            "triggerable": false,
             "parameters": [
-                {
-                    "name": "player",
-                    "type": "player",
-                    "required": true
-                },
                 {
                     "name": "amount",
-                    "type": "integer",
-                    "required": true
-                }
-            ],
-            "conditions": [],
-            "description": "A player channels runes per the instruction (rules 430–433)."
-        },
-        {
-            "id": "burn_out",
-            "name": "Burn Out",
-            "type": "PLAYER",
-            "rawType": null,
-            "aliases": [
-                "burns out"
-            ],
-            "triggerable": false,
-            "parameters": [
-                {
-                    "name": "player",
-                    "type": "player",
-                    "required": true
-                }
-            ],
-            "conditions": [
-                "attempted to draw more cards than available from Main Deck"
-            ],
-            "description": "Player performs Burn Out procedure when drawing from an empty deck (rule 431)."
-        },
-        {
-            "id": "cleanup_started",
-            "name": "Cleanup",
-            "type": "TURN",
-            "rawType": null,
-            "aliases": [
-                "cleanup occurs",
-                "special cleanup",
-                "combat cleanup"
-            ],
-            "triggerable": false,
-            "parameters": [
-                {
-                    "name": "kind",
-                    "type": "string",
-                    "required": false
-                }
-            ],
-            "conditions": [
-                "invoked when required by rules; cannot interleave with resolving Chain Items"
-            ],
-            "description": "A Cleanup begins; tasks are processed, possibly including Kills and Recalls (rule 318)."
-        },
-        {
-            "id": "combat_opened",
-            "name": "Combat Opens",
-            "type": "COMBAT",
-            "rawType": null,
-            "aliases": [
-                "combat starts",
-                "combat opens at battlefield"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "battlefield",
-                    "type": "location",
+                    "type": "number",
                     "required": true
                 },
                 {
-                    "name": "attacker",
-                    "type": "player",
-                    "required": true
-                },
-                {
-                    "name": "defender",
-                    "type": "player",
-                    "required": true
-                }
-            ],
-            "conditions": [
-                "opened per 459 when conditions met and after cleanup"
-            ],
-            "description": "Combat opens at a contested Battlefield and Attacker/Defender roles are established (rules 455, 459)."
-        },
-        {
-            "id": "gains_attacker_designation",
-            "name": "Gain Attacker designation",
-            "type": "COMBAT",
-            "rawType": null,
-            "aliases": [
-                "becomes an attacker"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "unit",
-                    "type": "card",
-                    "required": true
-                },
-                {
-                    "name": "battlefield",
-                    "type": "location",
-                    "required": true
-                }
-            ],
-            "conditions": [
-                "designation assigned during Combat per rules"
-            ],
-            "description": "A unit gains the Attacker designation; Attack Triggers trigger when this occurs (rule 383.4.e)."
-        },
-        {
-            "id": "gains_defender_designation",
-            "name": "Gain Defender designation",
-            "type": "COMBAT",
-            "rawType": null,
-            "aliases": [
-                "becomes a defender"
-            ],
-            "triggerable": false,
-            "parameters": [
-                {
-                    "name": "unit",
-                    "type": "card",
-                    "required": true
-                },
-                {
-                    "name": "battlefield",
-                    "type": "location",
-                    "required": true
-                }
-            ],
-            "conditions": [],
-            "description": "A unit gains the Defender designation during Combat (rules 459.2, 460)."
-        },
-        {
-            "id": "beginning_phase_started",
-            "name": "Beginning Phase starts",
-            "type": "TURN",
-            "rawType": null,
-            "aliases": [
-                "start of beginning phase"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "player",
-                    "type": "player",
-                    "required": true
-                }
-            ],
-            "conditions": [],
-            "description": "A player's Beginning Phase starts; some keywords/abilities refer to this, e.g. the Temporary keyword which kills its permanent at this timing, before Scoring (rules 315.2, 816)."
-        },
-        {
-            "id": "awaken_phase_started",
-            "name": "Awaken Phase starts",
-            "type": "TURN",
-            "rawType": null,
-            "aliases": [
-                "start of awaken phase",
-                "ready step"
-            ],
-            "triggerable": false,
-            "parameters": [
-                {
-                    "name": "player",
-                    "type": "player",
-                    "required": true
-                }
-            ],
-            "conditions": [],
-            "description": "During the Turn Player's Awaken Phase (not Beginning Phase), the Turn Player Readies all Game Objects they control that are able to be Readied (rules 315.1, 415). Renamed from 'ready_step_started': there is no step named 'Ready Step' in the rules or in GameStructure.json's turnStructure, and the prior description misattributed this to the Beginning Phase."
-        },
-        {
-            "id": "draw_phase_started",
-            "name": "Draw Phase starts",
-            "type": "TURN",
-            "rawType": null,
-            "aliases": [
-                "start of draw phase",
-                "draw step"
-            ],
-            "triggerable": false,
-            "parameters": [
-                {
-                    "name": "player",
-                    "type": "player",
-                    "required": true
-                }
-            ],
-            "conditions": [],
-            "description": "The Turn Player's Draw Phase begins; the Turn Player draws 1, then each player's Rune Pool empties (rule 413, 315.4). Renamed from 'draw_step_started': per GameStructure.json's turnStructure, Draw Phase is a sibling of Beginning Phase within Start of Turn, not a step nested inside it, and the rules call it 'Draw Phase', not 'Draw Step'."
-        },
-        {
-            "id": "control_changed",
-            "name": "Control changes",
-            "type": "PLAYER",
-            "rawType": null,
-            "aliases": [
-                "gains control",
-                "loses control"
-            ],
-            "triggerable": false,
-            "parameters": [
-                {
-                    "name": "object",
-                    "type": "game_object",
-                    "required": true
-                },
-                {
-                    "name": "previous_controller",
-                    "type": "player",
-                    "required": true
-                },
-                {
-                    "name": "new_controller",
-                    "type": "player",
-                    "required": true
-                }
-            ],
-            "conditions": [],
-            "description": "Control of a game object or battlefield changes from one player to another (rules 187, 464)."
-        },
-        {
-            "id": "move_completed",
-            "name": "Move completes",
-            "type": "MOVEMENT",
-            "rawType": "ZONE",
-            "aliases": [
-                "move action complete",
-                "moves",
-                "moved"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "object",
-                    "type": "game_object",
-                    "required": true
-                },
-                {
-                    "name": "from_location",
-                    "type": "location",
-                    "required": true
-                },
-                {
-                    "name": "to_location",
-                    "type": "location",
-                    "required": true
-                },
-                {
-                    "name": "responsible_player",
-                    "type": "player",
-                    "required": false
-                }
-            ],
-            "conditions": [
-                "a card changing game zones does not in itself constitute a Move (rule 441.2); this event is for board-to-board Location changes only"
-            ],
-            "description": "A Move action finishes; a Cleanup is then performed (rule 448). Triggerable: corrected from false to true. Rule 359.3.f.3 (Lillia, Fae Fawn: 'when I move from a location...'), rule 375 (Treasure Hunter: 'When I move...'), and rule 411.4 (gear example: 'When you move an enemy unit...') all show real triggered abilities keyed to this event."
-        },
-        {
-            "id": "banish",
-            "name": "Banish",
-            "type": "ZONE",
-            "rawType": null,
-            "aliases": [
-                "banished"
-            ],
-            "triggerable": false,
-            "parameters": [
-                {
-                    "name": "card",
-                    "type": "card",
-                    "required": true
-                },
-                {
-                    "name": "from_zone",
-                    "type": "zone",
-                    "required": false
-                }
-            ],
-            "conditions": [
-                "not a subset of Kill or Discard"
-            ],
-            "description": "A card is moved to Banishment as instructed (rule 427)."
-        },
-        {
-            "id": "combat_won",
-            "name": "Win a Combat",
-            "type": "COMBAT",
-            "rawType": null,
-            "aliases": [
-                "win a combat",
-                "wins a combat",
-                "won a combat"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "player",
-                    "type": "player",
-                    "required": true
-                },
-                {
-                    "name": "battlefield",
-                    "type": "location",
-                    "required": true
-                }
-            ],
-            "conditions": [
-                "the player received either the Attacker or Defender designation and is the only player with units remaining at the battlefield during the Resolution Step (rule 461.3.a)"
-            ],
-            "description": "A player wins a Combat during the Resolution Step's Combat Result determination (rule 461.3.a). Distinct from Conquer/Hold (scoring events, rule 464) and from winning the game (rule 467). Added: found via corpus cards (Draven, Vanquisher; Nidalee, Cat Form; Glorious Executioner; Voidreaver), all reading 'When I/you win a combat...', with no corresponding event until now."
-        },
-        {
-            "id": "combat_lost",
-            "name": "Lose a Combat",
-            "type": "COMBAT",
-            "rawType": null,
-            "aliases": [
-                "lose a combat",
-                "loses a combat",
-                "lost a combat"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "player",
-                    "type": "player",
-                    "required": true
-                },
-                {
-                    "name": "battlefield",
-                    "type": "location",
-                    "required": true
-                }
-            ],
-            "conditions": [
-                "the player received either the Attacker or Defender designation and is the only player without any units remaining at the battlefield during the Resolution Step (rule 461.3.b)"
-            ],
-            "description": "The symmetric counterpart to combat_won (rule 461.3.b). Added for rule completeness even though, unlike combat_won, no card in the 952-card corpus currently uses 'lose a combat' as trigger text - flagged as lower-confidence/unconfirmed-by-card-evidence, unlike every other addition made during this audit."
-        },
-        {
-            "id": "chosen",
-            "name": "Chosen (Targeted)",
-            "type": "OBJECT",
-            "rawType": null,
-            "aliases": [
-                "choose",
-                "chooses",
-                "chosen",
-                "target",
-                "targets",
-                "targeted"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "object",
-                    "type": "game_object",
-                    "required": true
-                },
-                {
-                    "name": "chooser",
-                    "type": "player",
-                    "required": false
-                },
-                {
-                    "name": "source",
-                    "type": "game_object",
-                    "required": false
-                }
-            ],
-            "conditions": [
-                "a card or ability Chooses one or more specific Game Objects to affect; this is Targeting unless indicated otherwise by the rules (rule 355.7)"
-            ],
-            "description": "A Game Object is Targeted by a spell or ability (rules 355.7-355.10). Added: found via corpus cards (Blade Dancer: 'When you choose a friendly unit...'; Jae Medarda: 'When you choose me with a spell, draw 1'; Irelia, Fervent: 'When you choose or ready me...'), all lacking a corresponding event until now."
-        },
-        {
-            "id": "unit_buffed",
-            "name": "Buff",
-            "type": "OTHER",
-            "rawType": null,
-            "aliases": [
-                "buff",
-                "buffs",
-                "buffed"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "unit",
-                    "type": "card",
-                    "required": true
-                },
-                {
-                    "name": "source",
-                    "type": "game_object",
-                    "required": false
-                }
-            ],
-            "conditions": [
-                "fires only when a Buff counter is actually placed (a unit that already has a Buff is not Buffed again, rule 426.1.c)"
-            ],
-            "description": "A Buff counter is placed on a Unit (rule 426). Distinct from the existing 'buff' EffectDictionary action (the instruction itself) - this is the triggerable event side. Added: found via corpus cards (Mistfall: 'When you buff a friendly unit...'; Simian Ancestor: 'When you buff me...')."
-        },
-        {
-            "id": "unit_readied",
-            "name": "Ready",
-            "type": "OTHER",
-            "rawType": null,
-            "aliases": [
-                "ready",
-                "readies",
-                "readied"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "object",
-                    "type": "game_object",
-                    "required": true
-                },
-                {
-                    "name": "source",
-                    "type": "game_object",
-                    "required": false
-                }
-            ],
-            "conditions": [
-                "fires only when Readying actually changes state (an already-Ready object is not Readied again, rule 415.1.c)"
-            ],
-            "description": "A Game Object is marked Ready (rule 415). Distinct from the existing 'ready' EffectDictionary action - this is the triggerable event side. Added: found via corpus card Pirate's Haven: 'When you ready a friendly unit, give it +1 Might this turn.'"
-        },
-        {
-            "id": "card_hidden",
-            "name": "Hide",
-            "type": "ZONE",
-            "rawType": null,
-            "aliases": [
-                "hide",
-                "hides",
-                "hidden"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "card",
-                    "type": "card",
-                    "required": true
-                },
-                {
-                    "name": "player",
-                    "type": "player",
-                    "required": true
-                }
-            ],
-            "conditions": [],
-            "description": "A card is placed facedown at a Battlefield (rule 421. Hide). Added: found via corpus card Katarina, Reckless: 'When you hide a card, ready me.'"
-        },
-        {
-            "id": "buff_spent",
-            "name": "Spend a Buff",
-            "type": "OTHER",
-            "rawType": null,
-            "aliases": [
-                "spend a buff",
-                "spends a buff",
-                "spent a buff"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "unit",
-                    "type": "card",
-                    "required": true
-                },
-                {
-                    "name": "player",
-                    "type": "player",
-                    "required": true
-                }
-            ],
-            "conditions": [
-                "removes a single Buff counter from a Unit; cannot be spent from a Unit without one, and only from units the spending player controls (rule 702.2.b)"
-            ],
-            "description": "A Buff counter is removed from a Unit by spending it (rule 702.2.b). Added: found via corpus card Fae Dragon: 'When you spend a buff, play a Gold gear token exhausted.'"
-        },
-        {
-            "id": "showdown_started",
-            "name": "Showdown Begins",
-            "type": "TURN",
-            "rawType": null,
-            "aliases": [
-                "showdown begins",
-                "showdown starts"
-            ],
-            "triggerable": true,
-            "parameters": [
-                {
-                    "name": "battlefield",
-                    "type": "location",
-                    "required": true
-                },
-                {
-                    "name": "is_combat",
+                    "name": "enterExhausted",
                     "type": "boolean",
                     "required": false
                 }
             ],
-            "conditions": [
-                "begins when Control of a Battlefield is Contested and the turn is in a Neutral Open State (rule 344); broader than combat_opened - covers both Combat and Non-Combat Showdowns (rule 341, 348.2)"
-            ],
-            "description": "A Showdown begins (rule 344). Added: found via corpus card Diana, Lunari: 'When a showdown begins here, you may pay 1 Energy...'. Distinct from combat_opened, which is specifically the Combat case; a Showdown can also occur without Combat (rule 348.2, Non-Combat Showdown)."
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": true,
+            "description": "Put the top X runes from the Rune Deck onto the board (to base), possibly exhausted. See 430. Channel."
         },
         {
-            "id": "entered_board",
-            "name": "Enter the Board",
-            "type": "OBJECT",
+            "id": "burn_out",
+            "name": "Burn Out",
+            "type": "OTHER",
             "rawType": null,
             "aliases": [
-                "enters",
-                "enter"
+                "burning out"
             ],
-            "triggerable": true,
+            "parameters": [],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Replacement effect performed when attempting to move more cards from Main Deck than available. See 431. Burn Out."
+        },
+        {
+            "id": "double",
+            "name": "Double",
+            "type": "MODIFY_STAT",
+            "rawType": null,
+            "aliases": [
+                "double X"
+            ],
             "parameters": [
                 {
-                    "name": "object",
-                    "type": "game_object",
+                    "name": "attribute",
+                    "type": "string",
                     "required": true
                 }
             ],
-            "conditions": [
-                "a Permanent becomes a Game Object when Played (rule 351.1) - this is that moment specifically, distinct from card_played (the Play action itself)"
-            ],
-            "description": "A Permanent enters the board as a Game Object (rule 351.1). Added: needed for the replacement pattern 'This enters exhausted'/'I enter ready' (26 corpus cards using the bare pattern, 65 including keyword-reminder overlaps like Accelerate), which has no other event to attach to."
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
+            "duration": null,
+            "stackable": true,
+            "description": "Increase a numeric attribute by an amount equal to its current value for the duration specified by the source effect. See 432. Double."
         },
         {
-            "id": "left_board",
-            "name": "Leave the Board",
-            "type": "OBJECT",
+            "id": "swap_values",
+            "name": "Swap",
+            "type": "MODIFY_STAT",
             "rawType": null,
             "aliases": [
-                "leaves",
-                "leave",
-                "left"
+                "swap X and Y"
             ],
-            "triggerable": true,
             "parameters": [
                 {
-                    "name": "object",
-                    "type": "game_object",
+                    "name": "attributeA",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "attributeB",
+                    "type": "string",
                     "required": true
                 }
             ],
-            "conditions": [
-                "a Game Object stops being one when it leaves the board (rule 351.1, in reverse) - dying, being recalled, or being banished all end with this"
-            ],
-            "description": "The symmetric counterpart to entered_board (rule 351.1): a Game Object ceases to be one. Added: 'When this leaves the board, draw 1.' (Treasure Trove) had no matching event at all."
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Reverse two numeric attributes on one or more game objects by increasing one and decreasing the other. See 433. Swap."
         },
         {
-            "id": "recalled",
-            "name": "Recalled",
-            "type": "OBJECT",
+            "id": "attach",
+            "name": "Attach",
+            "type": "OTHER",
             "rawType": null,
             "aliases": [
-                "returned",
+                "attach to"
+            ],
+            "parameters": [],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card",
+                    "unit",
+                    "gear"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Link cards so one becomes Attached and the other becomes the Top-Most card, appending effect text and might bonuses. See 434. Attach."
+        },
+        {
+            "id": "detach",
+            "name": "Detach",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "detach from"
+            ],
+            "parameters": [],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Unlink attached cards; the detached card ceases being Attached. See 435. Detach."
+        },
+        {
+            "id": "predict",
+            "name": "Predict",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "predict X"
+            ],
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Look at the top X card(s) of the Main Deck and choose any number to recycle; reorder the rest. Default X=1. See 436. Predict."
+        },
+        {
+            "id": "prevent_damage",
+            "name": "Prevent",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "prevent the next X damage",
+                "prevent all damage"
+            ],
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "source",
+                    "type": "string",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
+            "duration": null,
+            "stackable": true,
+            "description": "Reduce damage a unit would take by the specified amount (number or 'All'); tracks remaining prevent value. See 437. Prevent."
+        },
+        {
+            "id": "replace",
+            "name": "Replace",
+            "type": "CREATE_OBJECT",
+            "rawType": null,
+            "aliases": [
+                "replace X with Y",
+                "swap back"
+            ],
+            "parameters": [
+                {
+                    "name": "targetType",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "token",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card",
+                    "token"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Create a token in place of another object without playing it; the replaced object goes to Banishment; may swap back. See 438. Replace."
+        },
+        {
+            "id": "create_object",
+            "name": "Create",
+            "type": "CREATE_OBJECT",
+            "rawType": null,
+            "aliases": [
+                "create X to Y",
+                "add X to Y"
+            ],
+            "parameters": [
+                {
+                    "name": "objectType",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "zone",
+                    "type": "string",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": true,
+            "description": "Produce one or more game objects directly to specified zones; if zone omitted, use default for type. See 439. Create."
+        },
+        {
+            "id": "move",
+            "name": "Move",
+            "type": "MOVE_OBJECT",
+            "rawType": null,
+            "aliases": [
+                "move unit",
+                "standard move"
+            ],
+            "parameters": [
+                {
+                    "name": "destination",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Move a unit between locations on the Board. Not a zone change. See 420–446. Move/Movement."
+        },
+        {
+            "id": "recall",
+            "name": "Recall",
+            "type": "MOVE_OBJECT",
+            "rawType": null,
+            "aliases": [
                 "recalled"
             ],
-            "triggerable": true,
+            "parameters": [],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "permanent",
+                    "gear",
+                    "unit"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Relocate a permanent to its controller's Base without it being a Move. See 449–453. Recalls."
+        },
+        {
+            "id": "hide",
+            "name": "Hide",
+            "type": "MOVE_ZONE",
+            "rawType": null,
+            "aliases": [
+                "hide a card",
+                "hidden"
+            ],
+            "parameters": [],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Place a card facedown at a battlefield you control, into its Facedown Zone. See 421. Hide."
+        },
+        {
+            "id": "reveal",
+            "name": "Reveal",
+            "type": "REVEAL",
+            "rawType": null,
+            "aliases": [
+                "reveal from",
+                "reveal X"
+            ],
             "parameters": [
                 {
-                    "name": "object",
-                    "type": "game_object",
+                    "name": "amount",
+                    "type": "number",
+                    "required": true
+                },
+                {
+                    "name": "zone",
+                    "type": "string",
                     "required": true
                 }
             ],
-            "conditions": [],
-            "description": "The trigger-event counterpart to the 'recall' effect/cost (moving a permanent to its owner's hand). Added: 'When a unit here is returned to a player's hand...' (Ripper's Bay) had no matching trigger event; 'recall' already existed as an EffectDictionary action and CostNode kind, just never as an EVENT."
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Present cards from a private/secret zone to all players; cards remain in their origin zone while revealed. See 424. Reveal."
+        },
+        {
+            "id": "counter",
+            "name": "Counter",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "counter target spell",
+                "counter an ability"
+            ],
+            "parameters": [],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card",
+                    "ability"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Negate execution/activation/playing of a card or ability; clear it from the chain. See 425. Counter."
+        },
+        {
+            "id": "buff",
+            "name": "Buff",
+            "type": "MODIFY_STAT",
+            "rawType": null,
+            "aliases": [
+                "buff a unit"
+            ],
+            "parameters": [],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Place a Buff counter on a unit if it does not have one; confers effects per 701. Buffs. See 426. Buff."
+        },
+        {
+            "id": "ready",
+            "name": "Ready",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "ready a unit",
+                "ready this",
+                "readied"
+            ],
+            "parameters": [],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit",
+                    "gear",
+                    "permanent"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Mark a non-spell Game Object on the board as available for action. Symmetric to Exhaust, but usable as a card effect (not only as a cost): 'Players may also Ready Game Objects on the board when effects or spells instruct them to do so.' A Unit that is already Ready cannot be Readied again; nothing additional happens if instructed to do so. See 415. Ready. Note: unlike Ready, Exhaust has no confirmed example in the core rules of being used as a card effect rather than a cost, so it is intentionally not duplicated here as a separate effect entry."
+        },
+        {
+            "id": "recycle",
+            "name": "Recycle",
+            "type": "MOVE_ZONE",
+            "rawType": null,
+            "aliases": [
+                "recycle X from zone"
+            ],
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": true
+                },
+                {
+                    "name": "from",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "toDeck",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": true,
+            "description": "Move cards from a specified zone to the bottom of the Main Deck or Rune Deck (randomized for Main Deck when multiple). See 416. Recycle."
+        },
+        {
+            "id": "stun",
+            "name": "Stun",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "stun a unit",
+                "stunned"
+            ],
+            "parameters": [],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
+            "duration": "until beginning of the next Ending Step",
+            "stackable": false,
+            "description": "Select unit(s) and render them Stunned (binary state). Stunned is cleared at the beginning of the next Ending Step. See 423. Stun."
+        },
+        {
+            "id": "play",
+            "name": "Play",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "play a card",
+                "play it"
+            ],
+            "parameters": [
+                {
+                    "name": "card",
+                    "type": "string",
+                    "required": false
+                },
+                {
+                    "name": "timing",
+                    "type": "string",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Treat the named card as being played (put on the chain and resolve) when an effect instructs you to play it. See 419. Play."
+        },
+        {
+            "id": "place_in_zone",
+            "name": "Place",
+            "type": "MOVE_ZONE",
+            "rawType": null,
+            "aliases": [
+                "put",
+                "puts",
+                "place",
+                "places",
+                "placed"
+            ],
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": false
+                },
+                {
+                    "name": "toZone",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "name": "position",
+                    "type": "string",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "card"
+                ]
+            },
+            "duration": null,
+            "stackable": true,
+            "description": "Move one or more cards directly into a specified zone, optionally at a specific position (e.g. the top or bottom of the Main Deck) - unlike Recycle (rule 416, always to the bottom, randomized when multiple cards), 'put'/'place' language lets the effect specify top vs bottom explicitly. CONFIDENCE NOTE, unlike this dictionary's other entries: no single numbered rule defines 'Put'/'Place' as its own Game Action - the core rules only use this phrasing informally within an example for Reveal (rule 424.4.a: 'Put one into your hand and Recycle the other') and never give it a dedicated section. This entry is inferred from consistent card-text usage (Altar of Memories, Minefield, Ravenbloom Conservatory, Keeper's Verdict) rather than from a cited rule - treat with correspondingly lower confidence than the rest of this dictionary, and revisit if a clearer rule reference turns up."
+        },
+        {
+            "id": "gain_xp",
+            "name": "Gain XP",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "gain xp",
+                "gains xp"
+            ],
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": true,
+            "description": "Increase the value of XP marked on a player (rule 730.1). Added: 'Gain 1 XP' appears 16 times in the corpus with no corresponding EffectDictionary action; distinct from add_resource, which only covers Energy/Power."
+        },
+        {
+            "id": "exhaust",
+            "name": "Exhaust",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "exhaust",
+                "exhausts",
+                "exhausted"
+            ],
+            "parameters": [],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "unit",
+                    "gear",
+                    "permanent"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Mark a non-spell Game Object as spent (rule 414). Added: 65 corpus cards use 'enters exhausted' as a replacement effect (e.g. Honeyfruit, Iron Ballista) - real textual evidence now exists, unlike when 'ready' was added earlier and this was deliberately left out for lack of it."
+        },
+        {
+            "id": "gain_point",
+            "name": "Gain a Point",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "score",
+                "scores",
+                "scored"
+            ],
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": true,
+            "description": "Increase a player's Point Total (rule 466.1). Distinct from the Score action itself (rule 464, conquering/holding a Battlefield) - 'score 1 point' as direct effect text (Draven Audacious, Tryndamere) means gaining a point directly, not re-triggering a conquer/hold. Aliased to 'score'/'scores'/'scored' since that is how the card text phrases it, even though the rules distinguish the two concepts."
+        },
+        {
+            "id": "gain_control",
+            "name": "Gain Control",
+            "type": "MODIFY_OBJECT",
+            "rawType": null,
+            "aliases": [
+                "control"
+            ],
+            "description": "Changes an object's controller to the acting player (rule 189, rule 359.3.f.4, rule 464.1.b for battlefields). 'Gain control' and 'Take control' both canonicalize to the single ACTION token 'control' already (a pre-existing multi-word Lexicon entry) - just never wired to an effectId before. Added: 'Gain control of a spell.' (Mystic Reversal), 'Take control of it...' (Possession)."
         }
     ]
 }

@@ -110,8 +110,9 @@ final class ActionEffectParser
 
         $target = null;
         $remaining = array_slice($canonicalWords, $pos);
-        // Skip a leading "to"/"a friendly unit" preposition before the target phrase.
-        if (($remaining[0] ?? null) === 'to') {
+        // Skip a leading "to"/"of" preposition before the target phrase -
+        // "Deal 3 TO a unit" vs "Gain control OF a spell" (Mystic Reversal).
+        if (in_array($remaining[0] ?? null, ['to', 'of'], true)) {
             $remaining = array_slice($remaining, 1);
             $pos++;
         }

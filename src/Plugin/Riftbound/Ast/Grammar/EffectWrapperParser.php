@@ -45,6 +45,7 @@ final class EffectWrapperParser
         private readonly CostClauseParser $costParser,
         private readonly TargetPhraseParser $targetParser,
         private readonly ModifierGrantParser $grantParser,
+        private readonly DynamicCostReductionParser $costReductionParser,
     ) {
     }
 
@@ -66,6 +67,13 @@ final class EffectWrapperParser
         ) {
             $isOptional = true;
             $words = array_slice($words, 2);
+        } elseif (count($words) >= 1 && mb_strtolower($words[0]->canonical ?? $words[0]->raw) === 'may') {
+            // "each player MAY return a unit..." (Whirlwind) - the subject
+            // ("each player") was already stripped by the caller
+            // (EffectSubjectParser), leaving a BARE "may" here rather than
+            // "you may". Same optional-wrapper meaning, just missing "you".
+            $isOptional = true;
+            $words = array_slice($words, 1);
         }
 
         // "This spell's Energy cost is reduced by the highest Might among
@@ -155,6 +163,35 @@ final class EffectWrapperParser
             }
         }
 
+        // "It gains [Shield 2] this combat." (Fortified Position) - unlike
+        // "give X a keyword" (an explicit target follows the verb), the
+        // SUBJECT ("It", already stripped before this method is reached) IS
+        // the thing gaining the keyword - no separate target phrase to
+        // consume here. Uses a self-placeholder target that
+        // SequenceEffectParser's parseWithPossiblePronounSubject overwrites
+        // with the real pronoun reference, the SAME mechanism "become a copy
+        // of" relies on.
+        if ($words !== [] && mb_strtolower($words[0]->canonical ?? $words[0]->raw) === 'gain') {
+            // EXCLUDES "gain [N] XP" specifically - ActionEffectParser
+            // ALREADY correctly handles that as effectId='gain_xp', and
+            // ModifierGrantParser's arithmetic branch would ALSO match "N
+            // XP" (XP is a valid STAT), silently producing a DIFFERENT but
+            // still schema-valid representation for a case that was already
+            // working correctly - found by testing "I gain 1 XP." after
+            // adding this branch and seeing the node shape change.
+            $restCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($words, 1));
+            $isGainXp = ($restCanon[0] ?? null) === 'xp' || (ctype_digit($restCanon[0] ?? '') && ($restCanon[1] ?? null) === 'xp');
+            if (!$isGainXp) {
+                $selfPlaceholder = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
+                $grants = $this->grantParser->parse(array_slice($words, 1), $selfPlaceholder);
+                if (($grants[0]['kind'] ?? null) !== 'unresolved') {
+                    $effect = count($grants) === 1 ? $grants[0] : ['kind' => 'sequence', 'steps' => $grants];
+
+                    return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
+                }
+            }
+        }
+
         // "becomes a copy of <target>" (rule 472.1.b) - the pronoun subject
         // ("It") stripped by SequenceEffectParser IS the thing becoming the
         // copy; a placeholder target is left for that caller to fill in with
@@ -190,6 +227,19 @@ final class EffectWrapperParser
                 ];
 
                 return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
+            }
+        }
+
+        // "If <condition>, this costs [Energy]2 less." (Find Your Center) -
+        // the SAME "I/This cost(s) X less" grammar DynamicCostReductionParser
+        // already handles for a Static ability's OWN declarative body, just
+        // reached here as one step in a SPELL's effect sequence instead (a
+        // context that class was never wired into before). Checked before
+        // the bare-action fallback below.
+        if (count($words) >= 1 && in_array(mb_strtolower($words[0]->canonical ?? $words[0]->raw), ['this', 'it'], true)) {
+            $costModifier = $this->costReductionParser->parse(array_slice($words, 1));
+            if ($costModifier !== null) {
+                return $isOptional ? ['kind' => 'optional', 'effect' => $costModifier] : $costModifier;
             }
         }
 

@@ -90,6 +90,7 @@ final class SequenceEffectParser
 
         while ($i < $count) {
             $sentence = $this->stripLeadingThen($sentences[$i]);
+            $sentence = $this->stripStartingWithNextPlayer($sentence);
 
             if ($this->isChoose($sentence)) {
                 $bindingId = 'binding_' . $this->nextBindingId++;
@@ -249,6 +250,34 @@ final class SequenceEffectParser
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         if ($words !== [] && mb_strtolower($words[0]->canonical ?? $words[0]->raw) === 'then') {
             return array_slice($sentence, array_search($words[0], $sentence, true) + 1);
+        }
+
+        return $sentence;
+    }
+
+    /**
+     * "Starting with the next player, each [other] player <verb>..." (King's
+     * Edict, Promising Future, Whirlwind) - a genuine turn-order-iteration
+     * concept this schema has no representation for (which player resolves
+     * first, in what sequence). Rather than block the WHOLE sentence, strips
+     * this leading marker so the "each player" subject and its effect -
+     * already-built machinery - still resolve; the ordering nuance is
+     * silently lost here (a real, documented simplification, not a silent
+     * wrong answer about WHO acts, just about the ORDER they act in).
+     *
+     * @param list<LexicalToken> $sentence
+     * @return list<LexicalToken>
+     */
+    private function stripStartingWithNextPlayer(array $sentence): array
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (array_slice($canon, 0, 5) === ['starting', 'with', 'the', 'next', 'player']) {
+            foreach ($sentence as $i => $token) {
+                if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                    return array_slice($sentence, $i + 1);
+                }
+            }
         }
 
         return $sentence;

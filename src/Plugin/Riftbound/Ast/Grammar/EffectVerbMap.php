@@ -50,6 +50,11 @@ final class EffectVerbMap
         // uses "score" for the latter when phrased as a direct effect
         // instruction, e.g. "score 1 point" - Draven, Audacious).
         'score' => 'gain_point',
+        // "Gain control" / "Take control" both canonicalize to the single
+        // ACTION token 'control' already (a pre-existing multi-word Lexicon
+        // entry) - just never wired to an effectId before (rule 189, rule
+        // 359.3.f.4, rule 464.1.b for battlefields).
+        'control' => 'gain_control',
         'scores' => 'gain_point',
         'scored' => 'gain_point',
     ];
