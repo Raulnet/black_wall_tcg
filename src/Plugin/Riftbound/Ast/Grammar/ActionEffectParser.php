@@ -122,7 +122,7 @@ final class ActionEffectParser
             $pos += $targetMatch['consumed'];
         }
 
-        return [
+        $firstAction = [
             'kind' => 'action',
             'effectId' => $effectId,
             'amount' => $amount,
@@ -135,13 +135,25 @@ final class ActionEffectParser
             'attribute' => null,
             'attributeB' => null,
             'enterExhausted' => null,
-            // Trailing words not yet consumed (e.g. "here", "at a battlefield",
-            // "this turn") - surfaced rather than discarded, for the zone/
-            // duration-parsing stages to consume later.
             '_unparsedContext' => array_map(
                 static fn (LexicalToken $t): string => $t->raw,
                 array_slice($words, $pos),
             ),
         ];
+
+        // "Draw 1 and channel 1 rune exhausted." (Find Your Center) - a
+        // SECOND action joined by "and" within the SAME sentence was only
+        // ever kept as raw _unparsedContext strings before, never actually
+        // re-parsed into its own action node - found by re-checking a card
+        // believed already fixed and noticing its second half never turned
+        // into real structure, just leftover text.
+        if (($canonicalWords[$pos] ?? null) === 'and') {
+            $secondAction = $this->parse(array_slice($words, $pos + 1));
+            if ($secondAction !== null) {
+                return ['kind' => 'sequence', 'steps' => [$firstAction, $secondAction]];
+            }
+        }
+
+        return $firstAction;
     }
 }

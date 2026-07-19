@@ -92,6 +92,7 @@ final class SequenceEffectParser
             $sentence = $this->stripLeadingThen($sentences[$i]);
             $sentence = $this->stripStartingWithNextPlayer($sentence);
             $sentence = $this->stripNextTimeIt($sentence);
+            $sentence = $this->stripAsAdditionalCostToPlay($sentence);
 
             if ($this->isChoose($sentence)) {
                 $bindingId = 'binding_' . $this->nextBindingId++;
@@ -113,8 +114,20 @@ final class SequenceEffectParser
                     if ($costResult !== [] && $costResult[0]['kind'] !== 'unresolved') {
                         $thenTokens = $this->afterIfYouDo($next);
                         $thenEffect = $this->wrapperParser->parse($thenTokens);
-                        $steps[] = ['kind' => 'cost_gated', 'cost' => $costResult[0], 'then' => $thenEffect];
-                        $i += 2;
+                        $step = ['kind' => 'cost_gated', 'cost' => $costResult[0], 'then' => $thenEffect];
+                        $consumed = 2;
+                        // "you may exhaust a friendly unit. If you do, draw
+                        // 2. OTHERWISE, draw 1." (Meditation, the only
+                        // corpus card combining an "otherwise" with this
+                        // cost_gated shape) - the SAME "otherwise" the plain
+                        // conditional case elsewhere already handles, just
+                        // as a 3rd sentence here.
+                        if ($i + 2 < $count && $this->isOtherwise($this->stripLeadingThen($sentences[$i + 2]))) {
+                            $step['else'] = $this->parseWithPossiblePronounSubject($this->afterOtherwise($this->stripLeadingThen($sentences[$i + 2])));
+                            $consumed = 3;
+                        }
+                        $steps[] = $step;
+                        $i += $consumed;
                         continue;
                     }
                 }
@@ -312,6 +325,35 @@ final class SequenceEffectParser
      * @param list<LexicalToken> $sentence
      * @return list<LexicalToken>
      */
+    /**
+     * "As an additional cost to play this, you may exhaust a friendly unit."
+     * (Meditation) - the SAME leading marker PlayCostAbilityParser already
+     * strips at the TOP-LEVEL Static-shape dispatch, but this sentence is
+     * reached as one step in a SPELL's effect SEQUENCE instead (spells
+     * don't go through that dispatch the same way) - never stripped there
+     * before. The cost itself ("you may exhaust...") is left for the
+     * normal optional-action/cost-gate machinery to resolve, same as the
+     * other leading-marker strips in this class.
+     *
+     * @param list<LexicalToken> $sentence
+     * @return list<LexicalToken>
+     */
+    private function stripAsAdditionalCostToPlay(array $sentence): array
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        $prefix = ['as', 'a', 'additional', 'cost', 'to', 'play'];
+        if ((array_slice($canon, 0, 6) === $prefix) && in_array($canon[6] ?? null, ['me', 'this'], true)) {
+            foreach ($sentence as $i => $token) {
+                if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                    return array_slice($sentence, $i + 1);
+                }
+            }
+        }
+
+        return $sentence;
+    }
+
     private function stripNextTimeIt(array $sentence): array
     {
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));

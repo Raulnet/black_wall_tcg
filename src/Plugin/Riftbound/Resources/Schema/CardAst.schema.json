@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.29"
+                "2.30"
             ]
         },
         "cardId": {
@@ -1364,6 +1364,17 @@
                 },
                 "then": {
                     "$ref": "#/$defs/EffectNode"
+                },
+                "else": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/EffectNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Null in the common case (no stated fallback). Set for '<cost>. If you do, <effect>. Otherwise, <effect>.' (Meditation, the only corpus card combining this with a cost_gated shape) - the same 'otherwise' ConditionalEffectNode.else already handles, just reached from this node's 'if you do' phrasing instead of a plain 'if <condition>'."
                 }
             },
             "$comment": "Reuses the SAME CostNode vocabulary already validated for ActivatedAbilityNode.costs (ResourceCostNode, ExhaustCostNode, KillCostNode, DiscardCostNode, RecycleCostNode, BanishCostNode, SpendBuffCostNode) - no separate cost vocabulary needed. Added after realizing 'you may kill a gear. If you do, buff me.' (Adaptatron) is structurally identical to 'you may pay 1 Energy to Add that much Fury' (Ancient Henge): sacrificing a permanent removes value from the board exactly as spending a resource removes value from the pool - both are a cost gating a dependent effect, just a different CostNode variant. The two card-text surface forms - '<optional cost>. If you do, <effect>' (GrammarDefinition's res_if_you_do) and '<optional cost> to <effect>' - are the same construct; the parser normalizes both into this one node. Distinct from OptionalEffectNode, which is for a bare 'you may <effect>' with no dependent follow-up effect and nothing sacrificed to enable it (e.g. 'You may recycle a card from your trash' as the entire instruction)."
