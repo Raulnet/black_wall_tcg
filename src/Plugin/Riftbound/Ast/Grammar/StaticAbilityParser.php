@@ -92,6 +92,49 @@ final class StaticAbilityParser
         $words = array_values(array_filter($bodyTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canonicalWords = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
+        // "the Energy costs for spells you play is reduced by [1], to a
+        // minimum of [1]." (Eager Apprentice, the only corpus card with
+        // this shape) - a cost reduction applying to OTHER matching objects
+        // when THEY are played (appliesTo='matching_play_cost'), not this
+        // card's own cost. Reuses minimumCost (already built for Battering
+        // Ram's "to a minimum of X").
+        if (($canonicalWords[0] ?? null) === 'the' && in_array($canonicalWords[1] ?? null, ['energy', 'power'], true)
+            && ($canonicalWords[2] ?? null) === 'costs' && ($canonicalWords[3] ?? null) === 'for'
+        ) {
+            $resource = $canonicalWords[1];
+            $filterMatch = $this->subjectParser->parse(array_slice($canonicalWords, 4));
+            if ($filterMatch !== null) {
+                $pos = 4 + $filterMatch['consumed'];
+                $filter = $filterMatch['target']['filter'];
+                if (array_slice($canonicalWords, $pos, 2) === ['you', 'play']) {
+                    $filter['controller'] = 'friendly';
+                    $pos += 2;
+                }
+                if (array_slice($canonicalWords, $pos, 3) === ['is', 'reduced', 'by']
+                    && isset($words[$pos + 3]) && $words[$pos + 3]->type === LexicalTokenType::Symbol
+                ) {
+                    $sym = $words[$pos + 3];
+                    $reduction = ['kind' => 'resource', 'resource' => $resource, 'amount' => $sym->numericValue, 'domain' => null];
+                    $pos += 4;
+                    $minCost = null;
+                    $restWords = array_slice($words, $pos);
+                    $restCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $restWords);
+                    if (array_slice($restCanon, 0, 4) === ['to', 'a', 'minimum', 'of']
+                        && isset($restWords[4]) && $restWords[4]->type === LexicalTokenType::Symbol
+                    ) {
+                        $minSym = $restWords[4];
+                        $minCost = ['kind' => 'resource', 'resource' => $resource, 'amount' => $minSym->numericValue, 'domain' => null];
+                    }
+                    $modifier = [
+                        'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $filter,
+                        'reductionPerMatch' => $reduction, 'countedBy' => null, 'minimumCost' => $minCost, 'linkedCostBinding' => null,
+                    ];
+
+                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+                }
+            }
+        }
+
         // "spells and abilities can't ready enemy units and gear." (Mageseeker
         // Warden, the only corpus card with this exact shape) - the subject
         // is an abstract SOURCE TYPE ("by any spell or ability effect"), not

@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.35"
+                "2.36"
             ]
         },
         "cardId": {
@@ -1184,6 +1184,7 @@
             "required": [
                 "kind",
                 "appliesTo",
+                "appliesToFilter",
                 "reductionPerMatch",
                 "countedBy",
                 "minimumCost"
@@ -1197,8 +1198,21 @@
                     "type": "string",
                     "enum": [
                         "own_play_cost",
-                        "ability_activation_cost"
-                    ]
+                        "ability_activation_cost",
+                        "matching_play_cost"
+                    ],
+                    "$comment": "'matching_play_cost' added for 'the Energy costs for spells you play is reduced by [1]...' (Eager Apprentice, the only corpus card with this shape) - a reduction on OTHER objects' cost when THEY are played (any friendly spell, not this ability's own source), unlike own_play_cost (this card's own cost) or ability_activation_cost (an Activated ability's own cost). Requires appliesToFilter to be set."
+                },
+                "appliesToFilter": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/SelectorFilterNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Required (non-null) only when appliesTo='matching_play_cost' - which objects' play cost this reduces (Eager Apprentice: cardTypeIds=['spell'], controller='friendly'). Null for own_play_cost/ability_activation_cost, where the affected object is already implicit (this ability's own source)."
                 },
                 "reductionPerMatch": {
                     "anyOf": [
