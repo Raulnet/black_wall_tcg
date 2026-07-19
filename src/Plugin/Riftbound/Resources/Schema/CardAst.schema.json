@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.34"
+                "2.35"
             ]
         },
         "cardId": {
@@ -1375,6 +1375,9 @@
                     "$ref": "#/$defs/ChooseEffectNode"
                 },
                 {
+                    "$ref": "#/$defs/MakeNewChoicesEffectNode"
+                },
+                {
                     "$ref": "#/$defs/ChooseOptionEffectNode"
                 },
                 {
@@ -1401,6 +1404,23 @@
                 }
             },
             "$comment": "'Choose a friendly unit.' as its own sentence, common as the FIRST step of a multi-sentence spell/effect (45/188 multi-sentence effect clauses in the corpus start this way: Alpha Strike, Challenge, Clash of Giants...). Has no game effect of its own - selecting the target IS the instruction. target.bindingId MUST be set so later steps in the same SequenceEffectNode can reference it via ReferenceNode(role='target_binding'). Distinct from an ActionEffectNode's own target, which is also implicitly a valid binding source for later 'it'/'they' pronouns even without an explicit Choose step (e.g. Abandon: 'Counter a spell. Return IT to its owner's hand...' - 'it' binds to the spell targeted by Counter, not a separate Choose)."
+        },
+        "MakeNewChoicesEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "of"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "make_new_choices"
+                },
+                "of": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            },
+            "$comment": "'You may make new choices for it.' (Mystic Reversal, the only corpus card with this shape) - rule 355 area (Finalization: targets/modes chosen when a spell/ability is added to the Chain) re-run for an object already on the Chain, typically after Mystic Reversal's own 'Gain control of X' changed who controls it (rule 355 example under 359.3.f.4: re-choosing a triggered ability's target after gaining control of it, so 'enemy'/'friendly' checks resolve against the new controller). Like ChooseEffectNode, this names WHAT gets re-chosen without modeling the choice-making machinery itself - that is EffectExecutor's job at runtime, not something the static AST resolves."
         },
         "ChooseOptionEffectNode": {
             "type": "object",

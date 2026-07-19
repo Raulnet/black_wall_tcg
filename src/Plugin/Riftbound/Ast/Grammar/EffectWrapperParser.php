@@ -266,6 +266,27 @@ final class EffectWrapperParser
             return $isOptional ? ['kind' => 'optional', 'effect' => $modifier] : $modifier;
         }
 
+        // "You may make new choices for it." (Mystic Reversal, the only
+        // corpus card with this shape) - rule 355 area (Finalization:
+        // targets/modes chosen when added to the Chain) re-run for an
+        // object already on the Chain. Uses $words (already stripped of a
+        // leading "you may" above), not $clauseTokens directly - found by
+        // testing and seeing "You may" still present, the same "wrong
+        // variable" mistake already made once tonight for "opponents
+        // can't...". "for" is a THIRD target preposition alongside the
+        // existing "to"/"of" handling, checked narrowly here since no
+        // other corpus verb needs it.
+        $wordsMnc = $words;
+        $canonMnc = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $wordsMnc);
+        if (array_slice($canonMnc, 0, 3) === ['make', 'new', 'choices'] && ($canonMnc[3] ?? null) === 'for') {
+            $ofMatch = $this->targetParser->parse(array_slice($canonMnc, 4));
+            if ($ofMatch !== null) {
+                $effect = ['kind' => 'make_new_choices', 'of' => $ofMatch['target']];
+
+                return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
+            }
+        }
+
         $wouldInstead = $this->parseWouldInsteadEffect($clauseTokens);
         if ($wouldInstead !== null) {
             return $isOptional ? ['kind' => 'optional', 'effect' => $wouldInstead] : $wouldInstead;
