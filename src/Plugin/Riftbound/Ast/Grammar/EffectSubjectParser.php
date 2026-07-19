@@ -63,6 +63,13 @@ final class EffectSubjectParser
             return ['reference' => ['role' => 'controller'], 'consumed' => 1];
         }
 
+        // "opponents can't play cards this turn." (Brynhir Thundersong) -
+        // bare plural, no "each" in front (unlike the 'each opponent' case
+        // below), but semantically the same "every opponent" role.
+        if ($first === 'opponent') {
+            return ['reference' => ['role' => 'all_opponents'], 'consumed' => 1];
+        }
+
         // "Each player kills one of their gear.", "Each opponent reveals..." -
         // the SAME effect executed once per matching player, reusing the
         // each_player/all_opponents roles already used for TriggerNode's own

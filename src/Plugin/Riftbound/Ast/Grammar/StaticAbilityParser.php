@@ -46,6 +46,7 @@ final class StaticAbilityParser
         private readonly InEffectConditionParser $conditionParser,
         private readonly CostClauseParser $costParser,
         private readonly SequenceEffectParser $sequenceParser,
+        private readonly StatRefValueParser $statRefValueParser,
     ) {
     }
 
@@ -89,6 +90,54 @@ final class StaticAbilityParser
 
         $words = array_values(array_filter($bodyTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canonicalWords = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        // "My Might is increased by your points." (Draven, Showboat) / "...by
+        // the number of cards in your trash." (Dr. Mundo, Expert) - "My STAT"
+        // is not a valid TargetPhraseParser subject (a STAT isn't an
+        // object), so this whole shape is checked before the normal
+        // subject+verb path rather than folded into it. "increased"/
+        // "decreased"/"points" all canonicalize to nothing (bare WORD, stay
+        // as-is) - verified against real tokenizer output before writing
+        // these literal string checks, not assumed.
+        $statsForMy = ['might' => 'might', 'xp' => 'xp'];
+        if (($canonicalWords[0] ?? null) === 'my' && isset($statsForMy[$canonicalWords[1] ?? ''])
+            && ($canonicalWords[2] ?? null) === 'is' && in_array($canonicalWords[3] ?? null, ['increased', 'decreased'], true)
+        ) {
+            $op = $canonicalWords[3] === 'increased' ? 'increase' : 'decrease';
+            $value = null;
+            if (($canonicalWords[4] ?? null) === 'by') {
+                $valueWords = array_slice($words, 5);
+                $valueCanon = array_slice($canonicalWords, 5);
+                if (array_slice($valueCanon, 0, 2) === ['your', 'points']) {
+                    $value = ['kind' => 'stat_ref', 'stat' => 'points', 'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'controller']], 'aggregation' => null];
+                } elseif (array_slice($valueCanon, 0, 3) === ['the', 'number', 'of']) {
+                    $countMatch = $this->subjectParser->parse(array_slice($valueCanon, 3));
+                    if ($countMatch !== null) {
+                        $value = ['kind' => 'count', 'of' => $countMatch['target']];
+                    }
+                } else {
+                    // "the highest/lowest STAT among X" / "the STAT of X" -
+                    // not evidenced by any corpus card for THIS "My STAT is
+                    // increased by..." shape specifically (Draven/Dr. Mundo
+                    // both hit the branches above), but the same value
+                    // grammar Sky Splitter already needed for a cost
+                    // reduction - kept available here too rather than
+                    // narrowing this parser to only the 2 cases currently
+                    // seen.
+                    $value = $this->statRefValueParser->parse($valueWords);
+                }
+            }
+            if ($value !== null) {
+                $modifier = [
+                    'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => $op,
+                    'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                    'attribute' => $statsForMy[$canonicalWords[1]], 'amount' => $value, 'grantedKeywordId' => null,
+                    'duration' => ['kind' => 'permanent', 'condition' => null],
+                ];
+
+                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+            }
+        }
 
         $subjectMatch = $this->subjectParser->parse($canonicalWords);
         if ($subjectMatch === null) {

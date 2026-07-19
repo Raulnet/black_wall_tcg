@@ -46,6 +46,7 @@ final class EffectWrapperParser
         private readonly TargetPhraseParser $targetParser,
         private readonly ModifierGrantParser $grantParser,
         private readonly DynamicCostReductionParser $costReductionParser,
+        private readonly StatRefValueParser $statRefValueParser,
     ) {
     }
 
@@ -351,28 +352,7 @@ final class EffectWrapperParser
 
     private function parseStatRefValue(array $words): ?array
     {
-        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
-        if (($canon[0] ?? null) !== 'the') {
-            return null;
-        }
-        $stats = ['might', 'xp', 'hand_size', 'energy_cost', 'power_cost'];
-
-        if (count($canon) >= 4 && in_array($canon[1] ?? null, ['highest', 'lowest'], true)
-            && in_array($canon[2] ?? null, $stats, true) && ($canon[3] ?? null) === 'among'
-        ) {
-            $targetMatch = $this->targetParser->parse(array_slice($canon, 4));
-            if ($targetMatch !== null) {
-                return ['kind' => 'stat_ref', 'stat' => $canon[2], 'of' => $targetMatch['target'], 'aggregation' => $canon[1]];
-            }
-        }
-        if (count($canon) >= 3 && in_array($canon[1] ?? null, $stats, true) && ($canon[2] ?? null) === 'of') {
-            $targetMatch = $this->targetParser->parse(array_slice($canon, 3));
-            if ($targetMatch !== null) {
-                return ['kind' => 'stat_ref', 'stat' => $canon[1], 'of' => $targetMatch['target'], 'aggregation' => null];
-            }
-        }
-
-        return null;
+        return $this->statRefValueParser->parse($words);
     }
 
     private function unresolved(array $tokens, string $reason): array

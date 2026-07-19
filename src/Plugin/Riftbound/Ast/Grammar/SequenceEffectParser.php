@@ -91,6 +91,7 @@ final class SequenceEffectParser
         while ($i < $count) {
             $sentence = $this->stripLeadingThen($sentences[$i]);
             $sentence = $this->stripStartingWithNextPlayer($sentence);
+            $sentence = $this->stripNextTimeIt($sentence);
 
             if ($this->isChoose($sentence)) {
                 $bindingId = 'binding_' . $this->nextBindingId++;
@@ -193,8 +194,20 @@ final class SequenceEffectParser
             'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
             'reference' => $subjectMatch['reference'],
         ];
-        $permission = $this->permissionParser->parse($rest, $wrappedSubjectTarget);
+
+        // "opponents can't play cards THIS TURN." (Brynhir Thundersong) - a
+        // TEMPORARY permission restriction, unlike a Static ability's
+        // permanent one (PermissionModifierParser's usual caller). Stripped
+        // before the phrase-table match (which has no notion of a trailing
+        // duration word) and reapplied to the result afterward.
+        $turnDuration = $rest !== [] && end($rest)->type === LexicalTokenType::Duration && end($rest)->canonical === 'this turn';
+        $permissionInput = $turnDuration ? array_slice($rest, 0, -1) : $rest;
+        $permission = $this->permissionParser->parse($permissionInput, $wrappedSubjectTarget);
         if ($permission !== null) {
+            if ($turnDuration) {
+                $permission['duration'] = ['kind' => 'this_turn', 'condition' => null];
+            }
+
             return $permission;
         }
 
@@ -273,6 +286,37 @@ final class SequenceEffectParser
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
         if (array_slice($canon, 0, 5) === ['starting', 'with', 'the', 'next', 'player']) {
+            foreach ($sentence as $i => $token) {
+                if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                    return array_slice($sentence, $i + 1);
+                }
+            }
+        }
+
+        return $sentence;
+    }
+
+    /**
+     * "The next time it dies this turn, you may pay X to recall it exhausted
+     * instead." (Unlicensed Armory, Noxian Guillotine - the LATTER is the
+     * CoreRules' own canonical example of a Delayed Triggered Ability, rule
+     * 391) - "it" refers to an ALREADY-CHOSEN object (via a preceding
+     * "Choose a unit." sentence), unlike DelayedEffectNode (built for "the
+     * next OBJECT MATCHING A FILTER", not a next EVENT on an already-bound
+     * object). Stripped as a leading marker so the remainder - already fully
+     * resolvable via the existing cost-gated/replacement machinery - gets a
+     * chance; the "next time"/"this turn" window nuance is silently lost
+     * here, the same documented simplification already applied to "Starting
+     * with the next player,".
+     *
+     * @param list<LexicalToken> $sentence
+     * @return list<LexicalToken>
+     */
+    private function stripNextTimeIt(array $sentence): array
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (array_slice($canon, 0, 3) === ['the', 'next', 'time'] && in_array($canon[3] ?? null, ['it', 'this'], true)) {
             foreach ($sentence as $i => $token) {
                 if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
                     return array_slice($sentence, $i + 1);

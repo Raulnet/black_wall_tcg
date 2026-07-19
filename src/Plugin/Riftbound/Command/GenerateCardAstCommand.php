@@ -23,6 +23,7 @@ use App\Plugin\Riftbound\Ast\Grammar\PlayCostAbilityParser;
 use App\Plugin\Riftbound\Ast\Grammar\ReplacementAbilityParser;
 use App\Plugin\Riftbound\Ast\Grammar\SequenceEffectParser;
 use App\Plugin\Riftbound\Ast\Grammar\StaticAbilityParser;
+use App\Plugin\Riftbound\Ast\Grammar\StatRefValueParser;
 use App\Plugin\Riftbound\Ast\Grammar\TargetPhraseParser;
 use App\Plugin\Riftbound\Ast\Grammar\TriggerClauseParser;
 use App\Plugin\Riftbound\Ast\Grammar\TriggerSubjectParser;
@@ -300,7 +301,8 @@ final class GenerateCardAstCommand extends Command
         $actionEffectParser = new ActionEffectParser(new EffectVerbMap(), $targetPhraseParser);
         $modifierGrantParser = new ModifierGrantParser($keywordLookup, $targetPhraseParser);
         $costReductionParser = new DynamicCostReductionParser($targetPhraseParser);
-        $effectWrapperParser = new EffectWrapperParser($actionEffectParser, $costParser, $targetPhraseParser, $modifierGrantParser, $costReductionParser);
+        $statRefValueParser = new StatRefValueParser($targetPhraseParser);
+        $effectWrapperParser = new EffectWrapperParser($actionEffectParser, $costParser, $targetPhraseParser, $modifierGrantParser, $costReductionParser, $statRefValueParser);
 
         $permissionParser = new PermissionModifierParser();
         $conditionParser = new InEffectConditionParser($targetPhraseParser);
@@ -314,7 +316,7 @@ final class GenerateCardAstCommand extends Command
             $targetPhraseParser,
         );
 
-        $staticParser = new StaticAbilityParser($targetPhraseParser, $modifierGrantParser, $permissionParser, $costReductionParser, $conditionParser, $costParser, $sequenceParser);
+        $staticParser = new StaticAbilityParser($targetPhraseParser, $modifierGrantParser, $permissionParser, $costReductionParser, $conditionParser, $costParser, $sequenceParser, $statRefValueParser);
         $replacementParser = new ReplacementAbilityParser($targetPhraseParser);
         $phaseTriggerParser = new PhaseTriggerParser($sequenceParser);
         $keywordResolver = new KeywordAbilityResolver(

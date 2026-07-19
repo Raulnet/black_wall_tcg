@@ -70,6 +70,7 @@ final class TargetPhraseParser
         $quantity = null;
         $impliedController = null;
         $boundReference = null;
+        $zone = null;
 
         if ($canonicalWords[0] === 'your' || ($canonicalWords[0] === 'of' && ($canonicalWords[1] ?? null) === 'your')) {
             // "Your units", "Your other units" - possessive, no article. Implies
@@ -321,6 +322,28 @@ final class TargetPhraseParser
             $pos += 2;
         }
 
+        // "in your trash" (Dr. Mundo, Expert: "the number of cards in your
+        // trash") - unlike "here"/"at a battlefield" (a coarse
+        // LocationQualifier gap, skipped without being represented),
+        // "in your/the ZONE" maps directly onto TargetNode's own 'zone'
+        // field, which already exists and was simply never populated from
+        // this specific phrasing before.
+        $zoneWords = ['hand', 'main deck', 'rune deck', 'base', 'battlefield zone', 'facedown zone', 'legend zone', 'chain', 'trash', 'champion zone', 'banishment', 'play area'];
+        if ($pos + 2 < $count && $canonicalWords[$pos] === 'in'
+            && in_array($canonicalWords[$pos + 1], ['your', 'the'], true)
+            && in_array($canonicalWords[$pos + 2], $zoneWords, true)
+        ) {
+            $owner = null;
+            if ($canonicalWords[$pos + 1] === 'your') {
+                $controller ??= 'friendly';
+                $owner = ['role' => 'controller'];
+            }
+            $zoneWord = $canonicalWords[$pos + 2];
+            $zoneId = $zoneWord === 'play area' ? 'board' : str_replace(' ', '_', $zoneWord);
+            $zone = ['zoneId' => $zoneId, 'owner' => $owner];
+            $pos += 3;
+        }
+
         // "here" - a location qualifier, consumed but not yet represented as its
         // own TargetNode field (see LocationQualifier gap noted while building
         // AbilityShapeClassifier's trigger-subject work) - skipped rather than
@@ -371,7 +394,7 @@ final class TargetPhraseParser
                     'hasKeywordIds' => $hasKeywordIds,
                     'excludes' => $excludesSelf ? ['role' => 'self'] : null,
                 ],
-                'zone' => null,
+                'zone' => $zone,
                 'reference' => $boundReference,
             ],
             'consumed' => $pos,

@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.25"
+                "2.29"
             ]
         },
         "cardId": {
@@ -226,7 +226,9 @@
                 "is_hidden_facedown",
                 "has_played_card_this_turn",
                 "is_token",
-                "paid_additional_cost"
+                "paid_additional_cost",
+                "has_discarded_card_this_turn",
+                "has_gained_xp_this_turn"
             ],
             "$comment": "Derived boolean predicates defined directly by rule text rather than by an effect/event (e.g. 'is_mighty' = rule 706, Might >= 5, evaluated against the LayersResolver's current Might, not printed Might). These are NOT KeywordDictionary entries - a card does not 'have' Mighty the way it has Deflect, it either currently satisfies the predicate or not. 'has_played_card_this_turn' added while building the KeywordAbilityResolver: needed to parse the Legion dependent keyword (rule 812.1.c - 'if you have played another card this turn'), tracked per-turn state rather than a simple stat comparison like Level's XP threshold. 'is_token' added after corpus validation: 'token' tokenizes as its own OBJECT-type token (Lexicon already had it), distinct from cardTypeIds, and modifies a subject the same way 'buffed'/'exhausted' do ('Your token units have Tank'). The negated form ('non-token', 'non-Recruit') is a separate, still-unhandled gap - documented since TriggerClauseParser was built, not solved by this addition. Recommendation: promote this enum to a standalone ConditionDictionary.json alongside the others, following the same audit discipline, rather than leaving it inline here long-term."
         },
@@ -537,6 +539,9 @@
                     "$ref": "#/$defs/CountValueNode"
                 },
                 {
+                    "$ref": "#/$defs/ExcessDamageValueNode"
+                },
+                {
                     "$ref": "#/$defs/BinaryValueNode"
                 },
                 {
@@ -582,7 +587,8 @@
                         "hand_size",
                         "xp",
                         "energy_cost",
-                        "power_cost"
+                        "power_cost",
+                        "points"
                     ]
                 },
                 "of": {
@@ -621,6 +627,27 @@
                     "$ref": "#/$defs/TargetNode"
                 }
             }
+        },
+        "ExcessDamageValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "by",
+                "to"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "excess_damage_assigned"
+                },
+                "by": {
+                    "$ref": "#/$defs/ReferenceNode"
+                },
+                "to": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            },
+            "$comment": "'excess damage' is not a formally-defined CoreRules term (unlike e.g. Burning Out) - a card-text-level concept for damage dealt beyond what was needed (commonly 'overkill' in other TCGs), tracked as a runtime combat-resolution value, not a persistent object stat StatRefValueNode could reference. Tryndamere, Barbarian: 'if you assigned 5 or more excess damage to enemy units' (6 corpus cards total for this phrase)."
         },
         "BinaryValueNode": {
             "type": "object",
@@ -1755,7 +1782,8 @@
                                 "move_from_here_to_base",
                                 "play_units_to_base",
                                 "score_points",
-                                "revealed_here"
+                                "revealed_here",
+                                "play_cards"
                             ]
                         },
                         {

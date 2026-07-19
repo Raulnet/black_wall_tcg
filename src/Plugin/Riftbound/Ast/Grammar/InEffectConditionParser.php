@@ -55,6 +55,53 @@ final class InEffectConditionParser
         $words = array_values(array_filter($conditionTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
+        // "you've played (a/another) card this turn" (16+ corpus cards:
+        // Noxus Hopeful, Dangerous Duo, Scrapyard Champion, Sun Disc,
+        // Trifarian Gloryseeker, Vanguard Captain, Darius Executioner, Hand
+        // of Noxus, Noxian Guillotine, Battering Ram, Undying Legion...) -
+        // the SAME has_played_card_this_turn NamedConditionId Legion's own
+        // condition already uses internally, just never wired to recognize
+        // it from written card TEXT until now. "you've" carries no token of
+        // its own (a bare unmatched WORD, contraction not split).
+        if (($canon[0] ?? null) === "you've" && ($canon[1] ?? null) === 'play'
+            && in_array($canon[2] ?? null, ['a', 'another'], true)
+            && ($canon[3] ?? null) === 'card' && ($canon[4] ?? null) === 'this turn'
+        ) {
+            return ['kind' => 'named', 'conditionId' => 'has_played_card_this_turn', 'of' => $this->asTargetNode(['role' => 'controller'])];
+        }
+        if (($canon[0] ?? null) === "you've" && ($canon[1] ?? null) === 'discard'
+            && ($canon[2] ?? null) === 'a' && ($canon[3] ?? null) === 'card' && ($canon[4] ?? null) === 'this turn'
+        ) {
+            return ['kind' => 'named', 'conditionId' => 'has_discarded_card_this_turn', 'of' => $this->asTargetNode(['role' => 'controller'])];
+        }
+        if (($canon[0] ?? null) === "you've" && ($canon[1] ?? null) === 'gain'
+            && ($canon[2] ?? null) === 'xp' && ($canon[3] ?? null) === 'this turn'
+        ) {
+            return ['kind' => 'named', 'conditionId' => 'has_gained_xp_this_turn', 'of' => $this->asTargetNode(['role' => 'controller'])];
+        }
+
+        if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'assigned'
+            && ctype_digit($canon[2] ?? '') && array_slice($canon, 3, 2) === ['or', 'more']
+            && array_slice($canon, 5, 2) === ['excess', 'damage']
+        ) {
+            // "if you assigned 5 or more excess damage to enemy units"
+            // (Tryndamere, Barbarian) - "excess damage" is not a formally-
+            // defined CoreRules term, a card-text-level concept (commonly
+            // "overkill" damage in other TCGs) tracked as a runtime combat-
+            // resolution value. "assigned" carries no canonical form of its
+            // own (verified against real tokenizer output, not assumed).
+            if (($canon[7] ?? null) === 'to') {
+                $targetMatch = $this->targetParser->parse(array_slice($canon, 8));
+                if ($targetMatch !== null) {
+                    return [
+                        'kind' => 'comparison', 'operator' => 'greater_than_or_equal',
+                        'left' => ['kind' => 'excess_damage_assigned', 'by' => ['role' => 'controller'], 'to' => $targetMatch['target']],
+                        'right' => ['kind' => 'constant', 'amount' => (int) $canon[2]],
+                    ];
+                }
+            }
+        }
+
         if ($canon === ['this', 'kill', 'it']) {
             // "If this kills it, draw 1." (Disintegrate, the only corpus card
             // with this exact shape) - "this" is the preceding action (the

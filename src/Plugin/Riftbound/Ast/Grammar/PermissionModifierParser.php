@@ -57,6 +57,7 @@ final class PermissionModifierParser
         ['words' => ['play', 'unit', 'to', 'their', 'base'], 'permissionId' => 'play_units_to_base'],
         ['words' => ['score', 'points'], 'permissionId' => 'score_points'],
         ['words' => ['be', 'reveal', 'here'], 'permissionId' => 'revealed_here'],
+        ['words' => ['play', 'card'], 'permissionId' => 'play_cards'],
     ];
 
     private const GRANT_VERBS = ['can', 'may'];
