@@ -29,6 +29,7 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
     {
         $this
             ->addOption('dir', null, InputOption::VALUE_REQUIRED, 'Directory to scan for CardAst JSON files')
+            ->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Maximum number of distinct files to include (with UNRESOLVED_NODE)', '10')
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Report format: text|json|csv', 'text')
             ->addOption('output', null, InputOption::VALUE_REQUIRED, 'Optional file path to write the report instead of stdout')
             ->addOption('fail-on-find', null, InputOption::VALUE_NONE, 'Exit with failure code if any UNRESOLVED_NODE diagnostics are found');
@@ -43,6 +44,8 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
         $format = strtolower((string) $input->getOption('format'));
         $outputPath = $input->getOption('output');
         $failOnFind = (bool) $input->getOption('fail-on-find');
+        $limitOpt = $input->getOption('limit');
+        $limit = is_numeric($limitOpt) ? max(1, (int) $limitOpt) : 10;
 
         if (!is_dir($dir)) {
             $output->writeln('<error>Directory not found: ' . $dir . '</error>');
@@ -52,7 +55,10 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
         $files = glob(rtrim($dir, '/'). '/*.json') ?: [];
 
         $rows = [];
+        // Total number of matching diagnostics across ALL files (not limited)
         $totalDiagnostics = 0;
+        // Number of distinct files actually included in the logs (subject to --limit)
+        $distinctFilesCount = 0;
 
         foreach ($files as $file) {
             try {
@@ -74,10 +80,12 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
             $diagnostics = is_array($data) ? ($data['diagnostics'] ?? []) : [];
             if (!is_array($diagnostics)) { $diagnostics = []; }
 
+            // Collect rows for this file
+            $fileRows = [];
             foreach ($diagnostics as $diag) {
                 if (!is_array($diag)) { continue; }
                 if (($diag['code'] ?? null) !== 'UNRESOLVED_NODE') { continue; }
-                $rows[] = [
+                $fileRows[] = [
                     'file' => pathinfo($file)['basename'],
                     'cardId' => $cardId !== '' ? $cardId : null,
                     'code' => (string) ($diag['code'] ?? ''),
@@ -85,7 +93,17 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
                     'message' => (string) ($diag['message'] ?? ''),
                     'path' => (string) ($diag['path'] ?? ''),
                 ];
-                $totalDiagnostics++;
+            }
+            if (count($fileRows) > 0) {
+                // Always increment the global total, regardless of the output limit
+                $totalDiagnostics += count($fileRows);
+                // Enforce the output limit only for what we return/log
+                if ($distinctFilesCount < $limit) {
+                    foreach ($fileRows as $r) {
+                        $rows[] = $r;
+                    }
+                    $distinctFilesCount++;
+                }
             }
         }
 
@@ -95,6 +113,8 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
             $payload = [
                 'directory' => $dir,
                 'found' => $totalDiagnostics,
+                'distinctFiles' => $distinctFilesCount,
+                'limit' => $limit,
                 'items' => $rows,
             ];
             $report = $this->json->encodeReadable($payload);
@@ -112,7 +132,13 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
             if ($totalDiagnostics === 0) {
                 $report .= sprintf("No UNRESOLVED_NODE diagnostics found in %s\n", $dir);
             } else {
-                $report .= sprintf("Found %d UNRESOLVED_NODE diagnostics in %s\n", $totalDiagnostics, $dir);
+                $report .= sprintf(
+                    "Found %d UNRESOLVED_NODE diagnostics in %s (distinct files: %d, limit: %d)\n",
+                    $totalDiagnostics,
+                    $dir,
+                    $distinctFilesCount,
+                    $limit
+                );
                 foreach ($rows as $r) {
                     $report .= sprintf("- %s | %s | %s | %s | %s\n",
                         $r['file'],

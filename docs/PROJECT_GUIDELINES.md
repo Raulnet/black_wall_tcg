@@ -212,9 +212,35 @@ d'être simulées — jamais de source de valeur en soi.
   (PIMC — échantillonner une configuration plausible de l'information cachée, résoudre en
   info parfaite, répéter, agréger). Reste déterministe/reproductible si la seed
   d'échantillonnage est fixée.
-- Le jeu a des composantes RNG explicites (mélange lors d'un Recycle multiple) → utiliser
-  **Expectiminimax** aux nœuds concernés, identifiés via le flag `isDeterministic()` posé
-  sur les nœuds AST dès la conception initiale.
+- Le jeu a des composantes RNG explicites, **toutes liées au mélange/ordre, jamais à un
+  choix de résultat** (vérifié contre le texte des ~950 cartes du corpus : aucune carte
+  n'introduit de hasard dans son propre effet) :
+    1. **Ordre des joueurs** (rule 116) — méthode aléatoire équitable pour déterminer qui
+       commence.
+    2. **Sélection du Battlefield en setup** (rule 480.5) — chaque joueur choisit
+       aléatoirement 1 de ses 3 Battlefields apportés en deck-building.
+    3. **Mélange initial des decks** (rule 115) — Main Deck et Rune Deck, séparément.
+    4. **Recycle multiple** (rule 416.5) — quand 2+ cartes sont Recycled simultanément,
+       elles vont au fond du Main Deck dans un ordre aléatoire *entre elles* (pas un
+       mélange complet du deck).
+
+  Utiliser **Expectiminimax** aux nœuds concernés, identifiés via le flag
+  `isDeterministic()` posé sur les nœuds AST dès la conception initiale.
+
+  **`rngSeed`** : la graine de départ d'un générateur pseudo-aléatoire (PRNG) — un nombre
+  qui détermine entièrement la suite de tirages qu'il produira. Même seed → même séquence,
+  à chaque exécution. C'est ce qui rend les 4 sources de hasard ci-dessus **reproductibles**
+  plutôt qu'aléatoires au sens propre : sans seed fixée et stockée, un replay depuis un
+  snapshot (§9) ré-échantillonnerait un déroulement différent à chaque fois, cassant à la
+  fois le debug (rejouer une partie exacte pour comprendre une décision de l'IA) et le
+  self-play comparatif (§8 — deux versions de l'IA ne sont comparables que si elles
+  affrontent les mêmes conditions de hasard). `Boardgame` stocke `rngSeed` (fixée à la
+  création de la partie) et `rngDrawCount` (nombre de tirages déjà effectués) plutôt que
+  l'état interne du moteur PRNG lui-même (non trivialement sérialisable en PHP) — un
+  nouveau tirage reconstruit un générateur à partir de la seed et le fait avancer de
+  `rngDrawCount` tirages à vide avant de servir la valeur suivante, ce qui reste
+  déterministe mais devient coûteux si `rngDrawCount` grandit beaucoup (à surveiller si le
+  volume de self-play devient important).
 
 ### 7.3 `Layers resolver` — composant runtime distinct
 
@@ -257,8 +283,10 @@ les données brutes, sous peine de sous-évaluer toute unité modifiée.
 ## 9. Snapshot / Replay
 
 - Le snapshot doit capturer **l'état complet, y compris l'information cachée** (ordre
-  exact des decks, seed RNG) — sans ça, un replay ré-échantillonne une configuration
-  différente à chaque fois et perd toute reproductibilité.
+  exact des decks, seed RNG **et nombre de tirages déjà effectués** — voir §7.2, la seed
+  seule ne suffit pas à reprendre une partie en cours au bon point de la séquence) — sans
+  ça, un replay ré-échantillonne une configuration différente à chaque fois et perd toute
+  reproductibilité.
 - Deux usages distincts :
     - **Renforcement IA** : rejouer depuis un point, modifier des poids, comparer.
     - **Comparaison humain/IA** : présenter comme un *diff de raisonnement* ("l'IA a
@@ -281,7 +309,28 @@ src/Plugin/Riftbound/Resources/Knowledge/
 └─ SymbolDictionary.json  → Couche 0, rendu des symboles
 ```
 
-Composants runtime à créer, hors de `Knowledge/` (logique, pas données) :
+Composants runtime, hors de `Knowledge/` (logique/état, pas données) :
+
+```
+src/Plugin/Riftbound/Game/          → Couche 3, état de partie (construit)
+├─ Boardgame.php         → racine d'agrégat : joueurs, battlefields, chaîne, tour/phase,
+│                           seed RNG, condition de victoire (rule 467)
+├─ Player.php            → zones par joueur, Energy/Power/Points/XP
+├─ Zone.php              → conteneur générique réutilisé pour toutes les zones
+├─ CardInstance.php      → un exemplaire physique en jeu (délibérément mince : pas de
+│                           stats calculées, c'est le rôle du LayersResolver, rule
+│                           468-475)
+├─ Battlefield.php       → composition autour de CardInstance + Contrôle (rule 187) +
+│                           Facedown Zone
+└─ ZoneId / GameMode / Phase / Step (enums fermés)
+```
+
+Portée volontairement limitée au MVP : 2 joueurs, seul le mode 1v1 Duel (rule 480) est
+implémenté — le mode Match (rule 481, Bo3) et tout mode Équipe sont explicitement absents
+plutôt qu'à moitié modélisés (principe §2.3 : hypothèse non confirmée ≠ implémentée comme
+réglée).
+
+Composants runtime restant à créer :
 `EffectExecutor` (exécution + simulation), `LayersResolver`, `FeatureExtractor`,
 `EvaluationFunction`, `SearchEngine` (Maxn/Expectiminimax + PIMC), `SnapshotStore`,
 `ReplayEngine`.
