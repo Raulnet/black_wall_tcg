@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.33"
+                "2.34"
             ]
         },
         "cardId": {
@@ -1354,6 +1354,9 @@
                     "$ref": "#/$defs/DelayedEffectNode"
                 },
                 {
+                    "$ref": "#/$defs/WouldInsteadEffectNode"
+                },
+                {
                     "$ref": "#/$defs/RepeatEffectNode"
                 },
                 {
@@ -1742,6 +1745,52 @@
                 },
                 "$comment": "Rule 390.4/391 (Delayed Passive Ability) / 390.3 (Delayed Replacement, when appliedEffect changes how an event resolves rather than adding a modifier - Sun Disc: 'The next unit you play this turn enters ready'). 'the next <filter> you <play/happens> <scope>, <effect>' - a delayed, one-shot effect bound to the FIRST future object matching filter, not a target-list of PRESENT objects (TargetNode's usual job). Distinct from ForEachEffectNode (which iterates PRESENT matches now) and from TriggeredAbilityNode (which fires on EVERY matching event, not just the first, and doesn't carry a filtered future OBJECT the way this does)."
             }
+        },
+        "WouldInsteadEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "subject",
+                "event",
+                "scope",
+                "replacement"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "would_instead"
+                },
+                "subject": {
+                    "$ref": "#/$defs/TargetNode"
+                },
+                "event": {
+                    "type": "string",
+                    "enum": [
+                        "die",
+                        "be_dealt_damage"
+                    ],
+                    "$comment": "Only these two evidenced in the corpus ('would die' / 'would be dealt damage'). A closed enum, deliberately - a differently-worded future card should extend this rather than silently pass through a free string."
+                },
+                "scope": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "enum": [
+                                "this_turn"
+                            ]
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Null when the corpus text has no explicit turn window (Zhonya's Hourglass: 'The next time a friendly unit would die, kill this instead' - no 'this turn')."
+                },
+                "replacement": {
+                    "$ref": "#/$defs/EffectNode",
+                    "$comment": "What happens INSTEAD of the watched event. References the object that would have been affected via ReferenceNode(role='event_param') - NOT necessarily the replacement's own target: Zhonya's Hourglass replaces 'a friendly unit would die' with 'kill THIS [the Hourglass itself] instead', a different object entirely from event_param, while Tactical Retreat's replacement (heal/exhaust/recall) DOES act on event_param. Both are representable the same way - self vs event_param in the replacement's own target.reference - without a special case here."
+                }
+            },
+            "$comment": "'The next time <subject> would <event>[, <scope>], <replacement> instead.' (rule 390.3 Delayed Replacement family, prevention/substitution sub-shape - Zhonya's Hourglass, Counter Strike, Smite, Tactical Retreat). Distinct from DelayedEffectNode (which ADDS an effect to a future object, not REPLACES what would happen to a present/filtered one) and from ReplacementAbilityNode (a top-level AbilityNode for a permanent, ongoing replacement - this is a ONE-SHOT effect-sequence step instead, reached via 'The next time...' card text mid-spell/ability)."
         },
         "RepeatEffectNode": {
             "type": "object",

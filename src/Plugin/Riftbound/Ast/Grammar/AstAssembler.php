@@ -179,8 +179,19 @@ final class AstAssembler
             // since PlayCostAbilityParser already resolves that pattern
             // before this fallback is ever reached.
             $effect = $this->sequenceParser->parse($tokens);
-            if (in_array($effect['kind'] ?? null, ['action', 'sequence', 'conditional', 'for_each', 'optional', 'cost_gated'], true)) {
-                return $effect;
+            if (in_array($effect['kind'] ?? null, ['action', 'sequence', 'conditional', 'for_each', 'optional', 'cost_gated', 'would_instead', 'delayed', 'choose_option', 'choose'], true)) {
+                // Wrapped in a StaticAbilityNode (condition=null, modifier=
+                // effect) rather than returned bare - AbilityNode's oneOf has
+                // no member for a bare EffectNode at the TOP level, only
+                // nested inside StaticAbilityNode.modifier (already widened
+                // to accept EffectNode directly). Found by validating
+                // Zhonya's Hourglass (a GEAR, not a spell, so it never gets
+                // buildAbilityNode's is_spell='spell_effect' wrapper) against
+                // the schema and seeing "oneOf matched 0 branches" - the bare
+                // sequence had been silently schema-invalid here all along,
+                // just never noticed because no non-spell card had reached
+                // this exact fallback with multi-step content before.
+                return ['kind' => 'static', 'condition' => null, 'modifier' => $effect];
             }
         }
 

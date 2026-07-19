@@ -266,6 +266,11 @@ final class EffectWrapperParser
             return $isOptional ? ['kind' => 'optional', 'effect' => $modifier] : $modifier;
         }
 
+        $wouldInstead = $this->parseWouldInsteadEffect($clauseTokens);
+        if ($wouldInstead !== null) {
+            return $isOptional ? ['kind' => 'optional', 'effect' => $wouldInstead] : $wouldInstead;
+        }
+
         $delayed = $this->parseDelayedEffect($clauseTokens);
         if ($delayed !== null) {
             return $isOptional ? ['kind' => 'optional', 'effect' => $delayed] : $delayed;
@@ -293,6 +298,80 @@ final class EffectWrapperParser
      *
      * @param list<LexicalToken> $tokens
      */
+    /**
+     * "The next time <subject> would <event>[, this turn], <replacement>
+     * instead." (rule 390.3 Delayed Replacement, prevention/substitution
+     * sub-shape - Zhonya's Hourglass, Tactical Retreat, Counter Strike,
+     * Smite - 4 corpus cards). <subject> can be a filter ("a friendly
+     * unit") or a pronoun bound earlier ("it"/"that unit") -
+     * TargetPhraseParser already handles both the same way.
+     *
+     * @param list<LexicalToken> $tokens
+     */
+    private function parseWouldInsteadEffect(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (array_slice($canon, 0, 3) !== ['the', 'next', 'time']) {
+            return null;
+        }
+        $subjectMatch = $this->targetParser->parse(array_slice($canon, 3));
+        if ($subjectMatch === null) {
+            return null;
+        }
+        $pos = 3 + $subjectMatch['consumed'];
+        $event = null;
+        if (array_slice($canon, $pos, 2) === ['would', 'die']) {
+            $event = 'die';
+            $pos += 2;
+        } elseif (array_slice($canon, $pos, 4) === ['would', 'be', 'deal', 'damage']) {
+            $event = 'be_dealt_damage';
+            $pos += 4;
+        }
+        if ($event === null) {
+            return null;
+        }
+        $scope = null;
+        if (($canon[$pos] ?? null) === 'this turn') {
+            $scope = 'this_turn';
+            $pos++;
+        }
+
+        $nonPunctSeen = 0;
+        $commaTokenIdx = null;
+        foreach ($tokens as $ti => $t) {
+            if ($t->type === LexicalTokenType::Punctuation) {
+                if ($t->raw === ',' && $nonPunctSeen === $pos) {
+                    $commaTokenIdx = $ti;
+                    break;
+                }
+                continue;
+            }
+            $nonPunctSeen++;
+        }
+        if ($commaTokenIdx === null) {
+            return null;
+        }
+        $replacementTokens = array_slice($tokens, $commaTokenIdx + 1);
+        $replacementWords = array_values(array_filter($replacementTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if ($replacementWords !== [] && mb_strtolower(end($replacementWords)->canonical ?? end($replacementWords)->raw) === 'instead') {
+            $lastWordIdx = null;
+            foreach ($replacementTokens as $ti => $t) {
+                if ($t === end($replacementWords)) {
+                    $lastWordIdx = $ti;
+                    break;
+                }
+            }
+            if ($lastWordIdx !== null) {
+                $replacementTokens = array_slice($replacementTokens, 0, $lastWordIdx);
+            }
+        }
+
+        $replacement = $this->parse($replacementTokens);
+
+        return ['kind' => 'would_instead', 'subject' => $subjectMatch['target'], 'event' => $event, 'scope' => $scope, 'replacement' => $replacement];
+    }
+
     private function parseDelayedEffect(array $tokens): ?array
     {
         $objectTypeWords = ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend'];

@@ -173,14 +173,16 @@ final class InEffectConditionParser
             }
         }
 
-        if ($canon === ['this', 'kill', 'it']) {
-            // "If this kills it, draw 1." (Disintegrate, the only corpus card
-            // with this exact shape) - "this" is the preceding action (the
-            // damage just dealt), "it" is that action's target. Asking
-            // whether an object died as a RESULT of the preceding step is
-            // the same underlying fact as "the object no longer exists" -
-            // reuses ExistenceConditionNode(negated) rather than inventing a
-            // new outcome-check ConditionNode kind for a single card.
+        if ($canon === ['this', 'kill', 'it'] || $canon === ['it', 'would', 'die', 'this turn']) {
+            // "If this kills it, draw 1." (Disintegrate) / "If it would die
+            // this turn, banish it instead." (Smite) - the SAME underlying
+            // check (is the just-dealt damage lethal), just RETROSPECTIVE
+            // phrasing in the first ("this" = the damage already dealt) vs
+            // PROSPECTIVE in the second ("would die" = about to happen,
+            // gating what replaces it) - both reduce to "it" no longer
+            // existing. Reuses ExistenceConditionNode(negated) rather than a
+            // new outcome-check ConditionNode kind for what is still only 2
+            // corpus cards combined.
             return [
                 'kind' => 'existence',
                 'negated' => true,

@@ -55,6 +55,7 @@ final class EffectVerbMap
         // entry) - just never wired to an effectId before (rule 189, rule
         // 359.3.f.4, rule 464.1.b for battlefields).
         'control' => 'gain_control',
+        'prevent' => 'prevent_damage',
         'scores' => 'gain_point',
         'scored' => 'gain_point',
     ];
