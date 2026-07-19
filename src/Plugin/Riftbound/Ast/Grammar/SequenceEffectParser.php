@@ -99,6 +99,8 @@ final class SequenceEffectParser
             $sentence = $this->stripStartingWithNextPlayer($sentence);
             $sentence = $this->stripNextTimeIt($sentence);
             $sentence = $this->stripAsAdditionalCostToPlay($sentence);
+            $hasLeadingThisTurn = $this->hasLeadingThisTurn($sentence);
+            $sentence = $this->stripLeadingThisTurn($sentence);
 
             if ($this->isChoose($sentence)) {
                 $bindingId = 'binding_' . $this->nextBindingId++;
@@ -108,6 +110,51 @@ final class SequenceEffectParser
                 $target = $match['target'] ?? ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => (object) [], 'zone' => null];
                 $target['bindingId'] = $bindingId;
                 $steps[] = ['kind' => 'choose', 'target' => $target];
+
+                // "Choose a friendly unit AND an enemy unit." (Challenge,
+                // Marching Orders) - TWO DISTINCT filters, unlike "enemy
+                // units and gear" (a single filter's cardTypeIds list,
+                // already merged by TargetPhraseParser's own "or"/"and"
+                // continuation inside its object-type-word loop - that loop
+                // only continues the SAME filter when the word right after
+                // "and" is itself another type word, which "an"/"enemy"
+                // is not, so it correctly stops consuming here instead).
+                // Previously the leftover "and an enemy unit" was silently
+                // dropped - $match['consumed'] was never even checked - the
+                // second half vanished with no diagnostic, on cards whose
+                // whole point (Challenge, Clash of Giants's sibling shape)
+                // is that TWO different objects get chosen. Detected by
+                // trying a SECOND independent target-parse starting right
+                // after "and", not by guessing a fixed word count.
+                if ($match !== null) {
+                    $afterFirst = array_slice($targetWords, $match['consumed']);
+                    // "Choose a friendly unit ANYWHERE and an enemy unit at
+                    // a battlefield." (Marching Orders) - a bare location
+                    // qualifier on the FIRST target only, sitting between it
+                    // and "and" - skipped the same way "here"/"at a
+                    // battlefield" are already skipped elsewhere (not
+                    // represented, a known LocationQualifier gap), just so
+                    // it doesn't block finding "and" right after it.
+                    if (($afterFirst[0] ?? null) === 'anywhere') {
+                        $afterFirst = array_slice($afterFirst, 1);
+                    }
+                    if (($afterFirst[0] ?? null) === 'and') {
+                        $secondMatch = $targetParser->parse(array_slice($afterFirst, 1));
+                        if ($secondMatch !== null) {
+                            $secondBindingId = 'binding_' . $this->nextBindingId++;
+                            $secondTarget = $secondMatch['target'];
+                            $secondTarget['bindingId'] = $secondBindingId;
+                            $steps[] = ['kind' => 'choose', 'target' => $secondTarget];
+                        }
+                    }
+                }
+                $i++;
+                continue;
+            }
+
+            $mutualDamage = $this->tryParseMutualDamage($sentence, $steps);
+            if ($mutualDamage !== null) {
+                $steps[] = $mutualDamage;
                 $i++;
                 continue;
             }
@@ -120,7 +167,7 @@ final class SequenceEffectParser
                     if ($costResult !== [] && $costResult[0]['kind'] !== 'unresolved') {
                         $thenTokens = $this->afterIfYouDo($next);
                         $thenEffect = $this->wrapperParser->parse($thenTokens);
-                        $step = ['kind' => 'cost_gated', 'cost' => $costResult[0], 'then' => $thenEffect];
+                        $step = ['kind' => 'cost_gated', 'cost' => count($costResult) === 1 ? $costResult[0] : $costResult, 'then' => $thenEffect];
                         $consumed = 2;
                         // "you may exhaust a friendly unit. If you do, draw
                         // 2. OTHERWISE, draw 1." (Meditation, the only
@@ -134,6 +181,30 @@ final class SequenceEffectParser
                         }
                         $steps[] = $step;
                         $i += $consumed;
+                        continue;
+                    }
+                }
+            }
+
+            // "Channel 2 runes exhausted. If you couldn't channel 2 runes
+            // this way, draw 1." (Catalyst of Aeons, Mobilize) - rule
+            // 430.4's OWN worked example. Unlike "you may X. If you do, Y."
+            // (cost_gated above), the action here is MANDATORY (not gated
+            // behind a choice) and the follow-up fires on the NEGATIVE,
+            // SHORTFALL case instead - "couldn't channel 2" means fewer
+            // than 2 runes were available, not that the player declined.
+            // Checked only when sentence $i itself resolves to a plain
+            // ActionEffectNode (not "you may..." - that shape belongs to
+            // the cost_gated branch above, checked first).
+            if ($i + 1 < $count) {
+                $next = $this->stripLeadingThen($sentences[$i + 1]);
+                if ($this->isIfYouCant($next)) {
+                    $actionEffect = $this->wrapperParser->parse($sentence);
+                    if (($actionEffect['kind'] ?? null) === 'action') {
+                        $ifShortTokens = $this->afterIfYouCant($next);
+                        $ifShortEffect = $this->wrapperParser->parse($ifShortTokens);
+                        $steps[] = ['kind' => 'shortfall', 'action' => $actionEffect, 'ifShort' => $ifShortEffect];
+                        $i += 2;
                         continue;
                     }
                 }
@@ -180,7 +251,20 @@ final class SequenceEffectParser
                 // (an event count, not an object count) - not guessed at.
             }
 
-            $steps[] = $this->parseWithPossiblePronounSubject($sentence);
+            $step = $this->parseWithPossiblePronounSubject($sentence);
+            // "This turn, increase its Might to the Might of another
+            // friendly unit." (Convergent Mutation) - rule 472.1.a.1: Might
+            // ASSIGNMENT (not an arithmetic delta, despite the "increase"
+            // verb) resolves to a ModifierEffectNode, which carries its OWN
+            // 'duration' field (required) rather than being wrapped in a
+            // separate DurationEffectNode. Only applied to a 'modifier'
+            // result - a leading "This turn," in front of anything else
+            // (not evidenced in the corpus) is left alone rather than
+            // guessed at.
+            if ($hasLeadingThisTurn && ($step['kind'] ?? null) === 'modifier') {
+                $step['duration'] = ['kind' => 'this_turn', 'condition' => null];
+            }
+            $steps[] = $step;
             $i++;
         }
 
@@ -313,6 +397,191 @@ final class SequenceEffectParser
         }
 
         return $sentence;
+    }
+
+    /**
+     * "This turn, increase its Might to..." (Convergent Mutation) - unlike
+     * a TRAILING "...this turn" (already handled where it matters, e.g.
+     * PermissionModifierParser's $turnDuration check), a LEADING "This
+     * turn," marks the duration of the sentence's own effect, not a mere
+     * timing footnote - dropped by the caller only for kinds where that
+     * loss would be wrong (see stripLeadingThisTurn's caller).
+     *
+     * @param list<LexicalToken> $sentence
+     */
+    private function hasLeadingThisTurn(array $sentence): bool
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+
+        return $words !== [] && $words[0]->type === LexicalTokenType::Duration && $words[0]->canonical === 'this turn';
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     * @return list<LexicalToken>
+     */
+    private function stripLeadingThisTurn(array $sentence): array
+    {
+        if (!$this->hasLeadingThisTurn($sentence)) {
+            return $sentence;
+        }
+        foreach ($sentence as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                return array_slice($sentence, $i + 1);
+            }
+        }
+
+        return $sentence;
+    }
+
+    /**
+     * "They/We deal damage equal to {their,our} Mights to each other." - the
+     * SAME exact tail phrase across all 6 corpus cards with this shape
+     * (Challenge, Clash of Giants, Carnivorous Snapvine, Dragon's Rage,
+     * Gentlemen's Duel, Marching Orders). "Each other" inherently needs TWO
+     * distinguishable participants trading damage simultaneously, each
+     * using its OWN Might as the amount - a genuinely different shape from
+     * an ordinary single-target ActionEffectNode, so matched narrowly on
+     * this literal wording rather than generalized. Reuses EXISTING schema
+     * shapes only (no new node kind): a 'sequence' of two ActionEffectNodes
+     * (deal_damage), each sourced from one participant and targeting the
+     * other, amount = ValueNode(stat_ref, stat=might, of=that same source).
+     *
+     * @param list<LexicalToken> $sentence
+     * @param list<array> $steps steps already built for this ability,
+     *     searched (and possibly amended with a fresh bindingId - see
+     *     resolveMutualParticipants) to find the two participants
+     */
+    private function tryParseMutualDamage(array $sentence, array &$steps): ?array
+    {
+        $canon = $this->canonicalWords($sentence);
+        if (!in_array($canon[0] ?? null, ['they', 'we'], true)) {
+            return null;
+        }
+        $possessive = $canon[0] === 'we' ? 'our' : 'their';
+        $tail = ['deal', 'damage', 'equal', 'to', $possessive, 'might', 'to', 'each', 'other'];
+        if (array_slice($canon, 1, count($tail)) !== $tail) {
+            return null;
+        }
+
+        $participants = $this->resolveMutualParticipants($canon[0], $steps);
+        if ($participants === null) {
+            // Matched the "each other" tail but couldn't tell the two
+            // participants apart ("Choose two units." - Clash of Giants -
+            // a single quantity=2 binding, not two named ones). Returning
+            // an explicit UnresolvedEffectNode here, rather than null,
+            // matters: null would fall through to
+            // parseWithPossiblePronounSubject's generic pronoun handling,
+            // which WOULD "succeed" - EffectSubjectParser resolves "They"
+            // fine on its own, and ActionEffectParser's possessive-stat
+            // check ('their' -> role=self) would silently produce "equal to
+            // MY OWN Might" on a SPELL with no Might stat of its own - a
+            // schema-valid but semantically nonsensical result, worse than
+            // an honest gap.
+            return [
+                'kind' => 'unresolved',
+                'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $sentence)),
+                'reason' => 'mutual "each other" damage exchange needs two individually-addressable participants; this binding has no way to distinguish them (e.g. "Choose two units" - a single quantity=2 binding, not two named ones)',
+            ];
+        }
+        [$a, $b] = $participants;
+
+        $makeDeal = static fn (array $source, array $targetReference): array => [
+            'kind' => 'action',
+            'effectId' => 'deal_damage',
+            'amount' => [
+                'kind' => 'stat_ref',
+                'stat' => 'might',
+                'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $source],
+                'aggregation' => null,
+            ],
+            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $targetReference],
+            'source' => $source,
+            'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+            '_unparsedContext' => [],
+        ];
+
+        return ['kind' => 'sequence', 'steps' => [$makeDeal($a, $b), $makeDeal($b, $a)]];
+    }
+
+    /**
+     * Finds the two participants a mutual-damage sentence needs, from
+     * whatever bindings the sentences BEFORE it already established.
+     * Deliberately conservative: returns null (leaving the sentence
+     * unresolved rather than guessing) for the one corpus shape this can't
+     * safely tell apart - "Choose two units." (Clash of Giants) creates a
+     * SINGLE binding with quantity=2, not two individually addressable
+     * ones; this schema has no "first/second member of a pair" reference
+     * role to split it with, and inventing one for a single card is not
+     * attempted here.
+     *
+     * @param list<array> $steps
+     * @return array{0: array, 1: array}|null two ReferenceNode-shaped arrays
+     */
+    private function resolveMutualParticipants(string $subjectWord, array &$steps): ?array
+    {
+        if ($subjectWord === 'we') {
+            // "When you play me, choose an enemy unit... We deal damage..."
+            // (Carnivorous Snapvine) - "We" = me (the permanent whose
+            // ability this is) and the one just-chosen unit.
+            for ($j = count($steps) - 1; $j >= 0; $j--) {
+                if (($steps[$j]['kind'] ?? null) === 'choose') {
+                    $chosenId = $steps[$j]['target']['bindingId'];
+
+                    return [['role' => 'self'], ['role' => 'target_binding', 'targetBindingId' => $chosenId]];
+                }
+            }
+
+            return null;
+        }
+
+        $lastIndex = count($steps) - 1;
+        if ($lastIndex < 0 || ($steps[$lastIndex]['kind'] ?? null) !== 'choose') {
+            return null;
+        }
+        $lastId = $steps[$lastIndex]['target']['bindingId'];
+
+        // Case 1: "Choose A and B. They deal damage..." (Challenge, Marching
+        // Orders) - the "and" split above already produced TWO consecutive
+        // 'choose' steps with their own distinct bindingIds.
+        if ($lastIndex - 1 >= 0 && ($steps[$lastIndex - 1]['kind'] ?? null) === 'choose') {
+            $firstId = $steps[$lastIndex - 1]['target']['bindingId'];
+
+            return [
+                ['role' => 'target_binding', 'targetBindingId' => $firstId],
+                ['role' => 'target_binding', 'targetBindingId' => $lastId],
+            ];
+        }
+
+        // Case 2: "<action targeting one unit>. Then choose another...
+        // They deal damage..." (Dragon's Rage: "Move an enemy unit."/
+        // Gentlemen's Duel: "Give a friendly unit +3 Might this turn.") -
+        // the PRECEDING step's own target is the first participant, never
+        // given an explicit bindingId (nothing needed to name it before
+        // now) - assigned one here, retroactively, so both participants
+        // are addressable the same way. $steps is held by reference
+        // specifically so this correction is visible to the final
+        // assembled ability, not just to this method's return value.
+        if ($lastIndex - 1 >= 0) {
+            $prior = &$steps[$lastIndex - 1];
+            $priorTarget = $prior['target'] ?? $prior['effect']['target'] ?? null;
+            if (is_array($priorTarget) && ($priorTarget['bindingId'] ?? null) === null) {
+                $freshId = 'binding_' . $this->nextBindingId++;
+                if (isset($prior['target'])) {
+                    $prior['target']['bindingId'] = $freshId;
+                } else {
+                    $prior['effect']['target']['bindingId'] = $freshId;
+                }
+
+                return [
+                    ['role' => 'target_binding', 'targetBindingId' => $freshId],
+                    ['role' => 'target_binding', 'targetBindingId' => $lastId],
+                ];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -506,6 +775,40 @@ final class SequenceEffectParser
         $words = $this->canonicalWords($sentence);
 
         return array_slice($words, 0, 3) === ['if', 'you', 'do'];
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     */
+    private function isIfYouCant(array $sentence): bool
+    {
+        $words = $this->canonicalWords($sentence);
+        $lead = array_slice($words, 0, 3);
+
+        return $lead === ['if', 'you', "can't"] || $lead === ['if', 'you', "couldn't"];
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     * @return list<LexicalToken>
+     */
+    private function afterIfYouCant(array $sentence): array
+    {
+        // Unlike afterIfYouDo (always exactly 3 words: "if"/"you"/"do"),
+        // the words between "if you can't/couldn't" and the comma vary -
+        // sometimes nothing at all ("If you can't, draw 1." - Mobilize),
+        // sometimes a full restatement of the action ("If you couldn't
+        // channel 2 runes this way," - Catalyst of Aeons) that carries no
+        // new information (the action itself is already 'action' on the
+        // ShortfallEffectNode) - skipped by finding the comma directly
+        // rather than a fixed word count.
+        foreach ($sentence as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                return array_slice($sentence, $i + 1);
+            }
+        }
+
+        return [];
     }
 
     /**

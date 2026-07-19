@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.36"
+                "2.47"
             ]
         },
         "cardId": {
@@ -137,9 +137,11 @@
                 "gain_xp",
                 "exhaust",
                 "gain_point",
-                "gain_control"
+                "gain_control",
+                "take_additional_turn",
+                "spend_buff"
             ],
-            "$comment": "Sourced from EffectDictionary.json v1.5 (31 entries). Any effect not in this list is a schema/dictionary gap, not a free-text fallback."
+            "$comment": "Sourced from EffectDictionary.json v1.7 (33 entries). Any effect not in this list is a schema/dictionary gap, not a free-text fallback."
         },
         "EventId": {
             "type": "string",
@@ -229,9 +231,10 @@
                 "paid_additional_cost",
                 "has_discarded_card_this_turn",
                 "has_gained_xp_this_turn",
-                "is_at_battlefield"
+                "is_at_battlefield",
+                "is_at_my_battlefield"
             ],
-            "$comment": "Derived boolean predicates defined directly by rule text rather than by an effect/event (e.g. 'is_mighty' = rule 706, Might >= 5, evaluated against the LayersResolver's current Might, not printed Might). These are NOT KeywordDictionary entries - a card does not 'have' Mighty the way it has Deflect, it either currently satisfies the predicate or not. 'has_played_card_this_turn' added while building the KeywordAbilityResolver: needed to parse the Legion dependent keyword (rule 812.1.c - 'if you have played another card this turn'), tracked per-turn state rather than a simple stat comparison like Level's XP threshold. 'is_token' added after corpus validation: 'token' tokenizes as its own OBJECT-type token (Lexicon already had it), distinct from cardTypeIds, and modifies a subject the same way 'buffed'/'exhausted' do ('Your token units have Tank'). The negated form ('non-token', 'non-Recruit') is a separate, still-unhandled gap - documented since TriggerClauseParser was built, not solved by this addition. Recommendation: promote this enum to a standalone ConditionDictionary.json alongside the others, following the same audit discipline, rather than leaving it inline here long-term."
+            "$comment": "Derived boolean predicates defined directly by rule text rather than by an effect/event (e.g. 'is_mighty' = rule 706, Might >= 5, evaluated against the LayersResolver's current Might, not printed Might). These are NOT KeywordDictionary entries - a card does not 'have' Mighty the way it has Deflect, it either currently satisfies the predicate or not. 'has_played_card_this_turn' added while building the KeywordAbilityResolver: needed to parse the Legion dependent keyword (rule 812.1.c - 'if you have played another card this turn'), tracked per-turn state rather than a simple stat comparison like Level's XP threshold. 'is_token' added after corpus validation: 'token' tokenizes as its own OBJECT-type token (Lexicon already had it), distinct from cardTypeIds, and modifies a subject the same way 'buffed'/'exhausted' do ('Your token units have Tank'). The negated form ('non-token', 'non-Recruit') is a separate, still-unhandled gap - documented since TriggerClauseParser was built, not solved by this addition. 'is_at_my_battlefield' added for the 8-card 'at my battlefield' filter qualifier ('Other buffed friendly units AT MY BATTLEFIELD have +2 Might.' - Lee Sin, Centered; 'Deal 4 to all units AT MY BATTLEFIELD.' - Kog'Maw, Caustic): distinct from 'is_at_battlefield' (checks whether THIS object itself is at a battlefield, any battlefield) - this instead checks whether the object shares the SAME battlefield location as the ability's own source, previously silently dropped into _unparsedContext on every one of these 8 cards (they still 'resolved' with zero diagnostics, just without this filter - a schema gap, not a parser failure, same class of silent-but-wrong bug found repeatedly this session). Recommendation: promote this enum to a standalone ConditionDictionary.json alongside the others, following the same audit discipline, rather than leaving it inline here long-term."
         },
         "ZoneId": {
             "type": "string",
@@ -776,6 +779,12 @@
                     "$ref": "#/$defs/MatchesFilterConditionNode"
                 },
                 {
+                    "$ref": "#/$defs/OrdinalOccurrenceConditionNode"
+                },
+                {
+                    "$ref": "#/$defs/EventOccurredConditionNode"
+                },
+                {
                     "$ref": "#/$defs/UnresolvedConditionNode"
                 }
             ]
@@ -927,6 +936,61 @@
                     "$ref": "#/$defs/TargetNode"
                 }
             }
+        },
+        "OrdinalOccurrenceConditionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "ordinal",
+                "scope"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "ordinal_occurrence"
+                },
+                "ordinal": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "scope": {
+                    "type": "string",
+                    "enum": [
+                        "this_turn"
+                    ],
+                    "$comment": "The window within which occurrences are counted. Only 'this_turn' evidenced in the corpus ('each turn'/'in a turn'), kept a single-value enum rather than free text - matches DelayedEffectNode's 'scope' precedent - so a differently-scoped future card is forced to extend this deliberately."
+                }
+            },
+            "$comment": "Rule 383.1: '\"the [Nth] time\" followed by a game action or event' is one of the three recognized Triggered Ability grammars (alongside 'When...' and 'At the start/end of...'). Used as a TriggerNode.filters entry to constrain a trigger to fire only on the ordinal-th occurrence of its event within 'scope' per turn - 'The first time a friendly unit dies each turn, draw 1.' (Wraith of Echoes) fires on the 1st friendly-unit-death this turn, not every subsequent one. EVALUATING this (tracking how many times the event has already fired this turn) is a Layer 3/runtime concern (PROJECT_GUIDELINES.md #7.1, needs an occurrence counter the LayersResolver/EffectExecutor don't have yet) - this node only describes WHICH occurrence qualifies, the same offline/online separation ExistenceConditionNode already draws between describing a condition and evaluating it against live board state (also true of ExistenceConditionNode itself: describing 'if you control a unit' needs no runtime state to EXIST as an AST node, only to be CHECKED). 6 corpus cards: Draven Audacious, Lucian Merciless, Miss Fortune Captain, Shard of Undoing, Wraith of Echoes, Yasuo Windrider."
+        },
+        "EventOccurredConditionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "eventId",
+                "filter",
+                "scope"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "event_occurred"
+                },
+                "eventId": {
+                    "$ref": "#/$defs/EventId"
+                },
+                "filter": {
+                    "$ref": "#/$defs/SelectorFilterNode"
+                },
+                "scope": {
+                    "type": "string",
+                    "enum": [
+                        "this_turn"
+                    ],
+                    "$comment": "Matches DelayedEffectNode/OrdinalOccurrenceConditionNode's own 'scope' precedent - single-value enum rather than free text, so a differently-scoped future card is forced to extend this deliberately."
+                }
+            },
+            "$comment": "'if an enemy unit has died this turn' (Spoils of War) / 'if a unit died this turn' (Towering Pairofant) - checks whether AT LEAST ONE object matching 'filter' triggered 'eventId' within 'scope', a HISTORICAL/turn-tracked check. Distinct from ExistenceConditionNode (checks CURRENT board presence, not past events) and from the fixed NamedConditionId 'has_X_this_turn' entries (has_played_card_this_turn, has_discarded_card_this_turn, has_gained_xp_this_turn - all scoped to the CONTROLLER's own actions specifically; this instead checks ANY object matching an arbitrary filter, via 'filter', regardless of controller). EVALUATING this needs a Layer 3/runtime event-history log this schema doesn't itself compute - same offline/online split as ExistenceConditionNode and OrdinalOccurrenceConditionNode (describing a condition is not the same as checking it against live/historical game state). 2 corpus cards, both using the SAME verb ('died' -> EventId 'permanent_killed', TriggerVerbMap's own 'die' mapping reused here)."
         },
         "UnresolvedConditionNode": {
             "type": "object",
@@ -1398,9 +1462,58 @@
                     "$ref": "#/$defs/ForEachChoiceEffectNode"
                 },
                 {
+                    "$ref": "#/$defs/ShortfallEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/WaiveOwnCostEffectNode"
+                },
+                {
                     "$ref": "#/$defs/UnresolvedEffectNode"
                 }
             ]
+        },
+        "WaiveOwnCostEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "resource"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "waive_own_cost"
+                },
+                "resource": {
+                    "type": "string",
+                    "enum": [
+                        "all",
+                        "energy",
+                        "power"
+                    ]
+                }
+            },
+            "$comment": "Rule 356.1.b.1/b.2 applied to THIS card's own base cost - 'ignore this spell's cost' (Wallop, Call to Glory: both an 'If you do,' consequence of an additional cost paid to play the spell). Distinct from ActionEffectNode.ignoresCost, which covers the SAME rule but for playing a DIFFERENT card via the 'play' effect (e.g. 'play a unit from your trash, ignoring its cost') - this node is for the ability's own source instead, with no target to attach a field to. Only 'all' evidenced (both corpus cards); 'energy'/'power' included for the same asymmetric-waiver reading rule 356.1.b.2 already establishes elsewhere, not guessed at without evidence, just not excluded by construction."
+        },
+        "ShortfallEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "action",
+                "ifShort"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "shortfall"
+                },
+                "action": {
+                    "$ref": "#/$defs/ActionEffectNode"
+                },
+                "ifShort": {
+                    "$ref": "#/$defs/EffectNode"
+                }
+            },
+            "$comment": "Rule 430.4's OWN worked example: 'Channel 2 runes exhausted. If you couldn't channel 2 runes this way, draw 1.' - 'action' always executes first (rule 055: do as much as you can - NOT gated behind a cost/choice the way CostGatedEffectNode is; the action isn't optional, only its full completion is uncertain), then 'ifShort' additionally executes ONLY if 'action' could not be completed to its full stated amount (e.g. fewer than 2 runes were available to channel). Bundles both steps into ONE node rather than inventing a cross-step reference/binding mechanism for 'the previous step's own outcome' (nothing else in this schema needs one) - 'action' is never independently addressable from elsewhere, mirroring how CostGatedEffectNode already bundles its own cost+then pair the same way. Only 2 corpus cards (Mobilize: 'Channel 1 rune exhausted. If you can't, draw 1.'; Catalyst of Aeons, the rule's own example), but both are the rule's own worked example, not a guess."
         },
         "ChooseEffectNode": {
             "type": "object",
@@ -1504,7 +1617,19 @@
                     "const": "cost_gated"
                 },
                 "cost": {
-                    "$ref": "#/$defs/CostNode"
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/CostNode"
+                        },
+                        {
+                            "type": "array",
+                            "minItems": 2,
+                            "items": {
+                                "$ref": "#/$defs/CostNode"
+                            }
+                        }
+                    ],
+                    "$comment": "A single CostNode in the common case. An array when the cost clause joins TWO cost actions with 'and' rather than a comma - 'you may pay [1] AND EXHAUST this to draw 1.' (Spirit Wheel, Mistfall, The Boss) - mirrors CostModifierNode.reductionPerMatch's identical single-or-array widening for the same 'more than one, found via real corpus evidence, not built speculatively' reason."
                 },
                 "then": {
                     "$ref": "#/$defs/EffectNode"
@@ -1638,6 +1763,19 @@
                         "null"
                     ],
                     "$comment": "Channel-specific: 'Channel 1 rune exhausted'."
+                },
+                "ignoresCost": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "all",
+                        "energy",
+                        "power",
+                        null
+                    ],
+                    "$comment": "effectId='play'-specific: rule 356.1.b.1 - 'play a card ignoring its cost' sets base Energy AND Power cost to zero ('all'). Rule 356.1.b.2 - 'ignoring its Energy cost'/'ignoring its Power cost' sets only that one resource's base cost to zero, the other still applies ('energy'/'power'). 22 corpus cards found using this phrasing (Baited Hook, Dazzling Aurora, Fizz Trickster, Portal Rescue, Rift Herald, The Harrowing...); most already resolved as a bare 'play' ActionEffectNode before this field existed, silently dropping the whole 'ignoring its cost' clause into _unparsedContext with no diagnostic raised - a schema gap, not a parser bug, since the leaf effect DID resolve, just incompletely."
                 }
             },
             "$comment": "Deliberate design tradeoff: one generic leaf shape covering the union of parameters used by EffectDictionary's 27 effects, rather than 27 separate rigid variants. Each effectId's own 'parameters' entry in EffectDictionary documents which of these fields are actually meaningful for it. This keeps the schema maintainable while the effect vocabulary is still evolving; revisit as a stricter per-effect oneOf once the parser has stabilized against the full card pool."
@@ -1757,6 +1895,7 @@
                 "kind",
                 "filter",
                 "scope",
+                "quantifier",
                 "appliedEffect"
             ],
             "properties": {
@@ -1771,11 +1910,19 @@
                     "enum": [
                         "this_turn"
                     ],
-                    "$comment": "Rule 390.4/391: the window during which this Delayed Passive Ability watches for its first match. Only 'this_turn' evidenced in the corpus (all 4 cards: Ravenborn Tome, Raging Firebrand, Sun Disc, Temporal Portal read 'this turn'), kept as a single-value enum rather than a free string so a differently-worded future card is forced to extend this deliberately rather than silently drift."
+                    "$comment": "Rule 390.4/391: the window during which this Delayed Passive Ability watches for matches. Only 'this_turn' evidenced in the corpus (all cards: Ravenborn Tome, Raging Firebrand, Sun Disc, Temporal Portal, Confront read 'this turn'), kept as a single-value enum rather than a free string so a differently-worded future card is forced to extend this deliberately rather than silently drift."
+                },
+                "quantifier": {
+                    "type": "string",
+                    "enum": [
+                        "first",
+                        "each"
+                    ],
+                    "$comment": "'first' (the ORIGINAL 4-card meaning: Ravenborn Tome, Raging Firebrand, Sun Disc, Temporal Portal - all phrased 'The next <filter> you play this turn...') fires once, on the FIRST future object matching 'filter' within 'scope'. 'each' (Confront: 'Units you play this turn enter ready.' - a bare plural subject, no 'the next') instead applies appliedEffect to EVERY future matching object within 'scope', not just the first - a continuous filtered-future effect rather than a one-shot delayed one. Distinguishing wording: 'the next X' -> first; a bare plural type word with no article at all -> each (mirrors the SAME bare-plural-implies-'every' reading TargetPhraseParser already uses for Static subjects like 'Units can't move to base')."
                 },
                 "appliedEffect": {
                     "$ref": "#/$defs/EffectNode",
-                    "$comment": "What happens to the FIRST object matching 'filter' once played within 'scope' - Ravenborn Tome: a ModifierEffectNode (+1 Bonus Damage, layer='arithmetic'... actually a new concept, see note below). Applies only once, to that one object - not a continuous filter-wide effect like a normal ModifierEffectNode with a plural target would be."
+                    "$comment": "What happens to each qualifying object (see 'quantifier') once played within 'scope' - Ravenborn Tome: a ModifierEffectNode (+1 Bonus Damage, layer='arithmetic'... actually a new concept, see note below)."
                 },
                 "$comment": "Rule 390.4/391 (Delayed Passive Ability) / 390.3 (Delayed Replacement, when appliedEffect changes how an event resolves rather than adding a modifier - Sun Disc: 'The next unit you play this turn enters ready'). 'the next <filter> you <play/happens> <scope>, <effect>' - a delayed, one-shot effect bound to the FIRST future object matching filter, not a target-list of PRESENT objects (TargetNode's usual job). Distinct from ForEachEffectNode (which iterates PRESENT matches now) and from TriggeredAbilityNode (which fires on EVERY matching event, not just the first, and doesn't carry a filtered future OBJECT the way this does)."
             }
@@ -1901,7 +2048,8 @@
                         "grant_permission",
                         "restrict_permission",
                         "become_copy_of",
-                        "grant_ability"
+                        "grant_ability",
+                        "grant_ability_pool"
                     ]
                 },
                 "target": {
@@ -1952,6 +2100,17 @@
                     ],
                     "$comment": "Required (non-null) only when operation is grant_ability. Some cards grant an entire quoted ability rather than a stat/named keyword - 'friendly legends have \"[Exhaust]: Attach an Equipment...\"' (Forge of the Fluft), 'Units here have \"[Exhaust]: Gain 1 XP.\"' (Gardens of Becoming). The quote marks themselves carry no token (silently dropped by the Lexer, same fate as other stray punctuation) - what actually distinguishes this from an ordinary keyword grant is a COLON appearing where a keyword name would normally be, since the granted text is itself a full cost:effect Activated ability. Recursively parsed the SAME way AstAssembler parses a top-level Activated ability, reusing this AbilityNode union rather than inventing a narrower nested shape - a granted ability can be just as rich as a printed one."
                 },
+                "grantedAbilityPool": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/AbilityPoolNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Required (non-null) only when operation is grant_ability_pool. Unlike grantedAbility (ONE fixed, printed ability - a static, known-at-parse-time quote), this grants a DYNAMIC, evolving set: every qualifying Activated Ability currently printed on every object matching a filter, re-evaluated as the board changes - 'I have all [Exhaust] abilities of all friendly legends, units, and gear.' (Heimerdinger, Inventor, rule 472.2.a: 'Duplicating Rules Text from one Game Object to another'). The only corpus card with this shape; still grounded in a cited rule rather than left as a guess, unlike a purely hypothetical extension."
+                },
                 "copySource": {
                     "anyOf": [
                         {
@@ -1999,6 +2158,27 @@
                 }
             },
             "$comment": "This is the node the rejected schema's generic modifierValueNode was gesturing at, but grounded in the actual Layers system rather than free-standing amount/property fields. 'increase'/'decrease' order (all increases before decreases, rule 472.3.d) is an EXECUTION-time rule the LayersResolver enforces; it is not encoded per-node here since it's a property of the whole layer, not of one modifier. grant_permission/restrict_permission added for the 'can'/'can't'/'must'/'don't' family of Static abilities (rule 472.2's Ability layer covers this: these modify what a permanent CAN or CANNOT do, conceptually parallel to granting/removing a keyword, just not a named one from KeywordDictionary)."
+        },
+        "AbilityPoolNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "costFilter",
+                "of"
+            ],
+            "properties": {
+                "costFilter": {
+                    "type": "string",
+                    "enum": [
+                        "exhaust"
+                    ],
+                    "$comment": "Rule 472.2.a ('Duplicating Rules Text from one Game Object to another'). Selects which of the SOURCE objects' own Activated Abilities qualify to be duplicated - only those whose cost includes this CostNode kind. 'exhaust' is the only value evidenced (Heimerdinger, Inventor: 'I have all [Exhaust] abilities of all friendly legends, units, and gear.' - the [Exhaust] SYMBOL here marks an activated ability's self-exhaust cost, not a KeywordDictionary entry, hence a separate small enum here rather than reusing KeywordId). Kept a single-value enum rather than free text - matches DelayedEffectNode's 'scope' precedent - so a future differently-worded card is forced to extend this deliberately rather than silently drift."
+                },
+                "of": {
+                    "$ref": "#/$defs/TargetNode",
+                    "$comment": "The source objects whose qualifying abilities get duplicated onto the target - 'all friendly legends, units, and gear' for Heimerdinger. Re-evaluated as the board changes (a DYNAMIC pool, not a fixed snapshot taken once) - this is a Layer 3/runtime resolution detail this AST node only describes, does not itself compute."
+                }
+            }
         },
         "CreateTokenEffectNode": {
             "type": "object",
@@ -2290,6 +2470,17 @@
                     "items": {
                         "$ref": "#/$defs/KeywordId"
                     }
+                },
+                "additionalCost": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/AdditionalCostAbilityNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Optional, not required (so every existing SpellEffectAbilityNode instance stays valid unchanged) - null in the common case. Non-null for spells that lead with their own 'As you play this, you may <cost> as an additional cost[. If you do, <effect>.]' clause (Wallop, Call to Glory) BEFORE their main effect - the SAME AdditionalCostAbilityNode shape PlayCostAbilityParser already builds for permanents' Static-shape abilities ('As you play ME...'), reused here rather than duplicated, since a spell can have this leading clause too but has no separate Static ability slot to hold it in - unlike a permanent, a spell's WHOLE printed text is this one SpellEffectAbilityNode."
                 }
             }
         },

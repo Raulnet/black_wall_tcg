@@ -279,6 +279,39 @@ final class StaticAbilityParser
         $verb = $canonicalWords[$pos] ?? null;
 
         if ($verb !== 'have' && $verb !== 'give') {
+            // "Your Dragons' Energy costs are reduced by [2], to a minimum
+            // of [1]." (Herald of Scales) - the SAME concept the "the
+            // Energy costs FOR X is reduced by..." shape above already
+            // covers (appliesTo='matching_play_cost', Eager Apprentice),
+            // just with the SUBJECT phrase FIRST ("Your Dragons'") instead
+            // of wrapped after "for" - reuses $subjectMatch (the generic
+            // TargetPhraseParser subject already parsed above, already
+            // correctly resolving the "Dragon" tag) directly as
+            // appliesToFilter rather than re-parsing the subject a second
+            // time the way the "for X" shape has to.
+            if (in_array($verb, ['energy', 'power'], true) && ($canonicalWords[$pos + 1] ?? null) === 'costs'
+                && array_slice($canonicalWords, $pos + 2, 3) === ['are', 'reduced', 'by']
+                && isset($words[$pos + 5]) && $words[$pos + 5]->type === LexicalTokenType::Symbol
+            ) {
+                $sym = $words[$pos + 5];
+                $reduction = ['kind' => 'resource', 'resource' => $verb, 'amount' => $sym->numericValue, 'domain' => null];
+                $restWords = array_slice($words, $pos + 6);
+                $restCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $restWords);
+                $minCost = null;
+                if (array_slice($restCanon, 0, 4) === ['to', 'a', 'minimum', 'of']
+                    && isset($restWords[4]) && $restWords[4]->type === LexicalTokenType::Symbol
+                ) {
+                    $minSym = $restWords[4];
+                    $minCost = ['kind' => 'resource', 'resource' => $verb, 'amount' => $minSym->numericValue, 'domain' => null];
+                }
+                $modifier = [
+                    'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $subjectMatch['target']['filter'],
+                    'reductionPerMatch' => $reduction, 'countedBy' => null, 'minimumCost' => $minCost, 'linkedCostBinding' => null,
+                ];
+
+                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+            }
+
             // Try the cost-reduction family first ("I/This cost(s) X less...").
             $costModifier = $this->costReductionParser->parse(array_slice($words, $pos));
             if ($costModifier !== null) {
@@ -301,6 +334,43 @@ final class StaticAbilityParser
         $pos++;
 
         $grantTokens = array_slice($words, $pos);
+
+        // "I have all [Exhaust] abilities of all friendly legends, units,
+        // and gear." (Heimerdinger, Inventor) - a DYNAMIC pool grant (rule
+        // 472.2.a: "Duplicating Rules Text from one Game Object to
+        // another"), distinct from BOTH the FIXED quoted-ability colon
+        // shape just below (no colon in this sentence at all) and the
+        // ordinary keyword/stat grant further down (grantParser has no
+        // notion of "abilities belonging to OTHER objects"). Checked first
+        // since "all SYMBOL abilities of" is its own unambiguous marker -
+        // the SYMBOL type check (not just the canonical string 'exhaust')
+        // matters because the bare WORD "exhaust"/"exhausted" also
+        // canonicalizes to 'exhaust' as an ADJECTIVE_CONDITIONS entry
+        // elsewhere in this pipeline (a different concept: "is exhausted",
+        // not the [Exhaust] cost symbol).
+        $grantCanon = array_slice($canonicalWords, $pos);
+        if (($grantCanon[0] ?? null) === 'all'
+            && ($words[$pos + 1]->type ?? null) === LexicalTokenType::Symbol
+            && $words[$pos + 1]->canonical === 'exhaust'
+            && ($grantCanon[2] ?? null) === 'ability'
+            && ($grantCanon[3] ?? null) === 'of'
+        ) {
+            $ofMatch = $this->subjectParser->parse(array_slice($grantCanon, 4));
+            if ($ofMatch !== null) {
+                return ['kind' => 'static', 'condition' => $condition, 'modifier' => [
+                    'kind' => 'modifier',
+                    'layer' => 'ability',
+                    'operation' => 'grant_ability_pool',
+                    'target' => $subjectMatch['target'],
+                    'attribute' => null,
+                    'amount' => null,
+                    'grantedKeywordId' => null,
+                    'grantedAbility' => null,
+                    'grantedAbilityPool' => ['costFilter' => 'exhaust', 'of' => $ofMatch['target']],
+                    'duration' => ['kind' => 'permanent', 'condition' => null],
+                ]];
+            }
+        }
 
         // "friendly legends have "[Exhaust]: Attach an Equipment..."" - a
         // whole quoted Activated ability being granted, not a stat/named

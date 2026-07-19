@@ -561,6 +561,19 @@
         },
         {
             "type": "ACTION",
+            "canonical": "take_turn",
+            "aliases": [
+                "take a turn",
+                "take an additional turn"
+            ],
+            "caseSensitive": false,
+            "multiWord": true,
+            "pattern": null,
+            "description": "Rule 734-738: create an Additional Turn, inserted into the turn queue after the current turn (Time Warp: 'Take a turn after this one.'). Mirrors 'gain control' below - a multi-word phrase collapsed to one ACTION token via maximal munch, rather than parsed word-by-word.",
+            "rawType": null
+        },
+        {
+            "type": "ACTION",
             "canonical": "control",
             "aliases": [
                 "control",
@@ -1512,13 +1525,14 @@
             "type": "STAT",
             "canonical": "might",
             "aliases": [
-                "might"
+                "might",
+                "mights"
             ],
             "caseSensitive": false,
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Maps to ValueNode.stat='might'. 44 occurrences as a plain word (on top of 623 :rb_might: symbol occurrences already handled by SymbolDictionary)."
+            "description": "Maps to ValueNode.stat='might'. 44 occurrences as a plain word (on top of 623 :rb_might: symbol occurrences already handled by SymbolDictionary). 'mights' (plural, 6 cards - 'deal damage equal to their Mights to each other') added separately: unlike the singular, which shares a spelling with the ordinary English modal verb ('this might happen'), 'mights' has no such collision, so adding it is strictly lower-risk than the existing singular alias."
         },
         {
             "type": "STAT",

@@ -1,0 +1,36 @@
+Legend:
+1 Fiora, Grand Duelist
+
+Champion:
+1 Fiora, Peerless
+
+MainDeck:
+3 Doran's Blade
+3 Strike Down
+3 Warmog's Armor
+3 B.F. Sword
+2 Pit Rookie
+2 Vengeance
+2 Dauntless Vanguard
+2 Punch First
+2 Veteran poro
+2 Jaull-Fish
+2 Show of Strength
+2 Laurent Duelist
+2 Royal Guard
+2 Unsung Hero
+1 Sacred Shears
+1 Riposte
+1 Fiora, Peerless
+2 Lucian, Merciless
+1 Yone, Blademaster
+1 Fiora, Worthy
+
+Battlefields:
+1 Ornn's Forge
+1 Sunken Temple
+1 Veiled Temple
+
+Runes:
+6 Body Rune
+6 Order Rune

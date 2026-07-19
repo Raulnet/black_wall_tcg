@@ -1,0 +1,34 @@
+Legend:
+1 Viktor, Herald of the Arcane
+
+Champion:
+1 Viktor, Innovator
+
+MainDeck:
+3 Eager Apprentice
+3 Ravenbloom Student
+3 Cruel Patron
+3 Cull the Weak
+3 Soaring Scout
+3 Noxian Drummer
+2 Consult the Past
+2 Jeweled Colossus
+2 Orb of Regret
+2 Smoke Screen
+2 Sprite Call
+2 Stupefy
+2 Mushroom Pouch
+2 Back to Back
+2 Hidden Blade
+1 Wraith of Echoes
+1 Grand Strategem
+1 Heimerdinger, Inventor
+
+Battlefields:
+1 Altar to Unity
+1 The Grand Plaza
+1 Trifarian War Camp
+
+Runes:
+6 Mind Rune
+6 Order Rune

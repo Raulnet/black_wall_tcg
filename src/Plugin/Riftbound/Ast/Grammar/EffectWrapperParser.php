@@ -48,6 +48,7 @@ final class EffectWrapperParser
         private readonly DynamicCostReductionParser $costReductionParser,
         private readonly StatRefValueParser $statRefValueParser,
         private readonly InEffectConditionParser $conditionParser,
+        private readonly EffectSubjectParser $subjectParser,
     ) {
     }
 
@@ -121,13 +122,39 @@ final class EffectWrapperParser
             }
         }
 
-        if ($toIndex !== null) {
-            $beforeTokens = array_slice($words, 0, $toIndex);
+        // "Banish a friendly unit, THEN play it TO base, ignoring its cost."
+        // (Portal Rescue) - a SECOND "to" belonging to the EFFECT's own
+        // destination phrase ("play it to base") sits after an explicit
+        // "then" cost/effect boundary. Scanning for the first "to" alone
+        // (below) would wrongly grab that inner "to" instead, slicing "then
+        // play it" into the cost side and leaving only "base, ignoring its
+        // cost" - missing its own verb - as the effect. "then" is an
+        // unambiguous cost/effect separator (never part of a destination
+        // phrase the way "to" is), so prefer it whenever it appears BEFORE
+        // any "to" in the sentence. When "to" comes first instead (Altar of
+        // Memories: "exhaust me TO draw 1, THEN put a card..."), the
+        // existing "to" handling below is already correct and untouched -
+        // "then" there is mid-EFFECT, handled by the recursive parse() call,
+        // not a cost/effect boundary itself.
+        $thenIndex = null;
+        foreach ($words as $i => $token) {
+            if (mb_strtolower($token->canonical ?? $token->raw) === 'then') {
+                $thenIndex = $i;
+                break;
+            }
+        }
+        $separatorIndex = $toIndex;
+        if ($thenIndex !== null && ($toIndex === null || $thenIndex < $toIndex)) {
+            $separatorIndex = $thenIndex;
+        }
+
+        if ($separatorIndex !== null) {
+            $beforeTokens = array_slice($words, 0, $separatorIndex);
             $costResult = $this->costParser->parseSegment($beforeTokens);
             $costIsResolved = $costResult !== [] && $costResult[0]['kind'] !== 'unresolved';
 
             if ($costIsResolved) {
-                $afterTokens = array_slice($words, $toIndex + 1);
+                $afterTokens = array_slice($words, $separatorIndex + 1);
                 // Was $this->actionParser->parse() only - too narrow, missed
                 // "give"/"become a copy of" if either appeared as the cost-
                 // gated consequence (Icevale Archer: "exhaust me to GIVE a
@@ -137,12 +164,73 @@ final class EffectWrapperParser
                 // parse() already falls back to actionParser internally when
                 // nothing more specific matches, so already-working cases are
                 // unaffected.
+                //
+                // "...then ITS OWNER plays it to any battlefield, ignoring
+                // its cost." (Thrill of the Hunt) - unlike Portal Rescue's
+                // bare imperative ("play it to base..."), this "then" clause
+                // has its own explicit subject. This recursive parse() call
+                // sits below SequenceEffectParser's subject-stripping layer
+                // (parseWithPossiblePronounSubject), so without stripping it
+                // here too, "its" would reach ActionEffectParser as a
+                // meaningless leading word and fail to match any verb.
+                // Mirrors parseWithPossiblePronounSubject's own handling.
+                $subjectMatch = $this->subjectParser->parse($afterTokens);
+                $source = null;
+                if ($subjectMatch !== null) {
+                    $source = $subjectMatch['reference'];
+                    $afterTokens = array_slice($afterTokens, $subjectMatch['consumed']);
+                }
                 $effect = $this->parse($afterTokens);
+                if ($source !== null && ($effect['kind'] ?? null) === 'action') {
+                    $effect['source'] = $source;
+                }
 
                 // A cost-gated effect is inherently optional (paying the cost is
                 // the "may") - "you may" is consumed above but not double-wrapped
                 // here, since CostGatedEffectNode already carries that meaning.
-                return ['kind' => 'cost_gated', 'cost' => $costResult[0], 'then' => $effect];
+                return ['kind' => 'cost_gated', 'cost' => count($costResult) === 1 ? $costResult[0] : $costResult, 'then' => $effect];
+            }
+        }
+
+        // "This turn, increase its Might to the Might of another friendly
+        // unit." (Convergent Mutation) - rule 472.1.a.1: assigning Might is
+        // an ASSIGNMENT resolved in the TRAIT layer, not an arithmetic
+        // delta, despite the "increase"/"decrease" verb ("A unit's Might
+        // becomes 4 this turn" is the rule's own example) - matches the
+        // schema's 'set_trait' operation, defined but never constructed by
+        // any parser until now. Scoped to Might only: the rule's own
+        // example and the only stat evidenced doing this in the corpus. A
+        // leading "This turn," is stripped by the caller
+        // (SequenceEffectParser), which reapplies 'duration' onto this node
+        // afterward - unknowable from inside this single-sentence method.
+        if (count($words) >= 4
+            && in_array($canonAll[0] ?? null, ['increase', 'decrease'], true)
+            && in_array($canonAll[1] ?? null, ['its', 'my', 'their'], true)
+            && ($canonAll[2] ?? null) === 'might'
+            && ($canonAll[3] ?? null) === 'to'
+        ) {
+            $possessiveRef = [
+                'my' => ['role' => 'self'],
+                'its' => ['role' => 'target_binding', 'targetBindingId' => null],
+                'their' => ['role' => 'target_binding', 'targetBindingId' => null],
+            ];
+            $amount = $this->parseStatRefValue(array_slice($words, 4));
+            if ($amount !== null) {
+                $effect = [
+                    'kind' => 'modifier',
+                    'layer' => 'trait',
+                    'operation' => 'set_trait',
+                    'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $possessiveRef[$canonAll[1]]],
+                    'attribute' => 'might',
+                    'amount' => $amount,
+                    'grantedKeywordId' => null,
+                    'grantedAbility' => null,
+                    'copySource' => null,
+                    'permissionId' => null,
+                    'duration' => ['kind' => 'permanent', 'condition' => null],
+                ];
+
+                return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
             }
         }
 
@@ -317,6 +405,12 @@ final class EffectWrapperParser
      * TargetPhraseParser's usual job (present objects). Parsed narrowly here
      * rather than through TargetPhraseParser, which has no notion of "next".
      *
+     * ALSO handles the bare-plural sibling shape with no "the next" at all -
+     * "<Filter>s you play this turn, <effect>." (Confront: "Units you play
+     * this turn enter ready.") - applies to EVERY matching future object
+     * this turn, not just the first; DelayedEffectNode.quantifier
+     * distinguishes the two ('first' vs 'each').
+     *
      * @param list<LexicalToken> $tokens
      */
     /**
@@ -399,14 +493,25 @@ final class EffectWrapperParser
         $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
-        if (array_slice($canon, 0, 2) !== ['the', 'next']) {
+        if (array_slice($canon, 0, 2) === ['the', 'next'] && isset($canon[2]) && in_array($canon[2], $objectTypeWords, true)) {
+            $quantifier = 'first';
+            $cardType = $canon[2];
+            $pos = 3;
+        } elseif (isset($canon[0]) && in_array(rtrim($canon[0], 's'), $objectTypeWords, true)) {
+            // "Units you play this turn enter ready." (Confront) - a BARE
+            // plural subject, no "the next" at all - applies to EVERY
+            // future matching object this turn, not just the first (the
+            // rule text simply states the type directly, the SAME bare-
+            // plural-implies-"every" reading TargetPhraseParser's own
+            // object-type loop already uses for Static subjects like
+            // "Units can't move to base").
+            $quantifier = 'each';
+            $cardType = rtrim($canon[0], 's');
+            $pos = 1;
+        } else {
             return null;
         }
-        if (!isset($canon[2]) || !in_array($canon[2], $objectTypeWords, true)) {
-            return null;
-        }
-        $cardType = $canon[2];
-        $pos = 3;
+
         if (array_slice($canon, $pos, 2) === ['you', 'play']) {
             $pos += 2;
         } else {
@@ -456,7 +561,7 @@ final class EffectWrapperParser
                 'kind' => 'action', 'effectId' => 'ready', 'amount' => null,
                 'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $eventParamRef],
                 'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
-                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
+                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
             ];
         } elseif (in_array($appliedCanon[0] ?? null, ['cost', 'costs'], true)) {
             $appliedEffect = $this->costReductionParser->parse($appliedWords);
@@ -469,7 +574,7 @@ final class EffectWrapperParser
             return null;
         }
 
-        return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'appliedEffect' => $appliedEffect];
+        return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'quantifier' => $quantifier, 'appliedEffect' => $appliedEffect];
     }
 
     private function parseStatRefValue(array $words): ?array

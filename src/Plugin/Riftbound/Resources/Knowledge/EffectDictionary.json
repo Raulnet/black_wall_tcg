@@ -1,5 +1,5 @@
 {
-    "version": "1.5",
+    "version": "1.7",
     "effects": [
         {
             "id": "draw",
@@ -796,6 +796,50 @@
             "duration": null,
             "stackable": true,
             "description": "Increase a player's Point Total (rule 466.1). Distinct from the Score action itself (rule 464, conquering/holding a Battlefield) - 'score 1 point' as direct effect text (Draven Audacious, Tryndamere) means gaining a point directly, not re-triggering a conquer/hold. Aliased to 'score'/'scores'/'scored' since that is how the card text phrases it, even though the rules distinguish the two concepts."
+        },
+        {
+            "id": "take_additional_turn",
+            "name": "Take an Additional Turn",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "take a turn",
+                "take an additional turn"
+            ],
+            "parameters": [],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": true,
+            "description": "Create a temporary Additional Turn owned by the acting player, inserted into the turn queue immediately after the current turn (rule 734-738). Only 1 corpus card (Time Warp) uses this exact phrasing, but the rules dedicate a whole numbered section to it AND use this specific card as their own worked example (rule 738), so it is grounded precisely despite the low volume."
+        },
+        {
+            "id": "spend_buff",
+            "name": "Spend a Buff",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "spend a buff",
+                "spend buffs"
+            ],
+            "parameters": [
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": false
+                }
+            ],
+            "targeting": {
+                "required": false,
+                "targetTypes": [
+                    "unit"
+                ]
+            },
+            "duration": null,
+            "stackable": true,
+            "description": "Removes a single Buff counter from a unit (rule 702.2.b). Distinct from the SAME game action already modeled as SpendBuffCostNode ('kind: spend_buff') on the COST side (CostClauseParser) - this entry is for the identical action appearing as a plain EFFECT instruction instead, e.g. Albus Ferros: 'When you play me, spend any number of buffs. For each buff spent, channel 1 rune exhausted.' (a triggered ability's own effect, not a cost gating anything)."
         }
     ]
 }

@@ -38,7 +38,15 @@ final class TargetPhraseParser
     /** Generic terms consumed like a type word but NOT a real CardTypeId - "a card"/"a permanent" means no type restriction at all, not a 7th enum value. */
     private const GENERIC_OBJECT_WORDS = ['card', 'permanent'];
     private const CONTROLLER_WORDS = ['you' => 'friendly', 'opponent' => 'enemy'];
-    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token', 'stun' => 'is_stunned', 'mighty' => 'is_mighty'];
+    // 'facedown zone' is the ZONE canonical the Lexer produces for the raw
+    // word "facedown" (Lexicon.json ZONE entry, shared with "in its Facedown
+    // Zone" phrasing) - but "a facedown card"/"a facedown unit" uses it
+    // ADJECTIVALLY before a noun, not as the zone noun itself. Reuses the
+    // is_hidden_facedown NamedConditionId already declared in
+    // CardAst.schema.json, just never wired to this adjective position
+    // before (found via "you control a facedown card at a battlefield"
+    // falling through to UnresolvedConditionNode in InEffectConditionParser).
+    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token', 'stun' => 'is_stunned', 'mighty' => 'is_mighty', 'facedown zone' => 'is_hidden_facedown'];
     private const PRONOUNS = ['it' => 'target_binding', 'them' => 'target_binding', 'me' => 'self', 'this' => 'self', 'i' => 'self'];
     private const NUMBER_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
     private const EXCLUDING_DETERMINERS = ['another', 'other'];
@@ -71,6 +79,7 @@ final class TargetPhraseParser
         $impliedController = null;
         $boundReference = null;
         $zone = null;
+        $viaControllerPrefix = false;
 
         if ($canonicalWords[0] === 'your' || ($canonicalWords[0] === 'of' && ($canonicalWords[1] ?? null) === 'your')) {
             // "Your units", "Your other units" - possessive, no article. Implies
@@ -122,6 +131,7 @@ final class TargetPhraseParser
             $impliedController = self::CONTROLLER_WORDS[$canonicalWords[0]];
             $determinerWord = 'each';
             $pos = 1;
+            $viaControllerPrefix = true;
         } elseif (
             in_array(rtrim($canonicalWords[0], 's'), self::OBJECT_TYPE_WORDS, true)
             || in_array(rtrim($canonicalWords[0], 's'), self::GENERIC_OBJECT_WORDS, true)
@@ -208,12 +218,51 @@ final class TargetPhraseParser
             // object-type-word loop below turned out to be dead code (this
             // adjective check runs first and already consumes 'token' before
             // that loop is ever reached).
+            // "Other buffed FRIENDLY UNITS at my battlefield have..." (Lee
+            // Sin, Centered) - a CONTROLLER word ("friendly"/"enemy") can
+            // sit between the adjective and its real noun, unlike the
+            // simpler "a token unit"/"a buffed unit" case with nothing in
+            // between - checked one word further out when the immediate
+            // next word is a controller word, so "buffed" isn't mistaken
+            // for the bare-noun Buff object just because "friendly" (not
+            // itself a type word) comes right after it.
             $nextWord = $canonicalWords[$pos + 1] ?? null;
-            $nextIsType = $nextWord !== null && (in_array(rtrim($nextWord, 's'), self::OBJECT_TYPE_WORDS, true) || in_array($nextWord, self::GENERIC_OBJECT_WORDS, true));
+            $nextIsControllerWord = $nextWord !== null && isset(self::CONTROLLER_WORDS[$nextWord]);
+            $typeCheckWord = $nextIsControllerWord ? ($canonicalWords[$pos + 2] ?? null) : $nextWord;
+            $nextIsType = $typeCheckWord !== null && (in_array(rtrim($typeCheckWord, 's'), self::OBJECT_TYPE_WORDS, true) || in_array($typeCheckWord, self::GENERIC_OBJECT_WORDS, true));
             if ($canonicalWords[$pos] === 'token' && !$nextIsType) {
                 $bareTokenAsNoun = true;
             }
-            $namedConditions[] = self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]];
+            // "spend any number of BUFFS", "for each BUFF you spend" (Kraken
+            // Hunter, Albus Ferros) - rule 426.1.a: "A Buff is also an
+            // object." A REAL countable game object here, NOT the
+            // "is_buffed" adjective this word normally signals (a unit
+            // HAVING a buff counter, e.g. "a buffed unit"). Consumed WITHOUT
+            // adding namedConditions=[is_buffed] in this bare-noun position
+            // - that would wrongly describe "a [something] that is buffed"
+            // instead of the buff counter object itself - and without a
+            // cardTypeId (Buff isn't one of the 6 CardTypeId values; same
+            // unencoded category GENERIC_OBJECT_WORDS already leaves open
+            // for "a card"/"a permanent", just for a non-card object here).
+            // Excludes !$viaControllerPrefix specifically: "When YOU BUFF a
+            // friendly unit..." (Mistfall) hits the SAME "bare CONTROLLER-
+            // word prefix" branch above ('you' canonicalizes identically to
+            // 'friendly', and 'buff' is ALSO a valid VERB, not just this
+            // noun) - a REAL regression found by testing this exact trigger
+            // clause after the addition above, not a hypothetical. Without
+            // this guard, "you buff X" wrongly matches as an object target
+            // (a phantom "friendly buff"), starving TriggerSubjectParser's
+            // OWN correct fallback reading ('you' = role 'controller',
+            // 'buff' = the trigger verb) of the chance to run at all - the
+            // object-match branch is tried FIRST there. "ready"/"stun"/
+            // "exhaust" never had this problem only because they have no
+            // bare-noun escape hatch of their own to begin with.
+            $isBareBuffNoun = $canonicalWords[$pos] === 'buff' && !$nextIsType && !$viaControllerPrefix;
+            if ($isBareBuffNoun) {
+                $bareTokenAsNoun = true;
+            } else {
+                $namedConditions[] = self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]];
+            }
             $pos++;
         }
 
@@ -250,7 +299,15 @@ final class TargetPhraseParser
                     }
                 }
                 if ($tag === null) {
-                    $oneWord = $this->tagLookup->lookupTag(rtrim($canonicalWords[$checkPos], 's'));
+                    // "Your Dragons' Energy costs are reduced by..." (Herald
+                    // of Scales) - the raw lexeme regex keeps a trailing
+                    // possessive apostrophe attached to the word ("Dragons'"
+                    // stays one token, canonical=null so this stays the raw
+                    // string lowercased), unlike a plain plural ("Dragons").
+                    // Stripping only 's' left "dragons'" un-rtrimmed (the
+                    // apostrophe sits AFTER the 's'), so the tag lookup never
+                    // matched at all - trim both, in either order.
+                    $oneWord = $this->tagLookup->lookupTag(rtrim($canonicalWords[$checkPos], "s'"));
                     if ($oneWord !== null) {
                         $tag = $oneWord;
                         $consumedTo = $checkPos + 1;
@@ -303,6 +360,24 @@ final class TargetPhraseParser
             }
             $matchedAnyObjectWord = true;
             $pos++;
+
+            // "all friendly legends, units, and gear" (Heimerdinger,
+            // Inventor) - a 3+-item Oxford-comma list. Commas are already
+            // stripped by the caller before this parser ever sees the
+            // tokens, so list items sit ADJACENT with no connector at all
+            // except right before the LAST one ("and gear") - unlike the
+            // simpler 2-item "X or/and Y" case handled just below, which
+            // always has an explicit connector between the two words. If
+            // the very next word is ALSO a recognized type word on its
+            // own, just continue the loop instead of stopping after the
+            // first item.
+            if ($pos < $count) {
+                $bareNextWord = $canonicalWords[$pos] === 'battlefield zone' ? 'battlefield' : rtrim($canonicalWords[$pos], 's');
+                if (in_array($bareNextWord, self::OBJECT_TYPE_WORDS, true) || in_array($bareNextWord, self::GENERIC_OBJECT_WORDS, true)) {
+                    continue;
+                }
+            }
+
             $nextWord = $pos + 1 < $count ? rtrim($canonicalWords[$pos + 1], 's') : null;
             if ($pos + 1 < $count && in_array($canonicalWords[$pos], ['or', 'and'], true)
                 && ($nextWord !== null && (in_array($nextWord, self::OBJECT_TYPE_WORDS, true) || in_array($nextWord, self::GENERIC_OBJECT_WORDS, true)))
@@ -370,6 +445,22 @@ final class TargetPhraseParser
         if ($pos + 2 < $count && $canonicalWords[$pos] === 'at' && in_array($canonicalWords[$pos + 1], ['a', 'an'], true)
             && in_array($canonicalWords[$pos + 2], ['battlefield zone', 'base'], true)
         ) {
+            $pos += 3;
+        }
+
+        // "at MY battlefield" (Lee Sin, Centered: "Other buffed friendly
+        // units at my battlefield have +2 Might."; Kog'Maw, Caustic: "Deal 4
+        // to all units at my battlefield.") - unlike the generic "at a
+        // battlefield" above (a coarse, deliberately-unrepresented "is at
+        // SOME battlefield" qualifier), "my" narrows to the SAME location as
+        // the ability's own source specifically - a real, load-bearing
+        // restriction (8 corpus cards), not the same "not worth a field"
+        // case. Represented via the new is_at_my_battlefield NamedConditionId
+        // rather than silently folded into the generic skip above.
+        if ($pos + 2 < $count && $canonicalWords[$pos] === 'at' && $canonicalWords[$pos + 1] === 'my'
+            && $canonicalWords[$pos + 2] === 'battlefield zone'
+        ) {
+            $namedConditions[] = 'is_at_my_battlefield';
             $pos += 3;
         }
 

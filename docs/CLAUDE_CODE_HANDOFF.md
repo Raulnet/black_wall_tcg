@@ -1,0 +1,317 @@
+# Riftbound CardAst — Guide de passation pour Claude Code
+
+> Document vivant, mis à jour à la fin de chaque session de travail sur le pipeline
+> CardAst. Lis aussi `docs/PROJECT_GUIDELINES.md` (design de référence, principes
+> d'architecture) avant de commencer. Ce guide-ci est opérationnel : état courant,
+> méthodologie de debug, trous connus, prochaine étape.
+
+## 1. Contexte
+
+Le pipeline (`riftbound:ast:generate`) parse le texte de règles de chaque carte en AST
+structuré (`CardAst.schema.json`). Il tourne entièrement en PHP réel — **exécute toujours
+la vraie commande, ne devine jamais le comportement d'un parseur en le relisant**. Une
+session de conception antérieure a tourné sur un miroir Python (faute d'exécution PHP
+disponible à l'époque) ; ce miroir n'existe plus dans ce repo et n'est plus pertinent —
+le PHP réel est la seule source de vérité depuis longtemps.
+
+```bash
+# Une carte
+php bin/console riftbound:ast:generate --card-id ogn-XXX-298 --show-diagnostics
+
+# Tout le corpus (résumé + comptage)
+php bin/console riftbound:ast:generate --show-diagnostics
+
+# Lister les cartes non résolues (préférer à un script Python ad hoc)
+php bin/console app:riftbound:cards:report-unresolved --limit=20
+```
+
+`report-unresolved` accepte aussi `--format=json|csv`, `--output=FILE`,
+`--fail-on-find`. Trie par ordre alphabétique de fichier, ce qui correspond à l'ordre
+des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
+`ogn-XXXa-298`/`-star-` s'intercalent).
+
+## 2. État actuel
+
+- **752/952 cartes résolues (79.0%)**, **1278/1486 abilities (86.0%)**, mesuré en PHP
+  réel. ~200 cartes non résolues restantes.
+- `CardAst.schema.json` en version **2.47**. Historique des bumps (tous avec grounding
+  précis dans le rulebook, voir §7 pour le détail) :
+
+  | Version | Ajout |
+  |---|---|
+  | 2.37 | `ignoresCost` / `fromZone` / `toZone` sur `ActionEffectNode` |
+  | 2.38 | `take_additional_turn` dans `EffectId` |
+  | 2.39 | `grant_ability_pool` + nœud `AbilityPoolNode` |
+  | 2.40 | `spend_buff` dans `EffectId` |
+  | 2.41 | `OrdinalOccurrenceConditionNode` dans `ConditionNode` |
+  | 2.42 | `quantifier` (`'first'\|'each'`) sur `DelayedEffectNode` |
+  | 2.43 | nouveau `ShortfallEffectNode` dans `EffectNode` |
+  | 2.44 | `EventOccurredConditionNode` dans `ConditionNode` |
+  | 2.45 | `WaiveOwnCostEffectNode` + champ optionnel `additionalCost` sur `SpellEffectAbilityNode` |
+  | 2.46 | `is_at_my_battlefield` dans `NamedConditionId` |
+  | 2.47 | `CostGatedEffectNode.cost` élargi en single-ou-array |
+
+- **Bug de désynchronisation corrigé** : `AstAssembler::SCHEMA_VERSION` était figé à
+  `'1.8'` alors que le schéma déclarait `'2.36'` — tous les fichiers générés étaient
+  invalides contre leur propre schéma depuis un moment, jamais détecté car
+  `src/Core/Validation/NoopJsonSchemaValidator.php` ne valide rien réellement.
+  Resynchronisé, mais **aucune validation JSON Schema réelle n'est câblée dans le
+  pipeline** — reste un vrai trou de robustesse, pas corrigé cette session.
+
+## 3. Architecture rapide
+
+```
+Ast/
+├── Lexing/        Lexer, LexicalToken, LexiconIndex, SymbolIndex
+├── Segmentation/   AbilitySegmenter, AbilityGrouper, dictionnaires JSON
+└── Grammar/        ~28 classes, un parseur par "forme" de grammaire
+    ├── AbilityShapeClassifier   → décide Static/Triggered/Activated/Replacement/SpellEffect
+    ├── AstAssembler             → orchestrateur final, assemble tout
+    ├── TargetPhraseParser       → LE parseur le plus réutilisé (sujets, cibles, filtres)
+    ├── StaticAbilityParser, TriggerClauseParser, SequenceEffectParser, EffectWrapperParser,
+    │   ActionEffectParser, CostClauseParser, PlayCostAbilityParser, InEffectConditionParser, ...
+    └── ...
+Command/GenerateCardAstCommand.php   → point d'entrée CLI, câble toutes les dépendances
+Command/ (app:riftbound:cards:report-unresolved) → outil de diagnostic/régression
+Resources/Schema/CardAst.schema.json → LE contrat de sortie, versionné
+Resources/Knowledge/
+    ├── Lexicon.json, KeywordDictionary.json, TagDictionary.json, EffectDictionary.json,
+    │   EventDictionary.json → dictionnaires (vocabulaire fermé)
+    └── CardAst/*.json        → sortie générée (pas versionnée à la main)
+```
+
+`TargetPhraseParser` est le cœur du système — la majorité des correctifs passent par lui
+(sujets de phrase, cibles d'effet, filtres de zone/type/contrôleur). Quand un nouveau
+patron de texte échoue, vérifie toujours en premier si c'est un problème de
+**sujet/cible** avant de chercher ailleurs.
+
+## 4. Méthodologie de debug
+
+**Principe numéro un : ne jamais deviner un token, toujours le vérifier.** La quasi-
+totalité des bugs trouvés viennent de la même famille d'erreur : supposer qu'un mot se
+canonicalise d'une façon sans vérifier. Piège classique : deux mots différents
+("you"/"friendly", "an"/"a") canonicalisent parfois vers **le même token**, créant des
+ambiguïtés que le code doit lever explicitement (voir §7, régressions "buff").
+
+**Procédure standard pour chaque carte :**
+```bash
+# 1. Vérifier la tokenisation RÉELLE (petit script scratch, jamais à la main) :
+#    require vendor/autoload.php; instancier Lexer+LexiconIndex+SymbolIndex, tokenize().
+# 2. Comparer avec ce que le parseur attend (grep la constante/le tableau concerné,
+#    ne pas supposer sa forme).
+# 3. Corriger, tester sur LA CARTE RÉELLE (texte exact du JSON du corpus, jamais retapé) :
+php bin/console riftbound:ast:generate --card-id XXX --show-diagnostics
+# 4. Mesurer l'impact global et détecter les régressions :
+php bin/console riftbound:ast:generate --show-diagnostics
+php bin/console app:riftbound:cards:report-unresolved --limit=20
+```
+
+## 5. Pièges récurrents (check-list avant de fermer un ticket)
+
+- [ ] **Texte EXACT du JSON du corpus**, jamais une reformulation à la main.
+- [ ] **Champ requis ajouté à un type existant du schéma** → `grep -rn "'kind' =>
+      'ton_type'"` côté PHP pour retrouver TOUS les points de construction et y ajouter
+      le champ. Sinon les sorties existantes deviennent invalides silencieusement.
+- [ ] **Revalidé les cartes déjà "résolues"**, pas juste la nouvelle ? Un fix peut
+      changer discrètement le comportement d'autres cartes qui passaient déjà par le
+      même code — mesure toujours le diff AVANT/APRÈS sur tout le corpus
+      (`--show-diagnostics` sans `--card-id`), pas juste la carte ciblée.
+- [ ] **Le nouveau code est-il vraiment atteint ?** Vérifie avec le JSON généré réel, pas
+      en relisant le code — un patron peut être intercepté plus tôt par un autre
+      parseur, ou une mauvaise variable utilisée (ex. `tokens` brut au lieu de `words`
+      déjà nettoyé).
+- [ ] **Volume vérifié avant d'investir** (`grep`/script Python rapide sur
+      `cards.json`) ? 1-2 cartes isolées avec un concept nouveau = documenter comme
+      trou connu par défaut — mais si l'utilisateur demande explicitement de construire
+      quand même (c'est arrivé plusieurs fois cette session), le faire proprement plutôt
+      que de réinsister sur le volume.
+- [ ] **Une carte "résout" avec 0 diagnostic ne veut pas dire qu'elle est correcte.**
+      Piège découvert plusieurs fois cette session : un motif peut "matcher" un chemin
+      de code générique qui produit un résultat structurellement valide mais
+      SÉMANTIQUEMENT FAUX (ex. `determiner: 'each'` au lieu de `'a'`, ou une info entière
+      perdue dans `_unparsedContext` sans jamais lever de diagnostic). Inspecte le JSON
+      généré, pas seulement le compteur de diagnostics, surtout pour un patron qui
+      touche beaucoup de cartes d'un coup.
+- [ ] **Un fix touchant un mot/token partagé (canonicalisation) peut casser d'autres
+      cartes qui passent par la MÊME branche de code pour une raison différente.**
+      Découvert deux fois cette session avec le mot "buff" (nom vs adjectif vs verbe,
+      trois lectures possibles du même token canonique) : teste explicitement quelques
+      cartes voisines qui touchent la même zone de `TargetPhraseParser`, pas seulement
+      la carte ciblée par le fix.
+- [ ] **Bump `schemaVersion`** dans `CardAst.schema.json` ET dans
+      `AstAssembler::SCHEMA_VERSION` (les deux doivent rester synchronisés — c'est
+      justement ce qui avait dérivé avant cette session, voir §2).
+
+## 6. Discipline de schéma (rappel de PROJECT_GUIDELINES.md §2)
+
+- Vocabulaire fermé partout — jamais de texte libre à deviner en aval. Nouveau concept
+  de jeu → l'ajouter au dictionnaire concerné (`EffectDictionary.json`,
+  `EventDictionary.json`, `KeywordDictionary.json`, `Lexicon.json`) plutôt que de
+  l'absorber comme cas particulier dans un parseur.
+- Chaque nouveau nœud de schéma **doit** citer un numéro de règle exact (`grep` dans
+  `src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md`), ou être marqué
+  explicitement comme hypothèse non confirmée.
+- Avant d'inventer un nouveau nœud : vérifier si un mécanisme existant peut être
+  réutilisé/élargi (ex. `appliesTo: 'matching_play_cost'` existait déjà pour Eager
+  Apprentice et n'a eu besoin que d'un second point d'entrée grammatical pour Herald of
+  Scales — pas de nouveau nœud du tout). Quand un élargissement est nécessaire, préférer
+  la forme "single-ou-array" déjà utilisée par `CostModifierNode.reductionPerMatch` et
+  `CostGatedEffectNode.cost` plutôt qu'une refonte de structure.
+- Un champ optionnel non-required est presque toujours plus sûr qu'un changement de
+  structure existante — voir `SpellEffectAbilityNode.additionalCost` (§7).
+
+## 7. Journal des correctifs de cette session (pour comprendre le "pourquoi" du code)
+
+Chronologique, du premier au dernier ticket fermé. Sert de référence si un comportement
+semble étrange — la raison est probablement ici plutôt qu'un bug à re-corriger.
+
+- **ogn-101-298 (Mushroom Pouch)** — préfixe de zone nu ("a facedown card") déjà résolu
+  avant le début de cette session.
+- **Bug racine `EffectWrapperParser`** : le scan du premier "to" dans toute la phrase
+  pour trouver la frontière coût/effet se faisait piéger quand un "then" précédait un
+  "to" interne à l'effet lui-même (`"Banish a unit, then play it TO base..."`). Un
+  `then` qui apparaît AVANT tout `to` est maintenant préféré comme séparateur. A réparé
+  ogn-102-298, ogn-123-298, unl-184-219 (ce dernier a aussi nécessité de rejouer
+  `EffectSubjectParser` dans la récursion de `EffectWrapperParser::parse()`, qui se
+  situe SOUS la couche de strip de sujet de `SequenceEffectParser`).
+- **Bug silencieux de déterminant de cible** (`TargetPhraseParser` +
+  `ActionEffectParser`) : tout motif `VERBE N NOM-sans-article` (ex. "Channel 1 rune
+  exhausted") tombait sur `determiner: 'each'` au lieu de `'a'` — un bare-noun default
+  conçu pour les règles statiques ("Units can't move to base") appliqué à tort après un
+  montant numérique déjà consommé. Touchait ~25 cartes déjà comptées "résolues" mais
+  sémantiquement fausses (Mobilize, Catalyst of Aeons, Aphelios Exalted, Virtuoso,
+  Sona Harmonious...). Corrigé dans `ActionEffectParser::parse()` juste après l'appel à
+  `targetParser->parse()` — ne touche PAS les vrais "all"/"each" explicites.
+- **`ActionEffectNode.ignoresCost` + `fromZone`/`toZone` pour l'effet `play`** (schéma
+  2.37) : rule 356.1.b.1/b.2. 22 cartes avec "ignoring (its/their) (Energy/Power)
+  cost(s)" après `play`, dont ~18 "résolvaient" déjà silencieusement en perdant cette
+  info dans `_unparsedContext`.
+- **`take_additional_turn`** nouvel EffectId (schéma 2.38, rule 734-738, Time Warp — le
+  seul cas cité par le rulebook lui-même comme exemple canonique malgré 1 seule
+  occurrence corpus). Token Lexicon multi-mots `take_turn`.
+- **`set_trait` (layer=trait) câblé** pour "increase/decrease POSSESSIF Might to
+  VALEUR" (rule 472.1.a.1 : assignation de Might, pas un delta arithmétique malgré le
+  verbe "increase"). + strip du préfixe "This turn," en tête de phrase avec application
+  correcte de la `duration` sur le `ModifierEffectNode` résultant.
+- **Bug de tokenisation apostrophe possessive** dans le lookup de tags : "Dragons'" ne
+  matchait jamais le tag "Dragon" car `rtrim(..., 's')` ne strippe pas l'apostrophe
+  finale. `rtrim(..., "s'")` corrige.
+- **Alias Lexicon manquant `"mights"` → STAT `might`** (le pluriel n'avait aucun alias) —
+  bloquait "equal to their/our Mights" sur 6 cartes.
+- **"Choose A and B" (deux cibles distinctes) + échange mutuel de dégâts** ("They/We deal
+  damage equal to {their,our} Mights to each other", 6 cartes + 3 cartes bonus qui
+  perdaient aussi silencieusement leur second binding : Crescent Strike, Riposte, Stare
+  Down). `isChoose` ne vérifiait jamais s'il restait du texte après le premier match —
+  corrigé pour tenter un second `targetParser->parse()` après un "and". Nouvelle
+  méthode `tryParseMutualDamage()` + `resolveMutualParticipants()` : aucun nouveau nœud
+  de schéma, juste deux `ActionEffectNode(deal_damage)` standards se ciblant l'un
+  l'autre via `ReferenceNode(role: target_binding)`. Cas volontairement non géré :
+  "Choose two units." (Clash of Giants, unl-110-219) — un seul binding `quantity=2`, pas
+  deux bindings nommés ; renvoie un `UnresolvedEffectNode` honnête plutôt qu'un résultat
+  faux.
+- **`ogn-111-298` (Heimerdinger, Inventor)** : nouveau
+  `ModifierEffectNode.operation = 'grant_ability_pool'` + nœud `AbilityPoolNode` (schéma
+  2.39), rule 472.2.a. A aussi révélé un bug distinct : la boucle de fusion de types
+  multi-mots ne gérait que "X or/and Y" et cassait sur les listes Oxford-comma à 3+
+  éléments ("legends, units, and gear") car les virgules sont supprimées avant l'appel.
+- **"Buff" comme nom propre** (rule 426.1.a/702.2.b) : `TargetPhraseParser` ne
+  reconnaissait "buff" QUE comme adjectif, jamais comme nom ("a buff"/"any number of
+  buffs"). A résolu ogn-150-298 (Kraken Hunter). + nouveau `EffectId = 'spend_buff'`
+  (schéma 2.40) pour "spend" en position d'effet (pas de coût) — a résolu ogn-230-298
+  (Albus Ferros). **Ce fix a causé deux régressions distinctes, corrigées plus tard dans
+  la session — voir plus bas.**
+- **`ogn-118-298` + 4 cartes sœurs** (ordinal "the Nth time... each turn") : correction
+  d'une erreur de CATÉGORISATION, pas un vrai trou technique — j'avais classé ceci comme
+  "a besoin d'un compteur runtime pour EXISTER dans l'AST", ce qui était faux. Le
+  parseur (`FirstTimeTriggerParser.php`) extrayait déjà l'ordinal et le scope, juste sans
+  nœud typé pour les recevoir. Nouveau `OrdinalOccurrenceConditionNode` (schéma 2.41,
+  rule 383.1) — même séparation offline/online qu'`ExistenceConditionNode` (décrire une
+  condition ≠ l'évaluer contre l'état de partie ; le COMPTAGE réel reste un problème
+  Couche 3). Reste non résolu : `unl-174-219` (Shard of Undoing) — clause de phase
+  supplémentaire ("during your Beginning Phase") entre le verbe et "each turn", le
+  trailer n'est reconnu que s'il vaut EXACTEMENT `['each','turn']`/`['in','a','turn']`.
+- **`ogn-129-298` (Confront)**, sur demande explicite malgré 1 carte : nouveau champ
+  `DelayedEffectNode.quantifier` (`'first'|'each'`, schéma 2.42). `'first'` = sujet
+  "the NEXT X" (comportement historique, 4 cartes). `'each'` = sujet pluriel nu sans
+  "the next" ("Units you play this turn enter ready.") — applique l'effet à CHAQUE futur
+  objet correspondant, pas juste le premier.
+- **`ogn-134-298`/`ogn-138-298`**, sur demande explicite malgré la complexité
+  architecturale : nouveau `ShortfallEffectNode` (schéma 2.43, `action` +
+  `ifShort`) — bundle les deux étapes dans un seul nœud plutôt qu'un mécanisme de
+  référence croisée vers "le résultat de l'étape précédente". Rule 430.4 cite
+  littéralement Catalyst of Aeons comme son propre exemple canonique.
+- **`ogn-140-298` (Herald of Scales)** — pas de bump schéma : `appliesTo:
+  'matching_play_cost'` existait déjà (Eager Apprentice), juste jamais relié à la forme
+  grammaticale "SUJET Energy/Power costs are reduced by X" (sujet en tête au lieu
+  d'après "for"). Le fix apostrophe "Dragons'" servait déjà cette carte.
+- **`ogn-144-298`/`unl-008-219`**, sur demande explicite malgré 2 cartes : nouveau
+  `EventOccurredConditionNode` (schéma 2.44) — condition sur un ÉVÉNEMENT HISTORIQUE
+  filtré ("if an enemy unit has died this turn"), distinct des `NamedConditionId` fixes
+  `has_X_this_turn` qui sont scopés au controller.
+- **`ogn-146-298`/`ogn-207-298` (Wallop, Call to Glory)**, sur demande explicite malgré
+  le changement architectural : `SpellEffectAbilityNode` gagne un champ optionnel
+  `additionalCost` (schéma 2.45) plutôt que de scinder un groupe en deux entrées
+  top-level d'`abilities`. `PlayCostAbilityParser` gagne `parseWithRemainder()`
+  (refactor interne, `parse()` devient un wrapper fin) pour rapporter les tokens NON
+  consommés après le coût. Nouveau `WaiveOwnCostEffectNode` pour "ignore this spell's
+  cost" (rule 356.1.b.1 appliqué à SOI, pas à un autre objet joué). Vérifié : le chemin
+  existant pour les permanents (Brazen Buccaneer, Clockwork Keeper, Commander Ledros,
+  Kraken Hunter) n'a pas régressé.
+- **`ogn-151-298` (Lee Sin, Centered) — RÉGRESSION #1 du fix "buff"** : "Other buffed
+  FRIENDLY UNITS at my battlefield" — le check `$nextIsType` (décide si "buff"/"token"
+  est un nom nu ou un adjectif) ne regardait qu'UN mot après, sans sauter par-dessus un
+  mot de contrôleur intercalé. Corrigé pour sauter un mot contrôleur optionnel avant de
+  vérifier le mot-type. Bonus : nouveau `NamedConditionId is_at_my_battlefield` (schéma
+  2.46) pour "at my battlefield" (8 cartes, même classe de perte silencieuse que le bug
+  de déterminant plus haut — Kog'Maw, LeBlanc, Petal Pixie, Sett Kingpin...), distinct de
+  `is_at_battlefield` (qui vérifie juste "suis-je à UN battlefield").
+- **`ogn-152-298` (Mistfall) — RÉGRESSION #2 du fix "buff"** : "When YOU BUFF a friendly
+  unit" — 'you' et 'friendly' partagent le MÊME token canonique, donc
+  `TargetPhraseParser` prenait "you buff" pour un `[Buff]` nu précédé d'un préfixe
+  contrôleur implicite au lieu de "vous" (sujet du trigger) + "buff" (le verbe). Corrigé
+  avec un flag `$viaControllerPrefix` : dans cette position précise, "buff" est TOUJOURS
+  traité comme l'adjectif `is_buffed`, jamais comme le nom nu. A aussi débloqué
+  `sfd-047-221` (Simian Ancestor). Découvert ensuite : "pay SYMBOL and exhaust this/me"
+  (coût composé joint par "and") faisait planter `CostClauseParser::parseSymbolGroup`.
+  Corrigé en isolant la série de symboles avant de vérifier "and exhaust" —
+  `CostGatedEffectNode.cost` élargi en single-ou-array (schéma 2.47). A résolu Mistfall +
+  Spirit Wheel (3 cartes au total).
+
+**Leçon retenue deux fois cette session** : un fix touchant un mot dont la
+canonicalisation est PARTAGÉE avec un autre mot (ex. "buff" = nom objet ET adjectif ET
+verbe ; "you"/"friendly" = même token) doit être testé contre plusieurs cartes voisines
+touchant la même branche de code, pas seulement la carte ciblée par le fix initial.
+
+## 8. Trous connus, documentés et volontairement laissés ouverts
+
+- **`unl-174-219` (Shard of Undoing)** — clause de phase supplémentaire dans un trigger
+  ordinal ("during your Beginning Phase"), voir §7.
+- **`unl-110-219` (Clash of Giants)** — "Choose two units" (binding unique
+  `quantity=2`), pas de rôle "premier/second membre d'une paire" dans le schéma, voir
+  §7 (échange mutuel de dégâts).
+- **`ogn-071-298` (Party Favors)** — déjà résolu avec des concepts dédiés
+  (`ChooseOptionEffectNode`, `ForEachChoiceEffectNode`, rôle `chosen_player`) — bon
+  exemple de référence si un futur cas similaire réapparaît.
+- **"for each" dans une conséquence de coût additionnel** (2 cartes) — référence
+  implicite à la cible du coût additionnel lui-même, pas encore résolu
+  (`PlayCostAbilityParser::parseReduceMyCost`).
+- **`unl-188-219` (Hextech Gauntlets)** — "non-symbol token interrupting a symbol cost
+  run", cas différent de la régression Mistfall (celui-ci concerne une réduction de coût
+  dynamique, pas un "and exhaust"), pas encore investigué.
+- **Validation JSON Schema réelle absente du pipeline** (`NoopJsonSchemaValidator`) —
+  voir §2. Le seul filet de sécurité actuel est la mesure diff avant/après sur tout le
+  corpus ; une vraie validation attraperait les schémas structurellement invalides
+  immédiatement plutôt que de compter sur ça.
+
+## 9. Prochaine étape
+
+Prochaine carte non résolue dans l'ordre des IDs : **`ogn-177-298`**.
+
+```bash
+php bin/console riftbound:ast:generate --card-id ogn-177-298 --show-diagnostics
+```
+
+Pour la liste à jour (le classement peut changer à chaque correctif) :
+```bash
+php bin/console app:riftbound:cards:report-unresolved --limit=20
+```

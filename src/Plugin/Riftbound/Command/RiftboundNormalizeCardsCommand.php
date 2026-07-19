@@ -2,7 +2,7 @@
 
 namespace App\Plugin\Riftbound\Command;
 
-use App\Plugin\Riftbound\Analyser\RiftboundCardNormalizer;
+use App\Plugin\Riftbound\Analyzer\RiftboundCardNormalizer;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;

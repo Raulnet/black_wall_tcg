@@ -102,6 +102,34 @@ final class CostClauseParser
         }
 
         if ($segmentTokens !== [] && $segmentTokens[0]->type === LexicalTokenType::Symbol) {
+            // "pay [rune] AND EXHAUST this/me" (Mistfall, Spirit Wheel, The
+            // Boss) - a compound cost joined by "and" rather than a comma
+            // (the ordinary comma-separated compound-cost shape parse()
+            // already handles one level up, e.g. Assembly Rig's "[1][Fury],
+            // Recycle a unit..., [Exhaust]") - found specifically in the
+            // "<cost> to <effect>" / "you may <cost>. If you do, <effect>."
+            // shapes, where the whole cost clause arrives as ONE comma-free
+            // segment. Previously fell straight into parseSymbolGroup with
+            // "and exhaust..." still attached, which only accepts a run of
+            // Symbol tokens and surfaced 'and' as "non-symbol token
+            // interrupting a symbol cost run" - correct behavior for a
+            // genuinely unexpected non-symbol token, wrong for this specific,
+            // real, recurring shape.
+            $symbolRun = [];
+            $i = 0;
+            while ($i < count($segmentTokens) && $segmentTokens[$i]->type === LexicalTokenType::Symbol) {
+                $symbolRun[] = $segmentTokens[$i];
+                $i++;
+            }
+            $rest = array_slice($segmentTokens, $i);
+            $restCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $rest);
+            if (($restCanon[0] ?? null) === 'and' && ($restCanon[1] ?? null) === 'exhaust') {
+                $exhaustCost = $this->parseExhaustWord(array_slice($restCanon, 2));
+                if ($exhaustCost !== null) {
+                    return [...$this->parseSymbolGroup($symbolRun), $exhaustCost];
+                }
+            }
+
             return $this->parseSymbolGroup($segmentTokens);
         }
 

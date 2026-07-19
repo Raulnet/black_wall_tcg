@@ -53,6 +53,33 @@ final class PlayCostAbilityParser
      */
     public function parse(array $tokens): ?array
     {
+        return $this->parseInternal($tokens)['ability'] ?? null;
+    }
+
+    /**
+     * Same match as parse(), but ALSO reports the tokens left over after the
+     * cost clause (+ its optional consequence sentence) - needed when this
+     * leading clause is reached from a SPELL's own effect text (Wallop, Call
+     * to Glory: "As you play this, you may <cost> as an additional cost. If
+     * you do, <effect>. <the spell's own remaining effect sentences>.")
+     * rather than being the WHOLE content of a Static-shape group the way
+     * every other caller of this class uses it (a permanent's "As you play
+     * ME..." ability has nothing else after it to hand back).
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array{ability: array, remainder: list<LexicalToken>}|null
+     */
+    public function parseWithRemainder(array $tokens): ?array
+    {
+        return $this->parseInternal($tokens);
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens
+     * @return array{ability: array, remainder: list<LexicalToken>}|null
+     */
+    private function parseInternal(array $tokens): ?array
+    {
         $sentences = $this->splitIntoSentences($tokens);
         if ($sentences === []) {
             // Empty or punctuation-only content (e.g. a card with blank
@@ -79,13 +106,17 @@ final class PlayCostAbilityParser
             if ($costResult === [] || $costResult[0]['kind'] === 'unresolved') {
                 return null;
             }
-            $consequence = count($sentences) > 1 ? $this->parseConsequence($sentences[1]) : null;
+            $consumedSentences = count($sentences) > 1 ? 2 : 1;
+            $consequence = $consumedSentences === 2 ? $this->parseConsequence($sentences[1]) : null;
 
             return [
-                'kind' => 'additional_cost',
-                'keywordId' => null,
-                'costChoices' => [$costResult[0]],
-                'consequence' => $consequence,
+                'ability' => [
+                    'kind' => 'additional_cost',
+                    'keywordId' => null,
+                    'costChoices' => [$costResult[0]],
+                    'consequence' => $consequence,
+                ],
+                'remainder' => $this->remainderAfterSentences($tokens, $consumedSentences),
             ];
         }
 
@@ -101,7 +132,10 @@ final class PlayCostAbilityParser
         // card (ogn-002-298 / Brazen Buccaneer) after this class's own
         // docblock already listed it as a card this parser was SUPPOSED to
         // handle - it never did, because the prefix was never accounted for.
-        if (array_slice($canon, 0, 4) === ['as', 'you', 'play', 'me']) {
+        // "As you play THIS" (Wallop, Call to Glory - both SPELLS, unlike
+        // every "...play ME" card above, all permanents) is the identical
+        // shape, just with the pronoun a spell's own text uses for itself.
+        if (array_slice($canon, 0, 3) === ['as', 'you', 'play'] && in_array($canon[3] ?? null, ['me', 'this'], true)) {
             $first = array_slice($first, 4);
             $canon = array_slice($canon, 4);
         }
@@ -129,17 +163,41 @@ final class PlayCostAbilityParser
             return null;
         }
 
-        $consequence = null;
-        if (count($sentences) > 1) {
-            $consequence = $this->parseConsequence($sentences[1]);
-        }
+        $consumedSentences = count($sentences) > 1 ? 2 : 1;
+        $consequence = $consumedSentences === 2 ? $this->parseConsequence($sentences[1]) : null;
 
         return [
-            'kind' => 'additional_cost',
-            'keywordId' => null,
-            'costChoices' => [$costResult[0]],
-            'consequence' => $consequence,
+            'ability' => [
+                'kind' => 'additional_cost',
+                'keywordId' => null,
+                'costChoices' => [$costResult[0]],
+                'consequence' => $consequence,
+            ],
+            'remainder' => $this->remainderAfterSentences($tokens, $consumedSentences),
         ];
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens the ORIGINAL, unsliced tokens (still
+     *     has punctuation) $sentences was split from
+     * @return list<LexicalToken> everything after the Nth sentence-ending
+     *     period (empty if there is nothing left, as for every EXISTING
+     *     Static-shape caller of this class, where the whole group's content
+     *     is fully consumed by the cost + consequence)
+     */
+    private function remainderAfterSentences(array $tokens, int $sentenceCount): array
+    {
+        $seen = 0;
+        foreach ($tokens as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === '.') {
+                $seen++;
+                if ($seen === $sentenceCount) {
+                    return array_slice($tokens, $i + 1);
+                }
+            }
+        }
+
+        return [];
     }
 
     /**
@@ -164,6 +222,14 @@ final class PlayCostAbilityParser
             $thenCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $thenWords);
             if (array_slice($thenCanon, 0, 4) === ['reduce', 'my', 'cost', 'by']) {
                 return $this->parseReduceMyCost($thenWords, $thenCanon);
+            }
+
+            // "If you do, ignore this spell's cost." (Wallop, Call to Glory)
+            // - rule 356.1.b.1 applied to the ability's OWN base cost, a
+            // THIRD "if you do" consequence shape alongside the plain-effect
+            // and reduce-my-cost ones above.
+            if (array_slice($thenCanon, 0, 4) === ['ignore', 'this', "spell's", 'cost']) {
+                return ['kind' => 'waive_own_cost', 'resource' => 'all'];
             }
 
             return $this->sequenceParser->parse($thenWords);

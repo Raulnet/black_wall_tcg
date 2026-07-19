@@ -58,6 +58,19 @@ final class EffectVerbMap
         'prevent' => 'prevent_damage',
         'scores' => 'gain_point',
         'scored' => 'gain_point',
+        // "Take a turn after this one." (Time Warp) - "take a turn"/"take an
+        // additional turn" collapses to one Lexicon ACTION token
+        // ('take_turn') the same way "gain control" already does above.
+        'take_turn' => 'take_additional_turn',
+        // "spend"/"lose" both canonicalize to the single Lexicon ACTION
+        // token 'lose' - as a bare LEAF EFFECT verb (not a cost, which
+        // CostClauseParser already handles separately via the SAME
+        // canonical), the only corpus shape evidenced is "spend any number
+        // of buffs" (Albus Ferros, rule 702.2.b) - no other object ever
+        // follows 'lose' in effect position, so mapped unconditionally
+        // rather than needing a matchLose() disambiguator the way 'gain'
+        // does for XP vs other objects.
+        'lose' => 'spend_buff',
     ];
 
     public function match(string $canonicalVerb): ?string

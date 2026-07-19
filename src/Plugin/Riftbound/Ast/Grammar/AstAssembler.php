@@ -50,7 +50,16 @@ use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
  */
 final class AstAssembler
 {
-    private const SCHEMA_VERSION = '1.8';
+    // Was '1.8', out of sync with CardAst.schema.json's schemaVersion enum
+    // (which had drifted to "2.36" independently, presumably during the
+    // design-session's own renumbering) - EVERY generated CardAst file's
+    // "schemaVersion" value was therefore invalid against its own schema's
+    // enum the whole time. Not caught because JSON Schema validation is
+    // currently a no-op (see NoopJsonSchemaValidator) - nothing in the
+    // pipeline actually checks generated output against the schema file.
+    // Synced here to the schema file's version, bumped once more for the
+    // ignoresCost field added alongside this fix.
+    private const SCHEMA_VERSION = '2.47';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -106,16 +115,43 @@ final class AstAssembler
         $shape = $this->shapeClassifier->classify($tokens, $isSpell);
 
         return match ($shape) {
-            AbilityShape::SpellEffect => [
-                'kind' => 'spell_effect',
-                'permissiveKeywordIds' => [],
-                'effect' => $this->sequenceParser->parse($tokens),
-            ],
+            AbilityShape::SpellEffect => $this->buildSpellEffectAbility($tokens),
             AbilityShape::Triggered => $this->buildTriggeredAbility($tokens),
             AbilityShape::Activated => $this->buildActivatedAbility($tokens),
             AbilityShape::Static => $this->buildStaticAbility($tokens),
             AbilityShape::Replacement => $this->replacementParser->parse($tokens),
         };
+    }
+
+    /**
+     * "As you play this, you may <cost> as an additional cost[. If you do,
+     * <effect>.] <the spell's own remaining effect.>" (Wallop, Call to
+     * Glory) - the SAME "As you play ME..." leading clause
+     * PlayCostAbilityParser already recognizes for permanents' Static-shape
+     * abilities, just reached here because a SPELL has no separate Static
+     * slot to hold it in (a spell's whole printed text is ONE
+     * SpellEffectAbilityNode). Tried first; when it doesn't match (the
+     * overwhelming majority of spells), falls through to the plain
+     * sequence-only shape exactly as before.
+     */
+    private function buildSpellEffectAbility(array $tokens): array
+    {
+        $withCost = $this->playCostParser->parseWithRemainder($tokens);
+        if ($withCost !== null) {
+            return [
+                'kind' => 'spell_effect',
+                'permissiveKeywordIds' => [],
+                'effect' => $this->sequenceParser->parse($withCost['remainder']),
+                'additionalCost' => $withCost['ability'],
+            ];
+        }
+
+        return [
+            'kind' => 'spell_effect',
+            'permissiveKeywordIds' => [],
+            'effect' => $this->sequenceParser->parse($tokens),
+            'additionalCost' => null,
+        ];
     }
 
     private function buildTriggeredAbility(array $tokens): array

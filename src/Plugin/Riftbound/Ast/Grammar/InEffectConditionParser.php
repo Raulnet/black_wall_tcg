@@ -263,6 +263,29 @@ final class InEffectConditionParser
         } elseif (($canon[0] ?? null) === 'a' && ($canon[1] ?? null) === 'player' && in_array($canon[2] ?? null, ['controls', 'controller', 'has'], true)) {
             $existencePos = 3;
         }
+        // "an enemy unit has died this turn" (Spoils of War) / "a unit died
+        // this turn" (Towering Pairofant) - a HISTORICAL event check
+        // ("died" -> EVENT canon 'die', the SAME TriggerVerbMap mapping to
+        // 'permanent_killed' used for ordinary "When a unit dies" triggers),
+        // distinct from the existence branch below (checks CURRENT board
+        // presence, not a past event). "has" is optional (present in one
+        // corpus card, absent in the other).
+        $eventSubjectMatch = $this->targetParser->parse($canon);
+        if ($eventSubjectMatch !== null) {
+            $afterSubject = array_slice($canon, $eventSubjectMatch['consumed']);
+            if (($afterSubject[0] ?? null) === 'have') {
+                $afterSubject = array_slice($afterSubject, 1);
+            }
+            if (($afterSubject[0] ?? null) === 'die' && ($afterSubject[1] ?? null) === 'this turn') {
+                return [
+                    'kind' => 'event_occurred',
+                    'eventId' => 'permanent_killed',
+                    'filter' => $eventSubjectMatch['target']['filter'],
+                    'scope' => 'this_turn',
+                ];
+            }
+        }
+
         if ($existencePos !== null) {
             $targetMatch = $this->targetParser->parse(array_slice($canon, $existencePos));
             if ($targetMatch !== null) {

@@ -22,11 +22,16 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  * ("The Nth time" instead of "When").
  *
  * The ordinal ("first"/"third") and the per-turn scope ("each turn"/"in a
- * turn") are NOT modeled into a real occurrence-counting mechanism - captured
- * as an UnresolvedConditionNode filter rather than silently dropped, same
- * treatment as PhaseTriggerParser's "first" phase-occurrence qualifier.
- * Modeling "only the Nth time this happens per turn" properly needs a runtime
- * counter concept this schema does not have yet.
+ * turn") are captured as an OrdinalOccurrenceConditionNode filter (rule
+ * 383.1) - this AST node only DESCRIBES which occurrence qualifies;
+ * EVALUATING it (tracking how many times the event already fired this turn)
+ * is a Layer 3/runtime concern the LayersResolver/EffectExecutor don't have
+ * a counter for yet, same offline/online split ExistenceConditionNode
+ * already draws elsewhere. A trailer OTHER than exactly "each turn"/"in a
+ * turn" (Shard of Undoing's extra "during your Beginning Phase" phase-scope
+ * clause) still falls back to UnresolvedConditionNode rather than silently
+ * dropped, same treatment as PhaseTriggerParser's "first" phase-occurrence
+ * qualifier.
  */
 final class FirstTimeTriggerParser
 {
@@ -87,6 +92,27 @@ final class FirstTimeTriggerParser
         [$eventIds, $verbConsumed] = $verbMatch;
         $pos += $verbConsumed;
 
+        // "...each turn," / "...in a turn," (Draven Audacious, Lucian
+        // Merciless, Miss Fortune Captain, Wraith of Echoes, Yasuo
+        // Windrider) - the common trailer shape, matched EXACTLY (nothing
+        // else remaining) so it doesn't silently swallow Shard of Undoing's
+        // extra "during your Beginning Phase" phase-scope clause (a real,
+        // distinct constraint this doesn't attempt to model - falls through
+        // to the unresolved filter below instead of dropping it).
+        $trailer = array_slice($subjectClauseCanon, $pos);
+        $scope = null;
+        if ($trailer === ['each', 'turn'] || $trailer === ['in', 'a', 'turn']) {
+            $scope = 'this_turn';
+        }
+
+        $filter = $scope !== null
+            ? ['kind' => 'ordinal_occurrence', 'ordinal' => $ordinal, 'scope' => $scope]
+            : [
+                'kind' => 'unresolved',
+                'rawText' => "ordinal={$ordinal} " . implode(' ', array_slice($subjectClauseRaw, $pos)),
+                'reason' => 'ordinal per-turn occurrence limiter ("the Nth time... each turn") not modeled - needs a runtime occurrence counter this schema does not have yet',
+            ];
+
         return [
             'kind' => 'triggered',
             'permissiveKeywordIds' => [],
@@ -94,11 +120,7 @@ final class FirstTimeTriggerParser
                 'events' => $eventIds,
                 'logic' => count($eventIds) > 1 ? 'or' : null,
                 'reference' => $subject['value'],
-                'filters' => [[
-                    'kind' => 'unresolved',
-                    'rawText' => "ordinal={$ordinal} " . implode(' ', array_slice($subjectClauseRaw, $pos)),
-                    'reason' => 'ordinal per-turn occurrence limiter ("the Nth time... each turn") not modeled - needs a runtime occurrence counter this schema does not have yet',
-                ]],
+                'filters' => [$filter],
             ],
             'condition' => null,
             'effect' => $this->sequenceParser->parse($remainderTokens),

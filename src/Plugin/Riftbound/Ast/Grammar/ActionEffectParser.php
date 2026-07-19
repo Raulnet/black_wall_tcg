@@ -40,6 +40,12 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  */
 final class ActionEffectParser
 {
+    /** Zone canonicals as the Lexer actually emits them (single combined ZONE
+     *  token, e.g. "battlefield" -> "battlefield zone") - see TargetPhraseParser's
+     *  own $zoneWords for the same list used against a different trailer shape. */
+    private const ZONE_TRAILER_WORDS = ['hand', 'main deck', 'rune deck', 'base', 'battlefield zone', 'facedown zone', 'legend zone', 'chain', 'trash', 'champion zone', 'banishment'];
+    private const ZONE_TRAILER_DETERMINERS = ['your', 'the', 'a', 'an', 'any', 'that', 'their'];
+
     public function __construct(
         private readonly EffectVerbMap $verbMap,
         private readonly TargetPhraseParser $targetParser,
@@ -143,6 +149,77 @@ final class ActionEffectParser
         if ($targetMatch !== null) {
             $target = $targetMatch['target'];
             $pos += $targetMatch['consumed'];
+
+            // "Channel 1 rune exhausted." / "Ready 2 runes." / "Ready 4
+            // friendly runes." - TargetPhraseParser's bare-noun-with-no-
+            // article default (used correctly elsewhere for a STANDING
+            // rule, e.g. "Units can't move to base" -> determiner='each',
+            // a genuine "every matching object") also fires here, where the
+            // noun instead follows a NUMERIC amount just consumed above -
+            // "1 rune"/"2 runes" means exactly that many, not "every rune".
+            // Silently produced the wrong meaning on 25+ corpus cards
+            // (Mobilize, Catalyst of Aeons, Aphelios Exalted, Virtuoso...),
+            // all already showing zero diagnostics since the target still
+            // parsed successfully, just to a determiner that contradicted
+            // the amount sitting right next to it. Narrowly scoped: only
+            // overridden when no EXPLICIT "each"/"every"/"all" word is what
+            // actually produced it (checked against $remaining, the exact
+            // words handed to the target parser) - "deal 3 to ALL enemy
+            // units" (Anivia, Cannon Barrage...) keeps its real 'each'.
+            if ($amount !== null && $amount['kind'] === 'constant' && $target['determiner'] === 'each'
+                && !in_array($remaining[0] ?? null, ['each', 'every', 'all'], true)
+            ) {
+                $target['determiner'] = 'a';
+            }
+        }
+
+        $fromZone = null;
+        $toZone = null;
+        $ignoresCost = null;
+        if ($effectId === 'play') {
+            // "Play a unit FROM your trash..." / "...play it TO base..." /
+            // "...ignoring its Energy cost." - three independent optional
+            // trailers on the Play leaf effect (rule 355.2 valid Play
+            // locations; rule 356.1.b.1/b.2 cost-ignoring). Found via 22
+            // corpus cards containing "ignoring...cost" after a 'play' verb
+            // (Baited Hook, Dazzling Aurora, Fizz Trickster, Portal Rescue,
+            // Rift Herald, The Harrowing...) - most of which were ALREADY
+            // resolving as a bare ActionEffectNode before this addition,
+            // silently dropping "from ZONE"/"to ZONE"/"ignoring its cost"
+            // into _unparsedContext with no diagnostic ever raised (the leaf
+            // effect DID resolve, just incompletely - a schema gap, not a
+            // parse failure).
+            if (($canonicalWords[$pos] ?? null) === 'from') {
+                $zoneMatch = $this->matchZoneTrailer($canonicalWords, $pos + 1);
+                if ($zoneMatch !== null) {
+                    $fromZone = $zoneMatch['zone'];
+                    $pos = $zoneMatch['pos'];
+                }
+            }
+            if (($canonicalWords[$pos] ?? null) === 'to') {
+                $zoneMatch = $this->matchZoneTrailer($canonicalWords, $pos + 1);
+                if ($zoneMatch !== null) {
+                    $toZone = $zoneMatch['zone'];
+                    $pos = $zoneMatch['pos'];
+                }
+            }
+            if (($canonicalWords[$pos] ?? null) === 'ignoring') {
+                $ignorePos = $pos + 1;
+                if (in_array($canonicalWords[$ignorePos] ?? null, ['its', 'their'], true)) {
+                    $ignorePos++;
+                } elseif (array_slice($canonicalWords, $ignorePos, 3) === ['any', 'and', 'all']) {
+                    $ignorePos += 3;
+                }
+                $resourceWord = $canonicalWords[$ignorePos] ?? null;
+                $scope = in_array($resourceWord, ['energy', 'power'], true) ? $resourceWord : null;
+                if ($scope !== null) {
+                    $ignorePos++;
+                }
+                if (in_array($canonicalWords[$ignorePos] ?? null, ['cost', 'costs'], true)) {
+                    $ignoresCost = $scope ?? 'all';
+                    $pos = $ignorePos + 1;
+                }
+            }
         }
 
         $firstAction = [
@@ -151,13 +228,14 @@ final class ActionEffectParser
             'amount' => $amount,
             'target' => $target,
             'source' => null,
-            'fromZone' => null,
-            'toZone' => null,
+            'fromZone' => $fromZone,
+            'toZone' => $toZone,
             'resource' => null,
             'domain' => null,
             'attribute' => null,
             'attributeB' => null,
             'enterExhausted' => null,
+            'ignoresCost' => $ignoresCost,
             '_unparsedContext' => array_map(
                 static fn (LexicalToken $t): string => $t->raw,
                 array_slice($words, $pos),
@@ -178,5 +256,51 @@ final class ActionEffectParser
         }
 
         return $firstAction;
+    }
+
+    /**
+     * @param list<string> $canonicalWords
+     * @return array{zone: array, pos: int}|null
+     */
+    private function matchZoneTrailer(array $canonicalWords, int $pos): ?array
+    {
+        $determiner = null;
+        if (in_array($canonicalWords[$pos] ?? null, self::ZONE_TRAILER_DETERMINERS, true)) {
+            $determiner = $canonicalWords[$pos];
+            $pos++;
+        }
+
+        $zoneWord = $canonicalWords[$pos] ?? null;
+        if (!in_array($zoneWord, self::ZONE_TRAILER_WORDS, true)) {
+            return null;
+        }
+        $pos++;
+
+        if ($zoneWord === 'battlefield zone') {
+            // Play (rule 355.2.a) and Move (rule 420) destinations/sources
+            // are a specific Battlefield LOCATION ("a battlefield you
+            // control"), never the whole public Battlefield Zone container -
+            // mirrors ZoneId's own 'battlefield' vs 'battlefield_zone' split.
+            $zoneId = 'battlefield';
+            $owner = null;
+        } else {
+            $zoneId = str_replace(' ', '_', $zoneWord);
+            // "their" deliberately excluded from this owner inference -
+            // unlike "your" (always the ability's controller), "their" is
+            // genuinely ambiguous without seeing the sentence's subject (may
+            // not be the controller at all, e.g. a pronoun-subject "then"
+            // clause acting on a different player) - left as owner=null
+            // (unresolved) rather than guessed.
+            $owner = $determiner === 'your' ? ['role' => 'controller'] : null;
+            if ($owner === null && $determiner === null && $zoneId === 'base') {
+                // Rule 355.2.a: an unqualified "base" as a Play destination
+                // always defaults to the controller's OWN base - there is no
+                // other legal reading (a card can't be Played to an
+                // opponent's Base).
+                $owner = ['role' => 'controller'];
+            }
+        }
+
+        return ['zone' => ['zoneId' => $zoneId, 'owner' => $owner], 'pos' => $pos];
     }
 }

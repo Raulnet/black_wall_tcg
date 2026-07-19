@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Plugin\Riftbound\Analyser;
+namespace App\Plugin\Riftbound\Analyzer;
 
 use DOMDocument;
 use DOMXPath;
