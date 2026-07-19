@@ -80,6 +80,67 @@ final class InEffectConditionParser
             return ['kind' => 'named', 'conditionId' => 'has_gained_xp_this_turn', 'of' => $this->asTargetNode(['role' => 'controller'])];
         }
 
+        // "an opponent's score is within 3 points of the Victory Score"
+        // (Find Your Center, Leona Zealot, Chem-Baroness, Poppy Paragon) /
+        // "your score is within..." - rule 478.3's Victory Score constant,
+        // compared via the new WithinRangeConditionNode. "score" carries no
+        // canonical form of its own (bare WORD, stays as-is) - reuses
+        // StatRefValueNode.stat='points' (the same underlying Point Total
+        // concept Draven, Showboat needed for "your points").
+        if (($canon[0] ?? null) === "i'm" && in_array($canon[1] ?? null, ['attacking', 'attacker'], true)
+            && ($canon[2] ?? null) === 'or' && in_array($canon[3] ?? null, ['defend', 'defending', 'defender'], true)
+        ) {
+            // "While I'm attacking or defending alone, I have +2 Might."
+            // (Wielder of Water) - rule 364.3.a's OWN canonical example of a
+            // Conditional Passive Ability. "attacking"/"defending" reuse the
+            // already-built is_attacker/is_defender NamedConditionIds via a
+            // LogicalConditionNode(or) rather than a new pair of ids for the
+            // gerund forms.
+            $orCondition = ['kind' => 'logical', 'op' => 'or', 'conditions' => [
+                ['kind' => 'named', 'conditionId' => 'is_attacker', 'of' => $this->asTargetNode(['role' => 'self'])],
+                ['kind' => 'named', 'conditionId' => 'is_defender', 'of' => $this->asTargetNode(['role' => 'self'])],
+            ]];
+            if (($canon[4] ?? null) === 'alone') {
+                // Rule 741.1: "A unit is alone when there are no other
+                // friendly units at the same location." The "at the same
+                // location" part is not captured (no clean home for it -
+                // the same simplification already applied to other bare
+                // "here" skips), only "no other friendly units" globally.
+                $aloneCondition = [
+                    'kind' => 'existence', 'negated' => true,
+                    'target' => ['bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                        'filter' => ['cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly',
+                            'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => ['role' => 'self']],
+                        'zone' => null],
+                ];
+
+                return ['kind' => 'logical', 'op' => 'and', 'conditions' => [$orCondition, $aloneCondition]];
+            }
+
+            return $orCondition;
+        }
+
+        $who = null;
+        $rest = null;
+        if (array_slice($canon, 0, 2) === ['a', "opponent's"]) {
+            $who = ['role' => 'all_opponents'];
+            $rest = array_slice($canon, 2);
+        } elseif (($canon[0] ?? null) === 'your') {
+            $who = ['role' => 'controller'];
+            $rest = array_slice($canon, 1);
+        }
+        if ($who !== null && $rest !== null && array_slice($rest, 0, 3) === ['score', 'is', 'within']
+            && ctype_digit($rest[3] ?? '') && array_slice($rest, 4, 2) === ['points', 'of']
+            && array_slice($rest, 6, 3) === ['the', 'victory', 'score']
+        ) {
+            return [
+                'kind' => 'within_range',
+                'value' => ['kind' => 'stat_ref', 'stat' => 'points', 'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $who], 'aggregation' => null],
+                'of' => ['kind' => 'victory_score'],
+                'range' => ['kind' => 'constant', 'amount' => (int) $rest[3]],
+            ];
+        }
+
         if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'assigned'
             && ctype_digit($canon[2] ?? '') && array_slice($canon, 3, 2) === ['or', 'more']
             && array_slice($canon, 5, 2) === ['excess', 'damage']

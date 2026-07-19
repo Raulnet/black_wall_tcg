@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.30"
+                "2.31"
             ]
         },
         "cardId": {
@@ -542,6 +542,9 @@
                     "$ref": "#/$defs/ExcessDamageValueNode"
                 },
                 {
+                    "$ref": "#/$defs/VictoryScoreValueNode"
+                },
+                {
                     "$ref": "#/$defs/BinaryValueNode"
                 },
                 {
@@ -649,6 +652,19 @@
             },
             "$comment": "'excess damage' is not a formally-defined CoreRules term (unlike e.g. Burning Out) - a card-text-level concept for damage dealt beyond what was needed (commonly 'overkill' in other TCGs), tracked as a runtime combat-resolution value, not a persistent object stat StatRefValueNode could reference. Tryndamere, Barbarian: 'if you assigned 5 or more excess damage to enemy units' (6 corpus cards total for this phrase)."
         },
+        "VictoryScoreValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "victory_score"
+                }
+            },
+            "$comment": "Rule 478.3: 'The point total a player or team must reach to win.' A game-mode-dependent constant (rule 480.3 example: 8), not derivable from card data alone - referenced as-is rather than resolved to a number at parse time."
+        },
         "BinaryValueNode": {
             "type": "object",
             "additionalProperties": false,
@@ -743,6 +759,9 @@
                     "$ref": "#/$defs/ComparisonConditionNode"
                 },
                 {
+                    "$ref": "#/$defs/WithinRangeConditionNode"
+                },
+                {
                     "$ref": "#/$defs/LogicalConditionNode"
                 },
                 {
@@ -811,6 +830,31 @@
                     "$ref": "#/$defs/ValueNode"
                 }
             }
+        },
+        "WithinRangeConditionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "value",
+                "of",
+                "range"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "within_range"
+                },
+                "value": {
+                    "$ref": "#/$defs/ValueNode"
+                },
+                "of": {
+                    "$ref": "#/$defs/ValueNode"
+                },
+                "range": {
+                    "$ref": "#/$defs/ValueNode"
+                }
+            },
+            "$comment": "|value - of| <= range. 'an opponent's score is within 3 points of the Victory Score' (Find Your Center, Leona Zealot, Chem-Baroness, Poppy Paragon - 6+ corpus cards) - a symmetric proximity check ComparisonConditionNode's single left/right/operator triple cannot express in one node (it would need TWO chained comparisons ANDed together for the same three operands)."
         },
         "LogicalConditionNode": {
             "type": "object",

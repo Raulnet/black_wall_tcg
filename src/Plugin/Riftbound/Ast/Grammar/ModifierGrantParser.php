@@ -87,6 +87,18 @@ final class ModifierGrantParser
             $i++;
         }
 
+        if ($i + 1 < $count && $tokens[$i]->type !== LexicalTokenType::Punctuation
+            && mb_strtolower($tokens[$i]->canonical ?? $tokens[$i]->raw) === 'a'
+            && $tokens[$i + 1]->type !== LexicalTokenType::Punctuation
+            && mb_strtolower($tokens[$i + 1]->canonical ?? $tokens[$i + 1]->raw) === 'additional'
+        ) {
+            // "I have AN ADDITIONAL +1 Might." (Wizened Elder) - redundant
+            // emphasis (this modifier is on top of the unit's base stat),
+            // not a separate quantity or part of the amount itself, the
+            // SAME idea as "each" above.
+            $i += 2;
+        }
+
         if ($i < $count && $tokens[$i]->type === LexicalTokenType::Punctuation && $tokens[$i]->raw === '-') {
             $isDecrease = true;
             $i++;
