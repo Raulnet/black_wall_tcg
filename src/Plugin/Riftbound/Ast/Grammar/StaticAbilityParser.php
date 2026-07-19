@@ -47,6 +47,7 @@ final class StaticAbilityParser
         private readonly CostClauseParser $costParser,
         private readonly SequenceEffectParser $sequenceParser,
         private readonly StatRefValueParser $statRefValueParser,
+        private readonly PhaseTriggerParser $phaseTriggerParser,
     ) {
     }
 
@@ -90,6 +91,38 @@ final class StaticAbilityParser
 
         $words = array_values(array_filter($bodyTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canonicalWords = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        // "spells and abilities can't ready enemy units and gear." (Mageseeker
+        // Warden, the only corpus card with this exact shape) - the subject
+        // is an abstract SOURCE TYPE ("by any spell or ability effect"), not
+        // a player or object TargetPhraseParser can bind a reference to (it
+        // would otherwise partially match "spells" alone as a bare
+        // cardTypeId, then fail on "and" as the verb - found by testing and
+        // seeing THAT specific failure message, not the one this pattern was
+        // expected to hit). Reframed as the passive-voice restriction it
+        // amounts to ("enemy units and gear can't BE READIED, regardless of
+        // source") - "spells and abilities" itself carries no meaningful
+        // filter value once reframed this way, so it is simply dropped
+        // rather than represented.
+        if (array_slice($canonicalWords, 0, 3) === ['spell', 'and', 'ability']
+            && in_array($canonicalWords[3] ?? null, ["can't", 'can'], true)
+        ) {
+            $verbIndex = ($canonicalWords[4] ?? null) !== 'only' ? 4 : 5;
+            $verbWord = $canonicalWords[$verbIndex] ?? null;
+            $verbToPermission = ['ready' => 'be_readied'];
+            if ($verbWord !== null && isset($verbToPermission[$verbWord])) {
+                $targetMatch = $this->subjectParser->parse(array_slice($canonicalWords, $verbIndex + 1));
+                if ($targetMatch !== null) {
+                    $modifier = [
+                        'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'restrict_permission',
+                        'target' => $targetMatch['target'], 'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
+                        'permissionId' => $verbToPermission[$verbWord], 'duration' => ['kind' => 'permanent', 'condition' => null],
+                    ];
+
+                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+                }
+            }
+        }
 
         // "My Might is increased by your points." (Draven, Showboat) / "...by
         // the number of cards in your trash." (Dr. Mundo, Expert) - "My STAT"
@@ -136,6 +169,38 @@ final class StaticAbilityParser
                 ];
 
                 return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+            }
+        }
+
+        // "While I'm at a battlefield, ready 4 friendly runes AT THE END OF
+        // YOUR TURN." (Sona, Harmonious, the only corpus card phrasing a
+        // phase trigger with the "at the start/end of..." marker TRAILING
+        // instead of leading - every other corpus card with this marker
+        // puts it first, which already routes straight to
+        // PhaseTriggerParser). Detected here (Static-shape dispatch, since a
+        // leading "While" makes AbilityShapeClassifier commit to Static) by
+        // reordering into what PhaseTriggerParser already expects - marker
+        // first, comma, clause - then attaching the leading condition this
+        // method already extracted, since PhaseTriggerParser has no notion
+        // of one itself.
+        $markerIndex = null;
+        foreach ($words as $bi => $bt) {
+            if ($bt->type === LexicalTokenType::Duration && in_array($bt->canonical, ['at the start of', 'at the end of'], true)) {
+                $markerIndex = $bi;
+                break;
+            }
+        }
+        if ($markerIndex !== null) {
+            $reordered = array_merge(
+                array_slice($words, $markerIndex),
+                [new LexicalToken(',', LexicalTokenType::Punctuation)],
+                array_slice($words, 0, $markerIndex),
+            );
+            $phaseResult = $this->phaseTriggerParser->parse($reordered);
+            if (($phaseResult['kind'] ?? null) === 'triggered') {
+                $phaseResult['condition'] = $condition;
+
+                return $phaseResult;
             }
         }
 

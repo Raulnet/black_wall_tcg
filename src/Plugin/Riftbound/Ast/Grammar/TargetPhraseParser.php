@@ -304,9 +304,14 @@ final class TargetPhraseParser
             $matchedAnyObjectWord = true;
             $pos++;
             $nextWord = $pos + 1 < $count ? rtrim($canonicalWords[$pos + 1], 's') : null;
-            if ($pos + 1 < $count && $canonicalWords[$pos] === 'or'
+            if ($pos + 1 < $count && in_array($canonicalWords[$pos], ['or', 'and'], true)
                 && ($nextWord !== null && (in_array($nextWord, self::OBJECT_TYPE_WORDS, true) || in_array($nextWord, self::GENERIC_OBJECT_WORDS, true)))
             ) {
+                // "enemy units AND gear" (Mageseeker Warden) - "and" lists
+                // multiple eligible types the same way "or" already does (a
+                // card can only be one type at a time, so listing several
+                // types is inclusive-or in effect regardless of the English
+                // connector used).
                 $pos++;
             } else {
                 break;

@@ -316,9 +316,9 @@ final class GenerateCardAstCommand extends Command
             $targetPhraseParser,
         );
 
-        $staticParser = new StaticAbilityParser($targetPhraseParser, $modifierGrantParser, $permissionParser, $costReductionParser, $conditionParser, $costParser, $sequenceParser, $statRefValueParser);
-        $replacementParser = new ReplacementAbilityParser($targetPhraseParser, $conditionParser);
         $phaseTriggerParser = new PhaseTriggerParser($sequenceParser);
+        $staticParser = new StaticAbilityParser($targetPhraseParser, $modifierGrantParser, $permissionParser, $costReductionParser, $conditionParser, $costParser, $sequenceParser, $statRefValueParser, $phaseTriggerParser);
+        $replacementParser = new ReplacementAbilityParser($targetPhraseParser, $conditionParser);
         $keywordResolver = new KeywordAbilityResolver(
             $lexer,
             $sequenceParser,
