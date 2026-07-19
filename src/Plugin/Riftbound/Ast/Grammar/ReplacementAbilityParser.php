@@ -44,14 +44,35 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 final class ReplacementAbilityParser
 {
     public function __construct(
-        private readonly TargetPhraseParser $targetParser,
-    ) {
+        private readonly TargetPhraseParser      $targetParser,
+        private readonly InEffectConditionParser $conditionParser,
+    )
+    {
     }
 
     public function parse(array $tokens): array
     {
-        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
-        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        // "If an opponent controls a battlefield, I enter ready." (Vayne,
+        // Hunter, Leona Zealot - 6 corpus cards) - a LEADING While/As/If
+        // condition, unlike the already-handled TRAILING "if" case below.
+        // ReplacementAbilityNode has no 'condition' field of its own (unlike
+        // StaticAbilityNode) - placed into watchedEvent.filters instead,
+        // the same slot the trailing case already uses.
+        $leadingCondition = null;
+        $bodyTokens = $tokens;
+        $leadingWords = array_values(array_filter($tokens, static fn(LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if ($leadingWords !== [] && in_array(mb_strtolower($leadingWords[0]->canonical ?? $leadingWords[0]->raw), ['while', 'as', 'if'], true)) {
+            foreach ($tokens as $i => $token) {
+                if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                    $leadingCondition = $this->conditionParser->parse(array_slice($tokens, 1, $i - 1));
+                    $bodyTokens = array_slice($tokens, $i + 1);
+                    break;
+                }
+            }
+        }
+
+        $words = array_values(array_filter($bodyTokens, static fn(LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn(LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
         $subjectMatch = $this->targetParser->parse($canon);
         $isSelfSubject = $subjectMatch !== null
@@ -71,7 +92,7 @@ final class ReplacementAbilityParser
         if ($subjectMatch === null || !$verbOk) {
             return [
                 'kind' => 'unresolved',
-                'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $words)),
+                'rawText' => implode(' ', array_map(static fn(LexicalToken $t): string => $t->raw, $words)),
                 'reason' => 'replacement shape did not match the "enter(s) ready/exhausted" pattern (likely the "would...instead" sub-pattern, not yet parsed)',
             ];
         }
@@ -81,13 +102,16 @@ final class ReplacementAbilityParser
         if (!in_array($effectId, ['ready', 'exhaust'], true)) {
             return [
                 'kind' => 'unresolved',
-                'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $words)),
+                'rawText' => implode(' ', array_map(static fn(LexicalToken $t): string => $t->raw, $words)),
                 'reason' => "enter-replacement state after \"enter(s)\" was not ready/exhausted (got '{$effectId}')",
             ];
         }
         $pos++;
 
         $filters = [];
+        if ($leadingCondition !== null) {
+            $filters[] = $leadingCondition;
+        }
         if (!$isSelfSubject) {
             $filters[] = [
                 'kind' => 'matches_filter',
@@ -99,7 +123,7 @@ final class ReplacementAbilityParser
             $conditionWords = array_slice($words, $pos + 1);
             $filters[] = [
                 'kind' => 'unresolved',
-                'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $conditionWords)),
+                'rawText' => implode(' ', array_map(static fn(LexicalToken $t): string => $t->raw, $conditionWords)),
                 'reason' => 'trailing "if" condition on an enter-replacement not yet parsed',
             ];
         }
@@ -117,7 +141,7 @@ final class ReplacementAbilityParser
             'replacement' => [
                 'kind' => 'action',
                 'effectId' => $effectId,
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $reference],
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object)[], 'zone' => null, 'reference' => $reference],
                 'amount' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
                 'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
             ],

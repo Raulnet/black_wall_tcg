@@ -125,6 +125,41 @@ final class AbilityShapeClassifier
             }
         }
 
+        // "If an opponent controls a battlefield, I enter ready." (Vayne,
+        // Hunter, Leona Zealot, 6 corpus cards) - the SAME "SUBJECT enter(s)
+        // ready/exhausted" shape, just preceded by a leading While/As/If
+        // condition clause (its own comma ends the scan above before ever
+        // reaching "I enter ready"). Retried starting right after that
+        // clause's comma, only when the first scan (from token 0) found
+        // nothing - a leading-condition-free "Other units enter ready, if
+        // <trailing condition>" is already handled by the first scan and
+        // must not be re-scanned here (that would just find the SAME match
+        // twice, harmlessly, but is wasted work).
+        if (in_array($first->canonical ?? mb_strtolower($first->raw), ['while', 'as', 'if'], true)) {
+            $afterCommaIndex = null;
+            foreach ($tokens as $i => $token) {
+                if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                    $afterCommaIndex = $i + 1;
+                    break;
+                }
+            }
+            if ($afterCommaIndex !== null) {
+                for ($i = $afterCommaIndex; $i < count($tokens); $i++) {
+                    if ($tokens[$i]->type === LexicalTokenType::Punctuation) {
+                        break;
+                    }
+                    if ($tokens[$i]->type === LexicalTokenType::Event
+                        && $tokens[$i]->canonical === 'entered_board'
+                        && isset($tokens[$i + 1])
+                        && $tokens[$i + 1]->type === LexicalTokenType::Action
+                        && in_array($tokens[$i + 1]->canonical, ['ready', 'exhaust'], true)
+                    ) {
+                        return AbilityShape::Replacement;
+                    }
+                }
+            }
+        }
+
         foreach ($tokens as $token) {
             if ($token->type === LexicalTokenType::Punctuation && $token->raw === ':') {
                 return AbilityShape::Activated;
