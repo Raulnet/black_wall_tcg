@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.32"
+                "2.33"
             ]
         },
         "cardId": {
@@ -319,9 +319,10 @@
                         "event_param",
                         "target_binding",
                         "controller_of_binding",
-                        "owner_of_binding"
+                        "owner_of_binding",
+                        "chosen_player"
                     ],
-                    "$comment": "A closed, small set of referents. This is the deliberate replacement for the rejected schema's generic AnaphoricReferenceNode (candidateAntecedentNodeIds, NLP-style pronoun resolution): in this game 'this'/'I'/'me'/'it' always resolves to one of these roles, decidable at parse time from the grammar pattern, never left as an open antecedent-search problem. controller_of_binding/owner_of_binding added for effect-sentence pronoun subjects ('Its controller may play this spell again' - Dancing Grenade; 'Its owner places it on top or bottom of their Main Deck' - Keeper's Verdict; 'Their owners recycle them' - Disposal Order): a PLAYER derived from an already-bound OBJECT, not a fixed role and not a fresh binding - both require targetBindingId, same as target_binding."
+                    "$comment": "A closed, small set of referents. This is the deliberate replacement for the rejected schema's generic AnaphoricReferenceNode (candidateAntecedentNodeIds, NLP-style pronoun resolution): in this game 'this'/'I'/'me'/'it' always resolves to one of these roles, decidable at parse time from the grammar pattern, never left as an open antecedent-search problem. controller_of_binding/owner_of_binding added for effect-sentence pronoun subjects ('Its controller may play this spell again' - Dancing Grenade; 'Its owner places it on top or bottom of their Main Deck' - Keeper's Verdict; 'Their owners recycle them' - Disposal Order): a PLAYER derived from an already-bound OBJECT, not a fixed role and not a fresh binding - both require targetBindingId, same as target_binding. chosen_player added for ForEachChoiceEffectNode's 'effect' (Party Favors: 'you and that player each draw 1') - the player currently being iterated because they made a specific earlier choice, analogous to target_binding but for a PLAYER produced by ChooseOptionEffectNode rather than an object bound by a Choose/target step; targetBindingId names which ChooseOptionEffectNode.bindingId it comes from."
                 },
                 "eventParam": {
                     "type": [
@@ -1371,6 +1372,12 @@
                     "$ref": "#/$defs/ChooseEffectNode"
                 },
                 {
+                    "$ref": "#/$defs/ChooseOptionEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/ForEachChoiceEffectNode"
+                },
+                {
                     "$ref": "#/$defs/UnresolvedEffectNode"
                 }
             ]
@@ -1391,6 +1398,61 @@
                 }
             },
             "$comment": "'Choose a friendly unit.' as its own sentence, common as the FIRST step of a multi-sentence spell/effect (45/188 multi-sentence effect clauses in the corpus start this way: Alpha Strike, Challenge, Clash of Giants...). Has no game effect of its own - selecting the target IS the instruction. target.bindingId MUST be set so later steps in the same SequenceEffectNode can reference it via ReferenceNode(role='target_binding'). Distinct from an ActionEffectNode's own target, which is also implicitly a valid binding source for later 'it'/'they' pronouns even without an explicit Choose step (e.g. Abandon: 'Counter a spell. Return IT to its owner's hand...' - 'it' binds to the spell targeted by Counter, not a separate Choose)."
+        },
+        "ChooseOptionEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "chooser",
+                "options",
+                "bindingId"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "choose_option"
+                },
+                "chooser": {
+                    "$ref": "#/$defs/ReferenceNode"
+                },
+                "options": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                        "type": "string"
+                    },
+                    "$comment": "Lowercased option names as printed on the card (e.g. ['cards', 'runes']), not resolved to any other node type - these are abstract named choices, not objects or keywords."
+                },
+                "bindingId": {
+                    "type": "string"
+                }
+            },
+            "$comment": "'Each other player chooses Cards or Runes.' (Party Favors, the only corpus card with this shape) - each player named by 'chooser' independently picks one of 'options'; bindingId lets a later ForEachChoiceEffectNode reference this specific choice event. Distinct from ChooseEffectNode (which selects an OBJECT for the acting player alone) in two ways: the choice is between NAMED OPTIONS, not objects, and potentially many players (chooser's whole role, e.g. each_other_player) each choose independently, not one chooser picking once."
+        },
+        "ForEachChoiceEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "choiceBindingId",
+                "matchingOption",
+                "effect"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "for_each_choice"
+                },
+                "choiceBindingId": {
+                    "type": "string"
+                },
+                "matchingOption": {
+                    "type": "string"
+                },
+                "effect": {
+                    "$ref": "#/$defs/EffectNode"
+                }
+            },
+            "$comment": "'For each player that chooses Cards, you and that player each draw 1.' (Party Favors) - iterates the players who picked 'matchingOption' in the ChooseOptionEffectNode named by choiceBindingId, running 'effect' once per matching player with that player available as ReferenceNode(role='chosen_player', targetBindingId=choiceBindingId). Distinct from ForEachEffectNode (iterates a TargetNode's PRESENT object matches, not players filtered by an earlier choice)."
         },
         "CostGatedEffectNode": {
             "type": "object",

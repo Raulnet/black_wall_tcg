@@ -84,6 +84,12 @@ final class SequenceEffectParser
     public function parse(array $tokens): array
     {
         $sentences = $this->splitIntoSentences($tokens);
+
+        $special = $this->tryParseChoiceAndForEach($sentences);
+        if ($special !== null) {
+            return $special;
+        }
+
         $steps = [];
         $i = 0;
         $count = count($sentences);
@@ -338,6 +344,105 @@ final class SequenceEffectParser
      * @param list<LexicalToken> $sentence
      * @return list<LexicalToken>
      */
+    /**
+     * "Each other player chooses Cards or Runes. For each player that
+     * chooses Cards, you and that player each draw 1. For each player that
+     * chooses Runes, you and that player each channel 1 rune exhausted."
+     * (Party Favors, the only corpus card with this shape) - deliberately
+     * narrow/bespoke rather than a general N-option choice-and-branch
+     * parser, since nothing else in the corpus needs one.
+     *
+     * @param list<list<LexicalToken>> $sentences
+     */
+    private function tryParseChoiceAndForEach(array $sentences): ?array
+    {
+        if ($sentences === []) {
+            return null;
+        }
+        $words0 = array_values(array_filter($sentences[0], static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon0 = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words0);
+        if (array_slice($canon0, 0, 4) !== ['each', 'other', 'player', 'choose']) {
+            return null;
+        }
+        $options = [];
+        $i = 4;
+        while ($i < count($canon0)) {
+            if (in_array($canon0[$i], ['card', 'rune', 'xp'], true)) {
+                $options[] = $canon0[$i];
+                $i++;
+                if (($canon0[$i] ?? null) === 'or') {
+                    $i++;
+                    continue;
+                }
+            }
+            break;
+        }
+        if (count($options) < 2) {
+            return null;
+        }
+        $bindingId = 'party_favors_choice';
+        $steps = [['kind' => 'choose_option', 'chooser' => ['role' => 'all_opponents'], 'options' => $options, 'bindingId' => $bindingId]];
+
+        $sentenceCount = count($sentences);
+        for ($si = 1; $si < $sentenceCount; $si++) {
+            $wordsI = array_values(array_filter($sentences[$si], static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+            $canonI = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $wordsI);
+            if (array_slice($canonI, 0, 4) !== ['for', 'each', 'player', 'that'] || ($canonI[4] ?? null) !== 'choose') {
+                return null;
+            }
+            $option = $canonI[5] ?? null;
+            if ($option === null || !in_array($option, $options, true)) {
+                return null;
+            }
+            $commaIndex = null;
+            foreach ($sentences[$si] as $ti => $token) {
+                if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                    $commaIndex = $ti;
+                    break;
+                }
+            }
+            if ($commaIndex === null) {
+                return null;
+            }
+            $restSentence = array_slice($sentences[$si], $commaIndex + 1);
+            $effect = $this->parseChosenPlayerCompoundAction($restSentence, $bindingId);
+            if ($effect === null) {
+                return null;
+            }
+            $steps[] = ['kind' => 'for_each_choice', 'choiceBindingId' => $bindingId, 'matchingOption' => $option, 'effect' => $effect];
+        }
+
+        return ['kind' => 'sequence', 'steps' => $steps];
+    }
+
+    /**
+     * "you and that player each draw 1." / "...each channel 1 rune
+     * exhausted." (Party Favors) - a compound subject (controller PLUS the
+     * iterated chosen_player), represented as two separate action steps
+     * rather than inventing a compound-reference concept for a single
+     * corpus occurrence.
+     *
+     * @param list<LexicalToken> $sentence
+     */
+    private function parseChosenPlayerCompoundAction(array $sentence, string $choiceBindingId): ?array
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (array_slice($canon, 0, 5) !== ['you', 'and', 'that', 'player', 'each']) {
+            return null;
+        }
+        $action = $this->wrapperParser->parse(array_slice($sentence, 5));
+        if (($action['kind'] ?? null) !== 'action') {
+            return null;
+        }
+        $controllerAction = $action;
+        $controllerAction['source'] = ['role' => 'controller'];
+        $chosenAction = $action;
+        $chosenAction['source'] = ['role' => 'chosen_player', 'targetBindingId' => $choiceBindingId];
+
+        return ['kind' => 'sequence', 'steps' => [$controllerAction, $chosenAction]];
+    }
+
     private function stripAsAdditionalCostToPlay(array $sentence): array
     {
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
