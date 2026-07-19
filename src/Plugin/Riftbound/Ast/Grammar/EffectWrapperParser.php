@@ -47,6 +47,7 @@ final class EffectWrapperParser
         private readonly ModifierGrantParser $grantParser,
         private readonly DynamicCostReductionParser $costReductionParser,
         private readonly StatRefValueParser $statRefValueParser,
+        private readonly InEffectConditionParser $conditionParser,
     ) {
     }
 
@@ -242,6 +243,27 @@ final class EffectWrapperParser
             if ($costModifier !== null) {
                 return $isOptional ? ['kind' => 'optional', 'effect' => $costModifier] : $costModifier;
             }
+        }
+
+        // "Use this ability only while I'm at a battlefield." (Caitlyn,
+        // Patrolling, 4 corpus cards for "use this ability only") - a NEW
+        // permission concept restricting WHEN an activated ability can be
+        // used, reusing DurationNode's existing 'while_condition' kind
+        // (built for this exact "gated by a condition, not a fixed timer"
+        // shape already) rather than inventing a parallel condition-
+        // carrying mechanism.
+        $wordsUse = array_values(array_filter($clauseTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canonUse = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $wordsUse);
+        if (array_slice($canonUse, 0, 4) === ['use', 'this', 'ability', 'only'] && ($canonUse[4] ?? null) === 'while') {
+            $condition = $this->conditionParser->parse(array_slice($wordsUse, 5));
+            $modifier = [
+                'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'restrict_permission',
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                'attribute' => null, 'amount' => null, 'grantedKeywordId' => null, 'permissionId' => 'activate_this_ability',
+                'duration' => ['kind' => 'while_condition', 'condition' => $condition],
+            ];
+
+            return $isOptional ? ['kind' => 'optional', 'effect' => $modifier] : $modifier;
         }
 
         $delayed = $this->parseDelayedEffect($clauseTokens);

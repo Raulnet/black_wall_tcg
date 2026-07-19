@@ -65,7 +65,6 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
                     'severity' => 'error',
                     'message' => $e->getMessage(),
                     'path' => null,
-                    'abilityIndex' => null,
                 ];
                 $totalDiagnostics++;
                 continue;
@@ -85,7 +84,6 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
                     'severity' => (string) ($diag['severity'] ?? ''),
                     'message' => (string) ($diag['message'] ?? ''),
                     'path' => (string) ($diag['path'] ?? ''),
-                    'abilityIndex' => is_int($diag['abilityIndex'] ?? null) ? (string) $diag['abilityIndex'] : null,
                 ];
                 $totalDiagnostics++;
             }
@@ -116,17 +114,13 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
             } else {
                 $report .= sprintf("Found %d UNRESOLVED_NODE diagnostics in %s\n", $totalDiagnostics, $dir);
                 foreach ($rows as $r) {
-                    $report .= sprintf("- %s | %s | %s | %s | %s | ability=%s\n",
+                    $report .= sprintf("- %s | %s | %s | %s | %s\n",
                         $r['file'],
                         $r['cardId'] ?? 'n/a',
                         $r['code'] ?? 'n/a',
                         $r['severity'] ?? 'n/a',
                         $r['path'] ?? 'n/a',
-                        $r['abilityIndex'] ?? 'n/a',
                     );
-                    if (!empty($r['message'])) {
-                        $report .= sprintf("    %s\n", $r['message']);
-                    }
                 }
             }
         }

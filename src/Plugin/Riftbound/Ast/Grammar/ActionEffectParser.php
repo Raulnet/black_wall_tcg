@@ -79,6 +79,12 @@ final class ActionEffectParser
         if ($effectId === null) {
             return null;
         }
+        if ($effectId === 'deal_damage' && ($canonicalWords[$pos] ?? null) === 'damage') {
+            // "Deal damage equal to my Might..." (21 corpus cards) - "damage"
+            // is a redundant noun right after "deal" here (effectId already
+            // says "deal_damage"), not part of the amount itself.
+            $pos++;
+        }
         $amount = null;
         if ($verb === 'gain') {
             // "gain N XP" is the confirmed real corpus order (number before
@@ -94,6 +100,23 @@ final class ActionEffectParser
         } elseif ($pos < count($canonicalWords) && ctype_digit($canonicalWords[$pos])) {
             $amount = ['kind' => 'constant', 'amount' => (int) $canonicalWords[$pos]];
             $pos++;
+        } elseif (array_slice($canonicalWords, $pos, 2) === ['equal', 'to']) {
+            // "...equal to my Might" - a dynamic amount via the same
+            // StatRefValueNode Sky Splitter needed, just a simpler
+            // "POSSESSIVE STAT" shape (no "the highest/lowest... among"
+            // aggregation).
+            $possessive = $canonicalWords[$pos + 2] ?? null;
+            $stat = $canonicalWords[$pos + 3] ?? null;
+            $possessiveRef = ['my' => ['role' => 'self'], 'its' => ['role' => 'self'], 'their' => ['role' => 'self'], 'your' => ['role' => 'controller']];
+            $stats = ['might', 'xp', 'hand_size', 'energy_cost', 'power_cost'];
+            if (isset($possessiveRef[$possessive ?? '']) && in_array($stat, $stats, true)) {
+                $amount = [
+                    'kind' => 'stat_ref', 'stat' => $stat,
+                    'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $possessiveRef[$possessive]],
+                    'aggregation' => null,
+                ];
+                $pos += 4;
+            }
         }
 
         // "gain 1 XP for each friendly unit" - a scaling factor on the amount,

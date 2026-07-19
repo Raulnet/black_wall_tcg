@@ -302,10 +302,10 @@ final class GenerateCardAstCommand extends Command
         $modifierGrantParser = new ModifierGrantParser($keywordLookup, $targetPhraseParser);
         $costReductionParser = new DynamicCostReductionParser($targetPhraseParser);
         $statRefValueParser = new StatRefValueParser($targetPhraseParser);
-        $effectWrapperParser = new EffectWrapperParser($actionEffectParser, $costParser, $targetPhraseParser, $modifierGrantParser, $costReductionParser, $statRefValueParser);
+        $conditionParser = new InEffectConditionParser($targetPhraseParser);
+        $effectWrapperParser = new EffectWrapperParser($actionEffectParser, $costParser, $targetPhraseParser, $modifierGrantParser, $costReductionParser, $statRefValueParser, $conditionParser);
 
         $permissionParser = new PermissionModifierParser();
-        $conditionParser = new InEffectConditionParser($targetPhraseParser);
 
         $sequenceParser = new SequenceEffectParser(
             $effectWrapperParser,

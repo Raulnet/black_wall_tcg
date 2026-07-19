@@ -120,6 +120,16 @@ final class InEffectConditionParser
             return $orCondition;
         }
 
+        if (array_slice($canon, 0, 4) === ["i'm", 'at', 'a', 'battlefield zone']) {
+            // "Use this ability only while I'm at a battlefield." (Caitlyn,
+            // Patrolling - 15 corpus cards for this exact phrase) - a
+            // LOCATION state check on self (positioned at a battlefield, as
+            // opposed to base or elsewhere), distinct from an
+            // ExistenceConditionNode (which checks OTHER objects exist, not
+            // self's own location).
+            return ['kind' => 'named', 'conditionId' => 'is_at_battlefield', 'of' => $this->asTargetNode(['role' => 'self'])];
+        }
+
         $who = null;
         $rest = null;
         if (array_slice($canon, 0, 2) === ['a', "opponent's"]) {
