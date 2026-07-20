@@ -343,10 +343,19 @@ final class SequenceEffectParser
      * reference that already names a (non-null) binding, and never touches
      * any other role.
      *
+     * Public so AstAssembler::buildTriggeredAbility() can reuse it for a
+     * SECOND, later fill pass: after this class's own Choose-based fill
+     * above has already run (and found nothing, or found an ambiguous 2+
+     * Choose situation it deliberately declined), any dangling nulls left
+     * in a BARE (non-sequence) effect can only plausibly refer to the
+     * trigger's own filtered subject ("When a friendly unit attacks, give
+     * it +1 Might" - ogn-060-298) - see AstAssembler's own call site for
+     * why this is scoped to non-sequence effects only.
+     *
      * @param mixed $node
      * @return mixed
      */
-    private function fillDanglingTargetBindings($node, string $bindingId)
+    public function fillDanglingTargetBindings($node, string $bindingId)
     {
         if (!is_array($node)) {
             return $node;

@@ -196,6 +196,26 @@ final class AstAssembler
             $triggerReference['bindingId'] = EffectWrapperParser::TRIGGER_SUBJECT_BINDING_ID;
         }
 
+        $effect = $this->sequenceParser->parse($this->markMoveOriginLocationWord($result));
+
+        if (($triggerReference['bindingId'] ?? null) !== null && ($effect['kind'] ?? null) !== 'sequence') {
+            // "When a friendly unit attacks a battlefield you control, give
+            // it -1 Might this turn." (ogn-255-298/ogn-303-298) /
+            // "When a unit moves from here, give it +1 Might this turn."
+            // (ogn-277-298) - a BARE (non-sequence) effect whose only
+            // possible "it" antecedent is the trigger's own subject just
+            // bound above. Scoped to non-sequence effects deliberately:
+            // a multi-step sequence can establish its OWN closer antecedent
+            // first (ogn-112-298: "play a spell... then recycle IT" - "it"
+            // means the just-played spell, not the conquering unit that
+            // triggered this ability at all) which SequenceEffectParser's
+            // own fill pass already tried and, if still null, deliberately
+            // declined to guess at - blindly filling here too would
+            // overwrite an honest "don't know" with a WRONG answer instead
+            // of a merely incomplete one.
+            $effect = $this->sequenceParser->fillDanglingTargetBindings($effect, $triggerReference['bindingId']);
+        }
+
         return [
             'kind' => 'triggered',
             'permissiveKeywordIds' => [],
@@ -206,7 +226,7 @@ final class AstAssembler
                 'filters' => [],
             ],
             'condition' => null,
-            'effect' => $this->sequenceParser->parse($this->markMoveOriginLocationWord($result)),
+            'effect' => $effect,
         ];
     }
 
