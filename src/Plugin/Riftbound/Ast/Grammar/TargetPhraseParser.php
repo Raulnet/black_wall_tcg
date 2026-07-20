@@ -448,6 +448,30 @@ final class TargetPhraseParser
             $pos += 3;
         }
 
+        // "a unit AT A BATTLEFIELD or a gear" (Fading Memories) - a second
+        // TYPE alternative can follow the location qualifier just skipped
+        // above, which the type-merge loop earlier in this method can't see
+        // (it already stopped once "at" broke its own "or"/"and" check, well
+        // before reaching this "or"). The qualifier itself stays discarded
+        // (same LocationQualifier gap as "here"/"at a battlefield" - it only
+        // restricted the FIRST type, "a gear" needs no such qualifier at
+        // all), just the second type word is re-attempted here. Unlike the
+        // earlier loop's own "or"/"and" continuation (never evidenced with a
+        // determiner in the corpus, e.g. "unit or gear"), this position DOES
+        // have one ("or A gear") - skipped explicitly rather than assumed
+        // absent a second time.
+        if ($pos + 1 < $count && in_array($canonicalWords[$pos], ['or', 'and'], true)) {
+            $afterConnectorPos = $pos + 1;
+            if (in_array($canonicalWords[$afterConnectorPos] ?? null, ['a', 'an', 'the'], true)) {
+                $afterConnectorPos++;
+            }
+            $afterConnectorWord = $afterConnectorPos < $count ? rtrim($canonicalWords[$afterConnectorPos], 's') : null;
+            if ($afterConnectorWord !== null && in_array($afterConnectorWord, self::OBJECT_TYPE_WORDS, true)) {
+                $cardTypeIds[] = $afterConnectorWord;
+                $pos = $afterConnectorPos + 1;
+            }
+        }
+
         // "at MY battlefield" (Lee Sin, Centered: "Other buffed friendly
         // units at my battlefield have +2 Might."; Kog'Maw, Caustic: "Deal 4
         // to all units at my battlefield.") - unlike the generic "at a
