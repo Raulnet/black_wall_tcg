@@ -162,6 +162,20 @@ final class TargetPhraseParser
         $excludesSelf = in_array($determinerWord, self::EXCLUDING_DETERMINERS, true)
             || ($canonicalWords[0] === 'your' && ($canonicalWords[1] ?? null) === 'other');
 
+        // "buff ALL OTHER friendly units there" (Peak Guardian) / "1 to ALL
+        // OTHER enemy units here" (Twisted Fate, Gambler) - "all" and
+        // "other" as two SEPARATE adjacent words, unlike "your other units"
+        // (already handled above at determiner-detection time) or a bare
+        // "other unit" (canonicalWords[0] itself, already an EXCLUDING_
+        // DETERMINERS value). Neither existing check fires here since
+        // $determinerWord is 'all', not 'other', and canonicalWords[0]
+        // isn't 'your' - found via 2 corpus cards both silently losing the
+        // "OTHER" exclusion (self stayed eligible to match its own filter).
+        if (!$excludesSelf && $determinerWord === 'all' && ($canonicalWords[$pos] ?? null) === 'other') {
+            $excludesSelf = true;
+            $pos++;
+        }
+
         // "one of your ..." / "one or more ..." - trigger-subject phrasing
         // ("one or more enemy units die"), moved here from TriggerSubjectParser
         // when that class was unified to delegate to this one instead of

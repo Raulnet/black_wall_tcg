@@ -557,7 +557,21 @@ final class SequenceEffectParser
     {
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         if ($words !== [] && mb_strtolower($words[0]->canonical ?? $words[0]->raw) === 'then') {
-            return array_slice($sentence, array_search($words[0], $sentence, true) + 1);
+            $rest = array_slice($sentence, array_search($words[0], $sentence, true) + 1);
+            // "Then, if I am at a battlefield, buff..." (Peak Guardian) - the
+            // comma right after "Then" is pure punctuation, never a
+            // meaningful clause boundary, but was left in place before this
+            // fix - callers relying on the FIRST comma to separate an
+            // embedded "if condition, effect" (splitAtFirstComma) would
+            // wrongly split on THIS one instead, producing an empty
+            // condition and leaving "if..." stuck at the front of the
+            // "then" effect. Every corpus "Then <verb>..." (no comma at all)
+            // stays unaffected, since this only fires when one is present.
+            if ($rest !== [] && $rest[0]->type === LexicalTokenType::Punctuation && $rest[0]->raw === ',') {
+                $rest = array_slice($rest, 1);
+            }
+
+            return $rest;
         }
 
         return $sentence;

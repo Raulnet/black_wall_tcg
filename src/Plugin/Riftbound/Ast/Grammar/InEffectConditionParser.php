@@ -120,7 +120,18 @@ final class InEffectConditionParser
             return $orCondition;
         }
 
-        if (array_slice($canon, 0, 4) === ["i'm", 'at', 'a', 'battlefield zone']) {
+        // "I'm at a battlefield" (contraction, ONE token) vs "I AM at a
+        // battlefield" (Peak Guardian: "if I am at a battlefield...") - TWO
+        // separate tokens, "I" and "am" never merging the way "I'm" does.
+        // Checked as two alternate leading widths rather than assuming the
+        // contraction is the only surface form.
+        $afterIAm = null;
+        if (array_slice($canon, 0, 1) === ["i'm"]) {
+            $afterIAm = array_slice($canon, 1);
+        } elseif (array_slice($canon, 0, 2) === ['i', 'am']) {
+            $afterIAm = array_slice($canon, 2);
+        }
+        if ($afterIAm !== null && array_slice($afterIAm, 0, 3) === ['at', 'a', 'battlefield zone']) {
             // "Use this ability only while I'm at a battlefield." (Caitlyn,
             // Patrolling - 15 corpus cards for this exact phrase) - a
             // LOCATION state check on self (positioned at a battlefield, as
