@@ -209,9 +209,26 @@ final class ModifierGrantParser
                 'duration' => $duration,
             ];
 
-            if ($i < $count && mb_strtolower($words[$i]->canonical ?? $words[$i]->raw) === 'and') {
-                $i++;
-                continue;
+            if ($i < $count) {
+                // "I have [Deflect], [Ganking], and [Shield]." (Fiora,
+                // Victorious) - a 3+-item Oxford-comma list, the SAME shape
+                // ModifierGrantParser's own arithmetic sibling and
+                // SequenceEffectParser's Choose step already had to handle
+                // for type/target lists (Heimerdinger, Inventor: "legends,
+                // units, and gear"). Commas are already stripped by the
+                // caller before these tokens arrive, so list items sit
+                // ADJACENT with no connector at all except right before the
+                // LAST one - checked BEFORE the "and" check below, which
+                // only ever matched a plain 2-item "X and Y" list and
+                // silently dropped every keyword after the first past that.
+                $nextNormalized = mb_strtolower(str_replace('-', '_', $words[$i]->raw));
+                if ($this->keywordLookup->isKnownKeywordId($nextNormalized)) {
+                    continue;
+                }
+                if (mb_strtolower($words[$i]->canonical ?? $words[$i]->raw) === 'and') {
+                    $i++;
+                    continue;
+                }
             }
             break;
         }

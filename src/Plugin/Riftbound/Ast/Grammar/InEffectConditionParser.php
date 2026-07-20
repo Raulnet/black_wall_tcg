@@ -141,6 +141,17 @@ final class InEffectConditionParser
             return ['kind' => 'named', 'conditionId' => 'is_at_battlefield', 'of' => $this->asTargetNode(['role' => 'self'])];
         }
 
+        if ($afterIAm !== null && array_slice($afterIAm, 0, 1) === ['mighty']) {
+            // "While I'm [Mighty], I have [Deflect]..." (Fiora, Victorious) -
+            // rule 706's is_mighty predicate, already declared in the schema
+            // and already wired for TargetPhraseParser's adjective-filter
+            // position ("a Mighty unit"), but never for THIS Conditional
+            // Passive Ability subject position (rule 364.3.a) until now -
+            // the only corpus card using "I'm/I am Mighty" as a standalone
+            // static condition rather than a target filter adjective.
+            return ['kind' => 'named', 'conditionId' => 'is_mighty', 'of' => $this->asTargetNode(['role' => 'self'])];
+        }
+
         $who = null;
         $rest = null;
         if (array_slice($canon, 0, 2) === ['a', "opponent's"]) {
