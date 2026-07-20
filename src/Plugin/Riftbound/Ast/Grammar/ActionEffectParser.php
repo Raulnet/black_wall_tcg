@@ -498,6 +498,18 @@ final class ActionEffectParser
             $pos++;
         }
 
+        // "play me TO AN OPEN battlefield" (rule 169.10.c: "Battlefields can
+        // be 'open.' This means they are unoccupied and uncontrolled.") -
+        // only meaningful before the 'battlefield zone' word (no other zone
+        // has this state), checked here rather than folded into
+        // ZONE_TRAILER_WORDS since it narrows WHICH battlefield rather than
+        // naming a different zone.
+        $isOpen = false;
+        if (($canonicalWords[$pos] ?? null) === 'open') {
+            $isOpen = true;
+            $pos++;
+        }
+
         $zoneWord = $canonicalWords[$pos] ?? null;
         if (!in_array($zoneWord, self::ZONE_TRAILER_WORDS, true)) {
             return null;
@@ -511,6 +523,15 @@ final class ActionEffectParser
             // mirrors ZoneId's own 'battlefield' vs 'battlefield_zone' split.
             $zoneId = 'battlefield';
             $owner = null;
+            $location = $isOpen
+                ? [
+                    'bindingId' => null, 'determiner' => 'a', 'quantity' => null,
+                    'filter' => ['cardTypeIds' => ['battlefield'], 'tags' => [], 'lacksTags' => [], 'controller' => null, 'namedConditions' => ['is_open'], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null],
+                    'zone' => null, 'reference' => null,
+                ]
+                : null;
+
+            return ['zone' => $location !== null ? ['zoneId' => $zoneId, 'owner' => $owner, 'location' => $location] : ['zoneId' => $zoneId, 'owner' => $owner], 'pos' => $pos];
         } else {
             $zoneId = str_replace(' ', '_', $zoneWord);
             // "their" deliberately excluded from this owner inference -

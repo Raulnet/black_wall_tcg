@@ -58,6 +58,15 @@ final class PermissionModifierParser
         ['words' => ['score', 'points'], 'permissionId' => 'score_points'],
         ['words' => ['be', 'reveal', 'here'], 'permissionId' => 'revealed_here'],
         ['words' => ['play', 'card'], 'permissionId' => 'play_cards'],
+        // "Friendly units may be played to open battlefields." (Miss
+        // Fortune, Buccaneer) - re-verified against real tokenizer output
+        // like the 5 above, and found the EARLIER "battlefield ALWAYS
+        // canonicalizes to 'battlefield zone'" comment above was simply
+        // wrong for the PLURAL form: "battlefields" canonicalizes to the
+        // OBJECT-type 'battlefield' (no ' zone' suffix), not the ZONE-type
+        // 'battlefield zone' singular "battlefield" produces - a real
+        // Lexer distinction this table never hit before.
+        ['words' => ['be', 'play', 'to', 'open', 'battlefield'], 'permissionId' => 'play_to_open_battlefield'],
     ];
 
     private const GRANT_VERBS = ['can', 'may'];
