@@ -67,6 +67,11 @@ final class TriggerClauseParser
      */
     public function parse(array $tokens): array
     {
+        $seenWhileLooking = $this->tryParseSeenWhileLookingTrigger($tokens);
+        if ($seenWhileLooking !== null) {
+            return $seenWhileLooking;
+        }
+
         $passiveMultiVerb = $this->tryParsePassiveMultiVerb($tokens);
         if ($passiveMultiVerb !== null) {
             return $passiveMultiVerb;
@@ -129,6 +134,69 @@ final class TriggerClauseParser
         ];
 
         return ['triggerNode' => $triggerNode, 'remainderTokens' => $remainderTokens];
+    }
+
+    /**
+     * "When you look at cards from the top of your deck (and don't draw
+     * them) and see me, you may play me for Rainbow." (Nocturne,
+     * Horrifying, schema 2.54's 'card_seen_while_looking' - see that
+     * EventId's own $comment) - the exact one-off this class's docblock
+     * already flagged as "unusually complex phrasing... not worth
+     * generalizing from": a compound verb phrase ("look... and see") with
+     * an embedded parenthetical and a trailing object ("me") that doesn't
+     * fit the normal subject-then-verb(s) grammar at all. Matches the
+     * EXACT canonical word sequence rather than attempting a general
+     * "look...and see X" grammar with no second corpus example to confirm
+     * it against - genuinely narrower than every other trigger shape this
+     * class handles, by design.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array{triggerNode: array, remainderTokens: list<LexicalToken>}|null
+     */
+    private function tryParseSeenWhileLookingTrigger(array $tokens): ?array
+    {
+        if ($tokens === [] || mb_strtolower($tokens[0]->canonical ?? $tokens[0]->raw) !== 'when') {
+            return null;
+        }
+
+        $expected = ['you', 'predict', 'at', 'card', 'from', 'the', 'top', 'of', 'your', 'main deck', 'and', "don't", 'draw', 'them', 'and', 'see', 'me'];
+        $wordIndex = 0;
+        $matchedTokenIndex = null;
+        foreach ($tokens as $i => $token) {
+            if ($i === 0 || $token->type === LexicalTokenType::Punctuation) {
+                continue;
+            }
+            if ($wordIndex >= count($expected) || mb_strtolower($token->canonical ?? $token->raw) !== $expected[$wordIndex]) {
+                return null;
+            }
+            $wordIndex++;
+            if ($wordIndex === count($expected)) {
+                $matchedTokenIndex = $i;
+                break;
+            }
+        }
+        if ($matchedTokenIndex === null) {
+            return null;
+        }
+
+        $commaIndex = null;
+        for ($i = $matchedTokenIndex + 1, $count = count($tokens); $i < $count; $i++) {
+            if ($tokens[$i]->type === LexicalTokenType::Punctuation && $tokens[$i]->raw === ',') {
+                $commaIndex = $i;
+                break;
+            }
+        }
+
+        return [
+            'triggerNode' => [
+                'events' => ['card_seen_while_looking'],
+                'logic' => null,
+                'reference' => ['role' => 'self'],
+                'filters' => [],
+                '_unparsedContext' => [],
+            ],
+            'remainderTokens' => $commaIndex !== null ? array_slice($tokens, $commaIndex + 1) : [],
+        ];
     }
 
     /**

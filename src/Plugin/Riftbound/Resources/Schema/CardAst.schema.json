@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.53"
+                "2.54"
             ]
         },
         "cardId": {
@@ -183,9 +183,10 @@
                 "showdown_started",
                 "entered_board",
                 "left_board",
-                "recalled"
+                "recalled",
+                "card_seen_while_looking"
             ],
-            "$comment": "Sourced from EventDictionary.json v1.6 (34 entries)."
+            "$comment": "Sourced from EventDictionary.json v1.6 (34 entries). 'card_seen_while_looking' added for Nocturne, Horrifying ('When you look at cards from the top of your deck (and don't draw them) and see me, you may play me for Rainbow.') - no dedicated rule NAME exists for this (unlike Predict, rule 436, which this card's 'look' deliberately does NOT invoke since 'don't draw them' rules out the Predict-then-recycle/draw resolution), the only corpus card with this exact shape."
         },
         "KeywordId": {
             "type": "string",

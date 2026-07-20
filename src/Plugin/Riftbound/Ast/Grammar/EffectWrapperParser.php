@@ -124,6 +124,14 @@ final class EffectWrapperParser
             }
         }
 
+        $playForCost = $this->tryParsePlayForCost($words);
+        if ($playForCost !== null) {
+            // Already inherently optional (see tryParsePlayForCost's own
+            // docblock) - returned directly, bypassing the $isOptional wrap
+            // below, same as every other cost_gated branch in this method.
+            return $playForCost;
+        }
+
         $toIndex = null;
         foreach ($words as $i => $token) {
             if (mb_strtolower($token->canonical ?? $token->raw) === 'to') {
@@ -455,6 +463,56 @@ final class EffectWrapperParser
             'enterExhausted' => null,
             'ignoresCost' => null,
             '_unparsedContext' => [],
+        ];
+    }
+
+    /**
+     * "you may play me for Rainbow" (Nocturne, Horrifying) - an alternate
+     * Play cost REPLACING this card's own printed cost, the only corpus
+     * card phrasing this via a bare "for SYMBOL" trailer rather than the
+     * printed [Flow] keyword (which already has its own reminder-text
+     * mechanism for the same underlying rule 355.2 idea: pay a stated cost
+     * to play this from a zone it wouldn't normally be played from).
+     * Word order is REVERSED from the usual cost-gate shape this class
+     * already handles ("exhaust me TO draw 1" = cost-then-effect) - here
+     * the effect ("play me") comes FIRST and the cost ("for Rainbow")
+     * comes after, so this can't reuse the existing "to"/"then"-scanning
+     * split at all. Reuses CostClauseParser's own energy-vs-power/domain
+     * symbol reading rather than a third copy of that logic.
+     *
+     * @param list<LexicalToken> $words already past any leading "you may"
+     */
+    private function tryParsePlayForCost(array $words): ?array
+    {
+        if (count($words) !== 4) {
+            return null;
+        }
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if ($canon[0] !== 'play' || $canon[1] !== 'me' || $canon[2] !== 'for' || $words[3]->type !== LexicalTokenType::Symbol) {
+            return null;
+        }
+
+        $symbol = $words[3];
+        $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
+        $cost = [
+            'kind' => 'resource',
+            'resource' => $isEnergy ? 'energy' : 'power',
+            'amount' => $isEnergy ? ($symbol->numericValue ?? 1) : 1,
+            'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any')
+                ? null
+                : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null),
+        ];
+
+        return [
+            'kind' => 'cost_gated',
+            'cost' => $cost,
+            'then' => [
+                'kind' => 'action', 'effectId' => 'play', 'amount' => null,
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+                '_unparsedContext' => [],
+            ],
         ];
     }
 
