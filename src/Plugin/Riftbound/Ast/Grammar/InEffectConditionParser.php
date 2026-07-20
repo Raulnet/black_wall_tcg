@@ -120,6 +120,32 @@ final class InEffectConditionParser
             return $orCondition;
         }
 
+        if (array_slice($canon, 0, 11) === ['a', 'combat', 'where', 'you', 'are', 'the', 'attacker', 'ends', 'in', 'a', 'tie']) {
+            // "If a combat where you are the attacker ends in a tie, recall
+            // ALL units instead." (Symbol of the Solari, the only corpus
+            // card mentioning ties - not a defined term in the core rules
+            // doc at all, so this card's own reminder text - "Ties are
+            // calculated after combat damage is dealt." - is the only
+            // grounding for the concept). Two conjoined facts, both about
+            // the PLAYER rather than a unit: "you are the attacker" reuses
+            // is_attacker (rule 459.2.b.1/461.7.a confirm PLAYERS, not just
+            // Units, gain the Attacker designation - the existing
+            // is_attacker/is_defender pair was only ever exercised with
+            // of=self/unit before, e.g. the "attacking or defending alone"
+            // branch above, but nothing in the id's own definition restricts
+            // it to units) with of=controller instead of of=self; "ends in a
+            // tie" is a new combat_tied NamedConditionId, also of=controller
+            // since it describes the current combat's outcome relative to
+            // this ability's controller, not an intrinsic property of any
+            // one object - mirrors has_played_card_this_turn/has_gained_xp_
+            // this_turn's own of=controller precedent for player-scoped,
+            // non-object-intrinsic named conditions.
+            return ['kind' => 'logical', 'op' => 'and', 'conditions' => [
+                ['kind' => 'named', 'conditionId' => 'is_attacker', 'of' => $this->asTargetNode(['role' => 'controller'])],
+                ['kind' => 'named', 'conditionId' => 'combat_tied', 'of' => $this->asTargetNode(['role' => 'controller'])],
+            ]];
+        }
+
         // "I'm at a battlefield" (contraction, ONE token) vs "I AM at a
         // battlefield" (Peak Guardian: "if I am at a battlefield...") - TWO
         // separate tokens, "I" and "am" never merging the way "I'm" does.
