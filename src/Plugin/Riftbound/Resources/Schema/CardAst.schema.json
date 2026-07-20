@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.50"
+                "2.51"
             ]
         },
         "cardId": {
@@ -139,9 +139,10 @@
                 "gain_point",
                 "gain_control",
                 "take_additional_turn",
-                "spend_buff"
+                "spend_buff",
+                "lose_control"
             ],
-            "$comment": "Sourced from EffectDictionary.json v1.7 (33 entries). Any effect not in this list is a schema/dictionary gap, not a free-text fallback."
+            "$comment": "Sourced from EffectDictionary.json v1.7 (33 entries). Any effect not in this list is a schema/dictionary gap, not a free-text fallback. 'lose_control' added for sfd-202-221 (Hostile Takeover, rule 189) - the inverse of 'gain_control', a distinct Lexicon canonical from bare 'lose' (which means 'spend a buff', rule 702.2.b) precisely so the two don't collide."
         },
         "EventId": {
             "type": "string",

@@ -274,11 +274,93 @@ final class SequenceEffectParser
             $i++;
         }
 
+        // "Choose an enemy unit at a battlefield. Take control of it and
+        // recall it." (Possession) - "it" in a LATER sentence pointing back
+        // to an earlier Choose. The binding MECHANISM already exists
+        // (TargetNode.bindingId assigned when a Choose step is built above;
+        // ReferenceNode.role='target_binding' + targetBindingId, per the
+        // schema's own comment: "refers back to a TargetNode.bindingId
+        // chosen earlier in the same ability") but every leaf pronoun
+        // resolver in this pipeline (EffectSubjectParser, TargetPhraseParser,
+        // InEffectConditionParser, EffectWrapperParser) independently emits
+        // 'targetBindingId' => null rather than actually looking up WHICH
+        // binding - a real, previously undocumented "resolves with zero
+        // diagnostics but leaves a dangling reference" gap, the same class of
+        // silent-but-wrong bug found repeatedly in this project. Patched
+        // here, once, as a POST-PROCESSING pass over the whole built
+        // sequence, rather than threading the binding id through every one
+        // of those call sites individually. Deliberately conservative: only
+        // fires when the sequence has EXACTLY ONE Choose step - with two or
+        // more (the mutual-damage shape already has its own dedicated
+        // resolution above), which "it" means is genuinely ambiguous without
+        // more grammar than corpus evidence currently justifies building.
+        $chooseBindingIds = array_values(array_unique(array_filter(array_map(
+            static fn (array $step): ?string => ($step['kind'] ?? null) === 'choose' ? ($step['target']['bindingId'] ?? null) : null,
+            $steps,
+        ))));
+        $antecedentBindingId = count($chooseBindingIds) === 1 ? $chooseBindingIds[0] : null;
+
+        // "Take control of an enemy unit at a battlefield. Ready it. ...
+        // recall it..." (Hostile Takeover) - NO separate "Choose" sentence
+        // at all here: the FIRST action's own target ("an enemy unit at a
+        // battlefield") directly describes the object, and every pronoun
+        // after it means THAT object - the exact same antecedent role a
+        // Choose step's bindingId plays above, just never assigned one
+        // because nothing about building a plain action target does that.
+        // Assigns one now, narrowly: only when there was no Choose at all
+        // (avoids ever competing with the branch above) and the first step
+        // is a real, filter-shaped target (not itself already a pronoun -
+        // 'reference' === null - and not empty, e.g. a bare 'self' target
+        // would have filter === (object) [] and gain nothing from a
+        // binding).
+        if ($antecedentBindingId === null && $chooseBindingIds === [] && $steps !== []) {
+            $firstTarget = $steps[0]['target'] ?? null;
+            if (($steps[0]['kind'] ?? null) === 'action' && is_array($firstTarget)
+                && ($firstTarget['reference'] ?? null) === null
+                && ($firstTarget['filter'] ?? []) !== []
+                && ($firstTarget['bindingId'] ?? null) === null
+            ) {
+                $antecedentBindingId = 'binding_' . $this->nextBindingId++;
+                $steps[0]['target']['bindingId'] = $antecedentBindingId;
+            }
+        }
+
+        if ($antecedentBindingId !== null) {
+            $steps = array_map(fn (array $step): array => $this->fillDanglingTargetBindings($step, $antecedentBindingId), $steps);
+        }
+
         if (count($steps) === 1) {
             return $steps[0];
         }
 
         return ['kind' => 'sequence', 'steps' => $steps];
+    }
+
+    /**
+     * Recursively replaces any ReferenceNode shaped
+     * `['role' => 'target_binding', 'targetBindingId' => null]` found
+     * anywhere within $node with the given $bindingId - never touches a
+     * reference that already names a (non-null) binding, and never touches
+     * any other role.
+     *
+     * @param mixed $node
+     * @return mixed
+     */
+    private function fillDanglingTargetBindings($node, string $bindingId)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+        if (($node['role'] ?? null) === 'target_binding' && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null) {
+            $node['targetBindingId'] = $bindingId;
+
+            return $node;
+        }
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->fillDanglingTargetBindings($value, $bindingId);
+        }
+
+        return $node;
     }
 
     /**

@@ -445,6 +445,19 @@
         },
         {
             "type": "ACTION",
+            "canonical": "lose_control",
+            "aliases": [
+                "lose control",
+                "loses control"
+            ],
+            "caseSensitive": false,
+            "multiWord": true,
+            "pattern": null,
+            "description": "Relinquish control of a game object (rule 189) - the inverse of 'gain control'/'take control'. A separate, longer entry than the bare 'lose' below (maximal munch) so this doesn't collide with that entry's own 'spend a buff' meaning (rule 702.2.b) - the two are unrelated despite sharing the verb 'lose'.",
+            "rawType": null
+        },
+        {
+            "type": "ACTION",
             "canonical": "lose",
             "aliases": [
                 "lose",
@@ -579,7 +592,8 @@
                 "control",
                 "controls",
                 "controlled",
-                "gain control"
+                "gain control",
+                "take control"
             ],
             "caseSensitive": false,
             "multiWord": true,

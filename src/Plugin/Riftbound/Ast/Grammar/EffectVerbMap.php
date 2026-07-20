@@ -55,6 +55,12 @@ final class EffectVerbMap
         // entry) - just never wired to an effectId before (rule 189, rule
         // 359.3.f.4, rule 464.1.b for battlefields).
         'control' => 'gain_control',
+        // "Lose control of that unit..." (sfd-202-221, rule 189) - a
+        // SEPARATE Lexicon canonical from bare 'lose' (which means "spend a
+        // buff", rule 702.2.b, mapped below) precisely so this doesn't
+        // collide with it - see Lexicon.json's own comment on the
+        // 'lose_control' entry for why it needed a distinct multi-word token.
+        'lose_control' => 'lose_control',
         'prevent' => 'prevent_damage',
         'scores' => 'gain_point',
         'scored' => 'gain_point',
