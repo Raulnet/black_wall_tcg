@@ -126,6 +126,22 @@ final class ActionEffectParser
                 return $tokenCreation;
             }
         }
+        if ($effectId === 'add_resource') {
+            // "[Add] :rb_rune_calm:." - the resource/domain/amount live
+            // ENTIRELY in the run of Symbol tokens right after "add", which
+            // the generic amount/target extraction below can never see
+            // (ctype_digit never matches a Symbol token's raw
+            // ":rb_..."-form, and TargetPhraseParser has no notion of a
+            // resource symbol as an object). Found by auditing EVERY
+            // add_resource card in the corpus (34) and measuring
+            // resource=null/amount=null on ALL of them despite zero
+            // diagnostics - the single most widespread instance of the
+            // "resolves clean, silently wrong" trap found this session.
+            $addResource = $this->tryParseAddResource($words, $pos);
+            if ($addResource !== null) {
+                return $addResource;
+            }
+        }
         if ($effectId === 'deal_damage' && ($canonicalWords[$pos] ?? null) === 'damage') {
             // "Deal damage equal to my Might..." (21 corpus cards) - "damage"
             // is a redundant noun right after "deal" here (effectId already
@@ -484,6 +500,76 @@ final class ActionEffectParser
             'times' => $timesValue ?? ['kind' => 'constant', 'amount' => $count],
             'effect' => $createTokenNode,
         ];
+    }
+
+    /**
+     * Extracts resource/domain/amount from the run of Symbol tokens right
+     * after "add" - the SAME symbol-run reading CostClauseParser::
+     * parseSymbolGroup() already uses for costs (energy symbols carry their
+     * own numericValue; rune symbols are always quantity 1 each, 'rune_any'
+     * meaning no specific domain - "rainbow"). Unlike a cost run, a run of
+     * IDENTICAL (resource, domain) symbols here means one bigger amount
+     * (ogn-113-298: two Rainbow symbols = "Add 2 [any domain] Power", not
+     * two separate 1-Power gains), so same-key entries are summed rather
+     * than kept as parallel entries the way a cost list would. Two
+     * DIFFERENT resources in the same run (unl-022-219/unl-049-219: Energy
+     * 1 + Rainbow Power 1) build a 'sequence' of two ActionEffectNodes -
+     * ActionEffectNode has only ONE resource/domain/amount, no list form.
+     *
+     * @param list<LexicalToken> $words
+     * @return array|null null if there is no Symbol token right after "add"
+     *     at all (falls back to the generic/unresolved path unchanged)
+     */
+    private function tryParseAddResource(array $words, int $pos): ?array
+    {
+        $symbolRun = [];
+        $scanPos = $pos;
+        while (isset($words[$scanPos]) && $words[$scanPos]->type === LexicalTokenType::Symbol) {
+            $symbolRun[] = $words[$scanPos];
+            $scanPos++;
+        }
+        if ($symbolRun === []) {
+            return null;
+        }
+
+        $merged = [];
+        foreach ($symbolRun as $token) {
+            $isEnergy = str_starts_with($token->raw, ':rb_energy_');
+            $domain = $isEnergy || $token->canonical === null || $token->canonical === 'rune_any'
+                ? null
+                : (str_starts_with($token->canonical, 'rune_') ? substr($token->canonical, 5) : null);
+            $key = ($isEnergy ? 'energy' : 'power') . '|' . ($domain ?? '');
+            $amount = $isEnergy ? ($token->numericValue ?? 1) : 1;
+            if (isset($merged[$key])) {
+                $merged[$key]['amount'] += $amount;
+            } else {
+                $merged[$key] = ['resource' => $isEnergy ? 'energy' : 'power', 'domain' => $domain, 'amount' => $amount];
+            }
+        }
+        $merged = array_values($merged);
+
+        $trailing = array_map(static fn (LexicalToken $t): string => $t->raw, array_slice($words, $scanPos));
+        $buildNode = static function (array $entry, array $unparsedContext): array {
+            return [
+                'kind' => 'action', 'effectId' => 'add_resource',
+                'amount' => ['kind' => 'constant', 'amount' => $entry['amount']],
+                'target' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
+                'resource' => $entry['resource'], 'domain' => $entry['domain'],
+                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+                '_unparsedContext' => $unparsedContext,
+            ];
+        };
+
+        if (count($merged) === 1) {
+            return $buildNode($merged[0], $trailing);
+        }
+
+        $steps = [];
+        foreach ($merged as $i => $entry) {
+            $steps[] = $buildNode($entry, $i === count($merged) - 1 ? $trailing : []);
+        }
+
+        return ['kind' => 'sequence', 'steps' => $steps];
     }
 
     /**
