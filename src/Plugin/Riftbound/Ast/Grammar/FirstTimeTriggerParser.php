@@ -106,7 +106,13 @@ final class FirstTimeTriggerParser
         }
 
         $filter = $scope !== null
-            ? ['kind' => 'ordinal_occurrence', 'ordinal' => $ordinal, 'scope' => $scope]
+            // eventId left null here: this filter always sits inside
+            // TriggerNode.filters, where the counted event is already
+            // implicit from the enclosing TriggerNode.events - see
+            // OrdinalOccurrenceConditionNode's own schema comment for the
+            // ONE case (a standalone Static condition, not attached to any
+            // trigger) that actually needs it set.
+            ? ['kind' => 'ordinal_occurrence', 'ordinal' => $ordinal, 'scope' => $scope, 'eventId' => null]
             : [
                 'kind' => 'unresolved',
                 'rawText' => "ordinal={$ordinal} " . implode(' ', array_slice($subjectClauseRaw, $pos)),

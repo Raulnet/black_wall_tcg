@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.52"
+                "2.53"
             ]
         },
         "cardId": {
@@ -947,7 +947,8 @@
             "required": [
                 "kind",
                 "ordinal",
-                "scope"
+                "scope",
+                "eventId"
             ],
             "properties": {
                 "kind": {
@@ -963,6 +964,17 @@
                         "this_turn"
                     ],
                     "$comment": "The window within which occurrences are counted. Only 'this_turn' evidenced in the corpus ('each turn'/'in a turn'), kept a single-value enum rather than free text - matches DelayedEffectNode's 'scope' precedent - so a differently-scoped future card is forced to extend this deliberately."
+                },
+                "eventId": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/EventId"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Null (the original, still-common case) when this node sits inside TriggerNode.filters, where the counted event is already implicit from the enclosing TriggerNode.events - restating it there would be redundant. Non-null when this node is used as a STANDALONE condition instead (Kayn, Unleashed: 'If I have moved twice this turn, I don't take damage.' - a Static ability's own 'condition' field, not attached to any trigger at all) - here there is no enclosing event to borrow context from, so leaving it unset would silently lose WHICH event is being counted (same class of information loss this project keeps finding and fixing)."
                 }
             },
             "$comment": "Rule 383.1: '\"the [Nth] time\" followed by a game action or event' is one of the three recognized Triggered Ability grammars (alongside 'When...' and 'At the start/end of...'). Used as a TriggerNode.filters entry to constrain a trigger to fire only on the ordinal-th occurrence of its event within 'scope' per turn - 'The first time a friendly unit dies each turn, draw 1.' (Wraith of Echoes) fires on the 1st friendly-unit-death this turn, not every subsequent one. EVALUATING this (tracking how many times the event has already fired this turn) is a Layer 3/runtime concern (PROJECT_GUIDELINES.md #7.1, needs an occurrence counter the LayersResolver/EffectExecutor don't have yet) - this node only describes WHICH occurrence qualifies, the same offline/online separation ExistenceConditionNode already draws between describing a condition and evaluating it against live board state (also true of ExistenceConditionNode itself: describing 'if you control a unit' needs no runtime state to EXIST as an AST node, only to be CHECKED). 6 corpus cards: Draven Audacious, Lucian Merciless, Miss Fortune Captain, Shard of Undoing, Wraith of Echoes, Yasuo Windrider."

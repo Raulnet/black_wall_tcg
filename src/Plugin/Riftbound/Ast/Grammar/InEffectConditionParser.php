@@ -152,6 +152,31 @@ final class InEffectConditionParser
             return ['kind' => 'named', 'conditionId' => 'is_mighty', 'of' => $this->asTargetNode(['role' => 'self'])];
         }
 
+        // "If I have moved twice this turn, I don't take damage." (Kayn,
+        // Unleashed) - an OrdinalOccurrenceConditionNode (rule 383.1) used
+        // as a STANDALONE Static condition rather than embedded in
+        // TriggerNode.filters, the one case that needs eventId set (schema
+        // 2.53) since there is no enclosing trigger to borrow the counted
+        // event from otherwise. Only 'move'->'move_completed' evidenced -
+        // not generalized to other verbs without a second corpus example to
+        // confirm the mapping.
+        if (array_slice($canon, 0, 2) === ['i', 'have'] && ($canon[2] ?? null) === 'move') {
+            $ordinal = match ($canon[3] ?? null) {
+                'once' => 1,
+                'twice' => 2,
+                default => null,
+            };
+            if ($ordinal === null && ctype_digit($canon[3] ?? '') && ($canon[4] ?? null) === 'times') {
+                $ordinal = (int) $canon[3];
+                $timesConsumed = 2;
+            } else {
+                $timesConsumed = 1;
+            }
+            if ($ordinal !== null && array_slice($canon, 3 + $timesConsumed, 1) === ['this turn']) {
+                return ['kind' => 'ordinal_occurrence', 'ordinal' => $ordinal, 'scope' => 'this_turn', 'eventId' => 'move_completed'];
+            }
+        }
+
         $who = null;
         $rest = null;
         if (array_slice($canon, 0, 2) === ['a', "opponent's"]) {
