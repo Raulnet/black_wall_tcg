@@ -39,11 +39,30 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  */
 final class PlayCostAbilityParser
 {
+    private int $nextBindingId = 1;
+
     public function __construct(
         private readonly CostClauseParser $costParser,
         private readonly TargetPhraseParser $targetParser,
         private readonly SequenceEffectParser $sequenceParser,
     ) {
+    }
+
+    /**
+     * Assigns a fresh bindingId to a cost choice's own target, when it has
+     * one - so "for each killed this way" (Commander Ledros) can reference
+     * back to it in the consequence sentence, the same binding mechanism
+     * SequenceEffectParser's Choose steps already use for later pronouns.
+     * Harmless when nothing ends up referencing it (an unused bindingId
+     * field, same as an unused Choose binding).
+     */
+    private function bindCostChoiceTarget(array $costChoice): array
+    {
+        if (isset($costChoice['target']) && is_array($costChoice['target']) && ($costChoice['target']['bindingId'] ?? null) === null) {
+            $costChoice['target']['bindingId'] = 'cost_binding_' . $this->nextBindingId++;
+        }
+
+        return $costChoice;
     }
 
     /**
@@ -106,14 +125,15 @@ final class PlayCostAbilityParser
             if ($costResult === [] || $costResult[0]['kind'] === 'unresolved') {
                 return null;
             }
+            $costChoice = $this->bindCostChoiceTarget($costResult[0]);
             $consumedSentences = count($sentences) > 1 ? 2 : 1;
-            $consequence = $consumedSentences === 2 ? $this->parseConsequence($sentences[1]) : null;
+            $consequence = $consumedSentences === 2 ? $this->parseConsequence($sentences[1], $costChoice) : null;
 
             return [
                 'ability' => [
                     'kind' => 'additional_cost',
                     'keywordId' => null,
-                    'costChoices' => [$costResult[0]],
+                    'costChoices' => [$costChoice],
                     'consequence' => $consequence,
                 ],
                 'remainder' => $this->remainderAfterSentences($tokens, $consumedSentences),
@@ -162,15 +182,16 @@ final class PlayCostAbilityParser
         if ($costResult === [] || $costResult[0]['kind'] === 'unresolved') {
             return null;
         }
+        $costChoice = $this->bindCostChoiceTarget($costResult[0]);
 
         $consumedSentences = count($sentences) > 1 ? 2 : 1;
-        $consequence = $consumedSentences === 2 ? $this->parseConsequence($sentences[1]) : null;
+        $consequence = $consumedSentences === 2 ? $this->parseConsequence($sentences[1], $costChoice) : null;
 
         return [
             'ability' => [
                 'kind' => 'additional_cost',
                 'keywordId' => null,
-                'costChoices' => [$costResult[0]],
+                'costChoices' => [$costChoice],
                 'consequence' => $consequence,
             ],
             'remainder' => $this->remainderAfterSentences($tokens, $consumedSentences),
@@ -202,8 +223,11 @@ final class PlayCostAbilityParser
 
     /**
      * @param list<LexicalToken> $sentence
+     * @param array $costChoice the additional cost this consequence follows -
+     *     needed so "for each killed this way" (Commander Ledros) can
+     *     reference back to the cost's own (now-bound) target.
      */
-    private function parseConsequence(array $sentence): array
+    private function parseConsequence(array $sentence, array $costChoice): array
     {
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
@@ -221,7 +245,7 @@ final class PlayCostAbilityParser
             // "unrecognized leaf effect" instead of a CostModifierNode.
             $thenCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $thenWords);
             if (array_slice($thenCanon, 0, 4) === ['reduce', 'my', 'cost', 'by']) {
-                return $this->parseReduceMyCost($thenWords, $thenCanon);
+                return $this->parseReduceMyCost($thenWords, $thenCanon, $costChoice);
             }
 
             // "If you do, ignore this spell's cost." (Wallop, Call to Glory)
@@ -236,7 +260,7 @@ final class PlayCostAbilityParser
         }
 
         if (array_slice($canon, 0, 4) === ['reduce', 'my', 'cost', 'by']) {
-            return $this->parseReduceMyCost($words, $canon);
+            return $this->parseReduceMyCost($words, $canon, $costChoice);
         }
 
         return [
@@ -249,8 +273,9 @@ final class PlayCostAbilityParser
     /**
      * @param list<LexicalToken> $words
      * @param list<string> $canon
+     * @param array $costChoice the additional cost this consequence follows
      */
-    private function parseReduceMyCost(array $words, array $canon): array
+    private function parseReduceMyCost(array $words, array $canon, array $costChoice): array
     {
         if (!isset($words[4]) || $words[4]->type !== LexicalTokenType::Symbol) {
             return ['kind' => 'unresolved', 'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $words)), 'reason' => 'reduce-my-cost amount was not a symbol'];
@@ -269,9 +294,25 @@ final class PlayCostAbilityParser
         if (array_slice($canon, 5, 2) === ['for', 'each']) {
             $rest = array_slice($canon, 7);
             $targetMatch = $this->targetParser->parse($rest);
-            if ($targetMatch === null) {
-                // "for each killed this way" has no explicit noun (refers back
-                // implicitly to whatever the additional cost killed/discarded) -
+            if ($targetMatch !== null) {
+                $countedBy = ['kind' => 'count', 'of' => $targetMatch['target']];
+            } elseif (($rest[0] ?? null) === ($costChoice['kind'] ?? null) && array_slice($rest, 1) === ['this', 'way']
+                && isset($costChoice['target']['bindingId'])
+            ) {
+                // "for each killed this way" (Commander Ledros) - no explicit
+                // noun at all, an implicit back-reference to whatever the
+                // additional cost itself killed (rest[0]='kill' matches the
+                // cost's own 'kind'). Reuses the SAME bindingId
+                // bindCostChoiceTarget() already assigned to the cost's own
+                // target, rather than re-deriving a filter from scratch -
+                // "for each X killed this way" always means "for each object
+                // that satisfied THIS additional cost", never a fresh count.
+                $countedBy = ['kind' => 'count', 'of' => [
+                    'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+                    'reference' => ['role' => 'target_binding', 'targetBindingId' => $costChoice['target']['bindingId']],
+                ]];
+            } else {
+                // No explicit noun AND no recognized back-reference shape -
                 // not guessed at; the whole consequence is surfaced as
                 // unresolved rather than silently choosing fixed vs scaled.
                 return [
@@ -280,7 +321,6 @@ final class PlayCostAbilityParser
                     'reason' => '"for each" target in a reduce-my-cost consequence did not resolve (likely an implicit reference back to the additional cost\'s own target)',
                 ];
             }
-            $countedBy = ['kind' => 'count', 'of' => $targetMatch['target']];
         }
 
         return [
