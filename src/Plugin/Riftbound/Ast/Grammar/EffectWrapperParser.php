@@ -619,6 +619,15 @@ final class EffectWrapperParser
         $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
+        if (($canon[0] ?? null) === 'when') {
+            $whenDamage = $this->parseWhenTakesDamageDelayedEffect($tokens, $canon, $objectTypeWords);
+            if ($whenDamage !== null) {
+                return $whenDamage;
+            }
+
+            return null;
+        }
+
         if (array_slice($canon, 0, 2) === ['the', 'next'] && isset($canon[2]) && in_array($canon[2], $objectTypeWords, true)) {
             $quantifier = 'first';
             $cardType = $canon[2];
@@ -700,7 +709,100 @@ final class EffectWrapperParser
             return null;
         }
 
-        return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'quantifier' => $quantifier, 'appliedEffect' => $appliedEffect];
+        return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'quantifier' => $quantifier, 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
+    }
+
+    /**
+     * "When any unit takes damage this turn, kill it." (Imperial Decree,
+     * the only corpus card with this shape) - a Delayed Passive Ability
+     * (rule 390.4/391) watching a DAMAGE event rather than the PLAY event
+     * every other DelayedEffectNode above watches, hence needing an explicit
+     * eventId (see the schema $comment on DelayedEffectNode.eventId) instead
+     * of the implicit "card_played" the "the next X you play"/bare-plural
+     * shapes above always mean. "any unit" carries no controller
+     * restriction at all - distinct from the bare-plural-implies-'friendly'
+     * default the sibling branches above use for "Units you play...", since
+     * here the card says "any" explicitly, not just a bare plural.
+     *
+     * @param list<LexicalToken> $tokens the full clause, punctuation included
+     * @param list<string> $canon canonical words only, no punctuation
+     * @param list<string> $objectTypeWords
+     */
+    private function parseWhenTakesDamageDelayedEffect(array $tokens, array $canon, array $objectTypeWords): ?array
+    {
+        $verbPos = null;
+        for ($i = 1, $n = count($canon); $i < $n - 1; $i++) {
+            if ($canon[$i] === 'takes' && ($canon[$i + 1] ?? null) === 'damage' && ($canon[$i + 2] ?? null) === 'this turn') {
+                $verbPos = $i;
+                break;
+            }
+        }
+        if ($verbPos === null) {
+            return null;
+        }
+
+        $subjectCanon = array_slice($canon, 1, $verbPos - 1);
+        $subjPos = 0;
+        if (in_array($subjectCanon[0] ?? null, ['any', 'a', 'each', 'every'], true)) {
+            $subjPos = 1;
+        }
+        $controller = null;
+        if (($subjectCanon[$subjPos] ?? null) === 'friendly') {
+            $controller = 'friendly';
+            $subjPos++;
+        } elseif (($subjectCanon[$subjPos] ?? null) === 'enemy') {
+            $controller = 'enemy';
+            $subjPos++;
+        }
+        $typeWord = $subjectCanon[$subjPos] ?? null;
+        if ($typeWord === null || !in_array(rtrim($typeWord, 's'), $objectTypeWords, true) || isset($subjectCanon[$subjPos + 1])) {
+            return null;
+        }
+
+        $filter = ['cardTypeIds' => [rtrim($typeWord, 's')], 'tags' => [], 'lacksTags' => [], 'controller' => $controller,
+            'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null];
+
+        // Map the word position right after "this turn" back to the
+        // matching TOKEN position, same technique as the sibling branches
+        // above - what follows (past an optional comma) is the applied
+        // effect clause.
+        $afterPos = $verbPos + 3;
+        $nonPunctSeen = 0;
+        $appliedTokenIdx = null;
+        foreach ($tokens as $ti => $t) {
+            if ($t->type !== LexicalTokenType::Punctuation) {
+                if ($nonPunctSeen === $afterPos) {
+                    $appliedTokenIdx = $ti;
+                    break;
+                }
+                $nonPunctSeen++;
+            }
+        }
+        if ($appliedTokenIdx === null) {
+            return null;
+        }
+        $appliedTokens = array_slice($tokens, $appliedTokenIdx);
+        while (($appliedTokens[0]->type ?? null) === LexicalTokenType::Punctuation) {
+            array_shift($appliedTokens);
+        }
+
+        $appliedEffect = $this->actionParser->parse($appliedTokens);
+        if ($appliedEffect === null) {
+            return null;
+        }
+        // "kill IT" - the pronoun resolves to a dangling target_binding (no
+        // earlier Choose binding exists to fill it from, since this is the
+        // ability's only sentence); here "it" means the object that fired
+        // this delayed trigger, i.e. event_param, the same convention the
+        // "enter ready" appliedEffect above uses directly.
+        if (
+            ($appliedEffect['target']['reference']['role'] ?? null) === 'target_binding'
+            && ($appliedEffect['target']['reference']['targetBindingId'] ?? null) === null
+        ) {
+            $appliedEffect['target']['reference'] = ['role' => 'event_param'];
+        }
+
+        return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'deal_damage', 'appliedEffect' => $appliedEffect];
     }
 
     private function parseStatRefValue(array $words): ?array

@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.55"
+                "2.56"
             ]
         },
         "cardId": {
@@ -1955,6 +1955,7 @@
                 "filter",
                 "scope",
                 "quantifier",
+                "eventId",
                 "appliedEffect"
             ],
             "properties": {
@@ -1978,6 +1979,10 @@
                         "each"
                     ],
                     "$comment": "'first' (the ORIGINAL 4-card meaning: Ravenborn Tome, Raging Firebrand, Sun Disc, Temporal Portal - all phrased 'The next <filter> you play this turn...') fires once, on the FIRST future object matching 'filter' within 'scope'. 'each' (Confront: 'Units you play this turn enter ready.' - a bare plural subject, no 'the next') instead applies appliedEffect to EVERY future matching object within 'scope', not just the first - a continuous filtered-future effect rather than a one-shot delayed one. Distinguishing wording: 'the next X' -> first; a bare plural type word with no article at all -> each (mirrors the SAME bare-plural-implies-'every' reading TargetPhraseParser already uses for Static subjects like 'Units can't move to base')."
+                },
+                "eventId": {
+                    "$ref": "#/$defs/EventId",
+                    "$comment": "WHICH event 'filter' is watched against within 'scope'. 'card_played' for every original corpus card (Ravenborn Tome, Raging Firebrand, Sun Disc, Temporal Portal, Confront - all phrased '...you play this turn...'). 'deal_damage' for Imperial Decree ('When any unit takes damage this turn, kill it.') - the one corpus card watching a non-play event, which is what forced this field to exist at all rather than staying implicit the way it safely could while every card meant the same event."
                 },
                 "appliedEffect": {
                     "$ref": "#/$defs/EffectNode",
