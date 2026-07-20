@@ -108,6 +108,12 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $domainBranchConsumed = $this->tryParseDomainBranch($sentences, $i, $steps);
+            if ($domainBranchConsumed > 0) {
+                $i += $domainBranchConsumed;
+                continue;
+            }
+
             if ($this->isChoose($sentence)) {
                 $bindingId = 'binding_' . $this->nextBindingId++;
                 $targetWords = $this->canonicalWords(array_slice($sentence, 1));
@@ -474,6 +480,107 @@ final class SequenceEffectParser
         }
 
         return 2;
+    }
+
+    /**
+     * "Do one of the following based on its domain: [Fury] — Deal 2 to an
+     * enemy unit here and 1 to all other enemy units here.[Mind] — Draw
+     * 1.[Order] — Stun an enemy unit." (Twisted Fate, Gambler, the only
+     * corpus card with this shape, schema 2.55's DomainBranchEffectNode) -
+     * the intro sentence and each subsequent domain-led sentence are
+     * separate entries in $sentences (SequenceEffectParser's own
+     * period-splitting draws a boundary after each branch), so this
+     * greedily consumes the intro PLUS every following sentence that
+     * starts with a domain rune Symbol, stopping at the first one that
+     * doesn't (or at the end of the ability). "its domain" always refers
+     * to reveal_target_1 (ActionEffectParser::tryParseRevealTop's fixed
+     * binding name) - the only corpus source of an object whose domain
+     * gets branched on is a just-revealed rune, so no more general
+     * "whatever was most recently bound" resolution is attempted here.
+     *
+     * @param list<list<LexicalToken>> $sentences
+     * @param list<array> $steps appended to directly (same convention as
+     *     tryParseMutualDamage/tryParseChooseThenSwapMove)
+     * @return int number of sentences consumed (0 = no match)
+     */
+    private function tryParseDomainBranch(array $sentences, int $i, array &$steps): int
+    {
+        $sentence = $this->stripLeadingThen($sentences[$i]);
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (array_slice($canon, 0, 9) !== ['do', 'one', 'of', 'the', 'following', 'based', 'on', 'its', 'domain']) {
+            return 0;
+        }
+
+        $colonIndex = null;
+        foreach ($sentence as $idx => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ':') {
+                $colonIndex = $idx;
+                break;
+            }
+        }
+        if ($colonIndex === null) {
+            return 0;
+        }
+
+        $firstBranch = $this->parseDomainBranchEntry(array_slice($sentence, $colonIndex + 1));
+        if ($firstBranch === null) {
+            return 0;
+        }
+        $branches = [$firstBranch];
+
+        $consumed = 1;
+        for ($j = $i + 1, $count = count($sentences); $j < $count; $j++) {
+            $branch = $this->parseDomainBranchEntry($sentences[$j]);
+            if ($branch === null) {
+                break;
+            }
+            $branches[] = $branch;
+            $consumed++;
+        }
+
+        $steps[] = [
+            'kind' => 'domain_branch',
+            'of' => [
+                'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+                'reference' => ['role' => 'target_binding', 'targetBindingId' => 'reveal_target_1'],
+            ],
+            'branches' => $branches,
+        ];
+
+        return $consumed;
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens a single branch's tokens, starting
+     *     with its leading domain rune Symbol
+     * @return array{domain: string, effect: array}|null
+     */
+    private function parseDomainBranchEntry(array $tokens): ?array
+    {
+        $nonPunct = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if ($nonPunct === [] || $nonPunct[0]->type !== LexicalTokenType::Symbol) {
+            return null;
+        }
+        $symbol = $nonPunct[0];
+        if ($symbol->canonical === null || $symbol->canonical === 'rune_any' || !str_starts_with($symbol->canonical, 'rune_')) {
+            return null;
+        }
+        $domain = substr($symbol->canonical, 5);
+
+        $symbolIndex = array_search($symbol, $tokens, true);
+        $rest = array_slice($tokens, $symbolIndex + 1);
+        while ($rest !== [] && $rest[0]->type === LexicalTokenType::Punctuation) {
+            // Skips the em-dash separator ("Fury — Deal 2...") without
+            // stripping punctuation from the REST of the branch's own
+            // content, which sub-parsers handle themselves as usual.
+            $rest = array_slice($rest, 1);
+        }
+        if ($rest === []) {
+            return null;
+        }
+
+        return ['domain' => $domain, 'effect' => $this->wrapperParser->parse($rest)];
     }
 
     /**

@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.54"
+                "2.55"
             ]
         },
         "cardId": {
@@ -1485,9 +1485,51 @@
                     "$ref": "#/$defs/WaiveOwnCostEffectNode"
                 },
                 {
+                    "$ref": "#/$defs/DomainBranchEffectNode"
+                },
+                {
                     "$ref": "#/$defs/UnresolvedEffectNode"
                 }
             ]
+        },
+        "DomainBranchEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "of",
+                "branches"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "domain_branch"
+                },
+                "of": {
+                    "$ref": "#/$defs/TargetNode",
+                    "$comment": "The already-referenced object whose domain determines which branch executes - always a target_binding back to an earlier step in the SAME ability (Twisted Fate, Gambler: the rune just revealed and recycled), never a fresh selection of its own."
+                },
+                "branches": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "domain",
+                            "effect"
+                        ],
+                        "properties": {
+                            "domain": {
+                                "$ref": "#/$defs/DomainId"
+                            },
+                            "effect": {
+                                "$ref": "#/$defs/EffectNode"
+                            }
+                        }
+                    }
+                }
+            },
+            "$comment": "'Do one of the following based on its domain:' (Twisted Fate, Gambler, the only corpus card with this shape) - a DETERMINISTIC branch on an already-known object's domain, exactly ONE of 'branches' executing based on live game state, NOT a player CHOICE among options (that's ChoiceEffectNode, a structurally different concept - modes there are all equally choosable, here only one branch is ever legal to resolve). Distinct from a plain ConditionalEffectNode chain (if/else) since the branches are mutually exclusive over a CLOSED, exhaustive set of DomainId values rather than an arbitrary boolean condition."
         },
         "WaiveOwnCostEffectNode": {
             "type": "object",

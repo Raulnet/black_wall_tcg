@@ -53,6 +53,7 @@ final class AbilityGrouper
         $groups = [];
         $pendingContent = [];
         $groupIndex = 0;
+        $expectingChoiceContinuation = false;
 
         foreach ($segments as $segment) {
             if ($this->isRealKeyword($segment)) {
@@ -61,6 +62,7 @@ final class AbilityGrouper
                     $pendingContent = [];
                 }
                 $groups[] = AbilityGroup::keyword($groupIndex++, $segment);
+                $expectingChoiceContinuation = false;
                 continue;
             }
 
@@ -69,6 +71,32 @@ final class AbilityGrouper
             // original position.
             $pendingContent[] = $segment;
 
+            // "Do one of the following based on its domain:" (ogn-200-298) /
+            // "Spend my buff: Choose one you've not chosen this turn —"
+            // (ogn-164-298) - a line ENDING in ':' or an em-dash introduces
+            // a bulleted list of OPTIONS belonging to THIS SAME ability, not
+            // a run of independent Permanent paragraphs (rule 359.2.b/803
+            // still holds for genuinely separate abilities, just not for
+            // this specific shape). Each bulleted <li> now lands on its own
+            // AbilitySegment line (see RiftboundCardNormalizer's own <li>
+            // fix), so without this check every option would wrongly become
+            // its own top-level ability the moment !$isSpell auto-flushes
+            // below - found by fixing that normalizer bug and watching a
+            // "Choose one" card's 4 options scatter into 4 broken separate
+            // abilities instead of the one ChooseOptionEffectNode-shaped
+            // ability they actually are. Once triggered, stays true for
+            // EVERY remaining segment (not re-evaluated per bullet, which
+            // would immediately flip back false the moment a bullet line
+            // itself ends in '.') - the bulleted list runs to the natural
+            // end of the paragraph in every corpus occurrence, only a
+            // keyword segment (handled above) legitimately ends it early.
+            if ($expectingChoiceContinuation) {
+                continue;
+            }
+            if ($this->endsWithChoiceIntroducer($segment)) {
+                $expectingChoiceContinuation = true;
+                continue;
+            }
             if (!$isSpell) {
                 $groups[] = AbilityGroup::content($groupIndex++, $pendingContent);
                 $pendingContent = [];
@@ -80,6 +108,16 @@ final class AbilityGrouper
         }
 
         return $groups;
+    }
+
+    private function endsWithChoiceIntroducer(AbilitySegment $segment): bool
+    {
+        if ($segment->kind !== AbilitySegmentKind::Content || $segment->text === null) {
+            return false;
+        }
+        $trimmed = rtrim($segment->text);
+
+        return str_ends_with($trimmed, ':') || str_ends_with($trimmed, '—') || str_ends_with($trimmed, '-');
     }
 
     private function isRealKeyword(AbilitySegment $segment): bool

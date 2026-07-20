@@ -195,14 +195,31 @@ final class ActionEffectParser
         }
 
         $target = null;
+        if ($effectId === 'reveal') {
+            // "Reveal the TOP rune of your rune deck..." (ogn-200-298) /
+            // "...the top 5 cards of your Main Deck." (ogn-121-298) - a
+            // POSITIONAL slice of an ordered zone (rule: a deck is a
+            // stack, "top N" always means the first N from it - there is
+            // no other legal reading), not an ordinary object filter
+            // TargetPhraseParser has any notion of. Tried before the
+            // generic target parse below, which always fails on this shape
+            // anyway (silently, no diagnostic - found on EVERY corpus
+            // "reveal the top..." card: target=null, the whole "the top N
+            // X of your ZONE" phrase dumped into _unparsedContext).
+            $revealMatch = $this->tryParseRevealTop($canonicalWords, $pos);
+            if ($revealMatch !== null) {
+                $target = $revealMatch['target'];
+                $pos = $revealMatch['pos'];
+            }
+        }
         $remaining = array_slice($canonicalWords, $pos);
         // Skip a leading "to"/"of" preposition before the target phrase -
         // "Deal 3 TO a unit" vs "Gain control OF a spell" (Mystic Reversal).
-        if (in_array($remaining[0] ?? null, ['to', 'of'], true)) {
+        if ($target === null && in_array($remaining[0] ?? null, ['to', 'of'], true)) {
             $remaining = array_slice($remaining, 1);
             $pos++;
         }
-        $targetMatch = $this->targetParser->parse($remaining);
+        $targetMatch = $target === null ? $this->targetParser->parse($remaining) : null;
         if ($targetMatch !== null) {
             $target = $targetMatch['target'];
             $pos += $targetMatch['consumed'];
@@ -337,14 +354,86 @@ final class ActionEffectParser
         // re-parsed into its own action node - found by re-checking a card
         // believed already fixed and noticing its second half never turned
         // into real structure, just leftover text.
-        if (($canonicalWords[$pos] ?? null) === 'and') {
+        //
+        // "Reveal the top rune of your rune deck, THEN recycle it."
+        // (ogn-200-298) - the SAME continuation, just joined by "then"
+        // instead of "and" (a comma precedes it here, unlike "and"'s
+        // usually-bare join, but commas are already stripped from $words
+        // by the caller before this method ever sees them). "it" in the
+        // second half resolves back to the first action's OWN target
+        // (assigned a bindingId by tryParseRevealTop specifically so this
+        // works) via a small LOCAL fill - this is an intra-clause binding
+        // SequenceEffectParser's own (cross-SENTENCE) fill pass never sees,
+        // since both halves collapse into ONE step in its eyes.
+        if (in_array($canonicalWords[$pos] ?? null, ['and', 'then'], true)) {
             $secondAction = $this->parse(array_slice($words, $pos + 1));
+            if ($secondAction === null) {
+                // "Deal 2 to an enemy unit here AND 1 to all other enemy
+                // units here." (ogn-200-298, Fury branch) - the SECOND half
+                // has NO verb at all (elided, borrowing "deal" from the
+                // first half), unlike "and channel 1 rune exhausted." above
+                // which repeats its own verb - $this->parse() above always
+                // requires a leading verb, so it correctly returns null
+                // here and this narrower fallback (amount + target only,
+                // same $effectId reused) is tried instead.
+                $secondAction = $this->tryParseElidedVerbContinuation(array_slice($words, $pos + 1), array_slice($canonicalWords, $pos + 1), $effectId);
+            }
             if ($secondAction !== null) {
+                if (($target['bindingId'] ?? null) !== null) {
+                    $secondAction = $this->fillDanglingTargetBindingLocal($secondAction, $target['bindingId']);
+                }
+
                 return ['kind' => 'sequence', 'steps' => [$firstAction, $secondAction]];
             }
         }
 
         return $firstAction;
+    }
+
+    /**
+     * @param list<LexicalToken> $words
+     * @param list<string> $canonicalWords
+     */
+    private function tryParseElidedVerbContinuation(array $words, array $canonicalWords, string $effectId): ?array
+    {
+        if (!ctype_digit($canonicalWords[0] ?? '')) {
+            // Only the "AMOUNT to TARGET" elliptical shape is evidenced -
+            // bail rather than guess at a verb-less continuation with no
+            // leading number either.
+            return null;
+        }
+        $amount = ['kind' => 'constant', 'amount' => (int) $canonicalWords[0]];
+        $pos = 1;
+
+        $remaining = array_slice($canonicalWords, $pos);
+        if (($remaining[0] ?? null) === 'to') {
+            $remaining = array_slice($remaining, 1);
+            $pos++;
+        }
+        $targetMatch = $this->targetParser->parse($remaining);
+        if ($targetMatch === null) {
+            return null;
+        }
+        $target = $targetMatch['target'];
+        $pos += $targetMatch['consumed'];
+        if ($target['determiner'] === 'each' && !in_array($remaining[0] ?? null, ['each', 'every', 'all'], true)) {
+            // Same bare-noun-after-amount fix the main parse() flow already
+            // applies (see its own comment) - kept in sync deliberately.
+            $target['determiner'] = 'a';
+        }
+
+        if ($pos !== count($canonicalWords)) {
+            // Trailing text this narrow fallback doesn't recognize - bail
+            // rather than claim a complete result that silently drops it.
+            return null;
+        }
+
+        return [
+            'kind' => 'action', 'effectId' => $effectId, 'amount' => $amount, 'target' => $target,
+            'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+            '_unparsedContext' => [],
+        ];
     }
 
     /**
@@ -607,6 +696,100 @@ final class ActionEffectParser
         }
 
         return ['kind' => 'sequence', 'steps' => $steps];
+    }
+
+    /**
+     * "the top rune of your rune deck" / "the top 5 cards of your Main
+     * Deck" - a POSITIONAL slice of an ordered zone (a deck is a stack;
+     * "top N" always means the first N from it, the only legal reading),
+     * not an ordinary filtered-object TargetNode TargetPhraseParser knows
+     * how to build. Always assigns a bindingId (never referenced by a
+     * bare TargetPhraseParser pronoun match, only by ActionEffectParser's
+     * own "and"/"then"-continuation local fill - see its call site), since
+     * every corpus occurrence is immediately followed by "then recycle
+     * it"/"draw it"/etc. referencing what was just revealed.
+     *
+     * @param list<string> $canonicalWords
+     * @return array{target: array, pos: int}|null
+     */
+    private function tryParseRevealTop(array $canonicalWords, int $pos): ?array
+    {
+        if (($canonicalWords[$pos] ?? null) !== 'the' || ($canonicalWords[$pos + 1] ?? null) !== 'top') {
+            return null;
+        }
+        $p = $pos + 2;
+
+        $quantity = 1;
+        if (ctype_digit($canonicalWords[$p] ?? '')) {
+            $quantity = (int) $canonicalWords[$p];
+            $p++;
+        }
+
+        $typeWord = $canonicalWords[$p] ?? null;
+        $cardTypeIds = [];
+        if ($typeWord !== null && in_array(rtrim($typeWord, 's'), ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend'], true)) {
+            $cardTypeIds = [rtrim($typeWord, 's')];
+            $p++;
+        } elseif ($typeWord === 'card') {
+            // Generic "card" - no cardTypeId restriction, matches
+            // GENERIC_OBJECT_WORDS' own precedent elsewhere in this pipeline.
+            $p++;
+        } else {
+            return null;
+        }
+
+        if (($canonicalWords[$p] ?? null) !== 'of' || ($canonicalWords[$p + 1] ?? null) !== 'your') {
+            // "your" only evidenced possessive - an opponent's/another
+            // player's deck is never revealed-from in the corpus.
+            return null;
+        }
+        $p += 2;
+
+        $zoneWord = $canonicalWords[$p] ?? null;
+        if (!in_array($zoneWord, ['main deck', 'rune deck'], true)) {
+            return null;
+        }
+        $p++;
+
+        return [
+            'target' => [
+                'bindingId' => 'reveal_target_1',
+                'determiner' => 'exactly',
+                'quantity' => ['kind' => 'constant', 'amount' => $quantity],
+                'filter' => ['cardTypeIds' => $cardTypeIds, 'tags' => [], 'lacksTags' => [], 'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null],
+                'zone' => ['zoneId' => str_replace(' ', '_', $zoneWord), 'owner' => ['role' => 'controller']],
+                'reference' => null,
+            ],
+            'pos' => $p,
+        ];
+    }
+
+    /**
+     * Small LOCAL counterpart to SequenceEffectParser::fillDanglingTargetBindings()
+     * - that class's own fill pass operates across SENTENCES within one
+     * ability; this one is for the "X, then Y" continuation just above,
+     * entirely WITHIN a single leaf clause this class never hands back to
+     * SequenceEffectParser as separate steps. Not extracted into a shared
+     * utility for a single reuse each way - simple enough to duplicate.
+     *
+     * @param mixed $node
+     * @return mixed
+     */
+    private function fillDanglingTargetBindingLocal($node, string $bindingId)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+        if (($node['role'] ?? null) === 'target_binding' && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null) {
+            $node['targetBindingId'] = $bindingId;
+
+            return $node;
+        }
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->fillDanglingTargetBindingLocal($value, $bindingId);
+        }
+
+        return $node;
     }
 
     /**

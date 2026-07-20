@@ -1231,7 +1231,7 @@
         "might": 4,
         "rules": {
             "format": "plain_text",
-            "text": "When you attach an Equipment to me, choose one that hasn't been chosen this turn \u2014\nReady 2 runes.Channel 1 rune exhausted.Buff a friendly unit."
+            "text": "When you attach an Equipment to me, choose one that hasn't been chosen this turn \u2014\nReady 2 runes.\nChannel 1 rune exhausted.\nBuff a friendly unit."
         }
     },
     {
@@ -1279,7 +1279,7 @@
         "might": 4,
         "rules": {
             "format": "plain_text",
-            "text": "When you attach an Equipment to me, choose one that hasn't been chosen this turn \u2014\nReady 2 runes.Channel 1 rune exhausted.Buff a friendly unit."
+            "text": "When you attach an Equipment to me, choose one that hasn't been chosen this turn \u2014\nReady 2 runes.\nChannel 1 rune exhausted.\nBuff a friendly unit."
         }
     },
     {
@@ -1327,7 +1327,7 @@
         "might": 4,
         "rules": {
             "format": "plain_text",
-            "text": "When you attach an Equipment to me, choose one that hasn't been chosen this turn \u2014\nReady 2 runes.Channel 1 rune exhausted.Buff a friendly unit."
+            "text": "When you attach an Equipment to me, choose one that hasn't been chosen this turn \u2014\nReady 2 runes.\nChannel 1 rune exhausted.\nBuff a friendly unit."
         }
     },
     {
@@ -7148,7 +7148,7 @@
         "might": null,
         "rules": {
             "format": "plain_text",
-            "text": "[Repeat] \u2014 :rb_energy_1: / :rb_rune_rainbow: / :rb_energy_1::rb_rune_rainbow: (You may pay each additional cost to repeat this spell's effect.)\nChoose one you haven't already chosen \u2014\nDraw 1.Deal 2 to a unit at a battlefield.Deal 3 to a unit at a base.Give a unit at a battlefield -4 :rb_might: this turn."
+            "text": "[Repeat] \u2014 :rb_energy_1: / :rb_rune_rainbow: / :rb_energy_1::rb_rune_rainbow: (You may pay each additional cost to repeat this spell's effect.)\nChoose one you haven't already chosen \u2014\nDraw 1.\nDeal 2 to a unit at a battlefield.\nDeal 3 to a unit at a base.\nGive a unit at a battlefield -4 :rb_might: this turn."
         }
     },
     {
@@ -9002,7 +9002,7 @@
         "might": null,
         "rules": {
             "format": "plain_text",
-            "text": "[Reaction] (Play any time, even before spells and abilities resolve.)\nChoose one \u2014\nChoose up to 3 cards from opponents' trashes. Their owners recycle them.Draw 1."
+            "text": "[Reaction] (Play any time, even before spells and abilities resolve.)\nChoose one \u2014\nChoose up to 3 cards from opponents' trashes. Their owners recycle them.\nDraw 1."
         }
     },
     {
@@ -12342,7 +12342,7 @@
         "might": null,
         "rules": {
             "format": "plain_text",
-            "text": "[Reaction]\nChoose one \u2014\nCounter a spell.Play four 1 :rb_might: Bird unit tokens with [Deflect]. (Opponents must pay :rb_rune_rainbow: to choose them with a spell or ability.)"
+            "text": "[Reaction]\nChoose one \u2014\nCounter a spell.\nPlay four 1 :rb_might: Bird unit tokens with [Deflect]. (Opponents must pay :rb_rune_rainbow: to choose them with a spell or ability.)"
         }
     },
     {
@@ -16072,7 +16072,7 @@
         "might": 5,
         "rules": {
             "format": "plain_text",
-            "text": "When I move, draw 1, then discard 1. Then, do the following based on the discarded card's type:\nSpell \u2014 Draw 1.Gear \u2014 Ready up to 2 runes.Unit \u2014 Give me +3 :rb_might: this turn."
+            "text": "When I move, draw 1, then discard 1. Then, do the following based on the discarded card's type:\nSpell \u2014 Draw 1.\nGear \u2014 Ready up to 2 runes.\nUnit \u2014 Give me +3 :rb_might: this turn."
         }
     },
     {
@@ -28981,7 +28981,7 @@
         "might": null,
         "rules": {
             "format": "plain_text",
-            "text": "[Repeat] :rb_energy_4::rb_rune_mind: (You may pay the additional cost to repeat this spell's effect, and may make different choices.)\nChoose one \u2014\nDeal 4 to a unit in a base.Kill a gear."
+            "text": "[Repeat] :rb_energy_4::rb_rune_mind: (You may pay the additional cost to repeat this spell's effect, and may make different choices.)\nChoose one \u2014\nDeal 4 to a unit in a base.\nKill a gear."
         }
     },
     {
@@ -36849,7 +36849,7 @@
         "might": 4,
         "rules": {
             "format": "plain_text",
-            "text": "When I attack, reveal the top rune of your rune deck, then recycle it. Do one of the following based on its domain:\n:rb_rune_fury: \u2014 Deal 2 to an enemy unit here and 1 to all other enemy units here.:rb_rune_mind: \u2014 Draw 1.:rb_rune_order: \u2014 Stun an enemy unit."
+            "text": "When I attack, reveal the top rune of your rune deck, then recycle it. Do one of the following based on its domain:\n:rb_rune_fury: \u2014 Deal 2 to an enemy unit here and 1 to all other enemy units here.\n:rb_rune_mind: \u2014 Draw 1.\n:rb_rune_order: \u2014 Stun an enemy unit."
         }
     },
     {
@@ -36897,7 +36897,7 @@
         "might": 6,
         "rules": {
             "format": "plain_text",
-            "text": "Spend my buff: Choose one you've not chosen this turn \u2014\nDeal 2 to a unit at a battlefield.Stun a unit at a battlefield.Ready me.Give me [Ganking] this turn."
+            "text": "Spend my buff: Choose one you've not chosen this turn \u2014\nDeal 2 to a unit at a battlefield.\nStun a unit at a battlefield.\nReady me.\nGive me [Ganking] this turn."
         }
     },
     {

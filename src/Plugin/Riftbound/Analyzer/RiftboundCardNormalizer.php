@@ -270,6 +270,20 @@ final class RiftboundCardNormalizer
             $html
         ) ?? $html;
 
+        // "Do one of the following based on its domain:<ul><li>...</li>
+        // <li>...</li></ul>" (ogn-200-298 and 11 other corpus cards) - each
+        // <li> needs the SAME semantic-line-break treatment <br>/</p>
+        // already get above, or its content silently concatenates onto the
+        // PREVIOUS list item's text with no separator at all (found by
+        // executing this method against real richText and seeing the
+        // domain-branch bullets glue into one unparseable line - a
+        // normalization gap, not a Grammar-layer one).
+        $html = preg_replace(
+            '#<li[^>]*>#i',
+            "\n",
+            $html
+        ) ?? $html;
+
         $document = new DOMDocument('1.0', 'UTF-8');
 
         $previous = libxml_use_internal_errors(true);
