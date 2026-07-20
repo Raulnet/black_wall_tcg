@@ -114,6 +114,12 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $chooseOneConsumed = $this->tryParseChooseOneOption($sentences, $i, $steps);
+            if ($chooseOneConsumed > 0) {
+                $i += $chooseOneConsumed;
+                continue;
+            }
+
             if ($this->isChoose($sentence)) {
                 $bindingId = 'binding_' . $this->nextBindingId++;
                 $targetWords = $this->canonicalWords(array_slice($sentence, 1));
@@ -581,6 +587,72 @@ final class SequenceEffectParser
         }
 
         return ['domain' => $domain, 'effect' => $this->wrapperParser->parse($rest)];
+    }
+
+    /**
+     * "Spend my buff: Choose one you've not chosen this turn — [4 bulleted
+     * options]." (ogn-157-298/ogn-164-298/ogn-164a-298, the only corpus
+     * cards with this shape) - a genuine player CHOICE among equally
+     * selectable modes (ChoiceEffectNode, already in the schema, never
+     * built until now), NOT the same "chosen" target-binding sentence
+     * isRealChoose()/isChoose() below matches ("Choose a friendly unit.")
+     * - checked FIRST specifically because "Choose one..." also starts
+     * with the 'chosen' canonical, which isChoose() would otherwise try to
+     * feed to TargetPhraseParser as an object filter ("one you've not
+     * chosen this turn") and silently misparse (the ROOT CAUSE of these 3
+     * cards previously "resolving" to an unrelated arithmetic Might
+     * increase with zero diagnostics - the classic silent-but-wrong trap
+     * yet again). "you've not chosen this turn" (a real per-turn
+     * once-per-option restriction) has no clean home in ChoiceEffectNode
+     * and is dropped, same treatment as other qualifiers this pipeline
+     * already discards when there's nowhere structural to put them (e.g.
+     * "at the same location" for "alone", rule 741.1). Every option after
+     * the intro's own em-dash is consumed to the end of $sentences - no
+     * corpus example has anything AFTER the option list to stop early for.
+     *
+     * @param list<list<LexicalToken>> $sentences
+     * @param list<array> $steps appended to directly
+     * @return int number of sentences consumed (0 = no match)
+     */
+    private function tryParseChooseOneOption(array $sentences, int $i, array &$steps): int
+    {
+        $sentence = $this->stripLeadingThen($sentences[$i]);
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (($canon[0] ?? null) !== 'chosen' || ($canon[1] ?? null) !== 'one') {
+            return 0;
+        }
+
+        $dashIndex = null;
+        foreach ($sentence as $idx => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === '—') {
+                $dashIndex = $idx;
+                break;
+            }
+        }
+        if ($dashIndex === null) {
+            return 0;
+        }
+
+        $firstOptionTokens = array_slice($sentence, $dashIndex + 1);
+        if ($firstOptionTokens === []) {
+            return 0;
+        }
+
+        $modes = [$this->wrapperParser->parse($firstOptionTokens)];
+        $consumed = 1;
+        for ($j = $i + 1, $count = count($sentences); $j < $count; $j++) {
+            $modes[] = $this->wrapperParser->parse($this->stripLeadingThen($sentences[$j]));
+            $consumed++;
+        }
+
+        if (count($modes) < 2) {
+            return 0;
+        }
+
+        $steps[] = ['kind' => 'choice', 'modes' => $modes];
+
+        return $consumed;
     }
 
     /**
