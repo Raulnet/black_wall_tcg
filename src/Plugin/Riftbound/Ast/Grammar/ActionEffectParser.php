@@ -485,8 +485,13 @@ final class ActionEffectParser
 
         // "exhausted" as a trailing state override (rule 181.1) - Gold gear
         // tokens (rule 184.5) are the only corpus case, since Gear defaults
-        // to entering ready (rule 149.1) and this overrides it.
-        if (($canonicalWords[$pos] ?? null) === 'exhausted') {
+        // to entering ready (rule 149.1) and this overrides it. Checks the
+        // canonical form 'exhaust' (verified via the real tokenizer), not
+        // the raw surface word 'exhausted' this check was originally
+        // (wrongly) written against - the Lexer canonicalizes "exhausted"
+        // to 'exhaust' the same way it does everywhere else in this file,
+        // so the literal-string version never matched a single corpus card.
+        if (($canonicalWords[$pos] ?? null) === 'exhaust') {
             $entersReadyOverride = false;
             $pos++;
         }
