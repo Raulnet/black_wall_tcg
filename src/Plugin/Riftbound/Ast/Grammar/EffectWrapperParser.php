@@ -40,6 +40,16 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  */
 final class EffectWrapperParser
 {
+    /** bindingId AstAssembler assigns to a Triggered ability's own trigger-
+     *  clause subject (e.g. "a friendly unit" in "When a friendly unit
+     *  moves...") when that subject is a filtered object rather than a fixed
+     *  role - needed so "with it" in the EFFECT (Stealthy Pursuer: "I may be
+     *  moved with it") can reference the exact object that fired the trigger.
+     *  No other corpus card currently needs a trigger-subject binding, so a
+     *  single fixed name (not a per-ability counter) is enough - see
+     *  tryParsePassiveMoveWith() below and AstAssembler::buildTriggeredAbility(). */
+    public const TRIGGER_SUBJECT_BINDING_ID = 'trigger_subject';
+
     public function __construct(
         private readonly ActionEffectParser $actionParser,
         private readonly CostClauseParser $costParser,
@@ -385,9 +395,67 @@ final class EffectWrapperParser
             return $isOptional ? ['kind' => 'optional', 'effect' => $delayed] : $delayed;
         }
 
+        $passiveMoveWith = $this->tryParsePassiveMoveWith($words);
+        if ($passiveMoveWith !== null) {
+            return $isOptional ? ['kind' => 'optional', 'effect' => $passiveMoveWith] : $passiveMoveWith;
+        }
+
         $effect = $this->actionParser->parse($words) ?? $this->unresolved($words, 'unrecognized leaf effect');
 
         return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
+    }
+
+    /**
+     * "be moved with it" (Stealthy Pursuer, the only corpus card with this
+     * shape - EffectSubjectParser has already stripped the leading "I", and
+     * the "may" branch above has already stripped "may") - passive voice for
+     * "move me to it's [sic - "its"] current location" (rule 420, an
+     * ordinary Move whose destination is wherever a REFERENCED object
+     * already is). "it" resolves to the trigger clause's OWN subject (the
+     * friendly unit whose move fired this ability) via
+     * TRIGGER_SUBJECT_BINDING_ID, which AstAssembler assigns specifically
+     * because this card needs it - see that constant's own docblock.
+     * ActionEffectParser's leaf grammar only recognizes ACTIVE-voice <VERB>
+     * <object> shapes (see its own class docblock), so this passive
+     * construction is handled here instead rather than widened into a
+     * general passive-voice mechanism with no other corpus evidence to
+     * ground it against.
+     *
+     * @param list<LexicalToken> $words already past any leading "I"/"may"
+     */
+    private function tryParsePassiveMoveWith(array $words): ?array
+    {
+        if (count($words) !== 4) {
+            return null;
+        }
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (array_slice($canon, 0, 3) !== ['be', 'move', 'with'] || !in_array($canon[3], ['it', 'them'], true)) {
+            return null;
+        }
+
+        return [
+            'kind' => 'action',
+            'effectId' => 'move',
+            'amount' => null,
+            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+            'source' => null,
+            'fromZone' => null,
+            'toZone' => [
+                'zoneId' => 'battlefield',
+                'owner' => null,
+                'location' => [
+                    'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+                    'reference' => ['role' => 'target_binding', 'targetBindingId' => self::TRIGGER_SUBJECT_BINDING_ID],
+                ],
+            ],
+            'resource' => null,
+            'domain' => null,
+            'attribute' => null,
+            'attributeB' => null,
+            'enterExhausted' => null,
+            'ignoresCost' => null,
+            '_unparsedContext' => [],
+        ];
     }
 
     /**

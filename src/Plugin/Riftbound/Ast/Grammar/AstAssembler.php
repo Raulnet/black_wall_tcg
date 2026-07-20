@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.47';
+    private const SCHEMA_VERSION = '2.49';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -181,18 +181,81 @@ final class AstAssembler
             ];
         }
 
+        $triggerReference = $result['triggerNode']['reference'];
+        if (is_array($triggerReference) && array_key_exists('filter', $triggerReference) && ($triggerReference['bindingId'] ?? null) === null) {
+            // "When a friendly unit moves from my location, I may be moved
+            // WITH IT." (Stealthy Pursuer) - a filtered-object trigger
+            // subject (TargetNode shape, unlike a fixed role like 'self')
+            // gets a bindingId so the EFFECT can reference the exact object
+            // that fired the trigger via "it"/"them", the same way a
+            // "Choose" step's target gets one for later sentences in
+            // SequenceEffectParser. No corpus card currently needs more than
+            // one trigger-subject binding per ability, so a single fixed
+            // name (EffectWrapperParser::TRIGGER_SUBJECT_BINDING_ID) is
+            // enough rather than a per-ability counter.
+            $triggerReference['bindingId'] = EffectWrapperParser::TRIGGER_SUBJECT_BINDING_ID;
+        }
+
         return [
             'kind' => 'triggered',
             'permissiveKeywordIds' => [],
             'trigger' => [
                 'events' => $result['triggerNode']['events'],
                 'logic' => $result['triggerNode']['logic'],
-                'reference' => $result['triggerNode']['reference'],
+                'reference' => $triggerReference,
                 'filters' => [],
             ],
             'condition' => null,
-            'effect' => $this->sequenceParser->parse($result['remainderTokens']),
+            'effect' => $this->sequenceParser->parse($this->markMoveOriginLocationWord($result)),
         ];
+    }
+
+    /**
+     * "When I move FROM a location, ... there." (Lillia, Fae Fawn - rule
+     * 359.3.f.3's own worked example: "her triggered ability will... note the
+     * location she moved from") - "there" in the effect means the location
+     * self moved AWAY from, which by the time the effect resolves is no
+     * longer self's own location, unlike every OTHER "here"/"there" in the
+     * corpus (which always means self's CURRENT location - after a "moves
+     * TO a battlefield" trigger, after a conquer/hold with no move involved
+     * at all). ActionEffectParser's leaf parsers have no visibility into the
+     * trigger clause that produced $result, so instead of threading trigger
+     * context through every leaf parser's signature, this ONE call site -
+     * the only place that already holds both the trigger and the
+     * not-yet-parsed effect tokens - rewrites the specific "there" token
+     * into ActionEffectParser::MOVE_ORIGIN_SENTINEL before handing the
+     * remainder off. Every other trigger shape (including "moves TO a
+     * battlefield", "moves" with no direction at all) leaves the tokens
+     * untouched, so "here"/"there" keep resolving to self exactly as before.
+     *
+     * @param array{triggerNode: array, remainderTokens: list<LexicalToken>} $result
+     * @return list<LexicalToken>
+     */
+    private function markMoveOriginLocationWord(array $result): array
+    {
+        $events = $result['triggerNode']['events'] ?? [];
+        $unparsedContext = $result['triggerNode']['_unparsedContext'] ?? [];
+        $isMoveFromOrigin = in_array('move_completed', $events, true)
+            && mb_strtolower($unparsedContext[0] ?? '') === 'from';
+
+        if (!$isMoveFromOrigin) {
+            return $result['remainderTokens'];
+        }
+
+        $sawThere = false;
+
+        return array_map(
+            static function (LexicalToken $t) use (&$sawThere): LexicalToken {
+                if (!$sawThere && $t->type === LexicalTokenType::Word && mb_strtolower($t->raw) === 'there') {
+                    $sawThere = true;
+
+                    return new LexicalToken($t->raw, $t->type, ActionEffectParser::MOVE_ORIGIN_SENTINEL, $t->numericValue);
+                }
+
+                return $t;
+            },
+            $result['remainderTokens'],
+        );
     }
 
     /**

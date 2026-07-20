@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.47"
+                "2.49"
             ]
         },
         "cardId": {
@@ -323,9 +323,10 @@
                         "target_binding",
                         "controller_of_binding",
                         "owner_of_binding",
-                        "chosen_player"
+                        "chosen_player",
+                        "self_before_move"
                     ],
-                    "$comment": "A closed, small set of referents. This is the deliberate replacement for the rejected schema's generic AnaphoricReferenceNode (candidateAntecedentNodeIds, NLP-style pronoun resolution): in this game 'this'/'I'/'me'/'it' always resolves to one of these roles, decidable at parse time from the grammar pattern, never left as an open antecedent-search problem. controller_of_binding/owner_of_binding added for effect-sentence pronoun subjects ('Its controller may play this spell again' - Dancing Grenade; 'Its owner places it on top or bottom of their Main Deck' - Keeper's Verdict; 'Their owners recycle them' - Disposal Order): a PLAYER derived from an already-bound OBJECT, not a fixed role and not a fresh binding - both require targetBindingId, same as target_binding. chosen_player added for ForEachChoiceEffectNode's 'effect' (Party Favors: 'you and that player each draw 1') - the player currently being iterated because they made a specific earlier choice, analogous to target_binding but for a PLAYER produced by ChooseOptionEffectNode rather than an object bound by a Choose/target step; targetBindingId names which ChooseOptionEffectNode.bindingId it comes from."
+                    "$comment": "A closed, small set of referents. This is the deliberate replacement for the rejected schema's generic AnaphoricReferenceNode (candidateAntecedentNodeIds, NLP-style pronoun resolution): in this game 'this'/'I'/'me'/'it' always resolves to one of these roles, decidable at parse time from the grammar pattern, never left as an open antecedent-search problem. controller_of_binding/owner_of_binding added for effect-sentence pronoun subjects ('Its controller may play this spell again' - Dancing Grenade; 'Its owner places it on top or bottom of their Main Deck' - Keeper's Verdict; 'Their owners recycle them' - Disposal Order): a PLAYER derived from an already-bound OBJECT, not a fixed role and not a fresh binding - both require targetBindingId, same as target_binding. chosen_player added for ForEachChoiceEffectNode's 'effect' (Party Favors: 'you and that player each draw 1') - the player currently being iterated because they made a specific earlier choice, analogous to target_binding but for a PLAYER produced by ChooseOptionEffectNode rather than an object bound by a Choose/target step; targetBindingId names which ChooseOptionEffectNode.bindingId it comes from. self_before_move added for Tideturner (rule 811.1.d.2's own canonical worked example: 'Move me to its location and it to my original location.') - unlike plain 'self' (the ability source's LIVE current position, always correct to read at any point since nothing else in the schema lets an earlier step in the SAME effect invalidate it), this specifically means 'where the ability source WAS, before an earlier Move step within this same effect displaced it' - a snapshot, only meaningful as a ZoneRefNode/TargetNode.location reference on a LATER step of the same compound effect, never as a live game-state read. No targetBindingId needed (there is only ever one 'self')."
                 },
                 "eventParam": {
                     "type": [
@@ -2196,7 +2197,15 @@
                     "$ref": "#/$defs/TokenSpecNode"
                 },
                 "destination": {
-                    "$ref": "#/$defs/ZoneRefNode"
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ZoneRefNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "null means no destination trailer was stated at all (rule 355.2 - the token may be Played to any legal Play destination, a player choice at resolution time), e.g. 'Play four 1 Might Recruit unit tokens.' (ogs-015-024, whose own reminder text confirms: 'They can be played to your base or to battlefields you control.') - distinct from an explicit 'here'/'there' destination, which resolves to a concrete ZoneRefNode pointing at the ability source's own current battlefield."
                 }
             },
             "$comment": "Specialization of ActionEffectNode(effectId='create_object') with a required TokenSpecNode, since token creation is common enough (Assembly Rig, Bashful Bloom, and many others) to deserve its own shape rather than a generic 'objectType' string."

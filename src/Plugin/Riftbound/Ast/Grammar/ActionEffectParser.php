@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Ast\Grammar;
 
 use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
+use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
 
 /**
  * Stage 3d of the CardAst generation pipeline: parses a SINGLE, already-isolated
@@ -45,10 +46,32 @@ final class ActionEffectParser
      *  own $zoneWords for the same list used against a different trailer shape. */
     private const ZONE_TRAILER_WORDS = ['hand', 'main deck', 'rune deck', 'base', 'battlefield zone', 'facedown zone', 'legend zone', 'chain', 'trash', 'champion zone', 'banishment'];
     private const ZONE_TRAILER_DETERMINERS = ['your', 'the', 'a', 'an', 'any', 'that', 'their'];
+    /** Prepositions introducing a Play/create_token destination trailer -
+     *  wider than ActionEffectNode's own 'to'/'from' pair (see matchZoneTrailer's
+     *  callers) because token-creation destinations are also phrased "INTO your
+     *  base"/"IN your base"/"AT your base" in the corpus (Herald tokens etc.),
+     *  all four attested for the exact same "controller's base" meaning. */
+    private const DESTINATION_PREPOSITIONS = ['to', 'into', 'in', 'at'];
+    /** Spelled-out counts for token creation ("Play TWO Gold gear tokens") -
+     *  same list TargetPhraseParser::NUMBER_WORDS uses for the identical
+     *  surface shape elsewhere, duplicated rather than shared because the two
+     *  classes have no dependency relationship. */
+    private const NUMBER_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
+    /** Sentinel canonical AstAssembler substitutes for a literal "there" token
+     *  when (and only when) the enclosing trigger clause was "moves FROM a
+     *  location" (rule 359.3.f.3, Lillia, Fae Fawn's own canonical example) -
+     *  this leaf parser has no visibility into the trigger, so AstAssembler
+     *  marks the ONE word whose meaning depends on it before handing the
+     *  remainder off to be parsed, rather than every leaf effect parser
+     *  needing trigger context threaded through its signature. An ordinary
+     *  "there" (e.g. after a conquer/hold trigger, which has no move at all)
+     *  is never rewritten and keeps resolving to self, unchanged. */
+    public const MOVE_ORIGIN_SENTINEL = 'there__move_origin_sentinel';
 
     public function __construct(
         private readonly EffectVerbMap $verbMap,
         private readonly TargetPhraseParser $targetParser,
+        private readonly KeywordIdLookupInterface $keywordLookup,
     ) {
     }
 
@@ -84,6 +107,24 @@ final class ActionEffectParser
         }
         if ($effectId === null) {
             return null;
+        }
+        if ($effectId === 'play') {
+            // "Play a 3 Might Mech unit token to your base." - a TOKEN being
+            // CREATED, not an existing object being played from a zone. Tried
+            // BEFORE the generic amount/target extraction below (which always
+            // fails on this shape anyway - TargetPhraseParser has no notion of
+            // "found this object just now with these printed stats", only of
+            // selecting an EXISTING one) because falling through on failure
+            // and building a generic ActionEffectNode afterwards would zero
+            // out amount/target and silently dump the whole token description
+            // into _unparsedContext with NO diagnostic ever raised - exactly
+            // the "0 diagnostics but semantically wrong" trap already found
+            // elsewhere this project (unl-082-219/unl-082a-219 measured with
+            // target=null, amount=null despite "resolving" clean).
+            $tokenCreation = $this->tryParseTokenCreation($words, $canonicalWords, $pos);
+            if ($tokenCreation !== null) {
+                return $tokenCreation;
+            }
         }
         if ($effectId === 'deal_damage' && ($canonicalWords[$pos] ?? null) === 'damage') {
             // "Deal damage equal to my Might..." (21 corpus cards) - "damage"
@@ -256,6 +297,193 @@ final class ActionEffectParser
         }
 
         return $firstAction;
+    }
+
+    /**
+     * Token-creation shape of the 'play' verb: "Play [COUNT] [ready] [N
+     * Might] TYPE-WORDS unit|gear token(s) [with KEYWORD] [DESTINATION]
+     * [exhausted] [for each SCALE]." - a CreateTokenEffectNode (optionally
+     * wrapped in a RepeatEffectNode for a literal plural count or a "for
+     * each" scale), never a bare ActionEffectNode(play) with target=null.
+     * Returns null (never a partial match) on anything past the recognized
+     * shape, so the caller falls back to an honest UnresolvedEffectNode
+     * rather than silently dropping token stats/keywords/destination the way
+     * the generic 'play' branch did before this method existed.
+     *
+     * @param list<LexicalToken> $words
+     * @param list<string> $canonicalWords
+     */
+    private function tryParseTokenCreation(array $words, array $canonicalWords, int $pos): ?array
+    {
+        $count = 1;
+        if (($canonicalWords[$pos] ?? null) === 'a') {
+            $pos++;
+        } elseif (isset(self::NUMBER_WORDS[$canonicalWords[$pos] ?? ''])) {
+            $count = self::NUMBER_WORDS[$canonicalWords[$pos]];
+            $pos++;
+        } else {
+            return null;
+        }
+
+        $entersReadyOverride = null;
+        if (($canonicalWords[$pos] ?? null) === 'ready') {
+            // rule 181.1/182.1.d: a token unit defaults to entering
+            // EXHAUSTED, this word is the only way to override that default.
+            $entersReadyOverride = true;
+            $pos++;
+        }
+
+        $might = null;
+        if (ctype_digit($canonicalWords[$pos] ?? '') && ($canonicalWords[$pos + 1] ?? null) === 'might') {
+            $might = (int) $canonicalWords[$pos];
+            $pos += 2;
+        }
+
+        // The token's type-name words: consecutive raw capitalized words the
+        // Lexer left uncanonicalized ("Recruit", "Mech", "Sand Soldier",
+        // "Shadow Clone", "Gold" - rule 184.5's own Gold gear token) - joined
+        // into ONE tag string, mirroring SelectorFilterNode.tags' own
+        // intentionally free-form (not dictionary-checked) treatment of tag
+        // strings, since these token type names never appear as a real
+        // printed card's tags in TagDictionary.json (tokens aren't
+        // corpus cards in their own right).
+        $tagWords = [];
+        while (isset($words[$pos]) && $words[$pos]->type === LexicalTokenType::Word && $words[$pos]->canonical === null) {
+            $tagWords[] = $words[$pos]->raw;
+            $pos++;
+        }
+        if ($tagWords === []) {
+            return null;
+        }
+
+        $cardTypeId = null;
+        if (($canonicalWords[$pos] ?? null) === 'unit') {
+            $cardTypeId = 'unit';
+            $pos++;
+        } elseif (($canonicalWords[$pos] ?? null) === 'gear') {
+            $cardTypeId = 'gear';
+            $pos++;
+        } else {
+            return null;
+        }
+
+        if (($canonicalWords[$pos] ?? null) !== 'token') {
+            return null;
+        }
+        $pos++;
+
+        // "with [Deflect]" / "with [Temporary]" - a keyword printed directly
+        // on the token (rule 181.1), not a separate grant effect.
+        $grantedKeywordIds = [];
+        while (($canonicalWords[$pos] ?? null) === 'with') {
+            $keywordWord = $words[$pos + 1] ?? null;
+            if ($keywordWord === null) {
+                break;
+            }
+            $normalized = mb_strtolower(str_replace('-', '_', $keywordWord->raw));
+            if (!$this->keywordLookup->isKnownKeywordId($normalized)) {
+                break;
+            }
+            $grantedKeywordIds[] = $normalized;
+            $pos += 2;
+            if (($canonicalWords[$pos] ?? null) === 'and' && ($words[$pos + 1] ?? null) !== null) {
+                // Not yet evidenced with 2+ keywords in the corpus, but
+                // mirrors ModifierGrantParser's own "and"-continuation for
+                // multi-keyword grants rather than a narrower one-keyword-only
+                // read that would need revisiting the first time it appears.
+                $pos++;
+            } else {
+                break;
+            }
+        }
+
+        // Destination: "to/into/in/at [DETERMINER] ZONE" (reuses the same
+        // Play-effect zone trailer as the ordinary 'play' branch, rule 355.2)
+        // OR a bare "here"/"there" - both resolve to the ability SOURCE's own
+        // current battlefield in every corpus occurrence EXCEPT one (a
+        // triggered ability noting "the location I just moved to/conquered
+        // at", rule 359.3.f.3) - a real answer for
+        // CreateTokenEffectNode.destination, not the discardable "at a
+        // battlefield" LocationQualifier gap TargetPhraseParser uses when
+        // FILTERING an existing object. The one exception is the
+        // MOVE_ORIGIN_SENTINEL AstAssembler substitutes for "there" after a
+        // "moves FROM a location" trigger (Lillia, Fae Fawn, rule 359.3.f.3's
+        // own worked example): that "there" is the location self moved AWAY
+        // FROM, which is NOT where self currently is by the time this effect
+        // resolves, so it needs the event's noted origin instead of a live
+        // self-reference.
+        $destination = null;
+        if (in_array($canonicalWords[$pos] ?? null, self::DESTINATION_PREPOSITIONS, true)) {
+            $zoneMatch = $this->matchZoneTrailer($canonicalWords, $pos + 1);
+            if ($zoneMatch !== null) {
+                $destination = $zoneMatch['zone'];
+                $pos = $zoneMatch['pos'];
+            }
+        } elseif (($canonicalWords[$pos] ?? null) === self::MOVE_ORIGIN_SENTINEL) {
+            $destination = [
+                'zoneId' => 'battlefield',
+                'owner' => null,
+                'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'event_param', 'eventParam' => 'from']],
+            ];
+            $pos++;
+        } elseif (in_array($canonicalWords[$pos] ?? null, ['here', 'there'], true)) {
+            $destination = [
+                'zoneId' => 'battlefield',
+                'owner' => null,
+                'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+            ];
+            $pos++;
+        }
+
+        // "exhausted" as a trailing state override (rule 181.1) - Gold gear
+        // tokens (rule 184.5) are the only corpus case, since Gear defaults
+        // to entering ready (rule 149.1) and this overrides it.
+        if (($canonicalWords[$pos] ?? null) === 'exhausted') {
+            $entersReadyOverride = false;
+            $pos++;
+        }
+
+        // "for each X" - a scaling factor on the COUNT of tokens created
+        // (Assembly Rig's sibling Sand Soldier card: "...token for each
+        // Equipment you control"), the same BinaryValueNode(multiply) shape
+        // already used for 'gain'/arithmetic scaling above in this class.
+        $timesValue = null;
+        if (array_slice($canonicalWords, $pos, 2) === ['for', 'each']) {
+            $scaleMatch = $this->targetParser->parse(array_slice($canonicalWords, $pos + 2));
+            if ($scaleMatch === null) {
+                return null;
+            }
+            $timesValue = ['kind' => 'binary', 'op' => 'multiply', 'left' => ['kind' => 'constant', 'amount' => $count], 'right' => ['kind' => 'count', 'of' => $scaleMatch['target']]];
+            $pos += 2 + $scaleMatch['consumed'];
+        }
+
+        if ($pos !== count($canonicalWords)) {
+            // Trailing text this method doesn't recognize - bail out to an
+            // honest UnresolvedEffectNode rather than claim a complete result
+            // that silently drops whatever comes after.
+            return null;
+        }
+
+        $token = [
+            'cardTypeIds' => [$cardTypeId],
+            'tags' => [implode(' ', $tagWords)],
+            'might' => $might,
+            'domains' => [],
+            'entersReady' => $entersReadyOverride ?? ($cardTypeId === 'gear'),
+            'grantedKeywordIds' => $grantedKeywordIds,
+        ];
+
+        $createTokenNode = ['kind' => 'create_token', 'token' => $token, 'destination' => $destination];
+
+        if ($timesValue === null && $count === 1) {
+            return $createTokenNode;
+        }
+
+        return [
+            'kind' => 'repeat',
+            'times' => $timesValue ?? ['kind' => 'constant', 'amount' => $count],
+            'effect' => $createTokenNode,
+        ];
     }
 
     /**

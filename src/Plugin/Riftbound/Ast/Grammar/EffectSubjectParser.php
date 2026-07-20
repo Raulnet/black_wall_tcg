@@ -54,6 +54,16 @@ final class EffectSubjectParser
             return ['reference' => ['role' => 'target_binding', 'targetBindingId' => null], 'consumed' => 1];
         }
 
+        // "I may be moved with it." (Stealthy Pursuer) - "I" as an
+        // effect-sentence subject means role='self', the same reading
+        // TriggerSubjectParser::ROLE_PATTERNS already uses for a trigger
+        // clause's "I" (e.g. "When I move..."). Unlike "it"/"them" above,
+        // "I" is a FIXED role, not a binding produced by an earlier Choose -
+        // there is nothing to look up later, so no targetBindingId field.
+        if ($first === 'i') {
+            return ['reference' => ['role' => 'self'], 'consumed' => 1];
+        }
+
         // "you score 1 point.", "you win the game." - "you" as a bare subject
         // (the ability's controller doing something), NOT "you may X" (that
         // optional-wrapper phrasing is EffectWrapperParser's territory,

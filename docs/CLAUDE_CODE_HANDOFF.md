@@ -32,9 +32,9 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
 
 ## 2. État actuel
 
-- **752/952 cartes résolues (79.0%)**, **1278/1486 abilities (86.0%)**, mesuré en PHP
-  réel. ~200 cartes non résolues restantes.
-- `CardAst.schema.json` en version **2.47**. Historique des bumps (tous avec grounding
+- **754/952 cartes résolues (79.2%)**, **1280/1486 abilities (86.1%)**, mesuré en PHP
+  réel. ~198 cartes non résolues restantes.
+- `CardAst.schema.json` en version **2.49**. Historique des bumps (tous avec grounding
   précis dans le rulebook, voir §7 pour le détail) :
 
   | Version | Ajout |
@@ -50,6 +50,8 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   | 2.45 | `WaiveOwnCostEffectNode` + champ optionnel `additionalCost` sur `SpellEffectAbilityNode` |
   | 2.46 | `is_at_my_battlefield` dans `NamedConditionId` |
   | 2.47 | `CostGatedEffectNode.cost` élargi en single-ou-array |
+  | 2.48 | `CreateTokenEffectNode.destination` élargi en nullable (voir §7) |
+  | 2.49 | `self_before_move` dans `ReferenceNode.role` (voir §7, Tideturner) |
 
 - **Bug de désynchronisation corrigé** : `AstAssembler::SCHEMA_VERSION` était figé à
   `'1.8'` alors que le schéma déclarait `'2.36'` — tous les fichiers générés étaient
@@ -282,8 +284,190 @@ canonicalisation est PARTAGÉE avec un autre mot (ex. "buff" = nom objet ET adje
 verbe ; "you"/"friendly" = même token) doit être testé contre plusieurs cartes voisines
 touchant la même branche de code, pas seulement la carte ciblée par le fix initial.
 
+- **Nouvelle session — `CreateTokenEffectNode`/`TokenSpecNode` enfin câblés** (schéma
+  2.48). Point de départ : `ogn-177-298` (prochaine carte dans l'ordre des IDs,
+  "When a friendly unit moves from my location, I may be moved with it.") s'est révélé
+  nécessiter un nouveau concept — une destination de `move`/`play` qui RÉFÉRENCE
+  l'emplacement noté au moment du trigger ("there"/"its location"), grounding solide
+  (rule 359.3.f.3 exemple canonique Lillia, Fae Fawn ; rule 811.1.d.2 exemple canonique
+  Tideturner) mais touchant une architecture réelle (Move/Play destination-par-référence)
+  sur seulement 4 textes de cartes. Question posée à l'utilisateur : construire cette
+  architecture maintenant, ou d'abord corriger un bug plus grave découvert en creusant
+  (`unl-082-219`/`unl-082a-219`, déjà comptées "résolues" à zéro diagnostic, perdaient
+  silencieusement TOUT le contenu d'un effet `play` de création de token — Might, tag,
+  mot-clé, destination — dans `_unparsedContext`). L'utilisateur a choisi de traiter le
+  bug `play`/token en premier ; **`ogn-177-298` reste donc la prochaine carte non
+  traitée, et le concept "destination par référence" (`there`/`its location`) reste un
+  trou ouvert** — voir §8 pour le detail des 4 cartes concernées, à reprendre en
+  premier lors de la prochaine session.
+- **Bug racine identifié** : `CardAst.schema.json` avait DÉJÀ un `CreateTokenEffectNode`
+  + `TokenSpecNode` conçus (commentaire citant Assembly Rig/Bashful Bloom comme
+  exemples) et un `RepeatEffectNode` générique, mais AUCUN des deux n'était construit
+  nulle part dans le PHP (`grep -rln "create_token\|TokenSpec" src/.../Ast/` ne
+  remontait aucun fichier avant cette session) — un schéma conçu puis jamais câblé, pas
+  un manque de conception. `ActionEffectParser`'s branche `effectId === 'play'` tombait
+  systématiquement sur son chemin générique pour tout "Play [N] [ready] [X Might] TYPE
+  unit|gear token(s)...", produisant `amount: null, target: null` et TOUT le texte
+  descriptif (Might, tag, mot-clé, destination) dans `_unparsedContext` — **sans jamais
+  lever de diagnostic**, donc invisible à `report-unresolved`. Mesuré sur le corpus :
+  **93 mentions de "play...token" à travers ~70 cartes**, dont au moins
+  `unl-082-219`/`unl-082a-219`/`ogn-222-298`/`sfd-019-221`/`ogn-265-298`/etc. déjà
+  comptées "résolues" avec ce résultat silencieusement faux.
+- **Fix** : nouvelle méthode privée `ActionEffectParser::tryParseTokenCreation()`,
+  appelée en tout premier dès que `effectId === 'play'` (avant l'extraction
+  amount/target générique, qui échoue de toute façon sur cette forme mais silencieusement).
+  Reconnaît `[a|COUNT] [ready]? [N Might]? TAG-WORDS (unit|gear) token(s) [with
+  KEYWORD]* [to/into/in/at ZONE | here | there]? [exhausted]? [for each SCALE]?` et
+  construit un `CreateTokenEffectNode`, enveloppé dans un `RepeatEffectNode` si le
+  compte réel (littéral pluriel OU scaling "for each") n'est pas 1. Règles utilisées :
+  181.1 (le texte peut renverser l'état ready/exhausted par défaut), 182.1.d (un token
+  UNIT entre EXHAUSTED par défaut), 149.1 (le Gear entre READY par défaut), 184.5 (Gold
+  gear token = nom canonique du rulebook lui-même), 355.2 (destinations Play valides).
+  **Discipline "honnête" appliquée strictement** : la méthode ne renvoie un résultat que
+  si elle a consommé TOUT le texte de la clause — tout reste non reconnu (`bail out`,
+  retourne `null`) fait retomber sur l'ancien chemin générique (`UnresolvedEffectNode`
+  ou `_unparsedContext` selon le cas), jamais un résultat partiel qui prétendrait être
+  complet.
+- **`CreateTokenEffectNode.destination` élargi en nullable** (schéma 2.48, seul bump de
+  version cette entrée) : `null` = aucune destination énoncée dans le texte, le token
+  peut être joué vers n'importe quelle destination Play légale (rule 355.2) — confirmé
+  par le texte de rappel de `ogs-015-024` lui-même ("They can be played to your base or
+  to battlefields you control."). Distinct d'un `here`/`there` explicite, qui résout
+  vers l'emplacement courant de la SOURCE de l'habileté (même
+  `TargetNode(reference={role:'self'})` que sfd-050-221 utilise déjà pour `move`).
+- **Bugs annexes NON corrigés, découverts en creusant** (voir §8 pour le detail) :
+  `sfd-198-221` ("for each Equipment you control" scaling le COMPTE de tokens créés) et
+  `unl-160-219` (donnée source suspecte : une icône Energy-1 apparaît là où un chiffre
+  de Might est attendu — aucune autre carte "Bird unit token" du corpus n'a cette
+  forme). Les deux retombent proprement sur l'ancien comportement (`_unparsedContext`,
+  zéro diagnostic, **pas une régression** — c'était déjà leur état avant cette session)
+  plutôt que de produire un résultat inventé.
+- **Diff avant/après mesuré sur les 952 cartes** (stash/pop du fix, régénération complète
+  des deux côtés + `report-unresolved --limit=500 --format=json`) : ensemble EXACT de
+  200 fichiers / 250 diagnostics identique des deux côtés — zéro régression, zéro
+  nouvelle résolution comptée (attendu : les cartes fixées avaient déjà 0 diagnostic
+  avant, donc n'apparaissaient pas dans ce rapport). Nouveau contrôle indépendant :
+  `grep -l '"create_token"' CardAst/*.json | wc -l` → **49 cartes** construisent
+  maintenant un vrai `CreateTokenEffectNode`.
+
+- **Nouvelle session — groupe "destination par référence"** (`unl-082-219`/
+  `unl-082a-219`, `ogn-177-298`), traité en 2 sous-cas distincts. **Aucun bump de
+  schéma nécessaire** — les deux réutilisent des champs déjà existants
+  (`ZoneRefNode.location: TargetNode`, `ReferenceNode.role='event_param'` +
+  `eventParam`, `ReferenceNode.role='target_binding'` + `targetBindingId`), juste
+  jamais câblés pour ce cas précis.
+  - **`unl-082-219`/`unl-082a-219` (Lillia, Fae Fawn)** — "When I move from a
+    location, play a 3 Might Sprite unit token with Temporary THERE." Rule 359.3.f.3
+    cite ce texte comme son propre exemple canonique : "her triggered ability will...
+    note the location she moved from". Problème : "there" ici est l'emplacement
+    D'ORIGINE (avant le move), PAS l'emplacement courant de soi (qui a déjà changé au
+    moment où l'effet se résout) — contrairement à TOUS les autres "here"/"there" du
+    corpus (`ogn-222-298` "moves TO a battlefield... here" = nouvel emplacement =
+    self ; `unl-199-219` "conquer/hold... there" = pas de move du tout = self aussi).
+    `ActionEffectParser::tryParseTokenCreation()` (leaf parser) n'a AUCUNE visibilité
+    sur la clause de trigger qui a produit l'effet — plutôt que de faire remonter le
+    contexte du trigger à travers toute la chaîne d'appel (`SequenceEffectParser` →
+    `EffectWrapperParser` → `ActionEffectParser`, ~4 signatures à toucher pour 2
+    cartes), **nouvelle méthode `AstAssembler::markMoveOriginLocationWord()`** : le
+    SEUL point du pipeline qui a déjà à la fois le `TriggerNode` construit ET les
+    tokens de l'effet pas encore parsés. Si `events` contient `move_completed` ET le
+    premier mot du `_unparsedContext` de la clause de trigger (déjà capturé par
+    `TriggerClauseParser` mais jusqu'ici jamais LU par `AstAssembler` — bug annexe
+    corrigé au passage) vaut "from", réécrit le token "there" en un sentinel
+    (`ActionEffectParser::MOVE_ORIGIN_SENTINEL`, une nouvelle constante PUBLIC) avant
+    de passer au parseur de séquence. `tryParseTokenCreation()` reconnaît ce sentinel
+    et construit `reference: {role: 'event_param', eventParam: 'from'}` au lieu de
+    `{role: 'self'}`. Un "there" ordinaire (n'importe quel autre trigger) n'est jamais
+    réécrit et continue de résoudre vers self, sans changement.
+  - **`ogn-177-298` (Stealthy Pursuer)** — "When a friendly unit moves from my
+    location, I may be moved with it." Trois pièces manquantes, toutes ajoutées :
+    (1) `EffectSubjectParser` ne reconnaissait jamais "I" comme sujet de PHRASE
+    D'EFFET (seulement "it"/"them"/"they"/"you"/"its controller"/etc.) — ajouté,
+    `role: 'self'` (même lecture que `TriggerSubjectParser::ROLE_PATTERNS['i']`, qui
+    existait déjà côté trigger). (2) Le sujet du TRIGGER ("a friendly unit") n'avait
+    jamais de `bindingId` nulle part dans le pipeline — `AstAssembler` en assigne
+    maintenant un (`EffectWrapperParser::TRIGGER_SUBJECT_BINDING_ID`, nom fixe
+    'trigger_subject', pas de compteur par-carte : aucune carte du corpus n'a besoin
+    de PLUS d'un binding de sujet de trigger) chaque fois que `trigger.reference` est
+    un TargetNode filtré (pas un rôle fixe) sans bindingId déjà posé. (3) Nouvelle
+    méthode `EffectWrapperParser::tryParsePassiveMoveWith()` reconnaissant
+    spécifiquement "be moved with it/them" (voix PASSIVE — `ActionEffectParser` ne
+    reconnaît QUE la voix active SUJET-VERBE, documenté explicitly dans son propre
+    docblock) après que "I"/"may" ont déjà été strippés : construit un
+    `ActionEffectNode(move, target=self, toZone={battlefield, location=
+    {role:'target_binding', targetBindingId:'trigger_subject'}})`. Pas de mécanisme
+    général de voix passive construit — cette forme exacte n'a qu'UNE occurrence dans
+    tout le corpus, grounding scopé à cette carte précisément plutôt que généralisé
+    sans second exemple pour le confirmer.
+  - **Diff avant/après mesuré sur les 952 cartes** (avant = snapshot de la session
+    précédente, `after_files2.txt`) : exactement **UN SEUL** fichier disparaît du
+    rapport (`ogn-177-298.json`, désormais résolu), aucun autre changement, zéro
+    régression. Compteur global : 752 → **753/952** cartes résolues (`unl-082-219`/
+    `unl-082a-219` restent comptées "résolues" comme avant — leur fix corrige une
+    incorrection SÉMANTIQUE silencieuse, ne change pas leur statut diagnostic, même
+    classe de correction que la session précédente).
+  - **`ogn-199-298`/`sfd-050-221`/`sfd-050a-221` (Tideturner)** — traité dans la
+    FOULÉE de la même session, sur confirmation explicite de l'utilisateur malgré la
+    complexité annoncée à l'avance (3 mécanismes distincts identifiés avant de
+    commencer, voir le paragraphe juste au-dessus pour l'estimation initiale).
+    Résolu via UNE méthode dédiée et étroitement scopée plutôt que 3 mécanismes
+    généraux — `SequenceEffectParser::tryParseChooseThenSwapMove()` reconnaît le
+    SQUELETTE structurel exact "[you may] choose <FILTRE libre>. move me to its
+    location and it to my original location." (seul le FILTRE du Choose varie ; tout
+    le reste est vérifié mot-à-mot en canonique) et construit directement les 3 steps
+    (`choose` + 2× `move`), plutôt que de généraliser la résolution pronom→binding
+    Choose (qui reste un vrai trou ouvert PARTOUT ailleurs dans le pipeline — voir
+    juste ci-dessous) ou l'analyse elliptique "and X to Y" pour un futur cas encore
+    non vu. `ogn-199-298` : Choose précédé de "you may" → tout le triplet
+    [choose, move, move] enveloppé dans UN SEUL `OptionalEffectNode` (décliner le
+    choix invalide "its"/"it" pour le reste, donc invalide le swap entier).
+    `sfd-050-221`/`sfd-050a-221` : Choose SANS "you may" (obligatoire) → les 3 steps
+    posés à plat dans la séquence, sans enveloppe optional. Nouveau
+    `ReferenceNode.role = 'self_before_move'` (schéma 2.49, rule 811.1.d.2 citée mot
+    pour mot) pour "my original location" : la position de self AVANT le premier Move
+    de CETTE MÊME séquence, distincte d'un `role='self'` classique (qui lirait déjà
+    la NOUVELLE position au moment où le second Move se résout). `sfd-050-221`/
+    `sfd-050a-221` gardent leurs 2 autres diagnostics pré-existants et SANS RAPPORT
+    (condition "it's equipped" non reconnue, "Use only once per turn" non reconnu) —
+    pas dans le périmètre de ce fix, juste décalés d'un cran dans `/effect/steps/N`
+    par l'insertion du second Move.
+  - **Diff avant/après** (même méthode, snapshot `after2_files.txt` de juste avant ce
+    fix) : `ogn-199-298.json` disparaît seul du rapport, rien d'autre ne bouge.
+    754/952 cartes résolues au final pour la session complète (752 → 753 → 754).
+
 ## 8. Trous connus, documentés et volontairement laissés ouverts
 
+- **Résolution générale pronom→binding Choose** — "its"/"it" dans une phrase
+  référençant un objet choisi dans une phrase PRÉCÉDENTE reste NON câblée de façon
+  générale, malgré le fix Tideturner (§7) : ce fix reconnaît un squelette de phrase
+  EXACT plutôt que de résoudre le pronom génériquement. Le mécanisme de binding EXISTE
+  (`TargetNode.bindingId`, `ReferenceNode.role='target_binding'` + `targetBindingId`)
+  mais n'est câblé nulle part de façon générale — grep sur `targetBindingId'] = ` dans
+  `Ast/Grammar/*.php` : les SEULES résolutions réelles actuelles sont le cas spécial
+  mutual-damage d'une session antérieure (`resolveMutualParticipants()`) et
+  `tryParseChooseThenSwapMove()` de cette session (Tideturner uniquement) ; partout
+  ailleurs (`EffectSubjectParser`, `TargetPhraseParser`, `InEffectConditionParser`,
+  `EffectWrapperParser`), le pronom résout en `targetBindingId: null` — un binding
+  JAMAIS rempli, silencieusement dangling. Généraliser nécessiterait de suivre "quel
+  est le dernier binding établi" à travers `SequenceEffectParser::parse()` (qui
+  connaît déjà `$this->nextBindingId` mais ne le passe à aucun sous-parseur) — pas
+  fait, volume/cartes concrètes concernées non mesuré cette session.
+- **`sfd-198-221`** — "Play a 2 Might Sand Soldier unit token FOR EACH Equipment you
+  control." : le scaling "for each X" du nouveau `tryParseTokenCreation()` (§7) délègue
+  à `TargetPhraseParser::parse()` pour résoudre X, qui échoue sur "Equipment" seul (un
+  TAG sans mot de cardType/déterminant devant — "Equipment" n'est jamais précédé de
+  "a"/"each" ici). Gap pré-existant dans `TargetPhraseParser`, pas nouveau ni propre à
+  cette carte (le même `for each` scaling échouerait pareil ailleurs, ex.
+  `ModifierGrantParser`) — 1 carte isolée, documenté plutôt que corrigé. La carte a
+  aussi une seconde phrase ("Then ready two of them.") qui référence les tokens
+  fraîchement créés via "them" — `CreateTokenEffectNode` n'a pas de `bindingId`
+  actuellement, autre gap lié si cette carte est reprise.
+- **`unl-160-219`** — "Play two :rb_energy_1: :rb_might: Bird unit tokens with
+  [Deflect]." : une icône Energy-1 apparaît là où un chiffre de Might est attendu (les
+  4 autres cartes "N Might Bird unit token" du corpus n'ont jamais cette forme) —
+  probable défaut de la donnée source normalisée, pas un vrai nouveau patron
+  grammatical. `tryParseTokenCreation()` refuse honnêtement (bail out) plutôt que de
+  deviner ; retombe sur l'ancien comportement `_unparsedContext`, pas une régression.
 - **`unl-174-219` (Shard of Undoing)** — clause de phase supplémentaire dans un trigger
   ordinal ("during your Beginning Phase"), voir §7.
 - **`unl-110-219` (Clash of Giants)** — "Choose two units" (binding unique
@@ -305,10 +489,19 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
 
 ## 9. Prochaine étape
 
-Prochaine carte non résolue dans l'ordre des IDs : **`ogn-177-298`**.
+Le groupe "destination par référence" est entièrement traité cette session
+(`ogn-177-298`, `unl-082-219`, `unl-082a-219`, `ogn-199-298`, et le Move de
+`sfd-050-221`/`sfd-050a-221` — ces deux dernières gardent 2 diagnostics SANS RAPPORT,
+voir §7). Prochaine carte non résolue dans l'ordre des IDs : **`ogn-180-298`**.
 
 ```bash
-php bin/console riftbound:ast:generate --card-id ogn-177-298 --show-diagnostics
+php bin/console riftbound:ast:generate --card-id ogn-180-298 --show-diagnostics
+```
+
+Pour la liste à jour (le classement peut changer à chaque correctif) :
+
+```bash
+php bin/console app:riftbound:cards:report-unresolved --limit=20
 ```
 
 Pour la liste à jour (le classement peut changer à chaque correctif) :

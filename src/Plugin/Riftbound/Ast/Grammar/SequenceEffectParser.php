@@ -102,6 +102,12 @@ final class SequenceEffectParser
             $hasLeadingThisTurn = $this->hasLeadingThisTurn($sentence);
             $sentence = $this->stripLeadingThisTurn($sentence);
 
+            $swapConsumed = $this->tryParseChooseThenSwapMove($sentences, $i, $steps);
+            if ($swapConsumed > 0) {
+                $i += $swapConsumed;
+                continue;
+            }
+
             if ($this->isChoose($sentence)) {
                 $bindingId = 'binding_' . $this->nextBindingId++;
                 $targetWords = $this->canonicalWords(array_slice($sentence, 1));
@@ -273,6 +279,110 @@ final class SequenceEffectParser
         }
 
         return ['kind' => 'sequence', 'steps' => $steps];
+    }
+
+    /**
+     * "[You may] choose <target>. Move me to its location and it to my
+     * original location." (Tideturner - rule 811.1.d.2's own canonical
+     * worked example, both as an optional Play-effect choose in
+     * `ogn-199-298` and a mandatory Activated-ability choose in
+     * `sfd-050-221`/`sfd-050a-221`) - a compound swap that no general
+     * mechanism in this pipeline covers, for three independent reasons:
+     *
+     *   1. "its"/"it" here refer to the CHOSEN target from the PRECEDING
+     *      sentence - the pronoun-to-Choose-binding resolution this
+     *      pipeline's other pronoun handling (EffectSubjectParser,
+     *      TargetPhraseParser) always defers with a dangling
+     *      `targetBindingId: null` rather than actually resolving.
+     *   2. "and it to my original location" has NO verb of its own (elided,
+     *      borrowing "Move" from the first half) - ActionEffectParser's
+     *      "and"-continuation (see its own docblock) only handles a SECOND
+     *      COMPLETE verb clause, not this.
+     *   3. "my original location" needs `ReferenceNode(role:
+     *      'self_before_move')` (schema 2.49) - a snapshot of where self
+     *      WAS before the first half's own Move already happened, distinct
+     *      from a live 'self' read (which would already reflect the NEW
+     *      position by the time a naive re-read happened).
+     *
+     * Rather than generalizing any of the three (no second corpus example to
+     * confirm a wider rule against), this recognizes the EXACT skeleton
+     * (structural words checked, not the filler content of the Choose) and
+     * builds the swap directly. Matches BOTH the optional ("you may choose")
+     * and mandatory ("Choose...") Choose forms - "you may" makes CHOOSING
+     * optional, and since "its"/"it" in the Move sentence have no other
+     * possible referent, declining the choice must skip the whole swap too,
+     * so the optional form wraps [choose, move, move] together in ONE
+     * OptionalEffectNode rather than only the Choose step.
+     *
+     * @param list<list<LexicalToken>> $sentences
+     * @param list<array> $steps appended to directly (same convention as
+     *     tryParseMutualDamage), not returned
+     * @return int number of sentences consumed (0 = no match, nothing appended)
+     */
+    private function tryParseChooseThenSwapMove(array $sentences, int $i, array &$steps): int
+    {
+        if ($i + 1 >= count($sentences)) {
+            return 0;
+        }
+
+        $chooseSentence = $this->stripLeadingThen($sentences[$i]);
+        $chooseWords = array_values(array_filter($chooseSentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $chooseCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $chooseWords);
+
+        $isOptionalChoose = false;
+        $afterModal = $chooseCanon;
+        if (($chooseCanon[0] ?? null) === 'you' && ($chooseCanon[1] ?? null) === 'may') {
+            $isOptionalChoose = true;
+            $afterModal = array_slice($chooseCanon, 2);
+        }
+        if (($afterModal[0] ?? null) !== 'chosen') {
+            return 0;
+        }
+
+        $moveSentence = $this->stripLeadingThen($sentences[$i + 1]);
+        $moveWords = array_values(array_filter($moveSentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $moveCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $moveWords);
+        if ($moveCanon !== ['move', 'me', 'to', 'its', 'location', 'and', 'it', 'to', 'my', 'original', 'location']) {
+            return 0;
+        }
+
+        $match = $this->targetParser->parse(array_slice($afterModal, 1));
+        if ($match === null) {
+            return 0;
+        }
+
+        $bindingId = 'binding_' . $this->nextBindingId++;
+        $target = $match['target'];
+        $target['bindingId'] = $bindingId;
+        $chooseStep = ['kind' => 'choose', 'target' => $target];
+
+        $selfTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
+        $chosenTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]];
+        $chosenLocation = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]];
+        $originalLocation = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self_before_move']];
+
+        $moveSelfToChosen = [
+            'kind' => 'action', 'effectId' => 'move', 'amount' => null, 'target' => $selfTarget, 'source' => null, 'fromZone' => null,
+            'toZone' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => $chosenLocation],
+            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+            '_unparsedContext' => [],
+        ];
+        $moveChosenToOriginal = [
+            'kind' => 'action', 'effectId' => 'move', 'amount' => null, 'target' => $chosenTarget, 'source' => null, 'fromZone' => null,
+            'toZone' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => $originalLocation],
+            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+            '_unparsedContext' => [],
+        ];
+
+        if ($isOptionalChoose) {
+            $steps[] = ['kind' => 'optional', 'effect' => ['kind' => 'sequence', 'steps' => [$chooseStep, $moveSelfToChosen, $moveChosenToOriginal]]];
+        } else {
+            $steps[] = $chooseStep;
+            $steps[] = $moveSelfToChosen;
+            $steps[] = $moveChosenToOriginal;
+        }
+
+        return 2;
     }
 
     /**
