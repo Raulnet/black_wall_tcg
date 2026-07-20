@@ -493,6 +493,35 @@
             "description": "Relocate a permanent to its controller's Base without it being a Move. See 449–453. Recalls."
         },
         {
+            "id": "return",
+            "name": "Return",
+            "type": "MOVE_ZONE",
+            "rawType": null,
+            "aliases": [
+                "returns",
+                "returned"
+            ],
+            "parameters": [
+                {
+                    "name": "destination",
+                    "type": "string",
+                    "required": true
+                }
+            ],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "permanent",
+                    "gear",
+                    "unit",
+                    "spell"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "Move a card/permanent to a stated destination zone (almost always its owner's hand in the corpus - board-to-hand bounce or trash-to-hand recursion). Distinct from Recall (rule 449-453, always to Base specifically) despite the English near-synonymy - no dedicated rule section of its own, added after a corpus audit found 36 cards silently mis-mapped to 'recall' via a Lexicon alias that was never actually correct for this verb."
+        },
+        {
             "id": "hide",
             "name": "Hide",
             "type": "MOVE_ZONE",

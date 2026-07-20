@@ -233,7 +233,7 @@ final class ActionEffectParser
         $fromZone = null;
         $toZone = null;
         $ignoresCost = null;
-        if ($effectId === 'play') {
+        if ($effectId === 'play' || $effectId === 'return') {
             // "Play a unit FROM your trash..." / "...play it TO base..." /
             // "...ignoring its Energy cost." - three independent optional
             // trailers on the Play leaf effect (rule 355.2 valid Play
@@ -246,6 +246,11 @@ final class ActionEffectParser
             // into _unparsedContext with no diagnostic ever raised (the leaf
             // effect DID resolve, just incompletely - a schema gap, not a
             // parse failure).
+            //
+            // 'return' shares this same fromZone/toZone reading ("return a
+            // spell FROM your trash TO your hand") - "ignoring...cost" never
+            // evidenced for 'return', but leaving the check active is
+            // harmless since it simply never matches.
             if (($canonicalWords[$pos] ?? null) === 'from') {
                 $zoneMatch = $this->matchZoneTrailer($canonicalWords, $pos + 1);
                 if ($zoneMatch !== null) {
@@ -258,6 +263,33 @@ final class ActionEffectParser
                 if ($zoneMatch !== null) {
                     $toZone = $zoneMatch['zone'];
                     $pos = $zoneMatch['pos'];
+                } elseif ($effectId === 'return') {
+                    $ownerHandMatch = $this->matchOwnerHandTrailer($canonicalWords, $pos + 1);
+                    if ($ownerHandMatch !== null) {
+                        // "return a friendly unit to ITS OWNER'S hand" /
+                        // "return me to MY OWNER'S hand" / "return all
+                        // units to THEIR OWNERS' hands" - unlike "to YOUR
+                        // hand" (already covered above via matchZoneTrailer,
+                        // a fixed role='controller'), "owner" here can
+                        // differ from the ability's controller (rule: Owner
+                        // and Controller are DELIBERATELY distinct concepts
+                        // - Control can change hands, Owner never does) -
+                        // needs a real reference back to the TARGET object
+                        // just parsed above, not a fixed role. Assigns a
+                        // bindingId to $target on demand (mirrors
+                        // bindCostChoiceTarget's same "give it a binding
+                        // only once something actually needs to reference
+                        // it" reasoning), since a bare "return a unit"
+                        // target never gets one otherwise.
+                        if ($target !== null && ($target['bindingId'] ?? null) === null) {
+                            $target['bindingId'] = 'return_target_1';
+                        }
+                        $toZone = [
+                            'zoneId' => 'hand',
+                            'owner' => ['role' => 'owner_of_binding', 'targetBindingId' => $target['bindingId'] ?? null],
+                        ];
+                        $pos = $ownerHandMatch['pos'];
+                    }
                 }
             }
             if (($canonicalWords[$pos] ?? null) === 'ignoring') {
@@ -570,6 +602,38 @@ final class ActionEffectParser
         }
 
         return ['kind' => 'sequence', 'steps' => $steps];
+    }
+
+    /**
+     * "its owner's hand" / "my owner's hand" / "their owners' hands" - a
+     * 'return' destination matchZoneTrailer() can't recognize on its own:
+     * "its"/"my" aren't in ZONE_TRAILER_DETERMINERS (they mean OWNERSHIP
+     * here, not the usual "which zone" qualifier "your"/"the" express), and
+     * "owner's"/"owners'" sits between the determiner and the zone noun
+     * with no equivalent anywhere else in this grammar. Plural "hands" also
+     * loses its Zone canonical entirely when preceded by "owners'" (a Lexer
+     * quirk found by executing the real tokenizer, not assumed - the
+     * SINGULAR "hand" canonicalizes fine on its own), so this checks the
+     * raw word directly rather than relying on canonical for that one case.
+     *
+     * @param list<string> $canonicalWords
+     * @return array{pos: int}|null
+     */
+    private function matchOwnerHandTrailer(array $canonicalWords, int $pos): ?array
+    {
+        if (in_array($canonicalWords[$pos] ?? null, ['its', 'my', 'their', 'his', 'her'], true)) {
+            $pos++;
+        }
+        if (!in_array($canonicalWords[$pos] ?? null, ["owner's", "owners'"], true)) {
+            return null;
+        }
+        $pos++;
+        if (!in_array($canonicalWords[$pos] ?? null, ['hand', 'hands'], true)) {
+            return null;
+        }
+        $pos++;
+
+        return ['pos' => $pos];
     }
 
     /**

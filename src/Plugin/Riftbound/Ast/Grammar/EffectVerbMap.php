@@ -26,6 +26,12 @@ final class EffectVerbMap
         'buff' => 'buff',
         'kill' => 'kill',
         'recall' => 'recall',
+        // "Return a friendly unit to its owner's hand." - a DIFFERENT
+        // Lexicon canonical from 'recall' as of this fix (was wrongly
+        // aliased together before - see Lexicon.json's own comment on the
+        // 'return' entry: rule 449-453's Recall always goes to Base, but
+        // every corpus 'return' card goes to HAND instead).
+        'return' => 'return',
         'reveal' => 'reveal',
         'predict' => 'predict',
         'discard' => 'discard',

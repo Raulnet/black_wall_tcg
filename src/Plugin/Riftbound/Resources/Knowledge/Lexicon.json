@@ -527,7 +527,18 @@
             "aliases": [
                 "recall",
                 "recalls",
-                "recalled",
+                "recalled"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "description": "Relocate a permanent to its controller's Base, not counted as a Move (rules 449-453). 'Bounce' was dropped as an alias - it never appears in the core rules and is imported Magic-style slang. 'return' was ALSO folded in here originally on the mistaken assumption the two English words are synonyms - corpus audit found 36 cards using 'return...to HAND' (a different zone from Recall's fixed Base destination, rule 450), none using 'return' to mean Recall's specific Base-only relocation. Split into its own 'return' entry below.",
+            "rawType": null
+        },
+        {
+            "type": "ACTION",
+            "canonical": "return",
+            "aliases": [
                 "return",
                 "returns",
                 "returned"
@@ -535,7 +546,7 @@
             "caseSensitive": false,
             "multiWord": false,
             "pattern": null,
-            "description": "Relocate a permanent to its controller's Base, not counted as a Move (rules 449-453). Renamed from 'return': the defined Game Action is Recall. 'Bounce' was dropped as an alias - it never appears in the core rules and is imported Magic-style slang.",
+            "description": "Move a card/permanent to a STATED destination zone (almost always its owner's hand in the corpus - 'return a unit to its owner's hand', 'return a spell from your trash to your hand') - a plain zone-change instruction, no dedicated rule section of its own (unlike Recall, rule 449-453, which is always to Base specifically and never phrased with 'return' in the corpus).",
             "rawType": null
         },
         {

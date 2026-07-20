@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.51"
+                "2.52"
             ]
         },
         "cardId": {
@@ -140,9 +140,10 @@
                 "gain_control",
                 "take_additional_turn",
                 "spend_buff",
-                "lose_control"
+                "lose_control",
+                "return"
             ],
-            "$comment": "Sourced from EffectDictionary.json v1.7 (33 entries). Any effect not in this list is a schema/dictionary gap, not a free-text fallback. 'lose_control' added for sfd-202-221 (Hostile Takeover, rule 189) - the inverse of 'gain_control', a distinct Lexicon canonical from bare 'lose' (which means 'spend a buff', rule 702.2.b) precisely so the two don't collide."
+            "$comment": "Sourced from EffectDictionary.json v1.7 (33 entries). Any effect not in this list is a schema/dictionary gap, not a free-text fallback. 'lose_control' added for sfd-202-221 (Hostile Takeover, rule 189) - the inverse of 'gain_control', a distinct Lexicon canonical from bare 'lose' (which means 'spend a buff', rule 702.2.b) precisely so the two don't collide. 'return' added after a corpus audit found it had been aliased to 'recall' in the Lexicon (rule 449-453, always relocates to Base) despite 36 corpus cards using 'return' exclusively to mean 'to its owner's HAND' - a different destination zone Recall can never produce. Reuses ActionEffectNode's existing fromZone/toZone fields (the SAME ones 'play' already populates), not a new node shape."
         },
         "EventId": {
             "type": "string",
