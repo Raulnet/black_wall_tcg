@@ -98,10 +98,17 @@ final class PhaseTriggerParser
 
         $filters = [];
         if (($canon[$pos] ?? null) === 'first') {
+            // "each player's FIRST Beginning Phase" (Obelisk of Power
+            // ogn-284-298, The Arena's Greatest ogn-290-298) - the very
+            // first such phase in the game, per player. Reuses
+            // OrdinalOccurrenceConditionNode (rule 383.1 family) with the
+            // game-wide scope; eventId stays null because the counted event
+            // is implicit from the enclosing TriggerNode.events.
             $filters[] = [
-                'kind' => 'unresolved',
-                'rawText' => 'first',
-                'reason' => 'ordinal "first" phase-occurrence qualifier not parsed (means the very first such phase in the game)',
+                'kind' => 'ordinal_occurrence',
+                'ordinal' => 1,
+                'scope' => 'this_game',
+                'eventId' => null,
             ];
             $pos++;
         }

@@ -85,6 +85,16 @@ final class EffectSubjectParser
         // each_player/all_opponents roles already used for TriggerNode's own
         // reference (a per-player trigger and a per-player leaf effect are
         // the same underlying concept: this executes once per player).
+        // "That player channels 1 rune." (Obelisk of Power, The Arena's
+        // Greatest, unl-214-219) - the player already identified by the
+        // enclosing trigger clause ("each player's first Beginning Phase" /
+        // "returned to a player's hand"), not a fresh selection and not the
+        // controller. Same event_param mechanism Lillia's "there" uses for
+        // an event's noted parameter, here naming the event's player.
+        if ($first === 'that' && isset($words[1]) && mb_strtolower($words[1]->canonical ?? $words[1]->raw) === 'player') {
+            return ['reference' => ['role' => 'event_param', 'eventParam' => 'player'], 'consumed' => 2];
+        }
+
         if ($first === 'each' && isset($words[1])) {
             $second = mb_strtolower($words[1]->canonical ?? $words[1]->raw);
             if ($second === 'player') {

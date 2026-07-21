@@ -52,6 +52,11 @@ final class ReplacementAbilityParser
 
     public function parse(array $tokens): array
     {
+        $wouldDieSwap = $this->tryParseBuffedWouldDieCostGatedRecall($tokens);
+        if ($wouldDieSwap !== null) {
+            return $wouldDieSwap;
+        }
+
         // "If an opponent controls a battlefield, I enter ready." (Vayne,
         // Hunter, Leona Zealot - 6 corpus cards) - a LEADING While/As/If
         // condition, unlike the already-handled TRAILING "if" case below.
@@ -147,5 +152,76 @@ final class ReplacementAbilityParser
                 'ignoresCost' => null,
             ],
         ];
+    }
+
+    /**
+     * "When a buffed unit you control would die, you may pay [A] and exhaust
+     * me to spend its buff and recall it exhausted instead." (The Boss -
+     * ogn-269-298/ogn-310-298/ogn-310-star-298, three identical printings,
+     * the only corpus text with this shape) - same exact-skeleton discipline
+     * as SequenceEffectParser's Tideturner method: every word is verified in
+     * canonical form ('spend' canonicalizes to 'lose', 'buffed'/'buff' both
+     * to 'buff', 'exhausted' to 'exhaust' - all verified against real
+     * tokenizer output). Reuses the static+would_instead wrapping ogn-077-298
+     * already produces for its own would-die replacement, with the
+     * replacement gated behind the compound cost (CostGatedEffectNode.cost
+     * as array, the same 2.47 widening Mistfall needed): rule 370's
+     * replacement family, optional because "you may". The dying unit gets a
+     * bindingId on the would_instead SUBJECT so "its"/"it" in the
+     * replacement resolve as target_binding references (same trigger-subject
+     * binding idea as ogn-177-298).
+     *
+     * @param list<LexicalToken> $tokens
+     */
+    private function tryParseBuffedWouldDieCostGatedRecall(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if ($canon !== [
+            'when', 'a', 'buff', 'unit', 'you', 'control', 'would', 'die',
+            'you', 'may', 'pay', 'rune_any', 'and', 'exhaust', 'me', 'to',
+            'lose', 'its', 'buff', 'and', 'recall', 'it', 'exhaust', 'instead',
+        ]) {
+            return null;
+        }
+
+        $bindingId = 'would_die_subject';
+        $boundUnit = [
+            'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+            'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId],
+        ];
+        $action = static fn (string $effectId, ?bool $enterExhausted) => [
+            'kind' => 'action', 'effectId' => $effectId, 'amount' => null,
+            'target' => $boundUnit,
+            'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => $enterExhausted, 'ignoresCost' => null,
+            '_unparsedContext' => [],
+        ];
+
+        return ['kind' => 'static', 'condition' => null, 'modifier' => [
+            'kind' => 'would_instead',
+            'subject' => [
+                'bindingId' => $bindingId, 'determiner' => 'a', 'quantity' => null,
+                'filter' => [
+                    'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                    'controller' => 'friendly', 'namedConditions' => ['is_buffed'], 'lacksNamedConditions' => [],
+                    'hasKeywordIds' => [], 'excludes' => null,
+                ],
+                'zone' => null, 'reference' => null,
+            ],
+            'event' => 'die',
+            'scope' => null,
+            'replacement' => [
+                'kind' => 'cost_gated',
+                'cost' => [
+                    ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null],
+                    ['kind' => 'exhaust', 'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null]],
+                ],
+                'then' => ['kind' => 'sequence', 'steps' => [
+                    $action('spend_buff', null),
+                    $action('recall', true),
+                ]],
+            ],
+        ]];
     }
 }

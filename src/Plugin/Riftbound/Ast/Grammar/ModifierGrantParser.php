@@ -34,6 +34,37 @@ use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
  */
 final class ModifierGrantParser
 {
+    /**
+     * The standard strip-all-punctuation filter every caller applies to a
+     * sentence, EXCEPT that a '-' sign sitting immediately before a Number
+     * token is kept. parse() below has always checked for that PUNCT('-')
+     * to emit operation='decrease' (see the class docblock), but every
+     * caller was stripping ALL punctuation first, so the check never fired:
+     * all 25 corpus "-N <stat>" debuffs (Give a unit -4 Might..., Stunned
+     * enemy units here have -8 Might...) were silently recorded as
+     * operation='increase' - a full semantic inversion with zero
+     * diagnostics. ('+' needs no such treatment: the Lexer drops it before
+     * tokens exist, so a signless number was already correctly 'increase'.)
+     *
+     * @param list<LexicalToken> $tokens
+     * @return list<LexicalToken>
+     */
+    public static function stripPunctuationKeepSigns(array $tokens): array
+    {
+        $tokens = array_values($tokens);
+        $result = [];
+        foreach ($tokens as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation
+                && !($token->raw === '-' && isset($tokens[$i + 1]) && $tokens[$i + 1]->type === LexicalTokenType::Number)
+            ) {
+                continue;
+            }
+            $result[] = $token;
+        }
+
+        return $result;
+    }
+
     public function __construct(
         private readonly KeywordIdLookupInterface $keywordLookup,
         private readonly TargetPhraseParser $targetParser,

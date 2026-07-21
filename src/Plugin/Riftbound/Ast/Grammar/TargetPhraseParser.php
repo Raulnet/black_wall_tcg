@@ -104,14 +104,38 @@ final class TargetPhraseParser
             if (($canonicalWords[$pos] ?? null) === 'other') {
                 $pos++;
             }
-        } elseif ($canonicalWords[0] === 'up' && ($canonicalWords[1] ?? null) === 'to' && isset($canonicalWords[2]) && ctype_digit($canonicalWords[2])) {
-            $quantity = ['kind' => 'constant', 'amount' => (int) $canonicalWords[2]];
-            $pos = 3;
+        } elseif ($canonicalWords[0] === 'up to' && isset($canonicalWords[1])
+            && (ctype_digit($canonicalWords[1]) || isset(self::NUMBER_WORDS[$canonicalWords[1]]) || $canonicalWords[1] === 'one')
+        ) {
+            // "up to" is ONE canonical token (the Lexer's Operator token, canon
+            // 'up to' with the space) - the previous form of this branch
+            // checked for two separate words 'up'+'to' and therefore never
+            // matched anything: all 15 corpus "up to N X" cards (Sona
+            // Harmonious, ogs-011-024, unl-104-219, Guerilla Warfare...) were
+            // silently dropping the whole phrase into _unparsedContext with
+            // zero diagnostics. The count may be a digit ("up to 4") or a
+            // number word ("up to two"); 'one' is accepted here (unl-118-219
+            // "up to one enemy unit") even though NUMBER_WORDS deliberately
+            // excludes it - in this position it cannot be the standalone
+            // "Choose one" determiner.
+            $quantity = ['kind' => 'constant', 'amount' => ctype_digit($canonicalWords[1])
+                ? (int) $canonicalWords[1]
+                : ($canonicalWords[1] === 'one' ? 1 : self::NUMBER_WORDS[$canonicalWords[1]])];
+            $pos = 2;
         } elseif ($canonicalWords[0] === 'any' && ($canonicalWords[1] ?? null) === 'number' && ($canonicalWords[2] ?? null) === 'of') {
             // "any number of friendly units" - unbounded quantity, TargetNode
             // already has an 'any' determiner value that nothing produced yet.
             $determinerWord = 'any';
             $pos = 3;
+        } elseif (preg_match('/^([0-9]+)\+$/', $canonicalWords[0], $atLeastMatch) === 1) {
+            // "7+ units here" (The Grand Plaza) / "8+ runes" (ogs-004-024) /
+            // "4+ units at that battlefield" (ogs-023-024) - an at-least
+            // count, kept as one Number lexeme by the Lexer precisely so
+            // this branch can see the '+' (a plain "7" here would be
+            // indistinguishable from an exact count).
+            $quantity = ['kind' => 'constant', 'amount' => (int) $atLeastMatch[1]];
+            $determinerWord = 'at_least';
+            $pos = 1;
         } elseif (isset(self::NUMBER_WORDS[$canonicalWords[0]])) {
             // "Give TWO friendly units +2 Might" - a bare spelled-out number
             // as the determiner (a fixed count, not a ceiling like "up to
@@ -172,6 +196,16 @@ final class TargetPhraseParser
         // isn't 'your' - found via 2 corpus cards both silently losing the
         // "OTHER" exclusion (self stayed eligible to match its own filter).
         if (!$excludesSelf && $determinerWord === 'all' && ($canonicalWords[$pos] ?? null) === 'other') {
+            $excludesSelf = true;
+            $pos++;
+        }
+
+        // "buff up to two OTHER friendly units" (ogn-141-298) - same
+        // self-exclusion as "all other" just above, in the position right
+        // after an "up to N" quantity (whose branch sets no determiner word
+        // of its own, so $determinerWord defaulted to 'up_to' and the 'all'
+        // check can never cover it).
+        if (!$excludesSelf && $determinerWord === 'up_to' && ($canonicalWords[$pos] ?? null) === 'other') {
             $excludesSelf = true;
             $pos++;
         }
@@ -511,7 +545,8 @@ final class TargetPhraseParser
         }
 
         $determiner = in_array($determinerWord, ['each', 'every', 'all', 'other'], true) ? 'each'
-            : ($determinerWord === 'target' ? 'target' : ($determinerWord === 'any' ? 'any' : ($determinerWord === 'exactly' ? 'exactly' : ($quantity !== null ? 'up_to' : 'a'))));
+            : (in_array($determinerWord, ['target', 'any', 'exactly', 'at_least'], true) ? $determinerWord
+                : ($quantity !== null ? 'up_to' : 'a'));
 
         return [
             'target' => [

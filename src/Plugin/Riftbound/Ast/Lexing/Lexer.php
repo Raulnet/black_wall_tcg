@@ -53,7 +53,14 @@ namespace App\Plugin\Riftbound\Ast\Lexing;
  */
 final class Lexer
 {
-    private const RAW_LEXEME_PATTERN = "/:rb_[a-z0-9_]+:|[0-9]+|[A-Za-z']+|[.,;:()\\-—]/u";
+    // The number alternative accepts a TRAILING '+' ("7+ units", "8+ runes" -
+    // an at-least count) as part of the same lexeme: '+' appears in no other
+    // alternative, so a bare "+2 Might" prefix sign stays dropped exactly as
+    // before, while "7+" used to silently lex as plain "7", losing the
+    // at-least meaning before any parser could see it (The Grand Plaza,
+    // ogs-004-024, ogs-023-024 - the only three cards with N+ in real rules
+    // text; every other N+ sits in stripped reminder text).
+    private const RAW_LEXEME_PATTERN = "/:rb_[a-z0-9_]+:|[0-9]+\\+?|[A-Za-z']+|[.,;:()\\-—]/u";
 
     public function __construct(
         private readonly LexiconIndex $lexicon,
@@ -94,7 +101,7 @@ final class Lexer
                 continue;
             }
 
-            if (preg_match('/^[0-9]+$/', $lexeme) === 1) {
+            if (preg_match('/^[0-9]+\+?$/', $lexeme) === 1) {
                 $tokens[] = new LexicalToken(
                     raw: $lexeme,
                     type: LexicalTokenType::Number,

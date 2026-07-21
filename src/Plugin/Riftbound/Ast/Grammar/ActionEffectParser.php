@@ -142,6 +142,11 @@ final class ActionEffectParser
                 return $addResource;
             }
         }
+        if ($effectId === 'win_game' && array_slice($canonicalWords, $pos, 2) === ['the', 'game']) {
+            // "win THE GAME" - the noun phrase is part of the verb's fixed
+            // wording (rule 323.1), not a target.
+            $pos += 2;
+        }
         if ($effectId === 'deal_damage' && ($canonicalWords[$pos] ?? null) === 'damage') {
             // "Deal damage equal to my Might..." (21 corpus cards) - "damage"
             // is a redundant noun right after "deal" here (effectId already
@@ -153,8 +158,9 @@ final class ActionEffectParser
             // "gain N XP" is the confirmed real corpus order (number before
             // the word XP), not "gain XP N" - matchGain() already checks
             // both; this extracts the amount from whichever position matched.
-            $numberThenXp = ctype_digit($canonicalWords[1] ?? '') && (($canonicalWords[2] ?? null) === 'xp');
-            if ($numberThenXp) {
+            $numberThenNoun = ctype_digit($canonicalWords[1] ?? '')
+                && in_array($canonicalWords[2] ?? null, ['xp', 'point', 'points'], true);
+            if ($numberThenNoun) {
                 $amount = ['kind' => 'constant', 'amount' => (int) $canonicalWords[1]];
                 $pos = 3;
             } else {
@@ -163,6 +169,15 @@ final class ActionEffectParser
         } elseif ($pos < count($canonicalWords) && ctype_digit($canonicalWords[$pos])) {
             $amount = ['kind' => 'constant', 'amount' => (int) $canonicalWords[$pos]];
             $pos++;
+        } elseif (array_slice($canonicalWords, $pos, 2) === ['that', 'much']) {
+            // "deal THAT MUCH damage..." (Bullet Time) - refers back to the
+            // ChosenAmountValueNode of the enclosing cost_gated's "Pay any
+            // amount of X" cost (see the schema node's $comment).
+            $amount = ['kind' => 'chosen_amount'];
+            $pos += 2;
+            if ($effectId === 'deal_damage' && ($canonicalWords[$pos] ?? null) === 'damage') {
+                $pos++;
+            }
         } elseif (array_slice($canonicalWords, $pos, 2) === ['equal', 'to']) {
             // "...equal to my Might" - a dynamic amount via the same
             // StatRefValueNode Sky Splitter needed, just a simpler

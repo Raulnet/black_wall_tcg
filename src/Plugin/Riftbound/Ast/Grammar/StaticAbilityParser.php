@@ -78,6 +78,116 @@ final class StaticAbilityParser
      */
     public function parse(array $tokens): array
     {
+        // "Increase the points needed to win the game by N." (Aspirant's
+        // Climb ogn-276-298, the only corpus card with this shape) - a
+        // game-level Victory Score modifier (rule 478.3), checked before
+        // subject parsing because the sentence is verb-first imperative with
+        // no subject at all. Exact skeleton, only the number varies.
+        $earlyCanon = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation)),
+        );
+        if (count($earlyCanon) === 10
+            && array_slice($earlyCanon, 0, 9) === ['increase', 'the', 'points', 'needed', 'to', 'win', 'the', 'game', 'by']
+            && ctype_digit($earlyCanon[9])
+        ) {
+            return ['kind' => 'static', 'condition' => null, 'modifier' => [
+                'kind' => 'victory_score_modifier',
+                'operation' => 'increase',
+                'amount' => ['kind' => 'constant', 'amount' => (int) $earlyCanon[9]],
+            ]];
+        }
+
+        // "Your spells and abilities deal 1 Bonus Damage." (Annie, Fiery
+        // ogs-001-024) / "Spells and abilities affecting units here each
+        // deal 1 Bonus Damage." (Void Gate ogn-296-298 - rule 417.1.e.1's
+        // own worked example) - see BonusDamageModifierNode's $comment.
+        // Exact skeletons, only the number varies; 'here' becomes
+        // is_at_my_battlefield (the source IS the battlefield).
+        $bonusDamage = null;
+        if (count($earlyCanon) === 8
+            && array_slice($earlyCanon, 0, 4) === ['your', 'spell', 'and', 'ability']
+            && ($earlyCanon[4] ?? null) === 'deal' && ctype_digit($earlyCanon[5])
+            && array_slice($earlyCanon, 6, 2) === ['bonus', 'damage']
+        ) {
+            $bonusDamage = ['controller' => 'friendly', 'amount' => (int) $earlyCanon[5], 'affecting' => null];
+        } elseif (count($earlyCanon) === 11
+            && array_slice($earlyCanon, 0, 7) === ['spell', 'and', 'ability', 'affecting', 'unit', 'here', 'each']
+            && ($earlyCanon[7] ?? null) === 'deal' && ctype_digit($earlyCanon[8])
+            && array_slice($earlyCanon, 9, 2) === ['bonus', 'damage']
+        ) {
+            $bonusDamage = ['controller' => null, 'amount' => (int) $earlyCanon[8], 'affecting' => [
+                'bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                'filter' => [
+                    'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                    'controller' => null, 'namedConditions' => ['is_at_my_battlefield'], 'lacksNamedConditions' => [],
+                    'hasKeywordIds' => [], 'excludes' => null,
+                ],
+                'zone' => null, 'reference' => null,
+            ]];
+        }
+        if ($bonusDamage !== null) {
+            return ['kind' => 'static', 'condition' => null, 'modifier' => [
+                'kind' => 'bonus_damage_modifier',
+                'sources' => 'spells_and_abilities',
+                'sourceController' => $bonusDamage['controller'],
+                'amount' => ['kind' => 'constant', 'amount' => $bonusDamage['amount']],
+                'affecting' => $bonusDamage['affecting'],
+            ]];
+        }
+
+        // "While a friendly unit defends alone, it gets +2 [M]." (Wuju
+        // Bladesman - Starter, ogs-019-024, the only corpus card with this
+        // shape) - the non-self counterpart of Wielder of Water's "While I'm
+        // attacking or defending alone" (rule 364.3.a conditional passive,
+        // rule 741.1 for 'alone': no other friendly units - the 'at the same
+        // location' part stays unmodeled, the same documented simplification
+        // as Wielder's). The condition's unit gets a bindingId so the body's
+        // "it" resolves as a target_binding instead of dangling.
+        if (count($earlyCanon) === 10
+            && array_slice($earlyCanon, 0, 6) === ['while', 'a', 'you', 'unit', 'defend', 'alone']
+            && array_slice($earlyCanon, 6, 2) === ['it', 'have']
+            && ctype_digit($earlyCanon[8]) && ($earlyCanon[9] ?? null) === 'might'
+        ) {
+            $bindingId = 'defending_unit';
+            $emptyRef = static fn (array $reference): array => [
+                'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+                'reference' => $reference,
+            ];
+
+            return ['kind' => 'static', 'condition' => [
+                'kind' => 'logical', 'op' => 'and', 'conditions' => [
+                    ['kind' => 'named', 'conditionId' => 'is_defender', 'of' => [
+                        'bindingId' => $bindingId, 'determiner' => 'a', 'quantity' => null,
+                        'filter' => [
+                            'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                            'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [],
+                            'hasKeywordIds' => [], 'excludes' => null,
+                        ],
+                        'zone' => null, 'reference' => null,
+                    ]],
+                    ['kind' => 'existence', 'negated' => true, 'target' => [
+                        'bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                        'filter' => [
+                            'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                            'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [],
+                            'hasKeywordIds' => [], 'excludes' => ['role' => 'target_binding', 'targetBindingId' => $bindingId],
+                        ],
+                        'zone' => null,
+                    ]],
+                ],
+            ], 'modifier' => [
+                'kind' => 'modifier',
+                'layer' => 'arithmetic',
+                'operation' => 'increase',
+                'target' => $emptyRef(['role' => 'target_binding', 'targetBindingId' => $bindingId]),
+                'attribute' => 'might',
+                'amount' => ['kind' => 'constant', 'amount' => (int) $earlyCanon[8]],
+                'grantedKeywordId' => null,
+                'duration' => ['kind' => 'permanent', 'condition' => null],
+            ]];
+        }
+
         [$conditionTokens, $bodyTokens] = $this->splitLeadingCondition($tokens);
 
         $condition = null;
@@ -89,7 +199,10 @@ final class StaticAbilityParser
             $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
         }
 
-        $words = array_values(array_filter($bodyTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        // Keeps the '-' debuff sign (see ModifierGrantParser::
+        // stripPunctuationKeepSigns - stripping it here silently inverted
+        // "have -8 Might" static grants into 'increase').
+        $words = ModifierGrantParser::stripPunctuationKeepSigns($bodyTokens);
         $canonicalWords = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
         // "the Energy costs for spells you play is reduced by [1], to a

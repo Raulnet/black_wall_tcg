@@ -101,6 +101,35 @@ final class CostClauseParser
             $segmentTokens = array_slice($segmentTokens, 1);
         }
 
+        // "Pay ANY AMOUNT OF [A] to deal that much damage..." (Bullet Time
+        // ogn-268-298; sfd-083-221 is the rune-paying Add sibling, sfd-117-221
+        // pays Energy as the plain word) - a variable X cost chosen at pay
+        // time, represented as a ResourceCostNode whose amount is the shared
+        // ChosenAmountValueNode the effect's "that much" refers back to. Only
+        // matches when the segment is EXACTLY these four tokens - anything
+        // trailing falls through to the ordinary paths below.
+        $headCanon = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            array_slice($segmentTokens, 0, 3),
+        );
+        if ($headCanon === ['any', 'amount', 'of'] && count($segmentTokens) === 4) {
+            $payee = $segmentTokens[3];
+            if ($payee->type === LexicalTokenType::Symbol && str_starts_with($payee->raw, ':rb_rune_')) {
+                return [[
+                    'kind' => 'resource', 'resource' => 'power',
+                    'amount' => ['kind' => 'chosen_amount'],
+                    'domain' => $this->domainFromSymbolId($payee->canonical),
+                ]];
+            }
+            if (mb_strtolower($payee->canonical ?? $payee->raw) === 'energy') {
+                return [[
+                    'kind' => 'resource', 'resource' => 'energy',
+                    'amount' => ['kind' => 'chosen_amount'],
+                    'domain' => null,
+                ]];
+            }
+        }
+
         if ($segmentTokens !== [] && $segmentTokens[0]->type === LexicalTokenType::Symbol) {
             // "pay [rune] AND EXHAUST this/me" (Mistfall, Spirit Wheel, The
             // Boss) - a compound cost joined by "and" rather than a comma

@@ -32,10 +32,12 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
 
 ## 2. État actuel
 
-- **754/952 cartes résolues (79.2%)**, **1280/1486 abilities (86.1%)**, mesuré en PHP
-  réel. ~198 cartes non résolues restantes.
-- `CardAst.schema.json` en version **2.49**. Historique des bumps (tous avec grounding
-  précis dans le rulebook, voir §7 pour le détail) :
+- **796/952 cartes résolues (83.6%)**, **1319/1481 abilities (89.1%)**, mesuré en PHP
+  réel. **Toutes les cartes `ogn-*` et `ogs-*` sont résolues** — la liste
+  `report-unresolved` commence désormais à `sfd-004-221`.
+- `CardAst.schema.json` en version **2.66**. Historique des bumps (tous avec grounding
+  précis dans le rulebook, voir §7 pour le détail ; **2.50→2.57 : sessions non
+  journalisées ici, voir les messages de commit de la période**) :
 
   | Version | Ajout |
   |---|---|
@@ -52,6 +54,16 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   | 2.47 | `CostGatedEffectNode.cost` élargi en single-ou-array |
   | 2.48 | `CreateTokenEffectNode.destination` élargi en nullable (voir §7) |
   | 2.49 | `self_before_move` dans `ReferenceNode.role` (voir §7, Tideturner) |
+  | 2.50–2.57 | (sessions non journalisées ici — voir git log : ogn-157/164 ChoiceEffectNode, ogn-200 domain-branch, ogn-221 DelayedEffectNode.eventId, ogn-227 combat_tied...) |
+  | 2.58 | `TriggerAmplifierNode` (Karthus/Red Brambleback, commit 21a19e2) |
+  | 2.59 | `UseRestrictionNode` + champ optionnel `ActivatedAbilityNode.useRestriction` (rules 377.2.b/429.3, "Use only to play spells" — Daughter of the Void ×3, Lux ogs-014) |
+  | 2.60 | `hide_ignoring_costs` dans PermissionId (rule 811.1.b, Guerilla Warfare ogn-264) |
+  | 2.61 | `ChosenAmountValueNode` ("Pay any amount of X … that much" — Bullet Time ogn-268 + 2 sœurs sfd ; hypothèse text-grounded documentée, pas de règle numérotée) |
+  | 2.62 | `VictoryScoreModifierNode` (rule 478.3, Aspirant's Climb ogn-276) |
+  | 2.63 | `this_game` dans `OrdinalOccurrenceConditionNode.scope` (Obelisk of Power ogn-284, The Arena's Greatest ogn-290) |
+  | 2.64 | `ActivateTriggersEffectNode` (rule 383.4.c, Reckoner's Arena ogn-286) |
+  | 2.65 | `at_least` dans `TargetNode.determiner` (forme "N+" — Grand Plaza ogn-293, ogs-004, ogs-023) + EffectId `win_game` (rule 323.1, EffectDictionary v1.8) |
+  | 2.66 | `BonusDamageModifierNode` (rules 712-715 + 417.1.e.1, Annie ogs-001 / Void Gate ogn-296) |
 
 - **Bug de désynchronisation corrigé** : `AstAssembler::SCHEMA_VERSION` était figé à
   `'1.8'` alors que le schéma déclarait `'2.36'` — tous les fichiers générés étaient
@@ -435,6 +447,47 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
     fix) : `ogn-199-298.json` disparaît seul du rapport, rien d'autre ne bouge.
     754/952 cartes résolues au final pour la session complète (752 → 753 → 754).
 
+- **Nouvelle session — fin du bloc ogn/ogs (772 → 796/952, schéma 2.58 → 2.66).**
+  Cartes résolues dans l'ordre du rapport : ogn-244 (Divine Judgment,
+  `for_each(each_player)` + 4 `choose` `exactly 2` — attention : `card` n'est PAS un
+  `CardTypeId`, filtre vide + zone hand), ogn-247/299/299-star + ogs-014 ("Use only to
+  play spells" → `useRestriction`), ogn-252 (split AstAssembler des paragraphes de
+  spell qui sont des triggered abilities hors-board, rule 385.2 qui cite la carte mot
+  pour mot — discriminant : "When" + "from your trash" + PAS de "this turn"), ogn-264,
+  ogn-266 (méthode dédiée `tryParseChooseBattlefieldAreaGrant`, "there" → zone
+  battlefield `location=target_binding` du Choose), ogn-268 (Bullet Time), ogn-269/310/
+  310-star (The Boss : classifieur `when`+would+instead → Replacement AVANT la branche
+  Triggered ; squelette exact dans `ReplacementAbilityParser` réutilisant
+  static+`would_instead` comme ogn-077 ; "spend" canonicalise en "lose" !), ogn-276,
+  ogn-284/290 (ordinal `this_game` + sujet "that player" → `event_param:player` +
+  `gain N point` dans matchGain), ogn-286 (`activate_triggers`), ogn-293 + ogs-004 +
+  ogs-023 (forme "N+" : le Lexer gardait "7+" comme "7" — pattern élargi à
+  `[0-9]+\+?`, déterminant `at_least`), ogn-296 + ogs-001 (BonusDamageModifierNode),
+  ogs-019 (défenseur seul, binding `defending_unit` pour le "it" du corps).
+- **TROIS bugs silencieux corpus-wide corrigés au passage** (même classe "0 diagnostic
+  mais sémantiquement faux" que les sessions précédentes) :
+  1. **Inversion de signe des débuffs** : le "-" de "-N Might" est un token Punctuation
+     que TOUS les appelants de `ModifierGrantParser` filtraient avant l'appel — les ~25
+     débuffs du corpus étaient enregistrés `operation: increase`. Nouveau helper
+     `ModifierGrantParser::stripPunctuationKeepSigns()` (garde un '-' devant un
+     Number), appliqué dans `EffectWrapperParser` et `StaticAbilityParser`. 23 fichiers
+     générés portent maintenant `decrease` (0 avant).
+  2. **Branche "up to" morte** dans `TargetPhraseParser` : elle testait deux mots
+     séparés `'up','to'` alors que le Lexer émet UN token canonique `'up to'` — les 15
+     cartes "up to N X" perdaient cible+quantité dans `_unparsedContext`. Corrigé
+     (+ 'one' accepté comme nombre dans cette position, + "other" après "up to N").
+  3. **Grant composé "Give X +N … and Y -N …"** : la seconde moitié disparaissait
+     silencieusement (sfd-196, ogn-266). Continuation "and" dans le give-branch
+     d'`EffectWrapperParser`, avec re-liaison de "another" → `target_binding` de la
+     première cible (`compound_grant_first`) au lieu du `excludes: self` par défaut.
+- Autres verbes/permissions câblés : `win` → `win_game` (+ "the game" consommé),
+  `hide_ignoring_costs`, alias `mights`… voir table des versions.
+- **Les 2 échecs phpunit sont préexistants** (mock anonyme `LlmClientInterface` sans
+  `generateCardAst`, et `OpenAiSchemaCompatibilityTest` qui interdit `const`/`oneOf`
+  alors que le schéma commité en contient 58 — jamais vert depuis le commit initial).
+  Le filet de sécurité reste le diff corpus avant/après, appliqué à chaque fix de
+  cette session (zéro régression à chaque mesure).
+
 ## 8. Trous connus, documentés et volontairement laissés ouverts
 
 - **Résolution générale pronom→binding Choose** — "its"/"it" dans une phrase
@@ -489,22 +542,17 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
 
 ## 9. Prochaine étape
 
-Le groupe "destination par référence" est entièrement traité cette session
-(`ogn-177-298`, `unl-082-219`, `unl-082a-219`, `ogn-199-298`, et le Move de
-`sfd-050-221`/`sfd-050a-221` — ces deux dernières gardent 2 diagnostics SANS RAPPORT,
-voir §7). Prochaine carte non résolue dans l'ordre des IDs : **`ogn-180-298`**.
+**Le bloc `ogn-*`/`ogs-*` est terminé** — plus aucune carte de ces deux sets dans le
+rapport. Prochaine carte non résolue dans l'ordre des IDs : **`sfd-004-221`** (le
+scope sfd/unl n'a pas encore été demandé explicitement par l'utilisateur — confirmer
+avant d'attaquer).
 
 ```bash
-php bin/console riftbound:ast:generate --card-id ogn-180-298 --show-diagnostics
+php bin/console riftbound:ast:generate --card-id sfd-004-221 --show-diagnostics
 ```
 
 Pour la liste à jour (le classement peut changer à chaque correctif) :
 
-```bash
-php bin/console app:riftbound:cards:report-unresolved --limit=20
-```
-
-Pour la liste à jour (le classement peut changer à chaque correctif) :
 ```bash
 php bin/console app:riftbound:cards:report-unresolved --limit=20
 ```

@@ -113,6 +113,12 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $areaGrantConsumed = $this->tryParseChooseBattlefieldAreaGrant($sentences, $i, $steps);
+            if ($areaGrantConsumed > 0) {
+                $i += $areaGrantConsumed;
+                continue;
+            }
+
             $domainBranchConsumed = $this->tryParseDomainBranch($sentences, $i, $steps);
             if ($domainBranchConsumed > 0) {
                 $i += $domainBranchConsumed;
@@ -122,6 +128,13 @@ final class SequenceEffectParser
             $chooseOneConsumed = $this->tryParseChooseOneOption($sentences, $i, $steps);
             if ($chooseOneConsumed > 0) {
                 $i += $chooseOneConsumed;
+                continue;
+            }
+
+            $multiChoose = $this->tryParseEachPlayerCategoryChoose($sentence);
+            if ($multiChoose !== null) {
+                $steps[] = $multiChoose;
+                $i++;
                 continue;
             }
 
@@ -1161,6 +1174,180 @@ final class SequenceEffectParser
         ];
 
         return ['kind' => 'sequence', 'steps' => [$forEach, $killAction]];
+    }
+
+    /**
+     * "Choose a battlefield. Give friendly units there +1 [M] this turn and
+     * enemy units there -1 [M] this turn, to a minimum of 1 [M]." (Siphon
+     * Power ogn-266-298, the only corpus card with this shape) - same
+     * exact-skeleton discipline as tryParseChooseThenSwapMove: only the
+     * three numbers vary, everything else is verified word-by-word in
+     * canonical form. "there" on both grant targets resolves to the
+     * battlefield chosen in the FIRST sentence - expressed as each target's
+     * zone being the battlefield whose location references the Choose
+     * step's binding (the same ZoneRefNode.location=TargetNode(reference=
+     * target_binding) shape ogn-177-298 already uses for its move
+     * destination) - unlike a bare "here"/"there" (ability source's own
+     * location), which would be wrong for a spell. The generic
+     * pronoun->binding resolution stays a documented open gap; this
+     * consumes both sentences itself precisely so the generic isChoose path
+     * doesn't leave the give-sentence dangling with an unresolvable
+     * "there".
+     *
+     * @param list<list<LexicalToken>> $sentences
+     * @param list<array> $steps appended to in place
+     */
+    private function tryParseChooseBattlefieldAreaGrant(array $sentences, int $i, array &$steps): int
+    {
+        if ($i + 1 >= count($sentences)) {
+            return 0;
+        }
+        if ($this->canonicalWords($sentences[$i]) !== ['chosen', 'a', 'battlefield zone']) {
+            return 0;
+        }
+        $tokens1 = ModifierGrantParser::stripPunctuationKeepSigns($this->stripLeadingThen($sentences[$i + 1]));
+        $canon1 = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $tokens1);
+        if (count($canon1) !== 21
+            || array_slice($canon1, 0, 4) !== ['give', 'you', 'unit', 'there']
+            || !ctype_digit($canon1[4])
+            || array_slice($canon1, 5, 2) !== ['might', 'this turn']
+            || array_slice($canon1, 7, 4) !== ['and', 'opponent', 'unit', 'there']
+            || $canon1[11] !== '-'
+            || !ctype_digit($canon1[12])
+            || array_slice($canon1, 13, 2) !== ['might', 'this turn']
+            || array_slice($canon1, 15, 4) !== ['to', 'a', 'minimum', 'of']
+            || !ctype_digit($canon1[19])
+            || $canon1[20] !== 'might'
+        ) {
+            return 0;
+        }
+
+        $bindingId = 'binding_' . $this->nextBindingId++;
+        $emptyFilter = static fn (array $overrides): array => array_merge([
+            'cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+            'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null,
+        ], $overrides);
+        $chosenBattlefieldZone = [
+            'zoneId' => 'battlefield',
+            'owner' => null,
+            'location' => [
+                'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+                'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId],
+            ],
+        ];
+        $grant = static fn (string $controller, string $operation, array $amount): array => [
+            'kind' => 'modifier',
+            'layer' => 'arithmetic',
+            'operation' => $operation,
+            'target' => [
+                'bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                'filter' => $emptyFilter(['cardTypeIds' => ['unit'], 'controller' => $controller]),
+                'zone' => $chosenBattlefieldZone, 'reference' => null,
+            ],
+            'attribute' => 'might',
+            'amount' => $amount,
+            'grantedKeywordId' => null,
+            'duration' => ['kind' => 'this_turn', 'condition' => null],
+        ];
+
+        $steps[] = ['kind' => 'choose', 'target' => [
+            'bindingId' => $bindingId, 'determiner' => 'a', 'quantity' => null,
+            'filter' => $emptyFilter(['cardTypeIds' => ['battlefield']]),
+            'zone' => null, 'reference' => null,
+        ]];
+        $steps[] = $grant('friendly', 'increase', ['kind' => 'constant', 'amount' => (int) $canon1[4]]);
+        $steps[] = $grant('enemy', 'decrease', [
+            'kind' => 'range',
+            'amount' => ['kind' => 'constant', 'amount' => (int) $canon1[12]],
+            'minimum' => ['kind' => 'constant', 'amount' => (int) $canon1[19]],
+            'maximum' => null,
+        ]);
+
+        return 2;
+    }
+
+    /**
+     * "Each player chooses 2 units, 2 gear, 2 runes, and 2 cards in their
+     * hands." (Divine Judgment, the only corpus card with this shape) - a
+     * per-player multi-category Choose, represented as a ForEachEffectNode
+     * over each_player (mirroring tryParseSequentialPlayerChooseThenBulkAction's
+     * all_opponents precedent) whose body is one ChooseEffectNode per
+     * "N TYPE" group, determiner='exactly' + constant quantity (the same
+     * fixed-count reading the schema documents for bare numeric
+     * determiners). The trailing "in their hands" is only accepted when the
+     * last group's type is 'card' and becomes that group's hand ZoneRefNode
+     * owned by the iterated player. The follow-up sentence ("Recycle the
+     * rest.") is NOT consumed here - it goes through the generic recycle
+     * path like every other "recycle the rest" card, sharing the same
+     * documented remainder-of-set gap.
+     *
+     * @param list<LexicalToken> $sentence
+     */
+    private function tryParseEachPlayerCategoryChoose(array $sentence): ?array
+    {
+        $canon = $this->canonicalWords($sentence);
+        if (array_slice($canon, 0, 3) !== ['each', 'player', 'choose']) {
+            return null;
+        }
+
+        $typeWords = ['unit', 'gear', 'rune', 'card'];
+        $rest = array_slice($canon, 3);
+        $groups = [];
+        while ($rest !== []) {
+            if ($rest[0] === 'and') {
+                $rest = array_slice($rest, 1);
+                continue;
+            }
+            if (!ctype_digit($rest[0]) || !in_array($rest[1] ?? null, $typeWords, true)) {
+                break;
+            }
+            $groups[] = ['count' => (int) $rest[0], 'type' => $rest[1]];
+            $rest = array_slice($rest, 2);
+        }
+        if (count($groups) < 2) {
+            return null;
+        }
+        $lastZone = null;
+        if ($rest === ['in', 'their', 'hands']) {
+            if ($groups[array_key_last($groups)]['type'] !== 'card') {
+                return null;
+            }
+            $lastZone = ['zoneId' => 'hand', 'owner' => ['role' => 'each_player']];
+            $rest = [];
+        }
+        if ($rest !== []) {
+            return null;
+        }
+
+        $chooseSteps = [];
+        $lastIndex = array_key_last($groups);
+        foreach ($groups as $index => $group) {
+            // 'card' is not a CardTypeId (it means "any card") - the group is
+            // only meaningful with the hand-zone tail, which carries the
+            // actual constraint; a bare "N card" group has no honest filter.
+            $isAnyCard = $group['type'] === 'card';
+            if ($isAnyCard && ($index !== $lastIndex || $lastZone === null)) {
+                return null;
+            }
+            $chooseSteps[] = ['kind' => 'choose', 'target' => [
+                'bindingId' => 'binding_' . $this->nextBindingId++,
+                'determiner' => 'exactly',
+                'quantity' => ['kind' => 'constant', 'amount' => $group['count']],
+                'filter' => [
+                    'cardTypeIds' => $isAnyCard ? [] : [$group['type']], 'tags' => [], 'lacksTags' => [],
+                    'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [],
+                    'hasKeywordIds' => [], 'excludes' => null,
+                ],
+                'zone' => $index === $lastIndex ? $lastZone : null,
+                'reference' => null,
+            ]];
+        }
+
+        return [
+            'kind' => 'for_each',
+            'each' => ['bindingId' => null, 'determiner' => 'each', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'each_player']],
+            'effect' => ['kind' => 'sequence', 'steps' => $chooseSteps],
+        ];
     }
 
     /**

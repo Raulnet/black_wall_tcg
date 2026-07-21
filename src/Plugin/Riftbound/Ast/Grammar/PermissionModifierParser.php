@@ -58,6 +58,13 @@ final class PermissionModifierParser
         ['words' => ['score', 'points'], 'permissionId' => 'score_points'],
         ['words' => ['be', 'reveal', 'here'], 'permissionId' => 'revealed_here'],
         ['words' => ['play', 'card'], 'permissionId' => 'play_cards'],
+        // "You can hide cards ignoring costs this turn." (Guerilla Warfare,
+        // ogn-264-298) - rule 811.1.b: hiding normally costs [A]; this waives
+        // it. Verified against real tokenizer output: 'hide'/'ignoring'/
+        // 'costs' have no canonical (stay raw), 'cards' -> 'card'. The
+        // trailing 'this turn' duration is stripped by the caller
+        // (SequenceEffectParser) before the table match, as for play_cards.
+        ['words' => ['hide', 'card', 'ignoring', 'costs'], 'permissionId' => 'hide_ignoring_costs'],
         // "Friendly units may be played to open battlefields." (Miss
         // Fortune, Buccaneer) - re-verified against real tokenizer output
         // like the 5 above, and found the EARLIER "battlefield ALWAYS

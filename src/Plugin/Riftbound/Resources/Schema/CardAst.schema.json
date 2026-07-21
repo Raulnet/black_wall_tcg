@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.58"
+                "2.66"
             ]
         },
         "cardId": {
@@ -141,9 +141,10 @@
                 "take_additional_turn",
                 "spend_buff",
                 "lose_control",
-                "return"
+                "return",
+                "win_game"
             ],
-            "$comment": "Sourced from EffectDictionary.json v1.7 (33 entries). Any effect not in this list is a schema/dictionary gap, not a free-text fallback. 'lose_control' added for sfd-202-221 (Hostile Takeover, rule 189) - the inverse of 'gain_control', a distinct Lexicon canonical from bare 'lose' (which means 'spend a buff', rule 702.2.b) precisely so the two don't collide. 'return' added after a corpus audit found it had been aliased to 'recall' in the Lexicon (rule 449-453, always relocates to Base) despite 36 corpus cards using 'return' exclusively to mean 'to its owner's HAND' - a different destination zone Recall can never produce. Reuses ActionEffectNode's existing fromZone/toZone fields (the SAME ones 'play' already populates), not a new node shape."
+            "$comment": "Sourced from EffectDictionary.json v1.8. 'win_game' added (schema 2.65) for 'you win the game' as direct effect text (The Grand Plaza ogn-293-298, unl-088-219 - rule 323.1's win condition applied as an immediate effect, rule 467's cleanup win check). Any effect not in this list is a schema/dictionary gap, not a free-text fallback. 'lose_control' added for sfd-202-221 (Hostile Takeover, rule 189) - the inverse of 'gain_control', a distinct Lexicon canonical from bare 'lose' (which means 'spend a buff', rule 702.2.b) precisely so the two don't collide. 'return' added after a corpus audit found it had been aliased to 'recall' in the Lexicon (rule 449-453, always relocates to Base) despite 36 corpus cards using 'return' exclusively to mean 'to its owner's HAND' - a different destination zone Recall can never produce. Reuses ActionEffectNode's existing fromZone/toZone fields (the SAME ones 'play' already populates), not a new node shape."
         },
         "EventId": {
             "type": "string",
@@ -496,9 +497,10 @@
                         "any",
                         "up_to",
                         "exactly",
+                        "at_least",
                         "self"
                     ],
-                    "$comment": "'exactly' added for bare numeric-word determiners ('Give TWO friendly units...') - distinct from 'up_to' (a variable, at-most count) since 'two units' is a fixed requirement, not a ceiling."
+                    "$comment": "'exactly' added for bare numeric-word determiners ('Give TWO friendly units...') - distinct from 'up_to' (a variable, at-most count) since 'two units' is a fixed requirement, not a ceiling. 'at_least' added (schema 2.65) for the 'N+' count form in real rules text ('7+ units here' - The Grand Plaza ogn-293-298; '8+ runes' - ogs-004-024; '4+ units at that battlefield' - ogs-023-024): a floor, the mirror image of 'up_to'."
                 },
                 "quantity": {
                     "anyOf": [
@@ -562,9 +564,25 @@
                     "$ref": "#/$defs/RangeValueNode"
                 },
                 {
+                    "$ref": "#/$defs/ChosenAmountValueNode"
+                },
+                {
                     "$ref": "#/$defs/UnresolvedValueNode"
                 }
             ]
+        },
+        "ChosenAmountValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "chosen_amount"
+                }
+            },
+            "$comment": "'Pay any amount of [A] to deal that much damage to all enemy units at a battlefield.' (Bullet Time ogn-268-298; sfd-083-221/sfd-117-221 are the Add-reaction siblings) - the single per-ability amount X freely chosen by the controller when paying the cost; used BOTH as the ResourceCostNode.amount ('any amount of') AND as the gated effect's amount ('that much'), the two always denoting the SAME X. Carries no identifier: no corpus card has two independent chosen amounts in one ability. No numbered rule defines variable pay-amounts (checked rules 355-357, 377, 429) - explicitly a text-grounded addition per the project's schema-grounding policy, evidenced by the three card texts themselves."
         },
         "ConstantValueNode": {
             "type": "object",
@@ -963,9 +981,10 @@
                 "scope": {
                     "type": "string",
                     "enum": [
-                        "this_turn"
+                        "this_turn",
+                        "this_game"
                     ],
-                    "$comment": "The window within which occurrences are counted. Only 'this_turn' evidenced in the corpus ('each turn'/'in a turn'), kept a single-value enum rather than free text - matches DelayedEffectNode's 'scope' precedent - so a differently-scoped future card is forced to extend this deliberately."
+                    "$comment": "The window within which occurrences are counted. 'this_turn' is the original case ('each turn'/'in a turn'); 'this_game' added (schema 2.63) for \"each player's FIRST Beginning Phase\" (Obelisk of Power ogn-284-298, The Arena's Greatest ogn-290-298) - the very first such phase in the whole game, counted per player via the enclosing TriggerNode's each_player reference. Kept an enum rather than free text - matches DelayedEffectNode's 'scope' precedent - so a differently-scoped future card is forced to extend this deliberately."
                 },
                 "eventId": {
                     "anyOf": [
@@ -1427,6 +1446,9 @@
             "oneOf": [
                 {
                     "$ref": "#/$defs/ActionEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/ActivateTriggersEffectNode"
                 },
                 {
                     "$ref": "#/$defs/SequenceEffectNode"
@@ -2210,14 +2232,15 @@
                                 "revealed_here",
                                 "play_cards",
                                 "activate_this_ability",
-                                "play_to_open_battlefield"
+                                "play_to_open_battlefield",
+                                "hide_ignoring_costs"
                             ]
                         },
                         {
                             "type": "null"
                         }
                     ],
-                    "$comment": "Required (non-null) only when operation is grant_permission/restrict_permission. A closed, growing catalog (matching the NamedConditionId/DomainId precedent) rather than free text - grounded in the 11 distinct corpus sentences found ('I can be played to an occupied battlefield', 'I can't be chosen by enemy spells and abilities', 'I must be assigned combat damage last'...). 'can'/'may' -> grant_permission (removes a default restriction); 'can't'/'don't'/'must not' -> restrict_permission (adds a restriction); 'must' -> restrict_permission on the negation (e.g. 'must be assigned last' = 'restricted from being assigned anywhere but last'). 'play_to_open_battlefield' added for Miss Fortune, Buccaneer ('Friendly units may be played to open battlefields.' - rule 169.10.c). Recommend promoting to a standalone PermissionDictionary.json once enough entries accumulate, same recommendation as NamedConditionId."
+                    "$comment": "Required (non-null) only when operation is grant_permission/restrict_permission. A closed, growing catalog (matching the NamedConditionId/DomainId precedent) rather than free text - grounded in the 11 distinct corpus sentences found ('I can be played to an occupied battlefield', 'I can't be chosen by enemy spells and abilities', 'I must be assigned combat damage last'...). 'can'/'may' -> grant_permission (removes a default restriction); 'can't'/'don't'/'must not' -> restrict_permission (adds a restriction); 'must' -> restrict_permission on the negation (e.g. 'must be assigned last' = 'restricted from being assigned anywhere but last'). 'play_to_open_battlefield' added for Miss Fortune, Buccaneer ('Friendly units may be played to open battlefields.' - rule 169.10.c). 'hide_ignoring_costs' added for Guerilla Warfare ogn-264-298 ('You can hide cards ignoring costs this turn.' - rule 811.1.b: hiding normally costs [A]; this waives it for the duration). Recommend promoting to a standalone PermissionDictionary.json once enough entries accumulate, same recommendation as NamedConditionId."
                 },
                 "duration": {
                     "$ref": "#/$defs/DurationNode"
@@ -2260,6 +2283,104 @@
                 }
             },
             "$comment": "Rule 383.4 formally names categories of Triggered Abilities sharing a Condition (Play/Targeting/Conquer/Hold Effects, Attack/Defend Triggers), and rule 808.1.b.1 names Deathknell the same way ('the Deathknell effect') - this node amplifies one such category for its controller, same 'one additional time' semantics as Repeat (rule 820.1.d.1: 'the effect...will be performed an additional time'), just applied continuously to every future trigger of the category instead of once to a single spell's own resolution."
+        },
+        "ActivateTriggersEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "eventId",
+                "of"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "activate_triggers"
+                },
+                "eventId": {
+                    "$ref": "#/$defs/EventId",
+                    "$comment": "Names the rule-named Triggered Ability category being force-activated, by the same EventId convention TriggerAmplifierNode established ('conquered' for rule 383.4.c's Conquer Effects)."
+                },
+                "of": {
+                    "$ref": "#/$defs/TargetNode",
+                    "$comment": "Whose abilities of that category get activated ('units here' for Reckoner's Arena)."
+                }
+            },
+            "$comment": "'When you hold here, activate the conquer effects of units here.' (Reckoner's Arena ogn-286-298, the only corpus card with this shape) - a one-shot forced activation of a rule-383.4-named category of OTHER objects' Triggered Abilities, without the category's own event occurring. Sibling of TriggerAmplifierNode (which amplifies future firings continuously) - same category-by-EventId convention, but an EffectNode executed at resolution rather than a static game-rule modifier."
+        },
+        "BonusDamageModifierNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "sources",
+                "sourceController",
+                "amount",
+                "affecting"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "bonus_damage_modifier"
+                },
+                "sources": {
+                    "type": "string",
+                    "enum": [
+                        "spells_and_abilities"
+                    ],
+                    "$comment": "Which Deal-action sources get the Bonus Damage. Closed single-value catalog (DelayedEffectNode 'scope' precedent): both corpus cards say exactly 'spells and abilities'."
+                },
+                "sourceController": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "friendly",
+                        "enemy",
+                        null
+                    ],
+                    "$comment": "'friendly' for 'YOUR spells and abilities' (Annie, Fiery); null when unstated - ANY player's (Void Gate)."
+                },
+                "amount": {
+                    "$ref": "#/$defs/ValueNode"
+                },
+                "affecting": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/TargetNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Non-null when the grant only applies to Deal actions AFFECTING matching objects ('affecting units here' - Void Gate, with is_at_my_battlefield standing in for 'here' since the source IS the battlefield). Null = no restriction (Annie, Fiery)."
+                }
+            },
+            "$comment": "'Your spells and abilities deal 1 Bonus Damage.' (Annie, Fiery ogs-001-024) / 'Spells and abilities affecting units here each deal 1 Bonus Damage.' (Void Gate ogn-296-298, featured by name in rule 417.1.e.1's own example) - a continuous grant of Bonus Damage (rule 712-715: an intrinsic property added to Deal actions, all instances summed) to a CATEGORY of damage sources, not to one object's stats - same game-level-category reasoning as TriggerAmplifierNode. Distinct from ModifierEffectNode.attribute='bonus_damage' (Ravenborn Tome), which grants it to ONE specific object (the next spell played) via a normal object target."
+        },
+        "VictoryScoreModifierNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "operation",
+                "amount"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "victory_score_modifier"
+                },
+                "operation": {
+                    "type": "string",
+                    "enum": [
+                        "increase",
+                        "decrease"
+                    ]
+                },
+                "amount": {
+                    "$ref": "#/$defs/ValueNode"
+                }
+            },
+            "$comment": "'Increase the points needed to win the game by 1.' (Aspirant's Climb ogn-276-298, the only corpus card with this shape) - modifies the Mode of Play's Victory Score (rule 478.3: 'The point total a player or team must reach to win'), a game-level constant no ModifierEffectNode target/attribute can address (same reasoning that justified TriggerAmplifierNode as a sibling node). Only 'increase' is evidenced; 'decrease' included as the symmetric reading rather than excluded by construction, same policy as WaiveOwnCostEffectNode's resource enum."
         },
         "AbilityPoolNode": {
             "type": "object",
@@ -2516,8 +2637,60 @@
                     "items": {
                         "$ref": "#/$defs/KeywordId"
                     }
+                },
+                "useRestriction": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/UseRestrictionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Optional (non-required, same pattern as SpellEffectAbilityNode.additionalCost): a restriction on WHEN this ability may be used, stated by a trailing 'Use only ...' sentence. Null when the ability has no such restriction."
                 }
             }
+        },
+        "UseRestrictionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "purposes"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "use_restriction"
+                },
+                "purposes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "action",
+                            "cardTypeIds"
+                        ],
+                        "properties": {
+                            "action": {
+                                "type": "string",
+                                "enum": [
+                                    "play"
+                                ]
+                            },
+                            "cardTypeIds": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                    "$ref": "#/$defs/CardTypeId"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "$comment": "'Use only to play spells.' (Daughter of the Void ogn-247-298/ogn-299-298/ogn-299-star-298, Lux, Crownguard ogs-014-024) - rule 377.2.b: a condition on 'using' an Activated Ability must be true in order to activate it (the rulebook's own example is this exact sentence form, 'Use this ability only while I'm at a battlefield'); rule 429.3 places Add Reactions inside the paying of another card's costs, so 'only to play spells' means the ability may only be activated while its controller is playing a card of the named type. purposes is a disjunction (any listed purpose legalizes the use). action enum holds only 'play' for now - the sibling 'or use gear abilities' purpose (Fire Below the Mountain sfd-189-221/sfd-244-221) will extend it with 'use_ability' when that card is wired, and the condition-shaped siblings 'Use only if ...' (Emperor of the Sands, Prodigal Explorer) / 'Use only once per turn.' (Azir, Ascendant) are deliberately NOT modeled by this node yet - they stay as honest unresolved steps until a ConditionNode/frequency variant is grounded and wired."
         },
         "StaticAbilityNode": {
             "type": "object",
@@ -2557,9 +2730,15 @@
                         },
                         {
                             "$ref": "#/$defs/TriggerAmplifierNode"
+                        },
+                        {
+                            "$ref": "#/$defs/VictoryScoreModifierNode"
+                        },
+                        {
+                            "$ref": "#/$defs/BonusDamageModifierNode"
                         }
                     ],
-                    "$comment": "Widened from ModifierEffectNode to EffectNode: a multi-keyword grant ('Give a unit Shield and Tank' / 'Units here have Shield and Tank') produces several ModifierEffectNode entries, not one node with two keyword ids. EffectNode already includes SequenceEffectNode as one of its variants, so 'modifier' being multiple grants is expressed as a Sequence of ModifierEffectNode steps rather than a new node type - consistent with rule 803, which already treats even simultaneous multi-keyword grants as having an execution ORDER ('execute any effects of Keywords in the order listed when reading the card from top to bottom'), so a Sequence is the semantically correct container, not just a convenient reuse. In the common single-grant case, 'modifier' is still just one ModifierEffectNode directly - only multi-grant cases need the Sequence wrapper. FURTHER widened to also accept CostModifierNode directly: 'I cost [1] less for each...' (21 corpus cards) is a Static-shape ability whose entire content IS a cost modifier, not a stat/keyword grant - reuses the SAME CostModifierNode already built for ActivatedAbilityNode.costModifiers rather than a parallel concept. FURTHER widened (3rd revision) to also accept ReplacementAbilityNode/TriggeredAbilityNode directly: this field is also reused as the Dependent Ability's grant for Legion/Level (rule 812.1.b.1 - 'ANY text' may follow Legion/Level, not just a passive modifier), and corpus validation confirmed trailers as varied as 'I enter ready' (replacement) and 'When you play me, draw 1' (a full nested triggered ability, e.g. Dangerous Duo, Darius Executioner) actually occur. The field name 'modifier' is now a misnomer for these cases but is kept rather than introducing a differently-named twin field, consistent with how this field has been incrementally widened rather than replaced each time a new corpus shape was found. FURTHER widened (4th revision, schema 2.58) to also accept TriggerAmplifierNode directly: 'Your [Deathknell] effects trigger an additional time.' (Karthus, Eternal) / 'Your conquer/hold effects for conquering/holding here trigger an additional time.' (Red Brambleback, Blue Sentinel) modify a whole rule-named CATEGORY of this player's future Triggered Abilities (rule 383.4's Conquer/Hold Effects, rule 808.1.b.1's Deathknell effect), not one object's traits/keywords/cost - none of ModifierEffectNode's 'trait'/'ability'/'arithmetic' layers (rule 468-475, about a single Game Object's stats) fit this, so a new sibling node was added rather than stretching the Layers-oriented ModifierEffectNode to cover ability-resolution-count semantics it was never designed for."
+                    "$comment": "FURTHER widened (6th revision, schema 2.66) to also accept BonusDamageModifierNode: see that node's own $comment (Annie, Fiery / Void Gate - a continuous category-level Bonus Damage grant). FURTHER widened (5th revision, schema 2.62) to also accept VictoryScoreModifierNode: 'Increase the points needed to win the game by 1.' (Aspirant's Climb ogn-276-298, a battlefield) modifies the game-mode-level Victory Score (rule 478.3), not any object or player - same game-level-rule-modifier reasoning as TriggerAmplifierNode. Widened from ModifierEffectNode to EffectNode: a multi-keyword grant ('Give a unit Shield and Tank' / 'Units here have Shield and Tank') produces several ModifierEffectNode entries, not one node with two keyword ids. EffectNode already includes SequenceEffectNode as one of its variants, so 'modifier' being multiple grants is expressed as a Sequence of ModifierEffectNode steps rather than a new node type - consistent with rule 803, which already treats even simultaneous multi-keyword grants as having an execution ORDER ('execute any effects of Keywords in the order listed when reading the card from top to bottom'), so a Sequence is the semantically correct container, not just a convenient reuse. In the common single-grant case, 'modifier' is still just one ModifierEffectNode directly - only multi-grant cases need the Sequence wrapper. FURTHER widened to also accept CostModifierNode directly: 'I cost [1] less for each...' (21 corpus cards) is a Static-shape ability whose entire content IS a cost modifier, not a stat/keyword grant - reuses the SAME CostModifierNode already built for ActivatedAbilityNode.costModifiers rather than a parallel concept. FURTHER widened (3rd revision) to also accept ReplacementAbilityNode/TriggeredAbilityNode directly: this field is also reused as the Dependent Ability's grant for Legion/Level (rule 812.1.b.1 - 'ANY text' may follow Legion/Level, not just a passive modifier), and corpus validation confirmed trailers as varied as 'I enter ready' (replacement) and 'When you play me, draw 1' (a full nested triggered ability, e.g. Dangerous Duo, Darius Executioner) actually occur. The field name 'modifier' is now a misnomer for these cases but is kept rather than introducing a differently-named twin field, consistent with how this field has been incrementally widened rather than replaced each time a new corpus shape was found. FURTHER widened (4th revision, schema 2.58) to also accept TriggerAmplifierNode directly: 'Your [Deathknell] effects trigger an additional time.' (Karthus, Eternal) / 'Your conquer/hold effects for conquering/holding here trigger an additional time.' (Red Brambleback, Blue Sentinel) modify a whole rule-named CATEGORY of this player's future Triggered Abilities (rule 383.4's Conquer/Hold Effects, rule 808.1.b.1's Deathknell effect), not one object's traits/keywords/cost - none of ModifierEffectNode's 'trait'/'ability'/'arithmetic' layers (rule 468-475, about a single Game Object's stats) fit this, so a new sibling node was added rather than stretching the Layers-oriented ModifierEffectNode to cover ability-resolution-count semantics it was never designed for."
                 }
             }
         },

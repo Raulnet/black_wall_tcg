@@ -65,6 +65,22 @@ final class AbilityShapeClassifier
 
         $first = $nonPunctuation[0];
 
+        // Checked BEFORE the plain 'when'->Triggered routing below: 'when'
+        // accepted alongside 'if' for The Boss (ogn-269-298/ogn-310-298/
+        // ogn-310-star-298: "When a buffed unit you control would die, ...
+        // instead.") - the modal "would ... instead" is the replacement
+        // signal (rule 370), the opening conjunction varies. Verified
+        // against the whole corpus: no Triggered ability starts with "When"
+        // AND contains would+instead in the same paragraph (an embedded
+        // "the next time X would ... instead" inside a "When you play me,"
+        // trigger would break this - revisit if one appears).
+        if ($first->type === LexicalTokenType::Condition && in_array($first->canonical, ['if', 'when'], true)
+            && $this->containsWord($tokens, 'would')
+            && $this->containsWord($tokens, 'instead')
+        ) {
+            return AbilityShape::Replacement;
+        }
+
         if ($first->type === LexicalTokenType::Condition && $first->canonical === 'when') {
             return AbilityShape::Triggered;
         }
@@ -88,13 +104,6 @@ final class AbilityShapeClassifier
             && mb_strtolower($nonPunctuation[2]->raw) === 'time'
         ) {
             return AbilityShape::Triggered;
-        }
-
-        if ($first->type === LexicalTokenType::Condition && $first->canonical === 'if'
-            && $this->containsWord($tokens, 'would')
-            && $this->containsWord($tokens, 'instead')
-        ) {
-            return AbilityShape::Replacement;
         }
 
         // "<subject> enter(s) ready/exhausted[, if...]" - rule pattern

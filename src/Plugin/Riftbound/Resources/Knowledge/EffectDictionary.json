@@ -1,5 +1,5 @@
 {
-    "version": "1.7",
+    "version": "1.8",
     "effects": [
         {
             "id": "draw",
@@ -869,6 +869,24 @@
             "duration": null,
             "stackable": true,
             "description": "Removes a single Buff counter from a unit (rule 702.2.b). Distinct from the SAME game action already modeled as SpendBuffCostNode ('kind: spend_buff') on the COST side (CostClauseParser) - this entry is for the identical action appearing as a plain EFFECT instruction instead, e.g. Albus Ferros: 'When you play me, spend any number of buffs. For each buff spent, channel 1 rune exhausted.' (a triggered ability's own effect, not a cost gating anything)."
+        },
+        {
+            "id": "win_game",
+            "name": "Win the Game",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "you win the game",
+                "wins the game"
+            ],
+            "parameters": [],
+            "targeting": {
+                "required": false,
+                "targetTypes": []
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "The stated player immediately wins the game - rule 323.1's win condition applied as a direct card effect (rule 467 performs the same check at cleanup). Grounded in The Grand Plaza (ogn-293-298, 'you win the game') and unl-088-219; only these two corpus cards state it as effect text."
         }
     ]
 }

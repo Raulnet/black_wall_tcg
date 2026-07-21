@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.58';
+    private const SCHEMA_VERSION = '2.66';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -84,10 +84,12 @@ final class AstAssembler
         $segments = $this->segmenter->segment($rulesText);
         $groups = $this->grouper->group($segments, $isSpell);
 
-        $abilities = array_map(
-            fn (AbilityGroup $group): array => $this->buildAbilityNode($group, $isSpell),
-            $groups,
-        );
+        $abilities = [];
+        foreach ($groups as $group) {
+            foreach ($this->splitOffBoardTriggerSegments($group, $isSpell) as [$subGroup, $effectiveIsSpell]) {
+                $abilities[] = $this->buildAbilityNode($subGroup, $effectiveIsSpell);
+            }
+        }
 
         return [
             'schemaVersion' => self::SCHEMA_VERSION,
@@ -96,6 +98,52 @@ final class AstAssembler
             'abilities' => $abilities,
             'diagnostics' => $this->collectDiagnostics($abilities),
         ];
+    }
+
+    /**
+     * Rule 385.2: "Triggered Abilities outside of the Board will self-describe
+     * their context. Example: The triggered ability 'When you conquer, you may
+     * discard 1 to return this from your trash to your hand.' triggers while
+     * the card it's on is in the trash, and not anywhere else." That example is
+     * Super Mega Death Rocket! (ogn-252-298) verbatim - a Spell paragraph that
+     * is a real TriggeredAbilityNode of the card, NOT part of the spell's
+     * one-shot resolution, so AbilityGrouper's rule-351.2 whole-text merge must
+     * not swallow it. The discriminator is deliberately narrow: the paragraph
+     * starts with "When", self-describes its off-board context ("from your
+     * trash"), and carries no "this turn" duration - a "this turn" trigger
+     * paragraph on a spell is instead a DelayedEffectNode set up by the
+     * resolution (Imperial Decree, Rally the Troops) and stays merged.
+     *
+     * @return list<array{0: AbilityGroup, 1: bool}> each sub-group paired with
+     *     the isSpell flag it should be classified under
+     */
+    private function splitOffBoardTriggerSegments(AbilityGroup $group, bool $isSpell): array
+    {
+        if (!$isSpell || $group->kind !== AbilityGroupKind::ContentAbility) {
+            return [[$group, $isSpell]];
+        }
+
+        $spellSegments = [];
+        $result = [];
+        foreach ($group->contentSegments as $segment) {
+            $text = mb_strtolower($segment->text ?? '');
+            if ($segment->kind === AbilitySegmentKind::Content
+                && str_starts_with($text, 'when ')
+                && str_contains($text, 'from your trash')
+                && !str_contains($text, 'this turn')
+            ) {
+                $result[] = [AbilityGroup::content($group->index, [$segment]), false];
+                continue;
+            }
+            $spellSegments[] = $segment;
+        }
+        if ($result === [] || $spellSegments === []) {
+            return $result === [] ? [[$group, $isSpell]] : $result;
+        }
+
+        array_unshift($result, [AbilityGroup::content($group->index, $spellSegments), true]);
+
+        return $result;
     }
 
     private function buildAbilityNode(AbilityGroup $group, bool $isSpell): array
@@ -331,6 +379,7 @@ final class AstAssembler
         $effectTokens = $colonIndex !== null ? array_slice($tokens, $colonIndex + 1) : $tokens;
 
         [$permissiveKeywordIds, $effectTokens] = $this->extractPermissiveKeywords($effectTokens);
+        [$useRestriction, $effectTokens] = $this->extractUseRestriction($effectTokens);
 
         return [
             'kind' => 'activated',
@@ -338,7 +387,50 @@ final class AstAssembler
             'costModifiers' => [],
             'permissiveKeywordIds' => $permissiveKeywordIds,
             'effect' => $this->sequenceParser->parse($effectTokens),
+            'useRestriction' => $useRestriction,
         ];
+    }
+
+    /**
+     * "Use only to play spells." (Daughter of the Void, Lux, Crownguard) -
+     * rule 377.2.b: a condition on "using" an Activated Ability gates its
+     * activation; rule 429.3 places Add Reactions inside the paying of
+     * another card's costs, so the restriction names what that card may be.
+     * The trailing sentence becomes ActivatedAbilityNode.useRestriction
+     * instead of leaking into the effect as an unresolved step. Sibling
+     * shapes ("or use gear abilities", "Use only if ...", "Use only once
+     * per turn.") do NOT match the exact skeleton required here and keep
+     * their current honest unresolved handling.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array{0: ?array, 1: list<LexicalToken>}
+     */
+    private function extractUseRestriction(array $tokens): array
+    {
+        $cardTypeIds = ['unit', 'gear', 'spell', 'rune', 'legend', 'battlefield'];
+        foreach ($tokens as $i => $token) {
+            if ($token->type !== LexicalTokenType::Word || mb_strtolower($token->raw) !== 'use') {
+                continue;
+            }
+            $tail = array_values(array_filter(
+                array_slice($tokens, $i + 1),
+                static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+            ));
+            $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $tail);
+            if (count($canon) === 4
+                && array_slice($canon, 0, 3) === ['only', 'to', 'play']
+                && in_array($canon[3], $cardTypeIds, true)
+            ) {
+                $restriction = [
+                    'kind' => 'use_restriction',
+                    'purposes' => [['action' => 'play', 'cardTypeIds' => [$canon[3]]]],
+                ];
+
+                return [$restriction, array_slice($tokens, 0, $i)];
+            }
+        }
+
+        return [null, $tokens];
     }
 
     /**

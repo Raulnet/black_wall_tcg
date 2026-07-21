@@ -68,10 +68,10 @@ final class EffectWrapperParser
      */
     public function parse(array $clauseTokens): array
     {
-        $words = array_values(array_filter(
-            $clauseTokens,
-            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
-        ));
+        // Punctuation is stripped as always EXCEPT the '-' debuff sign (see
+        // ModifierGrantParser::stripPunctuationKeepSigns's docblock - losing
+        // it here silently inverted every "-N <stat>" grant into 'increase').
+        $words = ModifierGrantParser::stripPunctuationKeepSigns($clauseTokens);
 
         $isOptional = false;
         if (count($words) >= 2
@@ -252,6 +252,33 @@ final class EffectWrapperParser
             }
         }
 
+        // "activate the conquer effects of units here." (Reckoner's Arena
+        // ogn-286-298, the only corpus card with this shape) - exact
+        // skeleton, verified against real tokenizer output ('conquer' is an
+        // EVENT token whose canonical stays 'conquer'; the category is named
+        // by the same 'conquered' EventId TriggerAmplifierNode uses). The
+        // trailing 'here' is the same silently-skipped LocationQualifier gap
+        // as everywhere else ('units here' on a battlefield source means
+        // units AT self's battlefield).
+        $canonAllWords = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if ($canonAllWords === ['activate', 'the', 'conquer', 'effects', 'of', 'unit', 'here']) {
+            $effect = [
+                'kind' => 'activate_triggers',
+                'eventId' => 'conquered',
+                'of' => [
+                    'bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                    'filter' => [
+                        'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                        'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [],
+                        'hasKeywordIds' => [], 'excludes' => null,
+                    ],
+                    'zone' => null, 'reference' => null,
+                ],
+            ];
+
+            return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
+        }
+
         // "Give <target> <grant>" - imperative, verb-first modifier grant. Not
         // an EffectDictionary action (see ActionEffectParser's docblock), so
         // handled here rather than via EffectVerbMap.
@@ -264,6 +291,56 @@ final class EffectWrapperParser
             $targetMatch = $this->targetParser->parse($canonicalAfterGive);
             if ($targetMatch !== null) {
                 $grantTokens = array_slice($afterGive, $targetMatch['consumed']);
+
+                // "Give a unit +2 Might this turn AND ANOTHER UNIT -2 Might
+                // this turn." (sfd-196-221; ogn-266-298 carries the same
+                // shape with battlefield-scoped targets) - a SECOND
+                // target+grant pair after "and", distinct from
+                // ModifierGrantParser's own "and"-continuation (which adds a
+                // second KEYWORD to the SAME target - "Shield 3 and Tank").
+                // Previously the whole second half silently vanished with
+                // zero diagnostics: grantParser stopped consuming at "and
+                // another..." and nobody checked for a remainder. Detected
+                // by attempting a real target-parse right after each "and" -
+                // the split only happens when BOTH halves fully parse as
+                // target+grant, otherwise the old single-grant path runs
+                // unchanged.
+                foreach ($grantTokens as $andIdx => $andToken) {
+                    if (mb_strtolower($andToken->canonical ?? $andToken->raw) !== 'and') {
+                        continue;
+                    }
+                    $secondTokens = array_slice($grantTokens, $andIdx + 1);
+                    $secondCanon = array_map(
+                        static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+                        $secondTokens,
+                    );
+                    $secondMatch = $this->targetParser->parse($secondCanon);
+                    if ($secondMatch === null) {
+                        continue;
+                    }
+                    // "ANOTHER unit" in this compound position excludes the
+                    // FIRST pair's target, not the ability's own source
+                    // (TargetPhraseParser's default 'another'->role:self
+                    // reading; here the sentence names its own antecedent).
+                    $firstTarget = $targetMatch['target'];
+                    $secondExcludes = $secondMatch['target']['filter']['excludes'] ?? null;
+                    if (is_array($secondExcludes) && ($secondExcludes['role'] ?? null) === 'self') {
+                        $firstTarget['bindingId'] ??= 'compound_grant_first';
+                        $secondMatch['target']['filter']['excludes'] = ['role' => 'target_binding', 'targetBindingId' => $firstTarget['bindingId']];
+                    }
+                    $secondGrants = $this->grantParser->parse(array_slice($secondTokens, $secondMatch['consumed']), $secondMatch['target']);
+                    if ($secondGrants === [] || ($secondGrants[0]['kind'] ?? null) === 'unresolved') {
+                        continue;
+                    }
+                    $firstGrants = $this->grantParser->parse(array_slice($grantTokens, 0, $andIdx), $firstTarget);
+                    if ($firstGrants === [] || ($firstGrants[0]['kind'] ?? null) === 'unresolved') {
+                        continue;
+                    }
+                    $effect = ['kind' => 'sequence', 'steps' => array_merge($firstGrants, $secondGrants)];
+
+                    return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
+                }
+
                 $grants = $this->grantParser->parse($grantTokens, $targetMatch['target']);
                 $effect = count($grants) === 1 ? $grants[0] : ['kind' => 'sequence', 'steps' => $grants];
 

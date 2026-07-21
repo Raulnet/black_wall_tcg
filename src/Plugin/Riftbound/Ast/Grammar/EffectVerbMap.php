@@ -56,6 +56,11 @@ final class EffectVerbMap
         // uses "score" for the latter when phrased as a direct effect
         // instruction, e.g. "score 1 point" - Draven, Audacious).
         'score' => 'gain_point',
+        // "you win the game." (The Grand Plaza, unl-088-219) - 'win' is a
+        // plain unmatched Word (no Lexicon entry), so the raw word IS the
+        // canonical this map receives. ActionEffectParser consumes the
+        // trailing 'the game'.
+        'win' => 'win_game',
         // "Gain control" / "Take control" both canonicalize to the single
         // ACTION token 'control' already (a pre-existing multi-word Lexicon
         // entry) - just never wired to an effectId before (rule 189, rule
@@ -100,6 +105,14 @@ final class EffectVerbMap
         // primary case, index 1 (bare "gain XP", no number) as a fallback.
         if (($canonicalWordsAfterGain[2] ?? null) === 'xp' && ctype_digit($canonicalWordsAfterGain[1] ?? '')) {
             return 'gain_xp';
+        }
+
+        // "that player GAINS 1 POINT." (The Arena's Greatest ogn-290-298) -
+        // the same gain_point effect 'score'/'scores' already map to, just
+        // phrased with "gain" (points, like XP, follow the "gain N NOUN"
+        // order).
+        if (in_array($canonicalWordsAfterGain[2] ?? null, ['point', 'points'], true) && ctype_digit($canonicalWordsAfterGain[1] ?? '')) {
+            return 'gain_point';
         }
 
         return ($canonicalWordsAfterGain[1] ?? null) === 'xp' ? 'gain_xp' : null;
