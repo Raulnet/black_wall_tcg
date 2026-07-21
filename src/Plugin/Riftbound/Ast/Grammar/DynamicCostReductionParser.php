@@ -68,9 +68,24 @@ final class DynamicCostReductionParser
         // variants), not attempted when this class was first built for lack
         // of any example at the time.
         $symbolCosts = [];
+        $isChoice = false;
         while ($i < $count && $words[$i]->type === LexicalTokenType::Symbol) {
             $symbolCosts[] = $this->symbolToResourceCost($words[$i]);
             $i++;
+            // "cost [Energy]1 OR [Rainbow] less" (Irelia, Graceful sfd-141/
+            // 141a; Twin Disciplines sfd-149/149a) - "or" between symbols
+            // means the payer picks ONE alternative reduction, unlike a bare
+            // run of consecutive symbols (Master Yi, Unstoppable), which
+            // means all of them apply together, summed. Continues the SAME
+            // symbol-run loop rather than a separate branch since both
+            // shapes share the "one or more ResourceCostNode entries"
+            // collection step - only the joining word differs.
+            if ($i < $count && mb_strtolower($words[$i]->canonical ?? $words[$i]->raw) === 'or'
+                && isset($words[$i + 1]) && $words[$i + 1]->type === LexicalTokenType::Symbol
+            ) {
+                $isChoice = true;
+                $i++;
+            }
         }
         $reduction = count($symbolCosts) === 1 ? $symbolCosts[0] : $symbolCosts;
 
@@ -120,6 +135,7 @@ final class DynamicCostReductionParser
             'kind' => 'cost_modifier',
             'appliesTo' => 'own_play_cost',
             'reductionPerMatch' => $reduction,
+            'reductionIsChoice' => $isChoice,
             'countedBy' => $countedBy,
             'minimumCost' => $minimumCost,
             'linkedCostBinding' => null,

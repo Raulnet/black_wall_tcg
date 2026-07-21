@@ -327,6 +327,7 @@ final class PlayCostAbilityParser
             'kind' => 'cost_modifier',
             'appliesTo' => 'own_play_cost',
             'reductionPerMatch' => $reduction,
+            'reductionIsChoice' => null,
             'countedBy' => $countedBy,
             'minimumCost' => null,
             'linkedCostBinding' => null,

@@ -105,6 +105,31 @@ final class InEffectConditionParser
             return ['kind' => 'named', 'conditionId' => 'has_gained_xp_this_turn', 'of' => $this->asTargetNode(['role' => 'controller'])];
         }
 
+        // "If you've spent at least [Rainbow][Rainbow] this turn, ..."
+        // (Sivir, Mercenary - sfd-143-221/sfd-143a-221, the only corpus
+        // cards with this shape) - "spent" canonicalizes to Action 'lose'
+        // (the same alias already noted for The Boss's "spend a buff" -
+        // verified against real tokenizer output, not assumed). A RUN of
+        // consecutive Symbol tokens after "at least" (one Symbol lexeme per
+        // unit spent, only the any-domain 'rune_any'/Rainbow form evidenced)
+        // is counted rather than read from a single numeric token - the new
+        // ResourceSpentValueNode (schema 2.80).
+        if (($canon[0] ?? null) === "you've" && ($canon[1] ?? null) === 'lose' && ($canon[2] ?? null) === 'at least') {
+            $symbolCount = 0;
+            $pos = 3;
+            while (isset($words[$pos]) && $words[$pos]->type === LexicalTokenType::Symbol && $words[$pos]->canonical === 'rune_any') {
+                $symbolCount++;
+                $pos++;
+            }
+            if ($symbolCount > 0 && ($canon[$pos] ?? null) === 'this turn' && !isset($canon[$pos + 1])) {
+                return [
+                    'kind' => 'comparison', 'operator' => 'greater_than_or_equal',
+                    'left' => ['kind' => 'resource_spent', 'resource' => 'power', 'domain' => null, 'of' => ['role' => 'controller'], 'scope' => 'this_turn'],
+                    'right' => ['kind' => 'constant', 'amount' => $symbolCount],
+                ];
+            }
+        }
+
         // "an opponent's score is within 3 points of the Victory Score"
         // (Find Your Center, Leona Zealot, Chem-Baroness, Poppy Paragon) /
         // "your score is within..." - rule 478.3's Victory Score constant,

@@ -125,6 +125,12 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $eachPlayerOptionalConsumed = $this->tryParseEachPlayerOptionalThenForEachWhoDid($sentences, $i, $steps);
+            if ($eachPlayerOptionalConsumed > 0) {
+                $i += $eachPlayerOptionalConsumed;
+                continue;
+            }
+
             $domainBranchConsumed = $this->tryParseDomainBranch($sentences, $i, $steps);
             if ($domainBranchConsumed > 0) {
                 $i += $domainBranchConsumed;
@@ -1331,6 +1337,59 @@ final class SequenceEffectParser
         ];
 
         $steps[] = $first;
+
+        return 2;
+    }
+
+    /**
+     * "you and each opponent may play a Gold gear token exhausted. For each
+     * opponent who did, you play a Gold gear token exhausted." (Card Sharp,
+     * sfd-081-221, the only corpus card with this shape) - EachPlayerOptionalActionNode
+     * (schema 2.75) for the first sentence: every player independently may
+     * take the same action ("you and each opponent" = role='each_player'),
+     * unlike ChooseOptionEffectNode (a choice between 2+ NAMED options,
+     * which this isn't - just accept/decline on one action). The second
+     * sentence becomes a ForEachChoiceEffectNode(matchingOption='did')
+     * counting only the OPPONENTS who accepted (self is excluded by "each
+     * opponent" in the sentence's own wording) and letting the controller
+     * play one more token per opponent who did - "you" in the second
+     * sentence is a CONSTANT effect (always the controller), not something
+     * that varies per iterated opponent, unlike Party Favors's own
+     * ForEachChoiceEffectNode.effect which references BOTH "you" and the
+     * iterated player.
+     *
+     * @param list<list<LexicalToken>> $sentences
+     * @param list<array> $steps appended to in place
+     */
+    private function tryParseEachPlayerOptionalThenForEachWhoDid(array $sentences, int $i, array &$steps): int
+    {
+        if (!isset($sentences[$i + 1])) {
+            return 0;
+        }
+        if ($this->canonicalWords($sentences[$i]) !== ['you', 'and', 'each', 'opponent', 'may', 'play', 'a', 'gold', 'gear', 'token', 'exhaust']) {
+            return 0;
+        }
+        if ($this->canonicalWords($sentences[$i + 1]) !== ['for', 'each', 'opponent', 'who', 'did', 'you', 'play', 'a', 'gold', 'gear', 'token', 'exhaust']) {
+            return 0;
+        }
+
+        $firstWords = array_values(array_filter($sentences[$i], static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $playTokens = array_slice($firstWords, 5);
+        $tokenAction = $this->wrapperParser->parse($playTokens);
+
+        $bindingId = 'binding_' . $this->nextBindingId++;
+        $steps[] = [
+            'kind' => 'each_player_optional',
+            'chooser' => ['role' => 'each_player'],
+            'action' => $tokenAction,
+            'bindingId' => $bindingId,
+        ];
+        $steps[] = [
+            'kind' => 'for_each_choice',
+            'choiceBindingId' => $bindingId,
+            'matchingOption' => 'did',
+            'effect' => $tokenAction,
+        ];
 
         return 2;
     }

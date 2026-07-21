@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.73"
+                "2.80"
             ]
         },
         "cardId": {
@@ -241,9 +241,10 @@
                 "is_open",
                 "combat_tied",
                 "was_played_from_hand",
-                "is_attached_to_me"
+                "is_attached_to_me",
+                "targets_me"
             ],
-            "$comment": "Derived boolean predicates defined directly by rule text rather than by an effect/event (e.g. 'is_mighty' = rule 706, Might >= 5, evaluated against the LayersResolver's current Might, not printed Might). These are NOT KeywordDictionary entries - a card does not 'have' Mighty the way it has Deflect, it either currently satisfies the predicate or not. 'has_played_card_this_turn' added while building the KeywordAbilityResolver: needed to parse the Legion dependent keyword (rule 812.1.c - 'if you have played another card this turn'), tracked per-turn state rather than a simple stat comparison like Level's XP threshold. 'is_token' added after corpus validation: 'token' tokenizes as its own OBJECT-type token (Lexicon already had it), distinct from cardTypeIds, and modifies a subject the same way 'buffed'/'exhausted' do ('Your token units have Tank'). The negated form ('non-token', 'non-Recruit') is a separate, still-unhandled gap - documented since TriggerClauseParser was built, not solved by this addition. 'is_at_my_battlefield' added for the 8-card 'at my battlefield' filter qualifier ('Other buffed friendly units AT MY BATTLEFIELD have +2 Might.' - Lee Sin, Centered; 'Deal 4 to all units AT MY BATTLEFIELD.' - Kog'Maw, Caustic): distinct from 'is_at_battlefield' (checks whether THIS object itself is at a battlefield, any battlefield) - this instead checks whether the object shares the SAME battlefield location as the ability's own source, previously silently dropped into _unparsedContext on every one of these 8 cards (they still 'resolved' with zero diagnostics, just without this filter - a schema gap, not a parser failure, same class of silent-but-wrong bug found repeatedly this session). 'is_open' added for Miss Fortune, Buccaneer ('play me to an open battlefield' / 'friendly units may be played to open battlefields') - rule 169.10.c: 'Battlefields can be open. This means they are unoccupied and uncontrolled.' A Battlefield-only predicate (no other zone/object has this state). 'combat_tied' added for Symbol of the Solari ('a combat where you are the attacker ends in a tie') - unlike every other entry here, NOT grounded in a core-rules-doc term (the doc never defines 'tie'/'ties' anywhere), only in this one card's own reminder text ('Ties are calculated after combat damage is dealt.'); of=controller (like has_played_card_this_turn), since the outcome isn't an intrinsic property of any one object. 'was_played_from_hand' added (schema 2.69) for Rek'Sai, Breacher (sfd-029-221/sfd-029a-221): 'Friendly units played from anywhere OTHER THAN a player's hand have [Accelerate].' - rule 349's 'Playing Cards' process treats Hand as the default/implicit source zone (every other corpus 'play X from ZONE' text names an EXCEPTIONAL zone - trash, Main Deck, Facedown - explicitly, confirming Hand is the unstated norm rather than one option among equals); used here via SelectorFilterNode.lacksNamedConditions (this card negates it) rather than a new dedicated 'other than <zone>' filter field, reusing the has/lacks pairing every other predicate in this enum already has, per the schema's own long-standing note on 'other than <zone>' as a documented-but-unmodeled negation preposition (see SelectorFilterNode.excludes' own $comment). Not grounded in a numbered rule defining a 'was played from hand' STATE explicitly (no such rule exists, same confidence caveat as 'is_open'/'combat_tied' above) - a derived predicate from the Play process's own described default, not a cited state name. 'is_attached_to_me' added (schema 2.73) for Gearhead (sfd-068-221): 'Each Equipment attached to me gives double its base Might bonus.' - rule 716's Attachment relationship checked against THIS object specifically (self) as the Top-Most Card, the mirror-image direction of 'attached_to' (ReferenceNode role, added for Svellsongur sfd-059-221 to reference what an Attached card points AT) - this instead filters candidate objects by whether THEY point at self, the same 'checked against the ability's own source' pattern as is_at_my_battlefield. Recommendation: promote this enum to a standalone ConditionDictionary.json alongside the others, following the same audit discipline, rather than leaving it inline here long-term."
+            "$comment": "Derived boolean predicates defined directly by rule text rather than by an effect/event (e.g. 'is_mighty' = rule 706, Might >= 5, evaluated against the LayersResolver's current Might, not printed Might). These are NOT KeywordDictionary entries - a card does not 'have' Mighty the way it has Deflect, it either currently satisfies the predicate or not. 'has_played_card_this_turn' added while building the KeywordAbilityResolver: needed to parse the Legion dependent keyword (rule 812.1.c - 'if you have played another card this turn'), tracked per-turn state rather than a simple stat comparison like Level's XP threshold. 'is_token' added after corpus validation: 'token' tokenizes as its own OBJECT-type token (Lexicon already had it), distinct from cardTypeIds, and modifies a subject the same way 'buffed'/'exhausted' do ('Your token units have Tank'). The negated form ('non-token', 'non-Recruit') is a separate, still-unhandled gap - documented since TriggerClauseParser was built, not solved by this addition. 'is_at_my_battlefield' added for the 8-card 'at my battlefield' filter qualifier ('Other buffed friendly units AT MY BATTLEFIELD have +2 Might.' - Lee Sin, Centered; 'Deal 4 to all units AT MY BATTLEFIELD.' - Kog'Maw, Caustic): distinct from 'is_at_battlefield' (checks whether THIS object itself is at a battlefield, any battlefield) - this instead checks whether the object shares the SAME battlefield location as the ability's own source, previously silently dropped into _unparsedContext on every one of these 8 cards (they still 'resolved' with zero diagnostics, just without this filter - a schema gap, not a parser failure, same class of silent-but-wrong bug found repeatedly this session). 'is_open' added for Miss Fortune, Buccaneer ('play me to an open battlefield' / 'friendly units may be played to open battlefields') - rule 169.10.c: 'Battlefields can be open. This means they are unoccupied and uncontrolled.' A Battlefield-only predicate (no other zone/object has this state). 'combat_tied' added for Symbol of the Solari ('a combat where you are the attacker ends in a tie') - unlike every other entry here, NOT grounded in a core-rules-doc term (the doc never defines 'tie'/'ties' anywhere), only in this one card's own reminder text ('Ties are calculated after combat damage is dealt.'); of=controller (like has_played_card_this_turn), since the outcome isn't an intrinsic property of any one object. 'was_played_from_hand' added (schema 2.69) for Rek'Sai, Breacher (sfd-029-221/sfd-029a-221): 'Friendly units played from anywhere OTHER THAN a player's hand have [Accelerate].' - rule 349's 'Playing Cards' process treats Hand as the default/implicit source zone (every other corpus 'play X from ZONE' text names an EXCEPTIONAL zone - trash, Main Deck, Facedown - explicitly, confirming Hand is the unstated norm rather than one option among equals); used here via SelectorFilterNode.lacksNamedConditions (this card negates it) rather than a new dedicated 'other than <zone>' filter field, reusing the has/lacks pairing every other predicate in this enum already has, per the schema's own long-standing note on 'other than <zone>' as a documented-but-unmodeled negation preposition (see SelectorFilterNode.excludes' own $comment). Not grounded in a numbered rule defining a 'was played from hand' STATE explicitly (no such rule exists, same confidence caveat as 'is_open'/'combat_tied' above) - a derived predicate from the Play process's own described default, not a cited state name. 'is_attached_to_me' added (schema 2.73) for Gearhead (sfd-068-221): 'Each Equipment attached to me gives double its base Might bonus.' - rule 716's Attachment relationship checked against THIS object specifically (self) as the Top-Most Card, the mirror-image direction of 'attached_to' (ReferenceNode role, added for Svellsongur sfd-059-221 to reference what an Attached card points AT) - this instead filters candidate objects by whether THEY point at self, the same 'checked against the ability's own source' pattern as is_at_my_battlefield. 'targets_me' added (schema 2.78) for Irelia, Graceful (sfd-141-221/sfd-141a-221): 'Your spells that choose me cost [Energy]1 or [Rainbow] less.' - rule 355.10's own formal 'target' terminology (a spell/ability 'chooses' an object, making it a target) used as a SelectorFilterNode.namedConditions predicate on the SPELL being filtered (matching_play_cost's appliesToFilter), checking whether that not-yet-played spell would target this ability's own source among its targets - a dynamic, runtime-resolved property (which targets a spell has depends on its own text and the board state when played), not a static trait, but modeled the same way as every other NamedConditionId here rather than inventing a parallel mechanism. Recommendation: promote this enum to a standalone ConditionDictionary.json alongside the others, following the same audit discipline, rather than leaving it inline here long-term."
         },
         "ZoneId": {
             "type": "string",
@@ -562,6 +563,9 @@
                     "$ref": "#/$defs/EventCountValueNode"
                 },
                 {
+                    "$ref": "#/$defs/ResourceSpentValueNode"
+                },
+                {
                     "$ref": "#/$defs/VictoryScoreValueNode"
                 },
                 {
@@ -716,6 +720,47 @@
                 }
             },
             "$comment": "Added (schema 2.71) for Needlessly Large Yordle (sfd-055-221, the only corpus card with this shape): 'I cost [Energy]2[Calm] less for each point you scored from holding this turn.' - a scaling VALUE tied to how many times an EVENT occurred (rule 466: Scoring via Hold grants 'up to one Point' per Battlefield Held-and-Scored, so counting 'held' events this turn approximates counting points gained via holding specifically, the same simplification already applied elsewhere in this schema for the Winning Point's own narrower edge-case restrictions, rule 466.1.a/b, which are not modeled). Distinct from CountValueNode (which counts matching GAME OBJECTS via a TargetNode, not event occurrences) and from EventOccurredConditionNode (a boolean 'did this happen at all', not a count) - the missing third leg of that same event-tracking family. 'of' is the player whose occurrences of the event are being counted (role=controller here), mirroring EventOccurredConditionNode's implicit controller-scoping convention with an explicit ReferenceNode instead."
+        },
+        "ResourceSpentValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "resource",
+                "domain",
+                "of",
+                "scope"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "resource_spent"
+                },
+                "resource": {
+                    "$ref": "#/$defs/ResourceId"
+                },
+                "domain": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/DomainId"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "null means ANY domain counts toward the total (Rainbow/[A] - Sivir, Mercenary's own evidenced case), same 'any domain' meaning as ResourceCostNode.domain=null elsewhere."
+                },
+                "of": {
+                    "$ref": "#/$defs/ReferenceNode"
+                },
+                "scope": {
+                    "type": "string",
+                    "enum": [
+                        "this_turn"
+                    ],
+                    "$comment": "Matches EventCountValueNode/EventOccurredConditionNode's own 'scope' precedent."
+                }
+            },
+            "$comment": "Added (schema 2.80) for Sivir, Mercenary (sfd-143-221/sfd-143a-221, the only corpus cards with this shape): 'If you've spent at least [Rainbow][Rainbow] this turn, I have +2 [M] and [Ganking].' - a running CUMULATIVE TOTAL of a resource paid this turn (any number of separate payments summed), distinct from EventCountValueNode (counts discrete EVENT occurrences, not resource quantities) and from StatRefValueNode (reads a stat's CURRENT value on an object, not an accumulated per-turn expenditure). Not grounded in a single numbered rule defining 'Spent' as its own tracked quantity (rule 131 defines Cost/Energy/Power as printed values, not a running total of what's been paid) - same lower-confidence caveat already applied to 'is_open'/'combat_tied'/'was_played_from_hand' elsewhere in this schema, a derived runtime concept rather than a cited rule term."
         },
         "VictoryScoreValueNode": {
             "type": "object",
@@ -1336,9 +1381,10 @@
                     "enum": [
                         "own_play_cost",
                         "ability_activation_cost",
-                        "matching_play_cost"
+                        "matching_play_cost",
+                        "optional_additional_costs_paid"
                     ],
-                    "$comment": "'matching_play_cost' added for 'the Energy costs for spells you play is reduced by [1]...' (Eager Apprentice, the only corpus card with this shape) - a reduction on OTHER objects' cost when THEY are played (any friendly spell, not this ability's own source), unlike own_play_cost (this card's own cost) or ability_activation_cost (an Activated ability's own cost). Requires appliesToFilter to be set."
+                    "$comment": "'matching_play_cost' added for 'the Energy costs for spells you play is reduced by [1]...' (Eager Apprentice, the only corpus card with this shape) - a reduction on OTHER objects' cost when THEY are played (any friendly spell, not this ability's own source), unlike own_play_cost (this card's own cost) or ability_activation_cost (an Activated ability's own cost). Requires appliesToFilter to be set. 'optional_additional_costs_paid' added (schema 2.79) for Ezreal, Prodigy (sfd-149-221/sfd-149a-221): 'Optional additional costs you pay cost [Energy]1 or [Rainbow] less.' (rule 356.2.b's Non-Mandatory Optional Costs) - reduces EVERY optional additional cost the controller pays, on ANY card, regardless of type; appliesToFilter stays null here (no card-type/tag scoping at all, unlike matching_play_cost) since the reduction is keyed on the COST BEING AN OPTIONAL ADDITIONAL COST, not on the object paying it."
                 },
                 "appliesToFilter": {
                     "anyOf": [
@@ -1364,7 +1410,14 @@
                             }
                         }
                     ],
-                    "$comment": "A single ResourceCostNode in the common case. An array when the reduction spans multiple symbols in one breath - Master Yi, Unstoppable: 'I cost [Energy]2[Calm] less' (energy + one rune-domain power, TWO ResourceCostNode entries) - deliberately flagged as unsupported when DynamicCostReductionParser was first built ('A reduction spanning MULTIPLE resource symbols... not attempted'), revisited once real corpus evidence (the same card's 3 Level-tiered variants) made the gap concrete rather than theoretical."
+                    "$comment": "A single ResourceCostNode in the common case. An array when the reduction spans multiple symbols in one breath - Master Yi, Unstoppable: 'I cost [Energy]2[Calm] less' (energy + one rune-domain power, TWO ResourceCostNode entries) - deliberately flagged as unsupported when DynamicCostReductionParser was first built ('A reduction spanning MULTIPLE resource symbols... not attempted'), revisited once real corpus evidence (the same card's 3 Level-tiered variants) made the gap concrete rather than theoretical. When 'reductionIsChoice' (below) is true, an array here means the OPPOSITE relationship - alternatives, not a combined reduction."
+                },
+                "reductionIsChoice": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "$comment": "Added (schema 2.78) for Irelia, Graceful (sfd-141-221/sfd-141a-221: 'Your spells that choose me cost [Energy]1 or [Rainbow] less.') and Twin Disciplines (sfd-149-221/sfd-149a-221: 'Optional additional costs you pay cost [Energy]1 or [Rainbow] less.') - 'or' here means the PAYER picks ONE of the listed reductions to apply (an alternative), unlike Master Yi's 'and' (both apply together, summed) - the same AND/OR distinction AdditionalCostAbilityNode.costChoices already documents for its own array (multiple entries there always mean OR; this field exists because reductionPerMatch's own array default meant AND already, for Master Yi, so the same array shape needed an explicit discriminator rather than silently overloading it). Null/false (every prior card) means the existing AND reading is unchanged."
                 },
                 "countedBy": {
                     "anyOf": [
@@ -1539,6 +1592,9 @@
                 },
                 {
                     "$ref": "#/$defs/ForEachChoiceEffectNode"
+                },
+                {
+                    "$ref": "#/$defs/EachPlayerOptionalActionNode"
                 },
                 {
                     "$ref": "#/$defs/ShortfallEffectNode"
@@ -1723,7 +1779,35 @@
                     "$ref": "#/$defs/EffectNode"
                 }
             },
-            "$comment": "'For each player that chooses Cards, you and that player each draw 1.' (Party Favors) - iterates the players who picked 'matchingOption' in the ChooseOptionEffectNode named by choiceBindingId, running 'effect' once per matching player with that player available as ReferenceNode(role='chosen_player', targetBindingId=choiceBindingId). Distinct from ForEachEffectNode (iterates a TargetNode's PRESENT object matches, not players filtered by an earlier choice)."
+            "$comment": "'For each player that chooses Cards, you and that player each draw 1.' (Party Favors) - iterates the players who picked 'matchingOption' in the ChooseOptionEffectNode named by choiceBindingId, running 'effect' once per matching player with that player available as ReferenceNode(role='chosen_player', targetBindingId=choiceBindingId). Distinct from ForEachEffectNode (iterates a TargetNode's PRESENT object matches, not players filtered by an earlier choice). ALSO used (schema 2.75) to iterate the players who accepted an EachPlayerOptionalActionNode (see that node's own $comment) - choiceBindingId then names that node's own bindingId instead of a ChooseOptionEffectNode's, and matchingOption is always the fixed sentinel 'did' (never a printed option name) since that node has no named options at all, just an accept/decline outcome."
+        },
+        "EachPlayerOptionalActionNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "chooser",
+                "action",
+                "bindingId"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "each_player_optional"
+                },
+                "chooser": {
+                    "$ref": "#/$defs/ReferenceNode",
+                    "$comment": "WHO independently decides - e.g. role='each_player' for 'you and each opponent may...' (Card Sharp, sfd-081-221: every player in the game, self included)."
+                },
+                "action": {
+                    "$ref": "#/$defs/EffectNode",
+                    "$comment": "What each chooser MAY do, resolved separately and independently by each of them (not a group decision) - e.g. 'play a Gold gear token exhausted'."
+                },
+                "bindingId": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                }
+            },
+            "$comment": "Added (schema 2.75) for Card Sharp (sfd-081-221, the only corpus card with this shape): 'you and each opponent may play a Gold gear token exhausted. For each opponent who did, you play a Gold gear token exhausted.' Distinct from ChooseOptionEffectNode (a choice between 2+ NAMED options as printed on the card, e.g. 'Cards or Runes') - this is a single MANDATORY-OR-NOT action ('may X') with no named alternative at all, just accept/decline, performed independently by every player named by 'chooser' rather than one chooser picking once. bindingId lets a later ForEachChoiceEffectNode (matchingOption='did') count/iterate the players who accepted, the same relationship ChooseOptionEffectNode already has with its own ForEachChoiceEffectNode consumers."
         },
         "CostGatedEffectNode": {
             "type": "object",
@@ -2229,6 +2313,27 @@
                         }
                     ]
                 },
+                "grantedCost": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ResourceCostNode"
+                        },
+                        {
+                            "type": "array",
+                            "minItems": 2,
+                            "items": {
+                                "$ref": "#/$defs/ResourceCostNode"
+                            }
+                        },
+                        {
+                            "$ref": "#/$defs/ReferenceNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Added (schema 2.74) for grantedKeywordId='repeat'/'accelerate' specifically - unlike Shield/Deflect/Predict (a plain NUMBER parameter, carried in 'amount'), KeywordDictionary.json's own 'repeat'/'accelerate' entries declare a 'cost'-typed parameter (rule 820/805's Optional Additional Cost), which 'amount' (a numeric ValueNode) cannot represent. A single-or-array ResourceCostNode (Syndra, Transcendent-style hypothetical fixed grant: 'your spells have [Repeat] [2][Chaos]') for a LITERALLY PRINTED cost. A ReferenceNode instead for 'equal to its [base] cost' (Temporal Portal sfd-078-221, unl-216-219): rather than decomposing into ResourceCostNode fields with a dynamically-copied DOMAIN (which ResourceCostNode.domain, a fixed enum, cannot express - the referenced spell's domain isn't known until it's actually played), this is a WHOLESALE 'copy this object's own printed cost verbatim' reference, the same wholesale-reference idea as ModifierEffectNode.copySource/CostModifierNode.linkedCostBinding rather than a third way to decompose a cost. Null for every other grantedKeywordId, and for 'repeat'/'accelerate' grants that happen to need no parameter at all (not evidenced in the corpus, but schema-legal)."
+                },
                 "grantedAbility": {
                     "anyOf": [
                         {
@@ -2267,14 +2372,15 @@
                         {
                             "type": "string",
                             "enum": [
-                                "text_only"
+                                "text_only",
+                                "keywords_only"
                             ]
                         },
                         {
                             "type": "null"
                         }
                     ],
-                    "$comment": "Added (schema 2.72) for Svellsongur (sfd-059-221, the only corpus card with this shape): 'As this is attached to a unit, copy that unit's text to this Equipment's effect text for as long as this is attached to it.' - unlike Deceiver/Mirror Image (become a FULL copy of the source: Might, cost, type, everything), this Equipment copies ONLY the attached unit's rules text onto its own Effect Text (rule 719.1 already defines the OPPOSITE direction - an Attached card's OWN Effect Text is appended to its Top-Most Card's Rules Text by default; this card additionally does the reverse). Null (the default, existing behavior for every prior become_copy_of use) means a full copy, matching Deceiver/Mirror Image's own established meaning - this field only narrows that for the one corpus card that needs it, rather than retrofitting a required field onto every existing construction site with a new meaning."
+                    "$comment": "Added (schema 2.72) for Svellsongur (sfd-059-221, the only corpus card with this shape): 'As this is attached to a unit, copy that unit's text to this Equipment's effect text for as long as this is attached to it.' - unlike Deceiver/Mirror Image (become a FULL copy of the source: Might, cost, type, everything), this Equipment copies ONLY the attached unit's rules text onto its own Effect Text (rule 719.1 already defines the OPPOSITE direction - an Attached card's OWN Effect Text is appended to its Top-Most Card's Rules Text by default; this card additionally does the reverse). Null (the default, existing behavior for every prior become_copy_of use) means a full copy, matching Deceiver/Mirror Image's own established meaning - this field only narrows that for the one corpus card that needs it, rather than retrofitting a required field onto every existing construction site with a new meaning. 'keywords_only' added (schema 2.77) for Kato the Arm (sfd-112-221): 'give a friendly unit my keywords...' - copies ONLY the currently-active KEYWORDS off the source (self here) onto the target, not its rules text/Might/cost/type - a third narrowing sibling to 'text_only', not a generalized 'copy layer X' enum, since only these two scopes are evidenced."
                 },
                 "permissionId": {
                     "anyOf": [
@@ -2300,14 +2406,15 @@
                                 "play_cards",
                                 "activate_this_ability",
                                 "play_to_open_battlefield",
-                                "hide_ignoring_costs"
+                                "hide_ignoring_costs",
+                                "activate_my_abilities"
                             ]
                         },
                         {
                             "type": "null"
                         }
                     ],
-                    "$comment": "Required (non-null) only when operation is grant_permission/restrict_permission. A closed, growing catalog (matching the NamedConditionId/DomainId precedent) rather than free text - grounded in the 11 distinct corpus sentences found ('I can be played to an occupied battlefield', 'I can't be chosen by enemy spells and abilities', 'I must be assigned combat damage last'...). 'can'/'may' -> grant_permission (removes a default restriction); 'can't'/'don't'/'must not' -> restrict_permission (adds a restriction); 'must' -> restrict_permission on the negation (e.g. 'must be assigned last' = 'restricted from being assigned anywhere but last'). 'play_to_open_battlefield' added for Miss Fortune, Buccaneer ('Friendly units may be played to open battlefields.' - rule 169.10.c). 'hide_ignoring_costs' added for Guerilla Warfare ogn-264-298 ('You can hide cards ignoring costs this turn.' - rule 811.1.b: hiding normally costs [A]; this waives it for the duration). Recommend promoting to a standalone PermissionDictionary.json once enough entries accumulate, same recommendation as NamedConditionId."
+                    "$comment": "Required (non-null) only when operation is grant_permission/restrict_permission. A closed, growing catalog (matching the NamedConditionId/DomainId precedent) rather than free text - grounded in the 11 distinct corpus sentences found ('I can be played to an occupied battlefield', 'I can't be chosen by enemy spells and abilities', 'I must be assigned combat damage last'...). 'can'/'may' -> grant_permission (removes a default restriction); 'can't'/'don't'/'must not' -> restrict_permission (adds a restriction); 'must' -> restrict_permission on the negation (e.g. 'must be assigned last' = 'restricted from being assigned anywhere but last'). 'play_to_open_battlefield' added for Miss Fortune, Buccaneer ('Friendly units may be played to open battlefields.' - rule 169.10.c). 'hide_ignoring_costs' added for Guerilla Warfare ogn-264-298 ('You can hide cards ignoring costs this turn.' - rule 811.1.b: hiding normally costs [A]; this waives it for the duration). 'activate_my_abilities' added (schema 2.76) for Renata Glasc, Mastermind (sfd-088-221/sfd-088a-221): 'Use my abilities only while I'm at a battlefield.' - the SAME rule 377.2.b restriction as 'activate_this_ability' (already wired for 'Use this ability only while...', embedded as a trailing step within ONE specific ActivatedAbilityNode's own effect sequence), but as a STANDALONE StaticAbilityNode restricting ALL of this card's activated abilities at once (plural 'abilities', a separate sentence/paragraph on the card, not attached to any single ability's own text). Recommend promoting to a standalone PermissionDictionary.json once enough entries accumulate, same recommendation as NamedConditionId."
                 },
                 "duration": {
                     "$ref": "#/$defs/DurationNode"

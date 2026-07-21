@@ -115,6 +115,7 @@ final class EffectWrapperParser
                     'kind' => 'cost_modifier',
                     'appliesTo' => 'own_play_cost',
                     'reductionPerMatch' => ['kind' => 'resource', 'resource' => $resource, 'amount' => $value, 'domain' => null],
+                    'reductionIsChoice' => null,
                     'countedBy' => null,
                     'minimumCost' => null,
                     'linkedCostBinding' => null,
@@ -696,6 +697,30 @@ final class EffectWrapperParser
         $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
+        // "Give the next spell you play this turn [Repeat] equal to its
+        // cost." (Temporal Portal, sfd-078-221) - a leading "Give" is
+        // stripped here rather than at the "Give <target> <grant>" branch
+        // above (which already tried and failed: TargetPhraseParser has no
+        // "the next X you play this turn" grammar at all, only this
+        // DelayedEffectNode path does). Everything below already builds the
+        // exact same shape either way; "Give" is just the imperative framing
+        // verb, not a different meaning.
+        if (($canon[0] ?? null) === 'give') {
+            $words = array_slice($words, 1);
+            $canon = array_slice($canon, 1);
+            // $tokens (still punctuation-inclusive) is re-sliced too - the
+            // token-position mapping loop further down counts non-
+            // punctuation tokens against the ORIGINAL $tokens, which must
+            // stay in sync with $canon or every position computed below
+            // would be off by one for any card with a leading "Give".
+            foreach ($tokens as $ti => $t) {
+                if ($t->type !== LexicalTokenType::Punctuation) {
+                    $tokens = array_slice($tokens, $ti + 1);
+                    break;
+                }
+            }
+        }
+
         if (($canon[0] ?? null) === 'when') {
             $whenDamage = $this->parseWhenTakesDamageDelayedEffect($tokens, $canon, $objectTypeWords);
             if ($whenDamage !== null) {
@@ -736,7 +761,13 @@ final class EffectWrapperParser
             return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
         }
 
-        if (array_slice($canon, 0, 2) === ['the', 'next'] && isset($canon[2]) && in_array($canon[2], $objectTypeWords, true)) {
+        if (in_array($canon[0] ?? null, ['the', 'your'], true) && ($canon[1] ?? null) === 'next'
+            && isset($canon[2]) && in_array($canon[2], $objectTypeWords, true)
+        ) {
+            // "your next spell" (unl-216-219) means the same "friendly" +
+            // "first future match" as "the next spell" - the filter below
+            // already hardcodes controller='friendly' regardless of which
+            // word introduced it, so no other change is needed for "your".
             $quantifier = 'first';
             $cardType = $canon[2];
             $pos = 3;
@@ -757,7 +788,11 @@ final class EffectWrapperParser
 
         if (array_slice($canon, $pos, 2) === ['you', 'play']) {
             $pos += 2;
-        } else {
+        } elseif ($quantifier !== 'first') {
+            // "you play" is only ever OMITTED alongside "the/your next"
+            // (unl-216-219: "give your next spell this turn [Repeat]..." -
+            // no relative clause at all); the bare-plural 'each' shape
+            // (Confront: "Units you play this turn...") always states it.
             return null;
         }
         if (($canon[$pos] ?? null) !== 'this turn') {

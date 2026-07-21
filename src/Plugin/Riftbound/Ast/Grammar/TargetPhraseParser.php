@@ -575,6 +575,19 @@ final class TargetPhraseParser
             $pos += 8;
         }
 
+        // "Your spells THAT CHOOSE ME cost [Energy]1 or [Rainbow] less."
+        // (Irelia, Graceful - sfd-141-221/sfd-141a-221, the only corpus card
+        // with this shape) - rule 355.10's own 'target' terminology ("choose"
+        // is the game's formal verb for what makes an object a target) as a
+        // relative-clause filter qualifier, not a bound reference or a
+        // separate condition - targets_me (schema 2.78).
+        if ($pos + 2 < $count && $canonicalWords[$pos] === 'that' && $canonicalWords[$pos + 1] === 'chosen'
+            && $canonicalWords[$pos + 2] === 'me'
+        ) {
+            $namedConditions[] = 'targets_me';
+            $pos += 3;
+        }
+
         if ($this->keywordLookup !== null && $pos + 1 < $count && $canonicalWords[$pos] === 'with') {
             $keywordWord = $this->normalizeKeywordWord($canonicalWords[$pos + 1]);
             if ($this->keywordLookup->isKnownKeywordId($keywordWord)) {

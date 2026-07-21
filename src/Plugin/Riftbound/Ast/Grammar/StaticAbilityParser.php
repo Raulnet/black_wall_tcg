@@ -136,6 +136,48 @@ final class StaticAbilityParser
             ]];
         }
 
+        // "Optional additional costs you pay cost [Energy]1 or [Rainbow]
+        // less." (Ezreal, Prodigy - sfd-149-221/sfd-149a-221, the only
+        // corpus cards with this shape) - rule 356.2.b's Optional Costs,
+        // reduced universally (no card-type/tag scoping at all, unlike
+        // Eager Apprentice's matching_play_cost) - checked early since
+        // "Optional additional costs" is not an object TargetPhraseParser
+        // could ever bind a subject to. Delegates the trailing "cost X or Y
+        // less" straight to costReductionParser (the same grammar "I/This
+        // cost(s) X less" already uses), then overrides its default
+        // 'own_play_cost' appliesTo.
+        if (array_slice($earlyCanon, 0, 5) === ['optional', 'additional', 'costs', 'you', 'pay']) {
+            $earlyWords = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+            $optionalCostModifier = $this->costReductionParser->parse(array_slice($earlyWords, 5));
+            if ($optionalCostModifier !== null) {
+                $optionalCostModifier['appliesTo'] = 'optional_additional_costs_paid';
+
+                return ['kind' => 'static', 'condition' => null, 'modifier' => $optionalCostModifier];
+            }
+        }
+
+        // "Use my abilities only while I'm at a battlefield." (Renata
+        // Glasc, Mastermind - sfd-088-221/sfd-088a-221, the only corpus
+        // cards with this shape) - the SAME rule 377.2.b restriction as
+        // "Use this ability only while..." (already wired inside
+        // EffectWrapperParser as a TRAILING step within one specific
+        // ActivatedAbilityNode's own effect), but here it's its OWN
+        // standalone sentence/paragraph restricting ALL of this card's
+        // activated abilities at once (plural "abilities") - new
+        // `activate_my_abilities` PermissionId (schema 2.76) rather than
+        // reusing `activate_this_ability`, which specifically means ONE
+        // ability's own activation.
+        if ($earlyCanon === ['use', 'my', 'ability', 'only', 'while', "i'm", 'at', 'a', 'battlefield zone']) {
+            $selfTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
+
+            return ['kind' => 'static', 'condition' => null, 'modifier' => [
+                'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'restrict_permission',
+                'target' => $selfTarget, 'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
+                'permissionId' => 'activate_my_abilities',
+                'duration' => ['kind' => 'while_condition', 'condition' => ['kind' => 'named', 'conditionId' => 'is_at_battlefield', 'of' => $selfTarget]],
+            ]];
+        }
+
         // "As this is attached to a unit, copy that unit's text to this
         // Equipment's effect text for as long as this is attached to it."
         // (Svellsongur, sfd-059-221, the only corpus card with this shape) -
@@ -306,7 +348,7 @@ final class StaticAbilityParser
                     }
                     $modifier = [
                         'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $filter,
-                        'reductionPerMatch' => $reduction, 'countedBy' => null, 'minimumCost' => $minCost, 'linkedCostBinding' => null,
+                        'reductionPerMatch' => $reduction, 'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => $minCost, 'linkedCostBinding' => null,
                     ];
 
                     return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
@@ -521,7 +563,7 @@ final class StaticAbilityParser
                 }
                 $modifier = [
                     'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $subjectMatch['target']['filter'],
-                    'reductionPerMatch' => $reduction, 'countedBy' => null, 'minimumCost' => $minCost, 'linkedCostBinding' => null,
+                    'reductionPerMatch' => $reduction, 'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => $minCost, 'linkedCostBinding' => null,
                 ];
 
                 return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
@@ -530,6 +572,20 @@ final class StaticAbilityParser
             // Try the cost-reduction family first ("I/This cost(s) X less...").
             $costModifier = $this->costReductionParser->parse(array_slice($words, $pos));
             if ($costModifier !== null) {
+                // "Your spells that choose me cost [Energy]1 or [Rainbow]
+                // less." (Irelia, Graceful) - DynamicCostReductionParser
+                // always builds 'own_play_cost' (its usual subject is "I"/
+                // "This"), but here the subject is a real FILTERED target
+                // ($subjectMatch['target']['reference'] === null, unlike a
+                // pronoun's role='self') - the SAME "matching_play_cost"
+                // reroute the "X costs are reduced by Y" shape above already
+                // does, just reached via the "cost(s) X less" grammar
+                // instead.
+                if (($subjectMatch['target']['reference'] ?? null) === null) {
+                    $costModifier['appliesTo'] = 'matching_play_cost';
+                    $costModifier['appliesToFilter'] = $subjectMatch['target']['filter'];
+                }
+
                 return ['kind' => 'static', 'condition' => $condition, 'modifier' => $costModifier];
             }
 

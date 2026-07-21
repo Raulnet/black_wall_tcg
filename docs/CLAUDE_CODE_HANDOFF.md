@@ -32,11 +32,11 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
 
 ## 2. État actuel
 
-- **817/952 cartes résolues (85.8%)**, **1340/1481 abilities (90.5%)**, mesuré en PHP
+- **831/952 cartes résolues (87.3%)**, **1354/1481 abilities (91.4%)**, mesuré en PHP
   réel. **Toutes les cartes `ogn-*` et `ogs-*` sont résolues.** Le scope `sfd-*`/`unl-*`
-  a été explicitement demandé par l'utilisateur cette session — la liste
-  `report-unresolved` commence désormais à `sfd-078-221`.
-- `CardAst.schema.json` en version **2.73**. Historique des bumps (tous avec grounding
+  a été explicitement demandé par l'utilisateur (confirmé à nouveau plusieurs fois) —
+  la liste `report-unresolved` commence désormais à `sfd-146-221`.
+- `CardAst.schema.json` en version **2.80**. Historique des bumps (tous avec grounding
   précis dans le rulebook, voir §7 pour le détail ; **2.50→2.57 : sessions non
   journalisées ici, voir les messages de commit de la période**) :
 
@@ -72,6 +72,13 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   | 2.71 | `EventCountValueNode` (Needlessly Large Yordle sfd-055-221 — compte d'ÉVÉNEMENTS, pas d'objets, pour `CostModifierNode.countedBy`) |
   | 2.72 | `ModifierEffectNode.copyScope` (`'text_only'`) + `attached_to` dans `ReferenceNode.role` (Svellsongur sfd-059-221 — copie dynamique du texte d'une unité liée) |
   | 2.73 | `is_attached_to_me` dans `NamedConditionId` + `double_attribute` dans `ModifierEffectNode.operation` + `might_bonus` dans `.attribute` (Gearhead sfd-068-221 — doublement multiplicatif du Might Bonus, rule 137) |
+  | 2.74 | `ModifierEffectNode.grantedCost` (Temporal Portal sfd-078/unl-216 — cost-shaped, distinct de `amount` car Repeat/Accelerate déclarent un paramètre "cost", pas "number") |
+  | 2.75 | `EachPlayerOptionalActionNode` dans `EffectNode` (Card Sharp sfd-081-221 — action optionnelle "may X" jouée indépendamment par chaque joueur, réutilise `ForEachChoiceEffectNode` pour compter les "did") |
+  | 2.76 | `activate_my_abilities` dans `PermissionId` (Renata Glasc sfd-088/088a — restriction "Use only while..." portant sur TOUTES les habilités, pas une seule) |
+  | 2.77 | `keywords_only` dans `ModifierEffectNode.copyScope` (Kato the Arm sfd-112-221 — copie des mots-clés actifs de la source, distinct de `grant_ability_pool` qui ne couvre que les habilités à coût Exhaust) |
+  | 2.78 | `reductionIsChoice` sur `CostModifierNode` + `targets_me` dans `NamedConditionId` (Irelia sfd-141/141a — "cost X or Y less" = alternative, pas cumul ; "spells that choose me" = rule 355.10 targeting) |
+  | 2.79 | `optional_additional_costs_paid` dans `CostModifierNode.appliesTo` (Ezreal sfd-149/149a — réduction universelle des coûts additionnels optionnels, rule 356.2.b) |
+  | 2.80 | `ResourceSpentValueNode` (Sivir sfd-143/143a — total cumulatif d'une ressource dépensée ce tour, distinct de `EventCountValueNode` qui compte des événements discrets) |
 
 - **Bug de désynchronisation corrigé** : `AstAssembler::SCHEMA_VERSION` était figé à
   `'1.8'` alors que le schéma déclarait `'2.36'` — tous les fichiers générés étaient
@@ -621,6 +628,130 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
     cards", voir `sfd-018-221` ci-dessus) a reçu la réponse inverse : isoler, documenter,
     ne pas généraliser cette session.
 
+- **Nouvelle session — suite du scope `sfd-*`/`unl-*` (817 → 825/952, schéma 2.73 →
+  2.77).** Confirmé à nouveau explicitement par l'utilisateur en début de session
+  ("continue avec sfd-078-221 en suivant l'ordre"). Cartes résolues dans l'ordre :
+  - **`sfd-078-221` (Temporal Portal) + `unl-216-219` (The Academy)** — "Give the next
+    spell you play this turn [Repeat] equal to its cost." / "give your next spell this
+    turn [Repeat] equal to its base cost." Motif déjà repéré comme trou dans le
+    `$comment` d'`AdditionalCostAbilityNode` depuis la session où ce nœud a été
+    construit ("~4 corpus cards", "GRANTED via a modifier rather than printed"). Trois
+    correctifs séparés : (1) `EffectWrapperParser::parseDelayedEffect()` accepte
+    désormais un "Give" en tête (jamais géré, la branche "Give <target> <grant>"
+    échouait avant même d'atteindre ce code puisque `TargetPhraseParser` n'a aucune
+    grammaire "the next X you play this turn") ; (2) la même méthode accepte "your
+    next TYPE" en plus de "the next TYPE", et rend "you play" OPTIONNEL (unl-216-219 ne
+    l'a pas du tout) ; (3) nouveau `ModifierEffectNode.grantedCost` (schéma 2.74) —
+    Repeat/Accelerate déclarent un paramètre "cost" dans `KeywordDictionary.json`, pas
+    "number" comme Shield/Deflect/Predict, donc `amount` (un `ValueNode` numérique) ne
+    convient pas ; "equal to its cost" devient une référence EN BLOC (`ReferenceNode`,
+    pas un `ResourceCostNode` décomposé) vers l'objet dont le coût est copié, car le
+    DOMAINE du coût de la carte pas encore jouée est inconnu au moment du parsing.
+    Nouvelle méthode `ModifierGrantParser::matchEqualToItsCost()`. "base" canonicalise
+    en Zone ('base', le terrain) — collision positionnelle résolue en ne vérifiant ce
+    mot qu'immédiatement avant le mot littéral "cost".
+  - **`sfd-081-221` (Card Sharp)** — "you and each opponent may play a Gold gear token
+    exhausted. For each opponent who did, you play a Gold gear token exhausted."
+    Confirmé explicitement par l'utilisateur avant de construire. Nouveau
+    `EachPlayerOptionalActionNode` (schéma 2.75) — distinct de `ChooseOptionEffectNode`
+    (choix entre options NOMMÉES comme "Cards or Runes") car "may X" n'a aucune option
+    nommée, juste accepter/décliner, effectué indépendamment par chaque joueur nommé
+    par `chooser` (`role='each_player'` ici). Réutilise `ForEachChoiceEffectNode`
+    (`matchingOption='did'`, une valeur sentinelle fixe plutôt qu'un nom d'option
+    imprimé) pour compter/itérer les joueurs ayant accepté — pas de nouveau mécanisme
+    de comptage. Nouvelle méthode
+    `SequenceEffectParser::tryParseEachPlayerOptionalThenForEachWhoDid()`.
+  - **`sfd-088-221`/`sfd-088a-221` (Renata Glasc, Mastermind)** — "Use my abilities
+    only while I'm at a battlefield." La MÊME restriction rule 377.2.b que "Use this
+    ability only while..." (déjà câblée comme étape finale À L'INTÉRIEUR d'un
+    `ActivatedAbilityNode` précis), mais ici une phrase autonome restreignant TOUTES
+    les habilités de la carte à la fois. Nouveau `PermissionId 'activate_my_abilities'`
+    (schéma 2.76), squelette exact dans `StaticAbilityParser`.
+  - **`sfd-096-221` (Laurent Bladekeeper) + `sfd-138-221` (Windsinger)** — "Ganking (I
+    can move...)" / "Hidden (Hide now...)" IMPRIMÉS SANS CROCHETS dans la donnée
+    source (vérifié jusque dans `cards.json` brut ET le `richText`/`accessibilityText`
+    d'origine — un vrai défaut de donnée, pas un bug de normalisation de ce projet).
+    Seulement 2 cartes sur tout le corpus affectées (recherché systématiquement).
+    Plutôt que documenter comme trou de données et abandonner, nouveau chemin dans
+    `AbilitySegmenter` reconnaissant un mot-clé NU (sans crochets) quand (a) c'est
+    l'unique contenu de la ligne après le retrait du rappel entre parenthèses ET (b)
+    `KeywordDictionary.isKnownKeywordId()` le confirme — pas une supposition sur du
+    texte libre : les DEUX conditions (forme + dictionnaire fermé) doivent tenir, donc
+    aucune phrase ordinaire commençant par un mot qui ressemble à un mot-clé ne peut
+    déclencher ceci par accident. `AbilitySegmenter` est une classe FONDAMENTALE (stage
+    1, traverse chaque carte) — diff avant/après tout le corpus vérifié malgré
+    l'absence de test dédié (`AbilitySegmenterTest` mentionné dans son propre docblock
+    n'existe pas dans ce repo).
+  - **`sfd-112-221` (Kato the Arm)** — "give a friendly unit my keywords and +Might
+    equal to my Might this turn." Confirmé explicitement par l'utilisateur avant de
+    construire. Nouveau `copyScope='keywords_only'` (schéma 2.77, troisième valeur
+    sœur de `text_only` ajouté pour Svellsongur) + nouvelle méthode
+    `ModifierGrantParser::tryParseMyKeywordsAndMightGrant()` reconnaissant le squelette
+    exact "my keywords and might equal to my might" et construisant DEUX
+    `ModifierEffectNode` (copie des mots-clés + gain de Might dynamique via
+    `StatRefValueNode`) plutôt qu'un mécanisme de don composé générique.
+  - **Diff avant/après mesuré après CHAQUE fix** (comme la session précédente) : zéro
+    régression à chaque étape, y compris pour les deux changements touchant des classes
+    partagées/fondamentales (`AbilitySegmenter`, `TargetPhraseParser` déjà touché à la
+    session précédente). Compteur final : 817 → **825/952** (+8).
+  - **Un trou silencieux annexe repéré en cours de route, non corrigé** :
+    `sfd-138-221` (Windsinger) — "return another unit at a battlefield with 3 Might or
+    less to its owner's hand" perd "with 3 Might or less" (une comparaison de stat sur
+    le filtre de cible, `SelectorFilterNode.statComparisons` existe déjà mais n'est
+    câblé nulle part) dans `_unparsedContext` SANS lever de diagnostic — la carte
+    compte quand même comme "résolue" (0 diagnostic) avant et après ce fix, donc hors
+    du périmètre direct de cette session ; documenté en §8.
+  - **Correction de communication** : les questions posées à l'utilisateur via
+    `AskUserQuestion` doivent être phrasées ENTIÈREMENT en français (citations
+    littérales du texte anglais des cartes exceptées) — une première formulation
+    mélangeait du français et de l'anglais, corrigée immédiatement par l'utilisateur.
+    Sauvegardé en mémoire persistante pour les sessions futures.
+
+- **Suite immédiate de la même session — 825 → 831/952, schéma 2.77 → 2.80.**
+  - **`sfd-141-221`/`sfd-141a-221` (Irelia, Graceful)** — "Your spells that choose me
+    cost [Energy]1 or [Rainbow] less." Deux ajouts : (1) `NamedConditionId 'targets_me'`
+    (schéma 2.78, rule 355.10 — "choose" est le verbe formel du jeu pour le ciblage),
+    câblé comme qualificatif de filtre "that chosen me" dans `TargetPhraseParser`
+    (piège découvert en testant : "choose" canonicalise en 'chosen', pas 'choose' —
+    vérifié contre le tokenizer réel, pas supposé) ; (2) `CostModifierNode.
+    reductionIsChoice` (schéma 2.78) — "or" entre deux symboles de coût signifie une
+    réduction ALTERNATIVE (le payeur choisit laquelle appliquer), pas cumulée comme
+    Master Yi's "and" — `DynamicCostReductionParser`'s boucle de scan de symboles
+    étendue pour accepter "or" entre deux Symbols en plus d'une suite consécutive.
+    `StaticAbilityParser` route désormais vers `appliesTo='matching_play_cost'` quand
+    le sujet du "cost(s) X less" n'est pas un pronom self (`$subjectMatch['target']
+    ['reference'] === null`), pas seulement via la forme "X costs are reduced by Y"
+    déjà câblée.
+  - **`sfd-149-221`/`sfd-149a-221` (Ezreal, Prodigy)** — "Optional additional costs you
+    pay cost [Energy]1 or [Rainbow] less." Nouveau `appliesTo='optional_additional_costs_paid'`
+    (schéma 2.79, rule 356.2.b) — réduction universelle de TOUT coût additionnel
+    optionnel payé par le contrôleur, sans filtre de type de carte du tout (contrairement
+    à `matching_play_cost`). Squelette exact dans `StaticAbilityParser`, délègue
+    directement à `costReductionParser` pour la partie "cost X or Y less" déjà
+    réutilisable depuis le fix Irelia.
+  - **Bug silencieux corpus-wide corrigé au passage** : `ModifierGrantParser::
+    tryParseArithmetic` n'avait AUCUNE notion d'une continuation "and KEYWORD" après un
+    gain de Might (seulement "to a minimum/maximum of..."/"for each...") — "I have +2
+    Might and [Ganking]" perdait silencieusement le don du mot-clé, SANS diagnostic, sur
+    **5 cartes** dont 3 déjà comptées "résolues" avant ce fix (`unl-075-219`,
+    `unl-047-219`, `unl-108-219` — découvert en creusant `sfd-143-221`/`sfd-143a-221`
+    qui présentaient le même motif). Corrigé en détectant "and KEYWORD_CONNU" en fin de
+    tokens AVANT d'appeler `tryParseArithmetic`, et en construisant les deux
+    `ModifierEffectNode` (arithmétique + `grant_keyword`) séparément plutôt que
+    d'essayer de faire gérer les deux formes par une seule méthode.
+  - **`sfd-143-221`/`sfd-143a-221` (Sivir, Mercenary)** — "If you've spent at least
+    [Rainbow][Rainbow] this turn, I have +2 Might and [Ganking]." Confirmé
+    explicitement par l'utilisateur avant de construire. Nouveau `ResourceSpentValueNode`
+    (schéma 2.80) — un TOTAL CUMULATIF d'une ressource dépensée ce tour (compte le
+    nombre de symboles Rainbow consécutifs après "at least", pas un seul token
+    numérique), distinct d'`EventCountValueNode` (compte des ÉVÉNEMENTS discrets, pas
+    un montant de ressource) et de `StatRefValueNode` (lit une valeur ACTUELLE, pas un
+    cumul par tour). "spent" canonicalise en 'lose' (même alias que "spend a buff"
+    déjà noté pour The Boss, vérifié à nouveau contre le tokenizer réel).
+  - **Diff avant/après mesuré après CHAQUE fix** : zéro régression à chaque étape.
+    Compteur final de cette session complète : 796 → **831/952** (+35, sur les deux
+    tours de travail cumulés).
+
 ## 8. Trous connus, documentés et volontairement laissés ouverts
 
 - **Résolution générale pronom→binding Choose** — "its"/"it" dans une phrase
@@ -704,17 +835,25 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   carte future en ajoute une, il faudra désambiguïser par le TYPE de l'objet lié
   (unit → `is_equipped`, gear → `is_attached`), pas par le mot seul. Même famille de
   piège que les régressions "buff"/"you"-"friendly" de sessions antérieures.
+- **`sfd-138-221` (Windsinger)** — "return another unit at a battlefield with 3 Might
+  or less to its owner's hand" perd le qualificatif "with 3 Might or less" (comparaison
+  de stat sur le FILTRE de la cible) dans `_unparsedContext` SANS lever de diagnostic —
+  la carte compte "résolue" (0 diagnostic) malgré cette perte. `SelectorFilterNode.
+  statComparisons` (`ComparisonConditionNode[]`) existe déjà dans le schéma mais n'est
+  câblé nulle part dans `TargetPhraseParser` — aucune carte du corpus ne l'utilise
+  actuellement. Pas corrigé cette session (repéré en marge d'un autre fix, la carte
+  n'apparaissait déjà plus dans `report-unresolved`).
 
 ## 9. Prochaine étape
 
 **Le bloc `ogn-*`/`ogs-*` est terminé.** Le scope `sfd-*`/`unl-*` a été confirmé
-explicitement par l'utilisateur cette session — continuer dans cet ordre, en suivant
-strictement l'ordre des IDs retourné par `report-unresolved`, cas particulier par cas
-particulier comme cette session l'a fait. Prochaine carte non résolue :
-**`sfd-078-221`**.
+explicitement par l'utilisateur (à nouveau cette session) — continuer dans cet ordre,
+en suivant strictement l'ordre des IDs retourné par `report-unresolved`, cas
+particulier par cas particulier comme les sessions précédentes l'ont fait. Prochaine
+carte non résolue : **`sfd-146-221`**.
 
 ```bash
-php bin/console riftbound:ast:generate --card-id sfd-078-221 --show-diagnostics
+php bin/console riftbound:ast:generate --card-id sfd-146-221 --show-diagnostics
 ```
 
 Pour la liste à jour (le classement peut changer à chaque correctif) :

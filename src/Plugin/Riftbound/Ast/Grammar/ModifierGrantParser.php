@@ -83,9 +83,52 @@ final class ModifierGrantParser
         $duration = $this->extractTrailingDuration($tokens);
         $tokens = $duration['remaining'];
 
-        $arithmetic = $this->tryParseArithmetic($tokens, $target, $duration['duration']);
+        $keywordsCopyGrant = $this->tryParseMyKeywordsAndMightGrant($tokens, $target, $duration['duration']);
+        if ($keywordsCopyGrant !== null) {
+            return $keywordsCopyGrant;
+        }
+
+        // "I have +2 Might and [Ganking]." (Sivir, Mercenary sfd-143-221/
+        // sfd-143a-221; Level-dependent unl-075-219/unl-047-219; unl-108-219
+        // - 5 corpus cards, 3 of them already counted "resolved" before this
+        // fix) - tryParseArithmetic has no concept of a trailing "and
+        // KEYWORD" continuation (only "to a minimum/maximum of..."/"for
+        // each..."), so it silently ignored everything after the Might
+        // amount and the keyword grant vanished with ZERO diagnostics - the
+        // same "0 diagnostic but semantically wrong" bug class found
+        // repeatedly in this pipeline. Stripped here, before arithmetic
+        // parsing, so tryParseArithmetic never even sees the trailing words
+        // it would have silently dropped.
+        $wordsForTrailer = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $trailingKeywordGrant = null;
+        $arithmeticTokens = $tokens;
+        if (count($wordsForTrailer) >= 2) {
+            $lastWord = $wordsForTrailer[count($wordsForTrailer) - 1];
+            $secondLastWord = $wordsForTrailer[count($wordsForTrailer) - 2];
+            $lastNormalized = mb_strtolower(str_replace('-', '_', $lastWord->raw));
+            if (mb_strtolower($secondLastWord->canonical ?? $secondLastWord->raw) === 'and'
+                && $this->keywordLookup->isKnownKeywordId($lastNormalized)
+            ) {
+                $trailingKeywordGrant = [
+                    'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'grant_keyword',
+                    'target' => $target, 'attribute' => null, 'amount' => null,
+                    'grantedKeywordId' => $lastNormalized, 'duration' => $duration['duration'],
+                ];
+                // Drop the trailing "and KEYWORD" from what arithmetic
+                // parsing sees - locate it by TOKEN identity (not just word
+                // count) so any punctuation between/around it is dropped too.
+                foreach ($tokens as $ti => $t) {
+                    if ($t === $secondLastWord) {
+                        $arithmeticTokens = array_slice($tokens, 0, $ti);
+                        break;
+                    }
+                }
+            }
+        }
+
+        $arithmetic = $this->tryParseArithmetic($arithmeticTokens, $target, $duration['duration']);
         if ($arithmetic !== null) {
-            return [$arithmetic];
+            return $trailingKeywordGrant !== null ? [$arithmetic, $trailingKeywordGrant] : [$arithmetic];
         }
 
         $keywordGrants = $this->tryParseKeywordGrants($tokens, $target, $duration['duration']);
@@ -98,6 +141,51 @@ final class ModifierGrantParser
             'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $tokens)),
             'reason' => 'grant did not match a recognized arithmetic or keyword-grant shape',
         ]];
+    }
+
+    /**
+     * "give a friendly unit my keywords and +[Might] equal to my Might this
+     * turn." (Kato the Arm, sfd-112-221, the only corpus card with this
+     * shape) - a COMPOUND grant joining two entirely different mechanisms
+     * with "and": copying all of the source's currently-active KEYWORDS
+     * (become_copy_of, copyScope='keywords_only', schema 2.77 - distinct
+     * from grant_ability_pool, which is scoped to Exhaust-cost Activated
+     * Abilities specifically, not printed keywords) and a dynamic Might
+     * buff sized by the source's OWN current Might (a StatRefValueNode, not
+     * a printed number). Neither tryParseArithmetic (expects a leading
+     * sign/number) nor tryParseKeywordGrants (expects a leading known
+     * KeywordId token) can even start matching "my keywords...", so this is
+     * checked first as its own exact skeleton rather than folded into
+     * either.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return list<array>|null
+     */
+    private function tryParseMyKeywordsAndMightGrant(array $tokens, array $target, array $duration): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if ($canon !== ['my', 'keywords', 'and', 'might', 'equal', 'to', 'my', 'might']) {
+            return null;
+        }
+
+        $selfTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
+
+        return [
+            [
+                'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'become_copy_of',
+                'target' => $target, 'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
+                'copySource' => $selfTarget, 'copyScope' => 'keywords_only',
+                'duration' => $duration,
+            ],
+            [
+                'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => 'increase',
+                'target' => $target, 'attribute' => 'might',
+                'amount' => ['kind' => 'stat_ref', 'stat' => 'might', 'of' => $selfTarget, 'aggregation' => null],
+                'grantedKeywordId' => null,
+                'duration' => $duration,
+            ],
+        ];
     }
 
     /**
@@ -226,7 +314,22 @@ final class ModifierGrantParser
             }
             $i++;
             $value = null;
-            if ($i < $count && ctype_digit($words[$i]->raw)) {
+            $grantedCost = null;
+            // "[Repeat] equal to its cost" (Temporal Portal sfd-078-221) /
+            // "[Repeat] equal to its base cost" (unl-216-219) - unlike
+            // Shield/Deflect/Predict's plain NUMBER parameter (the
+            // ctype_digit check just below), 'repeat'/'accelerate' declare a
+            // COST-typed parameter in KeywordDictionary.json - checked only
+            // for these two ids so a hypothetical future "[Shield] equal
+            // to..." (not evidenced) would never be silently misread.
+            if (in_array($normalized, ['repeat', 'accelerate'], true)) {
+                $costPhraseLen = $this->matchEqualToItsCost($words, $i);
+                if ($costPhraseLen > 0) {
+                    $grantedCost = $target['reference'] ?? ['role' => 'self'];
+                    $i += $costPhraseLen;
+                }
+            }
+            if ($grantedCost === null && $i < $count && ctype_digit($words[$i]->raw)) {
                 $value = (int) $words[$i]->raw;
                 $i++;
             }
@@ -238,6 +341,7 @@ final class ModifierGrantParser
                 'attribute' => null,
                 'amount' => $value !== null ? ['kind' => 'constant', 'amount' => $value] : null,
                 'grantedKeywordId' => $normalized,
+                'grantedCost' => $grantedCost,
                 'duration' => $duration,
             ];
 
@@ -266,6 +370,40 @@ final class ModifierGrantParser
         }
 
         return $grants;
+    }
+
+    /**
+     * "equal to its cost" (Temporal Portal sfd-078-221) / "equal to its
+     * base cost" (unl-216-219) - the granted Repeat/Accelerate's own cost
+     * parameter, copied wholesale from whatever object is being granted the
+     * keyword (see ModifierEffectNode.grantedCost's own $comment for why
+     * this is a ReferenceNode rather than a decomposed ResourceCostNode:
+     * the domain of "its cost" isn't known until the referenced object is
+     * actually played). "base" canonicalizes as a Zone token ('base', the
+     * board zone) here - a coincidental collision with the adjective
+     * meaning "printed/original", resolved positionally (checked only
+     * immediately before the literal word "cost").
+     *
+     * @param list<LexicalToken> $words
+     * @return int words consumed, 0 if no match
+     */
+    private function matchEqualToItsCost(array $words, int $start): int
+    {
+        $canon = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            array_slice($words, $start, 5),
+        );
+        if (array_slice($canon, 0, 3) !== ['equal', 'to', 'its']) {
+            return 0;
+        }
+        if (($canon[3] ?? null) === 'cost') {
+            return 4;
+        }
+        if (($canon[3] ?? null) === 'base' && ($canon[4] ?? null) === 'cost') {
+            return 5;
+        }
+
+        return 0;
     }
 
     /**

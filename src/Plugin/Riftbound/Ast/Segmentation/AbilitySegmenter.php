@@ -48,6 +48,11 @@ final class AbilitySegmenter
     private const SINGLE_LEAD_PATTERN =
         '/^\[(?P<term>[^\]]+)\]\s*(?:\[>\]|—|-{1,2})?\s*(?P<trailer>.*)$/u';
 
+    /** A line that, once the reminder is stripped, is ONLY a bare word (plus an
+     *  optional trailing number, e.g. "Assault 2") with no brackets at all. */
+    private const BARE_STANDALONE_PATTERN =
+        '/^(?P<term>\p{L}[\p{L}\-]*(?:\s+\d+)?)$/u';
+
     public function __construct(
         private readonly KeywordIdLookupInterface $keywordLookup,
     ) {
@@ -101,6 +106,29 @@ final class AbilitySegmenter
                 ],
                 $items['term'],
             );
+        }
+
+        // "Ganking (I can move from battlefield to battlefield.)" (Laurent
+        // Bladekeeper, sfd-096-221) / "Hidden (Hide now for [Rainbow] to
+        // react with later for [Energy]0.)" (sfd-138-221) - the source data
+        // is simply missing the brackets around an otherwise ordinary
+        // standalone keyword ability (every other corpus instance of both
+        // keywords IS bracketed, and the reminder text matches the known
+        // keyword's own canonical reminder verbatim) - a source data defect,
+        // not a new grammar shape, but unambiguous enough to fix rather than
+        // leave unresolved: `isKnownKeywordId` (the SAME check the bracketed
+        // path below already gates on) is the only thing licensing this,
+        // not a guess at free text. Checked BEFORE the bracketed
+        // SINGLE_LEAD_PATTERN below since there is no bracket to match here
+        // at all.
+        if (preg_match(self::BARE_STANDALONE_PATTERN, $head, $bareMatch) === 1
+            && $this->keywordLookup->isKnownKeywordId($this->normalizeTerm($bareMatch['term']))
+        ) {
+            return [[
+                'kind' => AbilitySegmentKind::StandaloneReference,
+                'term' => trim($bareMatch['term']),
+                'reminder' => $reminder,
+            ]];
         }
 
         if (preg_match(self::SINGLE_LEAD_PATTERN, $head, $leadMatch) === 1) {
