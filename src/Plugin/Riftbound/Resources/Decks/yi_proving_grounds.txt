@@ -1,0 +1,31 @@
+Legend:
+1 Master Yi, Wuju Bladesman
+
+Champion:
+1 Master Yi, Honed
+
+MainDeck:
+3 En Garde
+3 Meditation
+3 Playful Phantom
+3 Stalwart Poro
+3 Wielder of Water
+3 Cannon Barrage
+3 Mobilize
+3 Stormclaw Ursine
+3 Zephyr Sage
+3 Gentlemen's Duel
+2 Confront
+2 Mountain Drake
+2 Highlander
+1 Master Yi, Honed
+2 Master Yi, Meditative
+
+Battlefields:
+1 Altar to Unity
+1 Aspirant's Climb
+1 Fortified Position
+
+Runes:
+6 Calm Rune
+6 Body Rune

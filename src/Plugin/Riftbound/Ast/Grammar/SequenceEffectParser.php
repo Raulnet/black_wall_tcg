@@ -90,6 +90,11 @@ final class SequenceEffectParser
             return $special;
         }
 
+        $special = $this->tryParseSequentialPlayerChooseThenBulkAction($sentences);
+        if ($special !== null) {
+            return $special;
+        }
+
         $steps = [];
         $i = 0;
         $count = count($sentences);
@@ -1076,6 +1081,86 @@ final class SequenceEffectParser
         }
 
         return ['kind' => 'sequence', 'steps' => $steps];
+    }
+
+    /**
+     * "Starting with the next player, each other player chooses a unit you
+     * don't control that hasn't been chosen for this spell. Kill those
+     * units." (King's Edict, the only corpus card with this shape) - the
+     * leading turn-order marker is stripped first (same documented
+     * simplification stripStartingWithNextPlayer already applies for
+     * Promising Future/Whirlwind's sibling shape - WHO acts is preserved,
+     * only the ORDER they act in is lost). What remains is a per-player
+     * Choose (ForEachEffectNode over all_opponents, mirroring how "each
+     * other player" is already represented for ChooseOptionEffectNode in
+     * tryParseChoiceAndForEach) whose OWN filter excludes its OWN
+     * bindingId - "hasn't been chosen for this spell" means each
+     * successive player's choice must differ from every prior one, and
+     * since the same Choose step re-runs once per ForEach iteration, a
+     * self-referencing excludes is enough to describe it (accumulating the
+     * exclusion across iterations is EffectExecutor's job at runtime, same
+     * offline/online split as every other condition in this schema) -
+     * without inventing a distinct "excludes the whole binding history"
+     * concept for one card. The bulk "Kill those units" then targets the
+     * whole binding via a plural target_binding reference, same as any
+     * other later-sentence pronoun in this class.
+     *
+     * @param list<list<LexicalToken>> $sentences
+     */
+    private function tryParseSequentialPlayerChooseThenBulkAction(array $sentences): ?array
+    {
+        if (count($sentences) !== 2) {
+            return null;
+        }
+        $sentence0 = $this->stripStartingWithNextPlayer($sentences[0]);
+        $words0 = array_values(array_filter($sentence0, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon0 = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words0);
+        if (array_slice($canon0, 0, 4) !== ['each', 'other', 'player', 'choose']) {
+            return null;
+        }
+
+        $typeWords = ['unit', 'gear', 'legend'];
+        $rest = array_slice($canon0, 4);
+        if (($rest[0] ?? null) !== 'a' || !in_array($rest[1] ?? null, $typeWords, true)) {
+            return null;
+        }
+        $typeWord = $rest[1];
+        if (array_slice($rest, 2, 3) !== ['you', "don't", 'control']
+            || array_slice($rest, 5) !== ['that', "hasn't", 'been', 'chosen', 'for', 'this', 'spell']
+        ) {
+            return null;
+        }
+
+        $words1 = array_values(array_filter($sentences[1], static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon1 = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words1);
+        if ($canon1 !== ['kill', 'those', $typeWord]) {
+            return null;
+        }
+
+        $bindingId = 'kings_edict_choice';
+        $chooseTarget = [
+            'bindingId' => $bindingId, 'determiner' => 'a', 'quantity' => null,
+            'filter' => [
+                'cardTypeIds' => [$typeWord], 'tags' => [], 'lacksTags' => [],
+                'controller' => 'enemy', 'namedConditions' => [], 'lacksNamedConditions' => [],
+                'hasKeywordIds' => [], 'excludes' => ['role' => 'target_binding', 'targetBindingId' => $bindingId],
+            ],
+            'zone' => null, 'reference' => null,
+        ];
+        $forEach = [
+            'kind' => 'for_each',
+            'each' => ['bindingId' => null, 'determiner' => 'each', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'all_opponents']],
+            'effect' => ['kind' => 'choose', 'target' => $chooseTarget],
+        ];
+        $killAction = [
+            'kind' => 'action', 'effectId' => 'kill', 'amount' => null,
+            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]],
+            'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+            '_unparsedContext' => [],
+        ];
+
+        return ['kind' => 'sequence', 'steps' => [$forEach, $killAction]];
     }
 
     /**

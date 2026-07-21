@@ -247,6 +247,42 @@ final class StaticAbilityParser
             }
         }
 
+        // "Your [Deathknell] effects trigger an additional time." (Karthus,
+        // Eternal) / "Your hold effects for holding here trigger an
+        // additional time." (Blue Sentinel) / "Your conquer effects for
+        // conquering here trigger an additional time." (Red Brambleback) -
+        // "X effects" is not an object TargetPhraseParser can match (rule
+        // 383.4 names these CATEGORIES of Triggered Ability by their shared
+        // Condition - Conquer Effects, Hold Effects; rule 808.1.b.1 names
+        // Deathknell the same way), so checked before the normal
+        // subject+verb dispatch below, same as the other "subject is not
+        // really an object" special cases above. Category word maps
+        // directly to the EventId already used by matching
+        // TriggeredAbilityNode.trigger.events (KeywordAbilityResolver:
+        // deathknell->permanent_killed) - no new dictionary needed.
+        if (($canonicalWords[0] ?? null) === 'your' && ($canonicalWords[2] ?? null) === 'effects') {
+            $categoryToEvent = ['deathknell' => 'permanent_killed', 'hold' => 'held', 'conquer' => 'conquered'];
+            $category = $canonicalWords[1] ?? null;
+            if ($category !== null && isset($categoryToEvent[$category])) {
+                $locationScope = null;
+                $pos = 3;
+                if (array_slice($canonicalWords, 3, 3) === ['for', $category === 'hold' ? 'holding' : 'conquering', 'here']) {
+                    $locationScope = 'here';
+                    $pos = 6;
+                }
+                if (array_slice($canonicalWords, $pos, 4) === ['trigger', 'a', 'additional', 'time']
+                    && count($canonicalWords) === $pos + 4
+                ) {
+                    $modifier = [
+                        'kind' => 'trigger_amplifier', 'eventId' => $categoryToEvent[$category],
+                        'locationScope' => $locationScope, 'additionalTimes' => 1,
+                    ];
+
+                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+                }
+            }
+        }
+
         $subjectMatch = $this->subjectParser->parse($canonicalWords);
         if ($subjectMatch === null) {
             $roleMatch = $this->matchRoleSubject($canonicalWords);

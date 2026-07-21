@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.57"
+                "2.58"
             ]
         },
         "cardId": {
@@ -2225,6 +2225,42 @@
             },
             "$comment": "This is the node the rejected schema's generic modifierValueNode was gesturing at, but grounded in the actual Layers system rather than free-standing amount/property fields. 'increase'/'decrease' order (all increases before decreases, rule 472.3.d) is an EXECUTION-time rule the LayersResolver enforces; it is not encoded per-node here since it's a property of the whole layer, not of one modifier. grant_permission/restrict_permission added for the 'can'/'can't'/'must'/'don't' family of Static abilities (rule 472.2's Ability layer covers this: these modify what a permanent CAN or CANNOT do, conceptually parallel to granting/removing a keyword, just not a named one from KeywordDictionary)."
         },
+        "TriggerAmplifierNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "eventId",
+                "locationScope",
+                "additionalTimes"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "trigger_amplifier"
+                },
+                "eventId": {
+                    "$ref": "#/$defs/EventId",
+                    "$comment": "Identifies the rule-named Triggered Ability category being amplified by the SAME EventId every matching TriggeredAbilityNode.trigger.events already carries - 'permanent_killed' for Deathknell (rule 808.1.b.1: 'the Deathknell effect'), 'conquered'/'held' for rule 383.4.c/d's Conquer Effects/Hold Effects. No separate category dictionary needed: this reuses the closed EventId vocabulary rather than inventing a parallel one."
+                },
+                "locationScope": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "here",
+                        null
+                    ],
+                    "$comment": "'here' restricts amplification to matching triggered abilities tied to the same location as this ability's source - 'Your conquer effects for conquering HERE trigger an additional time.' (Red Brambleback) / '...hold effects for holding HERE...' (Blue Sentinel), consistent with rule 383.4.c.2.a/d.2.a tying Conquer/Hold Effects to the Battlefield where the Unit was present. null = every matching Triggered Ability this player controls, with no location restriction - 'Your [Deathknell] effects trigger an additional time.' (Karthus, Eternal), since Deathknell (rule 808) has no location component at all."
+                },
+                "additionalTimes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "$comment": "Every corpus card with this shape says exactly 'an additional time' (never a number or plural) - always 1. Kept as an integer rather than a bare presence flag so a future 'two additional times' card (not yet seen) would only need a value change, not a new field."
+                }
+            },
+            "$comment": "Rule 383.4 formally names categories of Triggered Abilities sharing a Condition (Play/Targeting/Conquer/Hold Effects, Attack/Defend Triggers), and rule 808.1.b.1 names Deathknell the same way ('the Deathknell effect') - this node amplifies one such category for its controller, same 'one additional time' semantics as Repeat (rule 820.1.d.1: 'the effect...will be performed an additional time'), just applied continuously to every future trigger of the category instead of once to a single spell's own resolution."
+        },
         "AbilityPoolNode": {
             "type": "object",
             "additionalProperties": false,
@@ -2518,9 +2554,12 @@
                         },
                         {
                             "$ref": "#/$defs/TriggeredAbilityNode"
+                        },
+                        {
+                            "$ref": "#/$defs/TriggerAmplifierNode"
                         }
                     ],
-                    "$comment": "Widened from ModifierEffectNode to EffectNode: a multi-keyword grant ('Give a unit Shield and Tank' / 'Units here have Shield and Tank') produces several ModifierEffectNode entries, not one node with two keyword ids. EffectNode already includes SequenceEffectNode as one of its variants, so 'modifier' being multiple grants is expressed as a Sequence of ModifierEffectNode steps rather than a new node type - consistent with rule 803, which already treats even simultaneous multi-keyword grants as having an execution ORDER ('execute any effects of Keywords in the order listed when reading the card from top to bottom'), so a Sequence is the semantically correct container, not just a convenient reuse. In the common single-grant case, 'modifier' is still just one ModifierEffectNode directly - only multi-grant cases need the Sequence wrapper. FURTHER widened to also accept CostModifierNode directly: 'I cost [1] less for each...' (21 corpus cards) is a Static-shape ability whose entire content IS a cost modifier, not a stat/keyword grant - reuses the SAME CostModifierNode already built for ActivatedAbilityNode.costModifiers rather than a parallel concept. FURTHER widened (3rd revision) to also accept ReplacementAbilityNode/TriggeredAbilityNode directly: this field is also reused as the Dependent Ability's grant for Legion/Level (rule 812.1.b.1 - 'ANY text' may follow Legion/Level, not just a passive modifier), and corpus validation confirmed trailers as varied as 'I enter ready' (replacement) and 'When you play me, draw 1' (a full nested triggered ability, e.g. Dangerous Duo, Darius Executioner) actually occur. The field name 'modifier' is now a misnomer for these cases but is kept rather than introducing a differently-named twin field, consistent with how this field has been incrementally widened rather than replaced each time a new corpus shape was found."
+                    "$comment": "Widened from ModifierEffectNode to EffectNode: a multi-keyword grant ('Give a unit Shield and Tank' / 'Units here have Shield and Tank') produces several ModifierEffectNode entries, not one node with two keyword ids. EffectNode already includes SequenceEffectNode as one of its variants, so 'modifier' being multiple grants is expressed as a Sequence of ModifierEffectNode steps rather than a new node type - consistent with rule 803, which already treats even simultaneous multi-keyword grants as having an execution ORDER ('execute any effects of Keywords in the order listed when reading the card from top to bottom'), so a Sequence is the semantically correct container, not just a convenient reuse. In the common single-grant case, 'modifier' is still just one ModifierEffectNode directly - only multi-grant cases need the Sequence wrapper. FURTHER widened to also accept CostModifierNode directly: 'I cost [1] less for each...' (21 corpus cards) is a Static-shape ability whose entire content IS a cost modifier, not a stat/keyword grant - reuses the SAME CostModifierNode already built for ActivatedAbilityNode.costModifiers rather than a parallel concept. FURTHER widened (3rd revision) to also accept ReplacementAbilityNode/TriggeredAbilityNode directly: this field is also reused as the Dependent Ability's grant for Legion/Level (rule 812.1.b.1 - 'ANY text' may follow Legion/Level, not just a passive modifier), and corpus validation confirmed trailers as varied as 'I enter ready' (replacement) and 'When you play me, draw 1' (a full nested triggered ability, e.g. Dangerous Duo, Darius Executioner) actually occur. The field name 'modifier' is now a misnomer for these cases but is kept rather than introducing a differently-named twin field, consistent with how this field has been incrementally widened rather than replaced each time a new corpus shape was found. FURTHER widened (4th revision, schema 2.58) to also accept TriggerAmplifierNode directly: 'Your [Deathknell] effects trigger an additional time.' (Karthus, Eternal) / 'Your conquer/hold effects for conquering/holding here trigger an additional time.' (Red Brambleback, Blue Sentinel) modify a whole rule-named CATEGORY of this player's future Triggered Abilities (rule 383.4's Conquer/Hold Effects, rule 808.1.b.1's Deathknell effect), not one object's traits/keywords/cost - none of ModifierEffectNode's 'trait'/'ability'/'arithmetic' layers (rule 468-475, about a single Game Object's stats) fit this, so a new sibling node was added rather than stretching the Layers-oriented ModifierEffectNode to cover ability-resolution-count semantics it was never designed for."
                 }
             }
         },
