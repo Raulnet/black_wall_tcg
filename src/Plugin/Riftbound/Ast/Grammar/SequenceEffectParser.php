@@ -119,6 +119,12 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $recycleThenPlayConsumed = $this->tryParseRecycleThenPlayCostReducedByRecycledMight($sentences, $i, $steps);
+            if ($recycleThenPlayConsumed > 0) {
+                $i += $recycleThenPlayConsumed;
+                continue;
+            }
+
             $domainBranchConsumed = $this->tryParseDomainBranch($sentences, $i, $steps);
             if ($domainBranchConsumed > 0) {
                 $i += $domainBranchConsumed;
@@ -485,13 +491,13 @@ final class SequenceEffectParser
         $moveSelfToChosen = [
             'kind' => 'action', 'effectId' => 'move', 'amount' => null, 'target' => $selfTarget, 'source' => null, 'fromZone' => null,
             'toZone' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => $chosenLocation],
-            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             '_unparsedContext' => [],
         ];
         $moveChosenToOriginal = [
             'kind' => 'action', 'effectId' => 'move', 'amount' => null, 'target' => $chosenTarget, 'source' => null, 'fromZone' => null,
             'toZone' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => $originalLocation],
-            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             '_unparsedContext' => [],
         ];
 
@@ -910,7 +916,7 @@ final class SequenceEffectParser
             'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $targetReference],
             'source' => $source,
             'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
-            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             '_unparsedContext' => [],
         ];
 
@@ -1169,7 +1175,7 @@ final class SequenceEffectParser
             'kind' => 'action', 'effectId' => 'kill', 'amount' => null,
             'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]],
             'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
-            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             '_unparsedContext' => [],
         ];
 
@@ -1262,6 +1268,69 @@ final class SequenceEffectParser
             'minimum' => ['kind' => 'constant', 'amount' => (int) $canon1[19]],
             'maximum' => null,
         ]);
+
+        return 2;
+    }
+
+    /**
+     * "you may recycle another friendly unit to play a Mech from your
+     * trash. Reduce its Energy cost by the Might of the unit you
+     * recycled." (Rumble, Hotheaded - sfd-026-221/sfd-026a-221, the only
+     * corpus cards with this shape) - rule 356.4.b's cost discount applied
+     * to a SPECIFIC just-played object, sized by an already-bound OTHER
+     * object's Might (the unit paid as this same ability's own cost),
+     * unlike CostModifierNode.reductionPerMatch (a fixed or matching-count
+     * ResourceCostNode, not a StatRefValueNode reading an arbitrary bound
+     * target). The first sentence already resolves correctly on its own via
+     * wrapperParser (a cost_gated 'recycle' -> 'play' shape) - this method
+     * only supplies the missing link BETWEEN the two separate sentences:
+     * binds the recycled unit's target so "the unit you recycled" has
+     * something to point at, then folds the reduction directly onto that
+     * SAME 'play' ActionEffectNode via the new costReduction field (schema
+     * 2.68) instead of leaving "Reduce its Energy cost by..." as a second,
+     * orphaned step - by the time a later step would run the Mech is
+     * already on the battlefield and its cost has already been paid, so the
+     * reduction can only be modeled as part of the SAME play action.
+     *
+     * @param list<list<LexicalToken>> $sentences
+     * @param list<array> $steps appended to in place
+     */
+    private function tryParseRecycleThenPlayCostReducedByRecycledMight(array $sentences, int $i, array &$steps): int
+    {
+        if (!isset($sentences[$i + 1])) {
+            return 0;
+        }
+        $next = $this->canonicalWords($this->stripLeadingThen($sentences[$i + 1]));
+        if (count($next) < 12
+            || array_slice($next, 0, 2) !== ['reduce', 'its']
+            || $next[2] !== 'energy'
+            || array_slice($next, 3, 2) !== ['cost', 'by']
+            || array_slice($next, 5, 2) !== ['the', 'might']
+            || array_slice($next, 7, 5) !== ['of', 'the', 'unit', 'you', 'recycle']
+        ) {
+            return 0;
+        }
+
+        $first = $this->wrapperParser->parse($sentences[$i]);
+        if (($first['kind'] ?? null) !== 'cost_gated'
+            || ($first['cost']['kind'] ?? null) !== 'recycle'
+            || ($first['then']['kind'] ?? null) !== 'action'
+            || ($first['then']['effectId'] ?? null) !== 'play'
+        ) {
+            return 0;
+        }
+
+        $recycledBindingId = 'binding_' . $this->nextBindingId++;
+        $first['cost']['target']['bindingId'] = $recycledBindingId;
+        $first['then']['costReduction'] = [
+            'kind' => 'stat_ref', 'stat' => 'might', 'aggregation' => null,
+            'of' => [
+                'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+                'reference' => ['role' => 'target_binding', 'targetBindingId' => $recycledBindingId],
+            ],
+        ];
+
+        $steps[] = $first;
 
         return 2;
     }

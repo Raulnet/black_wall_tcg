@@ -356,7 +356,7 @@ final class ActionEffectParser
             'attribute' => null,
             'attributeB' => null,
             'enterExhausted' => null,
-            'ignoresCost' => $ignoresCost,
+            'ignoresCost' => $ignoresCost, 'costReduction' => null,
             '_unparsedContext' => array_map(
                 static fn (LexicalToken $t): string => $t->raw,
                 array_slice($words, $pos),
@@ -446,7 +446,7 @@ final class ActionEffectParser
         return [
             'kind' => 'action', 'effectId' => $effectId, 'amount' => $amount, 'target' => $target,
             'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
-            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             '_unparsedContext' => [],
         ];
     }
@@ -696,7 +696,7 @@ final class ActionEffectParser
                 'amount' => ['kind' => 'constant', 'amount' => $entry['amount']],
                 'target' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
                 'resource' => $entry['resource'], 'domain' => $entry['domain'],
-                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
                 '_unparsedContext' => $unparsedContext,
             ];
         };

@@ -81,6 +81,24 @@ final class AbilityShapeClassifier
             return AbilityShape::Replacement;
         }
 
+        // "If you would reveal cards from a deck, look at the top card
+        // first. You may recycle it. Then reveal those cards." (Void
+        // Hatchling, sfd-018-221, the only corpus card with this shape) - a
+        // THIRD "would" replacement sub-pattern with no "instead" at all:
+        // the watched action (revealing from a deck) still happens at the
+        // end, just preceded by an inserted Predict-like step, rather than
+        // being swapped out for something else entirely. Checked as an exact
+        // literal match (not generalized to "if...would..." without
+        // "instead", which would be far too easy to confuse with an
+        // ordinary conditional "If X, Y" sentence) - see
+        // ReplacementAbilityParser::tryParseWouldRevealFromDeck().
+        if ($nonPunctuation[0]->type === LexicalTokenType::Condition && $nonPunctuation[0]->canonical === 'if'
+            && array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($nonPunctuation, 1, 7))
+                === ['you', 'would', 'reveal', 'card', 'from', 'a', 'main deck']
+        ) {
+            return AbilityShape::Replacement;
+        }
+
         if ($first->type === LexicalTokenType::Condition && $first->canonical === 'when') {
             return AbilityShape::Triggered;
         }

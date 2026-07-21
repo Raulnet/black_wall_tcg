@@ -538,7 +538,7 @@ final class EffectWrapperParser
             'attribute' => null,
             'attributeB' => null,
             'enterExhausted' => null,
-            'ignoresCost' => null,
+            'ignoresCost' => null, 'costReduction' => null,
             '_unparsedContext' => [],
         ];
     }
@@ -587,7 +587,7 @@ final class EffectWrapperParser
                 'kind' => 'action', 'effectId' => 'play', 'amount' => null,
                 'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
                 'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
-                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
                 '_unparsedContext' => [],
             ],
         ];
@@ -705,6 +705,37 @@ final class EffectWrapperParser
             return null;
         }
 
+        // "Friendly units enter ready this turn." (Bushwhack, sfd-004-221,
+        // the only corpus card with this exact shape) - the SAME meaning as
+        // the bare-plural "Units you play this turn enter ready" branch
+        // below (Confront: every friendly object entering the board this
+        // turn enters ready instead of its type's usual default, rule
+        // 182.1.d), just phrased with "enter ready" directly after the
+        // subject and "this turn" trailing at the very end, no "you play"
+        // relative clause in the middle at all. "Friendly" canonicalizes to
+        // the SAME token as "you" (EffectSubjectParser bails on this exact
+        // collision now - see its own docblock - leaving the adjective in
+        // place here), so it is matched positionally by canon token 'you'
+        // rather than assumed consumed already.
+        $friendlyPos = (($canon[0] ?? null) === 'you' && isset($canon[1]) && in_array(rtrim($canon[1], 's'), $objectTypeWords, true)) ? 1 : 0;
+        if (
+            isset($canon[$friendlyPos]) && in_array(rtrim($canon[$friendlyPos], 's'), $objectTypeWords, true)
+            && array_slice($canon, $friendlyPos + 1, 2) === ['entered_board', 'ready']
+            && ($canon[$friendlyPos + 3] ?? null) === 'this turn'
+            && !isset($canon[$friendlyPos + 4])
+        ) {
+            $filter = ['cardTypeIds' => [rtrim($canon[$friendlyPos], 's')], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly',
+                'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null];
+            $appliedEffect = [
+                'kind' => 'action', 'effectId' => 'ready', 'amount' => null,
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'event_param']],
+                'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+            ];
+
+            return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
+        }
+
         if (array_slice($canon, 0, 2) === ['the', 'next'] && isset($canon[2]) && in_array($canon[2], $objectTypeWords, true)) {
             $quantifier = 'first';
             $cardType = $canon[2];
@@ -773,7 +804,7 @@ final class EffectWrapperParser
                 'kind' => 'action', 'effectId' => 'ready', 'amount' => null,
                 'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $eventParamRef],
                 'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
-                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             ];
         } elseif (in_array($appliedCanon[0] ?? null, ['cost', 'costs'], true)) {
             $appliedEffect = $this->costReductionParser->parse($appliedWords);

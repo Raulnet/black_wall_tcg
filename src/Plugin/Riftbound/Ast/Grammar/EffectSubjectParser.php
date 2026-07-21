@@ -37,6 +37,11 @@ final class EffectSubjectParser
     private const BARE_PRONOUNS = ['it', 'them', 'they'];
     private const POSSESSIVE_PRONOUNS = ['its', 'their'];
     private const DERIVED_ROLE_WORDS = ['controller' => 'controller_of_binding', 'owner' => 'owner_of_binding', 'owners' => 'owner_of_binding'];
+    /** Same closed list as EffectWrapperParser::parseDelayedEffect's
+     *  $objectTypeWords - duplicated rather than shared (no dependency
+     *  relationship between the two classes, same pattern already used for
+     *  ActionEffectParser::NUMBER_WORDS). */
+    private const OBJECT_TYPE_WORDS = ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend'];
 
     /**
      * @param list<LexicalToken> $sentenceTokens
@@ -69,7 +74,23 @@ final class EffectSubjectParser
         // optional-wrapper phrasing is EffectWrapperParser's territory,
         // reached only when this class returns null first) - guarded so the
         // two do not compete for the same leading word.
-        if ($first === 'you' && !(isset($words[1]) && mb_strtolower($words[1]->canonical ?? $words[1]->raw) === 'may')) {
+        //
+        // "Friendly units enter ready this turn." (Bushwhack, sfd-004-221) -
+        // "Friendly" canonicalizes to the SAME Lexicon token as "you" (see
+        // TargetPhraseParser::CONTROLLER_WORDS, which already treats 'you'
+        // as the controller-adjective 'friendly' whenever it sits right
+        // before a noun) - the exact "you"/"friendly" collision class of bug
+        // already found twice for "buff" (see EffectWrapperParser). A real
+        // pronoun subject "you" is always followed by a VERB ("you may",
+        // "you score", "you draw"...); when the next word is instead an
+        // object-type noun, this is "Friendly <noun>" acting as a FILTERED
+        // subject, not the fixed controller role - bail here so the caller
+        // falls through to treat the whole sentence as a filter clause
+        // instead of silently eating just the adjective.
+        if ($first === 'you'
+            && !(isset($words[1]) && mb_strtolower($words[1]->canonical ?? $words[1]->raw) === 'may')
+            && !(isset($words[1]) && in_array(rtrim(mb_strtolower($words[1]->canonical ?? $words[1]->raw), 's'), self::OBJECT_TYPE_WORDS, true))
+        ) {
             return ['reference' => ['role' => 'controller'], 'consumed' => 1];
         }
 

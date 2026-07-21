@@ -38,7 +38,32 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  */
 final class InEffectConditionParser
 {
-    private const ADJECTIVE_STATE_WORDS = ['stun' => 'is_stunned', 'buff' => 'is_buffed', 'exhaust' => 'is_exhausted', 'ready' => 'is_ready'];
+    private const ADJECTIVE_STATE_WORDS = [
+        'stun' => 'is_stunned', 'buff' => 'is_buffed', 'exhaust' => 'is_exhausted', 'ready' => 'is_ready',
+        // "If it's attacking, deal 4 to it instead." (Sudden Storm,
+        // sfd-017-221) - the SAME is_attacker/is_defender NamedConditionIds
+        // already used for "I'm attacking or defending" (rule 364.3.a) above,
+        // just on a BOUND reference ("it") instead of self. 'defending'/
+        // 'defender' added for symmetry with the already-established pair,
+        // though only the 'attacking' form is evidenced in the corpus here.
+        'attacking' => 'is_attacker', 'attacker' => 'is_attacker',
+        'defending' => 'is_defender', 'defender' => 'is_defender',
+        // "If it's equipped, you may attach one of its Equipment to me."
+        // (Azir, Ascendant sfd-050-221/sfd-050a-221, the only corpus card
+        // at this "it's X" position) - 'equipped' canonicalizes to the SAME
+        // Action token 'attach' as 'attached' (verified against real
+        // tokenizer output), the exact shared-canonical-token ambiguity
+        // class found repeatedly this session for "buff" - mapped to
+        // is_equipped (a UNIT's own state) rather than is_attached (a
+        // GEAR's) only because no corpus card currently uses "it's attached"
+        // at this same position to compete for the key; revisit if one ever
+        // does; that would need real disambiguation by the bound target's
+        // own card type, not just the word.
+        'attach' => 'is_equipped',
+    ];
+
+    /** Same duplicated-constant pattern as TargetPhraseParser/ActionEffectParser's own NUMBER_WORDS. */
+    private const NUMBER_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
 
     public function __construct(
         private readonly TargetPhraseParser $targetParser,
@@ -118,6 +143,24 @@ final class InEffectConditionParser
             }
 
             return $orCondition;
+        }
+
+        // "If I died alone, draw 1." (Lonely Poro sfd-036-221, Deathknell
+        // trigger; unl-221-219 - the only 2 corpus cards) - the SAME rule
+        // 741.1 "alone" predicate as the attacking/defending case just
+        // above, just checked RETROSPECTIVELY at the moment of death rather
+        // than as an ongoing Conditional Passive Ability. "died" -> Event
+        // canon 'die', not reused as a trigger verb here (this IS the
+        // trigger's own condition clause, already inside a Deathknell/"When
+        // I die" TriggeredAbilityNode by the time this text is parsed).
+        if (($canon[0] ?? null) === 'i' && ($canon[1] ?? null) === 'die' && ($canon[2] ?? null) === 'alone') {
+            return [
+                'kind' => 'existence', 'negated' => true,
+                'target' => ['bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                    'filter' => ['cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly',
+                        'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => ['role' => 'self']],
+                    'zone' => null],
+            ];
         }
 
         if (array_slice($canon, 0, 11) === ['a', 'combat', 'where', 'you', 'are', 'the', 'attacker', 'ends', 'in', 'a', 'tie']) {
@@ -221,6 +264,29 @@ final class InEffectConditionParser
                 'value' => ['kind' => 'stat_ref', 'stat' => 'points', 'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $who], 'aggregation' => null],
                 'of' => ['kind' => 'victory_score'],
                 'range' => ['kind' => 'constant', 'amount' => (int) $rest[3]],
+            ];
+        }
+
+        // "If you have two or fewer cards in your hand, I enter ready."
+        // (Dunebreaker, sfd-027-221, the only corpus card with this shape) -
+        // hand_size is already a StatRefValueNode stat (added for "your
+        // Mights"/points-style comparisons elsewhere), just never wired to a
+        // "you have N (or fewer/or more) cards in your hand" sentence
+        // before. Reuses ComparisonConditionNode rather than a new node -
+        // the same shape "N or more excess damage" below already uses for
+        // its own "or" comparator.
+        if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'have'
+            && (ctype_digit($canon[2] ?? '') || isset(self::NUMBER_WORDS[$canon[2] ?? '']))
+            && ($canon[3] ?? null) === 'or' && in_array($canon[4] ?? null, ['fewer', 'more'], true)
+            && ($canon[5] ?? null) === 'card' && array_slice($canon, 6, 3) === ['in', 'your', 'hand']
+        ) {
+            $amount = ctype_digit($canon[2]) ? (int) $canon[2] : self::NUMBER_WORDS[$canon[2]];
+
+            return [
+                'kind' => 'comparison',
+                'operator' => $canon[4] === 'fewer' ? 'less_than_or_equal' : 'greater_than_or_equal',
+                'left' => ['kind' => 'stat_ref', 'stat' => 'hand_size', 'of' => $this->asTargetNode(['role' => 'controller']), 'aggregation' => null],
+                'right' => ['kind' => 'constant', 'amount' => $amount],
             ];
         }
 

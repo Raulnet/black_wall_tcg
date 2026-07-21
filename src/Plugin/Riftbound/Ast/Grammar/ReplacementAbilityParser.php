@@ -57,6 +57,11 @@ final class ReplacementAbilityParser
             return $wouldDieSwap;
         }
 
+        $wouldRevealPredict = $this->tryParseWouldRevealFromDeck($tokens);
+        if ($wouldRevealPredict !== null) {
+            return $wouldRevealPredict;
+        }
+
         // "If an opponent controls a battlefield, I enter ready." (Vayne,
         // Hunter, Leona Zealot - 6 corpus cards) - a LEADING While/As/If
         // condition, unlike the already-handled TRAILING "if" case below.
@@ -125,12 +130,14 @@ final class ReplacementAbilityParser
             ];
         }
         if (($canon[$pos] ?? null) === 'if') {
+            // "I enter ready if you control another Mech." (Breakneck Mech,
+            // sfd-071-221) - InEffectConditionParser already resolves "you
+            // control <target>" into an ExistenceConditionNode (its own
+            // generalized existence branch); this trailing "if" clause just
+            // never called it before, always falling back to Unresolved
+            // regardless of shape.
             $conditionWords = array_slice($words, $pos + 1);
-            $filters[] = [
-                'kind' => 'unresolved',
-                'rawText' => implode(' ', array_map(static fn(LexicalToken $t): string => $t->raw, $conditionWords)),
-                'reason' => 'trailing "if" condition on an enter-replacement not yet parsed',
-            ];
+            $filters[] = $this->conditionParser->parse($conditionWords);
         }
 
         $reference = $isSelfSubject ? ['role' => 'self'] : ['role' => 'event_param'];
@@ -149,7 +156,7 @@ final class ReplacementAbilityParser
                 'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object)[], 'zone' => null, 'reference' => $reference],
                 'amount' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
                 'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
-                'ignoresCost' => null,
+                'ignoresCost' => null, 'costReduction' => null,
             ],
         ];
     }
@@ -194,7 +201,7 @@ final class ReplacementAbilityParser
             'kind' => 'action', 'effectId' => $effectId, 'amount' => null,
             'target' => $boundUnit,
             'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
-            'attribute' => null, 'attributeB' => null, 'enterExhausted' => $enterExhausted, 'ignoresCost' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => $enterExhausted, 'ignoresCost' => null, 'costReduction' => null,
             '_unparsedContext' => [],
         ];
 
@@ -223,5 +230,72 @@ final class ReplacementAbilityParser
                 ]],
             ],
         ]];
+    }
+
+    /**
+     * "If you would reveal cards from a deck, look at the top card first.
+     * You may recycle it. Then reveal those cards." (Void Hatchling,
+     * sfd-018-221, the only corpus card with this exact text) - a
+     * continuously-active Replacement (rule 424's Reveal-from-deck action is
+     * ALWAYS preceded by this Predict-like look/recycle step while this card
+     * is in play, not a one-shot ability of its own). Reuses rule 436's
+     * Predict process (looking at a card, choosing whether to Recycle it)
+     * verbatim rather than inventing a new EffectId, since 436.1's own
+     * wording ("looking at a single card from the top of the Main Deck and
+     * choosing whether or not to Recycle it") is this sentence almost
+     * word-for-word.
+     *
+     * Matched as an exact literal skeleton (same discipline as
+     * tryParseBuffedWouldDieCostGatedRecall above), not a general "if you
+     * would reveal..." parser - "the top card"/"those cards" is hand-built
+     * here rather than routed through TargetPhraseParser/ActionEffectParser,
+     * which have no concept of deck POSITION (top/bottom) at all; teaching
+     * them that is a real, separate investment affecting 30+ other corpus
+     * cards using "look at the top N cards of your Main Deck" (Predict) that
+     * already silently lose this same information into _unparsedContext
+     * while still counting as "resolved" - flagged as a known gap (see
+     * HANDOFF.md §8) rather than fixed here, per explicit user scoping.
+     *
+     * @param list<LexicalToken> $tokens
+     */
+    private function tryParseWouldRevealFromDeck(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if ($canon !== [
+            'if', 'you', 'would', 'reveal', 'card', 'from', 'a', 'main deck',
+            'predict', 'at', 'the', 'top', 'card', 'first',
+            'you', 'may', 'recycle', 'it',
+            'then', 'reveal', 'those', 'card',
+        ]) {
+            return null;
+        }
+
+        $predictedBindingId = 'predicted_card';
+        $emptyFilter = ['cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+            'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null];
+        $predictedReference = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+            'reference' => ['role' => 'target_binding', 'targetBindingId' => $predictedBindingId]];
+        $bareAction = static fn (string $effectId, array $target) => [
+            'kind' => 'action', 'effectId' => $effectId, 'amount' => null, 'target' => $target,
+            'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+        ];
+
+        return [
+            'kind' => 'replacement',
+            'watchedEvent' => ['events' => ['reveal'], 'logic' => null, 'reference' => ['role' => 'controller'], 'filters' => []],
+            'replacement' => ['kind' => 'sequence', 'steps' => [
+                $bareAction('predict', [
+                    'bindingId' => $predictedBindingId, 'determiner' => 'exactly',
+                    'quantity' => ['kind' => 'constant', 'amount' => 1],
+                    'filter' => $emptyFilter,
+                    'zone' => ['zoneId' => 'main_deck', 'owner' => ['role' => 'controller']],
+                    'reference' => null,
+                ]),
+                ['kind' => 'optional', 'effect' => $bareAction('recycle', $predictedReference)],
+                $bareAction('reveal', $predictedReference),
+            ]],
+        ];
     }
 }

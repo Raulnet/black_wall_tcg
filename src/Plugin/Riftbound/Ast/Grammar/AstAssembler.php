@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.66';
+    private const SCHEMA_VERSION = '2.73';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -397,10 +397,11 @@ final class AstAssembler
      * activation; rule 429.3 places Add Reactions inside the paying of
      * another card's costs, so the restriction names what that card may be.
      * The trailing sentence becomes ActivatedAbilityNode.useRestriction
-     * instead of leaking into the effect as an unresolved step. Sibling
-     * shapes ("or use gear abilities", "Use only if ...", "Use only once
-     * per turn.") do NOT match the exact skeleton required here and keep
-     * their current honest unresolved handling.
+     * instead of leaking into the effect as an unresolved step. "Use only
+     * once per turn." (Azir, Ascendant) is ALSO matched here now (schema
+     * 2.70's frequency field). Sibling shapes ("or use gear abilities",
+     * "Use only if ...") do NOT match either skeleton required here and
+     * keep their current honest unresolved handling.
      *
      * @param list<LexicalToken> $tokens
      * @return array{0: ?array, 1: list<LexicalToken>}
@@ -424,7 +425,20 @@ final class AstAssembler
                 $restriction = [
                     'kind' => 'use_restriction',
                     'purposes' => [['action' => 'play', 'cardTypeIds' => [$canon[3]]]],
+                    'frequency' => null,
                 ];
+
+                return [$restriction, array_slice($tokens, 0, $i)];
+            }
+
+            // "Use only once per turn." (Azir, Ascendant - sfd-050-221/
+            // sfd-050a-221, the only corpus cards with this exact phrasing)
+            // - a FREQUENCY restriction rather than a purpose one (schema
+            // 2.70's UseRestrictionNode.frequency, added specifically for
+            // this card per the node's own original $comment flagging it as
+            // a deliberately-unmodeled sibling gap).
+            if ($canon === ['only', 'once', 'per', 'turn']) {
+                $restriction = ['kind' => 'use_restriction', 'purposes' => null, 'frequency' => 'once_per_turn'];
 
                 return [$restriction, array_slice($tokens, 0, $i)];
             }

@@ -82,12 +82,27 @@ final class DynamicCostReductionParser
         $countedBy = null;
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($words, $i));
         if (array_slice($canon, 0, 2) === ['for', 'each']) {
-            $targetMatch = $this->targetParser->parse(array_slice($canon, 2));
-            if ($targetMatch === null) {
-                return null;
+            $rest = array_slice($canon, 2);
+            // "for each point you scored from holding this turn"
+            // (Needlessly Large Yordle, sfd-055-221, the only corpus card
+            // with this shape) - an EVENT count (rule 466.2.b's Hold
+            // scoring), not a matching-OBJECT count TargetPhraseParser can
+            // resolve ("point" is not a card type or tag) - checked first,
+            // narrowly, before falling through to the generic target-count
+            // path below.
+            if (array_slice($rest, 0, 5) === ['point', 'you', 'scored', 'from', 'holding']
+                && ($rest[5] ?? null) === 'this turn'
+            ) {
+                $countedBy = ['kind' => 'event_count', 'eventId' => 'held', 'of' => ['role' => 'controller'], 'scope' => 'this_turn'];
+                $i += 2 + 6;
+            } else {
+                $targetMatch = $this->targetParser->parse($rest);
+                if ($targetMatch === null) {
+                    return null;
+                }
+                $countedBy = ['kind' => 'count', 'of' => $targetMatch['target']];
+                $i += 2 + $targetMatch['consumed'];
             }
-            $countedBy = ['kind' => 'count', 'of' => $targetMatch['target']];
-            $i += 2 + $targetMatch['consumed'];
         }
 
         $minimumCost = null;

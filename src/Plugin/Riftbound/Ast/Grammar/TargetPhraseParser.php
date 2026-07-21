@@ -127,6 +127,18 @@ final class TargetPhraseParser
             // already has an 'any' determiner value that nothing produced yet.
             $determinerWord = 'any';
             $pos = 3;
+        } elseif ((ctype_digit($canonicalWords[0]) || isset(self::NUMBER_WORDS[$canonicalWords[0]]))
+            && ($canonicalWords[1] ?? null) === 'or' && ($canonicalWords[2] ?? null) === 'more'
+        ) {
+            // "two or more gear" (Dropboarder sfd-072-221) / "two or more
+            // other units" (sfd-176-221) - the SAME at_least determiner as
+            // the "N+" numeral-plus form just below, just spelled out in
+            // words with "or more" instead of a bare "+" suffix. Checked
+            // first since this form's first token is a plain digit/word,
+            // not the '+'-suffixed Number lexeme the regex below expects.
+            $quantity = ['kind' => 'constant', 'amount' => ctype_digit($canonicalWords[0]) ? (int) $canonicalWords[0] : self::NUMBER_WORDS[$canonicalWords[0]]];
+            $determinerWord = 'at_least';
+            $pos = 3;
         } elseif (preg_match('/^([0-9]+)\+$/', $canonicalWords[0], $atLeastMatch) === 1) {
             // "7+ units here" (The Grand Plaza) / "8+ runes" (ogs-004-024) /
             // "4+ units at that battlefield" (ogs-023-024) - an at-least
@@ -206,6 +218,15 @@ final class TargetPhraseParser
         // of its own, so $determinerWord defaulted to 'up_to' and the 'all'
         // check can never cover it).
         if (!$excludesSelf && $determinerWord === 'up_to' && ($canonicalWords[$pos] ?? null) === 'other') {
+            $excludesSelf = true;
+            $pos++;
+        }
+
+        // "two or more OTHER units in your base" (Xin Zhao, Vigilant -
+        // sfd-176-221) - same self-exclusion gap as the two checks just
+        // above, for the new "N or more" at_least form (see that branch's
+        // own comment).
+        if (!$excludesSelf && $determinerWord === 'at_least' && ($canonicalWords[$pos] ?? null) === 'other') {
             $excludesSelf = true;
             $pos++;
         }
@@ -534,6 +555,24 @@ final class TargetPhraseParser
         ) {
             $namedConditions[] = 'is_at_my_battlefield';
             $pos += 3;
+        }
+
+        // "Friendly units PLAYED FROM ANYWHERE OTHER THAN A PLAYER'S HAND
+        // have [Accelerate]." (Rek'Sai, Breacher - sfd-029-221/sfd-029a-221,
+        // the only corpus card with this shape) - a negated "other than
+        // <zone>" qualifier on how the object entered the board, not its
+        // CURRENT zone (which is 'board', not 'hand', by the time this
+        // static ability would ever check it) - was_played_from_hand
+        // (schema 2.69) via lacksNamedConditions, the same has/lacks
+        // pairing every other derived predicate here already uses, per the
+        // schema's own long-standing "other than <zone>" note on
+        // SelectorFilterNode.excludes.
+        if ($pos + 7 < $count
+            && array_slice($canonicalWords, $pos, 6) === ['play', 'from', 'anywhere', 'other', 'than', 'a']
+            && $canonicalWords[$pos + 6] === "player's" && $canonicalWords[$pos + 7] === 'hand'
+        ) {
+            $lacksNamedConditions[] = 'was_played_from_hand';
+            $pos += 8;
         }
 
         if ($this->keywordLookup !== null && $pos + 1 < $count && $canonicalWords[$pos] === 'with') {

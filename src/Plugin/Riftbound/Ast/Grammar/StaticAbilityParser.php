@@ -136,6 +136,72 @@ final class StaticAbilityParser
             ]];
         }
 
+        // "As this is attached to a unit, copy that unit's text to this
+        // Equipment's effect text for as long as this is attached to it."
+        // (Svellsongur, sfd-059-221, the only corpus card with this shape) -
+        // no ordinary subject at all (an "As <condition>," leading clause
+        // followed by a verb-first "copy..." body), checked early for the
+        // same reason as the "increase the points"/"bonus damage" skeletons
+        // above. Rule 719's Top-Most Card is what an Attached card attaches
+        // TO - modeled as ReferenceNode.role='attached_to' (schema 2.72), a
+        // LIVE reference like 'self', not a stored Choose binding (nothing
+        // is ever chosen; "that unit" is just whichever unit this happens to
+        // be Attached to). copyScope='text_only' (schema 2.72) distinguishes
+        // this from Deceiver/Mirror Image's full become_copy_of (this
+        // Equipment keeps its own Might/cost/type, copying only the
+        // attached unit's rules text onto its own Effect Text - the REVERSE
+        // of rule 719.1's default direction, which already appends an
+        // Attached card's OWN Effect Text to its Top-Most Card).
+        if ($earlyCanon === [
+            'as', 'this', 'is', 'attach', 'to', 'a', 'unit', 'copy', 'that', "unit's", 'text',
+            'to', 'this', "equipment's", 'effect', 'text', 'for', 'as', 'this', 'is', 'attach', 'to', 'it',
+        ]) {
+            $selfTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
+
+            return ['kind' => 'static',
+                'condition' => ['kind' => 'named', 'conditionId' => 'is_attached', 'of' => $selfTarget],
+                'modifier' => [
+                    'kind' => 'modifier', 'layer' => 'trait', 'operation' => 'become_copy_of',
+                    'target' => $selfTarget, 'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
+                    'copySource' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'attached_to']],
+                    'copyScope' => 'text_only',
+                    'duration' => ['kind' => 'while_attached', 'condition' => null],
+                ],
+            ];
+        }
+
+        // "Each Equipment attached to me gives double its base Might
+        // bonus." (Gearhead, sfd-068-221, the only corpus card with this
+        // shape) - TargetPhraseParser's subject scan only ever consumes
+        // "each equipment" (2 words), with no concept of an "attached to
+        // <specific object>" filter qualifier to consume "attached to me"
+        // afterward, so this is matched here as one exact skeleton instead
+        // rather than widening that generic subject scan for a single-card
+        // qualifier. is_attached_to_me (schema 2.73) - the mirror-image
+        // direction of 'attached_to' (added for Svellsongur, sfd-059-221):
+        // this filters candidate objects by whether THEY point at self, not
+        // the other way around. 'gives double its base Might bonus' is a
+        // MULTIPLICATIVE (x2) continuous modifier on rule 137's Might
+        // Bonus value (see ModifierEffectNode.operation='double_attribute'
+        // and .attribute='might_bonus' own $comments) - distinct from a
+        // unit's live Might, which this sentence never touches directly.
+        if ($earlyCanon === ['each', 'equipment', 'attach', 'to', 'me', 'give', 'double', 'its', 'base', 'might', 'bonus']) {
+            return ['kind' => 'static', 'condition' => null, 'modifier' => [
+                'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => 'double_attribute',
+                'target' => [
+                    'bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                    'filter' => [
+                        'cardTypeIds' => [], 'tags' => ['Equipment'], 'lacksTags' => [], 'controller' => null,
+                        'namedConditions' => ['is_attached_to_me'], 'lacksNamedConditions' => [],
+                        'hasKeywordIds' => [], 'excludes' => null,
+                    ],
+                    'zone' => null, 'reference' => null,
+                ],
+                'attribute' => 'might_bonus', 'amount' => null, 'grantedKeywordId' => null,
+                'duration' => ['kind' => 'permanent', 'condition' => null],
+            ]];
+        }
+
         // "While a friendly unit defends alone, it gets +2 [M]." (Wuju
         // Bladesman - Starter, ogs-019-024, the only corpus card with this
         // shape) - the non-self counterpart of Wielder of Water's "While I'm

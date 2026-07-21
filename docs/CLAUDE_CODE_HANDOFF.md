@@ -32,10 +32,11 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
 
 ## 2. État actuel
 
-- **796/952 cartes résolues (83.6%)**, **1319/1481 abilities (89.1%)**, mesuré en PHP
-  réel. **Toutes les cartes `ogn-*` et `ogs-*` sont résolues** — la liste
-  `report-unresolved` commence désormais à `sfd-004-221`.
-- `CardAst.schema.json` en version **2.66**. Historique des bumps (tous avec grounding
+- **817/952 cartes résolues (85.8%)**, **1340/1481 abilities (90.5%)**, mesuré en PHP
+  réel. **Toutes les cartes `ogn-*` et `ogs-*` sont résolues.** Le scope `sfd-*`/`unl-*`
+  a été explicitement demandé par l'utilisateur cette session — la liste
+  `report-unresolved` commence désormais à `sfd-078-221`.
+- `CardAst.schema.json` en version **2.73**. Historique des bumps (tous avec grounding
   précis dans le rulebook, voir §7 pour le détail ; **2.50→2.57 : sessions non
   journalisées ici, voir les messages de commit de la période**) :
 
@@ -64,6 +65,13 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   | 2.64 | `ActivateTriggersEffectNode` (rule 383.4.c, Reckoner's Arena ogn-286) |
   | 2.65 | `at_least` dans `TargetNode.determiner` (forme "N+" — Grand Plaza ogn-293, ogs-004, ogs-023) + EffectId `win_game` (rule 323.1, EffectDictionary v1.8) |
   | 2.66 | `BonusDamageModifierNode` (rules 712-715 + 417.1.e.1, Annie ogs-001 / Void Gate ogn-296) |
+  | 2.67 | `reveal` dans `EventId` (rule 424, Void Hatchling sfd-018-221 — nouveau sous-cas `ReplacementAbilityNode` "would reveal" sans "instead") |
+  | 2.68 | `ActionEffectNode.costReduction` (rule 356.4.b, Rumble Hotheaded sfd-026/026a — réduction dynamique via `StatRefValueNode` sur un objet lié, distinct de `CostModifierNode`) |
+  | 2.69 | `was_played_from_hand` dans `NamedConditionId` (Rek'Sai, Breacher sfd-029/029a — filtre "played from anywhere OTHER THAN hand") |
+  | 2.70 | `UseRestrictionNode.frequency` (`'once_per_turn'`, Azir Ascendant sfd-050/050a — le "sibling gap" que ce nœud flaggait lui-même depuis sa création) |
+  | 2.71 | `EventCountValueNode` (Needlessly Large Yordle sfd-055-221 — compte d'ÉVÉNEMENTS, pas d'objets, pour `CostModifierNode.countedBy`) |
+  | 2.72 | `ModifierEffectNode.copyScope` (`'text_only'`) + `attached_to` dans `ReferenceNode.role` (Svellsongur sfd-059-221 — copie dynamique du texte d'une unité liée) |
+  | 2.73 | `is_attached_to_me` dans `NamedConditionId` + `double_attribute` dans `ModifierEffectNode.operation` + `might_bonus` dans `.attribute` (Gearhead sfd-068-221 — doublement multiplicatif du Might Bonus, rule 137) |
 
 - **Bug de désynchronisation corrigé** : `AstAssembler::SCHEMA_VERSION` était figé à
   `'1.8'` alors que le schéma déclarait `'2.36'` — tous les fichiers générés étaient
@@ -488,6 +496,131 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   Le filet de sécurité reste le diff corpus avant/après, appliqué à chaque fix de
   cette session (zéro régression à chaque mesure).
 
+- **Nouvelle session — début du scope `sfd-*`/`unl-*` (796 → 817/952, schéma 2.66 →
+  2.73).** Confirmé explicitement par l'utilisateur en début de session (le scope
+  n'avait été que suggéré, pas validé, à la fin de la session précédente — voir §9 de
+  l'époque). Deux fixes trouvés déjà en cours (non commités) au début de cette session
+  et validés/conservés tels quels : `sfd-004-221` (Bushwhack, "Friendly units enter
+  ready this turn" — collision de canonicalisation "you"/"friendly", même famille de
+  bug que les régressions "buff" de sessions antérieures) et `sfd-017-221` (Sudden
+  Storm, "If it's attacking, deal 4 to it instead" — `is_attacker`/`is_defender`
+  réutilisés sur une référence liée plutôt que `self`). Cartes résolues dans l'ordre du
+  rapport ensuite :
+  - **`sfd-018-221` (Void Hatchling)** — "If you would reveal cards from a deck, look
+    at the top card first. You may recycle it. Then reveal those cards." Un TROISIÈME
+    sous-motif "would" sans "instead" (les deux autres : `would+instead` → Replacement,
+    et le "enter ready/exhausted" bare). Nouveau `EventId 'reveal'` (rule 424, schéma
+    2.67) + nouvelle branche dans `AbilityShapeClassifier` (match littéral exact, PAS
+    généralisé à "if...would..." sans "instead" — trop risqué de confondre avec un
+    conditionnel ordinaire) + `ReplacementAbilityParser::tryParseWouldRevealFromDeck()`
+    reconstruisant à la main le processus Predict (rule 436) + reveal, avec un vrai
+    `bindingId` liant "the top card" → "those cards" (pas de `targetBindingId: null`
+    pendant). **Découverte en creusant, PAS corrigée (voir §8)** : le motif "look at the
+    top N card(s) of your Main Deck" (Predict) perd systématiquement la position/zone
+    dans `_unparsedContext` sur 30+ cartes déjà comptées "résolues" (ex. ogn-025-298,
+    ogn-291-298, unl-032-219…) — direction confirmée avec l'utilisateur : documenter,
+    pas corriger cette session (aurait demandé un concept "position top/bottom" sur
+    `ZoneRefNode`, hors scope du fix ciblé).
+  - **`sfd-026-221`/`sfd-026a-221` (Rumble, Hotheaded)** — "you may recycle another
+    friendly unit to play a Mech from your trash. Reduce its Energy cost by the Might
+    of the unit you recycled." Nouveau `ActionEffectNode.costReduction` (schéma 2.68,
+    rule 356.4.b) — distinct de `CostModifierNode` car la valeur est un
+    `StatRefValueNode` lisant le Might d'un objet lié PAR une étape antérieure de la
+    MÊME séquence, pas un compte/montant fixe. Nouvelle méthode
+    `SequenceEffectParser::tryParseRecycleThenPlayCostReducedByRecycledMight()` : fusionne
+    la 2e phrase (orpheline sinon, le coût ayant déjà été payé au moment où elle
+    s'exécuterait séparément) directement dans le nœud `play` de la 1re phrase, en
+    posant un vrai `bindingId` sur la cible du coût `recycle`.
+  - **`sfd-027-221` (Dunebreaker)** — "If you have two or fewer cards in your hand, I
+    enter ready." Nouvelle branche dans `InEffectConditionParser` : `ComparisonConditionNode`
+    sur `StatRefValueNode.stat='hand_size'` (déjà dans le schéma, jamais câblé à cette
+    phrase) — aucun bump de schéma nécessaire.
+  - **`sfd-029-221`/`sfd-029a-221` (Rek'Sai, Breacher)** — "Friendly units played from
+    anywhere other than a player's hand have [Accelerate]." Nouveau
+    `NamedConditionId 'was_played_from_hand'` (schéma 2.69) utilisé via
+    `lacksNamedConditions` (cette carte le NIE) — comble le trou "'other than <zone>'
+    comme préposition de négation" documenté depuis longtemps dans le `$comment` de
+    `SelectorFilterNode.excludes`. Nouvelle branche dans `TargetPhraseParser` consommant
+    "played from anywhere other than a player's hand" comme qualificatif de filtre.
+  - **`sfd-036-221` (Lonely Poro) + `unl-221-219`** — "[Deathknell] — If I died alone,
+    draw 1." Réutilise TEL QUEL le concept "alone" (rule 741.1, existence négée "no
+    other friendly units") déjà construit pour Wielder of Water ("I'm attacking or
+    defending alone"), juste au passé ("died" au lieu de "'m") — aucun bump de schéma.
+  - **`sfd-050-221`/`sfd-050a-221` (Azir, Ascendant)** — les 2 SEULS diagnostics
+    restants sur cette carte après le fix Tideturner d'une session antérieure : "If
+    it's equipped" (`ADJECTIVE_STATE_WORDS['attach'] = 'is_equipped'` — "equipped" ET
+    "attached" canonicalisent vers le MÊME token 'attach', mappé vers `is_equipped` ici
+    faute d'une carte "it's attached" concurrente à cette position exacte — à revisiter
+    si une apparaît) et "Use only once per turn" (nouveau `UseRestrictionNode.frequency`,
+    schéma 2.70, exactement le "sibling gap" que ce nœud flaggait lui-même dans son
+    propre `$comment` depuis sa création à la session 2.59). Reste un trou silencieux
+    NON corrigé sur cette carte : "attach one of its Equipment to me" perd son contenu
+    dans `_unparsedContext` sans lever de diagnostic (voir §8).
+  - **`sfd-054-221`/`sfd-054a-221` (Jax, Unmatched)** — "Each Equipment in your hand has
+    [Quick-Draw]." Bug de tokenisation : le Lexer découpe "Quick-Draw" en 3 tokens
+    (Word "Quick" + Punctuation "-" + Action "draw", "Draw" seul matchant le verbe
+    ordinaire de pioche) plutôt qu'un seul token hyphéné — MAIS la couche appelante
+    (`StaticAbilityParser`) strip déjà toute la ponctuation AVANT d'atteindre
+    `ModifierGrantParser`, donc même le hyphen a disparu : "Quick" et "Draw" arrivent
+    ADJACENTS sans séparateur du tout. Nouvelle méthode
+    `ModifierGrantParser::mergeHyphenatedKeywordTokens()` fusionnant deux tokens
+    adjacents en un seul si leur jonction `mot1_mot2` est un `KeywordId` connu — 'quick_draw'
+    est le SEUL id hyphéné du dictionnaire, donc cette fusion ne matche jamais rien
+    d'autre par accident.
+  - **`sfd-055-221` (Needlessly Large Yordle)** — "I cost [Energy]2[Calm] less for each
+    point you scored from holding this turn." Nouveau `EventCountValueNode` (schéma
+    2.71, rule 466.2.b) — un compte d'ÉVÉNEMENTS (`eventId='held'`, scope
+    `this_turn`), pas d'OBJETS (`CountValueNode.of` est un `TargetNode`, ne peut pas
+    représenter ceci). `CostModifierNode.countedBy` élargi pour accepter les deux.
+    Confirmé explicitement par l'utilisateur avant de construire (investissement réel
+    pour 1 seule carte).
+  - **`sfd-059-221` (Svellsongur)** — "As this is attached to a unit, copy that unit's
+    text to this Equipment's effect text for as long as this is attached to it."
+    Nouveau `ReferenceNode.role='attached_to'` (schéma 2.72, rule 719 — le Top-Most Card
+    qu'un objet Attached référence, une lecture LIVE comme `self`, pas un binding
+    Choose) + nouveau `ModifierEffectNode.copyScope='text_only'` (distinct du
+    `become_copy_of` existant de Deceiver/Mirror Image, qui copie TOUT l'objet — ici
+    seul le texte de règles est copié, Might/coût/type restent ceux de l'Equipment).
+    Squelette exact dans `StaticAbilityParser` (aucun sujet ordinaire à parser du tout).
+    Confirmé explicitement par l'utilisateur avant de construire.
+  - **`sfd-068-221` (Gearhead)** — "Each Equipment attached to me gives double its base
+    Might bonus." DEUX concepts nouveaux à la fois, confirmés explicitement par
+    l'utilisateur avant de construire : `NamedConditionId 'is_attached_to_me'` (schéma
+    2.73 — direction MIROIR de `attached_to` ci-dessus : filtre les objets QUI pointent
+    vers self, plutôt que de référencer ce vers quoi self pointe) et
+    `ModifierEffectNode.operation='double_attribute'` + `.attribute='might_bonus'`
+    (rule 137, un modificateur MULTIPLICATIF ×2 fixe — pas de "multiply by N" générique
+    faute d'une 2e carte pour confirmer une généralisation). Squelette exact dans
+    `StaticAbilityParser`.
+  - **`sfd-071-221` (Breakneck Mech)** — "I enter ready if you control another Mech."
+    Le "if" traînant sur un `ReplacementAbilityNode` (motif "enter ready/exhausted, if
+    ...") était déjà repéré comme trou dans le docblock de `ReplacementAbilityParser`
+    lui-même, citant CETTE carte. Fix trivial : brancher l'`InEffectConditionParser`
+    déjà injecté au lieu de construire un `UnresolvedConditionNode` à la main. **Bonus
+    gratuit** : a aussi résolu `sfd-094-221`, qui passait par exactement le même chemin
+    de code (même classe de bug partagé que "buff" — un fix touchant un point de
+    branchement commun profite à toutes les cartes qui y passent, pas seulement la
+    carte ciblée).
+  - **`sfd-072-221` (Dropboarder)** — "if you control two or more gear, ready me."
+    `TargetPhraseParser` ne reconnaissait que la forme numérique "N+" (schéma 2.65)
+    pour `determiner='at_least'`, jamais la forme en toutes lettres "N or more" — nouvelle
+    branche acceptant les deux formes (chiffre OU `NUMBER_WORDS`) suivies de "or more".
+    **Bonus gratuit** : a aussi résolu `sfd-176-221` (Xin Zhao, Vigilant — "two or more
+    other units in your base"), qui a en plus révélé un sous-bug distinct (l'exclusion
+    "other" après un déterminant `at_least` n'était jamais vérifiée, contrairement à
+    `up_to`/`all` qui l'étaient déjà) — corrigé dans la même passe.
+  - **Diff avant/après mesuré après CHAQUE fix individuel** (pas seulement en fin de
+    session) via `riftbound:ast:generate --show-diagnostics` (corpus entier) +
+    `report-unresolved --limit=15` : zéro régression détectée à chaque étape. Compteur
+    final : 796 → **817/952** (+21, dont 2 déjà en cours au début de session).
+  - **Trois décisions de scope posées explicitement à l'utilisateur cette session**
+    (`sfd-055-221`, `sfd-059-221`, `sfd-068-221`) — dans les 3 cas la réponse a été de
+    construire plutôt que documenter, contrairement à la discipline par défaut
+    "1-2 cartes isolées = documenter" des sessions précédentes. Une 4e proposition
+    (généraliser le fix Predict/Reveal aux 30+ cartes touchées par le gap "top N
+    cards", voir `sfd-018-221` ci-dessus) a reçu la réponse inverse : isoler, documenter,
+    ne pas généraliser cette session.
+
 ## 8. Trous connus, documentés et volontairement laissés ouverts
 
 - **Résolution générale pronom→binding Choose** — "its"/"it" dans une phrase
@@ -539,16 +672,49 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   voir §2. Le seul filet de sécurité actuel est la mesure diff avant/après sur tout le
   corpus ; une vraie validation attraperait les schémas structurellement invalides
   immédiatement plutôt que de compter sur ça.
+- **Motif "look at/reveal the top N card(s) of your Main Deck" (Predict, rule 436)
+  perd systématiquement la POSITION (top/bottom) et souvent la ZONE/QUANTITÉ dans
+  `_unparsedContext`** — trouvé en creusant `sfd-018-221` (Void Hatchling) cette
+  session, confirmé sur **30+ cartes déjà comptées "résolues"** (0 diagnostic) :
+  ogn-025-298, ogn-062-298, ogn-183-298, ogn-291-298, unl-032-219, unl-064-219,
+  sfd-058-221, sfd-122-221… `ZoneRefNode` n'a aucun concept de "position" (top/bottom)
+  du tout — corriger proprement demanderait (1) un nouveau champ `position` sur
+  `ZoneRefNode` ou un concept sœur, et (2) apprendre à `ActionEffectParser`/
+  `TargetPhraseParser` à consommer "the top N card(s) of ZONE" comme un vrai target au
+  lieu de laisser le chemin générique échouer silencieusement. Proposé explicitement à
+  l'utilisateur cette session (voir §7, `sfd-018-221`) — réponse : isoler le fix à
+  cette seule carte (méthode dédiée dans `ReplacementAbilityParser`, sans toucher au
+  mécanisme partagé), documenter ce trou plutôt que le corriger. **Prioritaire pour une
+  session future dédiée** si le volume (30+ cartes) justifie l'investissement — mesurer
+  d'abord combien de ces 30+ cartes ont un consommateur du contenu perdu (ex. "reveal
+  a card... put one in hand, recycle the other" a besoin de savoir QUELLES cartes ont
+  été révélées, pas juste qu'une reveal a eu lieu).
+- **`sfd-050-221`/`sfd-050a-221` (Azir, Ascendant)** — "you may attach one of its
+  Equipment to me" (dans le `then` du `conditional` sur `is_equipped`) perd tout son
+  contenu (`target=null`, `_unparsedContext=['one','of','its','Equipment','to','me']`)
+  SANS lever de diagnostic — même classe "0 diagnostic mais faux" que d'autres trous
+  déjà documentés. Nécessiterait un concept "un objet parmi les Equipment attachés à
+  une référence liée" (partitif depuis un objet lié, pas une zone) — pas construit
+  cette session, la carte comptait déjà comme "résolue" avant et après ce fix (seuls
+  les 2 VRAIS diagnostics de la carte ont été corrigés, voir §7).
+- **`InEffectConditionParser::ADJECTIVE_STATE_WORDS['attach'] = 'is_equipped'`** —
+  "equipped" ET "attached" canonicalisent vers le MÊME token Action 'attach' (vérifié
+  contre le tokenizer réel). Mappé vers `is_equipped` uniquement parce qu'aucune carte
+  du corpus n'utilise "it's attached" à cette position exacte pour l'instant — si une
+  carte future en ajoute une, il faudra désambiguïser par le TYPE de l'objet lié
+  (unit → `is_equipped`, gear → `is_attached`), pas par le mot seul. Même famille de
+  piège que les régressions "buff"/"you"-"friendly" de sessions antérieures.
 
 ## 9. Prochaine étape
 
-**Le bloc `ogn-*`/`ogs-*` est terminé** — plus aucune carte de ces deux sets dans le
-rapport. Prochaine carte non résolue dans l'ordre des IDs : **`sfd-004-221`** (le
-scope sfd/unl n'a pas encore été demandé explicitement par l'utilisateur — confirmer
-avant d'attaquer).
+**Le bloc `ogn-*`/`ogs-*` est terminé.** Le scope `sfd-*`/`unl-*` a été confirmé
+explicitement par l'utilisateur cette session — continuer dans cet ordre, en suivant
+strictement l'ordre des IDs retourné par `report-unresolved`, cas particulier par cas
+particulier comme cette session l'a fait. Prochaine carte non résolue :
+**`sfd-078-221`**.
 
 ```bash
-php bin/console riftbound:ast:generate --card-id sfd-004-221 --show-diagnostics
+php bin/console riftbound:ast:generate --card-id sfd-078-221 --show-diagnostics
 ```
 
 Pour la liste à jour (le classement peut changer à chaque correctif) :

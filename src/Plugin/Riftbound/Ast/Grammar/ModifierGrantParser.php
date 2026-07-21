@@ -213,6 +213,7 @@ final class ModifierGrantParser
      */
     private function tryParseKeywordGrants(array $tokens, array $target, array $duration): array
     {
+        $tokens = $this->mergeHyphenatedKeywordTokens($tokens);
         $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $grants = [];
         $i = 0;
@@ -265,6 +266,45 @@ final class ModifierGrantParser
         }
 
         return $grants;
+    }
+
+    /**
+     * "has [Quick-Draw]." (Jax, Unmatched - sfd-054-221/sfd-054a-221, the
+     * only corpus cards granting this keyword via a "SUBJECT have KEYWORD"
+     * sentence rather than as the card's own bracketed ability) - by the
+     * time tokens reach this parser, StaticAbilityParser's caller has
+     * already run stripPunctuationKeepSigns on the whole sentence, so
+     * "Quick-Draw"'s hyphen is long gone; the Lexer itself splits it into
+     * TWO separate tokens either side of that hyphen (Word "Quick", Action
+     * "draw" - "Draw" alone happens to match the ordinary draw-a-card verb)
+     * rather than one hyphenated token, unlike whatever path handles this
+     * same text when "[Quick-Draw]" is a card's OWN standalone keyword
+     * ability (AbilitySegmenter's territory, never reaching this parser at
+     * all). 'quick_draw' is the only hyphenated id in KeywordDictionary.json,
+     * so merging any two adjacent word-like tokens this way only ever
+     * matches on this exact pair.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return list<LexicalToken>
+     */
+    private function mergeHyphenatedKeywordTokens(array $tokens): array
+    {
+        $merged = [];
+        $count = count($tokens);
+        for ($i = 0; $i < $count; $i++) {
+            if ($i + 1 < $count
+                && $tokens[$i]->type !== LexicalTokenType::Punctuation
+                && $tokens[$i + 1]->type !== LexicalTokenType::Punctuation
+                && $this->keywordLookup->isKnownKeywordId(mb_strtolower($tokens[$i]->raw . '_' . $tokens[$i + 1]->raw))
+            ) {
+                $merged[] = new LexicalToken($tokens[$i]->raw . '-' . $tokens[$i + 1]->raw, LexicalTokenType::Word);
+                $i++;
+                continue;
+            }
+            $merged[] = $tokens[$i];
+        }
+
+        return $merged;
     }
 
     /**
