@@ -45,6 +45,12 @@ final class EffectVerbMap
         'channel' => 'channel',
         'add' => 'add_resource',
         'ready' => 'ready',
+        // "Take control of it, EXHAUST it, and recall it." (Conscription,
+        // unl-140-219) - 'exhaust' was already a valid EffectId (entry-state
+        // overrides already build it by hand, e.g. ReplacementAbilityParser's
+        // "enters exhausted") but never wired as a general leaf-effect verb
+        // here, unlike its sibling 'ready' just above.
+        'exhaust' => 'exhaust',
         'put' => 'place_in_zone',
         'heal' => 'heal',
         'swap' => 'swap_values',

@@ -184,8 +184,30 @@ final class PlayCostAbilityParser
         }
         $costChoice = $this->bindCostChoiceTarget($costResult[0]);
 
-        $consumedSentences = count($sentences) > 1 ? 2 : 1;
-        $consequence = $consumedSentences === 2 ? $this->parseConsequence($sentences[1], $costChoice) : null;
+        // "You may spend 5 XP as an additional cost to play this. Choose an
+        // enemy unit at a battlefield with 3 Might or less. ..." (Conscription,
+        // unl-140-219) - unconditionally consuming a second sentence as a
+        // "consequence" (below) is only correct for a PERMANENT's Static-
+        // shape group, where "most corpus cards have neither" a
+        // consequence sentence AT ALL (this class's own docblock) - those
+        // groups simply END after the cost clause, so $sentences never has
+        // a second entry to wrongly grab. A SPELL's own main effect text
+        // (reached via buildSpellEffectAbility, not a Static-shape group)
+        // ALWAYS follows the cost clause, so count($sentences) > 1 is true
+        // even with no real consequence - previously swallowing the
+        // spell's own next sentence into an UnresolvedEffectNode
+        // consequence, and permanently losing it (never reaching
+        // sequenceParser as the spell's real effect). Only consumed when
+        // parseConsequence() actually resolves it to a real shape.
+        $consumedSentences = 1;
+        $consequence = null;
+        if (count($sentences) > 1) {
+            $candidateConsequence = $this->parseConsequence($sentences[1], $costChoice);
+            if (($candidateConsequence['kind'] ?? null) !== 'unresolved') {
+                $consequence = $candidateConsequence;
+                $consumedSentences = 2;
+            }
+        }
 
         return [
             'ability' => [

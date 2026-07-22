@@ -291,6 +291,12 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $widerChoiceConsumed = $this->tryParseConditionalWiderChoiceInstead($sentences, $i, $steps);
+            if ($widerChoiceConsumed > 0) {
+                $i += $widerChoiceConsumed;
+                continue;
+            }
+
             if ($this->isEmbeddedIf($sentence)) {
                 [$conditionTokens, $thenTokens] = $this->splitAtDoThisOrFirstComma($sentence);
                 $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
@@ -1733,6 +1739,67 @@ final class SequenceEffectParser
         $steps[] = ['kind' => 'optional', 'effect' => ['kind' => 'sequence', 'steps' => [$chooseUnit, $playAction, $stunAction]]];
 
         return 4;
+    }
+
+    /**
+     * "Choose an enemy unit at a battlefield with 3 Might or less. If you
+     * paid the additional cost, choose any enemy unit at a battlefield
+     * instead. Take control of it, exhaust it, and recall it."
+     * (Conscription, unl-140-219, the only corpus card with this shape) -
+     * rules-wise this is ONE choice whose constraint conditionally relaxes,
+     * not two independent choices, so the re-choice REUSES the original
+     * "choose" step's own bindingId (steps[0]) rather than minting a new
+     * one - "it" in the final sentence must resolve to whichever choice
+     * actually took effect, regardless of which branch fired. Widened
+     * filter = the SAME filter minus statComparisons (the only thing "any"
+     * drops relative to "with 3 Might or less"). The condition itself
+     * delegates to InEffectConditionParser exactly like the generic
+     * embedded-if path would - only the "then" clause needs special
+     * handling here, since a bare "choose ... instead" leaf has no
+     * existing antecedent-aware construction path (EffectWrapperParser's
+     * own 'chosen' leaf branch mints an unrelated FIXED bindingId, built
+     * for a different card with no prior choice to reuse).
+     *
+     * @param list<list<LexicalToken>> $sentences
+     * @param list<array> $steps mutated in place (none currently, appended to)
+     * @return int number of sentences consumed (0 = no match)
+     */
+    private function tryParseConditionalWiderChoiceInstead(array $sentences, int $i, array &$steps): int
+    {
+        if (count($steps) !== 1 || ($steps[0]['kind'] ?? null) !== 'choose') {
+            return 0;
+        }
+        $bindingId = $steps[0]['target']['bindingId'] ?? null;
+        $originalFilter = $steps[0]['target']['filter'] ?? null;
+        if ($bindingId === null || !is_array($originalFilter) || ($originalFilter['statComparisons'] ?? []) === []) {
+            return 0;
+        }
+
+        $sentence = $this->stripLeadingThen($sentences[$i]);
+        if (!$this->isEmbeddedIf($sentence)) {
+            return 0;
+        }
+        [$conditionTokens, $thenTokens] = $this->splitAtFirstComma($sentence);
+        $thenCanon = $this->canonicalWords($thenTokens);
+        if ($thenCanon !== ['chosen', 'any', 'opponent', 'unit', 'at', 'a', 'battlefield zone', 'instead']) {
+            return 0;
+        }
+
+        $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
+        if (($condition['kind'] ?? null) === 'unresolved') {
+            return 0;
+        }
+
+        $widerFilter = $originalFilter;
+        $widerFilter['statComparisons'] = [];
+        $rechoose = ['kind' => 'choose', 'target' => [
+            'bindingId' => $bindingId, 'determiner' => 'a', 'quantity' => null,
+            'filter' => $widerFilter, 'zone' => null, 'reference' => null,
+        ]];
+
+        $steps[] = ['kind' => 'conditional', 'condition' => $condition, 'then' => $rechoose, 'else' => null];
+
+        return 1;
     }
 
     /**

@@ -491,8 +491,33 @@ final class ActionEffectParser
         // works) via a small LOCAL fill - this is an intra-clause binding
         // SequenceEffectParser's own (cross-SENTENCE) fill pass never sees,
         // since both halves collapse into ONE step in its eyes.
-        if (in_array($canonicalWords[$pos] ?? null, ['and', 'then'], true)) {
-            $secondAction = $this->parse(array_slice($words, $pos + 1));
+        // "Take control of it, exhaust it, and recall it." (Conscription,
+        // unl-140-219 - the SAME 3-action "VERB it, VERB it, and VERB it"
+        // shape already hand-built for Soraka, Wanderer's "heal it,
+        // exhaust it, and recall it", just reached generically here
+        // instead) - the comma before a MIDDLE action in an Oxford-comma
+        // list (no "and"/"then" at all before it) is already stripped by
+        // the caller same as every other comma, so $canonicalWords[$pos]
+        // is directly the NEXT verb itself ('exhaust') rather than a
+        // separator word. Recognized via the SAME EffectVerbMap lookup
+        // this method's own leading-verb dispatch already trusts (not a
+        // guess at "any word could be a verb here") - continuing WITHOUT
+        // skipping a word, unlike the literal 'and'/'then' case just
+        // below, since there is no separator token to skip past.
+        // "Channel 1 rune EXHAUSTED." / "Channel 2 runes exhausted. If you
+        // couldn't..." - rule 181.1's trailing STATE modifier on the object
+        // just created/targeted (always the CLAUSE'S LAST word, no object
+        // of its own) canonicalizes to the exact same 'exhaust' word as a
+        // genuine standalone "exhaust IT" action - requiring at least one
+        // more word after it (a pronoun/target the bare-verb reading needs
+        // to consume) keeps this from firing on the trailing-state case,
+        // which has nothing left to consume. Found by regressing
+        // ogn-071-298/ogn-134-298/ogn-138-298 (all pre-existing "channel...
+        // exhausted" cards) the first time this bare-verb continuation was
+        // added.
+        $nextIsBareVerb = $pos + 1 < count($canonicalWords) && $this->verbMap->match($canonicalWords[$pos] ?? '') !== null;
+        if (in_array($canonicalWords[$pos] ?? null, ['and', 'then'], true) || $nextIsBareVerb) {
+            $secondAction = $this->parse(array_slice($words, $pos + ($nextIsBareVerb ? 0 : 1)));
             if ($secondAction === null) {
                 // "Deal 2 to an enemy unit here AND 1 to all other enemy
                 // units here." (ogn-200-298, Fury branch) - the SECOND half
