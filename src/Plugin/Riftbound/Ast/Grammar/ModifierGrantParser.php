@@ -126,8 +126,43 @@ final class ModifierGrantParser
             }
         }
 
+        // "I have +1 Might AND ENTER READY." (Scorchclaw unl-016-219, Monch
+        // unl-035-219 - the latter reaches an identical bail-out in
+        // DynamicCostReductionParser instead, for its "cost X less" variant)
+        // - the trailing clause is a Replacement-shaped entry-state override
+        // (rule 182.1.d/390.3: a unit's default entry state), not a second
+        // arithmetic/keyword grant ModifierEffectNode has any operation for.
+        // Stripped the same way the trailing "and KEYWORD" case above is
+        // (mutually exclusive with it in the corpus - never both), but
+        // instead of producing a second 'modifier' grant entry, this appends
+        // a marker entry (kind='entry_state') StaticAbilityParser recognizes
+        // and pulls out to signal a companion top-level ReplacementAbilityNode
+        // is needed - ReplacementAbilityNode's own watchedEvent/replacement
+        // structure cannot be embedded as a Sequence step alongside a
+        // ModifierEffectNode, so it has to become a SECOND AbilityNode
+        // (built by AstAssembler, which owns the ability list) rather than
+        // living inside this one's 'modifier'.
+        $entryStateEffectId = null;
+        if ($trailingKeywordGrant === null && count($wordsForTrailer) >= 3) {
+            $tailWords = array_slice($wordsForTrailer, -3);
+            $tailCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $tailWords);
+            if ($tailCanon === ['and', 'entered_board', 'ready'] || $tailCanon === ['and', 'entered_board', 'exhaust']) {
+                $entryStateEffectId = $tailCanon[2];
+                foreach ($tokens as $ti => $t) {
+                    if ($t === $tailWords[0]) {
+                        $arithmeticTokens = array_slice($tokens, 0, $ti);
+                        break;
+                    }
+                }
+            }
+        }
+
         $arithmetic = $this->tryParseArithmetic($arithmeticTokens, $target, $duration['duration']);
         if ($arithmetic !== null) {
+            if ($entryStateEffectId !== null) {
+                return [$arithmetic, ['kind' => 'entry_state', 'effectId' => $entryStateEffectId]];
+            }
+
             return $trailingKeywordGrant !== null ? [$arithmetic, $trailingKeywordGrant] : [$arithmetic];
         }
 
@@ -277,29 +312,13 @@ final class ModifierGrantParser
             }
         }
 
-        // "I have +1 Might AND ENTER READY." (Scorchclaw unl-016-219,
-        // Monch unl-035-219) - a compound grant whose SECOND half is a
-        // Replacement-shaped entry-state override, not an arithmetic/
-        // keyword grant at all. No ModifierEffectNode operation represents
-        // "enters ready/exhausted instead of the default state" (that
-        // concept only exists as a top-level ReplacementAbilityNode
-        // elsewhere in this schema, which cannot be embedded as a second
-        // 'modifier'-kind entry in the multi-grant sequence StaticAbilityParser
-        // already builds for "have Shield and Tank"-style compounds -
-        // representing it properly would need either a new schema concept
-        // or restructuring KeywordAbilityResolver/AstAssembler to return
-        // TWO top-level AbilityNodes from one sentence). Rather than
-        // silently dropping "and enter ready" (this function returns
-        // success unconditionally once amount+stat parse, with no
-        // validation of what follows - the SAME class of 0-diagnostic
-        // silent loss found repeatedly in this pipeline), bail out here so
-        // the whole grant honestly falls through to 'unresolved' with an
-        // accurate reason instead of a falsely-complete Might-only result.
-        if (($restWords[0] ?? null) === 'and' && ($restWords[1] ?? null) === 'entered_board'
-            && in_array($restWords[2] ?? null, ['ready', 'exhaust'], true)
-        ) {
-            return null;
-        }
+        // "I have +1 Might AND ENTER READY." (Scorchclaw unl-016-219, Monch
+        // unl-035-219) - the trailing "and enter ready/exhausted" clause is
+        // now stripped by parse() BEFORE this method ever sees it (see that
+        // method's own $entryStateEffectId handling), which builds a
+        // companion top-level ReplacementAbilityNode instead. No bail-out
+        // needed here anymore; kept as a historical note since this was
+        // previously where the compound silently would have gone wrong.
 
         $amountValue = $minimum !== null || $maximum !== null
             ? ['kind' => 'range', 'amount' => ['kind' => 'constant', 'amount' => $amount], 'minimum' => $minimum, 'maximum' => $maximum]

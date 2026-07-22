@@ -300,6 +300,39 @@ final class SequenceEffectParser
             }
 
             $step = $this->parseWithPossiblePronounSubject($sentence);
+
+            // "Its controller may play this spell again for [Rainbow]. If
+            // THEY do, this deals 1 additional Bonus Damage..." (Dancing
+            // Grenade, unl-020-219, the only corpus card with this shape) -
+            // unlike the "you may <cost>. If you do, <effect>." merge above
+            // (which builds ONE cost_gated node FROM TWO sentences, cost
+            // first then effect), "Its controller may play this spell again
+            // for X" is ALREADY a complete, self-contained cost_gated node
+            // on its own (built by parseWithPossiblePronounSubject via
+            // EffectWrapperParser::tryParsePlayForCost - the cost sits
+            // INSIDE that one sentence, word-order-reversed: effect-then-
+            // cost, not cost-then-effect). "If they do, <effect>" is a
+            // THIRD sentence whose effect only fires once the REPLAY already
+            // happened - i.e. it belongs INSIDE that cost_gated's own
+            // 'then', as a second step, not as a sibling top-level
+            // 'conditional' (which is what the generic embedded-"if" path
+            // would otherwise produce, with condition="they do" - not a
+            // real state check InEffectConditionParser has any notion of,
+            // since "if you/they do" is this project's OWN cost_gated-merge
+            // vocabulary, not game rules text). isIfPronounDo generalizes
+            // isIfYouDo's exact "if you do" check to any subject pronoun
+            // (afterIfYouDo already skips exactly 3 words + a comma,
+            // regardless of which pronoun the middle one is).
+            if (($step['kind'] ?? null) === 'cost_gated' && $i + 1 < $count) {
+                $next = $this->stripLeadingThen($sentences[$i + 1]);
+                if ($this->isIfPronounDo($next)) {
+                    $thenTokens = $this->afterIfYouDo($next);
+                    $followUpEffect = $this->parseWithPossiblePronounSubject($thenTokens);
+                    $step['then'] = ['kind' => 'sequence', 'steps' => [$step['then'], $followUpEffect]];
+                    $i++;
+                }
+            }
+
             // "This turn, increase its Might to the Might of another
             // friendly unit." (Convergent Mutation) - rule 472.1.a.1: Might
             // ASSIGNMENT (not an arithmetic delta, despite the "increase"
@@ -1588,6 +1621,23 @@ final class SequenceEffectParser
         $words = $this->canonicalWords($sentence);
 
         return array_slice($words, 0, 3) === ['if', 'you', 'do'];
+    }
+
+    /**
+     * Generalizes isIfYouDo to any subject pronoun ("If THEY do," - Dancing
+     * Grenade unl-020-219, whose optional cost is paid by "its controller",
+     * not "you") - afterIfYouDo already skips exactly 3 words + a comma
+     * regardless of which pronoun the middle one is, so no separate
+     * "after" method is needed for this case.
+     *
+     * @param list<LexicalToken> $sentence
+     */
+    private function isIfPronounDo(array $sentence): bool
+    {
+        $words = $this->canonicalWords($sentence);
+
+        return ($words[0] ?? null) === 'if' && ($words[2] ?? null) === 'do'
+            && in_array($words[1] ?? null, ['you', 'they', 'it'], true);
     }
 
     /**

@@ -37,13 +37,33 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   l'utilisateur (confirmé à nouveau plusieurs fois) — la liste `report-unresolved`
   commence désormais à `unl-020-219` (partiellement améliorée cette session, voir §7 —
   reste 1 sous-problème réel non résolu).
-- **874/952 cartes résolues (91.8%)** — mise à jour la plus récente de ce compteur ;
+- **877/952 cartes résolues (92.1%)** — mise à jour la plus récente de ce compteur ;
   voir §7 pour le détail des cartes résolues après `unl-020-219`. **Le trou "position
   Predict" documenté depuis plusieurs sessions a été comblé cette session** (23+
   fichiers déjà "résolus" corrigés silencieusement, voir §7) — le compteur de 952 ne
   bouge pas pour ce fix précis (c'était déjà compté "résolu", juste faux), mais la
   fiabilité du corpus déjà "résolu" s'améliore nettement.
-- `CardAst.schema.json` en version **2.95**. Historique des bumps (tous avec grounding
+- **881/952 cartes résolues (92.5%)** — les 4 dernières cartes `sfd-*` de la liste
+  `report-unresolved` (`sfd-201-221`/`sfd-249-221` Chem-Baroness, `sfd-211-221` Marai
+  Spire, `sfd-213-221` Ornn's Forge) sont maintenant résolues, sur instruction explicite
+  de l'utilisateur de suivre STRICTEMENT l'ordre du `report-unresolved` plutôt que de
+  sauter aux cartes `unl-*` suivantes. **La liste `report-unresolved` ne contient plus
+  aucune carte `sfd-*`** — elle recommence désormais à `unl-016-219`. Voir §7 pour le
+  détail des 3 nouveaux concepts de schéma construits.
+- **883/952 cartes résolues (92.8%)** — `unl-016-219` (Scorchclaw) et `unl-035-219`
+  (Monch) résolus, sur demande explicite ("continue sur unl-016-219"). Le gap "and
+  enter ready/exhausted comme second grant d'un Static composé" (documenté depuis la
+  session qui avait ajouté les bail-outs `return null` explicites dans
+  `ModifierGrantParser`/`DynamicCostReductionParser`) est comblé SANS nouveau nœud de
+  schéma — voir §7 pour le détail (`_companionReplacement`, un DEUXIÈME `AbilityNode`
+  top-level construit par `AstAssembler`). Aucun bump de `schemaVersion` pour ce fix.
+- **884/952 cartes résolues (92.9%)** — `unl-020-219` (Dancing Grenade) résolu, sur
+  demande explicite ("continue sur unl-020-219"). Deux sous-problèmes ("If they do,"
+  généralisé au-delà de "If you do," ; "deals N additional Bonus Damage for each
+  time X" via `ModifierEffectNode.attribute='bonus_damage'` + `EventCountValueNode`
+  avec `of.role='self'`) — voir §7. Aucun bump de `schemaVersion` non plus (seulement
+  de nouveaux sites de construction PHP pour des concepts déjà dans le schéma).
+- `CardAst.schema.json` en version **2.100**. Historique des bumps (tous avec grounding
   précis dans le rulebook, voir §7 pour le détail ; **2.50→2.57 : sessions non
   journalisées ici, voir les messages de commit de la période**) :
 
@@ -101,6 +121,10 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   | 2.94 | `main_phase_started` dans `EventId` (Iascylla unl-050 + Blue Sentinel unl-087/087a — "at the start of your next Main Phase", 4e phase jamais évidencée jusqu'ici dans `PhaseTriggerParser::PHASE_EVENT_MAP`) |
   | 2.95 | `position` sur `ZoneRefNode` (`'top'\|'bottom'`) — comble le trou "Predict position" documenté depuis plusieurs sessions (30+ cartes "look/reveal the top N cards of your Main Deck" perdant silencieusement la position), sur confirmation explicite de l'utilisateur |
   | 2.96 | `look_at_facedown_cards` dans `PermissionId` (Scuttle Crab unl-053 — "You can look at their facedown cards this turn", rule 128 Privacy, exception temporaire) |
+  | 2.97 | `filtered_object` dans `ReferenceNode.role` — premier câblage réel de `SelectorFilterNode.statComparisons` (existait dans le schéma sans jamais être construit) : "with less/more Might than X" et "with N Might or less/more" (Alpha Wildclaw unl-057 + 11 autres cartes du corpus, dont Windsinger sfd-138 déjà documentée comme trou depuis plusieurs sessions) |
+  | 2.98 | `ResourceBonusModifierNode` (Chem-Baroness sfd-201/249 — "your Gold [ADD] an additional [E]1" ; amplifie le MONTANT d'un `add_resource` exécuté par un objet filtré, par ANALOGIE avec `BonusDamageModifierNode` plutôt que sur une règle citée directement — rule 713 scope explicitement Bonus Damage aux actions Deal, flaggé comme hypothèse de confiance moindre) |
+  | 2.99 | `matching_keyword_additional_cost` dans `CostModifierNode.appliesTo` + `appliesToKeywordId` (Marai Spire sfd-211 — "friendly [Repeat] costs cost [E]1 less" ; réduit le coût additionnel du mot-clé Repeat/Accelerate lui-même, rule 820/805, pas un coût de jeu — nouvelle dépendance `KeywordIdLookupInterface` injectée dans `StaticAbilityParser`) |
+  | 2.100 | `appliesToOrdinal` dans `CostModifierNode` (Ornn's Forge sfd-213 — "the first friendly non-token gear played each turn costs [E]1 less" ; réutilise `OrdinalOccurrenceConditionNode` (ordinal=1, scope='this_turn', eventId='card_played') pour restreindre une réduction à la seule PREMIÈRE correspondance par tour, au lieu de toutes comme `matching_play_cost` seul) |
 
 - **Bug de désynchronisation corrigé** : `AstAssembler::SCHEMA_VERSION` était figé à
   `'1.8'` alors que le schéma déclarait `'2.36'` — tous les fichiers générés étaient
@@ -989,6 +1013,99 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
     ("si un reliquat quelconque existe, refuser") a régressé 6 cartes qui toléraient
     déjà un reliquat légitime non entièrement compris (Battering Ram, Master Yi
     Unstoppable...) — retiré, remplacé par un match EXACT du seul trailer visé.
+
+- **RÉSOLU cette session — `unl-016-219` (Scorchclaw) / `unl-035-219` (Monch), sur
+  demande explicite ("continue sur unl-016-219"). 881 → 883/952.** Le concept
+  "override continu de l'état d'entrée par défaut" que le bail-out ci-dessus
+  documentait comme absent du schéma a été construit, SANS ajouter de nouveau nœud :
+  plutôt qu'un troisième schéma concept, le "and enter ready/exhausted" final devient
+  un DEUXIÈME `AbilityNode` de niveau supérieur (`ReplacementAbilityNode`, la même
+  forme que `ReplacementAbilityParser` construit déjà pour "I enter ready." en
+  autonome), partageant la MÊME condition que la Static ability principale — une
+  restructuration de `KeywordAbilityResolver`/`AstAssembler` plutôt qu'un nouveau
+  concept de schéma, la seconde option que le gap documenté avait elle-même
+  envisagée.
+  - **`ModifierGrantParser::parse()`** : au lieu de `return null` sur le trailer "and
+    enter ready/exhausted" (l'ancien bail-out), le détecte et le retire AVANT
+    `tryParseArithmetic` (même mécanisme que le trailing "and KEYWORD" déjà existant
+    pour "have +2 Might and [Ganking]"), puis ajoute une entrée marqueur
+    `['kind' => 'entry_state', 'effectId' => ...]` en dernière position de la liste
+    retournée au lieu d'un second `'modifier'`.
+  - **`DynamicCostReductionParser::parse()`** : même principe côté "I cost X less" —
+    au lieu de `return null`, retourne le `CostModifierNode` complet avec une clé
+    interne `_companionEntryStateEffectId` (jamais exposée dans la sortie finale,
+    retirée par l'appelant).
+  - **`StaticAbilityParser`** : aux deux sites d'appel ("have" → `grantParser`, "cost
+    X less" → `costReductionParser`), extrait le marqueur/la clé interne et l'expose
+    comme `_companionReplacement` (`{effectId, target}`) sur le `StaticAbilityNode`
+    retourné — toujours une clé interne, jamais un champ du schéma.
+  - **`KeywordAbilityResolver::buildDependentStatic`** : pour le cas Level/Legion
+    (Scorchclaw), le trailer "I have +1 Might and enter ready" n'a PAS de condition
+    "if" à lui — la condition pertinente pour le companion Replacement est celle du
+    Level/Legion lui-même (`$condition`, XP >= N), pas celle (absente) que
+    `StaticAbilityParser::parse()` aurait résolue en interne. Récupère le résultat
+    complet de `staticParser->parse()` (au lieu de n'en garder que `['modifier']`
+    comme avant) pour faire suivre `_companionReplacement` jusqu'à l'appelant.
+  - **`AstAssembler::assemble()`** : point d'expansion UNIQUE (les deux chemins,
+    top-level via `buildStaticAbility` et Level/Legion via `KeywordAbilityResolver`,
+    convergent ici) — après chaque `buildAbilityNode()`, si `_companionReplacement`
+    est présent, retire la clé (jamais dans la sortie finale) et ajoute une SECONDE
+    entrée à `$abilities` via la nouvelle méthode `buildEntryStateReplacement($condition,
+    $target, $effectId)`, qui construit le `ReplacementAbilityNode` en réutilisant
+    EXACTEMENT la même forme que `ReplacementAbilityParser` (watchedEvent sur
+    `entered_board`, `filters=[$condition]`) — narrowé au cas sujet=self uniquement
+    (les deux cartes du corpus sont "I have.../I cost...", pas de sujet filtré non-self
+    évidencé).
+  - **Diff avant/après mesuré** : zéro régression. Compteur : 881 → **883/952**.
+
+- **RÉSOLU cette session — `unl-020-219` (Dancing Grenade), sur demande explicite
+  ("continue sur unl-020-219"). 883 → 884/952.** "Deal 2 to a unit. Its controller
+  may play this spell again for [Rainbow]. If they do, this deals 1 additional Bonus
+  Damage for each time this spell has dealt damage this turn." Deux sous-problèmes
+  distincts, tous les deux résolus SANS bump de `schemaVersion` (aucun nouveau nœud
+  ni champ requis — seulement de nouveaux sites de construction PHP pour des concepts
+  déjà dans le schéma) :
+  - **"If THEY do,"** — `SequenceEffectParser::isIfYouDo()` (utilisée par le merge
+    "you may X. If you do, Y." -> UN SEUL `cost_gated`) ne reconnaissait que le
+    pronom "you" littéralement. Ici le coût optionnel est payé par "its controller"
+    (le contrôleur de l'UNITÉ CIBLÉE, pas forcément le joueur qui contrôle le sort),
+    d'où "If THEY do,". Mais la phrase 2 ("Its controller may play this spell again
+    for [Rainbow].") était en fait DÉJÀ résolue à part entière comme un `cost_gated`
+    complet et autonome (via `parseWithPossiblePronounSubject` ->
+    `EffectWrapperParser::tryParsePlayForCost`, coût et effet dans LA MÊME phrase,
+    ordre inversé — pas le merge "phrase 1 = coût, phrase 2 = effet" habituel). "If
+    they do, <effet>" est donc une TROISIÈME phrase dont l'effet doit s'ajouter au
+    'then' du `cost_gated` DÉJÀ construit (un second step, pas un nouveau step
+    top-level 'conditional' avec `condition="they do"` — qui n'est de toute façon pas
+    une vraie condition de règles, juste le vocabulaire interne de ce pipeline pour
+    "le coût optionnel précédent a été payé"). Nouvelle méthode
+    `isIfPronounDo()` (généralise `isIfYouDo` à "you"/"they"/"it") + nouveau bloc de
+    fusion après `parseWithPossiblePronounSubject` dans la boucle principale : si le
+    step qui vient d'être construit est déjà un `cost_gated` ET que la phrase
+    suivante est "If <pronom> do,", son `then` devient un `sequence` des DEUX effets.
+  - **"this deals 1 additional Bonus Damage for each time this spell has dealt
+    damage this turn"** — un octroi Bonus Damage (rule 712-715) PONCTUEL sur un objet
+    SPÉCIFIQUE ("this"), pas une grant Static continue (`BonusDamageModifierNode`,
+    catégorie-large) : réutilise `ModifierEffectNode.attribute='bonus_damage'`, le
+    MÊME mécanisme déjà câblé pour "The next spell you play this turn deals 1 Bonus
+    Damage" (Ravenborn Tome), avec un montant DYNAMIQUE au lieu d'un nombre imprimé.
+    "for each time X has dealt damage this turn" est un COMPTE D'ÉVÉNEMENTS
+    (`EventCountValueNode`, `eventId='deal_damage'`), pas un compte d'objets
+    (`isLeadingForEach`'s propre commentaire, écrit lors d'une session antérieure,
+    avait déjà anticipé ce cas exact sans le construire). Le "this spell" interne
+    compte les événements SOURCÉS PAR CETTE MÊME CARTE — `EventCountValueNode.of`
+    (jusqu'ici documenté comme "le JOUEUR dont on compte les occurrences",
+    role=controller pour Needlessly Large Yordle) accepte déjà `role='self'` SANS
+    aucun changement de schéma (`ReferenceNode.role` l'a toujours inclus
+    génériquement) — seulement une clarification du `$comment` pour documenter le
+    double usage joueur/objet. Nouvelle méthode
+    `tryParseDealsAdditionalBonusDamageForEachTime()` dans `EffectWrapperParser`,
+    squelette EXACT (1 seule carte du corpus) — voit encore le "this" en tête (le
+    seul branchement de cette classe où le pronom-sujet n'a PAS déjà été retiré par
+    l'appelant : `EffectSubjectParser` ne reconnaît pas "this" comme sujet du tout,
+    seulement "it"/"they"/"its X").
+  - **Diff avant/après mesuré** : zéro régression. Compteur : 883 → **884/952**.
+
   - **`unl-018-219` (Yeti Brawler) + `unl-187-219`/`unl-229-219`/`unl-229-star-219`
     (Piltover Enforcer) + `unl-217-219` (Trapping Grounds)** — "if you assigned 3 or
     more excess damage" SANS "to <cible>" du tout. `ExcessDamageValueNode.to` élargi en
@@ -1100,8 +1217,8 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
     changer leur statut diagnostic) `sfd-177-221`/`sfd-177a-221` (Azir, Sovereign), qui
     partagent la même clause de destination mais ont un problème de cible séparé
     ("any number of your token units") non corrigé ici.
-  - **Diff avant/après mesuré après CHAQUE fix** : zéro régression à chaque étape.
-    Compteur : 868 → **871/952**.
+    - **Diff avant/après mesuré après CHAQUE fix** : zéro régression à chaque étape.
+      Compteur : 868 → **871/952**.
 
 - **`unl-051-219`/`unl-051a-219` (Ivern, Nurturer) — trou "Predict position" comblé sur
   confirmation EXPLICITE de l'utilisateur (question posée, réponse "construire
@@ -1187,6 +1304,84 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   mot-type/tag et échouait entièrement. Nouvelle vérification symétrique, même
   discipline que les 3 autres.
   - **Diff avant/après mesuré** : zéro régression. Compteur : 873 → **874/952**.
+
+- **`unl-057-219` (Alpha Wildclaw) — 874 → 877/952, sur demande explicite ("continue sur
+  unl-057-219"). Comble le trou `statComparisons` documenté depuis la session
+  Windsinger.** "Your units here WITH LESS MIGHT THAN ME can't be chosen by enemy
+  spells and abilities." `SelectorFilterNode.statComparisons` existait dans le schéma
+  depuis plusieurs sessions mais n'était JAMAIS construit nulle part (aucun site de
+  construction dans tout le PHP) — premier câblage réel dans `TargetPhraseParser`,
+  juste avant le check existant "with KEYWORD" (les deux commencent par "with").
+  Nouveau `ReferenceNode.role='filtered_object'` (schéma 2.97) : `statComparisons`
+  vit À L'INTÉRIEUR du filtre qui décrit déjà l'objet candidat, donc son propre
+  `ComparisonConditionNode.left` doit nommer CE MÊME candidat implicite — aucun rôle
+  fixe existant ('self', 'controller'...) ne convenait, ni un binding (il n'y a
+  toujours qu'un seul `filtered_object` en jeu à la fois, contrairement à
+  `target_binding`). Deux formes reconnues : "with less/more Might THAN X" (X = "me"
+  → self, ou "the chosen unit" → target_binding dangling, rempli par le mécanisme
+  d'antécédent déjà existant) et "with N Might OR LESS/MORE" (seuil constant).
+  - **Volume mesuré AVANT de construire** : 12 cartes du corpus au total pour les deux
+    formes combinées (`unl-057-219`/`unl-105-219`/`unl-107-219`/`unl-060-219`/
+    `unl-060a-219` pour "than X" ; `sfd-138-221` Windsinger/`unl-132-219`/`sfd-162-221`/
+    `unl-140-219`/`ogn-169-298`/`sfd-158-221`/`unl-159-219` pour "N Might or less/more").
+  - **10 des 11 autres cartes (hors unl-057-219 elle-même) comptaient déjà "résolues"
+    AVANT ce fix** — silencieusement fausses (le qualificatif de comparaison perdu sans
+    diagnostic), la même classe de bug que d'habitude ; seules `unl-057-219`,
+    `unl-060-219`/`unl-060a-219` ont réellement changé de statut diagnostic (elles
+    avaient un AUTRE problème en plus, désormais résolu aussi). `unl-140-219`
+    (Conscription) reste non résolue pour une raison SÉPARÉE, sans rapport
+    (structure de coût additionnel), non régressée par ce fix.
+  - **Diff avant/après mesuré** : zéro régression. Compteur : 874 → **877/952**.
+
+- **Les 4 dernières cartes `sfd-*` non résolues (`sfd-201-221`/`sfd-249-221`,
+  `sfd-211-221`, `sfd-213-221`) — 877 → 881/952, sur instruction explicite de
+  l'utilisateur ("Il reste 4 cartes sfd non résolus, il faut suivre l'ordre fournis par
+  la command resolve").** J'étais sur le point de sauter à `unl-073-219` en traitant ces
+  4 cartes comme des trous déjà documentés (§8) ; l'utilisateur a corrigé : l'ordre
+  retourné par `report-unresolved` doit être suivi STRICTEMENT, y compris en revenant en
+  arrière sur des cartes déjà documentées comme trou, plutôt que de sauter aux cartes
+  "neuves" suivantes. Les 3 concepts ci-dessous ont donc été construits au lieu d'être
+  laissés comme trous.
+  - **`sfd-201-221`/`sfd-249-221` (Chem-Baroness)** — "While your score is within 3
+    points of the Victory Score, your Gold [ADD] an additional Energy1." Nouveau
+    `ResourceBonusModifierNode` (schéma 2.98) : amplifie le MONTANT de ressource qu'un
+    effet `add_resource` produit pour des objets filtrés (`sourceFilter` = "your Gold",
+    tags=['Gold'], controller='friendly' — PAS un TargetNode d'effet normal, mais QUI
+    exécute l'action bonifiée). Grounding par ANALOGIE avec `BonusDamageModifierNode`
+    plutôt que par une règle citée directement pour le mécanisme d'amplification
+    lui-même (rule 713 ne scope explicitement que les actions Deal) — flaggé comme
+    hypothèse de confiance moindre dans le `$comment` du schéma, à l'instar de
+    `is_open`/`combat_tied`/`was_played_from_hand`. Nouveau branchement dans
+    `StaticAbilityParser` juste avant le check existant "have"/"give" (le verbe "[ADD]"
+    n'est ni l'un ni l'autre).
+  - **`sfd-211-221` (Marai Spire)** — "While you control this battlefield, friendly
+    [Repeat] costs cost [E]1 less." Nouveau `CostModifierNode.appliesTo=
+    'matching_keyword_additional_cost'` + `appliesToKeywordId` (schéma 2.99) : réduit le
+    COÛT ADDITIONNEL du mot-clé Repeat/Accelerate lui-même (rule 820/805, Optional
+    Additional Cost), pas un coût de jeu de carte comme `matching_play_cost`. "Repeat"
+    n'est pas un type/tag de carte que la grammaire de sujet partagée connaît (les noms
+    de mots-clés vivent dans `KeywordDictionary`, pas `Lexicon.json`) — reconnu comme
+    squelette exact avant même toute tentative de parsing du sujet, plutôt que
+    d'enseigner à la grammaire partagée une lecture "nom de mot-clé comme nom commun"
+    sur un seul exemple. A nécessité l'ajout d'une nouvelle dépendance
+    `KeywordIdLookupInterface` (déjà utilisée par `TargetPhraseParser`) dans le
+    constructeur de `StaticAbilityParser` — seul site de construction mis à jour
+    (`GenerateCardAstCommand.php`, vérifié par grep).
+  - **`sfd-213-221` (Ornn's Forge)** — "While you control this battlefield, the first
+    friendly non-token gear played each turn costs [E]1 less." Nouveau
+    `CostModifierNode.appliesToOrdinal` (schéma 2.100) : réutilise
+    `OrdinalOccurrenceConditionNode` (ordinal=1, scope='this_turn',
+    eventId='card_played') — le même nœud déjà utilisé par `TriggerNode.filters` pour
+    "the first time X each turn" (rule 383.1) — plutôt que d'inventer un nouveau type de
+    nœud, pour restreindre la réduction à la seule PREMIÈRE correspondance par tour, au
+    lieu de chaque correspondance comme `matching_play_cost` seul (Eager Apprentice).
+    "the first friendly non-token gear" ne passe pas par la grammaire de sujet partagée
+    (le "non-token" intercalé entre le mot de contrôleur et le mot de type de carte
+    n'est pas un cas que le préfixe contrôleur-puis-type/adjectif reconnaît) — reconnu
+    comme squelette exact, comme les deux fixes précédents de ce lot.
+  - **Diff avant/après mesuré après CHAQUE fix** : zéro régression à chaque étape.
+    Compteur final : 877 → **881/952**. La liste `report-unresolved` ne contient plus
+    aucune carte `sfd-*`.
 
 ## 8. Trous connus, documentés et volontairement laissés ouverts
 
@@ -1286,18 +1481,13 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   step précédent (nécessite d'abord un bindingId sur ce step, actuellement absent) +
   le motif "do this:" comme séparateur condition/effet sans coût. 1 carte (2
   impressions), pas construit cette session.
-- **"and enter ready/exhausted" comme second grant d'un Static composé**
-  (`unl-016-219` Scorchclaw, `unl-035-219` Monch) — "I have +1 Might AND ENTER READY."
-  Aucun nœud du schéma ne représente "override continu de l'état d'entrée par défaut"
-  comme un `ModifierEffectNode` (le concept existe SEULEMENT comme
-  `ReplacementAbilityNode` top-level, qui ne peut pas être imbriqué comme second élément
-  d'une séquence de grants `StaticAbilityParser` construit déjà pour "have Shield and
-  Tank"). Corriger proprement demanderait soit un nouveau concept de modifier
-  (`operation` dédiée), soit restructurer `KeywordAbilityResolver`/`AstAssembler` pour
-  qu'une seule phrase produise DEUX `AbilityNode` top-level (un Static + un Replacement)
-  au lieu d'un seul. 2 cartes du corpus — les deux parseurs concernés bloquent
-  maintenant honnêtement sur ce trailer (voir §7) plutôt que de le perdre en silence,
-  mais la carte reste non résolue.
+- **RÉSOLU cette session (voir §7 `unl-016-219`/`unl-035-219`)** — "and enter
+  ready/exhausted" comme second grant d'un Static composé (`unl-016-219` Scorchclaw,
+  `unl-035-219` Monch). Résolu SANS nouveau nœud de schéma : restructuration de
+  `KeywordAbilityResolver`/`AstAssembler` (la seconde option envisagée ici) pour
+  qu'une seule phrase produise DEUX `AbilityNode` top-level (un Static + un
+  `ReplacementAbilityNode` partageant la même condition) via un marqueur interne
+  `_companionReplacement`, jamais exposé dans la sortie finale.
 - **`unl-211-219` (Forgotten Library)** — "While you control this battlefield, WHEN YOU
   PLAY A SPELL, if you spent [E]4 or more, [Predict]." Un `AbilityShapeClassifier`
   cassé pour "While <condition>, when <trigger>...", jamais rencontré avant : la
@@ -1321,30 +1511,13 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   source spécifique" (`ZoneRefNode` n'a que `owner`/`location`, pas de concept de
   lien) — un vrai nouveau concept "Linked Abilities", pas construit cette session
   (1 carte, 3 impressions).
-- **"your Gold [ADD] an additional [E]1" (`sfd-201-221`/`sfd-249-221`, Chem-Baroness)**
-  — "While your score is within 3 points of the Victory Score, your Gold [ADD] an
-  additional Energy1." Un concept entièrement nouveau : amplifier le MONTANT de
-  ressource qu'un effet `add_resource` produit pour des objets filtrés (ici les gears
-  tagués "Gold"), conditionné par le score du joueur. Aucun nœud existant ne
-  représente "bonus sur un effet EXÉCUTÉ PAR un objet filtré" (différent de
-  `BonusDamageModifierNode`, qui est spécifique aux dégâts, et de
-  `TriggerAmplifierNode`, qui répète un DÉCLENCHEMENT plutôt que d'augmenter un
-  montant). Le tag "Gold" a été ajouté à `TagDictionary.json` cette session (débloque
-  le SUJET), mais le verbe "[ADD] an additional X" reste non câblé. Pas proposé à
-  l'utilisateur cette session (découvert tard, session déjà longue) — 1 carte
-  (2 impressions), candidate pour une décision explicite en session future.
-- **`sfd-211-221` (Marai Spire)** — "While you control this battlefield, friendly
-  [Repeat] costs cost [E]1 less." Réduction du COÛT ADDITIONNEL du mot-clé Repeat
-  lui-même (`AdditionalCostAbilityNode.costChoices`), pas du coût de jeu d'une carte —
-  `CostModifierNode.appliesTo` n'a aucune valeur pour "coûts de mots-clés d'un type
-  donné". 1 carte, non construite cette session.
-- **`sfd-213-221` (Ornn's Forge)** — "While you control this battlefield, the first
-  friendly non-token gear played each turn costs [E]1 less." Réduction limitée à la
-  PREMIÈRE occurrence par tour (le même genre de restriction ordinale qu'
-  `OrdinalOccurrenceConditionNode`/`UseRestrictionNode.frequency`, mais appliquée à un
-  `CostModifierNode` plutôt qu'à un déclenchement ou une capacité activée — aucun
-  mécanisme existant pour "seulement la 1re correspondance par tour" sur une réduction
-  de coût). 1 carte, non construite cette session.
+- **RÉSOLU (schéma 2.98, voir §7)** — "your Gold [ADD] an additional [E]1"
+  (`sfd-201-221`/`sfd-249-221`, Chem-Baroness) : nouveau `ResourceBonusModifierNode`,
+  câblé par analogie avec `BonusDamageModifierNode`.
+- **RÉSOLU (schéma 2.99, voir §7)** — `sfd-211-221` (Marai Spire) : nouveau
+  `CostModifierNode.appliesTo='matching_keyword_additional_cost'` + `appliesToKeywordId`.
+- **RÉSOLU (schéma 2.100, voir §7)** — `sfd-213-221` (Ornn's Forge) : nouveau
+  `CostModifierNode.appliesToOrdinal`, réutilisant `OrdinalOccurrenceConditionNode`.
 - **`sfd-044-221` (Legion Quartermaster)** — "As an additional cost to play me, return
   a friendly gear to its owner's hand." Compte "résolue" (0 diagnostic) mais
   MAL-CLASSIFIÉE : produit un `StaticAbilityNode` dont le modifier est une simple
@@ -1368,33 +1541,36 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   filtre de contrôleur DYNAMIQUE comparé à un objet lié, alors que
   `SelectorFilterNode.controller` n'accepte qu'une valeur fixe `'friendly'|'enemy'`) —
   un second sous-problème distinct, également non résolu.
-- **`sfd-138-221` (Windsinger)** — "return another unit at a battlefield with 3 Might
-  or less to its owner's hand" perd le qualificatif "with 3 Might or less" (comparaison
-  de stat sur le FILTRE de la cible) dans `_unparsedContext` SANS lever de diagnostic —
-  la carte compte "résolue" (0 diagnostic) malgré cette perte. `SelectorFilterNode.
-  statComparisons` (`ComparisonConditionNode[]`) existe déjà dans le schéma mais n'est
-  câblé nulle part dans `TargetPhraseParser` — aucune carte du corpus ne l'utilise
-  actuellement. Pas corrigé cette session (repéré en marge d'un autre fix, la carte
-  n'apparaissait déjà plus dans `report-unresolved`).
+- **RÉSOLU cette session (schéma 2.97, voir §7 `unl-057-219`)** — `sfd-138-221`
+  (Windsinger) et le trou `SelectorFilterNode.statComparisons` plus généralement sont
+  comblés : "with N Might or less/more" et "with less/more Might than X" sont
+  maintenant câblés dans `TargetPhraseParser` (12 cartes du corpus au total).
 
 ## 9. Prochaine étape
 
-**Le bloc `ogn-*`/`ogs-*` est terminé.** Le scope `sfd-*`/`unl-*` a été confirmé
-explicitement par l'utilisateur (à nouveau cette session) — continuer dans cet ordre,
-en suivant strictement l'ordre des IDs retourné par `report-unresolved`, cas
-particulier par cas particulier comme les sessions précédentes l'ont fait. Les cartes
-`sfd-201-221`/`sfd-249-221` (Chem-Baroness), `sfd-211-221` (Marai Spire), `sfd-213-221`
-(Ornn's Forge), `unl-016-219` (Scorchclaw), `unl-020-219` (Dancing Grenade — 2/3
-sous-problèmes déjà résolus cette session, voir §7/§8), `unl-035-219` (Monch),
-`unl-051-219`/`unl-051a-219` (Ivern, Nurturer — trou Predict position résolu cette
-session, 3 sous-problèmes distincts restants, voir §7/§8), `unl-211-219` (Forgotten
-Library), `unl-181-219`/`unl-226-219`/`unl-226-star-219` (Virtuoso) sont TOUTES des
-trous connus documentés en §8, volontairement non (ou partiellement) construits — à
-reprendre en priorité si l'utilisateur confirme l'investissement, sinon les sauter et
-continuer. Prochaine carte réellement neuve : **`unl-057-219`**.
+**Le bloc `ogn-*`/`ogs-*` est terminé, et le bloc `sfd-*` est désormais terminé aussi**
+(les 4 dernières cartes `sfd-*` — Chem-Baroness/Marai Spire/Ornn's Forge — ont été
+construites cette session, voir §7 ; `report-unresolved` ne retourne plus aucune carte
+`sfd-*`). Le scope `unl-*` reste confirmé explicitement par l'utilisateur — continuer
+dans cet ordre, en suivant STRICTEMENT l'ordre des IDs retourné par `report-unresolved`
+(l'utilisateur a explicitement corrigé une tentative de saut en avant cette session :
+revenir sur une carte déjà documentée comme trou en §8 plutôt que sauter à la prochaine
+carte "neuve" est le comportement attendu).
+
+`unl-016-219` (Scorchclaw), `unl-035-219` (Monch) et `unl-020-219` (Dancing Grenade)
+sont désormais résolues aussi (voir §7) — le trou "and enter ready/exhausted comme
+second grant" et le trou "If they do,"/"deals N additional Bonus Damage for each
+time X" sont tous les deux comblés. La liste recommence maintenant à
+**`unl-051-219`/`unl-051a-219`** (Ivern, Nurturer — trou Predict position résolu lors
+d'une session antérieure, 3 sous-problèmes distincts restants, voir §7/§8). Suit dans
+l'ordre : `unl-073-219` (Deadly Flourish — texte de rappel PARENTHÉTIQUE mal
+segmenté, trou partagé avec `unl-145-219`/`unl-185-219`, voir §8). Toutes documentées
+en §8 comme trous connus, volontairement non (ou partiellement) construits — à
+reprendre en priorité si l'utilisateur confirme l'investissement pour chacune, dans
+l'ordre, plutôt que de les sauter.
 
 ```bash
-php bin/console riftbound:ast:generate --card-id unl-057-219 --show-diagnostics
+php bin/console riftbound:ast:generate --card-id unl-051-219 --show-diagnostics
 ```
 
 Pour la liste à jour (le classement peut changer à chaque correctif) :

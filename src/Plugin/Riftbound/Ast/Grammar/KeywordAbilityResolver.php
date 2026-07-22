@@ -252,9 +252,16 @@ final class KeywordAbilityResolver
         // shape-specific parser are injected here independently instead.
         $shape = $this->shapeClassifier->classify($trailerTokens, false);
 
+        // Kept as its own variable (rather than folded into the match arm
+        // directly) so a '_companionReplacement' marker StaticAbilityParser
+        // may have attached (see its own $comment - "I have +1 Might and
+        // enter ready", Scorchclaw unl-016-219) survives past the
+        // null-coalesce below, which only ever unwraps 'modifier'.
+        $staticResult = $shape === AbilityShape::Static ? $this->staticParser->parse($trailerTokens) : null;
+
         $grant = match ($shape) {
             AbilityShape::Replacement => $this->replacementParser->parse($trailerTokens),
-            AbilityShape::Static => $this->staticParser->parse($trailerTokens)['modifier'] ?? null,
+            AbilityShape::Static => $staticResult['modifier'] ?? null,
             AbilityShape::Triggered => $this->buildNestedTriggered($trailerTokens),
             default => null, // Activated trailers are not evidenced clearly enough to build a path for (one odd corpus outlier); left unresolved below.
         };
@@ -282,7 +289,19 @@ final class KeywordAbilityResolver
             ];
         }
 
-        return ['kind' => 'static', 'condition' => $condition, 'modifier' => $grant];
+        $result = ['kind' => 'static', 'condition' => $condition, 'modifier' => $grant];
+        $companion = $staticResult['_companionReplacement'] ?? null;
+        if ($companion !== null) {
+            // Level/Legion's own dependent $condition (not any leading "If"
+            // inside the trailer text itself, which is what
+            // '_companionReplacement' would otherwise assume) is the right
+            // condition for the companion ReplacementAbilityNode too - "I
+            // have +1 Might and enter ready" only enters ready WHILE the XP
+            // threshold is met, same as the Might grant.
+            $result['_companionReplacement'] = $companion;
+        }
+
+        return $result;
     }
 
     /**

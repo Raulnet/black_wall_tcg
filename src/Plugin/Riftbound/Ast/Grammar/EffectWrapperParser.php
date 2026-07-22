@@ -564,6 +564,11 @@ final class EffectWrapperParser
             return $isOptional ? ['kind' => 'optional', 'effect' => $passiveMoveWith] : $passiveMoveWith;
         }
 
+        $dealsAdditionalBonusDamage = $this->tryParseDealsAdditionalBonusDamageForEachTime($words);
+        if ($dealsAdditionalBonusDamage !== null) {
+            return $isOptional ? ['kind' => 'optional', 'effect' => $dealsAdditionalBonusDamage] : $dealsAdditionalBonusDamage;
+        }
+
         $effect = $this->actionParser->parse($words) ?? $this->unresolved($words, 'unrecognized leaf effect');
 
         return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
@@ -691,6 +696,65 @@ final class EffectWrapperParser
                 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
                 '_unparsedContext' => [],
             ],
+        ];
+    }
+
+    /**
+     * "this deals 1 additional Bonus Damage for each time this spell has
+     * dealt damage this turn." (Dancing Grenade, unl-020-219, the only
+     * corpus card with this shape) - a ONE-SHOT grant of Bonus Damage (rule
+     * 712-715) to a SPECIFIC object, via ModifierEffectNode.attribute=
+     * 'bonus_damage' - the SAME mechanism the Ravenborn Tome delayed effect
+     * above already uses ("the next spell...deals N Bonus Damage"), just
+     * applied directly here instead of to a future object, with a DYNAMIC
+     * amount instead of a printed constant: "for each time X has dealt
+     * damage this turn" is an EVENT count (EventCountValueNode,
+     * eventId='deal_damage'), not an OBJECT count (TargetPhraseParser's
+     * usual "for each" territory - checked and ruled out by isLeadingForEach's
+     * own docblock in SequenceEffectParser, which anticipated this exact
+     * card). The inner "this spell" is the SAME self-reference the caller
+     * already stripped as this effect's own subject (Dancing Grenade counts
+     * its OWN past deal_damage events, not another object's), so
+     * EventCountValueNode.of is hardcoded role='self' rather than
+     * re-parsed - 'of' is already documented as "the actor/source of the
+     * event" (Needlessly Large Yordle's player-sourced 'held' event,
+     * role='controller'); an OBJECT-sourced event like deal_damage uses the
+     * exact same field with role='self' instead, no schema widening needed
+     * since ReferenceNode.role already includes 'self' generically.
+     *
+     * @param list<LexicalToken> $words the full clause, leading "this"
+     *     included - EffectSubjectParser (the caller's pronoun-subject
+     *     stripper) has no notion of bare "this" as a subject (only
+     *     "it"/"them"/"they"/"its X"/"their X" - see its own docblock), so
+     *     unlike most other branches in this class, this one sees "this"
+     *     still attached and strips it itself.
+     */
+    private function tryParseDealsAdditionalBonusDamageForEachTime(array $words): ?array
+    {
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (($canon[0] ?? null) !== 'this' || ($canon[1] ?? null) !== 'deal' || !ctype_digit($canon[2] ?? '')
+            || ($canon[3] ?? null) !== 'additional' || ($canon[4] ?? null) !== 'bonus' || ($canon[5] ?? null) !== 'damage'
+        ) {
+            return null;
+        }
+        if (array_slice($canon, 6, 3) !== ['for', 'each', 'time']) {
+            return null;
+        }
+        if (array_slice($canon, 9, 6) !== ['this', 'spell', 'have', 'deal', 'damage', 'this turn'] || isset($canon[15])) {
+            return null;
+        }
+
+        return [
+            'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => 'increase',
+            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+            'attribute' => 'bonus_damage',
+            'amount' => [
+                'kind' => 'binary', 'op' => 'multiply',
+                'left' => ['kind' => 'constant', 'amount' => (int) $canon[2]],
+                'right' => ['kind' => 'event_count', 'eventId' => 'deal_damage', 'of' => ['role' => 'self'], 'scope' => 'this_turn'],
+            ],
+            'grantedKeywordId' => null,
+            'duration' => ['kind' => 'permanent', 'condition' => null],
         ];
     }
 

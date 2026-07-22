@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.96';
+    private const SCHEMA_VERSION = '2.100';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -87,7 +87,25 @@ final class AstAssembler
         $abilities = [];
         foreach ($groups as $group) {
             foreach ($this->splitOffBoardTriggerSegments($group, $isSpell) as [$subGroup, $effectiveIsSpell]) {
-                $abilities[] = $this->buildAbilityNode($subGroup, $effectiveIsSpell);
+                $built = $this->buildAbilityNode($subGroup, $effectiveIsSpell);
+                // "I have +1 Might and enter ready." (Scorchclaw unl-016-219)
+                // / "I cost [E]2 less and enter ready." (Monch unl-035-219) -
+                // a compound Static grant whose second half is a
+                // Replacement-shaped entry-state override that cannot live
+                // inside StaticAbilityNode.modifier itself (see
+                // ModifierGrantParser/DynamicCostReductionParser/
+                // StaticAbilityParser's own comments on '_companionReplacement').
+                // buildAbilityNode may attach this internal marker to signal
+                // a SECOND top-level AbilityNode is needed - stripped here
+                // (never reaches final output) and expanded into the
+                // companion ReplacementAbilityNode, sharing the same
+                // condition the Static ability itself resolved to.
+                $companion = $built['_companionReplacement'] ?? null;
+                unset($built['_companionReplacement']);
+                $abilities[] = $built;
+                if ($companion !== null) {
+                    $abilities[] = $this->buildEntryStateReplacement($built['condition'] ?? null, $companion['target'], $companion['effectId']);
+                }
             }
         }
 
@@ -438,6 +456,44 @@ final class AstAssembler
         }
 
         return $result;
+    }
+
+    /**
+     * Builds the companion ReplacementAbilityNode for a compound "<grant>
+     * and enter ready/exhausted" Static ability (Scorchclaw unl-016-219,
+     * Monch unl-035-219 - see assemble()'s own comment on
+     * '_companionReplacement'). Mirrors ReplacementAbilityParser's own
+     * self-subject "I enter ready" construction exactly (same watchedEvent/
+     * replacement shape, rule 182.1.d/390.3), just reached from a different
+     * caller with the condition already resolved rather than parsed from a
+     * leading "if" clause. Narrowed to the self-subject case only (both
+     * corpus examples are "I have.../I cost..." - a filtered non-self
+     * subject would need the event_param/matches_filter wiring
+     * ReplacementAbilityParser's own non-self branch uses, not evidenced
+     * here).
+     */
+    private function buildEntryStateReplacement(?array $condition, array $target, string $effectId): array
+    {
+        $reference = $target['reference'] ?? ['role' => 'self'];
+        $filters = $condition !== null ? [$condition] : [];
+
+        return [
+            'kind' => 'replacement',
+            'watchedEvent' => [
+                'events' => ['entered_board'],
+                'logic' => null,
+                'reference' => $reference,
+                'filters' => $filters,
+            ],
+            'replacement' => [
+                'kind' => 'action',
+                'effectId' => $effectId,
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $reference],
+                'amount' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
+                'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
+                'ignoresCost' => null, 'costReduction' => null,
+            ],
+        ];
     }
 
     private function buildActivatedAbility(array $tokens): array

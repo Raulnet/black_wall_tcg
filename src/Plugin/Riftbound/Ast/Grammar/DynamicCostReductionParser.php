@@ -174,18 +174,26 @@ final class DynamicCostReductionParser
         // "I cost [E]2 less AND ENTER READY." (Monch, unl-035-219, the only
         // corpus card with this trailer on a cost reduction) - same
         // compound-predicate shape as ModifierGrantParser's own "and enter
-        // ready" bail-out (see that fix's comment for why this can't yet be
-        // represented as a second grant entry). Scoped narrowly to this
-        // EXACT trailer (not a blanket "reject any leftover tail" check -
-        // that regressed 6 other corpus cards whose trailing clauses this
-        // method already tolerates/partially handles in ways not fully
-        // understood without a wider audit, e.g. Battering Ram's "for each
-        // card you've played this turn, to a minimum of..." - out of scope
-        // for this fix).
-        if (($tailCanon[0] ?? null) === 'and' && ($tailCanon[1] ?? null) === 'entered_board'
-            && in_array($tailCanon[2] ?? null, ['ready', 'exhaust'], true)
+        // ready" handling (see that method's $entryStateEffectId). Rather
+        // than bailing to null (the original behavior, which silently lost
+        // the whole cost reduction too - this method has no separate
+        // "partial success" return), the modifier is returned complete, with
+        // an internal '_companionEntryStateEffectId' marker StaticAbilityParser
+        // recognizes and strips before building a companion top-level
+        // ReplacementAbilityNode (a CostModifierNode has no field of its own
+        // for an entry-state override - a genuinely separate AbilityNode).
+        // Scoped narrowly to this EXACT 3-word trailer (not a blanket
+        // "any leftover tail" check - that regressed 6 other corpus cards
+        // whose trailing clauses this method already tolerates/partially
+        // handles in ways not fully understood without a wider audit, e.g.
+        // Battering Ram's "for each card you've played this turn, to a
+        // minimum of..." - out of scope for this fix).
+        if (count($tailCanon) === 3 && $tailCanon[0] === 'and' && $tailCanon[1] === 'entered_board'
+            && in_array($tailCanon[2], ['ready', 'exhaust'], true)
         ) {
-            return null;
+            $modifier['_companionEntryStateEffectId'] = $tailCanon[2];
+
+            return $modifier;
         }
 
         return $modifier;

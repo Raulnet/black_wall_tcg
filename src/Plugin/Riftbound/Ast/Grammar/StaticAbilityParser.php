@@ -48,6 +48,7 @@ final class StaticAbilityParser
         private readonly SequenceEffectParser $sequenceParser,
         private readonly StatRefValueParser $statRefValueParser,
         private readonly PhaseTriggerParser $phaseTriggerParser,
+        private readonly ?\App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface $keywordLookup = null,
     ) {
     }
 
@@ -385,6 +386,48 @@ final class StaticAbilityParser
         $words = ModifierGrantParser::stripPunctuationKeepSigns($bodyTokens);
         $canonicalWords = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
+        // "friendly [Repeat] costs cost [E]1 less." (Marai Spire,
+        // sfd-211-221, the only corpus card with this shape) - "Repeat"
+        // isn't a card type/tag TargetPhraseParser's subject grammar has
+        // any notion of (keyword names live in KeywordDictionary, not
+        // Lexicon.json, so "Repeat" arrives as a bare, canonical-less
+        // WORD) - checked here as its own exact skeleton, entirely before
+        // subject parsing is even attempted, rather than teaching the
+        // shared subject grammar a "keyword name as noun" reading with
+        // only one corpus example to justify it. New CostModifierNode.
+        // appliesTo='matching_keyword_additional_cost' + appliesToKeywordId
+        // (schema 2.99) - reduces the Repeat/Accelerate keyword's OWN
+        // additional cost across every matching (friendly) object, not a
+        // play cost.
+        if ($this->keywordLookup !== null && isset($words[1]) && $words[1]->type === LexicalTokenType::Word
+            && $this->keywordLookup->isKnownKeywordId(mb_strtolower($words[1]->raw))
+            && in_array($canonicalWords[2] ?? null, ['cost', 'costs'], true)
+            && in_array($canonicalWords[3] ?? null, ['cost', 'costs'], true)
+            && isset($words[4]) && $words[4]->type === LexicalTokenType::Symbol
+            && ($canonicalWords[5] ?? null) === 'less' && !isset($canonicalWords[6])
+        ) {
+            $controllerWord = $canonicalWords[0] ?? null;
+            $controller = in_array($controllerWord, ['friendly', 'your'], true) || $controllerWord === 'you' ? 'friendly'
+                : ($controllerWord === 'enemy' ? 'enemy' : null);
+            if ($controller !== null) {
+                $keywordId = mb_strtolower($words[1]->raw);
+                $symbol = $words[4];
+                $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
+                $modifier = [
+                    'kind' => 'cost_modifier',
+                    'appliesTo' => 'matching_keyword_additional_cost',
+                    'appliesToFilter' => ['cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => $controller, 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
+                    'appliesToKeywordId' => $keywordId,
+                    'reductionPerMatch' => ['kind' => 'resource', 'resource' => $isEnergy ? 'energy' : 'power', 'amount' => $symbol->numericValue ?? 1,
+                        'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any') ? null : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null)],
+                    'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => null, 'linkedCostBinding' => null,
+                    'direction' => 'decrease',
+                ];
+
+                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+            }
+        }
+
         // "While I'm in combat, friendly spells cost [Energy]1[Rainbow] less
         // to a minimum of [Energy]1, and enemy spells cost [Energy]1
         // [Rainbow] more." (Vex, Cheerless sfd-146-221, the only corpus card
@@ -442,6 +485,57 @@ final class StaticAbilityParser
                     $modifier = [
                         'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $filter,
                         'reductionPerMatch' => $reduction, 'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => $minCost, 'linkedCostBinding' => null,
+                        'direction' => 'decrease',
+                    ];
+
+                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+                }
+            }
+        }
+
+        // "the first friendly non-token gear played each turn costs [E]1
+        // less." (Ornn's Forge, sfd-213-221, the only corpus card with this
+        // shape) - unlike Eager Apprentice's matching_play_cost (discounts
+        // EVERY matching play), "the first ... each turn" restricts the
+        // reduction to only the FIRST otherwise-matching play per turn.
+        // New CostModifierNode.appliesToOrdinal (schema 2.100) reuses
+        // OrdinalOccurrenceConditionNode (ordinal=1, scope='this_turn',
+        // eventId='card_played') rather than a new node type - the same
+        // shape TriggerNode.filters already uses for "the first time X
+        // each turn" (rule 383.1), just attached to a cost modifier instead
+        // of a trigger. Checked as its own exact skeleton before subject
+        // parsing: "non-token" sits between the controller word and the
+        // card type word, which the shared bare-controller-prefix subject
+        // grammar (controller word immediately followed by a type/adjective
+        // word) doesn't account for.
+        if (($canonicalWords[0] ?? null) === 'the' && ($canonicalWords[1] ?? null) === 'first') {
+            $controllerWord = $canonicalWords[2] ?? null;
+            $controller = in_array($controllerWord, ['friendly', 'your'], true) || $controllerWord === 'you' ? 'friendly'
+                : ($controllerWord === 'enemy' ? 'enemy' : null);
+            if ($controller !== null && ($canonicalWords[3] ?? null) === 'non' && isset($canonicalWords[4])) {
+                // Only 'non-token' is grounded by corpus evidence here;
+                // TargetPhraseParser::ADJECTIVE_CONDITIONS (private, not
+                // reused across parsers) has the full adjective set, but
+                // this exact skeleton has exactly one example.
+                $negatedCondition = $canonicalWords[4] === 'token' ? 'is_token' : null;
+                $cardType = $canonicalWords[5] ?? null;
+                if ($negatedCondition !== null && $cardType !== null && in_array($cardType, ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend'], true)
+                    && array_slice($canonicalWords, 6, 4) === ['play', 'each', 'turn', 'costs']
+                    && isset($words[10]) && $words[10]->type === LexicalTokenType::Symbol
+                    && ($canonicalWords[11] ?? null) === 'less' && !isset($canonicalWords[12])
+                ) {
+                    $symbol = $words[10];
+                    $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
+                    $modifier = [
+                        'kind' => 'cost_modifier',
+                        'appliesTo' => 'matching_play_cost',
+                        'appliesToFilter' => ['cardTypeIds' => [$cardType], 'tags' => [], 'lacksTags' => [], 'controller' => $controller,
+                            'namedConditions' => [], 'lacksNamedConditions' => [$negatedCondition], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
+                        'appliesToKeywordId' => null,
+                        'appliesToOrdinal' => ['kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn', 'eventId' => 'card_played'],
+                        'reductionPerMatch' => ['kind' => 'resource', 'resource' => $isEnergy ? 'energy' : 'power', 'amount' => $symbol->numericValue ?? 1,
+                            'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any') ? null : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null)],
+                        'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => null, 'linkedCostBinding' => null,
                         'direction' => 'decrease',
                     ];
 
@@ -629,6 +723,34 @@ final class StaticAbilityParser
         }
         $verb = $canonicalWords[$pos] ?? null;
 
+        if ($verb === 'add' && ($canonicalWords[$pos + 1] ?? null) === 'a' && ($canonicalWords[$pos + 2] ?? null) === 'additional'
+            && isset($words[$pos + 3]) && $words[$pos + 3]->type === LexicalTokenType::Symbol
+            && !isset($canonicalWords[$pos + 4])
+        ) {
+            // "your Gold [ADD] an additional [E]1." (Chem-Baroness,
+            // sfd-201-221/sfd-249-221, the only corpus card with this
+            // shape) - a continuous grant amplifying the AMOUNT an
+            // add_resource action performed by a filtered category of
+            // objects produces, not a stat/keyword on the subject itself -
+            // modeled on BonusDamageModifierNode's own precedent (schema
+            // 2.98's new ResourceBonusModifierNode, see its own $comment
+            // for why this is an ANALOGY rather than a cited rule number -
+            // rule 712-715's Bonus Damage is explicitly Deal-action-only).
+            $symbol = $words[$pos + 3];
+            $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
+            $modifier = [
+                'kind' => 'resource_bonus_modifier',
+                'sourceFilter' => $subjectMatch['target'],
+                'resource' => $isEnergy ? 'energy' : 'power',
+                'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any')
+                    ? null
+                    : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null),
+                'amount' => ['kind' => 'constant', 'amount' => $symbol->numericValue ?? 1],
+            ];
+
+            return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+        }
+
         if ($verb !== 'have' && $verb !== 'give') {
             // "Your Dragons' Energy costs are reduced by [2], to a minimum
             // of [1]." (Herald of Scales) - the SAME concept the "the
@@ -681,7 +803,21 @@ final class StaticAbilityParser
                     $costModifier['appliesToFilter'] = $subjectMatch['target']['filter'];
                 }
 
-                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $costModifier];
+                // "I cost [E]2 less AND ENTER READY." (Monch, unl-035-219) -
+                // DynamicCostReductionParser flags the trailing entry-state
+                // clause via this internal marker (see its own $comment);
+                // stripped here and surfaced as '_companionReplacement' so
+                // AstAssembler's ability-list loop can build a companion
+                // top-level ReplacementAbilityNode alongside this one.
+                $companionEffectId = $costModifier['_companionEntryStateEffectId'] ?? null;
+                unset($costModifier['_companionEntryStateEffectId']);
+
+                $result = ['kind' => 'static', 'condition' => $condition, 'modifier' => $costModifier];
+                if ($companionEffectId !== null) {
+                    $result['_companionReplacement'] = ['effectId' => $companionEffectId, 'target' => $subjectMatch['target']];
+                }
+
+                return $result;
             }
 
             // Not "have"/cost-reduction - try the "can"/"can't"/"must"/"don't"
@@ -794,8 +930,24 @@ final class StaticAbilityParser
 
         $grants = $this->grantParser->parse($grantTokens, $subjectMatch['target']);
 
+        // "I have +1 Might AND ENTER READY." (Scorchclaw unl-016-219) -
+        // ModifierGrantParser appends a trailing 'entry_state' marker entry
+        // (instead of a second 'modifier' grant) when it strips this
+        // compound's second half; pulled out here before the normal
+        // single/multi-grant checks below, which only ever expect 'modifier'
+        // entries.
+        $entryState = null;
+        if ($grants !== [] && ($grants[count($grants) - 1]['kind'] ?? null) === 'entry_state') {
+            $entryState = array_pop($grants);
+        }
+
         if (count($grants) === 1 && ($grants[0]['kind'] ?? null) === 'modifier') {
-            return ['kind' => 'static', 'condition' => $condition, 'modifier' => $grants[0]];
+            $result = ['kind' => 'static', 'condition' => $condition, 'modifier' => $grants[0]];
+            if ($entryState !== null) {
+                $result['_companionReplacement'] = ['effectId' => $entryState['effectId'], 'target' => $subjectMatch['target']];
+            }
+
+            return $result;
         }
 
         if (count($grants) > 1 && array_reduce($grants, static fn (bool $ok, array $g): bool => $ok && ($g['kind'] ?? null) === 'modifier', true)) {

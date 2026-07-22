@@ -652,6 +652,62 @@ final class TargetPhraseParser
             $pos += 3;
         }
 
+        // "a unit WITH LESS MIGHT THAN ME" (Alpha Wildclaw unl-057-219,
+        // Imposing Challenger unl-105-219, Vilemaw unl-060-219/unl-060a-219)
+        // / "WITH 3 MIGHT OR LESS" (Windsinger sfd-138-221, Angler Beast
+        // unl-132-219, Blood Money sfd-162-221, Conscription unl-140-219,
+        // Gust ogn-169-298, Sandshifter sfd-158-221, Soul Harvest
+        // unl-159-219 - 12 corpus cards total for both phrasings combined)
+        // - SelectorFilterNode.statComparisons existed in the schema since
+        // before this session but was never wired anywhere in the pipeline
+        // (no corpus card was resolvable through it) - first real
+        // construction here (schema 2.97). Checked BEFORE the "with
+        // KEYWORD" grant-keyword check just below (also starts with
+        // "with") since "less"/a bare number are never valid KeywordIds,
+        // but checking the more specific comparison shape first keeps the
+        // two readable as alternatives rather than relying on that
+        // check failing safely by accident.
+        $statComparisons = [];
+        if ($pos + 2 < $count && $canonicalWords[$pos] === 'with' && $canonicalWords[$pos + 2] === 'might') {
+            $filteredObjectMight = ['kind' => 'stat_ref', 'stat' => 'might', 'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'filtered_object']], 'aggregation' => null];
+            if (in_array($canonicalWords[$pos + 1], ['less', 'more'], true) && array_slice($canonicalWords, $pos + 3, 1) === ['than']) {
+                // "with less/more Might THAN ME" / "...than the chosen
+                // unit" - a DYNAMIC comparison to another object's current
+                // Might, not a fixed threshold.
+                $comparedTo = null;
+                $consumed = null;
+                if (($canonicalWords[$pos + 4] ?? null) === 'me') {
+                    $comparedTo = ['role' => 'self'];
+                    $consumed = 5;
+                } elseif (array_slice($canonicalWords, $pos + 4, 3) === ['the', 'chosen', 'unit']) {
+                    $comparedTo = ['role' => 'target_binding', 'targetBindingId' => null];
+                    $consumed = 7;
+                }
+                if ($comparedTo !== null) {
+                    $statComparisons[] = [
+                        'kind' => 'comparison', 'operator' => $canonicalWords[$pos + 1] === 'less' ? 'less_than' : 'greater_than',
+                        'left' => $filteredObjectMight,
+                        'right' => ['kind' => 'stat_ref', 'stat' => 'might', 'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $comparedTo], 'aggregation' => null],
+                    ];
+                    $pos += $consumed;
+                }
+            } elseif (ctype_digit($canonicalWords[$pos + 1]) && array_slice($canonicalWords, $pos + 3, 2) === ['or', 'less']) {
+                $statComparisons[] = [
+                    'kind' => 'comparison', 'operator' => 'less_than_or_equal',
+                    'left' => $filteredObjectMight,
+                    'right' => ['kind' => 'constant', 'amount' => (int) $canonicalWords[$pos + 1]],
+                ];
+                $pos += 5;
+            } elseif (ctype_digit($canonicalWords[$pos + 1]) && array_slice($canonicalWords, $pos + 3, 2) === ['or', 'more']) {
+                $statComparisons[] = [
+                    'kind' => 'comparison', 'operator' => 'greater_than_or_equal',
+                    'left' => $filteredObjectMight,
+                    'right' => ['kind' => 'constant', 'amount' => (int) $canonicalWords[$pos + 1]],
+                ];
+                $pos += 5;
+            }
+        }
+
         if ($this->keywordLookup !== null && $pos + 1 < $count && $canonicalWords[$pos] === 'with') {
             $keywordWord = $this->normalizeKeywordWord($canonicalWords[$pos + 1]);
             if ($this->keywordLookup->isKnownKeywordId($keywordWord)) {
@@ -678,6 +734,7 @@ final class TargetPhraseParser
                     'lacksNamedConditions' => $lacksNamedConditions,
                     'hasKeywordIds' => $hasKeywordIds,
                     'excludes' => $excludesSelf ? ['role' => 'self'] : null,
+                    'statComparisons' => $statComparisons,
                 ],
                 'zone' => $zone,
                 'reference' => $boundReference,

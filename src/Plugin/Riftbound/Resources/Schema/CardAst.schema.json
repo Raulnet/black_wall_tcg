@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.96"
+                "2.100"
             ]
         },
         "cardId": {
@@ -338,9 +338,10 @@
                         "owner_of_binding",
                         "chosen_player",
                         "self_before_move",
-                        "attached_to"
+                        "attached_to",
+                        "filtered_object"
                     ],
-                    "$comment": "A closed, small set of referents. This is the deliberate replacement for the rejected schema's generic AnaphoricReferenceNode (candidateAntecedentNodeIds, NLP-style pronoun resolution): in this game 'this'/'I'/'me'/'it' always resolves to one of these roles, decidable at parse time from the grammar pattern, never left as an open antecedent-search problem. controller_of_binding/owner_of_binding added for effect-sentence pronoun subjects ('Its controller may play this spell again' - Dancing Grenade; 'Its owner places it on top or bottom of their Main Deck' - Keeper's Verdict; 'Their owners recycle them' - Disposal Order): a PLAYER derived from an already-bound OBJECT, not a fixed role and not a fresh binding - both require targetBindingId, same as target_binding. chosen_player added for ForEachChoiceEffectNode's 'effect' (Party Favors: 'you and that player each draw 1') - the player currently being iterated because they made a specific earlier choice, analogous to target_binding but for a PLAYER produced by ChooseOptionEffectNode rather than an object bound by a Choose/target step; targetBindingId names which ChooseOptionEffectNode.bindingId it comes from. self_before_move added for Tideturner (rule 811.1.d.2's own canonical worked example: 'Move me to its location and it to my original location.') - unlike plain 'self' (the ability source's LIVE current position, always correct to read at any point since nothing else in the schema lets an earlier step in the SAME effect invalidate it), this specifically means 'where the ability source WAS, before an earlier Move step within this same effect displaced it' - a snapshot, only meaningful as a ZoneRefNode/TargetNode.location reference on a LATER step of the same compound effect, never as a live game-state read. No targetBindingId needed (there is only ever one 'self'). 'attached_to' added (schema 2.72) for Svellsongur (sfd-059-221): 'copy that unit's text to this Equipment's effect text for as long as this is attached to it' - rule 719's Top-Most Card concept (the object THIS is currently Attached to), a LIVE reference like 'self' (re-read whenever evaluated, not a one-time snapshot or a stored Choose binding) rather than target_binding, since nothing was ever explicitly chosen - the referent is just whatever this object happens to be Attached to at the time. No targetBindingId needed, same reasoning as self_before_move."
+                    "$comment": "A closed, small set of referents. This is the deliberate replacement for the rejected schema's generic AnaphoricReferenceNode (candidateAntecedentNodeIds, NLP-style pronoun resolution): in this game 'this'/'I'/'me'/'it' always resolves to one of these roles, decidable at parse time from the grammar pattern, never left as an open antecedent-search problem. controller_of_binding/owner_of_binding added for effect-sentence pronoun subjects ('Its controller may play this spell again' - Dancing Grenade; 'Its owner places it on top or bottom of their Main Deck' - Keeper's Verdict; 'Their owners recycle them' - Disposal Order): a PLAYER derived from an already-bound OBJECT, not a fixed role and not a fresh binding - both require targetBindingId, same as target_binding. chosen_player added for ForEachChoiceEffectNode's 'effect' (Party Favors: 'you and that player each draw 1') - the player currently being iterated because they made a specific earlier choice, analogous to target_binding but for a PLAYER produced by ChooseOptionEffectNode rather than an object bound by a Choose/target step; targetBindingId names which ChooseOptionEffectNode.bindingId it comes from. self_before_move added for Tideturner (rule 811.1.d.2's own canonical worked example: 'Move me to its location and it to my original location.') - unlike plain 'self' (the ability source's LIVE current position, always correct to read at any point since nothing else in the schema lets an earlier step in the SAME effect invalidate it), this specifically means 'where the ability source WAS, before an earlier Move step within this same effect displaced it' - a snapshot, only meaningful as a ZoneRefNode/TargetNode.location reference on a LATER step of the same compound effect, never as a live game-state read. No targetBindingId needed (there is only ever one 'self'). 'attached_to' added (schema 2.72) for Svellsongur (sfd-059-221): 'copy that unit's text to this Equipment's effect text for as long as this is attached to it' - rule 719's Top-Most Card concept (the object THIS is currently Attached to), a LIVE reference like 'self' (re-read whenever evaluated, not a one-time snapshot or a stored Choose binding) rather than target_binding, since nothing was ever explicitly chosen - the referent is just whatever this object happens to be Attached to at the time. No targetBindingId needed, same reasoning as self_before_move. 'filtered_object' added (schema 2.97) for SelectorFilterNode.statComparisons's own first real construction site (Alpha Wildclaw unl-057-219 + Windsinger sfd-138-221 + 10 more corpus cards, 'a unit WITH LESS MIGHT THAN ME'/'WITH 3 MIGHT OR LESS' as a filter qualifier) - statComparisons sits INSIDE the SelectorFilterNode that already describes the candidate object being tested, so its own ComparisonConditionNode.left needs to name THAT SAME implicit candidate without a binding or an existing fixed role (it isn't 'self', 'controller', or anything already on this list - it's specifically 'whichever object is currently being evaluated against this filter'). No targetBindingId needed - unlike target_binding, there is only ever one filtered_object in scope at a time, always the immediately-enclosing SelectorFilterNode's own candidate."
                 },
                 "eventParam": {
                     "type": [
@@ -476,7 +477,7 @@
                     "items": {
                         "$ref": "#/$defs/ComparisonConditionNode"
                     },
-                    "$comment": "E.g. 'a unit with Might 3 or greater'."
+                    "$comment": "E.g. 'a unit with Might 3 or greater'. First wired (schema 2.97) for 'with N Might or less/more' and 'with less/more Might than <reference>' (Alpha Wildclaw unl-057-219, Windsinger sfd-138-221, Vilemaw unl-060/060a-219 + 8 more corpus cards) - left is always a StatRefValueNode with of.reference.role='filtered_object' (the candidate this SelectorFilterNode itself describes), right is either a constant or another StatRefValueNode (of=self, or of=target_binding for 'than the chosen unit')."
                 },
                 "excludes": {
                     "anyOf": [
@@ -735,7 +736,8 @@
                     "$ref": "#/$defs/EventId"
                 },
                 "of": {
-                    "$ref": "#/$defs/ReferenceNode"
+                    "$ref": "#/$defs/ReferenceNode",
+                    "$comment": "The actor/source of the event being counted - role='controller' for a PLAYER-sourced event (Needlessly Large Yordle's 'held', rule 466: the player who performed the Hold). role='self' for an OBJECT-sourced event instead (Dancing Grenade unl-020-219: 'for each time this spell has dealt damage this turn' - eventId='deal_damage', of=self, counting THIS card's own past Deal actions this turn) - no schema widening needed, ReferenceNode.role already includes 'self' generically for exactly this kind of dual player/object usage (same pattern as NamedConditionNode.of)."
                 },
                 "scope": {
                     "type": "string",
@@ -745,7 +747,7 @@
                     "$comment": "Matches EventOccurredConditionNode/OrdinalOccurrenceConditionNode's own 'scope' precedent."
                 }
             },
-            "$comment": "Added (schema 2.71) for Needlessly Large Yordle (sfd-055-221, the only corpus card with this shape): 'I cost [Energy]2[Calm] less for each point you scored from holding this turn.' - a scaling VALUE tied to how many times an EVENT occurred (rule 466: Scoring via Hold grants 'up to one Point' per Battlefield Held-and-Scored, so counting 'held' events this turn approximates counting points gained via holding specifically, the same simplification already applied elsewhere in this schema for the Winning Point's own narrower edge-case restrictions, rule 466.1.a/b, which are not modeled). Distinct from CountValueNode (which counts matching GAME OBJECTS via a TargetNode, not event occurrences) and from EventOccurredConditionNode (a boolean 'did this happen at all', not a count) - the missing third leg of that same event-tracking family. 'of' is the player whose occurrences of the event are being counted (role=controller here), mirroring EventOccurredConditionNode's implicit controller-scoping convention with an explicit ReferenceNode instead."
+            "$comment": "Added (schema 2.71) for Needlessly Large Yordle (sfd-055-221, the only corpus card with this shape): 'I cost [Energy]2[Calm] less for each point you scored from holding this turn.' - a scaling VALUE tied to how many times an EVENT occurred (rule 466: Scoring via Hold grants 'up to one Point' per Battlefield Held-and-Scored, so counting 'held' events this turn approximates counting points gained via holding specifically, the same simplification already applied elsewhere in this schema for the Winning Point's own narrower edge-case restrictions, rule 466.1.a/b, which are not modeled). Distinct from CountValueNode (which counts matching GAME OBJECTS via a TargetNode, not event occurrences) and from EventOccurredConditionNode (a boolean 'did this happen at all', not a count) - the missing third leg of that same event-tracking family. 'of' is the actor/source of the event being counted, mirroring EventOccurredConditionNode's own scoping convention with an explicit ReferenceNode instead - see 'of' field's own $comment for the player-vs-object distinction (Dancing Grenade unl-020-219, no schema/type change needed - only a documentation clarification, since ReferenceNode.role already included 'self')."
         },
         "ResourceSpentValueNode": {
             "type": "object",
@@ -1467,9 +1469,10 @@
                         "own_play_cost",
                         "ability_activation_cost",
                         "matching_play_cost",
-                        "optional_additional_costs_paid"
+                        "optional_additional_costs_paid",
+                        "matching_keyword_additional_cost"
                     ],
-                    "$comment": "'matching_play_cost' added for 'the Energy costs for spells you play is reduced by [1]...' (Eager Apprentice, the only corpus card with this shape) - a reduction on OTHER objects' cost when THEY are played (any friendly spell, not this ability's own source), unlike own_play_cost (this card's own cost) or ability_activation_cost (an Activated ability's own cost). Requires appliesToFilter to be set. 'optional_additional_costs_paid' added (schema 2.79) for Ezreal, Prodigy (sfd-149-221/sfd-149a-221): 'Optional additional costs you pay cost [Energy]1 or [Rainbow] less.' (rule 356.2.b's Non-Mandatory Optional Costs) - reduces EVERY optional additional cost the controller pays, on ANY card, regardless of type; appliesToFilter stays null here (no card-type/tag scoping at all, unlike matching_play_cost) since the reduction is keyed on the COST BEING AN OPTIONAL ADDITIONAL COST, not on the object paying it."
+                    "$comment": "'matching_play_cost' added for 'the Energy costs for spells you play is reduced by [1]...' (Eager Apprentice, the only corpus card with this shape) - a reduction on OTHER objects' cost when THEY are played (any friendly spell, not this ability's own source), unlike own_play_cost (this card's own cost) or ability_activation_cost (an Activated ability's own cost). Requires appliesToFilter to be set. 'optional_additional_costs_paid' added (schema 2.79) for Ezreal, Prodigy (sfd-149-221/sfd-149a-221): 'Optional additional costs you pay cost [Energy]1 or [Rainbow] less.' (rule 356.2.b's Non-Mandatory Optional Costs) - reduces EVERY optional additional cost the controller pays, on ANY card, regardless of type; appliesToFilter stays null here (no card-type/tag scoping at all, unlike matching_play_cost) since the reduction is keyed on the COST BEING AN OPTIONAL ADDITIONAL COST, not on the object paying it. 'matching_keyword_additional_cost' added (schema 2.99) for Marai Spire (sfd-211-221): 'friendly [Repeat] costs cost [E]1 less.' - reduces the ADDITIONAL COST associated with a specific keyword (Repeat/Accelerate, rule 820/805's Optional Additional Cost family) across every matching object, not a play cost or an activated ability's own cost; requires appliesToKeywordId (which keyword) alongside appliesToFilter (controller='friendly' here, scoping WHICH objects' Repeat/Accelerate cost is reduced)."
                 },
                 "appliesToFilter": {
                     "anyOf": [
@@ -1480,7 +1483,29 @@
                             "type": "null"
                         }
                     ],
-                    "$comment": "Required (non-null) only when appliesTo='matching_play_cost' - which objects' play cost this reduces (Eager Apprentice: cardTypeIds=['spell'], controller='friendly'). Null for own_play_cost/ability_activation_cost, where the affected object is already implicit (this ability's own source)."
+                    "$comment": "Required (non-null) only when appliesTo='matching_play_cost'/'matching_keyword_additional_cost' - which objects' play cost (or keyword additional cost) this reduces (Eager Apprentice: cardTypeIds=['spell'], controller='friendly'; Marai Spire: controller='friendly', no cardTypeIds restriction). Null for own_play_cost/ability_activation_cost, where the affected object is already implicit (this ability's own source)."
+                },
+                "appliesToKeywordId": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/KeywordId"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Added (schema 2.99), required (non-null) only when appliesTo='matching_keyword_additional_cost' - names WHICH keyword's own Optional Additional Cost is being reduced (Marai Spire: 'repeat'). Null for every other appliesTo value."
+                },
+                "appliesToOrdinal": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/OrdinalOccurrenceConditionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Added (schema 2.100) for Ornn's Forge (sfd-213-221): 'the first friendly non-token gear played each turn costs [E]1 less'. Reuses OrdinalOccurrenceConditionNode (ordinal=1, scope='this_turn', eventId='card_played') to restrict a matching_play_cost reduction to only the FIRST otherwise-matching play per turn, instead of every match (unlike plain matching_play_cost, which discounts every matching object). Null when the reduction applies to every match with no per-turn ordinal limit."
                 },
                 "reductionPerMatch": {
                     "anyOf": [
@@ -2647,6 +2672,43 @@
             },
             "$comment": "'Your spells and abilities deal 1 Bonus Damage.' (Annie, Fiery ogs-001-024) / 'Spells and abilities affecting units here each deal 1 Bonus Damage.' (Void Gate ogn-296-298, featured by name in rule 417.1.e.1's own example) - a continuous grant of Bonus Damage (rule 712-715: an intrinsic property added to Deal actions, all instances summed) to a CATEGORY of damage sources, not to one object's stats - same game-level-category reasoning as TriggerAmplifierNode. Distinct from ModifierEffectNode.attribute='bonus_damage' (Ravenborn Tome), which grants it to ONE specific object (the next spell played) via a normal object target."
         },
+        "ResourceBonusModifierNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "sourceFilter",
+                "resource",
+                "domain",
+                "amount"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "resource_bonus_modifier"
+                },
+                "sourceFilter": {
+                    "$ref": "#/$defs/TargetNode",
+                    "$comment": "Which objects' OWN add_resource actions get the bonus - 'your Gold' (tags=['Gold'], controller='friendly'), not a normal effect target."
+                },
+                "resource": {
+                    "$ref": "#/$defs/ResourceId"
+                },
+                "domain": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/DomainId"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "amount": {
+                    "$ref": "#/$defs/ValueNode"
+                }
+            },
+            "$comment": "Added (schema 2.98) for Chem-Baroness (sfd-201-221/sfd-249-221, the only corpus card with this shape): 'While your score is within 3 points of the Victory Score, your Gold [ADD] an additional [E]1.' Modeled directly on BonusDamageModifierNode's own precedent (a continuous grant amplifying a CATEGORY of actions performed by filtered sources, not one object's own stats) - but rule 712-715's 'Bonus Damage' is explicitly SCOPED to Deal actions only ('Bonus Damage is an intrinsic property that can be granted to DEAL actions'), no equivalent formally-named rule concept exists for amplifying an add_resource action's own amount. Grounded by ANALOGY to Bonus Damage's mechanism rather than a cited rule number for the amplification itself - flagged as a lower-confidence hypothesis, same caveat class as 'is_open'/'combat_tied' elsewhere in this schema."
+        },
         "VictoryScoreModifierNode": {
             "type": "object",
             "additionalProperties": false,
@@ -3063,9 +3125,12 @@
                         },
                         {
                             "$ref": "#/$defs/BonusDamageModifierNode"
+                        },
+                        {
+                            "$ref": "#/$defs/ResourceBonusModifierNode"
                         }
                     ],
-                    "$comment": "FURTHER widened (6th revision, schema 2.66) to also accept BonusDamageModifierNode: see that node's own $comment (Annie, Fiery / Void Gate - a continuous category-level Bonus Damage grant). FURTHER widened (5th revision, schema 2.62) to also accept VictoryScoreModifierNode: 'Increase the points needed to win the game by 1.' (Aspirant's Climb ogn-276-298, a battlefield) modifies the game-mode-level Victory Score (rule 478.3), not any object or player - same game-level-rule-modifier reasoning as TriggerAmplifierNode. Widened from ModifierEffectNode to EffectNode: a multi-keyword grant ('Give a unit Shield and Tank' / 'Units here have Shield and Tank') produces several ModifierEffectNode entries, not one node with two keyword ids. EffectNode already includes SequenceEffectNode as one of its variants, so 'modifier' being multiple grants is expressed as a Sequence of ModifierEffectNode steps rather than a new node type - consistent with rule 803, which already treats even simultaneous multi-keyword grants as having an execution ORDER ('execute any effects of Keywords in the order listed when reading the card from top to bottom'), so a Sequence is the semantically correct container, not just a convenient reuse. In the common single-grant case, 'modifier' is still just one ModifierEffectNode directly - only multi-grant cases need the Sequence wrapper. FURTHER widened to also accept CostModifierNode directly: 'I cost [1] less for each...' (21 corpus cards) is a Static-shape ability whose entire content IS a cost modifier, not a stat/keyword grant - reuses the SAME CostModifierNode already built for ActivatedAbilityNode.costModifiers rather than a parallel concept. FURTHER widened (3rd revision) to also accept ReplacementAbilityNode/TriggeredAbilityNode directly: this field is also reused as the Dependent Ability's grant for Legion/Level (rule 812.1.b.1 - 'ANY text' may follow Legion/Level, not just a passive modifier), and corpus validation confirmed trailers as varied as 'I enter ready' (replacement) and 'When you play me, draw 1' (a full nested triggered ability, e.g. Dangerous Duo, Darius Executioner) actually occur. The field name 'modifier' is now a misnomer for these cases but is kept rather than introducing a differently-named twin field, consistent with how this field has been incrementally widened rather than replaced each time a new corpus shape was found. FURTHER widened (4th revision, schema 2.58) to also accept TriggerAmplifierNode directly: 'Your [Deathknell] effects trigger an additional time.' (Karthus, Eternal) / 'Your conquer/hold effects for conquering/holding here trigger an additional time.' (Red Brambleback, Blue Sentinel) modify a whole rule-named CATEGORY of this player's future Triggered Abilities (rule 383.4's Conquer/Hold Effects, rule 808.1.b.1's Deathknell effect), not one object's traits/keywords/cost - none of ModifierEffectNode's 'trait'/'ability'/'arithmetic' layers (rule 468-475, about a single Game Object's stats) fit this, so a new sibling node was added rather than stretching the Layers-oriented ModifierEffectNode to cover ability-resolution-count semantics it was never designed for."
+                    "$comment": "FURTHER widened (7th revision, schema 2.98) to also accept ResourceBonusModifierNode: see that node's own $comment (Chem-Baroness sfd-201-221/sfd-249-221 - a continuous Bonus-Damage-style grant, but amplifying add_resource actions instead of Deal actions). FURTHER widened (6th revision, schema 2.66) to also accept BonusDamageModifierNode: see that node's own $comment (Annie, Fiery / Void Gate - a continuous category-level Bonus Damage grant). FURTHER widened (5th revision, schema 2.62) to also accept VictoryScoreModifierNode: 'Increase the points needed to win the game by 1.' (Aspirant's Climb ogn-276-298, a battlefield) modifies the game-mode-level Victory Score (rule 478.3), not any object or player - same game-level-rule-modifier reasoning as TriggerAmplifierNode. Widened from ModifierEffectNode to EffectNode: a multi-keyword grant ('Give a unit Shield and Tank' / 'Units here have Shield and Tank') produces several ModifierEffectNode entries, not one node with two keyword ids. EffectNode already includes SequenceEffectNode as one of its variants, so 'modifier' being multiple grants is expressed as a Sequence of ModifierEffectNode steps rather than a new node type - consistent with rule 803, which already treats even simultaneous multi-keyword grants as having an execution ORDER ('execute any effects of Keywords in the order listed when reading the card from top to bottom'), so a Sequence is the semantically correct container, not just a convenient reuse. In the common single-grant case, 'modifier' is still just one ModifierEffectNode directly - only multi-grant cases need the Sequence wrapper. FURTHER widened to also accept CostModifierNode directly: 'I cost [1] less for each...' (21 corpus cards) is a Static-shape ability whose entire content IS a cost modifier, not a stat/keyword grant - reuses the SAME CostModifierNode already built for ActivatedAbilityNode.costModifiers rather than a parallel concept. FURTHER widened (3rd revision) to also accept ReplacementAbilityNode/TriggeredAbilityNode directly: this field is also reused as the Dependent Ability's grant for Legion/Level (rule 812.1.b.1 - 'ANY text' may follow Legion/Level, not just a passive modifier), and corpus validation confirmed trailers as varied as 'I enter ready' (replacement) and 'When you play me, draw 1' (a full nested triggered ability, e.g. Dangerous Duo, Darius Executioner) actually occur. The field name 'modifier' is now a misnomer for these cases but is kept rather than introducing a differently-named twin field, consistent with how this field has been incrementally widened rather than replaced each time a new corpus shape was found. FURTHER widened (4th revision, schema 2.58) to also accept TriggerAmplifierNode directly: 'Your [Deathknell] effects trigger an additional time.' (Karthus, Eternal) / 'Your conquer/hold effects for conquering/holding here trigger an additional time.' (Red Brambleback, Blue Sentinel) modify a whole rule-named CATEGORY of this player's future Triggered Abilities (rule 383.4's Conquer/Hold Effects, rule 808.1.b.1's Deathknell effect), not one object's traits/keywords/cost - none of ModifierEffectNode's 'trait'/'ability'/'arithmetic' layers (rule 468-475, about a single Game Object's stats) fit this, so a new sibling node was added rather than stretching the Layers-oriented ModifierEffectNode to cover ability-resolution-count semantics it was never designed for."
                 }
             }
         },
