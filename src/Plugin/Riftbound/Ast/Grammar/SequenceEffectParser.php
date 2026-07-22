@@ -143,6 +143,12 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $tokensBecomeCopiesConsumed = $this->tryParseTokensBecomeCopiesOf($sentences, $i, $steps);
+            if ($tokensBecomeCopiesConsumed > 0) {
+                $i += $tokensBecomeCopiesConsumed;
+                continue;
+            }
+
             $chooseOneConsumed = $this->tryParseChooseOneOption($sentences, $i, $steps);
             if ($chooseOneConsumed > 0) {
                 $i += $chooseOneConsumed;
@@ -823,6 +829,80 @@ final class SequenceEffectParser
         }
 
         return ['cardTypeId' => $cardTypeId, 'effect' => $this->wrapperParser->parse($rest)];
+    }
+
+    /**
+     * "play two Reflection unit tokens here. They become copies of me."
+     * (Keeper of Masks, unl-081-219, the only corpus card with this
+     * shape) - the PLURAL sibling of EffectWrapperParser's own singular
+     * "becomes a copy of" branch (built for a pronoun-subject "It"), here
+     * "They" refers to the token(s) a PRECEDING step just created rather
+     * than the ability's own source, so this builds the become_copy_of
+     * modifier directly instead of going through that pronoun-substitution
+     * path. Requires the immediately preceding step (steps[count-1], plain
+     * or 'repeat'-wrapped) to be a 'create_token' - assigns it a fresh
+     * CreateTokenEffectNode.bindingId (schema 2.103) on demand, the same
+     * "a leaf node must be given a binding nothing else provides" need
+     * ActionEffectParser::tryParseRevealTop()'s 'reveal_target_1' already
+     * fills for a different node kind.
+     *
+     * @param list<list<LexicalToken>> $sentences
+     * @param list<array> $steps appended to directly
+     * @return int number of sentences consumed (0 = no match)
+     */
+    private function tryParseTokensBecomeCopiesOf(array $sentences, int $i, array &$steps): int
+    {
+        if ($steps === []) {
+            return 0;
+        }
+        $sentence = $this->stripLeadingThen($sentences[$i]);
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (array_slice($canon, 0, 4) !== ['they', 'become', 'copies', 'of']) {
+            return 0;
+        }
+
+        $bindingId = $this->assignCreateTokenBindingId($steps[count($steps) - 1]);
+        if ($bindingId === null) {
+            return 0;
+        }
+
+        $copySourceMatch = $this->targetParser->parse(array_slice($canon, 4));
+        if ($copySourceMatch === null) {
+            return 0;
+        }
+
+        $steps[] = [
+            'kind' => 'modifier', 'layer' => 'trait', 'operation' => 'become_copy_of',
+            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]],
+            'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
+            'copySource' => $copySourceMatch['target'],
+            'duration' => ['kind' => 'permanent', 'condition' => null],
+        ];
+
+        return 1;
+    }
+
+    /**
+     * Finds (and assigns, if not already set) the CreateTokenEffectNode's
+     * own bindingId within a single built step, recursing through the
+     * 'repeat' wrapper (via 'effect') a token-creation step is commonly
+     * found under - see tryParseTokensBecomeCopiesOf()'s own docblock.
+     *
+     * @param array $step mutated in place when a create_token node is found
+     */
+    private function assignCreateTokenBindingId(array &$step): ?string
+    {
+        if (($step['kind'] ?? null) === 'create_token') {
+            $step['bindingId'] ??= 'created_token_1';
+
+            return $step['bindingId'];
+        }
+        if (($step['kind'] ?? null) === 'repeat' && is_array($step['effect'] ?? null)) {
+            return $this->assignCreateTokenBindingId($step['effect']);
+        }
+
+        return null;
     }
 
     /**

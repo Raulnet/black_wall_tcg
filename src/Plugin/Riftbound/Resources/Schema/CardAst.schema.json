@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.102"
+                "2.103"
             ]
         },
         "cardId": {
@@ -2823,11 +2823,20 @@
             "required": [
                 "kind",
                 "token",
-                "destination"
+                "destination",
+                "bindingId"
             ],
             "properties": {
                 "kind": {
                     "const": "create_token"
+                },
+                "bindingId": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "pattern": "^[a-z][a-z0-9_]*$",
+                    "$comment": "Set when a LATER step needs to reference the created token(s) again (Keeper of Masks, unl-081-219: 'play two Reflection unit tokens here. They become copies of me.' - the same 'set when this selection needs to be referenced again' role TargetNode.bindingId plays, just on the created object(s) rather than a selected one). Null when nothing after this step ever refers back to the token(s), the common case."
                 },
                 "token": {
                     "$ref": "#/$defs/TokenSpecNode"
