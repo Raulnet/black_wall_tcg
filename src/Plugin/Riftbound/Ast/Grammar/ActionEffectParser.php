@@ -480,6 +480,19 @@ final class ActionEffectParser
                     $secondAction = $this->fillDanglingTargetBindingLocal($secondAction, $target['bindingId']);
                 }
 
+                // $firstAction's own _unparsedContext (built above, before
+                // this "and"/"then" check ran) was computed from every word
+                // starting at $pos - the SAME words just handed to
+                // $secondAction's own parse() call. Left uncleared, the
+                // continuation's content was duplicated: fully structured
+                // in $secondAction, AND dumped as raw leftover text on
+                // $firstAction right next to it - a silent "0 diagnostic but
+                // wrong" case (found on Sprite Fountain/Diana, Lunari
+                // unl-079-219, but structurally present on every prior
+                // corpus card taking this branch, e.g. ogn-200-298's own
+                // "reveal the top rune..., then recycle it").
+                $firstAction['_unparsedContext'] = [];
+
                 return ['kind' => 'sequence', 'steps' => [$firstAction, $secondAction]];
             }
         }

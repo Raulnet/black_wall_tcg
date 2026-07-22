@@ -400,6 +400,25 @@ final class SequenceEffectParser
             }
         }
 
+        // "reveal the top card of your Main Deck. If it's a spell, draw
+        // it." (sfd-041-221; the SAME shape recurs wrapped in an "If you
+        // do,"-merged cost_gated for Diana, Lunari unl-079-219/
+        // unl-079a-219) - ActionEffectParser::tryParseRevealTop() already
+        // assigns its OWN fixed 'reveal_target_1' bindingId to every
+        // revealed-top-of-deck target (see that method's own docblock), so
+        // the "assign a fresh binding" branch just above never fires here
+        // (its bindingId===null guard is deliberately false the moment
+        // tryParseRevealTop built the target) - the binding exists, it was
+        // simply never adopted as this sequence's antecedent. Recurses
+        // through 'cost_gated'/'sequence' wrappers around steps[0] (never
+        // past it - same one-sentence-of-antecedent scope as the branch
+        // above) to find whichever already-bound target sits inside,
+        // skipping any target-less leaf leg (e.g. Diana's own bare
+        // "[Predict]" action, no target at all) along the way.
+        if ($antecedentBindingId === null && $chooseBindingIds === [] && $steps !== []) {
+            $antecedentBindingId = $this->findAlreadyBoundBindingId($steps[0]);
+        }
+
         if ($antecedentBindingId !== null) {
             $steps = array_map(fn (array $step): array => $this->fillDanglingTargetBindings($step, $antecedentBindingId), $steps);
         }
@@ -409,6 +428,46 @@ final class SequenceEffectParser
         }
 
         return ['kind' => 'sequence', 'steps' => $steps];
+    }
+
+    /**
+     * Finds the first already-assigned (non-null) TargetNode.bindingId
+     * inside a single built step, recursing through 'cost_gated' (via
+     * 'then') and 'sequence' (via 'steps', first match wins) wrappers only
+     * - never into a 'conditional'/'modifier'/etc., since those aren't the
+     * shapes tryParseRevealTop()'s fixed 'reveal_target_1' binding (or any
+     * other leaf-assigned binding) can appear under for steps[0] in the
+     * corpus today. Companion to the "assign a fresh binding" branch just
+     * above it in parse() - that one is for a target with NO bindingId yet;
+     * this one is for a target that ALREADY has one from a leaf parser,
+     * which the other branch's bindingId===null guard deliberately skips.
+     *
+     * @param mixed $step
+     */
+    private function findAlreadyBoundBindingId($step): ?string
+    {
+        if (!is_array($step)) {
+            return null;
+        }
+        $kind = $step['kind'] ?? null;
+        if ($kind === 'action') {
+            $bindingId = $step['target']['bindingId'] ?? null;
+
+            return is_string($bindingId) ? $bindingId : null;
+        }
+        if ($kind === 'cost_gated') {
+            return $this->findAlreadyBoundBindingId($step['then'] ?? null);
+        }
+        if ($kind === 'sequence') {
+            foreach ($step['steps'] ?? [] as $innerStep) {
+                $found = $this->findAlreadyBoundBindingId($innerStep);
+                if ($found !== null) {
+                    return $found;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

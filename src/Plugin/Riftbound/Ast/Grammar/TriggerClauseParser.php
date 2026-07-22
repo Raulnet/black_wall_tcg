@@ -77,6 +77,11 @@ final class TriggerClauseParser
             return $revealedFromDeck;
         }
 
+        $showdownBegins = $this->tryParseShowdownBeginsTrigger($tokens);
+        if ($showdownBegins !== null) {
+            return $showdownBegins;
+        }
+
         $passiveMultiVerb = $this->tryParsePassiveMultiVerb($tokens);
         if ($passiveMultiVerb !== null) {
             return $passiveMultiVerb;
@@ -319,6 +324,66 @@ final class TriggerClauseParser
         return [
             'triggerNode' => [
                 'events' => ['reveal'],
+                'logic' => null,
+                'reference' => ['role' => 'self'],
+                'filters' => [],
+                '_unparsedContext' => [],
+            ],
+            'remainderTokens' => $commaIndex !== null ? array_slice($tokens, $commaIndex + 1) : [],
+        ];
+    }
+
+    /**
+     * "When a showdown begins here, ..." (Diana, Lunari - unl-079-219/
+     * unl-079a-219, the only corpus card with this shape) - this class's own
+     * docblock flags "an abstract event noun as subject" as unmodeled: "a
+     * showdown" is not a game OBJECT with a cardTypeId filter
+     * TriggerSubjectParser can resolve, it names the EVENT itself. Matched
+     * as its own exact skeleton rather than teaching TriggerSubjectParser a
+     * new "abstract noun" reading on a single example. reference=self (the
+     * card cares whether a Showdown begins AT ITS OWN battlefield - "here"
+     * dropped without its own TriggerNode field, the same skip-without-
+     * representing convention as "here"/"at a battlefield" elsewhere).
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array{triggerNode: array, remainderTokens: list<LexicalToken>}|null
+     */
+    private function tryParseShowdownBeginsTrigger(array $tokens): ?array
+    {
+        if ($tokens === [] || mb_strtolower($tokens[0]->canonical ?? $tokens[0]->raw) !== 'when') {
+            return null;
+        }
+
+        $nonPunctWords = [];
+        $nonPunctIndexes = [];
+        foreach ($tokens as $i => $token) {
+            if ($i === 0 || $token->type === LexicalTokenType::Punctuation) {
+                continue;
+            }
+            $nonPunctWords[] = mb_strtolower($token->canonical ?? $token->raw);
+            $nonPunctIndexes[] = $i;
+        }
+
+        if (array_slice($nonPunctWords, 0, 3) !== ['a', 'showdown', 'begins']) {
+            return null;
+        }
+
+        $matchedTokenIndex = $nonPunctIndexes[2];
+        if (($nonPunctWords[3] ?? null) === 'here') {
+            $matchedTokenIndex = $nonPunctIndexes[3];
+        }
+
+        $commaIndex = null;
+        for ($i = $matchedTokenIndex + 1, $count = count($tokens); $i < $count; $i++) {
+            if ($tokens[$i]->type === LexicalTokenType::Punctuation && $tokens[$i]->raw === ',') {
+                $commaIndex = $i;
+                break;
+            }
+        }
+
+        return [
+            'triggerNode' => [
+                'events' => ['showdown_started'],
                 'logic' => null,
                 'reference' => ['role' => 'self'],
                 'filters' => [],
