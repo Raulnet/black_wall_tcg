@@ -557,6 +557,25 @@ final class TargetPhraseParser
             $pos += 3;
         }
 
+        // "up to 3 cards FROM OPPONENTS' TRASHES" (Disposal Order,
+        // unl-103-219, the only corpus card with this shape) - the SAME
+        // zone-trailer idea as "in your/the ZONE" just above, but "from"
+        // instead of "in" and a possessive-plural owner instead of
+        // "your"/"the". 'all_opponents' (ReferenceNode's own role for a
+        // multi-owner zone spanning every opponent at once) rather than a
+        // single 'opponent', since "opponents'" here is genuinely plural -
+        // this ability can recycle cards from MULTIPLE opponents' trashes
+        // in one resolution (relevant in Team/multiplayer modes; harmless
+        // in 1v1 where there is only one).
+        if ($pos + 2 < $count && $canonicalWords[$pos] === 'from'
+            && $canonicalWords[$pos + 1] === "opponents'"
+            && in_array($canonicalWords[$pos + 2], $zoneWords, true)
+        ) {
+            $zoneWord = $canonicalWords[$pos + 2];
+            $zone = ['zoneId' => str_replace(' ', '_', $zoneWord), 'owner' => ['role' => 'all_opponents']];
+            $pos += 3;
+        }
+
         // "here" - a location qualifier, consumed but not yet represented as its
         // own TargetNode field (see LocationQualifier gap noted while building
         // AbilityShapeClassifier's trigger-subject work) - skipped rather than

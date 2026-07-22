@@ -964,10 +964,48 @@ final class SequenceEffectParser
             return 0;
         }
 
-        $modes = [$this->wrapperParser->parse($firstOptionTokens)];
-        $consumed = 1;
-        for ($j = $i + 1, $count = count($sentences); $j < $count; $j++) {
-            $modes[] = $this->wrapperParser->parse($this->stripLeadingThen($sentences[$j]));
+        // "Choose one — Choose up to 3 cards from opponents' trashes.
+        // Their owners recycle them.\nDraw 1." (Disposal Order,
+        // unl-103-219, the only corpus card where a single bulleted option
+        // spans TWO sentences) - newlines (the only structural marker
+        // separating bulleted options in the SOURCE text) never survive the
+        // Lexer's very first tokenization pass (see Lexer's own docblock:
+        // its raw lexeme regex has no newline alternative at all), so there
+        // is no signal left here to tell "this sentence starts a new
+        // option" from "this sentence continues the previous one" beyond
+        // the period both cases share - and here there is no period at all
+        // between the dash and "Choose up to 3 cards...", so that text is
+        // actually STILL part of $sentence (hence $firstOptionTokens),
+        // while its own continuation ("Their owners recycle them.") is the
+        // NEXT sentence entirely. Narrowly: a Choose-led option always
+        // needs its OWN following sentence to reference what it chose -
+        // re-enter parse() itself (not wrapperParser, which has no
+        // Choose-handling or antecedent-binding fill of its own) on the
+        // option's tokens REJOINED with the next sentence via a synthetic
+        // period, the exact same "Choose X. Y referencing X." shape this
+        // class's own top-level loop already merges correctly elsewhere.
+        $count = count($sentences);
+        if ($this->isChoose($firstOptionTokens) && $i + 1 < $count) {
+            $period = new LexicalToken('.', LexicalTokenType::Punctuation);
+            $merged = array_merge($firstOptionTokens, [$period], $this->stripLeadingThen($sentences[$i + 1]), [$period]);
+            $modes = [$this->parse($merged)];
+            $consumed = 2;
+        } else {
+            $modes = [$this->wrapperParser->parse($firstOptionTokens)];
+            $consumed = 1;
+        }
+
+        for ($j = $i + $consumed; $j < $count; $j++) {
+            $modeSentence = $this->stripLeadingThen($sentences[$j]);
+            if ($this->isChoose($modeSentence) && $j + 1 < $count) {
+                $period = new LexicalToken('.', LexicalTokenType::Punctuation);
+                $merged = array_merge($sentences[$j], [$period], $this->stripLeadingThen($sentences[$j + 1]), [$period]);
+                $modes[] = $this->parse($merged);
+                $consumed += 2;
+                $j++;
+                continue;
+            }
+            $modes[] = $this->wrapperParser->parse($modeSentence);
             $consumed++;
         }
 
