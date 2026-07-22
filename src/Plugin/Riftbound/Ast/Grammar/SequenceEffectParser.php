@@ -1309,6 +1309,53 @@ final class SequenceEffectParser
         }
         $lastId = $steps[$lastIndex]['target']['bindingId'];
 
+        // Case 0: "Choose two units. They deal damage equal to their
+        // Mights to each other." (Clash of Giants, unl-110-219, the only
+        // corpus card with this shape - previously the one documented
+        // exception this method's own docblock carved out) - "Choose N
+        // <plural type>" (N=2 evidenced) produces ONE 'choose' step with
+        // quantity=2, not two individually-addressable bindings the way
+        // "Choose A and B" already does below. Retroactively SPLITS that
+        // single step into two consecutive 'choose' steps (same filter,
+        // second EXCLUDING the first via the same 'another'-style
+        // exclusion TargetPhraseParser already builds for "Choose A and
+        // ANOTHER B"), replacing $steps entirely - simultaneous distinct
+        // selection of 2 objects is not rules-distinguishable from
+        // choosing them one after another (rule 355's Targeting process
+        // names no ordering requirement either way), so this is a
+        // representation change only, not a different game meaning.
+        // Scoped to exactly quantity=2 and $lastIndex===0 (nothing else
+        // queued before it) - the only evidenced shape.
+        if ($lastIndex === 0) {
+            $onlyTarget = $steps[0]['target'] ?? null;
+            if (is_array($onlyTarget) && ($onlyTarget['determiner'] ?? null) === 'exactly'
+                && ($onlyTarget['quantity']['kind'] ?? null) === 'constant'
+                && ($onlyTarget['quantity']['amount'] ?? null) === 2
+            ) {
+                $firstId = 'binding_' . $this->nextBindingId++;
+                $secondId = 'binding_' . $this->nextBindingId++;
+                $firstTarget = $onlyTarget;
+                $firstTarget['bindingId'] = $firstId;
+                $firstTarget['determiner'] = 'a';
+                $firstTarget['quantity'] = null;
+                $secondTarget = $onlyTarget;
+                $secondTarget['bindingId'] = $secondId;
+                $secondTarget['determiner'] = 'a';
+                $secondTarget['quantity'] = null;
+                $secondTarget['filter']['excludes'] = ['role' => 'target_binding', 'targetBindingId' => $firstId];
+
+                $steps = [
+                    ['kind' => 'choose', 'target' => $firstTarget],
+                    ['kind' => 'choose', 'target' => $secondTarget],
+                ];
+
+                return [
+                    ['role' => 'target_binding', 'targetBindingId' => $firstId],
+                    ['role' => 'target_binding', 'targetBindingId' => $secondId],
+                ];
+            }
+        }
+
         // Case 1: "Choose A and B. They deal damage..." (Challenge, Marching
         // Orders) - the "and" split above already produced TWO consecutive
         // 'choose' steps with their own distinct bindingIds.
