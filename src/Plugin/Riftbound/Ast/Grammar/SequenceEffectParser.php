@@ -279,6 +279,12 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $aloneAtOriginConsumed = $this->tryParseMoveThenAloneAtOrigin($sentences, $i, $steps);
+            if ($aloneAtOriginConsumed > 0) {
+                $i += $aloneAtOriginConsumed;
+                continue;
+            }
+
             if ($this->isEmbeddedIf($sentence)) {
                 [$conditionTokens, $thenTokens] = $this->splitAtDoThisOrFirstComma($sentence);
                 $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
@@ -1484,6 +1490,75 @@ final class SequenceEffectParser
             'then' => ['kind' => 'sequence', 'steps' => [$makeMove($a, $b), $makeMove($b, $a)]],
             'else' => null,
         ];
+    }
+
+    /**
+     * "Move an enemy unit from a battlefield to its base. Then, if there's
+     * an enemy unit alone at that battlefield, draw 1." (Isolate,
+     * unl-124-219, the only corpus card with this shape) - "that
+     * battlefield" refers to the ORIGIN of the preceding Move step (before
+     * the move), not any of the existing fixed reference roles
+     * (self/target_binding all name OBJECTS, never "the zone a bound
+     * object used to occupy"). Rather than a new ReferenceNode role,
+     * retroactively gives the move step's own ActionEffectNode.fromZone a
+     * 'location' TargetNode with a fresh bindingId (that field already
+     * exists on ZoneRefNode, just never populated for a bare "from a
+     * battlefield" trailer before - matchZoneTrailer() only names the
+     * ZONE, never a specific location within it) and has the condition
+     * reference THAT binding - two ordinary bindings talking to each
+     * other, no schema change. "an enemy unit is alone" reduces to
+     * "EXACTLY ONE enemy unit [at that location]" (rule 741.1: alone means
+     * no OTHER unit sharing that controller is at the same location - for
+     * an EXISTENTIALLY quantified unit rather than a specific known one,
+     * this is equivalent to a straight count of 1), reusing
+     * ExistenceConditionNode's own 'exactly' determiner rather than a
+     * dedicated "alone" predicate.
+     *
+     * @param list<list<LexicalToken>> $sentences
+     * @param list<array> $steps mutated in place (the move step's fromZone)
+     * @return int number of sentences consumed (0 = no match)
+     */
+    private function tryParseMoveThenAloneAtOrigin(array $sentences, int $i, array &$steps): int
+    {
+        if (count($steps) !== 1
+            || ($steps[0]['kind'] ?? null) !== 'action' || ($steps[0]['effectId'] ?? null) !== 'move'
+            || ($steps[0]['fromZone']['zoneId'] ?? null) !== 'battlefield'
+            || ($steps[0]['fromZone']['location'] ?? null) !== null
+        ) {
+            return 0;
+        }
+
+        $sentence = $this->stripLeadingThen($sentences[$i]);
+        [$conditionTokens, $thenTokens] = $this->splitAtFirstComma($sentence);
+        $conditionWords = array_values(array_filter($conditionTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $conditionCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $conditionWords);
+        if ($conditionCanon !== ['if', "there's", 'a', 'opponent', 'unit', 'alone', 'at', 'that', 'battlefield zone']) {
+            return 0;
+        }
+
+        $locationBindingId = 'binding_' . $this->nextBindingId++;
+        $steps[0]['fromZone']['location'] = [
+            'bindingId' => $locationBindingId, 'determiner' => 'a', 'quantity' => null,
+            'filter' => ['cardTypeIds' => ['battlefield'], 'tags' => [], 'lacksTags' => [], 'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
+            'zone' => null, 'reference' => null,
+        ];
+
+        $condition = [
+            'kind' => 'existence', 'negated' => false,
+            'target' => [
+                'bindingId' => null, 'determiner' => 'exactly', 'quantity' => ['kind' => 'constant', 'amount' => 1],
+                'filter' => ['cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => 'enemy', 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
+                'zone' => [
+                    'zoneId' => 'battlefield', 'owner' => null,
+                    'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $locationBindingId]],
+                ],
+                'reference' => null,
+            ],
+        ];
+
+        $steps[] = ['kind' => 'conditional', 'condition' => $condition, 'then' => $this->parseWithPossiblePronounSubject($thenTokens), 'else' => null];
+
+        return 1;
     }
 
     /**
