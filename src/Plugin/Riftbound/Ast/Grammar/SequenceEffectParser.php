@@ -259,7 +259,7 @@ final class SequenceEffectParser
             }
 
             if ($this->isEmbeddedIf($sentence)) {
-                [$conditionTokens, $thenTokens] = $this->splitAtFirstComma($sentence);
+                [$conditionTokens, $thenTokens] = $this->splitAtDoThisOrFirstComma($sentence);
                 $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
                 $thenEffect = $this->parseWithPossiblePronounSubject($thenTokens);
                 $elseEffect = null;
@@ -276,7 +276,7 @@ final class SequenceEffectParser
             }
 
             if ($this->isLeadingForEach($sentence)) {
-                [$eachClauseTokens, $thenTokens] = $this->splitAtFirstComma($sentence);
+                [$eachClauseTokens, $thenTokens] = $this->splitAtDoThisOrFirstComma($sentence);
                 $eachWords = array_values(array_filter(
                     array_slice($eachClauseTokens, 2), // skip "for", "each"
                     static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
@@ -1739,6 +1739,49 @@ final class SequenceEffectParser
         }
 
         return [$sentence, []];
+    }
+
+    /**
+     * Same "condition/each-clause, then effect" split as splitAtFirstComma,
+     * but looks for an explicit "do this:" intro FIRST ("Then if you
+     * revealed a Bird, Cat, Dog, or Poro, do this: [Buff] a friendly unit."
+     * - Ivern, Nurturer unl-051-219/unl-051a-219; "for each unit this
+     * kills, do this: Gain 1 XP." - Alpha Strike unl-192-219, the only 2
+     * corpus cards with "do this:") - splitAtFirstComma alone would cut at
+     * the FIRST comma inside an "X, Y, or Z" list embedded in the
+     * condition/each-clause itself, truncating it (found on Ivern: "if you
+     * revealed a Bird" only, silently losing ", Cat, Dog, or Poro"). "do
+     * this:" is this project's own effect-intro vocabulary (rule text,
+     * not part of any condition/count grammar), so finding it explicitly
+     * is safe and unambiguous, unlike guessing which comma is the "real"
+     * separator. Falls back to the original first-comma behavior when "do
+     * this:" is absent (every other embedded-if/for-each sentence in the
+     * corpus).
+     *
+     * @param list<LexicalToken> $sentence
+     * @return array{0: list<LexicalToken>, 1: list<LexicalToken>}
+     */
+    private function splitAtDoThisOrFirstComma(array $sentence): array
+    {
+        $n = count($sentence);
+        for ($i = 0; $i < $n - 2; $i++) {
+            $t0 = $sentence[$i];
+            $t1 = $sentence[$i + 1];
+            $t2 = $sentence[$i + 2];
+            if ($t0->type !== LexicalTokenType::Punctuation && mb_strtolower($t0->canonical ?? $t0->raw) === 'do'
+                && $t1->type !== LexicalTokenType::Punctuation && mb_strtolower($t1->canonical ?? $t1->raw) === 'this'
+                && $t2->type === LexicalTokenType::Punctuation && $t2->raw === ':'
+            ) {
+                $conditionTokens = array_slice($sentence, 0, $i);
+                while ($conditionTokens !== [] && end($conditionTokens)->type === LexicalTokenType::Punctuation) {
+                    array_pop($conditionTokens);
+                }
+
+                return [$conditionTokens, array_slice($sentence, $i + 3)];
+            }
+        }
+
+        return $this->splitAtFirstComma($sentence);
     }
 
     /**

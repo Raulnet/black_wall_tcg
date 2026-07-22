@@ -63,7 +63,19 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   time X" via `ModifierEffectNode.attribute='bonus_damage'` + `EventCountValueNode`
   avec `of.role='self'`) — voir §7. Aucun bump de `schemaVersion` non plus (seulement
   de nouveaux sites de construction PHP pour des concepts déjà dans le schéma).
-- `CardAst.schema.json` en version **2.100**. Historique des bumps (tous avec grounding
+- **887/952 cartes résolues (93.2%)** — `unl-051-219`/`unl-051a-219` (Ivern, Nurturer)
+  résolues, sur demande explicite ("continue sur unl-051-219"), + `unl-192-219`
+  (Alpha Strike) résolue en bonus par le même fix partagé (`splitAtDoThisOrFirstComma`,
+  voir §7). Nouveau branchement `InEffectConditionParser` pour "you revealed X"
+  (`EventOccurredConditionNode`, `eventId='reveal'`). **2 sous-problèmes silencieux
+  restent sur Ivern malgré 0 diagnostic** (partitif "from among them" / "the rest") —
+  voir §8. Aucun bump de `schemaVersion`.
+- **888/952 cartes résolues (93.3%)** — `unl-073-219` (Deadly Flourish) résolu, sur
+  demande explicite ("continue sur unl-073-219"). Nouveau `DelayedEffectNode.boundTo`
+  (schéma 2.101) pour "When IT dies this turn, <effect>" - regarde un objet DÉJÀ LIÉ
+  (target_binding) plutôt qu'une catégorie de futurs objets via `filter` (mutuellement
+  exclusifs) — voir §7.
+- `CardAst.schema.json` en version **2.101**. Historique des bumps (tous avec grounding
   précis dans le rulebook, voir §7 pour le détail ; **2.50→2.57 : sessions non
   journalisées ici, voir les messages de commit de la période**) :
 
@@ -125,6 +137,7 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   | 2.98 | `ResourceBonusModifierNode` (Chem-Baroness sfd-201/249 — "your Gold [ADD] an additional [E]1" ; amplifie le MONTANT d'un `add_resource` exécuté par un objet filtré, par ANALOGIE avec `BonusDamageModifierNode` plutôt que sur une règle citée directement — rule 713 scope explicitement Bonus Damage aux actions Deal, flaggé comme hypothèse de confiance moindre) |
   | 2.99 | `matching_keyword_additional_cost` dans `CostModifierNode.appliesTo` + `appliesToKeywordId` (Marai Spire sfd-211 — "friendly [Repeat] costs cost [E]1 less" ; réduit le coût additionnel du mot-clé Repeat/Accelerate lui-même, rule 820/805, pas un coût de jeu — nouvelle dépendance `KeywordIdLookupInterface` injectée dans `StaticAbilityParser`) |
   | 2.100 | `appliesToOrdinal` dans `CostModifierNode` (Ornn's Forge sfd-213 — "the first friendly non-token gear played each turn costs [E]1 less" ; réutilise `OrdinalOccurrenceConditionNode` (ordinal=1, scope='this_turn', eventId='card_played') pour restreindre une réduction à la seule PREMIÈRE correspondance par tour, au lieu de toutes comme `matching_play_cost` seul) |
+  | 2.101 | `boundTo` dans `DelayedEffectNode` (+ `filter` élargi en nullable) — Deadly Flourish unl-073-219 : "When it dies this turn, ..." regarde un objet DÉJÀ LIÉ (target_binding) plutôt qu'une catégorie de futurs objets, mutuellement exclusif avec `filter` |
 
 - **Bug de désynchronisation corrigé** : `AstAssembler::SCHEMA_VERSION` était figé à
   `'1.8'` alors que le schéma déclarait `'2.36'` — tous les fichiers générés étaient
@@ -1106,6 +1119,65 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
     seulement "it"/"they"/"its X").
   - **Diff avant/après mesuré** : zéro régression. Compteur : 883 → **884/952**.
 
+- **RÉSOLU cette session — `unl-051-219`/`unl-051a-219` (Ivern, Nurturer), sur demande
+  explicite ("continue sur unl-051-219"). 884 → 887/952 (+3, `unl-192-219` Alpha
+  Strike résolue en bonus par le même fix partagé).** "...Recycle the rest. Then if
+  you revealed a Bird, Cat, Dog, or Poro, do this: [Buff] a friendly unit." Deux
+  sous-problèmes, aucun bump de `schemaVersion` (nouveaux sites de construction PHP
+  uniquement) :
+  - **"if you revealed a Bird, Cat, Dog, or Poro,"** — nouveau branchement dans
+    `InEffectConditionParser` : "you revealed X" -> `EventOccurredConditionNode`
+    (`eventId='reveal'`, déjà dans `EventId` depuis Void Hatchling schéma 2.67),
+    délègue le TAIL "a Bird, Cat, Dog, or Poro" directement à
+    `TargetPhraseParser::parse()` — vérifié en isolation (script scratch instanciant
+    la vraie classe) que cette liste de tags jointe par virgules/or SANS mot de type
+    de carte trailing ("units") est déjà l'exemple ILLUSTRÉ dans le propre docblock
+    de cette méthode, jamais construit avec ce genre d'exemple avant. `tags` en
+    array = sémantique OR (même convention que `cardTypeIds`).
+  - **"do this:" comme séparateur condition/effet** — `splitAtFirstComma` (utilisé
+    par les deux branches `isEmbeddedIf`/`isLeadingForEach`) coupait à la PREMIÈRE
+    virgule rencontrée, qui ici tombe À L'INTÉRIEUR de la liste de tags elle-même
+    ("if you revealed a Bird," ',' Cat, Dog, or Poro, do this: ...") — tronquant la
+    condition à "you revealed a Bird" et perdant ", Cat, Dog, or Poro" (silencieusement
+    absorbé dans le 'then', qui devenait donc lui-même incompréhensible). Nouvelle
+    méthode `splitAtDoThisOrFirstComma()` : cherche explicitement le triplet de tokens
+    "do"/"this"/":" (vocabulaire PROPRE À CE PIPELINE pour introduire un effet, jamais
+    une grammaire de règles) avant de retomber sur le comportement `splitAtFirstComma`
+    d'origine si absent — partagée par les deux branches, ce qui a aussi débloqué
+    `unl-192-219` (Alpha Strike : "for each unit this kills, do this: Gain 1 XP.")
+    SANS action explicite dessus, en bonus, zéro régression mesurée.
+  - **2 sous-problèmes SILENCIEUX restent sur `unl-051-219`/`unl-051a-219` malgré 0
+    diagnostic** (sélection partitive "from among them" + complément "the rest") —
+    voir §8, PAS corrigés cette session (n'ont jamais levé de diagnostic, donc hors
+    du périmètre de ce fix ciblé).
+  - **Diff avant/après mesuré** : zéro régression. Compteur : 884 → **887/952**.
+
+- **RÉSOLU cette session — `unl-073-219` (Deadly Flourish), sur demande explicite
+  ("continue sur unl-073-219"). 887 → 888/952.** "Deal 3 to an enemy unit. When IT
+  dies this turn, play a Gold gear token exhausted." Nouveau champ
+  `DelayedEffectNode.boundTo` (schéma 2.101, `filter` élargi en nullable en
+  contrepartie — exactement un des deux non-null). Tous les `DelayedEffectNode`
+  précédents (Ravenborn Tome, Sun Disc, Temporal Portal, Confront, Imperial Decree)
+  regardent une CATÉGORIE de futurs objets via `filter` (aucun objet concret n'existe
+  encore au moment de la résolution — "the next spell you play this turn"). Ici "it"
+  réfère au MÊME objet déjà ciblé par un step antérieur du même effet (l'unité qui
+  vient de subir les dégâts) — un `filter` aurait été sémantiquement FAUX (se
+  déclencherait aussi si une AUTRE unité ennemie meurt ce tour pour une raison sans
+  rapport, ce que "it" exclut explicitement). `boundTo` porte une référence
+  `target_binding` DANGLING (`targetBindingId: null`) — pas besoin de câblage
+  supplémentaire : la passe de post-traitement déjà existante de
+  `SequenceEffectParser` (`fillDanglingTargetBindings`, qui résout déjà "it"/"its"
+  ailleurs) parcourt tout l'arbre construit RÉCURSIVEMENT et l'a comblée
+  automatiquement en `binding_1`, vérifié dans le JSON généré. Nouvelle méthode
+  `parseWhenBoundDiesDelayedEffect()` dans `EffectWrapperParser`, essayée AVANT les
+  deux branches sœurs déjà existantes (`parseWhenTakesDamageDelayedEffect`/
+  `parseWhenPlayedDelayedEffect`) pour que "it"/"that" comme sujet nu (pas un mot de
+  type filtrable) ne tombe pas dedans et échoue. Squelette EXACT, narrowé à l'événement
+  "dies" uniquement (1 seule carte du corpus avec ce motif "when it/that <event> this
+  turn"). Les 4 sites de construction PHP préexistants de `DelayedEffectNode` mis à
+  jour avec `boundTo: null` (nouveau champ requis).
+  - **Diff avant/après mesuré** : zéro régression. Compteur : 887 → **888/952**.
+
   - **`unl-018-219` (Yeti Brawler) + `unl-187-219`/`unl-229-219`/`unl-229-star-219`
     (Piltover Enforcer) + `unl-217-219` (Trapping Grounds)** — "if you assigned 3 or
     more excess damage" SANS "to <cible>" du tout. `ExcessDamageValueNode.to` élargi en
@@ -1469,18 +1541,21 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   this turn" → `eventId='deal_damage', of={role:'self'}`) SI le rattachement existait —
   seule la pièce "amender le Deal en cours de relecture" manque. 1 carte, pas construit
   cette session (deviner une approximation aurait contredit la règle citée).
-- **`unl-051-219`/`unl-051a-219` (Ivern, Nurturer) — 3 sous-problèmes restants après le
-  fix Predict position de cette session (voir §7)** : (1) sélection PARTITIVE "a unit
-  FROM AMONG THEM" — choisir un élément parmi un groupe déjà lié (`reveal_target_1`),
-  un filtre + une référence de binding combinés simultanément, jamais câblé nulle part
-  dans ce pipeline (le mécanisme `target_binding` existant est toujours soit un
-  pronom NU soit un filtre NU, jamais les deux à la fois) ; (2) "recycle THE REST" — le
-  complémentaire d'une sélection partitive (tout ce qui n'a PAS été choisi dans un
-  groupe lié), concept absent également ; (3) "if you revealed a Bird, Cat, Dog, or
-  Poro, do this: [Buff] a friendly unit" — condition sur le TAG de l'objet révélé au
-  step précédent (nécessite d'abord un bindingId sur ce step, actuellement absent) +
-  le motif "do this:" comme séparateur condition/effet sans coût. 1 carte (2
-  impressions), pas construit cette session.
+- **`unl-051-219`/`unl-051a-219` (Ivern, Nurturer) — 2 sous-problèmes SILENCIEUX
+  restants (0 diagnostic, carte comptée "résolue" depuis le fix ci-dessous, voir §7)** :
+  (1) sélection PARTITIVE "a unit FROM AMONG THEM" — choisir un élément parmi un
+  groupe déjà lié (`reveal_target_1`), un filtre + une référence de binding combinés
+  simultanément, jamais câblé nulle part dans ce pipeline (le mécanisme
+  `target_binding` existant est toujours soit un pronom NU soit un filtre NU, jamais
+  les deux à la fois) — les mots "from among them and draw it" tombent dans
+  `_unparsedContext` de l'action 'reveal' SANS diagnostic ; (2) "recycle THE REST" —
+  le complémentaire d'une sélection partitive (tout ce qui n'a PAS été choisi dans un
+  groupe lié), concept absent également — "the rest" tombe pareillement dans
+  `_unparsedContext` de l'action 'recycle'. Ni (1) ni (2) ne lèvent de diagnostic
+  (l'action 'reveal'/'recycle' elle-même RÉSOUT, juste incomplètement) - même classe
+  de bug "0 diagnostic mais faux" que d'habitude, PAS corrigée cette session (hors
+  scope du fix ci-dessous, qui n'a résolu que le 3e sous-problème, celui qui LEVAIT
+  effectivement un diagnostic).
 - **RÉSOLU cette session (voir §7 `unl-016-219`/`unl-035-219`)** — "and enter
   ready/exhausted" comme second grant d'un Static composé (`unl-016-219` Scorchclaw,
   `unl-035-219` Monch). Résolu SANS nouveau nœud de schéma : restructuration de
@@ -1557,20 +1632,23 @@ dans cet ordre, en suivant STRICTEMENT l'ordre des IDs retourné par `report-unr
 revenir sur une carte déjà documentée comme trou en §8 plutôt que sauter à la prochaine
 carte "neuve" est le comportement attendu).
 
-`unl-016-219` (Scorchclaw), `unl-035-219` (Monch) et `unl-020-219` (Dancing Grenade)
-sont désormais résolues aussi (voir §7) — le trou "and enter ready/exhausted comme
-second grant" et le trou "If they do,"/"deals N additional Bonus Damage for each
-time X" sont tous les deux comblés. La liste recommence maintenant à
-**`unl-051-219`/`unl-051a-219`** (Ivern, Nurturer — trou Predict position résolu lors
-d'une session antérieure, 3 sous-problèmes distincts restants, voir §7/§8). Suit dans
-l'ordre : `unl-073-219` (Deadly Flourish — texte de rappel PARENTHÉTIQUE mal
-segmenté, trou partagé avec `unl-145-219`/`unl-185-219`, voir §8). Toutes documentées
-en §8 comme trous connus, volontairement non (ou partiellement) construits — à
-reprendre en priorité si l'utilisateur confirme l'investissement pour chacune, dans
-l'ordre, plutôt que de les sauter.
+`unl-016-219` (Scorchclaw), `unl-035-219` (Monch), `unl-020-219` (Dancing Grenade),
+`unl-051-219`/`unl-051a-219` (Ivern, Nurturer), `unl-192-219` (Alpha Strike, résolue en
+bonus) et `unl-073-219` (Deadly Flourish) sont désormais résolues aussi (voir §7).
+**Ivern garde 2 sous-problèmes silencieux malgré 0 diagnostic** (partitif "from among
+them" / "the rest", voir §8) — à surveiller si cette carte est un jour reprise pour une
+raison différente. **Correction sur `unl-073-219`** : l'hypothèse précédente ("texte de
+rappel parenthétique mal segmenté, trou partagé avec `unl-145-219`/`unl-185-219`")
+était FAUSSE — la vraie cause était `DelayedEffectNode` sans moyen d'exprimer "regarde
+CE MÊME objet déjà ciblé" (comblé cette session, `boundTo`, voir §7).
+`unl-145-219`/`unl-185-219` n'ont PAS été résolues par ce fix : `unl-145-219` (Pyke,
+Returned) échoue en fait pour une raison totalement différente et sans rapport
+("static ability subject did not match a recognized target phrase") ; `unl-185-219`
+était déjà résolue AVANT cette session (vérifié). La liste recommence maintenant à
+**`unl-078-219`**.
 
 ```bash
-php bin/console riftbound:ast:generate --card-id unl-051-219 --show-diagnostics
+php bin/console riftbound:ast:generate --card-id unl-078-219 --show-diagnostics
 ```
 
 Pour la liste à jour (le classement peut changer à chaque correctif) :

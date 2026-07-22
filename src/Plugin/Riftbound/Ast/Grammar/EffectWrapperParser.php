@@ -886,6 +886,11 @@ final class EffectWrapperParser
         }
 
         if (($canon[0] ?? null) === 'when') {
+            $whenBoundDies = $this->parseWhenBoundDiesDelayedEffect($tokens, $canon);
+            if ($whenBoundDies !== null) {
+                return $whenBoundDies;
+            }
+
             $whenDamage = $this->parseWhenTakesDamageDelayedEffect($tokens, $canon, $objectTypeWords);
             if ($whenDamage !== null) {
                 return $whenDamage;
@@ -927,7 +932,7 @@ final class EffectWrapperParser
                 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             ];
 
-            return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
+            return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
         }
 
         if (($canon[0] ?? null) === 'the' && ($canon[1] ?? null) === 'next' && ($canon[2] ?? null) === 'time'
@@ -1074,7 +1079,7 @@ final class EffectWrapperParser
             return null;
         }
 
-        return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'quantifier' => $quantifier, 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
+        return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => $quantifier, 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
     }
 
     /**
@@ -1093,6 +1098,72 @@ final class EffectWrapperParser
      * @param list<string> $canon canonical words only, no punctuation
      * @param list<string> $objectTypeWords
      */
+    /**
+     * "Deal 3 to an enemy unit. When IT dies this turn, play a Gold gear
+     * token exhausted." (Deadly Flourish, unl-073-219, the only corpus card
+     * with this shape) - unlike the sibling branches below (which watch a
+     * FILTERED CATEGORY of future objects, since none exists yet at
+     * resolution time - "the next spell you play this turn"), "it" here
+     * refers to the SAME object already targeted by an earlier step in this
+     * same effect (the unit just dealt damage), not a category - a filter
+     * would be semantically wrong (would also fire on an unrelated enemy
+     * unit dying this turn, which the card's own "it" rules out). New
+     * DelayedEffectNode.boundTo (schema 2.101) instead of 'filter', set to
+     * a dangling target_binding reference - SequenceEffectParser's own
+     * antecedent-binding post-processing pass (fillDanglingTargetBindings)
+     * already walks the WHOLE built tree recursively looking for exactly
+     * this shape, so no new wiring is needed there; it fills this reference
+     * in the same pass that already resolves "it"/"its" elsewhere. Checked
+     * before parseWhenTakesDamageDelayedEffect/parseWhenPlayedDelayedEffect
+     * so "it"/"that" as the bare pronoun subject (not a filtered type word)
+     * doesn't fall through to those and fail there instead. Narrowed to
+     * "dies" only (die -> permanent_killed) - the sole event evidenced for
+     * this bound-pronoun shape.
+     *
+     * @param list<LexicalToken> $tokens the full clause, punctuation included
+     * @param list<string> $canon canonical words only, no punctuation
+     */
+    private function parseWhenBoundDiesDelayedEffect(array $tokens, array $canon): ?array
+    {
+        if (!in_array($canon[1] ?? null, ['it', 'that'], true)
+            || ($canon[2] ?? null) !== 'die' || ($canon[3] ?? null) !== 'this turn'
+        ) {
+            return null;
+        }
+
+        $afterPos = 4;
+        $nonPunctSeen = 0;
+        $appliedTokenIdx = null;
+        foreach ($tokens as $ti => $t) {
+            if ($t->type !== LexicalTokenType::Punctuation) {
+                if ($nonPunctSeen === $afterPos) {
+                    $appliedTokenIdx = $ti;
+                    break;
+                }
+                $nonPunctSeen++;
+            }
+        }
+        if ($appliedTokenIdx === null) {
+            return null;
+        }
+        $appliedTokens = array_slice($tokens, $appliedTokenIdx);
+        while (($appliedTokens[0]->type ?? null) === LexicalTokenType::Punctuation) {
+            array_shift($appliedTokens);
+        }
+
+        $appliedEffect = $this->actionParser->parse($appliedTokens);
+        if ($appliedEffect === null) {
+            return null;
+        }
+
+        return [
+            'kind' => 'delayed', 'filter' => null,
+            'boundTo' => ['role' => 'target_binding', 'targetBindingId' => null],
+            'scope' => 'this_turn', 'quantifier' => 'first', 'eventId' => 'permanent_killed',
+            'appliedEffect' => $appliedEffect,
+        ];
+    }
+
     private function parseWhenTakesDamageDelayedEffect(array $tokens, array $canon, array $objectTypeWords): ?array
     {
         $verbPos = null;
@@ -1167,7 +1238,7 @@ final class EffectWrapperParser
             $appliedEffect['target']['reference'] = ['role' => 'event_param'];
         }
 
-        return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'deal_damage', 'appliedEffect' => $appliedEffect];
+        return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'deal_damage', 'appliedEffect' => $appliedEffect];
     }
 
     /**
@@ -1256,7 +1327,7 @@ final class EffectWrapperParser
             $appliedEffect['target']['reference'] = ['role' => 'event_param'];
         }
 
-        return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
+        return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
     }
 
     private function parseStatRefValue(array $words): ?array

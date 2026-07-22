@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.100"
+                "2.101"
             ]
         },
         "cardId": {
@@ -2237,6 +2237,7 @@
             "required": [
                 "kind",
                 "filter",
+                "boundTo",
                 "scope",
                 "quantifier",
                 "eventId",
@@ -2247,7 +2248,26 @@
                     "const": "delayed"
                 },
                 "filter": {
-                    "$ref": "#/$defs/SelectorFilterNode"
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/SelectorFilterNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Null only when 'boundTo' is set instead (see that field) - every original corpus card (a FILTERED CATEGORY of future objects) still has a real filter here."
+                },
+                "boundTo": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ReferenceNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Added (schema 2.101) for Deadly Flourish (unl-073-219, the only corpus card with this shape): 'Deal 3 to an enemy unit. When IT dies this turn, play a Gold gear token exhausted.' - unlike every other corpus DelayedEffectNode (watching for the FIRST/EACH future object matching a type/tag FILTER, since no specific object exists yet when the ability resolves - e.g. 'the next spell you play this turn'), here the watched object is the SAME ALREADY-TARGETED unit from an earlier step in this same effect ('it' = the unit just dealt damage), not a category. role='target_binding' + targetBindingId (filled by SequenceEffectParser's existing antecedent-binding pass, the same mechanism 'it'/'its' already resolve through elsewhere - see its own $comment) rather than a filter, since a filter-based match would be semantically WRONG here: it would also fire if a DIFFERENT enemy unit died this turn for an unrelated reason, which the card's own 'it' explicitly rules out. Mutually exclusive with 'filter' (exactly one of the two is non-null) - 'quantifier' stays 'first' by convention when boundTo is set (only one candidate object ever exists, so 'first'/'each' are equivalent, but 'first' better matches 'the one specific object' reading)."
                 },
                 "scope": {
                     "type": "string",

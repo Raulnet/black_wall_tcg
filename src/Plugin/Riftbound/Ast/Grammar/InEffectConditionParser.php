@@ -98,6 +98,43 @@ final class InEffectConditionParser
             return ['kind' => 'named', 'conditionId' => 'was_played_from_hand', 'of' => $this->asTargetNode(['role' => 'self'])];
         }
 
+        // "if you revealed a Bird, Cat, Dog, or Poro, do this: [Buff] a
+        // friendly unit." (Ivern, Nurturer unl-051-219/unl-051a-219, the
+        // only corpus card with this shape) - a historical event check
+        // ("revealed" canonicalizes to the EVENT token 'reveal', added
+        // schema 2.67 for Void Hatchling's own Replacement use of the same
+        // eventId) on WHAT was revealed, reusing EventOccurredConditionNode
+        // the same way the "died this turn" branch below does for a
+        // different event. Unlike that branch (subject-first: "<target>
+        // died this turn"), here the subject is the FIXED pronoun "you"
+        // (the controller who did the revealing, from the preceding "look
+        // at the top 3... you may reveal a unit" sentence), and the target
+        // phrase describes the REVEALED OBJECT instead - delegates the
+        // whole "a Bird, Cat, Dog, or Poro" tail to TargetPhraseParser
+        // directly (already handles comma/or-joined tag lists with no
+        // trailing type word - verified against the real tokenizer/parser,
+        // "Bird, Cat, Dog, and Poro units" is that exact method's own
+        // worked example, just without the trailing "units" here since the
+        // type is already established by "reveal A UNIT" earlier in the
+        // ability). Requires the target phrase to consume every remaining
+        // word (no leftover) so a differently-shaped "you revealed..."
+        // sentence not evidenced in the corpus falls through to Unresolved
+        // instead of a silently-partial match.
+        if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'reveal') {
+            $revealedMatch = $this->targetParser->parse(array_slice($canon, 2));
+            if ($revealedMatch !== null && $revealedMatch['consumed'] === count($canon) - 2) {
+                return [
+                    'kind' => 'event_occurred',
+                    'eventId' => 'reveal',
+                    'filter' => $revealedMatch['target']['filter'],
+                    'scope' => 'this_turn',
+                    'count' => null,
+                    'sourceCardTypeIds' => null,
+                    'phase' => null,
+                ];
+            }
+        }
+
         // "you've played (a/another) card this turn" (16+ corpus cards:
         // Noxus Hopeful, Dangerous Duo, Scrapyard Champion, Sun Disc,
         // Trifarian Gloryseeker, Vanguard Captain, Darius Executioner, Hand
