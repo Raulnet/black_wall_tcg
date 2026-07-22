@@ -308,6 +308,35 @@ final class ActionEffectParser
             }
         }
 
+        // "draw 1, then discard 1. Then, do the following based on the
+        // discarded card's type: ..." (Hwei, Brooding Painter unl-080-219,
+        // the only corpus card with this shape) - a bare "discard 1" (no
+        // filter/zone consumed at all) still names an object a LATER
+        // sentence needs to reference ("the discarded card's type") -
+        // exactly the same "a leaf parser must pre-assign a fixed binding
+        // nothing else provides" need tryParseRevealTop() already solves
+        // for Predict/reveal-top targets, just for 'discard' instead.
+        // Scoped to amount===constant(1) (a "discard 2" back-reference to
+        // "the discarded cardS" as a plural group is a different,
+        // unevidenced shape) and to a fully bare clause (nothing left
+        // unconsumed at $pos), so an ordinary filtered "discard a unit"/
+        // "discard 1 card from your hand" (already resolving through the
+        // target parser above, which leaves $target non-null) never takes
+        // this path.
+        if ($effectId === 'discard' && $target === null
+            && ($amount['kind'] ?? null) === 'constant' && ($amount['amount'] ?? null) === 1
+            && $pos === count($canonicalWords)
+        ) {
+            $target = [
+                'bindingId' => 'discarded_card_1',
+                'determiner' => 'exactly',
+                'quantity' => ['kind' => 'constant', 'amount' => 1],
+                'filter' => ['cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null],
+                'zone' => null,
+                'reference' => null,
+            ];
+        }
+
         $fromZone = $revealHandFromZone;
         $toZone = null;
         $ignoresCost = null;

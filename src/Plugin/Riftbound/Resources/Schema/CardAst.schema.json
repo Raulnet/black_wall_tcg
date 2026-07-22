@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.101"
+                "2.102"
             ]
         },
         "cardId": {
@@ -1733,9 +1733,51 @@
                     "$ref": "#/$defs/DomainBranchEffectNode"
                 },
                 {
+                    "$ref": "#/$defs/TypeBranchEffectNode"
+                },
+                {
                     "$ref": "#/$defs/UnresolvedEffectNode"
                 }
             ]
+        },
+        "TypeBranchEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "of",
+                "branches"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "type_branch"
+                },
+                "of": {
+                    "$ref": "#/$defs/TargetNode",
+                    "$comment": "The already-referenced object whose CARD TYPE determines which branch executes - always a target_binding back to an earlier step in the SAME ability (Hwei, Brooding Painter: the card just discarded), never a fresh selection of its own."
+                },
+                "branches": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "cardTypeId",
+                            "effect"
+                        ],
+                        "properties": {
+                            "cardTypeId": {
+                                "$ref": "#/$defs/CardTypeId"
+                            },
+                            "effect": {
+                                "$ref": "#/$defs/EffectNode"
+                            }
+                        }
+                    }
+                }
+            },
+            "$comment": "'Then, do the following based on the discarded card's type:' (Hwei, Brooding Painter unl-080-219, the only corpus card with this shape) - the exact SAME structural need DomainBranchEffectNode already covers (a DETERMINISTIC branch on an already-known object's property, exactly ONE of 'branches' executing based on live game state, not a player CHOICE), just keyed by the closed CardTypeId set instead of DomainId. Kept as a distinct sibling node rather than widening DomainBranchEffectNode's own 'domain' field to double as either type - the two key sets (DomainId vs CardTypeId) are unrelated closed vocabularies, and DomainBranchEffectNode's branches[].domain is required/non-nullable already."
         },
         "DomainBranchEffectNode": {
             "type": "object",

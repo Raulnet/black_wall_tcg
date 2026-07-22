@@ -137,6 +137,12 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $typeBranchConsumed = $this->tryParseCardTypeBranch($sentences, $i, $steps);
+            if ($typeBranchConsumed > 0) {
+                $i += $typeBranchConsumed;
+                continue;
+            }
+
             $chooseOneConsumed = $this->tryParseChooseOneOption($sentences, $i, $steps);
             if ($chooseOneConsumed > 0) {
                 $i += $chooseOneConsumed;
@@ -718,6 +724,105 @@ final class SequenceEffectParser
         }
 
         return ['domain' => $domain, 'effect' => $this->wrapperParser->parse($rest)];
+    }
+
+    /**
+     * "Then, do the following based on the discarded card's type: Spell —
+     * Draw 1. Gear — Ready up to 2 runes. Unit — Give me +3 Might this
+     * turn." (Hwei, Brooding Painter unl-080-219, the only corpus card
+     * with this shape) - the CardTypeId-keyed sibling of
+     * tryParseDomainBranch()/DomainBranchEffectNode just above, same
+     * "deterministic branch on an already-known object's property, exactly
+     * ONE branch resolves" reasoning (see TypeBranchEffectNode's own
+     * $comment), just keyed by card type instead of domain. 'of' is a
+     * fixed target_binding to 'discarded_card_1' -
+     * ActionEffectParser::parse()'s own always-preassigned binding for a
+     * bare "discard 1" (see that method's own comment, the same
+     * always-assign-a-binding precedent as tryParseRevealTop()'s
+     * 'reveal_target_1'), not something this method resolves itself.
+     *
+     * @param list<list<LexicalToken>> $sentences
+     * @param list<array> $steps appended to directly
+     * @return int number of sentences consumed (0 = no match)
+     */
+    private function tryParseCardTypeBranch(array $sentences, int $i, array &$steps): int
+    {
+        $sentence = $this->stripLeadingThen($sentences[$i]);
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (array_slice($canon, 0, 9) !== ['do', 'the', 'following', 'based', 'on', 'the', 'discard', "card's", 'type']) {
+            return 0;
+        }
+
+        $colonIndex = null;
+        foreach ($sentence as $idx => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ':') {
+                $colonIndex = $idx;
+                break;
+            }
+        }
+        if ($colonIndex === null) {
+            return 0;
+        }
+
+        $firstBranch = $this->parseCardTypeBranchEntry(array_slice($sentence, $colonIndex + 1));
+        if ($firstBranch === null) {
+            return 0;
+        }
+        $branches = [$firstBranch];
+
+        $consumed = 1;
+        for ($j = $i + 1, $count = count($sentences); $j < $count; $j++) {
+            $branch = $this->parseCardTypeBranchEntry($sentences[$j]);
+            if ($branch === null) {
+                break;
+            }
+            $branches[] = $branch;
+            $consumed++;
+        }
+
+        $steps[] = [
+            'kind' => 'type_branch',
+            'of' => [
+                'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+                'reference' => ['role' => 'target_binding', 'targetBindingId' => 'discarded_card_1'],
+            ],
+            'branches' => $branches,
+        ];
+
+        return $consumed;
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens a single branch's tokens, starting
+     *     with its leading card-type word
+     * @return array{cardTypeId: string, effect: array}|null
+     */
+    private function parseCardTypeBranchEntry(array $tokens): ?array
+    {
+        $nonPunct = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if ($nonPunct === [] || $nonPunct[0]->type !== LexicalTokenType::Object) {
+            return null;
+        }
+        $typeWord = $nonPunct[0];
+        $cardTypeId = mb_strtolower($typeWord->canonical ?? $typeWord->raw);
+        if (!in_array($cardTypeId, ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend'], true)) {
+            return null;
+        }
+
+        $typeWordIndex = array_search($typeWord, $tokens, true);
+        $rest = array_slice($tokens, $typeWordIndex + 1);
+        while ($rest !== [] && $rest[0]->type === LexicalTokenType::Punctuation) {
+            // Skips the em-dash separator ("Spell — Draw 1...") without
+            // stripping punctuation from the REST of the branch's own
+            // content, which sub-parsers handle themselves as usual.
+            $rest = array_slice($rest, 1);
+        }
+        if ($rest === []) {
+            return null;
+        }
+
+        return ['cardTypeId' => $cardTypeId, 'effect' => $this->wrapperParser->parse($rest)];
     }
 
     /**
