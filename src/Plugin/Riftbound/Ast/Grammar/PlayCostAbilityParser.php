@@ -331,6 +331,7 @@ final class PlayCostAbilityParser
             'countedBy' => $countedBy,
             'minimumCost' => null,
             'linkedCostBinding' => null,
+            'direction' => 'decrease',
         ];
     }
 

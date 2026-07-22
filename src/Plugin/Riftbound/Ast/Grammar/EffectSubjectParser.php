@@ -116,6 +116,19 @@ final class EffectSubjectParser
             return ['reference' => ['role' => 'event_param', 'eventParam' => 'player'], 'consumed' => 2];
         }
 
+        // "that unit"/"that gear"/... - the SAME anaphoric target_binding
+        // reference as bare "it"/"them" above, just with an explicit noun
+        // repeating the object's type instead of a bare pronoun (Relentless
+        // Pursuit, sfd-184-221: "that unit has..."; 20+ other corpus cards
+        // use this phrasing too). Checked after "that player" immediately
+        // above (a PLAYER, not an object - a structurally different
+        // reference) so the two don't compete for the same leading word.
+        if ($first === 'that' && isset($words[1])
+            && in_array(rtrim(mb_strtolower($words[1]->canonical ?? $words[1]->raw), 's'), self::OBJECT_TYPE_WORDS, true)
+        ) {
+            return ['reference' => ['role' => 'target_binding', 'targetBindingId' => null], 'consumed' => 2];
+        }
+
         if ($first === 'each' && isset($words[1])) {
             $second = mb_strtolower($words[1]->canonical ?? $words[1]->raw);
             if ($second === 'player') {

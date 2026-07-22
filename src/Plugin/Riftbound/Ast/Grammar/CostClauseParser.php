@@ -159,6 +159,34 @@ final class CostClauseParser
                 }
             }
 
+            // "pay [Energy]1 AND RETURN a unit you control here to its
+            // owner's hand" (Emperor's Dais, sfd-207-221/sfd-249-221 - a
+            // TRIGGERED ability's own optional cost, "you may <cost>. If
+            // you do, <effect>.") - the SAME "and VERB" compound-cost shape
+            // as "and exhaust" above, for RecallCostNode (already defined
+            // in the schema for Legion Quartermaster's additional-cost
+            // text but never wired into this shared parser - see
+            // CostNode's own $comment on why: making 'return' a GENERAL
+            // leading cost verb in the match() below regressed a much more
+            // common ACTION-sentence pattern). Safe here specifically
+            // because this branch only fires already gated behind a
+            // LEADING SYMBOL + "and" - it does not touch the general verb
+            // switch that caused that regression.
+            if (($restCanon[0] ?? null) === 'and' && ($restCanon[1] ?? null) === 'return') {
+                $afterReturnCanon = array_slice($restCanon, 2);
+                $targetMatch = $this->targetParser->parse($afterReturnCanon);
+                if ($targetMatch !== null) {
+                    $trailer = array_slice($afterReturnCanon, $targetMatch['consumed']);
+                    if (count($trailer) === 4 && $trailer[0] === 'to'
+                        && in_array($trailer[1], ['its', 'their', 'my'], true)
+                        && in_array($trailer[2], ["owner's", "owners'"], true)
+                        && in_array($trailer[3], ['hand', 'hands'], true)
+                    ) {
+                        return [...$this->parseSymbolGroup($symbolRun), ['kind' => 'recall', 'target' => $targetMatch['target']]];
+                    }
+                }
+            }
+
             return $this->parseSymbolGroup($segmentTokens);
         }
 

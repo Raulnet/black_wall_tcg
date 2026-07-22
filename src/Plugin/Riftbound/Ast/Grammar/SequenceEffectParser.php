@@ -402,7 +402,16 @@ final class SequenceEffectParser
         if (!is_array($node)) {
             return $node;
         }
-        if (($node['role'] ?? null) === 'target_binding' && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null) {
+        // "Its controller may play this spell again..." (Dancing Grenade,
+        // unl-020-219) - 'controller_of_binding'/'owner_of_binding' share
+        // the EXACT SAME role+targetBindingId shape as 'target_binding'
+        // (per ReferenceNode's own $comment: "a PLAYER derived from an
+        // already-bound OBJECT"), so they have the identical dangling-null
+        // problem this pass already fixes for 'target_binding' - filled the
+        // same way rather than adding a second near-duplicate pass.
+        if (in_array($node['role'] ?? null, ['target_binding', 'controller_of_binding', 'owner_of_binding'], true)
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
             $node['targetBindingId'] = $bindingId;
 
             return $node;
@@ -734,10 +743,20 @@ final class SequenceEffectParser
             // target.reference unconditionally (rather than checking for a
             // marker) is always correct in this call context.
             $effect['target']['reference'] = $subjectMatch['reference'];
+        } elseif (($effect['kind'] ?? null) === 'optional' && (($effect['effect']['kind'] ?? null) === 'action')) {
+            // "Its controller MAY PLAY this spell again for [Rainbow]."
+            // (Dancing Grenade, unl-020-219) - the SAME pronoun-subject-as-
+            // actor idea as the bare 'action' case above, just reached
+            // through the 'optional' wrapper "may X" already produces
+            // (tryParsePlayForCost's cost_gated result gets unwrapped one
+            // level further by the 'you may'/'may' stripping inside
+            // EffectWrapperParser::parse() itself before reaching here -
+            // this branch only fires for a PLAIN optional action, not a
+            // cost-gated one, see the sibling branch just below for that).
+            $effect['effect']['source'] = $subjectMatch['reference'];
+        } elseif (($effect['kind'] ?? null) === 'cost_gated' && (($effect['then']['kind'] ?? null) === 'action')) {
+            $effect['then']['source'] = $subjectMatch['reference'];
         }
-        // Wrapped shapes (optional/cost_gated) are returned as-is, without a
-        // source attached to their inner effect - a known, narrower gap than
-        // dropping the sentence entirely (see class docblock).
 
         return $effect;
     }

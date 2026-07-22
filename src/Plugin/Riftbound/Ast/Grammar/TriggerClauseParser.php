@@ -72,6 +72,11 @@ final class TriggerClauseParser
             return $seenWhileLooking;
         }
 
+        $revealedFromDeck = $this->tryParseRevealedFromDeckTrigger($tokens);
+        if ($revealedFromDeck !== null) {
+            return $revealedFromDeck;
+        }
+
         $passiveMultiVerb = $this->tryParsePassiveMultiVerb($tokens);
         if ($passiveMultiVerb !== null) {
             return $passiveMultiVerb;
@@ -137,6 +142,68 @@ final class TriggerClauseParser
     }
 
     /**
+     * Same grammar as parse(), for a token stream that has ALREADY had its
+     * punctuation stripped by the caller (no comma survives to mark the
+     * trigger-clause/effect boundary) - needed for a granted ability quoted
+     * mid-EFFECT ("SUBJECT has "When I conquer, you may move me..."",
+     * EffectWrapperParser::tryParseGrantedTriggeredAbility): by the time
+     * that sentence reaches EffectWrapperParser, SequenceEffectParser's own
+     * pronoun-subject stripping (parseWithPossiblePronounSubject) has
+     * already filtered ALL punctuation out, unlike parse()'s normal
+     * top-level caller (AstAssembler), which always hands over the intact,
+     * still-punctuated ContentAbility group. The boundary is instead
+     * exactly where subject+verb(s) parsing stops consuming - there is
+     * nothing else in the vocabulary a comma would have disambiguated once
+     * punctuation is already gone.
+     *
+     * @param list<LexicalToken> $words tokens starting with "When"/
+     *     "Whenever", punctuation already removed
+     * @return array{triggerNode: array, remainderTokens: list<LexicalToken>}|array{failureReason: string, words: list<string>}
+     */
+    public function parseInline(array $words): array
+    {
+        $clauseTokens = array_slice($words, 1);
+        $canonicalWords = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            $clauseTokens,
+        );
+        $rawWords = array_map(static fn (LexicalToken $t): string => $t->raw, $clauseTokens);
+
+        $subject = $this->subjectParser->parse($canonicalWords, $rawWords);
+        if ($subject === null) {
+            return ['failureReason' => 'unknown_subject', 'words' => $rawWords];
+        }
+
+        $pos = $subject['consumed'];
+        $verbMatch = $this->verbMap->match($canonicalWords, $pos);
+        if ($verbMatch === null) {
+            return ['failureReason' => 'unknown_verb', 'words' => $rawWords];
+        }
+        [$eventIds, $verbConsumed] = $verbMatch;
+        $pos += $verbConsumed;
+
+        while ($pos < count($canonicalWords) && $canonicalWords[$pos] === 'or') {
+            $nextVerb = $this->verbMap->match($canonicalWords, $pos + 1);
+            if ($nextVerb === null) {
+                break;
+            }
+            [$moreEventIds, $moreConsumed] = $nextVerb;
+            $eventIds = [...$eventIds, ...$moreEventIds];
+            $pos += 1 + $moreConsumed;
+        }
+
+        $triggerNode = [
+            'events' => $eventIds,
+            'logic' => count($eventIds) > 1 ? 'or' : null,
+            'reference' => $subject['value'],
+            'filters' => [],
+            '_unparsedContext' => [],
+        ];
+
+        return ['triggerNode' => $triggerNode, 'remainderTokens' => array_slice($clauseTokens, $pos)];
+    }
+
+    /**
      * "When you look at cards from the top of your deck (and don't draw
      * them) and see me, you may play me for Rainbow." (Nocturne,
      * Horrifying, schema 2.54's 'card_seen_while_looking' - see that
@@ -190,6 +257,68 @@ final class TriggerClauseParser
         return [
             'triggerNode' => [
                 'events' => ['card_seen_while_looking'],
+                'logic' => null,
+                'reference' => ['role' => 'self'],
+                'filters' => [],
+                '_unparsedContext' => [],
+            ],
+            'remainderTokens' => $commaIndex !== null ? array_slice($tokens, $commaIndex + 1) : [],
+        ];
+    }
+
+    /**
+     * "As I'm revealed from your deck, [Add] Energy2." (Undertitan,
+     * sfd-175-221, the only corpus card with this shape) - AbilityShapeClassifier
+     * routes this exact literal skeleton to Triggered rather than Static (see
+     * its own docblock), so this parser must recognize the leading "As"
+     * (every other trigger clause this class handles starts "When"/
+     * "Whenever") rather than assuming index 0 is always skippable as such.
+     * events=['reveal'] (rule 424.1.a.1's "the act of being Revealed" is
+     * itself referenceable), reference=self. "from your deck" is a location
+     * qualifier consumed without its own TriggerNode field, the same
+     * skip-without-representing convention already used for "here"/"at a
+     * battlefield" in TargetPhraseParser.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array{triggerNode: array, remainderTokens: list<LexicalToken>}|null
+     */
+    private function tryParseRevealedFromDeckTrigger(array $tokens): ?array
+    {
+        if ($tokens === [] || mb_strtolower($tokens[0]->canonical ?? $tokens[0]->raw) !== 'as') {
+            return null;
+        }
+
+        $expected = ["i'm", 'reveal', 'from', 'your', 'main deck'];
+        $wordIndex = 0;
+        $matchedTokenIndex = null;
+        foreach ($tokens as $i => $token) {
+            if ($i === 0 || $token->type === LexicalTokenType::Punctuation) {
+                continue;
+            }
+            if ($wordIndex >= count($expected) || mb_strtolower($token->canonical ?? $token->raw) !== $expected[$wordIndex]) {
+                return null;
+            }
+            $wordIndex++;
+            if ($wordIndex === count($expected)) {
+                $matchedTokenIndex = $i;
+                break;
+            }
+        }
+        if ($matchedTokenIndex === null) {
+            return null;
+        }
+
+        $commaIndex = null;
+        for ($i = $matchedTokenIndex + 1, $count = count($tokens); $i < $count; $i++) {
+            if ($tokens[$i]->type === LexicalTokenType::Punctuation && $tokens[$i]->raw === ',') {
+                $commaIndex = $i;
+                break;
+            }
+        }
+
+        return [
+            'triggerNode' => [
+                'events' => ['reveal'],
                 'logic' => null,
                 'reference' => ['role' => 'self'],
                 'filters' => [],

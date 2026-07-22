@@ -29,6 +29,13 @@ final class TriggerVerbMap
         // ^ "spend/spends/spent a buff" in card text - Lexicon canonicalizes
         // spend->lose (see Lexicon.json ACTION "lose" aliases), so the phrase
         // must be matched in that canonical form, not the card's literal wording.
+        'become mighty' => ['became_mighty'],
+        // ^ "becomes/became Mighty" (Fiora, Worthy sfd-180-221/sfd-180a-221;
+        // Grand Duelist sfd-205-221/sfd-251-221) - rule 709's own formal
+        // definition of the transition. "become(s)" canonicalizes to
+        // 'become' (a MODIFIER-type token, the same layer-identifying verb
+        // family as give/have/lose); "Mighty" carries no canonical form of
+        // its own here (bare WORD, matched lowercased).
     ];
 
     /** @var array<string, list<string>> */

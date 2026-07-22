@@ -61,6 +61,23 @@ final class TargetPhraseParser
             return null;
         }
 
+        // "Players can't score here until their third turn." (Forgotten
+        // Monument, sfd-209-221, the only corpus card with this bare-plural
+        // player subject) - a Static ability's subject naming EVERY player
+        // rather than a filtered game OBJECT, the same "each_player"
+        // ReferenceNode role TriggerNode/EffectSubjectParser already use for
+        // "Each player..."/"you and each opponent...", just with no
+        // "each"/determiner at all in front (rule text states it directly,
+        // mirroring the bare-plural OBJECT_TYPE_WORDS branch further down -
+        // "Units can't move..." - for objects). Returned early since a
+        // player subject has no cardTypeIds/tags filter to build at all.
+        if (rtrim($canonicalWords[0], 's') === 'player') {
+            return [
+                'target' => ['bindingId' => null, 'determiner' => 'each', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'each_player']],
+                'consumed' => 1,
+            ];
+        }
+
         if (isset(self::PRONOUNS[$canonicalWords[0]])) {
             $role = self::PRONOUNS[$canonicalWords[0]];
             $reference = $role === 'target_binding'
@@ -187,6 +204,21 @@ final class TargetPhraseParser
             // determiner position before a noun instead of standing alone.
             $boundReference = ['role' => 'target_binding', 'targetBindingId' => null];
             $pos = 1;
+        } elseif ($this->tagLookup !== null && (
+            $this->tagLookup->lookupTag(rtrim($canonicalWords[0], "s'")) !== null
+            || (($canonicalWords[1] ?? null) !== null && $this->tagLookup->lookupTag($canonicalWords[0] . ' ' . rtrim($canonicalWords[1], "s'")) !== null)
+        )) {
+            // "Sand Soldiers you play have [Weaponmaster]." (Emperor of the
+            // Sands, sfd-247-221) - a bare TAG subject with no determiner at
+            // all, the same "no article" shape as the bare OBJECT_TYPE_WORDS
+            // branch just above ("Units can't move..."), just for a tag name
+            // instead of a cardType/adjective word - checked here only as a
+            // cheap existence probe (singular or two-word); pos stays 0 so
+            // the real tag-consuming loop further down (which already
+            // handles multi-tag "and"/"or" lists and the two-word/plural
+            // lookup) does the actual matching.
+            $determinerWord = 'each';
+            $pos = 0;
         } elseif (!in_array($canonicalWords[0], ['a', 'one', 'each', 'every', 'all', 'target', 'another', 'other'], true)) {
             return null;
         } else {
@@ -238,6 +270,17 @@ final class TargetPhraseParser
         if ($determinerWord === 'one' && $pos + 1 < $count && $canonicalWords[$pos] === 'of' && $canonicalWords[$pos + 1] === 'your') {
             $pos += 2; // skip "of your"
             $controller ??= 'friendly';
+            // "give ONE OF YOUR OTHER units here +3 Might..." (Yuumi,
+            // Magical Cat unl-056-219, the only corpus card with this
+            // shape) - same self-exclusion gap as the at_least/all/up_to
+            // checks above, for the "one of your" form specifically -
+            // "other" was never checked here at all, so "other units"
+            // reached the object-type-word loop below expecting a
+            // type/tag word and failed to match anything.
+            if (($canonicalWords[$pos] ?? null) === 'other') {
+                $excludesSelf = true;
+                $pos++;
+            }
         } elseif ($determinerWord === 'one' && $pos + 1 < $count && $canonicalWords[$pos] === 'of' && $canonicalWords[$pos + 1] === 'their') {
             // "one of THEIR gear" (Acceptable Losses, Cull the Weak, Safety
             // Inspector, Shard of Undoing) - "their" belongs to whichever
@@ -362,6 +405,19 @@ final class TargetPhraseParser
                 $consumedTo = null;
                 if ($checkPos + 1 < $count) {
                     $twoWord = $this->tagLookup->lookupTag($canonicalWords[$checkPos] . ' ' . $canonicalWords[$checkPos + 1]);
+                    if ($twoWord === null) {
+                        // "Your Sand Soldiers have [Weaponmaster]." (Emperor
+                        // of the Sands, sfd-197-221/sfd-247-221) - unlike
+                        // every two-word tag evidenced before this (proper
+                        // nouns like "Miss Fortune"/"Mount Targon", never
+                        // naturally pluralized in card text), "Sand Soldier"
+                        // is a creature-type tag that DOES pluralize. The
+                        // dictionary stores the singular; only the SECOND
+                        // word needs the plural stripped (mirrors the
+                        // one-word branch's own "s'" rtrim just below, same
+                        // apostrophe-possessive reasoning).
+                        $twoWord = $this->tagLookup->lookupTag($canonicalWords[$checkPos] . ' ' . rtrim($canonicalWords[$checkPos + 1], "s'"));
+                    }
                     if ($twoWord !== null) {
                         $tag = $twoWord;
                         $consumedTo = $checkPos + 2;
@@ -466,7 +522,15 @@ final class TargetPhraseParser
             return null;
         }
 
-        if ($pos + 1 < $count && $canonicalWords[$pos] === 'you' && $canonicalWords[$pos + 1] === 'control') {
+        if ($pos + 1 < $count && $canonicalWords[$pos] === 'you'
+            && in_array($canonicalWords[$pos + 1], ['control', 'play'], true)
+        ) {
+            // "you play" (Emperor of the Sands, sfd-247-221: "Sand Soldiers
+            // YOU PLAY have [Weaponmaster].") - the SAME controller-implying
+            // qualifier as "you control" just consumed above, just
+            // describing how the object arrived rather than its current
+            // state; both mean controller='friendly' for a static ability
+            // subject filter.
             $controller ??= 'friendly';
             $pos += 2;
         }

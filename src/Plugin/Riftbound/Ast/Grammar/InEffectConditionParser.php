@@ -65,6 +65,9 @@ final class InEffectConditionParser
     /** Same duplicated-constant pattern as TargetPhraseParser/ActionEffectParser's own NUMBER_WORDS. */
     private const NUMBER_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
 
+    /** Same closed 3-phase vocabulary as PhaseTriggerParser::PHASE_EVENT_MAP, duplicated rather than shared (that map is private and keyed to EventIds, not this node's own 'phase' enum). */
+    private const PHASE_WORDS = ['beginning phase' => 'beginning', 'awaken phase' => 'awaken', 'draw phase' => 'draw'];
+
     public function __construct(
         private readonly TargetPhraseParser $targetParser,
     ) {
@@ -79,6 +82,21 @@ final class InEffectConditionParser
     {
         $words = array_values(array_filter($conditionTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        // "If you played this from your hand, draw 1." (Back Off,
+        // unl-042-219, the only corpus card with this exact positive
+        // phrasing) - the POSITIVE reading of the SAME 'was_played_from_hand'
+        // NamedConditionId already built (schema 2.69) for Rek'Sai,
+        // Breacher's negated filter use ("played from anywhere OTHER THAN a
+        // player's hand" -> lacksNamedConditions) - no new schema needed,
+        // just a second construction site as a bare embedded condition on
+        // self rather than a target filter.
+        if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'play' && ($canon[2] ?? null) === 'this'
+            && ($canon[3] ?? null) === 'from' && ($canon[4] ?? null) === 'your' && ($canon[5] ?? null) === 'hand'
+            && !isset($canon[6])
+        ) {
+            return ['kind' => 'named', 'conditionId' => 'was_played_from_hand', 'of' => $this->asTargetNode(['role' => 'self'])];
+        }
 
         // "you've played (a/another) card this turn" (16+ corpus cards:
         // Noxus Hopeful, Dangerous Duo, Scrapyard Champion, Sun Disc,
@@ -124,10 +142,75 @@ final class InEffectConditionParser
             if ($symbolCount > 0 && ($canon[$pos] ?? null) === 'this turn' && !isset($canon[$pos + 1])) {
                 return [
                     'kind' => 'comparison', 'operator' => 'greater_than_or_equal',
-                    'left' => ['kind' => 'resource_spent', 'resource' => 'power', 'domain' => null, 'of' => ['role' => 'controller'], 'scope' => 'this_turn'],
+                    'left' => ['kind' => 'resource_spent', 'resource' => 'power', 'domain' => null, 'of' => ['role' => 'controller'], 'scope' => 'this_turn', 'activityCardTypeIds' => null],
                     'right' => ['kind' => 'constant', 'amount' => $symbolCount],
                 ];
             }
+        }
+
+        // "If you've spent [E]4 or more to play a spell this turn, ..."
+        // (Prepared Neophyte unl-004-219, Jhin, Meticulous Killer
+        // unl-089-219/unl-089a-219, the only 3 corpus cards with this
+        // shape) - the SAME resource_spent comparison as Sivir just above,
+        // but a SINGLE Symbol lexeme carrying its own numericValue (e.g.
+        // ':rb_energy_4:' = 4) rather than a RUN of repeated one-unit
+        // symbols, and scoped to a specific ACTIVITY ("to play a spell")
+        // via the new activityCardTypeIds field (schema 2.90) rather than
+        // counting every payment this turn unconditionally.
+        if (($canon[0] ?? null) === "you've" && ($canon[1] ?? null) === 'lose'
+            && isset($words[2]) && $words[2]->type === LexicalTokenType::Symbol
+            && ($canon[3] ?? null) === 'or' && ($canon[4] ?? null) === 'more'
+            && ($canon[5] ?? null) === 'to' && ($canon[6] ?? null) === 'play'
+            && ($canon[7] ?? null) === 'a' && ($canon[9] ?? null) === 'this turn'
+            && !isset($canon[10])
+        ) {
+            $symbol = $words[2];
+            $cardTypeWord = $canon[8] ?? null;
+            $cardTypeIds = ['unit', 'gear', 'spell', 'rune', 'legend', 'battlefield'];
+            $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
+            if (in_array($cardTypeWord, $cardTypeIds, true)) {
+                return [
+                    'kind' => 'comparison', 'operator' => 'greater_than_or_equal',
+                    'left' => [
+                        'kind' => 'resource_spent',
+                        'resource' => $isEnergy ? 'energy' : 'power',
+                        'domain' => $isEnergy || $symbol->canonical === 'rune_any' ? null : (str_starts_with($symbol->canonical ?? '', 'rune_') ? substr($symbol->canonical, 5) : null),
+                        'of' => ['role' => 'controller'], 'scope' => 'this_turn',
+                        'activityCardTypeIds' => [$cardTypeWord],
+                    ],
+                    'right' => ['kind' => 'constant', 'amount' => $symbol->numericValue ?? 1],
+                ];
+            }
+        }
+
+        // "When you play a spell, if YOU SPENT [E]4 or more, ready me."
+        // (Revna the Lorekeeper unl-005-219, Forgotten Library unl-211-219,
+        // Virtuoso unl-181-219/unl-226-219/unl-226-star-219) - "you spent"
+        // (no contraction, unlike "you've spent" above - verified against
+        // real tokenizer output, not assumed) with NO trailing "this turn"
+        // or activity clause at all: both are already implicit from the
+        // ENCLOSING "When you play a spell," trigger this condition always
+        // follows in every corpus example. scope='triggering_play' (schema
+        // 2.91) rather than 'this_turn' - see that field's own $comment on
+        // why reusing the cumulative per-turn reading here would be wrong.
+        if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'lose'
+            && isset($words[2]) && $words[2]->type === LexicalTokenType::Symbol
+            && ($canon[3] ?? null) === 'or' && ($canon[4] ?? null) === 'more'
+            && !isset($canon[5])
+        ) {
+            $symbol = $words[2];
+            $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
+
+            return [
+                'kind' => 'comparison', 'operator' => 'greater_than_or_equal',
+                'left' => [
+                    'kind' => 'resource_spent',
+                    'resource' => $isEnergy ? 'energy' : 'power',
+                    'domain' => $isEnergy || $symbol->canonical === 'rune_any' ? null : (str_starts_with($symbol->canonical ?? '', 'rune_') ? substr($symbol->canonical, 5) : null),
+                    'of' => ['role' => 'controller'], 'scope' => 'triggering_play', 'activityCardTypeIds' => null,
+                ],
+                'right' => ['kind' => 'constant', 'amount' => $symbol->numericValue ?? 1],
+            ];
         }
 
         // "an opponent's score is within 3 points of the Victory Score"
@@ -218,11 +301,18 @@ final class InEffectConditionParser
         // battlefield" (Peak Guardian: "if I am at a battlefield...") - TWO
         // separate tokens, "I" and "am" never merging the way "I'm" does.
         // Checked as two alternate leading widths rather than assuming the
-        // contraction is the only surface form.
+        // contraction is the only surface form. "I WAS <adjective>" (Unsung
+        // Hero sfd-167-221: "If I was Mighty, draw 2." - a Deathknell's own
+        // condition, checked RETROSPECTIVELY at the moment of death) is the
+        // SAME predicate just past tense, no new ConditionNode needed - same
+        // "check the state at the moment this fires" reading as "I died
+        // alone" above, just for an adjective state instead of existence.
         $afterIAm = null;
         if (array_slice($canon, 0, 1) === ["i'm"]) {
             $afterIAm = array_slice($canon, 1);
         } elseif (array_slice($canon, 0, 2) === ['i', 'am']) {
+            $afterIAm = array_slice($canon, 2);
+        } elseif (array_slice($canon, 0, 2) === ['i', 'was']) {
             $afterIAm = array_slice($canon, 2);
         }
         if ($afterIAm !== null && array_slice($afterIAm, 0, 3) === ['at', 'a', 'battlefield zone']) {
@@ -244,6 +334,18 @@ final class InEffectConditionParser
             // the only corpus card using "I'm/I am Mighty" as a standalone
             // static condition rather than a target filter adjective.
             return ['kind' => 'named', 'conditionId' => 'is_mighty', 'of' => $this->asTargetNode(['role' => 'self'])];
+        }
+
+        if ($afterIAm !== null && array_slice($afterIAm, 0, 2) === ['in', 'combat']) {
+            // "While I'm in combat, friendly spells cost..." (Vex, Cheerless
+            // sfd-146-221, the only corpus card with this exact self-condition
+            // phrasing) - rule 741.3: "A unit is in combat if it is occupying
+            // a battlefield where combat is ongoing and has a combat
+            // designation." Broader than is_attacker/is_defender (true for
+            // EITHER), modeled as its own NamedConditionId (is_in_combat,
+            // schema 2.81) since the card text uses the rule's own general
+            // term rather than naming a specific designation.
+            return ['kind' => 'named', 'conditionId' => 'is_in_combat', 'of' => $this->asTargetNode(['role' => 'self'])];
         }
 
         // "If I have moved twice this turn, I don't take damage." (Kayn,
@@ -325,6 +427,22 @@ final class InEffectConditionParser
             // "overkill" damage in other TCGs) tracked as a runtime combat-
             // resolution value. "assigned" carries no canonical form of its
             // own (verified against real tokenizer output, not assumed).
+            //
+            // Bare "if you assigned 3 or more excess damage" with NO "to
+            // <target>" trailing at all (Piltover Enforcer unl-187-219/
+            // unl-229-219/unl-229-star-219, Trapping Grounds unl-217-219,
+            // Yeti Brawler unl-018-219) is actually the MAJORITY phrasing (5
+            // of 6 corpus cards) - Tryndamere's own "to enemy units" is the
+            // outlier. ExcessDamageValueNode.to widened to nullable (schema
+            // 2.92) rather than guessing a target filter with no target
+            // words to ground it in.
+            if (!isset($canon[7])) {
+                return [
+                    'kind' => 'comparison', 'operator' => 'greater_than_or_equal',
+                    'left' => ['kind' => 'excess_damage_assigned', 'by' => ['role' => 'controller'], 'to' => null],
+                    'right' => ['kind' => 'constant', 'amount' => (int) $canon[2]],
+                ];
+            }
             if (($canon[7] ?? null) === 'to') {
                 $targetMatch = $this->targetParser->parse(array_slice($canon, 8));
                 if ($targetMatch !== null) {
@@ -374,6 +492,18 @@ final class InEffectConditionParser
             $pos = 1;
         } elseif (($canon[0] ?? null) === 'it' && in_array($canon[1] ?? null, ['is', 'was'], true)) {
             $pos = 2;
+        } elseif (array_slice($canon, 0, 3) === ['the', 'play', 'card'] && in_array($canon[3] ?? null, ['is', 'was'], true)) {
+            // "If the played card is a unit, you may play it here." (Rek'Sai,
+            // Swarm Queen sfd-170-221/sfd-170a-221) - "the played card"
+            // refers back to whichever card the PRECEDING "You may play
+            // one." sentence chose (from among the revealed cards) - a
+            // dangling target_binding (targetBindingId: null), the SAME
+            // general pronoun->binding gap already documented elsewhere
+            // (TargetNode.bindingId's own notes) rather than a newly wired
+            // real binding; "the played card" is just a differently-worded
+            // pronoun for the same not-yet-generally-solved antecedent
+            // problem "it"/"its" already hit, not a new grammar shape.
+            $pos = 4;
         } elseif (($canon[0] ?? null) === "i'm" || (($canon[0] ?? null) === 'i' && ($canon[1] ?? null) === 'am')) {
             // "While I'm buffed", "While I'm Mighty" - the source card's own
             // state, same adjective/type-check machinery as "it's X", just
@@ -446,6 +576,31 @@ final class InEffectConditionParser
                     'eventId' => 'permanent_killed',
                     'filter' => $eventSubjectMatch['target']['filter'],
                     'scope' => 'this_turn',
+                    'count' => null,
+                    'sourceCardTypeIds' => null,
+                    'phase' => null,
+                ];
+            }
+
+            // "a friendly unit died DURING YOUR BEGINNING PHASE this turn"
+            // (Shadow Watcher, unl-037-219, the only corpus card with this
+            // exact embedded-condition shape) - the SAME died-this-turn
+            // check as just above, narrowed to a specific phase window via
+            // the new 'phase' field (schema 2.93) rather than a separate
+            // node - "during your X Phase" only ever narrows an already-
+            // this_turn-scoped check in the corpus, never appears alone.
+            if (($afterSubject[0] ?? null) === 'die' && ($afterSubject[1] ?? null) === 'during'
+                && ($afterSubject[2] ?? null) === 'your' && isset(self::PHASE_WORDS[$afterSubject[3] ?? ''])
+                && ($afterSubject[4] ?? null) === 'this turn'
+            ) {
+                return [
+                    'kind' => 'event_occurred',
+                    'eventId' => 'permanent_killed',
+                    'filter' => $eventSubjectMatch['target']['filter'],
+                    'scope' => 'this_turn',
+                    'count' => null,
+                    'sourceCardTypeIds' => null,
+                    'phase' => self::PHASE_WORDS[$afterSubject[3]],
                 ];
             }
         }

@@ -121,6 +121,7 @@ final class DynamicCostReductionParser
         }
 
         $minimumCost = null;
+        $afterMinimumIndex = $i;
         $rest = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($words, $i));
         if (array_slice($rest, 0, 3) === ['to', 'a', 'minimum']
             && ($rest[3] ?? null) === 'of'
@@ -128,10 +129,11 @@ final class DynamicCostReductionParser
             $minSymbolIndex = $i + 4;
             if ($minSymbolIndex < $count && $words[$minSymbolIndex]->type === LexicalTokenType::Symbol) {
                 $minimumCost = $this->symbolToResourceCost($words[$minSymbolIndex]);
+                $afterMinimumIndex = $minSymbolIndex + 1;
             }
         }
 
-        return [
+        $modifier = [
             'kind' => 'cost_modifier',
             'appliesTo' => 'own_play_cost',
             'reductionPerMatch' => $reduction,
@@ -139,10 +141,58 @@ final class DynamicCostReductionParser
             'countedBy' => $countedBy,
             'minimumCost' => $minimumCost,
             'linkedCostBinding' => null,
+            'direction' => 'decrease',
         ];
+
+        // "I cost [Energy]2 less to play from anywhere other than your
+        // hand." (Void Drone sfd-010-221; Drag Under sfd-164-221, the only 2
+        // corpus cards with this shape) - previously this trailing clause
+        // was silently DROPPED with zero diagnostics (this method never
+        // checked for leftover tokens after the minimum-cost suffix), making
+        // Void Drone's own-cost reduction look UNCONDITIONAL when the card
+        // text actually restricts it to being played from anywhere other
+        // than hand - the same "0 diagnostics but wrong" class of bug found
+        // repeatedly this session. Reuses the existing 'was_played_from_hand'
+        // NamedConditionId (added for Rek'Sai, Breacher's OTHER-units filter
+        // use of the same concept) negated via a LogicalConditionNode, since
+        // NamedConditionNode itself has no negation flag of its own.
+        $tailCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($words, $afterMinimumIndex));
+        if ($tailCanon === ['to', 'play', 'from', 'anywhere', 'other', 'than', 'your', 'hand']) {
+            $selfTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
+
+            return [
+                'kind' => 'conditional',
+                'condition' => [
+                    'kind' => 'logical', 'op' => 'not',
+                    'conditions' => [['kind' => 'named', 'conditionId' => 'was_played_from_hand', 'of' => $selfTarget]],
+                ],
+                'then' => $modifier,
+                'else' => null,
+            ];
+        }
+
+        // "I cost [E]2 less AND ENTER READY." (Monch, unl-035-219, the only
+        // corpus card with this trailer on a cost reduction) - same
+        // compound-predicate shape as ModifierGrantParser's own "and enter
+        // ready" bail-out (see that fix's comment for why this can't yet be
+        // represented as a second grant entry). Scoped narrowly to this
+        // EXACT trailer (not a blanket "reject any leftover tail" check -
+        // that regressed 6 other corpus cards whose trailing clauses this
+        // method already tolerates/partially handles in ways not fully
+        // understood without a wider audit, e.g. Battering Ram's "for each
+        // card you've played this turn, to a minimum of..." - out of scope
+        // for this fix).
+        if (($tailCanon[0] ?? null) === 'and' && ($tailCanon[1] ?? null) === 'entered_board'
+            && in_array($tailCanon[2] ?? null, ['ready', 'exhaust'], true)
+        ) {
+            return null;
+        }
+
+        return $modifier;
     }
 
-    private function symbolToResourceCost(LexicalToken $symbolToken): array
+    /** Exposed for StaticAbilityParser's friendly/enemy cost-split special case (Vex, Cheerless), which needs the same Symbol->ResourceCostNode conversion without going through this class's own "less"-only grammar. */
+    public function symbolToResourceCost(LexicalToken $symbolToken): array
     {
         $isEnergy = str_starts_with($symbolToken->raw, ':rb_energy_');
 

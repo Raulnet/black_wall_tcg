@@ -45,7 +45,7 @@ final class ActionEffectParser
      *  token, e.g. "battlefield" -> "battlefield zone") - see TargetPhraseParser's
      *  own $zoneWords for the same list used against a different trailer shape. */
     private const ZONE_TRAILER_WORDS = ['hand', 'main deck', 'rune deck', 'base', 'battlefield zone', 'facedown zone', 'legend zone', 'chain', 'trash', 'champion zone', 'banishment'];
-    private const ZONE_TRAILER_DETERMINERS = ['your', 'the', 'a', 'an', 'any', 'that', 'their'];
+    private const ZONE_TRAILER_DETERMINERS = ['your', 'the', 'a', 'an', 'any', 'that', 'their', 'this'];
     /** Prepositions introducing a Play/create_token destination trailer -
      *  wider than ActionEffectNode's own 'to'/'from' pair (see matchZoneTrailer's
      *  callers) because token-creation destinations are also phrased "INTO your
@@ -210,22 +210,68 @@ final class ActionEffectParser
         }
 
         $target = null;
-        if ($effectId === 'reveal') {
+        if (in_array($effectId, ['reveal', 'predict'], true)) {
             // "Reveal the TOP rune of your rune deck..." (ogn-200-298) /
-            // "...the top 5 cards of your Main Deck." (ogn-121-298) - a
-            // POSITIONAL slice of an ordered zone (rule: a deck is a
-            // stack, "top N" always means the first N from it - there is
-            // no other legal reading), not an ordinary object filter
-            // TargetPhraseParser has any notion of. Tried before the
-            // generic target parse below, which always fails on this shape
-            // anyway (silently, no diagnostic - found on EVERY corpus
-            // "reveal the top..." card: target=null, the whole "the top N
-            // X of your ZONE" phrase dumped into _unparsedContext).
-            $revealMatch = $this->tryParseRevealTop($canonicalWords, $pos);
+            // "...the top 5 cards of your Main Deck." (ogn-121-298) /
+            // "LOOK at the top 3 cards of your Main Deck..." (Ivern,
+            // Nurturer unl-051-219/unl-051a-219 - "look" canonicalizes to
+            // the Action 'predict', the SAME target-shaped clause as
+            // "reveal the top...", just a different verb; this branch was
+            // scoped to 'reveal' only until this fix, missing every
+            // "look at the top..." corpus card entirely) - a POSITIONAL
+            // slice of an ordered zone (rule: a deck is a stack, "top N"
+            // always means the first N from it - there is no other legal
+            // reading), not an ordinary object filter TargetPhraseParser
+            // has any notion of. Tried before the generic target parse
+            // below, which always fails on this shape anyway (silently, no
+            // diagnostic - found on 30+ corpus "look/reveal the top..."
+            // cards: target=null, the whole "the top N X of your ZONE"
+            // phrase dumped into _unparsedContext).
+            $revealTopPos = $pos;
+            if ($effectId === 'predict' && ($canonicalWords[$revealTopPos] ?? null) === 'at') {
+                // "look AT the top..." - "reveal" needs no preposition
+                // ("reveal the top..."), but "look" always takes "at"
+                // first, verified against real tokenizer output.
+                $revealTopPos++;
+            }
+            $revealMatch = $this->tryParseRevealTop($canonicalWords, $revealTopPos);
             if ($revealMatch !== null) {
                 $target = $revealMatch['target'];
                 $pos = $revealMatch['pos'];
             }
+        }
+        // "They reveal THEIR HAND." (Scuttle Crab unl-053-219, Mindsplitter
+        // ogn-192-298, Sabotage ogn-156-298 - the latter two already
+        // counted "resolved" with this silently dropped into
+        // _unparsedContext, zero diagnostics) - revealing a whole ZONE's
+        // contents, not a filtered object selection, so 'target' stays
+        // null and 'fromZone' names the zone instead (the same field
+        // 'play'/'return' already use for their own zone references).
+        // Owner left as a DANGLING target_binding (targetBindingId=null) -
+        // "their" here always means "the SAME person the sentence's own
+        // subject pronoun already refers to" (a reflexive "reveal your own
+        // hand"), which SequenceEffectParser's existing antecedent-fill
+        // pass already resolves consistently for 'source' on this exact
+        // action node (both dangling references share the same Choose
+        // antecedent) - no new binding logic needed. Set into
+        // $revealHandFromZone here and merged into $fromZone below (after
+        // that variable's own unconditional (re)initialization to null for
+        // the play/return/move family a few lines down - assigning here
+        // directly would just be overwritten).
+        $revealHandFromZone = null;
+        if ($effectId === 'reveal' && in_array($canonicalWords[$pos] ?? null, ['their', 'your', 'my', 'its'], true)
+            && ($canonicalWords[$pos + 1] ?? null) === 'hand' && !isset($canonicalWords[$pos + 2])
+        ) {
+            $possessive = $canonicalWords[$pos];
+            // "my"/"your" both mean the ABILITY'S OWN controller (a PLAYER
+            // role, not 'self' - Hand is a per-PLAYER zone, mirrors the
+            // SAME "my"/"your" -> controller reading already used for
+            // Move's "to my/your base" destination); "their"/"its" are the
+            // dangling-binding case described above.
+            $revealHandFromZone = ['zoneId' => 'hand', 'owner' => in_array($possessive, ['my', 'your'], true)
+                ? ['role' => 'controller']
+                : ['role' => 'target_binding', 'targetBindingId' => null]];
+            $pos += 2;
         }
         $remaining = array_slice($canonicalWords, $pos);
         // Skip a leading "to"/"of" preposition before the target phrase -
@@ -262,10 +308,10 @@ final class ActionEffectParser
             }
         }
 
-        $fromZone = null;
+        $fromZone = $revealHandFromZone;
         $toZone = null;
         $ignoresCost = null;
-        if ($effectId === 'play' || $effectId === 'return') {
+        if ($effectId === 'play' || $effectId === 'return' || $effectId === 'move') {
             // "Play a unit FROM your trash..." / "...play it TO base..." /
             // "...ignoring its Energy cost." - three independent optional
             // trailers on the Play leaf effect (rule 355.2 valid Play
@@ -283,6 +329,26 @@ final class ActionEffectParser
             // spell FROM your trash TO your hand") - "ignoring...cost" never
             // evidenced for 'return', but leaving the check active is
             // harmless since it simply never matches.
+            //
+            // 'move' added for "move X TO (my/your/its/their) base" (rule
+            // 420 - Base is a valid Move destination like any other, this
+            // path was simply never extended to the 'move' effectId before):
+            // 18 corpus cards (Relentless Pursuit sfd-184-221 among them),
+            // most already "resolving" with this destination silently lost
+            // into _unparsedContext, same class of 0-diagnostic-but-
+            // incomplete gap as the 'play'/'return' one above. Unlike those
+            // two, the owner determiner right before the zone word is never
+            // "your"/"the" (already in ZONE_TRAILER_DETERMINERS) but
+            // "my"/"your"/"its"/"their" instead - probed for separately
+            // below since matchZoneTrailer() deliberately does not treat
+            // those as its own determiners (see matchOwnerHandTrailer's own
+            // docblock on the same "its"/"my" vs "your"/"the" split).
+            // "my"/"your" both mean the ABILITY'S OWN controller regardless
+            // of whose unit is being moved ("move an enemy gear to YOUR
+            // base" - sfd-109-221); "its"/"their" mean the MOVED OBJECT's
+            // own controller instead ("move a unit... to ITS base" -
+            // unl-207-219), assigning the target a bindingId on demand the
+            // same way the 'return' owner's-hand branch below already does.
             if (($canonicalWords[$pos] ?? null) === 'from') {
                 $zoneMatch = $this->matchZoneTrailer($canonicalWords, $pos + 1);
                 if ($zoneMatch !== null) {
@@ -291,9 +357,25 @@ final class ActionEffectParser
                 }
             }
             if (($canonicalWords[$pos] ?? null) === 'to') {
-                $zoneMatch = $this->matchZoneTrailer($canonicalWords, $pos + 1);
+                $ownerDeterminer = null;
+                $zoneProbePos = $pos + 1;
+                if ($effectId === 'move' && in_array($canonicalWords[$zoneProbePos] ?? null, ['my', 'your', 'its', 'their'], true)) {
+                    $ownerDeterminer = $canonicalWords[$zoneProbePos];
+                    $zoneProbePos++;
+                }
+                $zoneMatch = $this->matchZoneTrailer($canonicalWords, $zoneProbePos);
                 if ($zoneMatch !== null) {
                     $toZone = $zoneMatch['zone'];
+                    if ($ownerDeterminer !== null && ($toZone['owner'] ?? null) === null) {
+                        if (in_array($ownerDeterminer, ['my', 'your'], true)) {
+                            $toZone['owner'] = ['role' => 'controller'];
+                        } else {
+                            if ($target !== null && ($target['bindingId'] ?? null) === null) {
+                                $target['bindingId'] = 'move_target_1';
+                            }
+                            $toZone['owner'] = ['role' => 'controller_of_binding', 'targetBindingId' => $target['bindingId'] ?? null];
+                        }
+                    }
                     $pos = $zoneMatch['pos'];
                 } elseif ($effectId === 'return') {
                     $ownerHandMatch = $this->matchOwnerHandTrailer($canonicalWords, $pos + 1);
@@ -772,7 +854,11 @@ final class ActionEffectParser
                 'determiner' => 'exactly',
                 'quantity' => ['kind' => 'constant', 'amount' => $quantity],
                 'filter' => ['cardTypeIds' => $cardTypeIds, 'tags' => [], 'lacksTags' => [], 'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null],
-                'zone' => ['zoneId' => str_replace(' ', '_', $zoneWord), 'owner' => ['role' => 'controller']],
+                // 'position' => 'top' (schema 2.95) - the long-documented
+                // Predict-position gap (see this method's own docblock
+                // update): every corpus occurrence of this shape says "the
+                // top", never "the bottom" - only 'top' is evidenced.
+                'zone' => ['zoneId' => str_replace(' ', '_', $zoneWord), 'owner' => ['role' => 'controller'], 'position' => 'top'],
                 'reference' => null,
             ],
             'pos' => $p,
@@ -882,7 +968,17 @@ final class ActionEffectParser
                     'filter' => ['cardTypeIds' => ['battlefield'], 'tags' => [], 'lacksTags' => [], 'controller' => null, 'namedConditions' => ['is_open'], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null],
                     'zone' => null, 'reference' => null,
                 ]
-                : null;
+                : ($determiner === 'this'
+                    // "move an enemy unit TO THIS battlefield" (Iascylla
+                    // unl-050-219, Azir Sovereign sfd-177-221/sfd-177a-221) -
+                    // the battlefield where THIS ability's source currently
+                    // is, the same self-referential location reading
+                    // "here"/ogn-222-298's "there" already resolve to
+                    // elsewhere in this class - "this" as a battlefield
+                    // determiner is unambiguous (never means "this unit"
+                    // here, the noun right after it IS the zone word).
+                    ? ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']]
+                    : null);
 
             return ['zone' => $location !== null ? ['zoneId' => $zoneId, 'owner' => $owner, 'location' => $location] : ['zoneId' => $zoneId, 'owner' => $owner], 'pos' => $pos];
         } else {

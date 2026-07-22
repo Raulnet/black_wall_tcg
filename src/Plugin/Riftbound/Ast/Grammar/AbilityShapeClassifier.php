@@ -103,6 +103,24 @@ final class AbilityShapeClassifier
             return AbilityShape::Triggered;
         }
 
+        // "As I'm revealed from your deck, [Add] Energy2." (Undertitan,
+        // sfd-175-221, the only corpus card with this exact shape) - rule
+        // 424.1.a.1: "Other cards, including the card being revealed, can
+        // reference the act of being Revealed" - a genuine discrete
+        // TRIGGERED event (this card being Revealed by some OTHER effect,
+        // e.g. Predict, while sitting in the Main Deck), not a continuous
+        // Conditional Passive Ability despite the "As X," phrasing every
+        // other "As"/"While" leading clause in the corpus signals for
+        // Static (rule 364.3.a). Checked as an exact literal match, not
+        // generalized to "As X is Y" more broadly - too easy to confuse
+        // with an ordinary Static conditional otherwise.
+        if ($first->type === LexicalTokenType::Condition && $first->canonical === 'as'
+            && array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($nonPunctuation, 1, 5))
+                === ["i'm", 'reveal', 'from', 'your', 'main deck']
+        ) {
+            return AbilityShape::Triggered;
+        }
+
         if ($first->type === LexicalTokenType::Duration
             && in_array($first->canonical, ['at the start of', 'at the end of'], true)
         ) {
@@ -142,6 +160,26 @@ final class AbilityShapeClassifier
             if ($token->type === LexicalTokenType::Punctuation) {
                 break;
             }
+            // "I have +1 Might AND ENTER READY." (Scorchclaw, unl-016-219's
+            // Level 3 trailer) / "I cost [E]2 less AND ENTER READY." (Monch,
+            // unl-035-219) - a COMPOUND predicate where "enter ready" is the
+            // SECOND half of an unrelated "X and Y" list, not this
+            // sentence's own subject-verb structure at all (the real verb
+            // is "have"/"cost", a Static grant). Without this break, the
+            // scan found "enter"+"ready" ANYWHERE downstream and
+            // misclassified both as Replacement, sending them into
+            // ReplacementAbilityParser where the "I" subject's next word
+            // ("have"/"cost", not "entered_board") always fails to match -
+            // an honest bail-out, but for the wrong reason (wrong shape
+            // entirely, not an unhandled Replacement sub-pattern). "and" as
+            // a boundary is safe: checked against the whole corpus, no
+            // card uses "and" to join a MULTI-WORD SUBJECT before "enter
+            // ready" (e.g. "Units and gear enter ready" is not evidenced) -
+            // both corpus occurrences of "and" anywhere before "enter
+            // ready" are this exact compound-predicate shape.
+            if ($token->type === LexicalTokenType::Connector && mb_strtolower($token->raw) === 'and') {
+                break;
+            }
             if ($token->type === LexicalTokenType::Event
                 && $token->canonical === 'entered_board'
                 && isset($tokens[$i + 1])
@@ -173,6 +211,15 @@ final class AbilityShapeClassifier
             if ($afterCommaIndex !== null) {
                 for ($i = $afterCommaIndex; $i < count($tokens); $i++) {
                     if ($tokens[$i]->type === LexicalTokenType::Punctuation) {
+                        break;
+                    }
+                    // "If an opponent controls a stunned unit, I cost [E]2
+                    // less AND ENTER READY." (Monch, unl-035-219) - same
+                    // compound-predicate boundary as the first scan above
+                    // ("and" as a Connector always precedes an unrelated
+                    // second grant in every corpus occurrence, never a
+                    // multi-word SUBJECT before "enter ready").
+                    if ($tokens[$i]->type === LexicalTokenType::Connector && mb_strtolower($tokens[$i]->raw) === 'and') {
                         break;
                     }
                     if ($tokens[$i]->type === LexicalTokenType::Event

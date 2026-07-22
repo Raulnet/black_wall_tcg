@@ -73,6 +73,78 @@ final class StaticAbilityParser
     }
 
     /**
+     * "friendly spells cost X less to a minimum of Y, and enemy spells cost
+     * X more." (Vex, Cheerless sfd-146-221) - see the call site's own
+     * docblock for why this is a narrow literal walk rather than a reuse of
+     * DynamicCostReductionParser.
+     *
+     * @param list<LexicalToken> $words tokens starting at "you"/"friendly" (index 0)
+     * @param list<string> $canonicalWords same length/positions as $words
+     * @return array a SequenceEffectNode of two CostModifierNodes, or null if the tail doesn't match
+     */
+    private function tryParseFriendlyEnemyCostSplit(array $words, array $canonicalWords): ?array
+    {
+        $count = count($words);
+        $i = 3;
+        $decreaseSymbols = [];
+        while ($i < $count && $words[$i]->type === LexicalTokenType::Symbol) {
+            $decreaseSymbols[] = $this->costReductionParser->symbolToResourceCost($words[$i]);
+            $i++;
+        }
+        if ($decreaseSymbols === [] || ($canonicalWords[$i] ?? null) !== 'less') {
+            return null;
+        }
+        $i++;
+
+        $minimumCost = null;
+        if (array_slice($canonicalWords, $i, 4) === ['to', 'a', 'minimum', 'of']
+            && isset($words[$i + 4]) && $words[$i + 4]->type === LexicalTokenType::Symbol
+        ) {
+            $minimumCost = $this->costReductionParser->symbolToResourceCost($words[$i + 4]);
+            $i += 5;
+        }
+
+        if (($canonicalWords[$i] ?? null) !== 'and' || ($canonicalWords[$i + 1] ?? null) !== 'opponent'
+            || ($canonicalWords[$i + 2] ?? null) !== 'spell' || ($canonicalWords[$i + 3] ?? null) !== 'cost'
+        ) {
+            return null;
+        }
+        $i += 4;
+
+        $increaseSymbols = [];
+        while ($i < $count && $words[$i]->type === LexicalTokenType::Symbol) {
+            $increaseSymbols[] = $this->costReductionParser->symbolToResourceCost($words[$i]);
+            $i++;
+        }
+        if ($increaseSymbols === [] || ($canonicalWords[$i] ?? null) !== 'more' || isset($canonicalWords[$i + 1])) {
+            return null;
+        }
+
+        $spellFilter = static fn (string $controller): array => [
+            'cardTypeIds' => ['spell'], 'tags' => [], 'lacksTags' => [], 'controller' => $controller,
+            'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null,
+        ];
+
+        return [
+            'kind' => 'sequence',
+            'steps' => [
+                [
+                    'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $spellFilter('friendly'),
+                    'reductionPerMatch' => count($decreaseSymbols) === 1 ? $decreaseSymbols[0] : $decreaseSymbols,
+                    'reductionIsChoice' => false, 'countedBy' => null, 'minimumCost' => $minimumCost, 'linkedCostBinding' => null,
+                    'direction' => 'decrease',
+                ],
+                [
+                    'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $spellFilter('enemy'),
+                    'reductionPerMatch' => count($increaseSymbols) === 1 ? $increaseSymbols[0] : $increaseSymbols,
+                    'reductionIsChoice' => false, 'countedBy' => null, 'minimumCost' => null, 'linkedCostBinding' => null,
+                    'direction' => 'increase',
+                ],
+            ],
+        ];
+    }
+
+    /**
      * @param list<LexicalToken> $tokens the whole Static-shape group's tokens
      * @return array a StaticAbilityNode-shaped array, or an unresolved array
      */
@@ -313,6 +385,27 @@ final class StaticAbilityParser
         $words = ModifierGrantParser::stripPunctuationKeepSigns($bodyTokens);
         $canonicalWords = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
+        // "While I'm in combat, friendly spells cost [Energy]1[Rainbow] less
+        // to a minimum of [Energy]1, and enemy spells cost [Energy]1
+        // [Rainbow] more." (Vex, Cheerless sfd-146-221, the only corpus card
+        // with this symmetric friendly-decrease/enemy-increase shape) - TWO
+        // CostModifierNodes under the SAME condition, wrapped in a
+        // SequenceEffectNode (EffectNode's oneOf already includes
+        // CostModifierNode directly, so a Sequence of two needs no schema
+        // change beyond the modifier node itself). Parsed with a dedicated
+        // literal walk rather than reusing DynamicCostReductionParser (which
+        // only ever recognizes a trailing "less" and has no notion of a
+        // second "and"-joined clause) - narrow to this one exact skeleton
+        // rather than generalizing from a single example. "friendly"/"enemy"
+        // canonicalize to Player tokens 'you'/'opponent' (verified against
+        // the real tokenizer, not assumed).
+        if (($canonicalWords[0] ?? null) === 'you' && ($canonicalWords[1] ?? null) === 'spell' && ($canonicalWords[2] ?? null) === 'cost') {
+            $split = $this->tryParseFriendlyEnemyCostSplit($words, $canonicalWords);
+            if ($split !== null) {
+                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $split];
+            }
+        }
+
         // "the Energy costs for spells you play is reduced by [1], to a
         // minimum of [1]." (Eager Apprentice, the only corpus card with
         // this shape) - a cost reduction applying to OTHER matching objects
@@ -349,6 +442,7 @@ final class StaticAbilityParser
                     $modifier = [
                         'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $filter,
                         'reductionPerMatch' => $reduction, 'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => $minCost, 'linkedCostBinding' => null,
+                        'direction' => 'decrease',
                     ];
 
                     return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
@@ -564,6 +658,7 @@ final class StaticAbilityParser
                 $modifier = [
                     'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $subjectMatch['target']['filter'],
                     'reductionPerMatch' => $reduction, 'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => $minCost, 'linkedCostBinding' => null,
+                    'direction' => 'decrease',
                 ];
 
                 return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];

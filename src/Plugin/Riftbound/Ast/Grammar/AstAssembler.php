@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.80';
+    private const SCHEMA_VERSION = '2.96';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -244,7 +244,82 @@ final class AstAssembler
             $triggerReference['bindingId'] = EffectWrapperParser::TRIGGER_SUBJECT_BINDING_ID;
         }
 
-        $effect = $this->sequenceParser->parse($this->markMoveOriginLocationWord($result));
+        $effectTokens = $this->markMoveOriginLocationWord($result);
+
+        // "When I hold, AT THE START OF YOUR NEXT MAIN PHASE, you may move
+        // an enemy unit to this battlefield." (Iascylla unl-050-219) - rule
+        // 390.2's own Delayed Trigger family: a trigger's resolution
+        // setting up a SECOND, later trigger, "recognized by describing a
+        // specific time of the turn". Reuses the SAME nested-phase-trigger
+        // delegation KeywordAbilityResolver::buildNestedTriggered() already
+        // does for a Legion/Level trailer, just from this top-level
+        // trigger's own effect position instead - a leading Duration token
+        // here always means the effect IS a nested TriggeredAbilityNode,
+        // never a plain action/sequence.
+        $effectNonPunct = array_values(array_filter($effectTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if ($effectNonPunct !== [] && $effectNonPunct[0]->type === LexicalTokenType::Duration) {
+            $nestedTrigger = $this->phaseTriggerParser->parse($effectTokens);
+            if (($nestedTrigger['kind'] ?? null) === 'triggered') {
+                return [
+                    'kind' => 'triggered',
+                    'permissiveKeywordIds' => [],
+                    'trigger' => [
+                        'events' => $result['triggerNode']['events'],
+                        'logic' => $result['triggerNode']['logic'],
+                        'reference' => $triggerReference,
+                        'filters' => [],
+                    ],
+                    'condition' => null,
+                    'effect' => $nestedTrigger,
+                ];
+            }
+        }
+
+        // "When I hold, [Add] Rainbow AT THE START OF YOUR NEXT MAIN
+        // PHASE." (Blue Sentinel unl-087-219/unl-087a-219) - the SAME
+        // nested-delayed-phase-trigger idea as just above, but the timing
+        // clause trails the effect instead of leading it (no comma
+        // separating them at all - the whole rest of the sentence IS the
+        // timing clause). Was ALREADY silently dropping "at the start of
+        // your next Main Phase" into _unparsedContext with zero
+        // diagnostics before this fix (the effect still "resolved" as an
+        // immediate add_resource, misrepresenting a delayed ability as an
+        // instant one). A synthetic trailing comma token lets
+        // PhaseTriggerParser::parse() reuse its own clause/effect split
+        // unmodified (it always expects one) - fed an EMPTY effect this
+        // way, then overwritten with the real head effect afterward.
+        $durationIndex = null;
+        foreach ($effectTokens as $i => $token) {
+            if ($token->type === LexicalTokenType::Duration
+                && in_array($token->canonical, ['at the start of', 'at the end of'], true)
+            ) {
+                $durationIndex = $i;
+                break;
+            }
+        }
+        if ($durationIndex !== null) {
+            $headTokens = array_slice($effectTokens, 0, $durationIndex);
+            $tailTokens = array_slice($effectTokens, $durationIndex);
+            $nestedTrigger = $this->phaseTriggerParser->parse([...$tailTokens, new LexicalToken(',', LexicalTokenType::Punctuation)]);
+            if (($nestedTrigger['kind'] ?? null) === 'triggered' && $headTokens !== []) {
+                $nestedTrigger['effect'] = $this->sequenceParser->parse($headTokens);
+
+                return [
+                    'kind' => 'triggered',
+                    'permissiveKeywordIds' => [],
+                    'trigger' => [
+                        'events' => $result['triggerNode']['events'],
+                        'logic' => $result['triggerNode']['logic'],
+                        'reference' => $triggerReference,
+                        'filters' => [],
+                    ],
+                    'condition' => null,
+                    'effect' => $nestedTrigger,
+                ];
+            }
+        }
+
+        $effect = $this->sequenceParser->parse($effectTokens);
 
         if (($triggerReference['bindingId'] ?? null) !== null && ($effect['kind'] ?? null) !== 'sequence') {
             // "When a friendly unit attacks a battlefield you control, give
@@ -418,6 +493,40 @@ final class AstAssembler
                 static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
             ));
             $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $tail);
+
+            // "Use only to play gear or use gear abilities." (Fire Below
+            // the Mountain, sfd-189-221/sfd-244-221, the only corpus cards
+            // with this compound shape) - TWO purposes at once: playing an
+            // object of the given type, OR activating one of its
+            // ALREADY-PRINTED Activated Abilities (rule 429.3's Add
+            // Reaction gating extended to cover using another card's own
+            // ability, not just paying to play it). New 'activate_ability'
+            // UseRestrictionNode purpose action (schema 2.85). Checked
+            // before the single-purpose "only to play X" branch below
+            // (count(canon)===4 there never collides with this 8-word
+            // shape, but checking the more specific compound form first
+            // keeps the two readable as alternatives rather than an
+            // accidental fallthrough).
+            if (count($canon) === 8
+                && array_slice($canon, 0, 3) === ['only', 'to', 'play']
+                && in_array($canon[3], $cardTypeIds, true)
+                && array_slice($canon, 4, 2) === ['or', 'use']
+                && $canon[6] === $canon[3]
+                && $canon[7] === 'ability'
+            ) {
+                $restriction = [
+                    'kind' => 'use_restriction',
+                    'purposes' => [
+                        ['action' => 'play', 'cardTypeIds' => [$canon[3]]],
+                        ['action' => 'activate_ability', 'cardTypeIds' => [$canon[3]]],
+                    ],
+                    'frequency' => null,
+                    'condition' => null,
+                ];
+
+                return [$restriction, array_slice($tokens, 0, $i)];
+            }
+
             if (count($canon) === 4
                 && array_slice($canon, 0, 3) === ['only', 'to', 'play']
                 && in_array($canon[3], $cardTypeIds, true)
@@ -426,6 +535,7 @@ final class AstAssembler
                     'kind' => 'use_restriction',
                     'purposes' => [['action' => 'play', 'cardTypeIds' => [$canon[3]]]],
                     'frequency' => null,
+                    'condition' => null,
                 ];
 
                 return [$restriction, array_slice($tokens, 0, $i)];
@@ -438,7 +548,88 @@ final class AstAssembler
             // this card per the node's own original $comment flagging it as
             // a deliberately-unmodeled sibling gap).
             if ($canon === ['only', 'once', 'per', 'turn']) {
-                $restriction = ['kind' => 'use_restriction', 'purposes' => null, 'frequency' => 'once_per_turn'];
+                $restriction = ['kind' => 'use_restriction', 'purposes' => null, 'frequency' => 'once_per_turn', 'condition' => null];
+
+                return [$restriction, array_slice($tokens, 0, $i)];
+            }
+
+            // "Use only if you've played an Equipment this turn." (Emperor
+            // of the Sands, sfd-197-221/sfd-247-221) - the condition-shaped
+            // sibling this node's own $comment had flagged as unmodeled
+            // (schema 2.86's 'condition' field). Reuses EventOccurredConditionNode
+            // (schema 2.44, "if an enemy unit has died this turn") rather
+            // than a new node - "you've played a/an TYPE this turn" is
+            // exactly that shape (eventId='card_played', filtered by TYPE,
+            // scope='this_turn'), just never checked from THIS position
+            // before. "Equipment" is a TAG (not a CardTypeId - Equipment is
+            // a Gear subtype, same reading sfd-011-221/sfd-184-221 already
+            // use), hardcoded as the one evidenced case rather than a
+            // general tag lookup (AstAssembler has no TagIdLookupInterface
+            // injected). Only THIS plain skeleton is recognized - Prodigal
+            // Explorer's "chosen enemy units and/or gear twice this turn
+            // with spells or unit abilities" and The Zero Drive's bare "if
+            // unattached" are structurally different and stay unresolved
+            // (see HANDOFF.md known-gaps).
+            if (count($canon) === 7
+                && $canon[0] === 'only' && $canon[1] === 'if' && $canon[2] === "you've" && $canon[3] === 'play'
+                && in_array($canon[4], ['a', 'an'], true)
+                && $canon[6] === 'this turn'
+            ) {
+                $typeWord = $canon[5];
+                $filter = $typeWord === 'equipment'
+                    ? ['cardTypeIds' => [], 'tags' => ['Equipment'], 'lacksTags' => [], 'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null]
+                    : (in_array($typeWord, $cardTypeIds, true)
+                        ? ['cardTypeIds' => [$typeWord], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null]
+                        : null);
+                if ($filter !== null) {
+                    $restriction = [
+                        'kind' => 'use_restriction',
+                        'purposes' => null,
+                        'frequency' => null,
+                        'condition' => ['kind' => 'event_occurred', 'eventId' => 'card_played', 'filter' => $filter, 'scope' => 'this_turn', 'count' => null, 'sourceCardTypeIds' => null],
+                    ];
+
+                    return [$restriction, array_slice($tokens, 0, $i)];
+                }
+            }
+
+            // "Use only if you've chosen enemy units and/or gear twice this
+            // turn with spells or unit abilities." (Prodigal Explorer,
+            // sfd-199-221/sfd-248-221, the only corpus card with this
+            // shape) - rule 355.10's 'choose' verb again (same as
+            // 'targets_me', schema 2.78), this time as a COUNTED historical
+            // event rather than a live filter: "chosen enemy units and/or
+            // gear" -> filter cardTypeIds=['unit','gear'] (an inclusive
+            // reading, matching "and/or" - either type, or both, satisfies
+            // it), "twice" -> count=2 (schema 2.89's new field, "at least
+            // this many" rather than the node's original "at least one"),
+            // "with spells or unit abilities" -> sourceCardTypeIds=
+            // ['spell','unit'] (schema 2.89's new field - WHAT did the
+            // choosing, not what was chosen). Exact literal skeleton match
+            // (same discipline as every other single-card shape in this
+            // file) - "and/or" tokenizes as two separate Connector tokens
+            // ('and' then 'or', the slash carries no token of its own).
+            if ($canon === [
+                'only', 'if', "you've", 'chosen', 'opponent', 'unit', 'and', 'or', 'gear',
+                'twice', 'this turn', 'with', 'spell', 'or', 'unit', 'ability',
+            ]) {
+                $restriction = [
+                    'kind' => 'use_restriction',
+                    'purposes' => null,
+                    'frequency' => null,
+                    'condition' => [
+                        'kind' => 'event_occurred',
+                        'eventId' => 'chosen',
+                        'filter' => [
+                            'cardTypeIds' => ['unit', 'gear'], 'tags' => [], 'lacksTags' => [],
+                            'controller' => 'enemy', 'namedConditions' => [], 'lacksNamedConditions' => [],
+                            'hasKeywordIds' => [], 'excludes' => null,
+                        ],
+                        'scope' => 'this_turn',
+                        'count' => ['kind' => 'constant', 'amount' => 2],
+                        'sourceCardTypeIds' => ['spell', 'unit'],
+                    ],
+                ];
 
                 return [$restriction, array_slice($tokens, 0, $i)];
             }

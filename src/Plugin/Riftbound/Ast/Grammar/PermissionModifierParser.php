@@ -56,6 +56,22 @@ final class PermissionModifierParser
         ['words' => ['move', 'from', 'here', 'to', 'base'], 'permissionId' => 'move_from_here_to_base'],
         ['words' => ['play', 'unit', 'to', 'their', 'base'], 'permissionId' => 'play_units_to_base'],
         ['words' => ['score', 'points'], 'permissionId' => 'score_points'],
+        // "Players can't score here until their third turn." (Forgotten
+        // Monument, sfd-209-221) - the bare rule-462/463 Scoring action
+        // (checked AFTER 'score points' above, so that phrase's longer
+        // match still wins first via matchPhrase()'s first-match-wins scan
+        // - matchPhrase does a PREFIX match, so 'score' alone would
+        // otherwise also match the start of "score points" text).
+        ['words' => ['score'], 'permissionId' => 'score'],
+        // "You can look at their facedown cards this turn." (Scuttle Crab,
+        // unl-053-219, the only corpus card with this shape) - "look"
+        // canonicalizes to the SAME Action 'predict' as the Predict
+        // process elsewhere (verified against real tokenizer output), but
+        // this is a genuinely different meaning (rule 128, Privacy - a
+        // temporary exception to normally-unreadable facedown cards), not
+        // an actual Predict resolution - matched here as its own closed
+        // phrase rather than confused with 'predict' the effect verb.
+        ['words' => ['predict', 'at', 'their', 'facedown zone', 'card'], 'permissionId' => 'look_at_facedown_cards'],
         ['words' => ['be', 'reveal', 'here'], 'permissionId' => 'revealed_here'],
         ['words' => ['play', 'card'], 'permissionId' => 'play_cards'],
         // "You can hide cards ignoring costs this turn." (Guerilla Warfare,
@@ -131,6 +147,27 @@ final class PermissionModifierParser
             return null;
         }
 
+        // "Players can't score here UNTIL THEIR THIRD TURN." (Forgotten
+        // Monument, sfd-209-221, the only corpus card with this trailer) -
+        // a real DURATION on the restriction (schema 2.88's
+        // DurationNode.kind='until_turn'), not the usual silently-dropped
+        // LocationQualifier gap "here" trailers elsewhere in this table get
+        // away with (a location note is a minor omission; skipping a real
+        // temporal expiry would misrepresent the ability as PERMANENT when
+        // it is not). "third"/"first"/etc mapped via the same duplicated
+        // ORDINALS-word pattern FirstTimeTriggerParser's own constant uses.
+        $trailing = array_slice($rest, count($match['words']));
+        $duration = ['kind' => 'permanent', 'condition' => null];
+        $ordinals = ['first' => 1, 'second' => 2, 'third' => 3, 'fourth' => 4, 'fifth' => 5];
+        if ($trailing !== [] && $trailing[0] === 'here') {
+            $trailing = array_slice($trailing, 1);
+        }
+        if (count($trailing) === 4 && $trailing[0] === 'until' && in_array($trailing[1], ['their', 'your'], true)
+            && isset($ordinals[$trailing[2]]) && $trailing[3] === 'turn'
+        ) {
+            $duration = ['kind' => 'until_turn', 'condition' => null, 'ordinal' => $ordinals[$trailing[2]]];
+        }
+
         return [
             'kind' => 'modifier',
             'layer' => 'ability',
@@ -140,20 +177,20 @@ final class PermissionModifierParser
             'amount' => null,
             'grantedKeywordId' => null,
             'permissionId' => $match['permissionId'],
-            'duration' => ['kind' => 'permanent', 'condition' => null],
+            'duration' => $duration,
         ];
     }
 
     /**
      * @param list<string> $words
-     * @return array{permissionId: string}|null
+     * @return array{permissionId: string, words: list<string>}|null
      */
     private function matchPhrase(array $words): ?array
     {
         foreach (self::PHRASES as $phrase) {
             $n = count($phrase['words']);
             if (array_slice($words, 0, $n) === $phrase['words']) {
-                return ['permissionId' => $phrase['permissionId']];
+                return ['permissionId' => $phrase['permissionId'], 'words' => $phrase['words']];
             }
         }
 

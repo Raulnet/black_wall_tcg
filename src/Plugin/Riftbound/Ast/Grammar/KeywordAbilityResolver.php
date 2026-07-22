@@ -72,7 +72,7 @@ final class KeywordAbilityResolver
             'weaponmaster', 'vision', 'quick_draw' => $this->buildTriggered(['card_played'], null, $trailerTokens),
             'hunt' => $this->buildTriggered(['conquered', 'held'], 'or', $trailerTokens),
             'temporary' => $this->buildTriggered(['beginning_phase_started'], null, $trailerTokens),
-            'legion' => $this->buildDependentStatic(
+            'legion' => $this->buildDependentAbility(
                 [
                     'kind' => 'named',
                     'conditionId' => 'has_played_card_this_turn',
@@ -87,7 +87,7 @@ final class KeywordAbilityResolver
                 ],
                 $trailerTokens,
             ),
-            'level' => $this->buildDependentStatic(
+            'level' => $this->buildDependentAbility(
                 [
                     'kind' => 'comparison',
                     'operator' => 'greater_than_or_equal',
@@ -166,6 +166,70 @@ final class KeywordAbilityResolver
             'condition' => null,
             'effect' => $this->sequenceParser->parse($trailerTokens),
         ];
+    }
+
+    /**
+     * "[Level 6][>] [Reaction] :rb_exhaust:: [Add] [E]1[Rainbow]. (Use this
+     * ability only while you have 6+ XP.)" (Honeyfruit, unl-049-219, the
+     * only corpus card with this shape) - the "one odd corpus outlier"
+     * buildDependentStatic's own docblock already flagged as unhandled:
+     * an ACTIVATED-shape Level/Legion trailer, which cannot be wrapped as
+     * a StaticAbilityNode.modifier at all (that union has no Activated
+     * variant) unlike every other dependent-keyword trailer shape. The
+     * reminder text spells out the RIGHT representation itself, almost
+     * word for word: rule 377.2.b's own canonical example is literally
+     * "Use this ability only while I'm at a battlefield" -
+     * UseRestrictionNode.condition (schema 2.86, built for Emperor of the
+     * Sands's "if" form) already accepts an arbitrary ConditionNode, so
+     * Level/Legion's condition slots in directly - a top-level
+     * ActivatedAbilityNode with useRestriction=condition, NOT a Static
+     * wrapper. Tried FIRST, before buildDependentStatic's classifier
+     * dispatch, since an Activated-shaped trailer would otherwise fall
+     * into that method's own unhandled default case.
+     *
+     * @param list<LexicalToken> $trailerTokens
+     */
+    private function buildDependentAbility(array $condition, array $trailerTokens): array
+    {
+        $activated = $this->tryBuildActivatedFromDependentTrailer($trailerTokens);
+        if ($activated !== null) {
+            $activated['useRestriction'] = ['kind' => 'use_restriction', 'purposes' => null, 'frequency' => null, 'condition' => $condition];
+
+            return $activated;
+        }
+
+        return $this->buildDependentStatic($condition, $trailerTokens);
+    }
+
+    /**
+     * Detects a leading "Reaction"/"Action" permissive-keyword word inside
+     * an otherwise-unsplit Legion/Level trailer (unlike the top-level
+     * 'reaction'/'action' dispatch in resolve(), where the Segmenter has
+     * already split term from trailer, this trailer text is ONE run with
+     * the permissive keyword embedded in it) and delegates to the SAME
+     * buildActivatedWithPermissiveKeyword() that case already uses.
+     *
+     * @param list<LexicalToken> $trailerTokens
+     */
+    private function tryBuildActivatedFromDependentTrailer(array $trailerTokens): ?array
+    {
+        $nonPunct = array_values(array_filter($trailerTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if ($nonPunct === []) {
+            return null;
+        }
+        $firstWord = mb_strtolower($nonPunct[0]->canonical ?? $nonPunct[0]->raw);
+        if (!in_array($firstWord, ['reaction', 'action'], true)) {
+            return null;
+        }
+        $firstIndex = null;
+        foreach ($trailerTokens as $i => $token) {
+            if ($token === $nonPunct[0]) {
+                $firstIndex = $i;
+                break;
+            }
+        }
+
+        return $this->buildActivatedWithPermissiveKeyword($firstWord, array_slice($trailerTokens, $firstIndex + 1));
     }
 
     private function buildDependentStatic(array $condition, array $trailerTokens): array

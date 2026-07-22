@@ -47,6 +47,7 @@ final class PhaseTriggerParser
         'beginning phase' => 'beginning_phase_started',
         'awaken phase' => 'awaken_phase_started',
         'draw phase' => 'draw_phase_started',
+        'main phase' => 'main_phase_started',
     ];
 
     public function __construct(
@@ -97,7 +98,22 @@ final class PhaseTriggerParser
         }
 
         $filters = [];
-        if (($canon[$pos] ?? null) === 'first') {
+        if (($canon[$pos] ?? null) === 'next') {
+            // "at the start of your NEXT Main Phase" (Iascylla unl-050-219,
+            // Blue Sentinel unl-087-219/unl-087a-219) - unlike "first"
+            // below (which needs an explicit this_game/ordinal filter to
+            // distinguish it from every OTHER occurrence of a PERMANENT
+            // standing ability), "next" adds no filter of its own: every
+            // corpus use of this parser for a "next"-qualified phase is
+            // reached as a NESTED delayed trigger (AstAssembler::
+            // buildTriggeredAbility / KeywordAbilityResolver::
+            // buildNestedTriggered), already inherently one-shot simply by
+            // being a trigger CREATED by an outer trigger's resolution
+            // rather than a permanent top-level ability - "next" is just
+            // confirming that one-shot reading in the card's own words,
+            // not adding new information to represent.
+            $pos++;
+        } elseif (($canon[$pos] ?? null) === 'first') {
             // "each player's FIRST Beginning Phase" (Obelisk of Power
             // ogn-284-298, The Arena's Greatest ogn-290-298) - the very
             // first such phase in the game, per player. Reuses

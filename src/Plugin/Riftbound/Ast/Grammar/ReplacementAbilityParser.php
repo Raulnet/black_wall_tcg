@@ -30,12 +30,12 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  * "any object" ReferenceNode role, so the specificity lives in the filter,
  * not the reference.
  *
- * NOT handled here (still falls through to Unresolved in AstAssembler): "If
- * <event> would occur, instead <effect>" (repl_instead_event_effect, 4 cards) -
- * needs the same embedded-condition parser flagged as missing since
- * SequenceEffectParser was built, plus a "watched event" parser distinct from
- * TriggerClauseParser's (the watched thing is a would-be STATE CHANGE, e.g.
- * dying, not a discrete already-happened event).
+ * "If <subject> would <event>[, if <condition>], instead <effect>."
+ * (repl_instead_event_effect) is handled narrowly by
+ * tryParseWouldDieConditionalInsteadHealExhaustRecall() below for the one
+ * corpus skeleton evidenced (Soraka, Wanderer's "would die" shape, exact
+ * literal match, 3 printings) - not generalized to other <event>/<effect>
+ * combinations without a second differently-worded example to confirm one.
  *
  * The trailing "if <condition>" clause (Breakneck Mech) is captured as an
  * UnresolvedConditionNode rather than dropped or fully parsed - embedded
@@ -60,6 +60,11 @@ final class ReplacementAbilityParser
         $wouldRevealPredict = $this->tryParseWouldRevealFromDeck($tokens);
         if ($wouldRevealPredict !== null) {
             return $wouldRevealPredict;
+        }
+
+        $wouldDieConditionalInstead = $this->tryParseWouldDieConditionalInsteadHealExhaustRecall($tokens);
+        if ($wouldDieConditionalInstead !== null) {
+            return $wouldDieConditionalInstead;
         }
 
         // "If an opponent controls a battlefield, I enter ready." (Vayne,
@@ -218,6 +223,7 @@ final class ReplacementAbilityParser
             ],
             'event' => 'die',
             'scope' => null,
+            'condition' => null,
             'replacement' => [
                 'kind' => 'cost_gated',
                 'cost' => [
@@ -229,6 +235,86 @@ final class ReplacementAbilityParser
                     $action('recall', true),
                 ]],
             ],
+        ]];
+    }
+
+    /**
+     * "If <subject> would die[, if <condition>], instead <effect>." (rule
+     * pattern repl_instead_event_effect, documented since this class's own
+     * docblock as unhandled) - Soraka, Wanderer (sfd-173-221/sfd-239-221/
+     * sfd-239-star-221, one text shared by all three printings, the only
+     * corpus card using this exact top-level leading-"If" shape): "If
+     * another unit you control here would die, if it has less Might than
+     * me, instead heal it, exhaust it, and recall it." Distinct from "The
+     * next time <subject> would <event>, <replacement> instead."
+     * (EffectWrapperParser::parseWouldInsteadEffect) - a ONE-SHOT
+     * effect-sequence step reached mid-spell/ability text, not this
+     * ability's own top-level shape. Reuses the SAME static+would_instead
+     * wrapping as tryParseBuffedWouldDieCostGatedRecall above (a
+     * continuously-active replacement modeled as a StaticAbilityNode whose
+     * modifier is a WouldInsteadEffectNode, not a ReplacementAbilityNode -
+     * TriggerNode's EventId enum has no "would-be" death event, only
+     * actually-occurred ones like permanent_killed). New
+     * WouldInsteadEffectNode.condition (schema 2.83) carries the embedded
+     * "if it has less Might than me" clause, evaluated against the bound
+     * dying subject - this node had no slot for a condition at all before
+     * (both prior construction sites never needed one). Exact literal
+     * skeleton match, same discipline as the sibling method above: only 3
+     * printings, all identical text.
+     *
+     * @param list<LexicalToken> $tokens
+     */
+    private function tryParseWouldDieConditionalInsteadHealExhaustRecall(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if ($canon !== [
+            'if', 'another', 'unit', 'you', 'control', 'here', 'would', 'die',
+            'if', 'it', 'have', 'less', 'might', 'than', 'me',
+            'instead', 'heal', 'it', 'exhaust', 'it', 'and', 'recall', 'it',
+        ]) {
+            return null;
+        }
+
+        $subjectBindingId = 'would_die_subject';
+        $boundUnit = [
+            'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+            'reference' => ['role' => 'target_binding', 'targetBindingId' => $subjectBindingId],
+        ];
+        $selfUnit = [
+            'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+            'reference' => ['role' => 'self'],
+        ];
+        $action = static fn (string $effectId) => [
+            'kind' => 'action', 'effectId' => $effectId, 'amount' => null,
+            'target' => $boundUnit,
+            'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+        ];
+
+        return ['kind' => 'static', 'condition' => null, 'modifier' => [
+            'kind' => 'would_instead',
+            'subject' => [
+                'bindingId' => $subjectBindingId, 'determiner' => 'a', 'quantity' => null,
+                'filter' => [
+                    'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                    'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [],
+                    'hasKeywordIds' => [], 'excludes' => ['role' => 'self'],
+                ],
+                'zone' => null, 'reference' => null,
+            ],
+            'event' => 'die',
+            'scope' => null,
+            'condition' => [
+                'kind' => 'comparison', 'operator' => 'less_than',
+                'left' => ['kind' => 'stat_ref', 'stat' => 'might', 'of' => $boundUnit, 'aggregation' => null],
+                'right' => ['kind' => 'stat_ref', 'stat' => 'might', 'of' => $selfUnit, 'aggregation' => null],
+            ],
+            'replacement' => ['kind' => 'sequence', 'steps' => [
+                $action('heal'),
+                $action('exhaust'),
+                $action('recall'),
+            ]],
         ]];
     }
 
@@ -290,7 +376,7 @@ final class ReplacementAbilityParser
                     'bindingId' => $predictedBindingId, 'determiner' => 'exactly',
                     'quantity' => ['kind' => 'constant', 'amount' => 1],
                     'filter' => $emptyFilter,
-                    'zone' => ['zoneId' => 'main_deck', 'owner' => ['role' => 'controller']],
+                    'zone' => ['zoneId' => 'main_deck', 'owner' => ['role' => 'controller'], 'position' => 'top'],
                     'reference' => null,
                 ]),
                 ['kind' => 'optional', 'effect' => $bareAction('recycle', $predictedReference)],

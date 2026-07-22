@@ -59,6 +59,7 @@ final class EffectWrapperParser
         private readonly StatRefValueParser $statRefValueParser,
         private readonly InEffectConditionParser $conditionParser,
         private readonly EffectSubjectParser $subjectParser,
+        private readonly TriggerClauseParser $triggerParser,
     ) {
     }
 
@@ -68,6 +69,46 @@ final class EffectWrapperParser
      */
     public function parse(array $clauseTokens): array
     {
+        // "SUBJECT has "When <trigger>, <effect>."" - a full TRIGGERED
+        // ability being GRANTED mid-effect (Relentless Pursuit,
+        // sfd-184-221, the only corpus card with this shape: "This turn,
+        // that unit has "When I conquer, you may move me to my base.""),
+        // the mid-sequence sibling of StaticAbilityParser's colon-based
+        // Activated-ability grant (that one requires a COST:EFFECT colon;
+        // this one has none, since a Triggered ability is TRIGGER,EFFECT
+        // instead). Checked first, on the ORIGINAL punctuated tokens
+        // (before stripPunctuationKeepSigns below destroys the comma this
+        // needs to split the granted ability's own trigger clause) - "have"
+        // never otherwise appears as a leaf-effect leading word once the
+        // caller has already stripped the sentence's own subject, so this
+        // cannot collide with any other branch. target is a placeholder
+        // self-reference: SequenceEffectParser's pronoun-subject caller
+        // (parseWithPossiblePronounSubject) always overwrites a 'modifier'
+        // result's target.reference with whatever pronoun subject it
+        // stripped before calling here, the same convention every other
+        // 'modifier' branch in this class already relies on.
+        $firstNonPunctIndex = null;
+        foreach ($clauseTokens as $ci => $ct) {
+            if ($ct->type !== LexicalTokenType::Punctuation) {
+                $firstNonPunctIndex = $ci;
+                break;
+            }
+        }
+        if ($firstNonPunctIndex !== null
+            && mb_strtolower($clauseTokens[$firstNonPunctIndex]->canonical ?? $clauseTokens[$firstNonPunctIndex]->raw) === 'have'
+        ) {
+            $grantedAbility = $this->tryParseGrantedTriggeredAbility(array_slice($clauseTokens, $firstNonPunctIndex + 1));
+            if ($grantedAbility !== null) {
+                return [
+                    'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'grant_ability',
+                    'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                    'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
+                    'grantedAbility' => $grantedAbility, 'grantedAbilityPool' => null,
+                    'duration' => ['kind' => 'permanent', 'condition' => null],
+                ];
+            }
+        }
+
         // Punctuation is stripped as always EXCEPT the '-' debuff sign (see
         // ModifierGrantParser::stripPunctuationKeepSigns's docblock - losing
         // it here silently inverted every "-N <stat>" grant into 'increase').
@@ -119,6 +160,7 @@ final class EffectWrapperParser
                     'countedBy' => null,
                     'minimumCost' => null,
                     'linkedCostBinding' => null,
+                    'direction' => 'decrease',
                 ];
 
                 return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
@@ -174,6 +216,28 @@ final class EffectWrapperParser
 
             if ($costIsResolved) {
                 $afterTokens = array_slice($words, $separatorIndex + 1);
+
+                // "Kill a friendly unit to give +[Might] equal to its Might
+                // to another friendly unit this turn." (Deathgrip
+                // sfd-163-221, the only corpus card with this shape) - "its"
+                // refers back to the just-killed unit (the cost's OWN
+                // target), the one case in the corpus where a pronoun in the
+                // effect clause has a concrete, LOCALLY KNOWN antecedent
+                // (the general pronoun->binding resolution mechanism is
+                // deliberately not built - see TargetNode.bindingId's own
+                // notes - but here the binding source is a single object
+                // this same method already parsed a few lines up). Checked
+                // before the generic recursive parse() below, which has no
+                // way to thread that antecedent through.
+                if (count($costResult) === 1 && ($costResult[0]['kind'] ?? null) === 'kill') {
+                    $reversedGive = $this->tryParseKillToGiveEqualToItsStat($costResult[0]['target'], $afterTokens);
+                    if ($reversedGive !== null) {
+                        $costResult[0]['target'] = $reversedGive['killTarget'];
+
+                        return ['kind' => 'cost_gated', 'cost' => $costResult[0], 'then' => $reversedGive['effect']];
+                    }
+                }
+
                 // Was $this->actionParser->parse() only - too narrow, missed
                 // "give"/"become a copy of" if either appeared as the cost-
                 // gated consequence (Icevale Archer: "exhaust me to GIVE a
@@ -429,6 +493,20 @@ final class EffectWrapperParser
             }
         }
 
+        // "I cost [Energy]2 less to play from anywhere other than your
+        // hand." (Drag Under sfd-164-221) - reached here with the "I"
+        // subject ALREADY stripped (SequenceEffectParser's
+        // parseWithPossiblePronounSubject consumes it before ever calling
+        // this method), unlike the "this"/"it" case just above where the
+        // subject is still present - DynamicCostReductionParser itself
+        // always expects tokens starting at "cost"/"costs" directly.
+        if (count($words) >= 1 && in_array(mb_strtolower($words[0]->canonical ?? $words[0]->raw), ['cost', 'costs'], true)) {
+            $costModifier = $this->costReductionParser->parse($words);
+            if ($costModifier !== null) {
+                return $isOptional ? ['kind' => 'optional', 'effect' => $costModifier] : $costModifier;
+            }
+        }
+
         // "Use this ability only while I'm at a battlefield." (Caitlyn,
         // Patrolling, 4 corpus cards for "use this ability only") - a NEW
         // permission concept restricting WHEN an activated ability can be
@@ -558,19 +636,41 @@ final class EffectWrapperParser
      * split at all. Reuses CostClauseParser's own energy-vs-power/domain
      * symbol reading rather than a third copy of that logic.
      *
-     * @param list<LexicalToken> $words already past any leading "you may"
+     * "Its controller may PLAY THIS SPELL AGAIN FOR [Rainbow]." (Dancing
+     * Grenade, unl-020-219) - the SAME alternate-cost replay shape, just
+     * "this spell again" instead of the bare pronoun "me" (a self-
+     * reference regardless of which words spell it out - "this spell" IS
+     * self here, "again" carries no meaning of its own beyond confirming
+     * it's a REPLAY, already implicit in re-triggering a spell's own
+     * effect). Checked as a second exact word-count/shape alternative
+     * rather than generalizing "me"/"this spell again" into one flexible
+     * pattern with no second real-world variant to justify the
+     * generalization.
+     *
+     * @param list<LexicalToken> $words already past any leading "you may"/"may"
      */
     private function tryParsePlayForCost(array $words): ?array
     {
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (count($words) === 6
+            && $canon[0] === 'play' && $canon[1] === 'this' && $canon[2] === 'spell'
+            && $canon[3] === 'again' && $canon[4] === 'for' && $words[5]->type === LexicalTokenType::Symbol
+        ) {
+            return $this->buildPlayForCostResult($words[5]);
+        }
+
         if (count($words) !== 4) {
             return null;
         }
-        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
         if ($canon[0] !== 'play' || $canon[1] !== 'me' || $canon[2] !== 'for' || $words[3]->type !== LexicalTokenType::Symbol) {
             return null;
         }
 
-        $symbol = $words[3];
+        return $this->buildPlayForCostResult($words[3]);
+    }
+
+    private function buildPlayForCostResult(LexicalToken $symbol): array
+    {
         $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
         $cost = [
             'kind' => 'resource',
@@ -688,7 +788,7 @@ final class EffectWrapperParser
 
         $replacement = $this->parse($replacementTokens);
 
-        return ['kind' => 'would_instead', 'subject' => $subjectMatch['target'], 'event' => $event, 'scope' => $scope, 'replacement' => $replacement];
+        return ['kind' => 'would_instead', 'subject' => $subjectMatch['target'], 'event' => $event, 'scope' => $scope, 'condition' => null, 'replacement' => $replacement];
     }
 
     private function parseDelayedEffect(array $tokens): ?array
@@ -727,6 +827,11 @@ final class EffectWrapperParser
                 return $whenDamage;
             }
 
+            $whenPlayed = $this->parseWhenPlayedDelayedEffect($tokens, $canon, $objectTypeWords);
+            if ($whenPlayed !== null) {
+                return $whenPlayed;
+            }
+
             return null;
         }
 
@@ -761,7 +866,23 @@ final class EffectWrapperParser
             return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
         }
 
-        if (in_array($canon[0] ?? null, ['the', 'your'], true) && ($canon[1] ?? null) === 'next'
+        if (($canon[0] ?? null) === 'the' && ($canon[1] ?? null) === 'next' && ($canon[2] ?? null) === 'time'
+            && array_slice($canon, 3, 2) === ['you', 'play']
+            && in_array($canon[5] ?? null, ['a', 'an'], true) && isset($canon[6]) && in_array($canon[6], $objectTypeWords, true)
+        ) {
+            // "the next time you play a unit this turn, ready it and [Buff]
+            // it." (Nami, Headstrong unl-052-219, the only corpus card with
+            // this surface form) - the SAME DelayedEffectNode meaning as
+            // "the next TYPE you play this turn" below, just phrased as "the
+            // next TIME you play a TYPE" instead of naming the type right
+            // after "next" - pos lands right after the type word, past the
+            // "you play" the branch below would otherwise look for
+            // separately (harmless: quantifier is already 'first' here, the
+            // ONLY condition that check's own elseif would bail on).
+            $quantifier = 'first';
+            $cardType = $canon[6];
+            $pos = 7;
+        } elseif (in_array($canon[0] ?? null, ['the', 'your'], true) && ($canon[1] ?? null) === 'next'
             && isset($canon[2]) && in_array($canon[2], $objectTypeWords, true)
         ) {
             // "your next spell" (unl-216-219) means the same "friendly" +
@@ -844,6 +965,43 @@ final class EffectWrapperParser
         } elseif (in_array($appliedCanon[0] ?? null, ['cost', 'costs'], true)) {
             $appliedEffect = $this->costReductionParser->parse($appliedWords);
         } else {
+            // "ready it and [Buff] it" (Nami, Headstrong unl-052-219, the
+            // only corpus card with this "the next time you play a TYPE
+            // this turn" surface form) - one or two BARE action verbs
+            // ("ready"/"buff", not the "enters ready" replacement shape
+            // the branch above handles) applied to the delayed object,
+            // joined by "and" when there are two. Delegates each half to
+            // ActionEffectParser directly (already resolves a pronoun
+            // target like "it" via TargetPhraseParser's own PRONOUNS
+            // table, and returns null itself for anything it doesn't
+            // recognize as a verb - no separate "is this a known verb"
+            // pre-check needed) rather than hand-building every verb
+            // combination, then overwrites the resolved target's
+            // reference with event_param - the SAME override the
+            // 'ready'/"enters ready" branch above already does explicitly.
+            $andIndex = null;
+            foreach ($appliedWords as $wi => $w) {
+                if ($wi > 0 && mb_strtolower($w->canonical ?? $w->raw) === 'and') {
+                    $andIndex = $wi;
+                    break;
+                }
+            }
+            $firstClause = $andIndex !== null ? array_slice($appliedWords, 0, $andIndex) : $appliedWords;
+            $firstAction = $this->actionParser->parse($firstClause);
+            if (($firstAction['kind'] ?? null) === 'action') {
+                $firstAction['target']['reference'] = $eventParamRef;
+                if ($andIndex !== null) {
+                    $secondAction = $this->actionParser->parse(array_slice($appliedWords, $andIndex + 1));
+                    if (($secondAction['kind'] ?? null) === 'action') {
+                        $secondAction['target']['reference'] = $eventParamRef;
+                        $appliedEffect = ['kind' => 'sequence', 'steps' => [$firstAction, $secondAction]];
+                    }
+                } else {
+                    $appliedEffect = $firstAction;
+                }
+            }
+        }
+        if ($appliedEffect === null) {
             $selfPlaceholder = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $eventParamRef];
             $grants = $this->grantParser->parse($appliedWords, $selfPlaceholder);
             $appliedEffect = ($grants[0]['kind'] ?? null) !== 'unresolved' ? ($grants[0] ?? null) : null;
@@ -948,9 +1106,160 @@ final class EffectWrapperParser
         return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'deal_damage', 'appliedEffect' => $appliedEffect];
     }
 
+    /**
+     * "When a friendly unit is played this turn, buff it." (Rally the
+     * Troops, sfd-166-221, the only corpus card with this shape) - the
+     * "When <subject> is played this turn, <effect>" phrasing of the SAME
+     * card_played Delayed Passive Ability the "Units you play this turn
+     * enter ready" (bare-plural) and "the next X you play this turn"
+     * branches above already build, just with an explicit leading "When"
+     * and "is played" instead of a relative "you play" clause - a
+     * DIFFERENT surface grammar for the identical underlying concept,
+     * mirroring how parseWhenTakesDamageDelayedEffect sits alongside those
+     * same branches for a different EVENT instead. "friendly" canonicalizes
+     * to the SAME 'you' Player token as everywhere else (verified against
+     * the real tokenizer, not assumed) - checked positionally rather than
+     * against the literal string 'friendly' for that reason.
+     *
+     * @param list<LexicalToken> $tokens the full clause, punctuation included
+     * @param list<string> $canon canonical words only, no punctuation
+     * @param list<string> $objectTypeWords
+     */
+    private function parseWhenPlayedDelayedEffect(array $tokens, array $canon, array $objectTypeWords): ?array
+    {
+        $verbPos = null;
+        for ($i = 1, $n = count($canon); $i < $n - 1; $i++) {
+            if ($canon[$i] === 'is' && ($canon[$i + 1] ?? null) === 'play' && ($canon[$i + 2] ?? null) === 'this turn') {
+                $verbPos = $i;
+                break;
+            }
+        }
+        if ($verbPos === null) {
+            return null;
+        }
+
+        $subjectCanon = array_slice($canon, 1, $verbPos - 1);
+        $subjPos = 0;
+        if (in_array($subjectCanon[0] ?? null, ['any', 'a', 'each', 'every'], true)) {
+            $subjPos = 1;
+        }
+        $controller = null;
+        if (($subjectCanon[$subjPos] ?? null) === 'you') {
+            $controller = 'friendly';
+            $subjPos++;
+        } elseif (($subjectCanon[$subjPos] ?? null) === 'opponent') {
+            $controller = 'enemy';
+            $subjPos++;
+        }
+        $typeWord = $subjectCanon[$subjPos] ?? null;
+        if ($typeWord === null || !in_array(rtrim($typeWord, 's'), $objectTypeWords, true) || isset($subjectCanon[$subjPos + 1])) {
+            return null;
+        }
+
+        $filter = ['cardTypeIds' => [rtrim($typeWord, 's')], 'tags' => [], 'lacksTags' => [], 'controller' => $controller,
+            'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null];
+
+        $afterPos = $verbPos + 3;
+        $nonPunctSeen = 0;
+        $appliedTokenIdx = null;
+        foreach ($tokens as $ti => $t) {
+            if ($t->type !== LexicalTokenType::Punctuation) {
+                if ($nonPunctSeen === $afterPos) {
+                    $appliedTokenIdx = $ti;
+                    break;
+                }
+                $nonPunctSeen++;
+            }
+        }
+        if ($appliedTokenIdx === null) {
+            return null;
+        }
+        $appliedTokens = array_slice($tokens, $appliedTokenIdx);
+        while (($appliedTokens[0]->type ?? null) === LexicalTokenType::Punctuation) {
+            array_shift($appliedTokens);
+        }
+
+        $appliedEffect = $this->actionParser->parse($appliedTokens);
+        if ($appliedEffect === null) {
+            return null;
+        }
+        // "buff IT" - same dangling-pronoun-resolves-to-event_param
+        // convention as parseWhenTakesDamageDelayedEffect's own "kill it".
+        if (
+            ($appliedEffect['target']['reference']['role'] ?? null) === 'target_binding'
+            && ($appliedEffect['target']['reference']['targetBindingId'] ?? null) === null
+        ) {
+            $appliedEffect['target']['reference'] = ['role' => 'event_param'];
+        }
+
+        return ['kind' => 'delayed', 'filter' => $filter, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
+    }
+
     private function parseStatRefValue(array $words): ?array
     {
         return $this->statRefValueParser->parse($words);
+    }
+
+    /**
+     * "give +[Might] equal to its Might to another friendly unit this turn"
+     * (Deathgrip sfd-163-221) - see the call site's own docblock for why
+     * "its" is wired to a REAL bindingId here rather than left dangling
+     * (targetBindingId: null) the way an unresolved general pronoun would
+     * be elsewhere. Narrow, literal walk rather than a reuse of the ordinary
+     * "give <target> <grant>" path (EffectWrapperParser's own "give"
+     * branch): the grant clause comes BEFORE its target here, the reverse
+     * of every other "give" sentence in the corpus.
+     *
+     * @param array $killTarget the kill cost's own TargetNode-shaped array
+     * @param list<LexicalToken> $afterTokens tokens starting at "give"
+     * @return array{killTarget: array, effect: array}|null
+     */
+    private function tryParseKillToGiveEqualToItsStat(array $killTarget, array $afterTokens): ?array
+    {
+        $words = array_values(array_filter($afterTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if (($words[0] ?? null) === null || mb_strtolower($words[0]->canonical ?? $words[0]->raw) !== 'give') {
+            return null;
+        }
+        if (!isset($words[1]) || $words[1]->type !== LexicalTokenType::Symbol || $words[1]->canonical === null) {
+            return null;
+        }
+        $stat = $words[1]->canonical;
+        if (($words[2] ?? null) === null || mb_strtolower($words[2]->canonical ?? $words[2]->raw) !== 'equal'
+            || ($words[3] ?? null) === null || mb_strtolower($words[3]->raw) !== 'to'
+            || ($words[4] ?? null) === null || mb_strtolower($words[4]->raw) !== 'its'
+            || !isset($words[5]) || mb_strtolower($words[5]->canonical ?? $words[5]->raw) !== $stat
+            || ($words[6] ?? null) === null || mb_strtolower($words[6]->raw) !== 'to'
+        ) {
+            return null;
+        }
+
+        $targetWords = array_slice($words, 7);
+        $targetCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $targetWords);
+        $targetMatch = $this->targetParser->parse($targetCanon);
+        if ($targetMatch === null) {
+            return null;
+        }
+        $trailing = array_slice($targetWords, $targetMatch['consumed']);
+        if (count($trailing) > 1 || (count($trailing) === 1 && $trailing[0]->type !== LexicalTokenType::Duration)) {
+            return null;
+        }
+        $duration = count($trailing) === 1
+            ? ['kind' => 'this_turn', 'condition' => null]
+            : ['kind' => 'permanent', 'condition' => null];
+
+        $bindingId = $killTarget['bindingId'] ?? 'killed_unit';
+        $killTarget['bindingId'] = $bindingId;
+        $ofKilledUnit = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]];
+
+        $effect = [
+            'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => 'increase',
+            'target' => $targetMatch['target'], 'attribute' => $stat,
+            'amount' => ['kind' => 'stat_ref', 'stat' => $stat, 'of' => $ofKilledUnit, 'aggregation' => null],
+            'grantedKeywordId' => null,
+            'duration' => $duration,
+        ];
+
+        return ['killTarget' => $killTarget, 'effect' => $effect];
     }
 
     private function unresolved(array $tokens, string $reason): array
@@ -959,6 +1268,55 @@ final class EffectWrapperParser
             'kind' => 'unresolved',
             'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $tokens)),
             'reason' => $reason,
+        ];
+    }
+
+    /**
+     * Parses a quoted "When <trigger>, <effect>." granted ability (see the
+     * "SUBJECT has ..." branch at the top of parse()) into a
+     * TriggeredAbilityNode, reusing TriggerClauseParser + this same class's
+     * own parse() for the effect - the SAME two building blocks
+     * AstAssembler uses to build a top-level Triggered ability, just
+     * without AstAssembler's own bindingId-assignment/markMoveOriginLocationWord
+     * steps (not needed here: the granted ability's trigger subject is
+     * always the fixed role "I"/self in the one corpus example, never a
+     * filtered object that would need a binding for the effect to refer
+     * back to).
+     *
+     * @param list<LexicalToken> $tokens tokens after the stripped "have",
+     *     with punctuation intact (quote marks carry no token at all - the
+     *     Lexer drops them silently, same as every other stray punctuation)
+     */
+    private function tryParseGrantedTriggeredAbility(array $tokens): ?array
+    {
+        $nonPunct = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if ($nonPunct === [] || mb_strtolower($nonPunct[0]->canonical ?? $nonPunct[0]->raw) !== 'when') {
+            return null;
+        }
+
+        // parseInline(), not parse(): by the time this sentence reaches
+        // EffectWrapperParser it may already have had ALL its punctuation
+        // stripped by SequenceEffectParser's pronoun-subject caller (see
+        // TriggerClauseParser::parseInline's own docblock) - there is no
+        // comma left to split on, so the comma-based parse() would silently
+        // return an empty remainder instead of the granted ability's
+        // effect clause.
+        $result = $this->triggerParser->parseInline($nonPunct);
+        if (isset($result['failureReason'])) {
+            return null;
+        }
+
+        return [
+            'kind' => 'triggered',
+            'permissiveKeywordIds' => [],
+            'trigger' => [
+                'events' => $result['triggerNode']['events'],
+                'logic' => $result['triggerNode']['logic'],
+                'reference' => $result['triggerNode']['reference'],
+                'filters' => [],
+            ],
+            'condition' => null,
+            'effect' => $this->parse($result['remainderTokens']),
         ];
     }
 }

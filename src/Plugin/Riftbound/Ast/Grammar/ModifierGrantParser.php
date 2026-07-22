@@ -277,6 +277,30 @@ final class ModifierGrantParser
             }
         }
 
+        // "I have +1 Might AND ENTER READY." (Scorchclaw unl-016-219,
+        // Monch unl-035-219) - a compound grant whose SECOND half is a
+        // Replacement-shaped entry-state override, not an arithmetic/
+        // keyword grant at all. No ModifierEffectNode operation represents
+        // "enters ready/exhausted instead of the default state" (that
+        // concept only exists as a top-level ReplacementAbilityNode
+        // elsewhere in this schema, which cannot be embedded as a second
+        // 'modifier'-kind entry in the multi-grant sequence StaticAbilityParser
+        // already builds for "have Shield and Tank"-style compounds -
+        // representing it properly would need either a new schema concept
+        // or restructuring KeywordAbilityResolver/AstAssembler to return
+        // TWO top-level AbilityNodes from one sentence). Rather than
+        // silently dropping "and enter ready" (this function returns
+        // success unconditionally once amount+stat parse, with no
+        // validation of what follows - the SAME class of 0-diagnostic
+        // silent loss found repeatedly in this pipeline), bail out here so
+        // the whole grant honestly falls through to 'unresolved' with an
+        // accurate reason instead of a falsely-complete Might-only result.
+        if (($restWords[0] ?? null) === 'and' && ($restWords[1] ?? null) === 'entered_board'
+            && in_array($restWords[2] ?? null, ['ready', 'exhaust'], true)
+        ) {
+            return null;
+        }
+
         $amountValue = $minimum !== null || $maximum !== null
             ? ['kind' => 'range', 'amount' => ['kind' => 'constant', 'amount' => $amount], 'minimum' => $minimum, 'maximum' => $maximum]
             : ($forEachScale !== null
