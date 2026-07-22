@@ -285,6 +285,12 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $opponentHandConsumed = $this->tryParseOpponentRevealsHandThenPlayStun($sentences, $i, $steps);
+            if ($opponentHandConsumed > 0) {
+                $i += $opponentHandConsumed;
+                continue;
+            }
+
             if ($this->isEmbeddedIf($sentence)) {
                 [$conditionTokens, $thenTokens] = $this->splitAtDoThisOrFirstComma($sentence);
                 $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
@@ -1637,6 +1643,96 @@ final class SequenceEffectParser
         $steps[] = ['kind' => 'conditional', 'condition' => $condition, 'then' => $this->parseWithPossiblePronounSubject($thenTokens), 'else' => null];
 
         return 1;
+    }
+
+    /**
+     * "Choose a battlefield. An opponent reveals their hand. You may choose
+     * a unit from it. They play that unit to that battlefield, ignoring any
+     * and all costs. When they do, [Stun] it." (Bone Skewer, unl-139-219,
+     * the only corpus card with this shape) - a fully custom skeleton
+     * matcher (same discipline as tryParseChooseThenSwapMove for
+     * Tideturner), covering the FOUR sentences after the already-handled
+     * "Choose a battlefield." No new schema at all:
+     *
+     *   - "An opponent" uses ReferenceNode.role='chosen_opponent' - already
+     *     in the schema's closed role enum but never actually constructed
+     *     anywhere in this pipeline before now (found the same way
+     *     CreateTokenEffectNode/TokenSpecNode were: designed, never wired).
+     *     A FIXED role like 'self'/'controller', not a per-ability binding,
+     *     so every later "they"/"their" in this same ability reuses it
+     *     directly rather than needing any dangling-reference machinery.
+     *   - "it" (their hand) is therefore never a cross-reference at all -
+     *     each mention is built directly as zone={zoneId:'hand',
+     *     owner:{role:'chosen_opponent'}}, the exact same shape Scuttle
+     *     Crab's "They reveal their hand" already uses just with a fixed
+     *     role instead of a dangling target_binding.
+     *   - "When they do, [Stun] it." is not a genuine delayed trigger
+     *     (rule 391) - "they play that unit... when they do, Stun it" can
+     *     only ever both happen or both not happen, gated by the SAME
+     *     optional choice in "You may choose a unit from it" - the whole
+     *     tail (choose/play/stun) is wrapped in ONE OptionalEffectNode,
+     *     same reasoning as Tideturner's own three-step optional wrap.
+     *
+     * @param list<list<LexicalToken>> $sentences
+     * @param list<array> $steps appended to directly
+     * @return int number of sentences consumed (0 = no match)
+     */
+    private function tryParseOpponentRevealsHandThenPlayStun(array $sentences, int $i, array &$steps): int
+    {
+        if ($i + 3 >= count($sentences) || count($steps) !== 1 || ($steps[0]['kind'] ?? null) !== 'choose') {
+            return 0;
+        }
+        $battlefieldBindingId = $steps[0]['target']['bindingId'] ?? null;
+        if ($battlefieldBindingId === null) {
+            return 0;
+        }
+
+        $s2 = $this->canonicalWords($this->stripLeadingThen($sentences[$i]));
+        $s3 = $this->canonicalWords($this->stripLeadingThen($sentences[$i + 1]));
+        $s4 = $this->canonicalWords($this->stripLeadingThen($sentences[$i + 2]));
+        $s5 = $this->canonicalWords($this->stripLeadingThen($sentences[$i + 3]));
+        if ($s2 !== ['a', 'opponent', 'reveal', 'their', 'hand']
+            || $s3 !== ['you', 'may', 'chosen', 'a', 'unit', 'from', 'it']
+            || $s4 !== ['they', 'play', 'that', 'unit', 'to', 'that', 'battlefield zone', 'ignoring', 'any', 'and', 'all', 'costs']
+            || $s5 !== ['when', 'they', 'do', 'stun', 'it']
+        ) {
+            return 0;
+        }
+
+        $opponentRef = ['role' => 'chosen_opponent'];
+        $chosenUnitBindingId = 'binding_' . $this->nextBindingId++;
+        $emptyFilter = ['cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [], 'hasNamedTag' => null];
+        $bareAction = static fn (string $effectId, ?array $target, ?array $source): array => [
+            'kind' => 'action', 'effectId' => $effectId, 'amount' => null, 'target' => $target, 'source' => $source,
+            'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+            '_unparsedContext' => [],
+        ];
+        $boundTarget = static fn (string $bindingId): array => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]];
+
+        $revealAction = $bareAction('reveal', null, $opponentRef);
+        $revealAction['fromZone'] = ['zoneId' => 'hand', 'owner' => $opponentRef];
+
+        $chooseUnit = ['kind' => 'choose', 'target' => [
+            'bindingId' => $chosenUnitBindingId, 'determiner' => 'a', 'quantity' => null,
+            'filter' => [...$emptyFilter, 'cardTypeIds' => ['unit']],
+            'zone' => ['zoneId' => 'hand', 'owner' => $opponentRef],
+            'reference' => null,
+        ]];
+
+        $playAction = $bareAction('play', $boundTarget($chosenUnitBindingId), $opponentRef);
+        $playAction['toZone'] = [
+            'zoneId' => 'battlefield', 'owner' => null,
+            'location' => $boundTarget($battlefieldBindingId),
+        ];
+        $playAction['ignoresCost'] = 'all';
+
+        $stunAction = $bareAction('stun', $boundTarget($chosenUnitBindingId), null);
+
+        $steps[] = $revealAction;
+        $steps[] = ['kind' => 'optional', 'effect' => ['kind' => 'sequence', 'steps' => [$chooseUnit, $playAction, $stunAction]]];
+
+        return 4;
     }
 
     /**
