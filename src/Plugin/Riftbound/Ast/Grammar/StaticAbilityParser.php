@@ -49,6 +49,7 @@ final class StaticAbilityParser
         private readonly StatRefValueParser $statRefValueParser,
         private readonly PhaseTriggerParser $phaseTriggerParser,
         private readonly ?\App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface $keywordLookup = null,
+        private readonly ?PlayCostAbilityParser $playCostParser = null,
     ) {
     }
 
@@ -401,6 +402,30 @@ final class StaticAbilityParser
             // same shape as an embedded "if" clause within an effect sentence
             // (this is the ability-level counterpart of that same grammar).
             $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
+        }
+
+        // "If you've played a spell this turn, you may pay [Chaos] as an
+        // additional cost to play me. If you do, I enter ready." (Crescent
+        // Guardian, unl-122-219, the only corpus card combining a leading
+        // ability-level condition with PlayCostAbilityParser's own "you may
+        // <cost> as an additional cost" shape) - that parser requires its
+        // OWN first two words to be literally "you"/"may" and has no notion
+        // of a leading condition at all (every other corpus card with its
+        // shape starts directly with "You may..."). Tried here, AFTER the
+        // condition has already been stripped off into $condition above,
+        // rather than teaching PlayCostAbilityParser about conditions
+        // itself - this class already owns leading-condition extraction,
+        // PlayCostAbilityParser's job stays "parse this exact cost shape"
+        // only. StaticAbilityNode.modifier widened (schema 2.107) to accept
+        // an AdditionalCostAbilityNode directly, the same "reuse the
+        // existing condition slot rather than add one to the nested node"
+        // approach already used for ReplacementAbilityNode/TriggeredAbilityNode
+        // there.
+        if ($condition !== null && $this->playCostParser !== null) {
+            $additionalCost = $this->playCostParser->parse($bodyTokens);
+            if ($additionalCost !== null) {
+                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $additionalCost];
+            }
         }
 
         // Keeps the '-' debuff sign (see ModifierGrantParser::

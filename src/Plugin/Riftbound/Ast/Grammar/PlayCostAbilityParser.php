@@ -256,6 +256,29 @@ final class PlayCostAbilityParser
                 return ['kind' => 'waive_own_cost', 'resource' => 'all'];
             }
 
+            // "If you do, I enter ready." (Crescent Guardian, unl-122-219,
+            // the only corpus card with this shape) - "enter
+            // ready/exhausted" (rule 181.1's entry-state override) is
+            // otherwise ONLY ever built by ReplacementAbilityParser as its
+            // own top-level ReplacementAbilityNode, which has no way to sit
+            // as a nested AdditionalCostAbilityNode.consequence (a plain
+            // EffectNode slot). Reuses that SAME parser's exact
+            // effectId='ready'/'exhaust' action shape directly here instead
+            // - functionally the same override, just applied as this
+            // consequence's own effect rather than wrapped in a separate
+            // watchedEvent/replacement pair (the "if you do" gating already
+            // IS the condition under which entry is overridden, so no
+            // watchedEvent is needed to re-express that).
+            if (array_slice($thenCanon, 0, 2) === ['i', 'entered_board'] && in_array($thenCanon[2] ?? null, ['ready', 'exhaust'], true) && !isset($thenCanon[3])) {
+                return [
+                    'kind' => 'action', 'effectId' => $thenCanon[2], 'amount' => null,
+                    'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                    'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+                    'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+                    '_unparsedContext' => [],
+                ];
+            }
+
             return $this->sequenceParser->parse($thenWords);
         }
 

@@ -319,7 +319,8 @@ final class GenerateCardAstCommand extends Command
         );
 
         $phaseTriggerParser = new PhaseTriggerParser($sequenceParser);
-        $staticParser = new StaticAbilityParser($targetPhraseParser, $modifierGrantParser, $permissionParser, $costReductionParser, $conditionParser, $costParser, $sequenceParser, $statRefValueParser, $phaseTriggerParser, $keywordLookup);
+        $playCostParser = new PlayCostAbilityParser($costParser, $targetPhraseParser, $sequenceParser);
+        $staticParser = new StaticAbilityParser($targetPhraseParser, $modifierGrantParser, $permissionParser, $costReductionParser, $conditionParser, $costParser, $sequenceParser, $statRefValueParser, $phaseTriggerParser, $keywordLookup, $playCostParser);
         $replacementParser = new ReplacementAbilityParser($targetPhraseParser, $conditionParser);
         $keywordResolver = new KeywordAbilityResolver(
             $lexer,
@@ -344,7 +345,7 @@ final class GenerateCardAstCommand extends Command
             $staticParser,
             $replacementParser,
             $phaseTriggerParser,
-            new PlayCostAbilityParser($costParser, $targetPhraseParser, $sequenceParser),
+            $playCostParser,
             $keywordLookup,
             new FirstTimeTriggerParser($triggerSubjectParser, $triggerVerbMap, $sequenceParser),
         );

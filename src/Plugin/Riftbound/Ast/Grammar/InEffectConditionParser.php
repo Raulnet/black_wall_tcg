@@ -160,6 +160,29 @@ final class InEffectConditionParser
             return ['kind' => 'named', 'conditionId' => 'has_gained_xp_this_turn', 'of' => $this->asTargetNode(['role' => 'controller'])];
         }
 
+        // "If you've played a spell this turn, you may pay [Chaos] as an
+        // additional cost to play me." (Crescent Guardian, unl-122-219, the
+        // only corpus card with this shape) - unlike the bare
+        // has_played_card_this_turn NamedConditionId just above (any card,
+        // no type filter), this needs a TYPE-filtered check
+        // (cardTypeIds=['spell']), which that fixed predicate has no room
+        // for. Reuses EventOccurredConditionNode instead (already built for
+        // "if an enemy unit has died this turn") - its own $comment notes
+        // 'filter' constrains the AFFECTED object regardless of controller,
+        // but a controller filter on the PLAYED card itself
+        // (controller='friendly') reads identically to "YOU played it" for
+        // a card_played event, so no new field is needed here either.
+        if (($canon[0] ?? null) === "you've" && ($canon[1] ?? null) === 'play'
+            && ($canon[2] ?? null) === 'a' && ($canon[3] ?? null) === 'spell' && ($canon[4] ?? null) === 'this turn'
+            && !isset($canon[5])
+        ) {
+            return [
+                'kind' => 'event_occurred', 'eventId' => 'card_played', 'scope' => 'this_turn',
+                'filter' => ['cardTypeIds' => ['spell'], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
+                'count' => null, 'sourceCardTypeIds' => null, 'phase' => null,
+            ];
+        }
+
         // "If you've spent at least [Rainbow][Rainbow] this turn, ..."
         // (Sivir, Mercenary - sfd-143-221/sfd-143a-221, the only corpus
         // cards with this shape) - "spent" canonicalizes to Action 'lose'
