@@ -454,6 +454,54 @@ final class InEffectConditionParser
             ];
         }
 
+        // "if you have exactly 4 cards in hand and exactly 4 units at
+        // battlefields, you win the game." (Gutter Palace, unl-088-219, the
+        // only corpus card with this shape) - a compound win condition
+        // (rule 323.1) joining TWO independent counts with "and", the
+        // second ELLIPTICALLY sharing "you have" from the first ("exactly 4
+        // units at battlefields" has no verb of its own - "battlefields"
+        // canonicalizes to the OBJECT/cardTypeId token 'battlefield', not a
+        // ZONE, confirmed against real tokenizer output; "at battlefields"
+        // here is the same silently-dropped LocationQualifier convention as
+        // "units here" elsewhere, since no SPECIFIC battlefield is named).
+        // "exactly" canonicalizes to its own OPERATOR token 'equal' -
+        // distinct from the "N or fewer/more" branch just above, which only
+        // ever sees a bare digit/number-word in that position. Represented
+        // as LogicalConditionNode(and) over a ComparisonConditionNode
+        // (hand_size) and an ExistenceConditionNode whose target COUNTS
+        // rather than merely checks presence (determiner='exactly' already
+        // supports this, no new ConditionNode kind needed).
+        if (array_slice($canon, 0, 3) === ['you', 'have', 'equal']
+            && ctype_digit($canon[3] ?? '')
+            && array_slice($canon, 4, 3) === ['card', 'in', 'hand']
+            && ($canon[7] ?? null) === 'and'
+            && ($canon[8] ?? null) === 'equal'
+            && ctype_digit($canon[9] ?? '')
+            && ($canon[10] ?? null) === 'unit'
+            && ($canon[11] ?? null) === 'at'
+            && ($canon[12] ?? null) === 'battlefield'
+            && !isset($canon[13])
+        ) {
+            $handCount = (int) $canon[3];
+            $unitCount = (int) $canon[9];
+
+            return ['kind' => 'logical', 'op' => 'and', 'conditions' => [
+                [
+                    'kind' => 'comparison', 'operator' => 'equals',
+                    'left' => ['kind' => 'stat_ref', 'stat' => 'hand_size', 'of' => $this->asTargetNode(['role' => 'controller']), 'aggregation' => null],
+                    'right' => ['kind' => 'constant', 'amount' => $handCount],
+                ],
+                [
+                    'kind' => 'existence', 'negated' => false,
+                    'target' => [
+                        'bindingId' => null, 'determiner' => 'exactly', 'quantity' => ['kind' => 'constant', 'amount' => $unitCount],
+                        'filter' => ['cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
+                        'zone' => null, 'reference' => null,
+                    ],
+                ],
+            ]];
+        }
+
         if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'assigned'
             && ctype_digit($canon[2] ?? '') && array_slice($canon, 3, 2) === ['or', 'more']
             && array_slice($canon, 5, 2) === ['excess', 'damage']
