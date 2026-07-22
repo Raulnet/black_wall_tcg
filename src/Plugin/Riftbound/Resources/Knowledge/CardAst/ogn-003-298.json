@@ -1,0 +1,68 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-003-298",
+    "computedFromRulesTextHash": "4712892baebfb4a1871cd5a03b09df0d0f3f90994fab3741a54c333a788c4a80",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "assault",
+            "value": 2,
+            "reminderText": "+2 :rb_might: while I'm an attacker."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "discard",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": {
+                    "bindingId": "discarded_card_1",
+                    "determiner": "exactly",
+                    "quantity": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "filter": {
+                        "cardTypeIds": [],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,78 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-248-221",
+    "computedFromRulesTextHash": "447da5de8647161b08f2656f23fdaf1b0129d9d41eddc25aef738ebb35a573a4",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [
+                "reaction"
+            ],
+            "effect": {
+                "kind": "action",
+                "effectId": "draw",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "useRestriction": {
+                "kind": "use_restriction",
+                "purposes": null,
+                "frequency": null,
+                "condition": {
+                    "kind": "event_occurred",
+                    "eventId": "chosen",
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit",
+                            "gear"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "enemy",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null
+                    },
+                    "scope": "this_turn",
+                    "count": {
+                        "kind": "constant",
+                        "amount": 2
+                    },
+                    "sourceCardTypeIds": [
+                        "spell",
+                        "unit"
+                    ]
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

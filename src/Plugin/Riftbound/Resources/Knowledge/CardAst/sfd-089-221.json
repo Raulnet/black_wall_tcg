@@ -1,0 +1,93 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-089-221",
+    "computedFromRulesTextHash": "0adafb0885219989646a05bdf5ef5c6bfa49a7ba7683b37a0ddea89652633c24",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "increase",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [],
+                        "tags": [
+                            "Mech"
+                        ],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "held"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "create_token",
+                "bindingId": null,
+                "token": {
+                    "cardTypeIds": [
+                        "unit"
+                    ],
+                    "tags": [
+                        "Mech"
+                    ],
+                    "might": 3,
+                    "domains": [],
+                    "entersReady": false,
+                    "grantedKeywordIds": []
+                },
+                "copySource": null,
+                "destination": {
+                    "zoneId": "base",
+                    "owner": {
+                        "role": "controller"
+                    }
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

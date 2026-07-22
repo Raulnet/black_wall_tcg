@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.108"
+                "2.109"
             ]
         },
         "cardId": {
@@ -3389,6 +3389,7 @@
             "additionalProperties": false,
             "required": [
                 "kind",
+                "optional",
                 "keywordId",
                 "costChoices",
                 "consequence"
@@ -3396,6 +3397,10 @@
             "properties": {
                 "kind": {
                     "const": "additional_cost"
+                },
+                "optional": {
+                    "type": "boolean",
+                    "$comment": "Added (schema 2.109) to carry rule 356's distinction between an OPTIONAL additional cost ('you may <cost>') and a MANDATORY one ('As an additional cost to play this, <cost>' with no 'you may'). true for every 'you may ... as an additional cost' form and for Repeat/Accelerate (rule 356.2's optional-cost family); false only for the mandatory leading-marker form (Cruel Patron, Legion Quartermaster, Heedless Resurrection, Sacrifice). ESSENTIAL rather than cosmetic: only an optional additional cost creates a 'pay / don't pay' decision at play time, so the runtime legal-move generator must enumerate two play variants for optional=true and exactly one for optional=false - and a resolution-time conditional on the paid_additional_cost predicate (Meditation's draw 2 / draw 1 branch) is only reachable when optional=true. Before this flag the mandatory 'to play me' form was silently read as if optional (keywordId=null), a documented simplification now resolved. Distinct from the paid_additional_cost NamedConditionId, which reads WHETHER the cost was paid at resolution; this describes WHETHER paying was ever a choice at play time."
                 },
                 "keywordId": {
                     "anyOf": [

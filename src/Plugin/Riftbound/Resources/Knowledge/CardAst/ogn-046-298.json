@@ -1,0 +1,55 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-046-298",
+    "computedFromRulesTextHash": "c7bacf886d5b8e5fcd69e61e57e9b329cd306e6ca1b1135b065c901bc047802a",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "increase",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "this_turn",
+                    "condition": null
+                }
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

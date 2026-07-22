@@ -1,0 +1,50 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-220-221",
+    "computedFromRulesTextHash": "3fea5b26b23a9b8c577ce78228ac6736034d7aa8f38dff2191cb444b1480e22e",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "conquered"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                },
+                "then": {
+                    "kind": "create_token",
+                    "bindingId": null,
+                    "token": {
+                        "cardTypeIds": [
+                            "gear"
+                        ],
+                        "tags": [
+                            "Gold"
+                        ],
+                        "might": null,
+                        "domains": [],
+                        "entersReady": false,
+                        "grantedKeywordIds": []
+                    },
+                    "copySource": null,
+                    "destination": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

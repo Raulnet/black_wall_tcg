@@ -1,0 +1,209 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-140-219",
+    "computedFromRulesTextHash": "544bba6a2342c6c816ced7eca7e4ea11b5e3dff60e009207208c05198dde859e",
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "choose",
+                        "target": {
+                            "bindingId": "binding_42",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "enemy",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [
+                                    {
+                                        "kind": "comparison",
+                                        "operator": "less_than_or_equal",
+                                        "left": {
+                                            "kind": "stat_ref",
+                                            "stat": "might",
+                                            "of": {
+                                                "bindingId": null,
+                                                "determiner": "self",
+                                                "quantity": null,
+                                                "filter": {},
+                                                "zone": null,
+                                                "reference": {
+                                                    "role": "filtered_object"
+                                                }
+                                            },
+                                            "aggregation": null
+                                        },
+                                        "right": {
+                                            "kind": "constant",
+                                            "amount": 3
+                                        }
+                                    }
+                                ],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        }
+                    },
+                    {
+                        "kind": "conditional",
+                        "condition": {
+                            "kind": "named",
+                            "conditionId": "paid_additional_cost",
+                            "of": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null
+                            }
+                        },
+                        "then": {
+                            "kind": "choose",
+                            "target": {
+                                "bindingId": "binding_42",
+                                "determiner": "a",
+                                "quantity": null,
+                                "filter": {
+                                    "cardTypeIds": [
+                                        "unit"
+                                    ],
+                                    "tags": [],
+                                    "lacksTags": [],
+                                    "controller": "enemy",
+                                    "namedConditions": [],
+                                    "lacksNamedConditions": [],
+                                    "hasKeywordIds": [],
+                                    "excludes": null,
+                                    "statComparisons": [],
+                                    "hasNamedTag": null
+                                },
+                                "zone": null,
+                                "reference": null
+                            }
+                        },
+                        "else": null
+                    },
+                    {
+                        "kind": "sequence",
+                        "steps": [
+                            {
+                                "kind": "action",
+                                "effectId": "gain_control",
+                                "amount": null,
+                                "target": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": "binding_42"
+                                    }
+                                },
+                                "source": null,
+                                "fromZone": null,
+                                "toZone": null,
+                                "resource": null,
+                                "domain": null,
+                                "attribute": null,
+                                "attributeB": null,
+                                "enterExhausted": null,
+                                "ignoresCost": null,
+                                "costReduction": null,
+                                "_unparsedContext": []
+                            },
+                            {
+                                "kind": "sequence",
+                                "steps": [
+                                    {
+                                        "kind": "action",
+                                        "effectId": "exhaust",
+                                        "amount": null,
+                                        "target": {
+                                            "bindingId": null,
+                                            "determiner": "self",
+                                            "quantity": null,
+                                            "filter": {},
+                                            "zone": null,
+                                            "reference": {
+                                                "role": "target_binding",
+                                                "targetBindingId": "binding_42"
+                                            }
+                                        },
+                                        "source": null,
+                                        "fromZone": null,
+                                        "toZone": null,
+                                        "resource": null,
+                                        "domain": null,
+                                        "attribute": null,
+                                        "attributeB": null,
+                                        "enterExhausted": null,
+                                        "ignoresCost": null,
+                                        "costReduction": null,
+                                        "_unparsedContext": []
+                                    },
+                                    {
+                                        "kind": "action",
+                                        "effectId": "recall",
+                                        "amount": null,
+                                        "target": {
+                                            "bindingId": null,
+                                            "determiner": "self",
+                                            "quantity": null,
+                                            "filter": {},
+                                            "zone": null,
+                                            "reference": {
+                                                "role": "target_binding",
+                                                "targetBindingId": "binding_42"
+                                            }
+                                        },
+                                        "source": null,
+                                        "fromZone": null,
+                                        "toZone": null,
+                                        "resource": null,
+                                        "domain": null,
+                                        "attribute": null,
+                                        "attributeB": null,
+                                        "enterExhausted": null,
+                                        "ignoresCost": null,
+                                        "costReduction": null,
+                                        "_unparsedContext": []
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "additionalCost": {
+                "kind": "additional_cost",
+                "optional": true,
+                "keywordId": null,
+                "costChoices": [
+                    {
+                        "kind": "resource",
+                        "resource": "xp",
+                        "amount": 5,
+                        "domain": null
+                    }
+                ],
+                "consequence": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

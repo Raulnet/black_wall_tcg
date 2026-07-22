@@ -1,0 +1,60 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-074-298",
+    "computedFromRulesTextHash": "499cf887f3e25a6c3383833a55b3614bc071d0cc905b6c088cca29e487663f4e",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "shield",
+            "value": null,
+            "reminderText": "+1 :rb_might: while I'm a defender."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "tank",
+            "value": null,
+            "reminderText": "I must be assigned combat damage first."
+        },
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "grant_keyword",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": {
+                            "role": "self"
+                        },
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": "shield",
+                "grantedCost": null,
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,120 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-035-219",
+    "computedFromRulesTextHash": "94416fd11a006149bf64620f96f80b1e6b74b8e64e0e353e75ba09ca0bc6c1fe",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "existence",
+                "negated": false,
+                "target": {
+                    "bindingId": null,
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "enemy",
+                        "namedConditions": [
+                            "is_stunned"
+                        ],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                }
+            },
+            "modifier": {
+                "kind": "cost_modifier",
+                "appliesTo": "own_play_cost",
+                "reductionPerMatch": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 2,
+                    "domain": null
+                },
+                "reductionIsChoice": false,
+                "countedBy": null,
+                "minimumCost": null,
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        },
+        {
+            "kind": "replacement",
+            "watchedEvent": {
+                "events": [
+                    "entered_board"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self"
+                },
+                "filters": [
+                    {
+                        "kind": "existence",
+                        "negated": false,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "enemy",
+                                "namedConditions": [
+                                    "is_stunned"
+                                ],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        }
+                    }
+                ]
+            },
+            "replacement": {
+                "kind": "action",
+                "effectId": "ready",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "amount": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

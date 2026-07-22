@@ -1,0 +1,84 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-168-219",
+    "computedFromRulesTextHash": "3ac3c6abbdd8e7b11734e795582419f4b740767f1bd833edbf6d100215d32348",
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "cost_modifier",
+                        "appliesTo": "own_play_cost",
+                        "reductionPerMatch": {
+                            "kind": "resource",
+                            "resource": "energy",
+                            "amount": 2,
+                            "domain": null
+                        },
+                        "reductionIsChoice": false,
+                        "countedBy": null,
+                        "minimumCost": null,
+                        "linkedCostBinding": null,
+                        "direction": "decrease"
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "play",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "with",
+                            "cost",
+                            "no more than",
+                            ":rb_energy_2:",
+                            "and",
+                            "no more than",
+                            ":rb_rune_rainbow:",
+                            "from",
+                            "your",
+                            "trash",
+                            "ignoring",
+                            "its",
+                            "cost"
+                        ]
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

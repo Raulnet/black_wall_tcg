@@ -1,0 +1,114 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-252-298",
+    "computedFromRulesTextHash": "e5f8e6830a102309cb3a3a8003dc5c58f385fa1c2fa986647ed59d6930bb09e8",
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "deal_damage",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 5
+                },
+                "target": {
+                    "bindingId": "binding_183",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "additionalCost": null
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "conquered"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "discard",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 1
+                    }
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "return",
+                    "amount": null,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    },
+                    "source": null,
+                    "fromZone": {
+                        "zoneId": "trash",
+                        "owner": {
+                            "role": "controller"
+                        }
+                    },
+                    "toZone": {
+                        "zoneId": "hand",
+                        "owner": {
+                            "role": "controller"
+                        }
+                    },
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

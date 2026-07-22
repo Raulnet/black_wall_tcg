@@ -1,0 +1,48 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-103-298",
+    "computedFromRulesTextHash": "69fa69ed2a5dbc007b69c328680845ee37fdc3e7e332ab2fd1b22bb8cde13aaf",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "increase",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "this_turn",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

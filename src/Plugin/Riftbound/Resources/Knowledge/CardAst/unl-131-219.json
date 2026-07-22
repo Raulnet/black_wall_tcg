@@ -1,0 +1,119 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-131-219",
+    "computedFromRulesTextHash": "95c449d7dd55b5c512095c59f41792e461a25d8fbf511bbd39a1bb9c7aea4211",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "counter",
+                        "amount": null,
+                        "target": {
+                            "bindingId": "binding_1",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "spell"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "return",
+                        "amount": null,
+                        "target": {
+                            "bindingId": "return_target_1",
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "binding_1"
+                            }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": {
+                            "zoneId": "hand",
+                            "owner": {
+                                "role": "owner_of_binding",
+                                "targetBindingId": "return_target_1"
+                            }
+                        },
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "instead",
+                            "of",
+                            "putting",
+                            "it",
+                            "in",
+                            "their",
+                            "trash"
+                        ]
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "predict",
+                        "amount": null,
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

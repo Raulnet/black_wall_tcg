@@ -1,0 +1,50 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-043-298",
+    "computedFromRulesTextHash": "a9e62e4e50c10df782cdf9808460d989e23de65854d91741e282d0b26bb866e3",
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "move",
+                "amount": null,
+                "target": {
+                    "bindingId": "binding_38",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "enemy",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

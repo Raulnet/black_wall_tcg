@@ -1,0 +1,57 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-054a-221",
+    "computedFromRulesTextHash": "de93f1332a5816e5be26ffad268b623cd0e726042b6f9e394028d6a742fe8723",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "deflect",
+            "value": null,
+            "reminderText": "Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability."
+        },
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "grant_keyword",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [],
+                        "tags": [
+                            "Equipment"
+                        ],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": {
+                        "zoneId": "hand",
+                        "owner": {
+                            "role": "controller"
+                        }
+                    },
+                    "reference": null
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": "quick_draw",
+                "grantedCost": null,
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

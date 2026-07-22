@@ -1,0 +1,112 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-104-298",
+    "computedFromRulesTextHash": "06745e8272b8103104bd5308a02ee1582ddc4191205eb44b83146d5d57623a8f",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "return",
+                        "amount": null,
+                        "target": {
+                            "bindingId": "return_target_1",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "friendly",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": {
+                            "zoneId": "hand",
+                            "owner": {
+                                "role": "owner_of_binding",
+                                "targetBindingId": "return_target_1"
+                            }
+                        },
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "channel",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 1
+                        },
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "rune"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": {
+                            "role": "owner_of_binding",
+                            "targetBindingId": "return_target_1"
+                        },
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "exhausted"
+                        ]
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

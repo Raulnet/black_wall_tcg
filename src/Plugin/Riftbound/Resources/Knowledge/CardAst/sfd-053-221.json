@@ -1,0 +1,114 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-053-221",
+    "computedFromRulesTextHash": "5704e2be8419f2f6da6946482b6a06dc0fe008fdb8bd8977658a05c202522dd1",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve, including to a battlefield you control."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "heal",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "each",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "friendly",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "move",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "enemy",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "from",
+                            "here",
+                            "to",
+                            "its",
+                            "base"
+                        ]
+                    }
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}

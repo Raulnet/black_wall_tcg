@@ -1,0 +1,37 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-002-298",
+    "computedFromRulesTextHash": "78a4e7d4d2f714a57c489d10a0cc81c8d50c83f034a60d6db04a0dfd831ffd39",
+    "abilities": [
+        {
+            "kind": "additional_cost",
+            "optional": true,
+            "keywordId": null,
+            "costChoices": [
+                {
+                    "kind": "discard",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 1
+                    }
+                }
+            ],
+            "consequence": {
+                "kind": "cost_modifier",
+                "appliesTo": "own_play_cost",
+                "reductionPerMatch": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 2,
+                    "domain": null
+                },
+                "reductionIsChoice": null,
+                "countedBy": null,
+                "minimumCost": null,
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        }
+    ],
+    "diagnostics": []
+}

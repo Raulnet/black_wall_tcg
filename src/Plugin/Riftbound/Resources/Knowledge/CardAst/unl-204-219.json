@@ -1,0 +1,63 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-204-219",
+    "computedFromRulesTextHash": "be5adee545f3d04bc647a86f74524b8d416e354fd1d0c803b1b760c20498de1c",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "action",
+            "value": null,
+            "reminderText": "Play on your turn or in showdowns."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "choose",
+                        "target": {
+                            "bindingId": "binding_111",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "enemy",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        }
+                    },
+                    {
+                        "kind": "unresolved",
+                        "rawText": "places it on the top or bottom of their Main Deck",
+                        "reason": "unrecognized leaf effect"
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "unrecognized leaf effect",
+            "abilityIndex": 1,
+            "path": "/effect/steps/1",
+            "recoverable": true
+        }
+    ]
+}

@@ -1,0 +1,39 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-105-298",
+    "computedFromRulesTextHash": "8ea85da7e1ab2c72a0b73d2a9660cb64c6b358f827d494dfee79314c564ed754",
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "deal_damage",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 6
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": [
+                    "each",
+                    "of",
+                    "up to",
+                    "two",
+                    "units"
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

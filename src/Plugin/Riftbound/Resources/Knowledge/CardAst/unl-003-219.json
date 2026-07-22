@@ -1,0 +1,69 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-003-219",
+    "computedFromRulesTextHash": "e6f4a6d127bd2f01ca1ee5f1ee4b099088c16782c21cc40b8a4786a1713ba77f",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "hidden",
+            "value": null,
+            "reminderText": "Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "deal_damage",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 2
+                },
+                "target": {
+                    "bindingId": "binding_125",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "enemy",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}

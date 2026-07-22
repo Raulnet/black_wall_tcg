@@ -1,0 +1,101 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-057-298",
+    "computedFromRulesTextHash": "1aa10f7ebee5e76f86d5cfa2b0dbc3553d7742546549e4560f2169f6444de0ce",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "hidden",
+            "value": null,
+            "reminderText": "Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "action",
+            "value": null,
+            "reminderText": "Play on your turn or in showdowns."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "modifier",
+                        "layer": "ability",
+                        "operation": "grant_keyword",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "attribute": null,
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 3
+                        },
+                        "grantedKeywordId": "shield",
+                        "grantedCost": null,
+                        "duration": {
+                            "kind": "this_turn",
+                            "condition": null
+                        }
+                    },
+                    {
+                        "kind": "modifier",
+                        "layer": "ability",
+                        "operation": "grant_keyword",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "attribute": null,
+                        "amount": null,
+                        "grantedKeywordId": "tank",
+                        "grantedCost": null,
+                        "duration": {
+                            "kind": "this_turn",
+                            "condition": null
+                        }
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

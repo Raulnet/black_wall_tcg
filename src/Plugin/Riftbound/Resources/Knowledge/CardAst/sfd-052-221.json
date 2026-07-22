@@ -1,0 +1,62 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-052-221",
+    "computedFromRulesTextHash": "0b08a1c5d0110fab4b6d6d9eb10e18538a79972bb463e1bf08740191269e3a5f",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "increase",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 3
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "this_turn",
+                    "condition": null
+                }
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

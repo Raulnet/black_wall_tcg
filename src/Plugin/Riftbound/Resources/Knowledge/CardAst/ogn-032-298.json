@@ -1,0 +1,70 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-032-298",
+    "computedFromRulesTextHash": "b808f7a7f09efa259296a981ee049c0460d56d822abe1158528a7b57807db2f8",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "delayed",
+                "filter": {
+                    "cardTypeIds": [
+                        "spell"
+                    ],
+                    "tags": [],
+                    "lacksTags": [],
+                    "controller": "friendly",
+                    "namedConditions": [],
+                    "lacksNamedConditions": [],
+                    "hasKeywordIds": [],
+                    "excludes": null
+                },
+                "boundTo": null,
+                "scope": "this_turn",
+                "quantifier": "first",
+                "eventId": "card_played",
+                "appliedEffect": {
+                    "kind": "modifier",
+                    "layer": "arithmetic",
+                    "operation": "increase",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "event_param"
+                        }
+                    },
+                    "attribute": "bonus_damage",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "grantedKeywordId": null,
+                    "duration": {
+                        "kind": "permanent",
+                        "condition": null
+                    }
+                }
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

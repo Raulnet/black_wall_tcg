@@ -1,0 +1,125 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-194-221",
+    "computedFromRulesTextHash": "726a49d0c3a9901a218b1abc272dd2553ed42af90163db350a3e44e4757e892f",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "choose",
+                        "target": {
+                            "bindingId": "binding_44",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        }
+                    },
+                    {
+                        "kind": "would_instead",
+                        "subject": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "binding_44"
+                            }
+                        },
+                        "event": "be_dealt_damage",
+                        "scope": "this_turn",
+                        "condition": null,
+                        "replacement": {
+                            "kind": "action",
+                            "effectId": "prevent_damage",
+                            "amount": null,
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "target_binding",
+                                    "targetBindingId": "binding_44"
+                                }
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        }
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "draw",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 1
+                        },
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

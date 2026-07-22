@@ -1,0 +1,78 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-098-221",
+    "computedFromRulesTextHash": "da3f83cb372d182bafae55be9e3faafd50c89ef78cf0e8af3937cb9f10372812",
+    "abilities": [
+        {
+            "kind": "additional_cost",
+            "optional": true,
+            "keywordId": null,
+            "costChoices": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                }
+            ],
+            "consequence": null
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "conditional",
+                "condition": {
+                    "kind": "named",
+                    "conditionId": "paid_additional_cost",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "buff",
+                    "amount": null,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    },
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                },
+                "else": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

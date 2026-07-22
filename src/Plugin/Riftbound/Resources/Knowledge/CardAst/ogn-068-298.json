@@ -1,0 +1,145 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-068-298",
+    "computedFromRulesTextHash": "455abc3c987c114c56e3162c7c4936f41f4bbd69c537e6b0396a6e8a19366851",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "restrict_permission",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": null,
+                "permissionId": "assigned_damage_last",
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        },
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "deal_damage",
+                        "amount": {
+                            "kind": "stat_ref",
+                            "stat": "might",
+                            "of": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "self"
+                                }
+                            },
+                            "aggregation": null
+                        },
+                        "target": {
+                            "bindingId": "binding_30",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "modifier",
+                        "layer": "ability",
+                        "operation": "restrict_permission",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        },
+                        "attribute": null,
+                        "amount": null,
+                        "grantedKeywordId": null,
+                        "permissionId": "activate_this_ability",
+                        "duration": {
+                            "kind": "while_condition",
+                            "condition": {
+                                "kind": "named",
+                                "conditionId": "is_at_battlefield",
+                                "of": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "self"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ]
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

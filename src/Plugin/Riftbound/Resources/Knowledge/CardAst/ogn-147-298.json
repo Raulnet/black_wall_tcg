@@ -1,0 +1,105 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-147-298",
+    "computedFromRulesTextHash": "06db3ac0b2d0fa57f921b07fe8b5c28c23f162a9621e794048a1afe5258bb152",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "spend_buff",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    }
+                },
+                "then": {
+                    "kind": "sequence",
+                    "steps": [
+                        {
+                            "kind": "action",
+                            "effectId": "buff",
+                            "amount": null,
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "self"
+                                }
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        },
+                        {
+                            "kind": "action",
+                            "effectId": "ready",
+                            "amount": null,
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "self"
+                                }
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        }
+                    ]
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

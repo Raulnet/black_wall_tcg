@@ -109,29 +109,79 @@ final class PlayCostAbilityParser
         $first = array_values(array_filter($sentences[0], static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $first);
 
-        // "As an additional cost to play me, <cost>." - the MANDATORY mirror
-        // of "You may <cost> as an additional cost..." (Cruel Patron, Legion
-        // Quartermaster): the cost clause comes AFTER this prefix, in the
-        // same sentence, not before "as an additional cost" and not in a
-        // separate "you may" sentence. Found by checking these cards' actual
-        // full text rather than assuming "kill a friendly unit." was a bare,
-        // subject-less action - it never appears alone, always preceded by
-        // this marker. Note: unlike keywordId=null's usual "you may" (truly
-        // optional) reading, this phrasing is grammatically MANDATORY - the
-        // schema does not currently distinguish the two, a known simplification.
-        if (array_slice($canon, 0, 7) === ['as', 'a', 'additional', 'cost', 'to', 'play', 'me']) {
-            $costTokens = array_slice($first, 7);
+        // "As an additional cost to play me/this, <cost>." - the leading-
+        // marker mirror of "You may <cost> as an additional cost...": the cost
+        // clause comes AFTER this prefix, in the same sentence, not before "as
+        // an additional cost" and not in a separate "you may" sentence. "me"
+        // is a permanent (Cruel Patron, Legion Quartermaster, Stalking Wolf);
+        // "this" is a SPELL (Heedless Resurrection, Sacrifice, Meditation),
+        // reached here via AstAssembler::buildSpellEffectAbility instead of a
+        // Static-shape group - previously never matched (the prefix hard-coded
+        // "me"), so a spell's play-time additional cost was silently flattened
+        // into its RESOLUTION effect (a cost_gated / a plain kill action) with
+        // additionalCost left null, confusing rule 349's play phase with the
+        // spell's resolution - the "silent-but-wrong" class of bug this
+        // project keeps finding. Rule 356 distinguishes MANDATORY additional
+        // costs from OPTIONAL ("you may") ones; that distinction is now carried
+        // by the 'optional' flag (essential for the engine's legal-move
+        // generator - only an optional cost creates a "pay / don't pay" branch
+        // at play time).
+        if (array_slice($canon, 0, 6) === ['as', 'a', 'additional', 'cost', 'to', 'play']
+            && in_array($canon[6] ?? null, ['me', 'this'], true)
+        ) {
+            $pronoun = $canon[6];
+            $afterMarker = array_slice($first, 7);
+            $afterMarkerCanon = array_slice($canon, 7);
+
+            // Optional leading form "...to play this, you may <cost>. If you
+            // do, <effect>. Otherwise, <effect>." (Meditation) - the "you may"
+            // makes the cost optional, and the "If you do/Otherwise" is the
+            // SPELL'S OWN effect (a conditional on paid_additional_cost, built
+            // downstream by SequenceEffectParser from the remainder), NOT a
+            // cost-local consequence.
+            $optional = ($afterMarkerCanon[0] ?? null) === 'you' && ($afterMarkerCanon[1] ?? null) === 'may';
+            $costTokens = $optional ? array_slice($afterMarker, 2) : $afterMarker;
+
             $costResult = $this->costParser->parseSegment($costTokens);
             if ($costResult === [] || $costResult[0]['kind'] === 'unresolved') {
                 return null;
             }
             $costChoice = $this->bindCostChoiceTarget($costResult[0]);
-            $consumedSentences = count($sentences) > 1 ? 2 : 1;
-            $consequence = $consumedSentences === 2 ? $this->parseConsequence($sentences[1], $costChoice) : null;
+
+            if ($optional) {
+                // The whole "If you do, X. Otherwise, Y." effect stays in the
+                // remainder for the effect builder - never consumed here.
+                $consumedSentences = 1;
+                $consequence = null;
+            } elseif ($pronoun === 'me') {
+                // Permanent: unchanged behavior - a lone trailing sentence is
+                // this cost's own consequence (a permanent's Static-shape group
+                // has no separate main effect after the cost).
+                $consumedSentences = count($sentences) > 1 ? 2 : 1;
+                $consequence = $consumedSentences === 2 ? $this->parseConsequence($sentences[1], $costChoice) : null;
+            } else {
+                // Spell ("play this"), MANDATORY cost: the sentences after the
+                // cost are the SPELL'S OWN effect, not a consequence - only
+                // consume the next one as a consequence if it actually resolves
+                // to a real consequence shape (the same guard the "you may ...
+                // as an additional cost" spell path below applies, to avoid
+                // swallowing the spell's main effect - Heedless Resurrection,
+                // Sacrifice both keep their effect this way).
+                $consumedSentences = 1;
+                $consequence = null;
+                if (count($sentences) > 1) {
+                    $candidateConsequence = $this->parseConsequence($sentences[1], $costChoice);
+                    if (($candidateConsequence['kind'] ?? null) !== 'unresolved') {
+                        $consequence = $candidateConsequence;
+                        $consumedSentences = 2;
+                    }
+                }
+            }
 
             return [
                 'ability' => [
                     'kind' => 'additional_cost',
+                    'optional' => $optional,
                     'keywordId' => null,
                     'costChoices' => [$costChoice],
                     'consequence' => $consequence,
@@ -212,6 +262,9 @@ final class PlayCostAbilityParser
         return [
             'ability' => [
                 'kind' => 'additional_cost',
+                // "You may <cost> as an additional cost" is rule 356's OPTIONAL
+                // additional cost by construction (the "you may").
+                'optional' => true,
                 'keywordId' => null,
                 'costChoices' => [$costChoice],
                 'consequence' => $consequence,

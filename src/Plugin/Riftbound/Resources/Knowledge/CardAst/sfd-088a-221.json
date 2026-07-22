@@ -1,0 +1,158 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-088a-221",
+    "computedFromRulesTextHash": "3d88289172c6d90d801508cdbaf3a38e654e388f8435ea3a9c1a9004a6adf8d4",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                },
+                {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": "mind"
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "draw",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "useRestriction": null
+        },
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 4,
+                    "domain": null
+                },
+                {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": "mind"
+                },
+                {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": "mind"
+                },
+                {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": "mind"
+                },
+                {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": "mind"
+                },
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "gain_point",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": [
+                    "point"
+                ]
+            },
+            "useRestriction": null
+        },
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "restrict_permission",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": null,
+                "permissionId": "activate_my_abilities",
+                "duration": {
+                    "kind": "while_condition",
+                    "condition": {
+                        "kind": "named",
+                        "conditionId": "is_at_battlefield",
+                        "of": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

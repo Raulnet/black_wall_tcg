@@ -1,0 +1,99 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-196-221",
+    "computedFromRulesTextHash": "4c8ad45a88ebdad833ac56b32437525b70d7ede1705513892f9b766a10be2685",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "modifier",
+                        "layer": "arithmetic",
+                        "operation": "increase",
+                        "target": {
+                            "bindingId": "compound_grant_first",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "attribute": "might",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 2
+                        },
+                        "grantedKeywordId": null,
+                        "duration": {
+                            "kind": "this_turn",
+                            "condition": null
+                        }
+                    },
+                    {
+                        "kind": "modifier",
+                        "layer": "arithmetic",
+                        "operation": "decrease",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": {
+                                    "role": "target_binding",
+                                    "targetBindingId": "compound_grant_first"
+                                },
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "attribute": "might",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 2
+                        },
+                        "grantedKeywordId": null,
+                        "duration": {
+                            "kind": "this_turn",
+                            "condition": null
+                        }
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

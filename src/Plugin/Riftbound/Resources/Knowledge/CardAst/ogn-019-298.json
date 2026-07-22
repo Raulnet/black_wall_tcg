@@ -1,0 +1,76 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-019-298",
+    "computedFromRulesTextHash": "1a3bfd15dd4f9ea368cc0b52a5587a788f44074284fd0b48eda11c11924a7266",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "named",
+                "conditionId": "has_discarded_card_this_turn",
+                "of": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "controller"
+                    }
+                }
+            },
+            "modifier": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "modifier",
+                        "layer": "ability",
+                        "operation": "grant_keyword",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        },
+                        "attribute": null,
+                        "amount": null,
+                        "grantedKeywordId": "assault",
+                        "grantedCost": null,
+                        "duration": {
+                            "kind": "permanent",
+                            "condition": null
+                        }
+                    },
+                    {
+                        "kind": "modifier",
+                        "layer": "ability",
+                        "operation": "grant_keyword",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        },
+                        "attribute": null,
+                        "amount": null,
+                        "grantedKeywordId": "ganking",
+                        "grantedCost": null,
+                        "duration": {
+                            "kind": "permanent",
+                            "condition": null
+                        }
+                    }
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}

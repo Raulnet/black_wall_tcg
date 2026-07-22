@@ -1,0 +1,48 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-125-298",
+    "computedFromRulesTextHash": "d46e0dceb7f1754affc947386d1efd4d4d7054323363e8479578071a81a88a9b",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "named",
+                "conditionId": "is_buffed",
+                "of": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                }
+            },
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "grant_keyword",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": "ganking",
+                "grantedCost": null,
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

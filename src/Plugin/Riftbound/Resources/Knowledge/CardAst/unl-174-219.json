@@ -1,0 +1,71 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-174-219",
+    "computedFromRulesTextHash": "d649f64efa16e127d028e0c19ba5f426e7d717e4288bfa69328deb43e3a84320",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "permanent_killed"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": null,
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "filters": [
+                    {
+                        "kind": "unresolved",
+                        "rawText": "ordinal=1 during your Beginning Phase each turn",
+                        "reason": "ordinal per-turn occurrence limiter (\"the Nth time... each turn\") not modeled - needs a runtime occurrence counter this schema does not have yet"
+                    }
+                ]
+            },
+            "condition": null,
+            "effect": {
+                "kind": "unresolved",
+                "rawText": "must kill one of their units",
+                "reason": "unrecognized leaf effect"
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "ordinal per-turn occurrence limiter (\"the Nth time... each turn\") not modeled - needs a runtime occurrence counter this schema does not have yet",
+            "abilityIndex": 0,
+            "path": "/trigger/filters/0",
+            "recoverable": true
+        },
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "unrecognized leaf effect",
+            "abilityIndex": 0,
+            "path": "/effect",
+            "recoverable": true
+        }
+    ]
+}

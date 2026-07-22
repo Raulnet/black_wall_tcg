@@ -1,0 +1,57 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-150-221",
+    "computedFromRulesTextHash": "f86b3b276d3a1959347fbf2953df53247b45ce039a4a91bc78d1b393b2fd22d1",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": "chaos"
+                },
+                {
+                    "kind": "recycle",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 2
+                    },
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "attach",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null
+                },
+                "amount": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

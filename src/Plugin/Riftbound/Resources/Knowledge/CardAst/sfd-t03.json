@@ -1,0 +1,61 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-t03",
+    "computedFromRulesTextHash": "ddbf7516a2128b3ad78daa7797045a33d223bff2bf236fe99d30fbd33062798e",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "kill",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    }
+                },
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [
+                "reaction"
+            ],
+            "effect": {
+                "kind": "action",
+                "effectId": "add_resource",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": "power",
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

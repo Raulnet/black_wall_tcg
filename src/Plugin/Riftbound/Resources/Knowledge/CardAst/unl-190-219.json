@@ -1,0 +1,76 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-190-219",
+    "computedFromRulesTextHash": "2ee88cb0792c8c60ed1054a9d06513b9ffc538c5376237a8aa2dd43272bfe957",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "counter",
+                        "amount": null,
+                        "target": {
+                            "bindingId": "binding_117",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "spell"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "unresolved",
+                        "rawText": "can't play spells this turn",
+                        "reason": "unrecognized leaf effect"
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "unrecognized leaf effect",
+            "abilityIndex": 1,
+            "path": "/effect/steps/1",
+            "recoverable": true
+        }
+    ]
+}

@@ -1,0 +1,58 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-179-298",
+    "computedFromRulesTextHash": "2b3f63ca746524c45024baf9df225f1130bac35e609149889401e2ee90eeac5b",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "action",
+            "value": null,
+            "reminderText": "Play on your turn or in showdowns."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "kill",
+                "amount": null,
+                "target": {
+                    "bindingId": "binding_2",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "gear"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": {
+                    "role": "each_player"
+                },
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

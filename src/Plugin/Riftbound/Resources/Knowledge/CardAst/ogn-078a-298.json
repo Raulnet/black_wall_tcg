@@ -1,0 +1,85 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-078a-298",
+    "computedFromRulesTextHash": "dc6a5a5ea234c21aa8ab8e7105272ce02f375224300d3757c11200a0ed249c31",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "shield",
+            "value": null,
+            "reminderText": "+1 :rb_might: while I'm a defender."
+        },
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "buff",
+                "amount": null,
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "useRestriction": null
+        },
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "grant_permission",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": null,
+                "permissionId": "multiple_buffs",
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

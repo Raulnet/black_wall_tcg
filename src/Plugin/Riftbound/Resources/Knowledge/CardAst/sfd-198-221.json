@@ -1,0 +1,92 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-198-221",
+    "computedFromRulesTextHash": "3adf4dac45751057278367b4c1bf17c93136f160ab03f4ea0ef4fd0a8a518848",
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "repeat",
+                        "times": {
+                            "kind": "binary",
+                            "op": "multiply",
+                            "left": {
+                                "kind": "constant",
+                                "amount": 1
+                            },
+                            "right": {
+                                "kind": "count",
+                                "of": {
+                                    "bindingId": null,
+                                    "determiner": "each",
+                                    "quantity": null,
+                                    "filter": {
+                                        "cardTypeIds": [],
+                                        "tags": [
+                                            "Equipment"
+                                        ],
+                                        "lacksTags": [],
+                                        "controller": "friendly",
+                                        "namedConditions": [],
+                                        "lacksNamedConditions": [],
+                                        "hasKeywordIds": [],
+                                        "excludes": null,
+                                        "statComparisons": [],
+                                        "hasNamedTag": null
+                                    },
+                                    "zone": null,
+                                    "reference": null
+                                }
+                            }
+                        },
+                        "effect": {
+                            "kind": "create_token",
+                            "bindingId": null,
+                            "token": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [
+                                    "Sand Soldier"
+                                ],
+                                "might": 2,
+                                "domains": [],
+                                "entersReady": false,
+                                "grantedKeywordIds": []
+                            },
+                            "copySource": null,
+                            "destination": null
+                        }
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "ready",
+                        "amount": null,
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "two",
+                            "of",
+                            "them"
+                        ]
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,4 +1,5 @@
 .idea
+.mcp.json
 unit/phpunit ###
 /phpunit.xml
 /.phpunit.cache/
@@ -15,4 +16,3 @@ vendor/
 locale/
 
 *.local
-/src/Plugin/Riftbound/Resources/Knowledge/CardAst/

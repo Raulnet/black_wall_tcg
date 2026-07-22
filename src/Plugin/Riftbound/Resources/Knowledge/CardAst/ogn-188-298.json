@@ -1,0 +1,68 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-188-298",
+    "computedFromRulesTextHash": "5a5fccdedbbaf7259fd8d93fbb0c14622c8061d354a1280e5a90ce4284d20691",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "return",
+                "amount": null,
+                "target": {
+                    "bindingId": "return_target_1",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": {
+                            "role": "self"
+                        },
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": {
+                    "zoneId": "hand",
+                    "owner": {
+                        "role": "owner_of_binding",
+                        "targetBindingId": "return_target_1"
+                    }
+                },
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}

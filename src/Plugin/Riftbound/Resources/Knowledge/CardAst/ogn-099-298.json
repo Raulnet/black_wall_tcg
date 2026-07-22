@@ -1,0 +1,66 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-099-298",
+    "computedFromRulesTextHash": "ce0adb51614e821f48942611a9b8ca409b320af494f18d171eea79b154da1f5e",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "recycle",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 3
+                    },
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                },
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                },
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "draw",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

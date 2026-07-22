@@ -1,0 +1,75 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-303-298",
+    "computedFromRulesTextHash": "a993934f8a6908578658a2c0e7b1748ea7da9d79c6410350a486a9c7362a7736",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "gains_attacker_designation"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "enemy",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "decrease",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "target_binding",
+                        "targetBindingId": "trigger_subject"
+                    }
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "range",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "minimum": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "maximum": null
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "this_turn",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,47 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-025-221",
+    "computedFromRulesTextHash": "4be348a3dc3ccd193fdf0c59453f2c485fde65cf1bba819a7b061807f4c09e32",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve, including to a battlefield you control."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "assault",
+            "value": 2,
+            "reminderText": "+2 :rb_might: while I'm an attacker."
+        },
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "grant_permission",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": null,
+                "permissionId": "play_to_attacking_battlefield",
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

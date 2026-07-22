@@ -1,0 +1,55 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-137-221",
+    "computedFromRulesTextHash": "f9abdf69818e6b5b8dd440b035dc1763f9a75d7762da89694de0138fd81534a9",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "move_completed"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "increase",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 2
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "this_turn",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

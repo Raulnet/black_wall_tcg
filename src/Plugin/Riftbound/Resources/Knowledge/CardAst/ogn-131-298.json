@@ -1,0 +1,55 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-131-298",
+    "computedFromRulesTextHash": "a058241608ad07226858573881d8926a70ca3591e8661a0d26ebac88a9a38b92",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "gains_attacker_designation"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "increase",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 2
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "this_turn",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,71 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-174-298",
+    "computedFromRulesTextHash": "f1bd575092d000bedc3509b76986a07c565da3186682cc46d770e3151cb783b3",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "vision",
+            "value": null,
+            "reminderText": "When you play me, look at the top card of your Main Deck. You may recycle it."
+        },
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "action",
+                    "effectId": "play",
+                    "amount": null,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    },
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": {
+                        "zoneId": "battlefield",
+                        "owner": null,
+                        "location": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "battlefield"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [
+                                    "is_open"
+                                ],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        }
+                    },
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

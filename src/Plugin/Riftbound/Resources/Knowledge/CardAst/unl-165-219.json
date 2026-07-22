@@ -1,0 +1,86 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-165-219",
+    "computedFromRulesTextHash": "83732c3183bb5cfcdaa9865f56f8acd2af1b42c10f99217c21ac449faab232f8",
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "choose",
+                        "target": {
+                            "bindingId": "binding_158",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "friendly",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        }
+                    },
+                    {
+                        "kind": "modifier",
+                        "layer": "ability",
+                        "operation": "grant_keyword",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "binding_158"
+                            }
+                        },
+                        "attribute": null,
+                        "amount": null,
+                        "grantedKeywordId": "temporary",
+                        "grantedCost": null,
+                        "duration": {
+                            "kind": "permanent",
+                            "condition": null
+                        }
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "draw",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 2
+                        },
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

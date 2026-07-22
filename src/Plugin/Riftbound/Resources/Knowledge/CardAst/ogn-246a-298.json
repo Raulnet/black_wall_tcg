@@ -1,0 +1,68 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-246a-298",
+    "computedFromRulesTextHash": "772d30a09bae2b304efe25cc2179b5251cb3cfd35115ef5066b780409e4c6a02",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "permanent_killed"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [
+                            "Recruit"
+                        ],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": {
+                            "role": "self"
+                        },
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "create_token",
+                "bindingId": null,
+                "token": {
+                    "cardTypeIds": [
+                        "unit"
+                    ],
+                    "tags": [
+                        "Recruit"
+                    ],
+                    "might": 1,
+                    "domains": [],
+                    "entersReady": false,
+                    "grantedKeywordIds": []
+                },
+                "copySource": null,
+                "destination": {
+                    "zoneId": "base",
+                    "owner": {
+                        "role": "controller"
+                    }
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

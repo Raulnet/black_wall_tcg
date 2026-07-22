@@ -1,0 +1,47 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogs-016-024",
+    "computedFromRulesTextHash": "0be72750c194e36e9713edd0e2434ccc105d2535c52345dba6585ae8baaff573",
+    "abilities": [
+        {
+            "kind": "replacement",
+            "watchedEvent": {
+                "events": [
+                    "entered_board"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self"
+                },
+                "filters": []
+            },
+            "replacement": {
+                "kind": "action",
+                "effectId": "ready",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "amount": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

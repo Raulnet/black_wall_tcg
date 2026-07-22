@@ -1,0 +1,39 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-087-221",
+    "computedFromRulesTextHash": "bf2c6550918372e75ec7517fd089f2605407218c034f7c4f10abeaab09aa0696",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "draw",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 3
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

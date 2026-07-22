@@ -1,0 +1,71 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-220-298",
+    "computedFromRulesTextHash": "80cf6c9acd92bd4d40b06711137af06d8d8d07a221cf1667b38f02ce4ff4b856",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "hidden",
+            "value": null,
+            "reminderText": "Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "action",
+            "value": null,
+            "reminderText": "Play on your turn or in showdowns."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "stun",
+                "amount": null,
+                "target": {
+                    "bindingId": "binding_74",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": [
+                    "and",
+                    "an",
+                    "enemy",
+                    "unit",
+                    "at",
+                    "the",
+                    "same",
+                    "battlefield"
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

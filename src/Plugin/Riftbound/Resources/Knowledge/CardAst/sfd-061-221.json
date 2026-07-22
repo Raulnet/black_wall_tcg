@@ -1,0 +1,70 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-061-221",
+    "computedFromRulesTextHash": "9c74e3d851ca41851699af320c6b6dbd13b65feeed04190a359e296c6d2f68cd",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "return",
+                "amount": null,
+                "target": {
+                    "bindingId": "binding_11",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "gear"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": {
+                    "zoneId": "trash",
+                    "owner": {
+                        "role": "controller"
+                    }
+                },
+                "toZone": {
+                    "zoneId": "hand",
+                    "owner": {
+                        "role": "controller"
+                    }
+                },
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}

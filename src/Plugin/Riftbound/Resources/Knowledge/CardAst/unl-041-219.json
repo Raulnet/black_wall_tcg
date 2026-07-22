@@ -1,0 +1,67 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-041-219",
+    "computedFromRulesTextHash": "5ee06a525ba8ff329446ed8634089826ab0616f5f6af95d9a92c1038810c7046",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "deflect",
+            "value": null,
+            "reminderText": "Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability."
+        },
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "named",
+                "conditionId": "is_at_battlefield",
+                "of": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                }
+            },
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "grant_keyword",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": {
+                            "role": "self"
+                        },
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": "deflect",
+                "grantedCost": null,
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

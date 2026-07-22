@@ -1,0 +1,76 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-073-298",
+    "computedFromRulesTextHash": "58e715ef6a0a7f07b1ad4f8a858a2646b3e2ab4344747047b1cf79a8a339a372",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "cleanup_started"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": {
+                "kind": "named",
+                "conditionId": "is_at_battlefield",
+                "of": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                }
+            },
+            "effect": {
+                "kind": "action",
+                "effectId": "ready",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 4
+                },
+                "target": {
+                    "bindingId": "binding_171",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "rune"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}

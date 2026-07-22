@@ -1,0 +1,46 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-286-298",
+    "computedFromRulesTextHash": "b5b8251413f345c31829eb3390ec25a596b52718225f0adb148824a1b5b81cb7",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "held"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "activate_triggers",
+                "eventId": "conquered",
+                "of": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null
+                    },
+                    "zone": null,
+                    "reference": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

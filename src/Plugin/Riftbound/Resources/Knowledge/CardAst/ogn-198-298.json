@@ -1,0 +1,55 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-198-298",
+    "computedFromRulesTextHash": "6f1c60d068f6f84297138030053edf8ca0a630f19ce65aa05544fe4891b7c427",
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "play",
+                "amount": null,
+                "target": {
+                    "bindingId": "binding_190",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": {
+                    "zoneId": "trash",
+                    "owner": {
+                        "role": "controller"
+                    }
+                },
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": "energy",
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,81 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-125-221",
+    "computedFromRulesTextHash": "073aaf27df20dafd16e34f3c0601db596bee87dbc902bed17f167def6c79c150",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "move_completed"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": "chaos"
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "move",
+                    "amount": null,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": "friendly",
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    },
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": [
+                        "to",
+                        "the",
+                        "same",
+                        "battlefield"
+                    ]
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

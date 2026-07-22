@@ -1,0 +1,74 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-191-298",
+    "computedFromRulesTextHash": "ceae79bacfdbced657a72925bd81c8267d19d12de361f698da82999c48991462",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "tank",
+            "value": null,
+            "reminderText": "I must be assigned combat damage first."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "move",
+                "amount": null,
+                "target": {
+                    "bindingId": "binding_119",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": {
+                    "zoneId": "battlefield",
+                    "owner": null
+                },
+                "toZone": {
+                    "zoneId": "base",
+                    "owner": {
+                        "role": "controller"
+                    }
+                },
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,87 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-143a-221",
+    "computedFromRulesTextHash": "6e8c3082b99afedfce854da6725015a43b892a82343ebeb21951c9d665e46d41",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "accelerate",
+            "value": null,
+            "reminderText": "You may pay :rb_energy_1::rb_rune_chaos: as an additional cost to have me enter ready."
+        },
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "comparison",
+                "operator": "greater_than_or_equal",
+                "left": {
+                    "kind": "resource_spent",
+                    "resource": "power",
+                    "domain": null,
+                    "of": {
+                        "role": "controller"
+                    },
+                    "scope": "this_turn",
+                    "activityCardTypeIds": null
+                },
+                "right": {
+                    "kind": "constant",
+                    "amount": 2
+                }
+            },
+            "modifier": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "modifier",
+                        "layer": "arithmetic",
+                        "operation": "increase",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        },
+                        "attribute": "might",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 2
+                        },
+                        "grantedKeywordId": null,
+                        "duration": {
+                            "kind": "permanent",
+                            "condition": null
+                        }
+                    },
+                    {
+                        "kind": "modifier",
+                        "layer": "ability",
+                        "operation": "grant_keyword",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        },
+                        "attribute": null,
+                        "amount": null,
+                        "grantedKeywordId": "ganking",
+                        "duration": {
+                            "kind": "permanent",
+                            "condition": null
+                        }
+                    }
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}

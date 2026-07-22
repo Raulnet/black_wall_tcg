@@ -1,0 +1,61 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-111-298",
+    "computedFromRulesTextHash": "38bad71f644925dd38d1dac1923290155518e1e8fb1a54ef990a1ac996ebff6a",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "grant_ability_pool",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": null,
+                "grantedAbility": null,
+                "grantedAbilityPool": {
+                    "costFilter": "exhaust",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "each",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "legend",
+                                "unit",
+                                "gear"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": "friendly",
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    }
+                },
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

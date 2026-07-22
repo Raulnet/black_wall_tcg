@@ -1,0 +1,59 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-232-219",
+    "computedFromRulesTextHash": "5d83cc1928bdffaba9bc080723cf6f2e55c141092fa505a0f77a94a26020b4ea",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "held"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self_or_teammate"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    }
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "draw",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "target": null,
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

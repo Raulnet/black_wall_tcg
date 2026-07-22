@@ -1,0 +1,137 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-058-221",
+    "computedFromRulesTextHash": "aba4ecf41f4c471bd13ec9501b44eb7fcde250be7b03b2a203d49374c011713f",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "predict",
+                        "amount": null,
+                        "target": {
+                            "bindingId": "reveal_target_1",
+                            "determiner": "exactly",
+                            "quantity": {
+                                "kind": "constant",
+                                "amount": 4
+                            },
+                            "filter": {
+                                "cardTypeIds": [],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null
+                            },
+                            "zone": {
+                                "zoneId": "main_deck",
+                                "owner": {
+                                    "role": "controller"
+                                },
+                                "position": "top"
+                            },
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "optional",
+                        "effect": {
+                            "kind": "action",
+                            "effectId": "reveal",
+                            "amount": null,
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "a",
+                                "quantity": null,
+                                "filter": {
+                                    "cardTypeIds": [
+                                        "gear"
+                                    ],
+                                    "tags": [],
+                                    "lacksTags": [],
+                                    "controller": null,
+                                    "namedConditions": [],
+                                    "lacksNamedConditions": [],
+                                    "hasKeywordIds": [],
+                                    "excludes": null,
+                                    "statComparisons": [],
+                                    "hasNamedTag": null
+                                },
+                                "zone": null,
+                                "reference": null
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": [
+                                "from",
+                                "among",
+                                "them",
+                                "and",
+                                "draw",
+                                "it"
+                            ]
+                        }
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "recycle",
+                        "amount": null,
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "the",
+                            "rest"
+                        ]
+                    }
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}

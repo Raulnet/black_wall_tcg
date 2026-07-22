@@ -1,0 +1,48 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-178-219",
+    "computedFromRulesTextHash": "e8b2ad21e8ed5366f983af23b07835041bb152123ff4e405ad25b640241e7e7f",
+    "abilities": [
+        {
+            "kind": "additional_cost",
+            "optional": true,
+            "keywordId": null,
+            "costChoices": [
+                {
+                    "kind": "resource",
+                    "resource": "xp",
+                    "amount": 3,
+                    "domain": null
+                }
+            ],
+            "consequence": {
+                "kind": "cost_modifier",
+                "appliesTo": "own_play_cost",
+                "reductionPerMatch": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 3,
+                    "domain": null
+                },
+                "reductionIsChoice": false,
+                "countedBy": null,
+                "minimumCost": null,
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "ambush",
+            "value": null,
+            "reminderText": "You may play me as a [Reaction] to a battlefield where you have units."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "tank",
+            "value": null,
+            "reminderText": "I must be assigned combat damage first."
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,20 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-054-298",
+    "computedFromRulesTextHash": "a7bf1f727ce415819ad26b19633cdc97aa3bd924f01993a9a5de8fdb457c2b7e",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "shield",
+            "value": null,
+            "reminderText": "+1 :rb_might: while I'm a defender."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "tank",
+            "value": null,
+            "reminderText": "I must be assigned combat damage first."
+        }
+    ],
+    "diagnostics": []
+}

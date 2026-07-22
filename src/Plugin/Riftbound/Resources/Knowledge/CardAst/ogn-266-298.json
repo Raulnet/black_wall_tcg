@@ -1,0 +1,150 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-266-298",
+    "computedFromRulesTextHash": "06f9e7abbbaae477fff6f33ab503f9f569f907478146900c06a304fff2858f82",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "choose",
+                        "target": {
+                            "bindingId": "binding_162",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "battlefield"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        }
+                    },
+                    {
+                        "kind": "modifier",
+                        "layer": "arithmetic",
+                        "operation": "increase",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "each",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "friendly",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null
+                            },
+                            "zone": {
+                                "zoneId": "battlefield",
+                                "owner": null,
+                                "location": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": "binding_162"
+                                    }
+                                }
+                            },
+                            "reference": null
+                        },
+                        "attribute": "might",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 1
+                        },
+                        "grantedKeywordId": null,
+                        "duration": {
+                            "kind": "this_turn",
+                            "condition": null
+                        }
+                    },
+                    {
+                        "kind": "modifier",
+                        "layer": "arithmetic",
+                        "operation": "decrease",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "each",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "enemy",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null
+                            },
+                            "zone": {
+                                "zoneId": "battlefield",
+                                "owner": null,
+                                "location": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": "binding_162"
+                                    }
+                                }
+                            },
+                            "reference": null
+                        },
+                        "attribute": "might",
+                        "amount": {
+                            "kind": "range",
+                            "amount": {
+                                "kind": "constant",
+                                "amount": 1
+                            },
+                            "minimum": {
+                                "kind": "constant",
+                                "amount": 1
+                            },
+                            "maximum": null
+                        },
+                        "grantedKeywordId": null,
+                        "duration": {
+                            "kind": "this_turn",
+                            "condition": null
+                        }
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

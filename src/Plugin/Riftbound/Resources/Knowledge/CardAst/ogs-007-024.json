@@ -1,0 +1,20 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogs-007-024",
+    "computedFromRulesTextHash": "8c0f2a5a2012469e84bf8ee462f2f964dc429ca1c1287e16b01254fbbd2cb78e",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "assault",
+            "value": 2,
+            "reminderText": "+2 :rb_might: while I'm an attacker or defender."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "shield",
+            "value": 2,
+            "reminderText": "+2 :rb_might: while I'm an attacker or defender."
+        }
+    ],
+    "diagnostics": []
+}

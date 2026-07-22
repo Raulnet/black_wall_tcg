@@ -1,0 +1,65 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-012-219",
+    "computedFromRulesTextHash": "2aefb3a0a7a3b1218d7d8a7c23cf9ce3c310b5174e9b5c583e1c5df5656d10c5",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "ambush",
+            "value": null,
+            "reminderText": "You may play me as a [Reaction] to a battlefield where you have units."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "grant_keyword",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": {
+                            "role": "self"
+                        },
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": "assault",
+                "grantedCost": null,
+                "duration": {
+                    "kind": "this_turn",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

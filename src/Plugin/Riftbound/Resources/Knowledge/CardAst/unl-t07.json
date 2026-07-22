@@ -1,0 +1,14 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-t07",
+    "computedFromRulesTextHash": "1cdaa7f40351a423b30ec9d5504502549634cccb1679c8e13c812484d157a50f",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "temporary",
+            "value": null,
+            "reminderText": "Kill me at the start of your Beginning Phase, before scoring."
+        }
+    ],
+    "diagnostics": []
+}

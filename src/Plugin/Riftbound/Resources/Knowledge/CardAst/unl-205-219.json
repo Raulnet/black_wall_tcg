@@ -1,0 +1,41 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-205-219",
+    "computedFromRulesTextHash": "6b8db43e3f41e8ff0f36682d5aec905e8caba8a4e0ac7e7800598e48bd4ce0cf",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "any_player"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "unresolved",
+                    "rawText": "they control here 1 :rb_might:",
+                    "reason": "grant did not match a recognized arithmetic or keyword-grant shape"
+                }
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "grant did not match a recognized arithmetic or keyword-grant shape",
+            "abilityIndex": 0,
+            "path": "/effect/effect",
+            "recoverable": true
+        }
+    ]
+}

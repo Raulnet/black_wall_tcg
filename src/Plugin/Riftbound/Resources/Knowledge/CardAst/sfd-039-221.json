@@ -1,0 +1,45 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-039-221",
+    "computedFromRulesTextHash": "60dd331486a564b7c7e41733d45d0ff099b92a147e70254193c19c8d652b64b3",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "ready",
+                "amount": null,
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": [
+                    "or",
+                    "exhaust",
+                    "a",
+                    "legend"
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}

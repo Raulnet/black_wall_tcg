@@ -1,0 +1,67 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-144-221",
+    "computedFromRulesTextHash": "9e82cf9c34b2341ef14ad085de2715208ce6d80ff2621aaa2cd6e28004254536",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "chosen"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "cost_gated",
+                "cost": [
+                    {
+                        "kind": "resource",
+                        "resource": "energy",
+                        "amount": 1,
+                        "domain": null
+                    },
+                    {
+                        "kind": "exhaust",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        }
+                    }
+                ],
+                "then": {
+                    "kind": "action",
+                    "effectId": "draw",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "target": null,
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

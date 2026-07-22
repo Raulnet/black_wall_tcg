@@ -1,0 +1,49 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-056-221",
+    "computedFromRulesTextHash": "55163974b37e8bcfd527f8db0c18c258e1f89f3a853423c6ce3e5ba9dc093ae9",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "quick_draw",
+            "value": null,
+            "reminderText": "This has [Reaction]. When you play it, attach it to a unit you control."
+        },
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": "calm"
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "attach",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null
+                },
+                "amount": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

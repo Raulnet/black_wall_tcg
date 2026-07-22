@@ -1,0 +1,95 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-172a-219",
+    "computedFromRulesTextHash": "8e78c2182e7c5e8d6a05ebccb92edc31f2957d83e0f51dc83f8637b89d037227",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "assault",
+            "value": null,
+            "reminderText": null
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "permanent_killed"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "draw",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 1
+                        },
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "conditional",
+                        "condition": {
+                            "kind": "unresolved",
+                            "rawText": "it's your Beginning Phase",
+                            "reason": "embedded \"if\" condition did not match a recognized shape (paid-additional-cost / type-check / named-state / existence)"
+                        },
+                        "then": {
+                            "kind": "action",
+                            "effectId": "draw",
+                            "amount": {
+                                "kind": "constant",
+                                "amount": 2
+                            },
+                            "target": null,
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": [
+                                "instead"
+                            ]
+                        },
+                        "else": null
+                    }
+                ]
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "embedded \"if\" condition did not match a recognized shape (paid-additional-cost / type-check / named-state / existence)",
+            "abilityIndex": 1,
+            "path": "/effect/steps/1/condition",
+            "recoverable": true
+        }
+    ]
+}

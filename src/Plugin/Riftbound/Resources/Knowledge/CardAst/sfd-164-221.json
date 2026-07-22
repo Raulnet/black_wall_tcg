@@ -1,0 +1,100 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-164-221",
+    "computedFromRulesTextHash": "95181faf64f30e52c91e22b71605c0e076147bd60763dac4c0ff08e01e9480ed",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "action",
+            "value": null,
+            "reminderText": "Play on your turn or in showdowns."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "conditional",
+                        "condition": {
+                            "kind": "logical",
+                            "op": "not",
+                            "conditions": [
+                                {
+                                    "kind": "named",
+                                    "conditionId": "was_played_from_hand",
+                                    "of": {
+                                        "bindingId": null,
+                                        "determiner": "self",
+                                        "quantity": null,
+                                        "filter": {},
+                                        "zone": null,
+                                        "reference": {
+                                            "role": "self"
+                                        }
+                                    }
+                                }
+                            ]
+                        },
+                        "then": {
+                            "kind": "cost_modifier",
+                            "appliesTo": "own_play_cost",
+                            "reductionPerMatch": {
+                                "kind": "resource",
+                                "resource": "energy",
+                                "amount": 2,
+                                "domain": null
+                            },
+                            "reductionIsChoice": false,
+                            "countedBy": null,
+                            "minimumCost": null,
+                            "linkedCostBinding": null,
+                            "direction": "decrease"
+                        },
+                        "else": null
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "kill",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

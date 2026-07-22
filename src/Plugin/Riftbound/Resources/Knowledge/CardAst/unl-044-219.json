@@ -1,0 +1,88 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-044-219",
+    "computedFromRulesTextHash": "cdf654fc8c7ba901356844b4b3f012f51e18f8d88103c237a5e6ec85a70d016a",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": null
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "choice",
+                "modes": [
+                    {
+                        "kind": "action",
+                        "effectId": "counter",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "spell"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "repeat",
+                        "times": {
+                            "kind": "constant",
+                            "amount": 4
+                        },
+                        "effect": {
+                            "kind": "create_token",
+                            "bindingId": null,
+                            "token": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [
+                                    "Bird"
+                                ],
+                                "might": 1,
+                                "domains": [],
+                                "entersReady": false,
+                                "grantedKeywordIds": [
+                                    "deflect"
+                                ]
+                            },
+                            "copySource": null,
+                            "destination": null
+                        }
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

@@ -109,6 +109,41 @@ final class SequenceEffectParser
             $hasLeadingThisTurn = $this->hasLeadingThisTurn($sentence);
             $sentence = $this->stripLeadingThisTurn($sentence);
 
+            // "If you do, <effect>[. Otherwise, <effect>]." as the FIRST thing
+            // in an effect (no preceding step) can only refer back to a
+            // play-time additional cost that PlayCostAbilityParser already
+            // extracted onto the spell's additionalCost (Meditation: "As an
+            // additional cost to play this, you may exhaust a friendly unit. If
+            // you do, draw 2. Otherwise, draw 1.") - "if you do" is this
+            // project's cost-paid vocabulary, so here it becomes a conditional
+            // on the paid_additional_cost predicate (rule 356): the
+            // resolution-time READ of the play-time choice, correctly
+            // separating the two phases. Distinct from the cost_gated merge
+            // below, where "if you do" is the SECOND sentence following a cost
+            // sentence still present in this same sequence. Only fires with no
+            // preceding step, so it never competes with that merge - and no
+            // corpus effect starts with "if you do" UNLESS its cost was
+            // extracted upstream, making this purely additive.
+            if ($steps === [] && $this->isIfYouDo($sentence)) {
+                $step = [
+                    'kind' => 'conditional',
+                    'condition' => [
+                        'kind' => 'named',
+                        'conditionId' => 'paid_additional_cost',
+                        'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null],
+                    ],
+                    'then' => $this->wrapperParser->parse($this->afterIfYouDo($sentence)),
+                    'else' => null,
+                ];
+                if ($i + 1 < $count && $this->isOtherwise($this->stripLeadingThen($sentences[$i + 1]))) {
+                    $step['else'] = $this->parseWithPossiblePronounSubject($this->afterOtherwise($this->stripLeadingThen($sentences[$i + 1])));
+                    $i++;
+                }
+                $steps[] = $step;
+                $i++;
+                continue;
+            }
+
             $swapConsumed = $this->tryParseChooseThenSwapMove($sentences, $i, $steps);
             if ($swapConsumed > 0) {
                 $i += $swapConsumed;

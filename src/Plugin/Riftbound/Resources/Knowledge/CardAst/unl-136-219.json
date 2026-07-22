@@ -1,0 +1,154 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-136-219",
+    "computedFromRulesTextHash": "650d9fd34afc22a9d085f3b2efc10f62defe2eb26d039d1d3ab124d227247216",
+    "abilities": [
+        {
+            "kind": "replacement",
+            "watchedEvent": {
+                "events": [
+                    "entered_board"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self"
+                },
+                "filters": []
+            },
+            "replacement": {
+                "kind": "action",
+                "effectId": "exhaust",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "amount": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null
+            },
+            "useRestriction": null
+        },
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "kill",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    }
+                },
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                },
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "sequence",
+                        "steps": [
+                            {
+                                "kind": "action",
+                                "effectId": "predict",
+                                "amount": {
+                                    "kind": "constant",
+                                    "amount": 2
+                                },
+                                "target": null,
+                                "source": null,
+                                "fromZone": null,
+                                "toZone": null,
+                                "resource": null,
+                                "domain": null,
+                                "attribute": null,
+                                "attributeB": null,
+                                "enterExhausted": null,
+                                "ignoresCost": null,
+                                "costReduction": null,
+                                "_unparsedContext": []
+                            },
+                            {
+                                "kind": "action",
+                                "effectId": "draw",
+                                "amount": {
+                                    "kind": "constant",
+                                    "amount": 1
+                                },
+                                "target": null,
+                                "source": null,
+                                "fromZone": null,
+                                "toZone": null,
+                                "resource": null,
+                                "domain": null,
+                                "attribute": null,
+                                "attributeB": null,
+                                "enterExhausted": null,
+                                "ignoresCost": null,
+                                "costReduction": null,
+                                "_unparsedContext": []
+                            }
+                        ]
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "gain_xp",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 1
+                        },
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    }
+                ]
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

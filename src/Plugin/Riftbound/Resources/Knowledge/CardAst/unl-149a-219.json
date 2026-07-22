@@ -1,0 +1,54 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-149a-219",
+    "computedFromRulesTextHash": "7d2fb2e555491d3fb392f214b19e8475ef1d57e138d7813dbc78a05cdd8e4c90",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "ambush",
+            "value": null,
+            "reminderText": null
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "increase",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 2
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "this_turn",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

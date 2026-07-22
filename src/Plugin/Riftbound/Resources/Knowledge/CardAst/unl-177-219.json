@@ -1,0 +1,107 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-177-219",
+    "computedFromRulesTextHash": "355335f5fd76f62a7ae61527ad4045413e4bc2603b366c8e0276ec465f1a5530",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "unresolved",
+                        "rawText": "As you play me choose Bird Cat Dog or Poro",
+                        "reason": "unrecognized leaf effect"
+                    },
+                    {
+                        "kind": "unresolved",
+                        "rawText": "gain that tag",
+                        "reason": "unrecognized leaf effect"
+                    }
+                ]
+            }
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "conquered",
+                    "held"
+                ],
+                "logic": "or",
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "gain_point",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": [
+                    "point",
+                    "if",
+                    "your",
+                    "units",
+                    "have",
+                    "all",
+                    "of",
+                    "the",
+                    "following",
+                    "tags",
+                    "among",
+                    "them",
+                    "Bird",
+                    "Cat",
+                    "Dog",
+                    "and",
+                    "Poro"
+                ]
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "unrecognized leaf effect",
+            "abilityIndex": 0,
+            "path": "/modifier/steps/0",
+            "recoverable": true
+        },
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "unrecognized leaf effect",
+            "abilityIndex": 0,
+            "path": "/modifier/steps/1",
+            "recoverable": true
+        }
+    ]
+}

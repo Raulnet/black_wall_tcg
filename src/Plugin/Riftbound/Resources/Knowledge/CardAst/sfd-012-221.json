@@ -1,0 +1,48 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-012-221",
+    "computedFromRulesTextHash": "f821c5d87d256556657938d6dfd6df4593b02495dba538577867ad88e440f013",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "cost_modifier",
+                "appliesTo": "own_play_cost",
+                "reductionPerMatch": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                },
+                "reductionIsChoice": false,
+                "countedBy": {
+                    "kind": "count",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "each",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    }
+                },
+                "minimumCost": null,
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        }
+    ],
+    "diagnostics": []
+}

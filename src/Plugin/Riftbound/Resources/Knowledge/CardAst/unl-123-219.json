@@ -1,0 +1,53 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-123-219",
+    "computedFromRulesTextHash": "0cc2edab00fcfacd328fbc84da507a96e09543a935a43e1e64d8be4710fc3f40",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "discard",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 1
+                    }
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "draw",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "target": null,
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

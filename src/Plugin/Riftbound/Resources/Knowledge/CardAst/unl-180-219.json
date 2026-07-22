@@ -1,0 +1,50 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-180-219",
+    "computedFromRulesTextHash": "c9ed0e976aad535d5ad2feb0e799c59cd40f06efb6656fe03c965f423a0237f4",
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "kill",
+                "amount": null,
+                "target": {
+                    "bindingId": "binding_192",
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

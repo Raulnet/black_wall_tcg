@@ -1,0 +1,123 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-079a-298",
+    "computedFromRulesTextHash": "8e879ef655b4ef67562a622b70f7a2fdee25eebb63e940c61388fe589c22e9c6",
+    "abilities": [
+        {
+            "kind": "replacement",
+            "watchedEvent": {
+                "events": [
+                    "entered_board"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self"
+                },
+                "filters": [
+                    {
+                        "kind": "within_range",
+                        "value": {
+                            "kind": "stat_ref",
+                            "stat": "points",
+                            "of": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "all_opponents"
+                                }
+                            },
+                            "aggregation": null
+                        },
+                        "of": {
+                            "kind": "victory_score"
+                        },
+                        "range": {
+                            "kind": "constant",
+                            "amount": 3
+                        }
+                    }
+                ]
+            },
+            "replacement": {
+                "kind": "action",
+                "effectId": "ready",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "amount": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null
+            },
+            "useRestriction": null
+        },
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "decrease",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "enemy",
+                        "namedConditions": [
+                            "is_stunned"
+                        ],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "range",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 8
+                    },
+                    "minimum": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "maximum": null
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

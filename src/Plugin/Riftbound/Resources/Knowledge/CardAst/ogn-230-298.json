@@ -1,0 +1,127 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-230-298",
+    "computedFromRulesTextHash": "b6209ffc25961c29c56fd678fe5d7a6f6ebb6d4874b77c7906293f5dfaab9048",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "spend_buff",
+                        "amount": null,
+                        "target": {
+                            "bindingId": "binding_3",
+                            "determiner": "any",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "for_each",
+                        "each": {
+                            "bindingId": "each_item",
+                            "determiner": "each",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "effect": {
+                            "kind": "action",
+                            "effectId": "channel",
+                            "amount": {
+                                "kind": "constant",
+                                "amount": 1
+                            },
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "a",
+                                "quantity": null,
+                                "filter": {
+                                    "cardTypeIds": [
+                                        "rune"
+                                    ],
+                                    "tags": [],
+                                    "lacksTags": [],
+                                    "controller": null,
+                                    "namedConditions": [],
+                                    "lacksNamedConditions": [],
+                                    "hasKeywordIds": [],
+                                    "excludes": null,
+                                    "statComparisons": [],
+                                    "hasNamedTag": null
+                                },
+                                "zone": null,
+                                "reference": null
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": [
+                                "exhausted"
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,54 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-162-219",
+    "computedFromRulesTextHash": "6d4f41abc6ff170ab8105ac6bc04d7fd465905ceedbde8fd6308032ff427ca87",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "hunt",
+            "value": null,
+            "reminderText": "When I conquer or hold, gain 1 XP."
+        },
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "xp",
+                    "amount": 2,
+                    "domain": null
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "buff",
+                "amount": null,
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,50 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-065-298",
+    "computedFromRulesTextHash": "6e8b48a4cf03a943b0e7e27e9ec53bbdfa4583455f0f78d1f26843854a4973c7",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "named",
+                "conditionId": "is_buffed",
+                "of": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                }
+            },
+            "modifier": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "increase",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

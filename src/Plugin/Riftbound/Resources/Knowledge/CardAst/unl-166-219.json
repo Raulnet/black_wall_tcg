@@ -1,0 +1,63 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-166-219",
+    "computedFromRulesTextHash": "202691a1406925e68baa86e46bdf8593433da08ae90d78dcba9c7f59539f5116",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "ambush",
+            "value": null,
+            "reminderText": "You may play me as a [Reaction] to a battlefield where you have units."
+        },
+        {
+            "kind": "additional_cost",
+            "optional": false,
+            "keywordId": null,
+            "costChoices": [
+                {
+                    "kind": "kill",
+                    "target": {
+                        "bindingId": "cost_binding_12",
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [],
+                            "tags": [
+                                "Bird",
+                                "Cat",
+                                "Dog",
+                                "Poro"
+                            ],
+                            "lacksTags": [],
+                            "controller": "friendly",
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    }
+                }
+            ],
+            "consequence": {
+                "kind": "unresolved",
+                "rawText": "You may play me to its battlefield even if you don't have other units there",
+                "reason": "additional-cost consequence was neither \"if you do\" nor \"reduce my cost by\""
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "additional-cost consequence was neither \"if you do\" nor \"reduce my cost by\"",
+            "abilityIndex": 1,
+            "path": "/consequence",
+            "recoverable": true
+        }
+    ]
+}

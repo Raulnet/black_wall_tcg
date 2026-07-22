@@ -1,0 +1,20 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-002-219",
+    "computedFromRulesTextHash": "b73477ba4eae7cacd5b65e1d010d39962ad03024d349ec42af2e89b7935905d3",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "ambush",
+            "value": null,
+            "reminderText": "You may play me as a [Reaction] to a battlefield where you have units."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "assault",
+            "value": 2,
+            "reminderText": "+2 :rb_might: while I'm an attacker."
+        }
+    ],
+    "diagnostics": []
+}

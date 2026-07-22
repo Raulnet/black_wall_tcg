@@ -1,0 +1,69 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-268-298",
+    "computedFromRulesTextHash": "fff6d7c93d36dac4d2ff5ee13d1edc1f39116582e0dbf0871e35fab630e1953e",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "action",
+            "value": null,
+            "reminderText": "Play on your turn or in showdowns."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": {
+                        "kind": "chosen_amount"
+                    },
+                    "domain": null
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "deal_damage",
+                    "amount": {
+                        "kind": "chosen_amount"
+                    },
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "each",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": "enemy",
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    },
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                }
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

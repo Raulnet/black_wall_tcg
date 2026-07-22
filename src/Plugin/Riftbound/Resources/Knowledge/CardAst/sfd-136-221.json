@@ -1,0 +1,75 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-136-221",
+    "computedFromRulesTextHash": "1261585e1123b3987fcac0e5c1a79043925bfb6d583f21e2046e706b44751a28",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve."
+        },
+        {
+            "kind": "additional_cost",
+            "optional": true,
+            "keywordId": "repeat",
+            "costChoices": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 2,
+                    "domain": null
+                }
+            ]
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "counter",
+                "amount": null,
+                "target": {
+                    "bindingId": "binding_94",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "spell"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": [
+                    "unless",
+                    "its",
+                    "controller",
+                    "pays",
+                    ":rb_energy_2:"
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,75 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-021-219",
+    "computedFromRulesTextHash": "55613144b6a0403c3f279570ed1dbcc8690fbbf982a70cb26e784d02d9cd00a1",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "ambush",
+            "value": null,
+            "reminderText": "You may play me as a [Reaction] to a battlefield where you have units."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "action",
+                    "effectId": "return",
+                    "amount": null,
+                    "target": {
+                        "bindingId": "return_target_1",
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": "friendly",
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    },
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": {
+                        "zoneId": "hand",
+                        "owner": {
+                            "role": "owner_of_binding",
+                            "targetBindingId": "return_target_1"
+                        }
+                    },
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

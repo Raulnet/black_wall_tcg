@@ -1,0 +1,112 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-086-219",
+    "computedFromRulesTextHash": "5a3f3da6d7426fb89bd60c11abdd4606a5548b9c36d97813c591594e718c4f75",
+    "abilities": [
+        {
+            "kind": "replacement",
+            "watchedEvent": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "event_param"
+                },
+                "filters": [
+                    {
+                        "kind": "matches_filter",
+                        "of": {
+                            "role": "event_param"
+                        },
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [
+                                "is_token"
+                            ],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": []
+                        }
+                    },
+                    {
+                        "kind": "named",
+                        "conditionId": "is_at_battlefield",
+                        "of": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        }
+                    }
+                ]
+            },
+            "replacement": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "sequence",
+                    "steps": [
+                        {
+                            "kind": "action",
+                            "effectId": "play",
+                            "amount": null,
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "event_param"
+                                }
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null
+                        },
+                        {
+                            "kind": "create_token",
+                            "bindingId": null,
+                            "token": null,
+                            "copySource": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "event_param"
+                                }
+                            },
+                            "destination": null
+                        }
+                    ]
+                }
+            },
+            "useRestriction": {
+                "kind": "use_restriction",
+                "purposes": null,
+                "frequency": "once_per_turn",
+                "condition": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

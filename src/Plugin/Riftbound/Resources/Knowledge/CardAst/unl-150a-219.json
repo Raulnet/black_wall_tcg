@@ -1,0 +1,76 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-150a-219",
+    "computedFromRulesTextHash": "129323b5462c33d3b4802938b40da461320d3024ce484ece05ea8781a80bdeca",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "deflect",
+            "value": null,
+            "reminderText": null
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "opponent"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "stun",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": null
+                            }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "unresolved",
+                        "rawText": "can't move it this turn",
+                        "reason": "unrecognized leaf effect"
+                    }
+                ]
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "unrecognized leaf effect",
+            "abilityIndex": 1,
+            "path": "/effect/steps/1",
+            "recoverable": true
+        }
+    ]
+}

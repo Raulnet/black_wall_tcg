@@ -1,0 +1,48 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-098-298",
+    "computedFromRulesTextHash": "5fcea3c18ab492dd0b9e69f8da955c489077458c1d5d1baeb244ab7b2e0b5bab",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [
+                "reaction"
+            ],
+            "effect": {
+                "kind": "action",
+                "effectId": "add_resource",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": "energy",
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,53 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogs-009-024",
+    "computedFromRulesTextHash": "a4c2e1af51e268cd3d9c0896c71e8f619a8aff774c6eae8024b44bc5f8975cac",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "ganking",
+            "value": null,
+            "reminderText": "I can move from battlefield to battlefield."
+        },
+        {
+            "kind": "replacement",
+            "watchedEvent": {
+                "events": [
+                    "entered_board"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self"
+                },
+                "filters": []
+            },
+            "replacement": {
+                "kind": "action",
+                "effectId": "ready",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "amount": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

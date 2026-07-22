@@ -1,0 +1,72 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-230-star-219",
+    "computedFromRulesTextHash": "f003a268c1a1126bb4fcd7de826342ae43738a02f345991efd5910b46f6384fa",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 4,
+                    "domain": null
+                },
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "create_token",
+                        "bindingId": null,
+                        "token": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [
+                                "Sprite"
+                            ],
+                            "might": 3,
+                            "domains": [],
+                            "entersReady": true,
+                            "grantedKeywordIds": [
+                                "temporary"
+                            ]
+                        },
+                        "copySource": null,
+                        "destination": null
+                    },
+                    {
+                        "kind": "unresolved",
+                        "rawText": "This ability costs :rb_energy_1: less for each friendly unit with Temporary",
+                        "reason": "unrecognized leaf effect"
+                    }
+                ]
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "unrecognized leaf effect",
+            "abilityIndex": 0,
+            "path": "/effect/steps/1",
+            "recoverable": true
+        }
+    ]
+}

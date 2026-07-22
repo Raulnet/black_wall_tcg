@@ -1,0 +1,54 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-100-298",
+    "computedFromRulesTextHash": "d8120d442642a6c1afc59f5c88df5e1705040e2c0a447507bc2cdf2287738efd",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "vision",
+            "value": null,
+            "reminderText": "When you play me, look at the top card of your Main Deck. You may recycle it."
+        },
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "grant_keyword",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": {
+                            "role": "self"
+                        },
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": "vision",
+                "grantedCost": null,
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

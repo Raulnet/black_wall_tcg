@@ -1,0 +1,132 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-112-221",
+    "computedFromRulesTextHash": "75688f74b28cb79921f2852f1434498571193df554a054c55c7eceb25ac44bf6",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "deflect",
+            "value": null,
+            "reminderText": "Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "move_completed"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "modifier",
+                        "layer": "ability",
+                        "operation": "become_copy_of",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "friendly",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "attribute": null,
+                        "amount": null,
+                        "grantedKeywordId": null,
+                        "copySource": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        },
+                        "copyScope": "keywords_only",
+                        "duration": {
+                            "kind": "this_turn",
+                            "condition": null
+                        }
+                    },
+                    {
+                        "kind": "modifier",
+                        "layer": "arithmetic",
+                        "operation": "increase",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "friendly",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "attribute": "might",
+                        "amount": {
+                            "kind": "stat_ref",
+                            "stat": "might",
+                            "of": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "self"
+                                }
+                            },
+                            "aggregation": null
+                        },
+                        "grantedKeywordId": null,
+                        "duration": {
+                            "kind": "this_turn",
+                            "condition": null
+                        }
+                    }
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}

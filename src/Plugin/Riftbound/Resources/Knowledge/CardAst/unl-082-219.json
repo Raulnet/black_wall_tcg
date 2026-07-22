@@ -1,0 +1,70 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-082-219",
+    "computedFromRulesTextHash": "2da31260a7a5cdd758d63c6270eff2aa022ccdcf209a43d1296b721cdcd719f3",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "accelerate",
+            "value": null,
+            "reminderText": "You may pay :rb_energy_1::rb_rune_mind: as an additional cost to have me enter ready."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "move_completed"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "create_token",
+                "bindingId": null,
+                "token": {
+                    "cardTypeIds": [
+                        "unit"
+                    ],
+                    "tags": [
+                        "Sprite"
+                    ],
+                    "might": 3,
+                    "domains": [],
+                    "entersReady": false,
+                    "grantedKeywordIds": [
+                        "temporary"
+                    ]
+                },
+                "copySource": null,
+                "destination": {
+                    "zoneId": "battlefield",
+                    "owner": null,
+                    "location": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "event_param",
+                            "eventParam": "from"
+                        }
+                    }
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

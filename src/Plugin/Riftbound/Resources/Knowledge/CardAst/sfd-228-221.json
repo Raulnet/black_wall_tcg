@@ -1,0 +1,97 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-228-221",
+    "computedFromRulesTextHash": "82ba37f71073e55834f961579f6f92615fea1e095a33077cd63e809c54c1d02d",
+    "abilities": [
+        {
+            "kind": "additional_cost",
+            "optional": true,
+            "keywordId": null,
+            "costChoices": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": "cost_binding_4",
+                        "determiner": "each",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "legend"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": "friendly",
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    }
+                }
+            ],
+            "consequence": null
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "conditional",
+                "condition": {
+                    "kind": "named",
+                    "conditionId": "paid_additional_cost",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "move",
+                    "amount": null,
+                    "target": null,
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": [
+                        "any",
+                        "number",
+                        "of",
+                        "your",
+                        "units",
+                        "to",
+                        "an",
+                        "open",
+                        "battlefield"
+                    ]
+                },
+                "else": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

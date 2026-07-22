@@ -1,0 +1,68 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-196-298",
+    "computedFromRulesTextHash": "ba2d2ba4eddeecf25fa24d74b0a1e2e43a3ef3877cc23b4793e130eebc656a49",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "action",
+                    "effectId": "play",
+                    "amount": null,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    },
+                    "source": null,
+                    "fromZone": {
+                        "zoneId": "trash",
+                        "owner": {
+                            "role": "controller"
+                        }
+                    },
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": "energy",
+                    "costReduction": null,
+                    "_unparsedContext": []
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

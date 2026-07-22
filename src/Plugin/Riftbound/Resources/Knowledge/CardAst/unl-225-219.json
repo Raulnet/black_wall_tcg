@@ -1,0 +1,14 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-225-219",
+    "computedFromRulesTextHash": "1843701e991f05564b7088d4c6b9e6412011df64101e918c857895d35364457e",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "assault",
+            "value": null,
+            "reminderText": null
+        }
+    ],
+    "diagnostics": []
+}

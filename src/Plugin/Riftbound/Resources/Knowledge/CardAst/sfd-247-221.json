@@ -1,0 +1,116 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-247-221",
+    "computedFromRulesTextHash": "beb08074fc6680dd61ffbf0fcb6572ee2c455fd18bedc47c3689462325fad8bc",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "grant_keyword",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [],
+                        "tags": [
+                            "Sand Soldier"
+                        ],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": "weaponmaster",
+                "grantedCost": null,
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        },
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                },
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "create_token",
+                "bindingId": null,
+                "token": {
+                    "cardTypeIds": [
+                        "unit"
+                    ],
+                    "tags": [
+                        "Sand Soldier"
+                    ],
+                    "might": 2,
+                    "domains": [],
+                    "entersReady": false,
+                    "grantedKeywordIds": []
+                },
+                "copySource": null,
+                "destination": {
+                    "zoneId": "base",
+                    "owner": {
+                        "role": "controller"
+                    }
+                }
+            },
+            "useRestriction": {
+                "kind": "use_restriction",
+                "purposes": null,
+                "frequency": null,
+                "condition": {
+                    "kind": "event_occurred",
+                    "eventId": "card_played",
+                    "filter": {
+                        "cardTypeIds": [],
+                        "tags": [
+                            "Equipment"
+                        ],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null
+                    },
+                    "scope": "this_turn",
+                    "count": null,
+                    "sourceCardTypeIds": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

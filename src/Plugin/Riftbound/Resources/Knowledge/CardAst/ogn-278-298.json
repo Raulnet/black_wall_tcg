@@ -1,0 +1,37 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-278-298",
+    "computedFromRulesTextHash": "c9e154b793b179b99e8207f78fb9e40263f91e6ccd3e682d00e4aaa762b1344f",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "action",
+                    "effectId": "hide",
+                    "amount": null,
+                    "target": null,
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": [
+                        "an",
+                        "additional",
+                        "card",
+                        "here"
+                    ]
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,62 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-217-219",
+    "computedFromRulesTextHash": "2e4908831fe260a8d1ae6d63d2f288f5a46f218e2e76bdeac41d9fb2cdb3a31b",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "conquered"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "conditional",
+                "condition": {
+                    "kind": "comparison",
+                    "operator": "greater_than_or_equal",
+                    "left": {
+                        "kind": "excess_damage_assigned",
+                        "by": {
+                            "role": "controller"
+                        },
+                        "to": null
+                    },
+                    "right": {
+                        "kind": "constant",
+                        "amount": 3
+                    }
+                },
+                "then": {
+                    "kind": "create_token",
+                    "bindingId": null,
+                    "token": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [
+                            "Bird"
+                        ],
+                        "might": 1,
+                        "domains": [],
+                        "entersReady": false,
+                        "grantedKeywordIds": [
+                            "deflect"
+                        ]
+                    },
+                    "copySource": null,
+                    "destination": null
+                },
+                "else": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,83 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-141-219",
+    "computedFromRulesTextHash": "b21dc0f6df5d6e4112e6e169d8c8cd9eb1032537de61c458c033f6f2bff0e953",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "hidden",
+            "value": null,
+            "reminderText": "Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "backline",
+            "value": null,
+            "reminderText": "I must be assigned combat damage last."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "action",
+                    "effectId": "move",
+                    "amount": null,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": "enemy",
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    },
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": [
+                        "at",
+                        "a",
+                        "different",
+                        "location",
+                        "to",
+                        "my",
+                        "battlefield"
+                    ]
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

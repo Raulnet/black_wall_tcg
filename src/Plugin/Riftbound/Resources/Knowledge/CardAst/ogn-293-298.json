@@ -1,0 +1,74 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-293-298",
+    "computedFromRulesTextHash": "302c0d9560f77bc582ea7fe1aadd0ed6154465e3bf1d1d8f16867ffe8e9d3d9e",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "held"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "conditional",
+                "condition": {
+                    "kind": "existence",
+                    "negated": false,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "at_least",
+                        "quantity": {
+                            "kind": "constant",
+                            "amount": 7
+                        },
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": "friendly",
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    }
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "win_game",
+                    "amount": null,
+                    "target": null,
+                    "source": {
+                        "role": "controller"
+                    },
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                },
+                "else": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

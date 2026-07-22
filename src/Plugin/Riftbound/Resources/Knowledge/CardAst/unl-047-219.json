@@ -1,0 +1,88 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-047-219",
+    "computedFromRulesTextHash": "b7cc0e71f926b238b165916fec9409a7e4cea9b026682ea37395ac120d07d6fa",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "hunt",
+            "value": 2,
+            "reminderText": "When I conquer or hold, gain 2 XP."
+        },
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "comparison",
+                "operator": "greater_than_or_equal",
+                "left": {
+                    "kind": "stat_ref",
+                    "stat": "xp",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                },
+                "right": {
+                    "kind": "constant",
+                    "amount": 3
+                }
+            },
+            "modifier": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "modifier",
+                        "layer": "arithmetic",
+                        "operation": "increase",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        },
+                        "attribute": "might",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 1
+                        },
+                        "grantedKeywordId": null,
+                        "duration": {
+                            "kind": "permanent",
+                            "condition": null
+                        }
+                    },
+                    {
+                        "kind": "modifier",
+                        "layer": "ability",
+                        "operation": "grant_keyword",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        },
+                        "attribute": null,
+                        "amount": null,
+                        "grantedKeywordId": "deflect",
+                        "duration": {
+                            "kind": "permanent",
+                            "condition": null
+                        }
+                    }
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}

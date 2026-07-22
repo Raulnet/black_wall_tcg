@@ -1,0 +1,71 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-151-221",
+    "computedFromRulesTextHash": "82dc6f80668b3539c581ab988649395ed9ab7402f5d1c6c14498d177526a2189",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve."
+        },
+        {
+            "kind": "additional_cost",
+            "optional": true,
+            "keywordId": "repeat",
+            "costChoices": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 2,
+                    "domain": null
+                }
+            ]
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "increase",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "exactly",
+                    "quantity": {
+                        "kind": "constant",
+                        "amount": 2
+                    },
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "this_turn",
+                    "condition": null
+                }
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

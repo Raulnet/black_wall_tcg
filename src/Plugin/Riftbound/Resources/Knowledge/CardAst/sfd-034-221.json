@@ -1,0 +1,68 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-034-221",
+    "computedFromRulesTextHash": "55aa221a794cd7f7b2ec9fd0dc9397fc0a2e4e464fbf0c19e8ac46bbeedbbb7e",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve."
+        },
+        {
+            "kind": "additional_cost",
+            "optional": true,
+            "keywordId": "repeat",
+            "costChoices": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 2,
+                    "domain": null
+                }
+            ]
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "increase",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 2
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "this_turn",
+                    "condition": null
+                }
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

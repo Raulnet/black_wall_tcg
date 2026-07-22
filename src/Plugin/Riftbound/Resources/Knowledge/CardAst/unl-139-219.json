@@ -1,0 +1,179 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-139-219",
+    "computedFromRulesTextHash": "f235881f7e94a57d1fb0e50662148a894587aaa654d2aee218a9d082cd15e304",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "hidden",
+            "value": null,
+            "reminderText": "Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "choose",
+                        "target": {
+                            "bindingId": "binding_27",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "battlefield"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        }
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "reveal",
+                        "amount": null,
+                        "target": null,
+                        "source": {
+                            "role": "chosen_opponent"
+                        },
+                        "fromZone": {
+                            "zoneId": "hand",
+                            "owner": {
+                                "role": "chosen_opponent"
+                            }
+                        },
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "optional",
+                        "effect": {
+                            "kind": "sequence",
+                            "steps": [
+                                {
+                                    "kind": "choose",
+                                    "target": {
+                                        "bindingId": "binding_28",
+                                        "determiner": "a",
+                                        "quantity": null,
+                                        "filter": {
+                                            "cardTypeIds": [
+                                                "unit"
+                                            ],
+                                            "tags": [],
+                                            "lacksTags": [],
+                                            "controller": null,
+                                            "namedConditions": [],
+                                            "lacksNamedConditions": [],
+                                            "hasKeywordIds": [],
+                                            "excludes": null,
+                                            "statComparisons": [],
+                                            "hasNamedTag": null
+                                        },
+                                        "zone": {
+                                            "zoneId": "hand",
+                                            "owner": {
+                                                "role": "chosen_opponent"
+                                            }
+                                        },
+                                        "reference": null
+                                    }
+                                },
+                                {
+                                    "kind": "action",
+                                    "effectId": "play",
+                                    "amount": null,
+                                    "target": {
+                                        "bindingId": null,
+                                        "determiner": "self",
+                                        "quantity": null,
+                                        "filter": {},
+                                        "zone": null,
+                                        "reference": {
+                                            "role": "target_binding",
+                                            "targetBindingId": "binding_28"
+                                        }
+                                    },
+                                    "source": {
+                                        "role": "chosen_opponent"
+                                    },
+                                    "fromZone": null,
+                                    "toZone": {
+                                        "zoneId": "battlefield",
+                                        "owner": null,
+                                        "location": {
+                                            "bindingId": null,
+                                            "determiner": "self",
+                                            "quantity": null,
+                                            "filter": {},
+                                            "zone": null,
+                                            "reference": {
+                                                "role": "target_binding",
+                                                "targetBindingId": "binding_27"
+                                            }
+                                        }
+                                    },
+                                    "resource": null,
+                                    "domain": null,
+                                    "attribute": null,
+                                    "attributeB": null,
+                                    "enterExhausted": null,
+                                    "ignoresCost": "all",
+                                    "costReduction": null,
+                                    "_unparsedContext": []
+                                },
+                                {
+                                    "kind": "action",
+                                    "effectId": "stun",
+                                    "amount": null,
+                                    "target": {
+                                        "bindingId": null,
+                                        "determiner": "self",
+                                        "quantity": null,
+                                        "filter": {},
+                                        "zone": null,
+                                        "reference": {
+                                            "role": "target_binding",
+                                            "targetBindingId": "binding_28"
+                                        }
+                                    },
+                                    "source": null,
+                                    "fromZone": null,
+                                    "toZone": null,
+                                    "resource": null,
+                                    "domain": null,
+                                    "attribute": null,
+                                    "attributeB": null,
+                                    "enterExhausted": null,
+                                    "ignoresCost": null,
+                                    "costReduction": null,
+                                    "_unparsedContext": []
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

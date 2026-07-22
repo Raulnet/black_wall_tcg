@@ -372,7 +372,11 @@ final class KeywordAbilityResolver
             ];
         }
 
-        return ['kind' => 'additional_cost', 'keywordId' => $keywordId, 'costChoices' => $costChoices];
+        // Repeat (rule 820) and Accelerate (rule 805) are both OPTIONAL
+        // additional costs ("you may" pay them, per rule 356.2's family) - the
+        // 'optional' flag distinguishes rule 356's optional vs mandatory costs
+        // uniformly for every AdditionalCostAbilityNode.
+        return ['kind' => 'additional_cost', 'optional' => true, 'keywordId' => $keywordId, 'costChoices' => $costChoices];
     }
 
     private function buildEquip(AbilitySegment $segment, array $trailerTokens): array

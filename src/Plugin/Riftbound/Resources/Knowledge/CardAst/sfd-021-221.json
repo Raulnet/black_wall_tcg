@@ -1,0 +1,53 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-021-221",
+    "computedFromRulesTextHash": "baceffff3d4933a15f18e246a81f0a4353137cf9f020736ca3e38dc2886aacde",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "permanent_killed"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "repeat",
+                "times": {
+                    "kind": "constant",
+                    "amount": 2
+                },
+                "effect": {
+                    "kind": "create_token",
+                    "bindingId": null,
+                    "token": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [
+                            "Mech"
+                        ],
+                        "might": 3,
+                        "domains": [],
+                        "entersReady": false,
+                        "grantedKeywordIds": []
+                    },
+                    "copySource": null,
+                    "destination": {
+                        "zoneId": "base",
+                        "owner": {
+                            "role": "controller"
+                        }
+                    }
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

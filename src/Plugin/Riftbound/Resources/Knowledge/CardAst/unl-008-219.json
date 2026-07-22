@@ -1,0 +1,76 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-008-219",
+    "computedFromRulesTextHash": "eae63a449f08d9ffa7ecd15e290f38f28f4b19268d69b4ee5787f7e578c3a677",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "assault",
+            "value": null,
+            "reminderText": "+1 :rb_might: while I'm an attacker."
+        },
+        {
+            "kind": "replacement",
+            "watchedEvent": {
+                "events": [
+                    "entered_board"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self"
+                },
+                "filters": [
+                    {
+                        "kind": "event_occurred",
+                        "eventId": "permanent_killed",
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "scope": "this_turn",
+                        "count": null,
+                        "sourceCardTypeIds": null,
+                        "phase": null
+                    }
+                ]
+            },
+            "replacement": {
+                "kind": "action",
+                "effectId": "ready",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "amount": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

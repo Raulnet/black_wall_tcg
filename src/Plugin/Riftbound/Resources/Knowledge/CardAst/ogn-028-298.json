@@ -1,0 +1,48 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-028-298",
+    "computedFromRulesTextHash": "8bfc865c5a10dc1b41c8b49321ced736f9930eeae848837b43bfdb9e1cf96002",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "increase",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "stat_ref",
+                    "stat": "points",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "controller"
+                        }
+                    },
+                    "aggregation": null
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

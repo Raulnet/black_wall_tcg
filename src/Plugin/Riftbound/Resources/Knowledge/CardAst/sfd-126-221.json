@@ -1,0 +1,54 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-126-221",
+    "computedFromRulesTextHash": "962b1287cb790a34800c3b07013e3de1bb06e9982d0cd29b76e1f2553c4349e1",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "gains_defender_designation"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "action",
+                    "effectId": "move",
+                    "amount": null,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    },
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": [
+                        "there"
+                    ]
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

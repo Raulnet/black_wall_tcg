@@ -1,0 +1,47 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-093-221",
+    "computedFromRulesTextHash": "995311d5b450cb60aad61ed9e8e95a81943458581bdd88149df2ea7468452944",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "action",
+                    "effectId": "play",
+                    "amount": null,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    },
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": [
+                        "to",
+                        "an",
+                        "occupied",
+                        "enemy",
+                        "battlefield"
+                    ]
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,43 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-102-221",
+    "computedFromRulesTextHash": "76f298b010d21ba5b4bf0c5098e214436731bc92b972c8f6e3daf58ce67e5ab1",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": "body"
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "attach",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null
+                },
+                "amount": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

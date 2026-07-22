@@ -1,0 +1,109 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-116-219",
+    "computedFromRulesTextHash": "96bccffa6af6502c45eb71373015d4fab1fee950ddcfd66b9c9e4beb369d6c84",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "deflect",
+            "value": null,
+            "reminderText": "Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "conditional",
+                "condition": {
+                    "kind": "within_range",
+                    "value": {
+                        "kind": "stat_ref",
+                        "stat": "points",
+                        "of": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "all_opponents"
+                            }
+                        },
+                        "aggregation": null
+                    },
+                    "of": {
+                        "kind": "victory_score"
+                    },
+                    "range": {
+                        "kind": "constant",
+                        "amount": 3
+                    }
+                },
+                "then": {
+                    "kind": "sequence",
+                    "steps": [
+                        {
+                            "kind": "action",
+                            "effectId": "ready",
+                            "amount": null,
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "self"
+                                }
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        },
+                        {
+                            "kind": "action",
+                            "effectId": "gain_xp",
+                            "amount": {
+                                "kind": "constant",
+                                "amount": 3
+                            },
+                            "target": null,
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        }
+                    ]
+                },
+                "else": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

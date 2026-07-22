@@ -1,0 +1,53 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-040-221",
+    "computedFromRulesTextHash": "637a921cf02e14174999010f2032180b4197c8a108343b3aabb6864cb771cd28",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "action",
+            "value": null,
+            "reminderText": "Play on your turn or in showdowns."
+        },
+        {
+            "kind": "additional_cost",
+            "optional": true,
+            "keywordId": "repeat",
+            "costChoices": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 2,
+                    "domain": null
+                }
+            ]
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "stun",
+                "amount": null,
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": [
+                    "an",
+                    "attacking",
+                    "unit"
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

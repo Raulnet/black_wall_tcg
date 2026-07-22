@@ -1,0 +1,48 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-174-221",
+    "computedFromRulesTextHash": "7777df3464974b314818406993ae4fff32268a4f3ce0fb3c77c98238d320b285",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "repeat",
+                "times": {
+                    "kind": "constant",
+                    "amount": 4
+                },
+                "effect": {
+                    "kind": "create_token",
+                    "bindingId": null,
+                    "token": {
+                        "cardTypeIds": [
+                            "gear"
+                        ],
+                        "tags": [
+                            "Gold"
+                        ],
+                        "might": null,
+                        "domains": [],
+                        "entersReady": false,
+                        "grantedKeywordIds": []
+                    },
+                    "copySource": null,
+                    "destination": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

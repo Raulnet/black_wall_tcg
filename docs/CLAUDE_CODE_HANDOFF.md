@@ -88,7 +88,29 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   après le verbe). `unl-095-219` (Grim Resolve) a été commencée puis EXPLICITEMENT
   abandonnée sur demande de l'utilisateur ("continus vers la carte suivante") — reste
   non résolue, voir §9 pour l'état exact où elle a été laissée.
-- `CardAst.schema.json` en version **2.108**. Historique des bumps (tous avec grounding
+- **908/952 cartes résolues (95.4%) — INCHANGÉ** : session de correction d'un bug
+  **silencieux-mais-faux** (aucune carte non résolue traitée, donc le compteur ne bouge
+  pas — c'était déjà compté "résolu", juste sémantiquement faux). Point de départ : une
+  question de l'utilisateur sur `ogn-048-298` (Meditation) — l'AST écrasait la **phase de
+  lancement** (rule 349/356) et la **phase de résolution** en un seul `cost_gated`, avec
+  `additionalCost: null`. Diagnostic : `SequenceEffectParser::stripAsAdditionalCostToPlay()`
+  jetait le marqueur "As an additional cost to play this" puis laissait la machinerie de
+  résolution absorber le coût. **3 sorts corrigés** (Meditation `ogn-048-298`, Heedless
+  Resurrection `unl-142-219`, Sacrifice `unl-173-219`) : le coût de lancement va désormais
+  sur `SpellEffectAbilityNode.additionalCost` (un `AdditionalCostAbilityNode`), et l'effet
+  lit `paid_additional_cost` via un `conditional` (Meditation) — voir §7. Schéma **2.108 →
+  2.109** (champ `optional` requis sur `AdditionalCostAbilityNode`, rule 356 optionnel vs
+  mandatory). Bonus : gap `TargetPhraseParser` "friendly **Mighty** unit" (adjectif APRÈS
+  contrôleur) comblé (Sacrifice était doublement cassée : cible perdue dans
+  `_unparsedContext` EN PLUS de la mauvaise phase). **Filet anti-régression ajouté**
+  (`report-unresolved` est aveugle à ce bug, 0 diagnostic) : `AstAssemblerFactory` extrait
+  le câblage du pipeline, et `tests/Plugin/Riftbound/Ast/AdditionalCostPhaseTest.php`
+  verrouille la forme d'AST des 3 sorts + un invariant corpus (tout nœud `additional_cost`
+  porte un `optional` booléen). Diff corpus complet before/after (snapshots comparés,
+  `schemaVersion` neutralisé) : 48 fichiers touchés = 44 `optional=true` + 4
+  `optional=false` (exactement les coûts mandatory) + 3 sorts restructurés + 4
+  renumérotations cosmétiques de `bindingId` ; **zéro régression**.
+- `CardAst.schema.json` en version **2.109**. Historique des bumps (tous avec grounding
   précis dans le rulebook, voir §7 pour le détail ; **2.50→2.57 : sessions non
   journalisées ici, voir les messages de commit de la période**) :
 
@@ -158,6 +180,7 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   | 2.106 | `LethalDamageOverrideNode` (Elder Dragon unl-118-219 — renversement de la règle 460.2.c.2 pour une catégorie source/cible, sibling de `TriggerAmplifierNode`/`BonusDamageModifierNode`) |
   | 2.107 | `AdditionalCostAbilityNode` accepté directement dans `StaticAbilityNode.modifier` (Crescent Guardian unl-122-219 — condition ability-level sur un coût additionnel via le slot `condition` existant, jamais possible avant) |
   | 2.108 | `NameTagEffectNode` + `SelectorFilterNode.hasNamedTag` (The List unl-138-219 — mécanique "Name" **non ancrée dans une règle citée**, hypothèse text-grounded confirmée explicitement par l'utilisateur, même niveau de confiance que `is_open`/`combat_tied`) |
+  | 2.109 | `optional` (booléen, requis) sur `AdditionalCostAbilityNode` (rule 356 : coût additionnel OPTIONNEL "you may" vs MANDATORY "As an additional cost..." — essentiel pour le générateur de coups légaux : optional=true crée 2 variantes de lancement, optional=false une seule ; Meditation/Heedless/Sacrifice, voir §7) |
 
 - **Bug de désynchronisation corrigé** : `AstAssembler::SCHEMA_VERSION` était figé à
   `'1.8'` alors que le schéma déclarait `'2.36'` — tous les fichiers générés étaient
@@ -1638,6 +1661,73 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
     voir `unl-140-219` ci-dessus — jamais committée seule). Compteur final : **888 →
     908/952 (95.4%)**.
 
+### Session suivante — bug de PHASE d'un coût additionnel de sort (silencieux, 0 diagnostic)
+
+- **Point de départ** : question de l'utilisateur sur `ogn-048-298` (Meditation, "As an
+  additional cost to play this, you may exhaust a friendly unit. If you do, draw 2.
+  Otherwise, draw 1."). L'AST produisait un `cost_gated` (construction de RÉSOLUTION,
+  cf. Adaptatron/Ancient Henge) avec `additionalCost: null` — écrasant la phase de
+  lancement (rule 349/356) et la phase de résolution. Résout à 100% sans diagnostic →
+  `report-unresolved` NE PEUT PAS le détecter, seule l'inspection de l'AST le révèle.
+- **Cause racine** : `SequenceEffectParser::stripAsAdditionalCostToPlay()` reconnaissait
+  le marqueur "As an additional cost to play me/this," et retournait UNIQUEMENT les tokens
+  après la virgule — jetant l'information de phase, puis la machinerie générique
+  `looksLikeCostGateStart`/`isIfYouDo` absorbait le coût dans l'effet. Documenté comme
+  simplification intentionnelle dans le docblock du parseur.
+- **Portée corpus** : 6 cartes portent le marqueur en TÊTE. 3 **unités** ("play me")
+  passaient déjà correctement par le dispatch Static → `PlayCostAbilityParser`
+  (`additional_cost`). 3 **sorts** ("play this") passaient par `SequenceEffectParser` et
+  étaient TOUS mal modélisés : Meditation (optionnel → `cost_gated`), Heedless
+  Resurrection `unl-142-219` + Sacrifice `unl-173-219` (mandatory → l'action `kill` du
+  coût atterrissait comme premier step de la séquence de résolution).
+- **Correctif** (aucun sort ne passait par le bon chemin ; le champ `additionalCost` de
+  `SpellEffectAbilityNode` existait DÉJÀ pour Wallop/Call to Glory, réutilisé) :
+  1. `PlayCostAbilityParser` — branche du marqueur de tête élargie de `me` à `me|this` ;
+     sous-forme optionnelle "...to play this, **you may** `<cost>`" détectée séparément
+     (`optional=true`, le "If you do/Otherwise" reste dans le remainder = l'effet du
+     sort) ; pour le mandatory "play this", garde anti-absorption (ne consomme la phrase
+     suivante comme conséquence que si `parseConsequence()` la résout vraiment — sinon
+     c'est l'effet du sort, comme le fix Conscription §7). Le comportement "play me"
+     (permanents, Cruel Patron/Stalking Wolf) est **inchangé mot pour mot**.
+  2. `SequenceEffectParser` — nouvelle branche : "If you do, X[. Otherwise, Y]." en
+     PREMIER step (aucun step précédent) ne peut référencer qu'un coût additionnel
+     extrait en amont → `conditional` sur le prédicat `paid_additional_cost` (rule 356),
+     la lecture de résolution du choix de lancement. Purement additive : aucun effet du
+     corpus ne commence par "if you do" SAUF si son coût a été extrait (garde
+     `count($steps)===0`, ne concurrence jamais le merge cost_gated).
+  3. `TargetPhraseParser` — gap orthogonal exposé par Sacrifice ("kill a friendly
+     **[Mighty]** unit") : l'adjectif-prédicat était géré AVANT le contrôleur ("Mighty
+     friendly unit") mais pas APRÈS ("friendly Mighty unit"), bloquant le mot de type et
+     faisant échouer TOUTE la cible (perdue dans `_unparsedContext`, target=null).
+     Miroir ajouté après consommation du contrôleur (exclut `token`/`buff`, dont la
+     lecture nom-nu n'a de sens qu'en position pré-contrôleur). Purement additif :
+     contrôleur+adjectif échouait TOUJOURS avant, donc null→résolu uniquement. Blast
+     radius mesuré = **Sacrifice seule** (seule carte du corpus en ordre
+     contrôleur-puis-adjectif).
+  4. `KeywordAbilityResolver` — `optional=true` sur Repeat/Accelerate (rule 356.2,
+     famille des coûts optionnels).
+- **Modèle final** (validé conceptuellement avec l'utilisateur AVANT implémentation) :
+  `additionalCost` = coût de la phase de lancement ; `effect` = résolution, lisant
+  éventuellement `paid_additional_cost`. Pour Meditation : `additionalCost{optional:true,
+  exhaust friendly unit}` + `effect{conditional(paid_additional_cost, draw 2, draw 1)}`.
+- **Infra anti-régression** (le cœur de la demande de l'utilisateur) :
+  `AstAssemblerFactory` extrait le câblage à-la-main du pipeline
+  (`GenerateCardAstCommand::buildAssembler` y délègue désormais) pour que les tests
+  régénèrent l'AST via le MÊME câblage que la commande — pas un artefact figé.
+  `tests/Plugin/Riftbound/Ast/AdditionalCostPhaseTest.php` : 5 tests / 1079 assertions —
+  forme d'AST des 3 sorts, garde du chemin permanent inchangé (Cruel Patron), et
+  **invariant corpus** (tout nœud `additional_cost` de tout le corpus porte un `optional`
+  booléen — seul garde-fou vu que `NoopJsonSchemaValidator` ne valide rien).
+- **Diff corpus before/after** (snapshots dans un scratch, comparés en neutralisant la
+  ligne `schemaVersion` qui bouge partout) : 48 fichiers = 44 `optional=true` + 4
+  `optional=false` (exactement Cruel Patron/Heedless/Stalking Wolf/Sacrifice) + 3 sorts
+  restructurés + 4 renumérotations cosmétiques de `bindingId` (compteur global-séquentiel
+  pré-existant). **Zéro régression**, résolution 908/952 inchangée. À noter : `bin/phpunit`
+  complet a 2 échecs **pré-existants** sans rapport (prouvés en rejouant sur le code
+  stashé) — `RiftboundParseCardsCommandTest` (mock `LlmClientInterface` sans
+  `generateCardAst`) et `OpenAiSchemaCompatibilityTest` (bannit tout `"const"`, alors que
+  le schéma en a 71 depuis toujours).
+
 ## 8. Trous connus, documentés et volontairement laissés ouverts
 
 - **Résolution générale pronom→binding Choose** — "its"/"it" dans une phrase
@@ -1823,6 +1913,29 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   `ogn-071/134/138-298`, "channel N rune(s) EXHAUSTED" partageant le canonical `exhaust`
   avec l'action autonome — corrigé avant tout commit en exigeant au moins un mot après
   le verbe candidat).
+- **`sfd-044-221` (Legion Quartermaster) — incohérence de modélisation révélée par la
+  session "phase de coût additionnel" (§7)** : "As an additional cost to play me, return
+  a friendly gear to its owner's hand." est un coût additionnel MANDATORY sur un
+  permanent, mais est modélisé comme un `static` (pas un `additional_cost`) — il ne fait
+  donc PAS partie des 4 nœuds `optional=false` de l'audit corpus (Cruel Patron, Heedless,
+  Stalking Wolf, Sacrifice). Cohérent en apparence (0 diagnostic) mais route par un
+  chemin différent des autres coûts mandatory de permanent. Non corrigé cette session
+  (hors périmètre du bug de phase des SORTS) — à harmoniser si confirmé.
+- **`unl-166-219` (Stalking Wolf) — conséquence `unresolved` pré-existante** : "As an
+  additional cost to play me, kill a Bird/Cat/Dog/Poro... **You may play me to its
+  battlefield** (even if you don't have other units there)." La 2e phrase (placement
+  conditionnel du permis de jeu) tombe en `consequence: {kind: unresolved}` — le même
+  gap "play me to a specific battlefield" que d'autres cartes. Intact cette session (le
+  chemin `additional_cost` "play me" a été délibérément laissé mot pour mot inchangé) —
+  documenté, pas nouveau.
+- **2 tests `bin/phpunit` cassés, PRÉ-EXISTANTS et sans rapport** (prouvés en rejouant
+  sur le code stashé avant les changements de la session §7 phase) : (1)
+  `RiftboundParseCardsCommandTest` — son mock anonyme de `LlmClientInterface` n'implémente
+  pas la méthode `generateCardAst` (l'interface a dérivé après l'écriture du test),
+  fatal error ; (2) `OpenAiSchemaCompatibilityTest` — `assertStringNotContainsString('"const"')`
+  alors que `CardAst.schema.json` contient 71 `const` (un par node kind) depuis toujours.
+  Aucun des deux n'est causé par le travail CardAst ; à corriger séparément si le harnais
+  de test doit repasser au vert.
 
 ## 9. Prochaine étape
 

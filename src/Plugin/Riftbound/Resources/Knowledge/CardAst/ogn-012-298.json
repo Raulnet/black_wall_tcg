@@ -1,0 +1,40 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-012-298",
+    "computedFromRulesTextHash": "b224b78da8a3bb046f065f1d5af60e2ae20f4d61ed9929db1bcd2ff911a45871",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "named",
+                "conditionId": "has_played_card_this_turn",
+                "of": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "controller"
+                    }
+                }
+            },
+            "modifier": {
+                "kind": "cost_modifier",
+                "appliesTo": "own_play_cost",
+                "reductionPerMatch": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 2,
+                    "domain": null
+                },
+                "reductionIsChoice": false,
+                "countedBy": null,
+                "minimumCost": null,
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        }
+    ],
+    "diagnostics": []
+}

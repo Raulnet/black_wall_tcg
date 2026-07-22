@@ -1,0 +1,107 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-091-219",
+    "computedFromRulesTextHash": "aaca70c8b5f3228590f22ff958c370581ee8d093b10f121be9269bfacaea6141",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "comparison",
+                "operator": "greater_than_or_equal",
+                "left": {
+                    "kind": "stat_ref",
+                    "stat": "xp",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                },
+                "right": {
+                    "kind": "constant",
+                    "amount": 6
+                }
+            },
+            "modifier": {
+                "kind": "cost_modifier",
+                "appliesTo": "own_play_cost",
+                "reductionPerMatch": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 2,
+                    "domain": null
+                },
+                "reductionIsChoice": false,
+                "countedBy": null,
+                "minimumCost": null,
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        },
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "comparison",
+                "operator": "greater_than_or_equal",
+                "left": {
+                    "kind": "stat_ref",
+                    "stat": "xp",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                },
+                "right": {
+                    "kind": "constant",
+                    "amount": 11
+                }
+            },
+            "modifier": {
+                "kind": "cost_modifier",
+                "appliesTo": "own_play_cost",
+                "reductionPerMatch": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 4,
+                    "domain": null
+                },
+                "reductionIsChoice": false,
+                "countedBy": null,
+                "minimumCost": null,
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "draw",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 2
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

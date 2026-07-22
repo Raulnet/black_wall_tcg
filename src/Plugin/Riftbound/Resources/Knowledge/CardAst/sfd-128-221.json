@@ -1,0 +1,70 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-128-221",
+    "computedFromRulesTextHash": "9cb165151c1807f507f2390766ac8c451f621c05241420d0496d78f21b3fdc19",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "gains_defender_designation"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "kill",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    }
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "move",
+                    "amount": null,
+                    "target": null,
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": [
+                        "an",
+                        "attacking",
+                        "unit",
+                        "to",
+                        "its",
+                        "base"
+                    ]
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

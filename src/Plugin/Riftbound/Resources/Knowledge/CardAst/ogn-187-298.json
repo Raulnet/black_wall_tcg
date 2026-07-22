@@ -1,0 +1,61 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-187-298",
+    "computedFromRulesTextHash": "a69591870da82800145e7644fb965a783a4984fa393507c377d87d72aaba755e",
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "action",
+                    "effectId": "return",
+                    "amount": null,
+                    "target": {
+                        "bindingId": "return_target_1",
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    },
+                    "source": {
+                        "role": "each_player"
+                    },
+                    "fromZone": null,
+                    "toZone": {
+                        "zoneId": "hand",
+                        "owner": {
+                            "role": "owner_of_binding",
+                            "targetBindingId": "return_target_1"
+                        }
+                    },
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                }
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

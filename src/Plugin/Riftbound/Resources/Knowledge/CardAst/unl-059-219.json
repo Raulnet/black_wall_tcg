@@ -1,0 +1,206 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-059-219",
+    "computedFromRulesTextHash": "47ef8c93a53f360a86ffd467dba7f9672cd71e9782ad758b7a4404eae1e8e7b1",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "comparison",
+                "operator": "greater_than_or_equal",
+                "left": {
+                    "kind": "stat_ref",
+                    "stat": "xp",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                },
+                "right": {
+                    "kind": "constant",
+                    "amount": 3
+                }
+            },
+            "modifier": {
+                "kind": "cost_modifier",
+                "appliesTo": "own_play_cost",
+                "reductionPerMatch": [
+                    {
+                        "kind": "resource",
+                        "resource": "energy",
+                        "amount": 2,
+                        "domain": null
+                    },
+                    {
+                        "kind": "resource",
+                        "resource": "power",
+                        "amount": 1,
+                        "domain": "calm"
+                    }
+                ],
+                "reductionIsChoice": false,
+                "countedBy": null,
+                "minimumCost": null,
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        },
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "comparison",
+                "operator": "greater_than_or_equal",
+                "left": {
+                    "kind": "stat_ref",
+                    "stat": "xp",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                },
+                "right": {
+                    "kind": "constant",
+                    "amount": 6
+                }
+            },
+            "modifier": {
+                "kind": "cost_modifier",
+                "appliesTo": "own_play_cost",
+                "reductionPerMatch": [
+                    {
+                        "kind": "resource",
+                        "resource": "energy",
+                        "amount": 4,
+                        "domain": null
+                    },
+                    {
+                        "kind": "resource",
+                        "resource": "power",
+                        "amount": 1,
+                        "domain": "calm"
+                    },
+                    {
+                        "kind": "resource",
+                        "resource": "power",
+                        "amount": 1,
+                        "domain": "calm"
+                    }
+                ],
+                "reductionIsChoice": false,
+                "countedBy": null,
+                "minimumCost": null,
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        },
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "comparison",
+                "operator": "greater_than_or_equal",
+                "left": {
+                    "kind": "stat_ref",
+                    "stat": "xp",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                },
+                "right": {
+                    "kind": "constant",
+                    "amount": 11
+                }
+            },
+            "modifier": {
+                "kind": "cost_modifier",
+                "appliesTo": "own_play_cost",
+                "reductionPerMatch": [
+                    {
+                        "kind": "resource",
+                        "resource": "energy",
+                        "amount": 6,
+                        "domain": null
+                    },
+                    {
+                        "kind": "resource",
+                        "resource": "power",
+                        "amount": 1,
+                        "domain": "calm"
+                    },
+                    {
+                        "kind": "resource",
+                        "resource": "power",
+                        "amount": 1,
+                        "domain": "calm"
+                    },
+                    {
+                        "kind": "resource",
+                        "resource": "power",
+                        "amount": 1,
+                        "domain": "calm"
+                    }
+                ],
+                "reductionIsChoice": false,
+                "countedBy": null,
+                "minimumCost": null,
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        },
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "comparison",
+                "operator": "greater_than_or_equal",
+                "left": {
+                    "kind": "stat_ref",
+                    "stat": "xp",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                },
+                "right": {
+                    "kind": "constant",
+                    "amount": 16
+                }
+            },
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "restrict_permission",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": null,
+                "permissionId": "chosen_by_enemy_spells",
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

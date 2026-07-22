@@ -1,0 +1,77 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-089-219",
+    "computedFromRulesTextHash": "5588f493a0b6e1ef8878b08063f038dc1a514d25d252f3f5fb735b5be6186d57",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "vision",
+            "value": null,
+            "reminderText": "When you play me, look at the top card of your Main Deck. You may recycle it."
+        },
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "conditional",
+                "condition": {
+                    "kind": "comparison",
+                    "operator": "greater_than_or_equal",
+                    "left": {
+                        "kind": "resource_spent",
+                        "resource": "energy",
+                        "domain": null,
+                        "of": {
+                            "role": "controller"
+                        },
+                        "scope": "this_turn",
+                        "activityCardTypeIds": [
+                            "spell"
+                        ]
+                    },
+                    "right": {
+                        "kind": "constant",
+                        "amount": 4
+                    }
+                },
+                "then": {
+                    "kind": "cost_gated",
+                    "cost": {
+                        "kind": "resource",
+                        "resource": "power",
+                        "amount": 1,
+                        "domain": "mind"
+                    },
+                    "then": {
+                        "kind": "action",
+                        "effectId": "play",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    }
+                },
+                "else": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

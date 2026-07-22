@@ -1,0 +1,23 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-211-219",
+    "computedFromRulesTextHash": "3116a2894cc933e746a6e0929a15b932d61e3a7d5461b7ae64d4aace255b2805",
+    "abilities": [
+        {
+            "kind": "unresolved",
+            "rawText": "when you play a spell , if you spent :rb_energy_4: or more , Predict .",
+            "reason": "static ability subject did not match a recognized target phrase"
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "static ability subject did not match a recognized target phrase",
+            "abilityIndex": 0,
+            "path": null,
+            "recoverable": true
+        }
+    ]
+}

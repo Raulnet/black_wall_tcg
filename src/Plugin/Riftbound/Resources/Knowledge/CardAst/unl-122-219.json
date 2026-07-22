@@ -1,0 +1,71 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-122-219",
+    "computedFromRulesTextHash": "a2e36180a0b1232e44a15d11fc4a565803b1e0361ed604ca6e654b171c103a09",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "event_occurred",
+                "eventId": "card_played",
+                "scope": "this_turn",
+                "filter": {
+                    "cardTypeIds": [
+                        "spell"
+                    ],
+                    "tags": [],
+                    "lacksTags": [],
+                    "controller": "friendly",
+                    "namedConditions": [],
+                    "lacksNamedConditions": [],
+                    "hasKeywordIds": [],
+                    "excludes": null,
+                    "statComparisons": []
+                },
+                "count": null,
+                "sourceCardTypeIds": null,
+                "phase": null
+            },
+            "modifier": {
+                "kind": "additional_cost",
+                "optional": true,
+                "keywordId": null,
+                "costChoices": [
+                    {
+                        "kind": "resource",
+                        "resource": "power",
+                        "amount": 1,
+                        "domain": "chaos"
+                    }
+                ],
+                "consequence": {
+                    "kind": "action",
+                    "effectId": "ready",
+                    "amount": null,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    },
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

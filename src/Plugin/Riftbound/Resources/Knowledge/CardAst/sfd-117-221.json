@@ -1,0 +1,60 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-117-221",
+    "computedFromRulesTextHash": "f57ac9bb841e7c65d9683b395f9dcf5ff63aebf8f58d149dac01fac605af0c53",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [
+                "reaction"
+            ],
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": {
+                        "kind": "chosen_amount"
+                    },
+                    "domain": null
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "add_resource",
+                    "amount": {
+                        "kind": "chosen_amount"
+                    },
+                    "target": null,
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": [
+                        ":rb_rune_rainbow:"
+                    ]
+                }
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

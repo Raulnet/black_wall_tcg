@@ -1,0 +1,61 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-167-221",
+    "computedFromRulesTextHash": "41c4a891a46f772ace2dd4beaf34d6e554c3c8601a3a752552983e72f05729c1",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "permanent_killed"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "conditional",
+                "condition": {
+                    "kind": "named",
+                    "conditionId": "is_mighty",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    }
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "draw",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 2
+                    },
+                    "target": null,
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                },
+                "else": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

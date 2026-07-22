@@ -1,0 +1,49 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-022-221",
+    "computedFromRulesTextHash": "046518e6e3b4243604f636d6cd52e34ef6625a1ffb82a437abf85b19ac4ba509",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "quick_draw",
+            "value": null,
+            "reminderText": "This has [Reaction]. When you play it, attach it to a unit you control."
+        },
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": "fury"
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "attach",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null
+                },
+                "amount": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

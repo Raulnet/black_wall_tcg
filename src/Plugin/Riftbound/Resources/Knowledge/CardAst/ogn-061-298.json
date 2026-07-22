@@ -1,0 +1,103 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-061-298",
+    "computedFromRulesTextHash": "14c24e280ef472be0fd6cc33b0957f7c5a6033f031b7f75bccf68373e5e11740",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "conditional",
+                "condition": {
+                    "kind": "existence",
+                    "negated": false,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [],
+                            "tags": [
+                                "Poro"
+                            ],
+                            "lacksTags": [],
+                            "controller": "friendly",
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    }
+                },
+                "then": {
+                    "kind": "sequence",
+                    "steps": [
+                        {
+                            "kind": "action",
+                            "effectId": "buff",
+                            "amount": null,
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "self"
+                                }
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        },
+                        {
+                            "kind": "action",
+                            "effectId": "draw",
+                            "amount": {
+                                "kind": "constant",
+                                "amount": 1
+                            },
+                            "target": null,
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        }
+                    ]
+                },
+                "else": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

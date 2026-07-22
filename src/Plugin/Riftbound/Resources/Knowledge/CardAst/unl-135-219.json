@@ -1,0 +1,175 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-135-219",
+    "computedFromRulesTextHash": "dafe0f726f48d18d7a76fd84d5a068edd44515ed20c097933916ace48c9c1d31",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "choose",
+                        "target": {
+                            "bindingId": "binding_103",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null
+                        }
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "reveal",
+                        "amount": null,
+                        "target": null,
+                        "source": {
+                            "role": "target_binding",
+                            "targetBindingId": "binding_103"
+                        },
+                        "fromZone": {
+                            "zoneId": "hand",
+                            "owner": {
+                                "role": "target_binding",
+                                "targetBindingId": "binding_103"
+                            }
+                        },
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "cost_gated",
+                        "cost": {
+                            "kind": "resource",
+                            "resource": "xp",
+                            "amount": 2,
+                            "domain": null
+                        },
+                        "then": {
+                            "kind": "sequence",
+                            "steps": [
+                                {
+                                    "kind": "choose",
+                                    "target": {
+                                        "bindingId": "cost_gated_choice_1",
+                                        "determiner": "a",
+                                        "quantity": null,
+                                        "filter": {
+                                            "cardTypeIds": [],
+                                            "tags": [],
+                                            "lacksTags": [],
+                                            "controller": null,
+                                            "namedConditions": [],
+                                            "lacksNamedConditions": [],
+                                            "hasKeywordIds": [],
+                                            "excludes": null,
+                                            "statComparisons": [],
+                                            "hasNamedTag": null
+                                        },
+                                        "zone": {
+                                            "zoneId": "hand",
+                                            "owner": {
+                                                "role": "target_binding",
+                                                "targetBindingId": "binding_103"
+                                            }
+                                        },
+                                        "reference": null
+                                    }
+                                },
+                                {
+                                    "kind": "sequence",
+                                    "steps": [
+                                        {
+                                            "kind": "action",
+                                            "effectId": "discard",
+                                            "amount": null,
+                                            "target": {
+                                                "bindingId": null,
+                                                "determiner": "a",
+                                                "quantity": null,
+                                                "filter": {
+                                                    "cardTypeIds": [],
+                                                    "tags": [],
+                                                    "lacksTags": [],
+                                                    "controller": null,
+                                                    "namedConditions": [],
+                                                    "lacksNamedConditions": [],
+                                                    "hasKeywordIds": [],
+                                                    "excludes": null,
+                                                    "statComparisons": [],
+                                                    "hasNamedTag": null
+                                                },
+                                                "zone": null,
+                                                "reference": {
+                                                    "role": "target_binding",
+                                                    "targetBindingId": "cost_gated_choice_1"
+                                                }
+                                            },
+                                            "source": {
+                                                "role": "target_binding",
+                                                "targetBindingId": "binding_103"
+                                            },
+                                            "fromZone": null,
+                                            "toZone": null,
+                                            "resource": null,
+                                            "domain": null,
+                                            "attribute": null,
+                                            "attributeB": null,
+                                            "enterExhausted": null,
+                                            "ignoresCost": null,
+                                            "costReduction": null,
+                                            "_unparsedContext": []
+                                        },
+                                        {
+                                            "kind": "action",
+                                            "effectId": "draw",
+                                            "amount": {
+                                                "kind": "constant",
+                                                "amount": 1
+                                            },
+                                            "target": null,
+                                            "source": {
+                                                "role": "target_binding",
+                                                "targetBindingId": "binding_103"
+                                            },
+                                            "fromZone": null,
+                                            "toZone": null,
+                                            "resource": null,
+                                            "domain": null,
+                                            "attribute": null,
+                                            "attributeB": null,
+                                            "enterExhausted": null,
+                                            "ignoresCost": null,
+                                            "costReduction": null,
+                                            "_unparsedContext": []
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}

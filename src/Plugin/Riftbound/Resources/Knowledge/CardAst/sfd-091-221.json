@@ -1,0 +1,50 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-091-221",
+    "computedFromRulesTextHash": "5b99507ebe5aa1d88fb881501a0ea477f146f23f2988cfebd3e1c55a5ca1b532",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "action",
+                    "effectId": "draw",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "target": null,
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": [
+                        "or",
+                        "buff",
+                        "me"
+                    ]
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

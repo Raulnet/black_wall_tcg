@@ -1,0 +1,84 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-158-221",
+    "computedFromRulesTextHash": "37faac99696e8875a2d4bc8fc9d55fbbbbfae1931181d0800078c003a285326e",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "kill",
+                "amount": null,
+                "target": {
+                    "bindingId": "binding_155",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "enemy",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [
+                            {
+                                "kind": "comparison",
+                                "operator": "less_than_or_equal",
+                                "left": {
+                                    "kind": "stat_ref",
+                                    "stat": "might",
+                                    "of": {
+                                        "bindingId": null,
+                                        "determiner": "self",
+                                        "quantity": null,
+                                        "filter": {},
+                                        "zone": null,
+                                        "reference": {
+                                            "role": "filtered_object"
+                                        }
+                                    },
+                                    "aggregation": null
+                                },
+                                "right": {
+                                    "kind": "constant",
+                                    "amount": 3
+                                }
+                            }
+                        ],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,36 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-209-221",
+    "computedFromRulesTextHash": "54b38c47d7e9ea2fcaa415b1a27b034ec12f745a0916c9b779869e4e4a426b17",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "restrict_permission",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "each_player"
+                    }
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": null,
+                "permissionId": "score",
+                "duration": {
+                    "kind": "until_turn",
+                    "condition": null,
+                    "ordinal": 3
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

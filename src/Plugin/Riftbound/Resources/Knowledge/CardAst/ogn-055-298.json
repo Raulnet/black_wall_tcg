@@ -1,0 +1,100 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-055-298",
+    "computedFromRulesTextHash": "d2dd9c3ea658050b6b9fefb47063dedad3c17febbd418d88920ac51df15a3228",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "logical",
+                "op": "and",
+                "conditions": [
+                    {
+                        "kind": "logical",
+                        "op": "or",
+                        "conditions": [
+                            {
+                                "kind": "named",
+                                "conditionId": "is_attacker",
+                                "of": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "self"
+                                    }
+                                }
+                            },
+                            {
+                                "kind": "named",
+                                "conditionId": "is_defender",
+                                "of": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "self"
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "kind": "existence",
+                        "negated": true,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "each",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "friendly",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": {
+                                    "role": "self"
+                                }
+                            },
+                            "zone": null
+                        }
+                    }
+                ]
+            },
+            "modifier": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "increase",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "attribute": "might",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 2
+                },
+                "grantedKeywordId": null,
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

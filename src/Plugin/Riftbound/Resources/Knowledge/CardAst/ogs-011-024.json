@@ -1,0 +1,64 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogs-011-024",
+    "computedFromRulesTextHash": "7669726894e6550dd1318879735e3630f8f7e8c0febce16304d5c55c9803d198",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "move",
+                "amount": null,
+                "target": {
+                    "bindingId": "binding_82",
+                    "determiner": "up_to",
+                    "quantity": {
+                        "kind": "constant",
+                        "amount": 2
+                    },
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": {
+                    "zoneId": "base",
+                    "owner": {
+                        "role": "controller"
+                    }
+                },
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

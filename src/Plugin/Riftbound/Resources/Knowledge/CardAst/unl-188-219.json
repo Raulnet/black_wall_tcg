@@ -1,0 +1,52 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-188-219",
+    "computedFromRulesTextHash": "137bc939441e222c2662ad3c206bb026bade428ab2f7cf64fd6df57243b9decd",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "unresolved",
+                    "rawText": ".",
+                    "reason": "non-symbol token interrupting a symbol cost run"
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "attach",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null
+                },
+                "amount": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "non-symbol token interrupting a symbol cost run",
+            "abilityIndex": 0,
+            "path": "/costs/0",
+            "recoverable": true
+        }
+    ]
+}

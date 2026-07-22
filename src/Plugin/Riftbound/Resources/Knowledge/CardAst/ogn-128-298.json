@@ -1,0 +1,167 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-128-298",
+    "computedFromRulesTextHash": "cc710ee9586037db6cb54428315b199b5499c5893f55c089f7fdc61fd43f7750",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "action",
+            "value": null,
+            "reminderText": "Play on your turn or in showdowns."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "choose",
+                        "target": {
+                            "bindingId": "binding_36",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "friendly",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        }
+                    },
+                    {
+                        "kind": "choose",
+                        "target": {
+                            "bindingId": "binding_37",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "enemy",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        }
+                    },
+                    {
+                        "kind": "sequence",
+                        "steps": [
+                            {
+                                "kind": "action",
+                                "effectId": "deal_damage",
+                                "amount": {
+                                    "kind": "stat_ref",
+                                    "stat": "might",
+                                    "of": {
+                                        "bindingId": null,
+                                        "determiner": "self",
+                                        "quantity": null,
+                                        "filter": {},
+                                        "zone": null,
+                                        "reference": {
+                                            "role": "target_binding",
+                                            "targetBindingId": "binding_36"
+                                        }
+                                    },
+                                    "aggregation": null
+                                },
+                                "target": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": "binding_37"
+                                    }
+                                },
+                                "source": {
+                                    "role": "target_binding",
+                                    "targetBindingId": "binding_36"
+                                },
+                                "fromZone": null,
+                                "toZone": null,
+                                "resource": null,
+                                "domain": null,
+                                "attribute": null,
+                                "attributeB": null,
+                                "enterExhausted": null,
+                                "ignoresCost": null,
+                                "costReduction": null,
+                                "_unparsedContext": []
+                            },
+                            {
+                                "kind": "action",
+                                "effectId": "deal_damage",
+                                "amount": {
+                                    "kind": "stat_ref",
+                                    "stat": "might",
+                                    "of": {
+                                        "bindingId": null,
+                                        "determiner": "self",
+                                        "quantity": null,
+                                        "filter": {},
+                                        "zone": null,
+                                        "reference": {
+                                            "role": "target_binding",
+                                            "targetBindingId": "binding_37"
+                                        }
+                                    },
+                                    "aggregation": null
+                                },
+                                "target": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": "binding_36"
+                                    }
+                                },
+                                "source": {
+                                    "role": "target_binding",
+                                    "targetBindingId": "binding_37"
+                                },
+                                "fromZone": null,
+                                "toZone": null,
+                                "resource": null,
+                                "domain": null,
+                                "attribute": null,
+                                "attributeB": null,
+                                "enterExhausted": null,
+                                "ignoresCost": null,
+                                "costReduction": null,
+                                "_unparsedContext": []
+                            }
+                        ]
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

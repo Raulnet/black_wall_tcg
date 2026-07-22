@@ -1,0 +1,67 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-055-219",
+    "computedFromRulesTextHash": "20c1713a69b5747b76afa2f39bf19281645699ae8f6f181c840f11ab59349dea",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "shield",
+            "value": null,
+            "reminderText": "+1 :rb_might: while I'm a defender."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "tank",
+            "value": null,
+            "reminderText": "I must be assigned combat damage first."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "unit_stunned"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "action",
+                    "effectId": "move",
+                    "amount": null,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    },
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": {
+                        "zoneId": "battlefield",
+                        "owner": null
+                    },
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

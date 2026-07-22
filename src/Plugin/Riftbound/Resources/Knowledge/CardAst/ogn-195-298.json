@@ -1,0 +1,53 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-195-298",
+    "computedFromRulesTextHash": "ab86f6ae4ed395ecb59b5209a13dc079896f472eea366f40d6030c1f9945fc7f",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "cost_modifier",
+                "appliesTo": "own_play_cost",
+                "reductionPerMatch": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                },
+                "reductionIsChoice": false,
+                "countedBy": {
+                    "kind": "count",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "each",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": "friendly",
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": {
+                            "zoneId": "trash",
+                            "owner": {
+                                "role": "controller"
+                            }
+                        },
+                        "reference": null
+                    }
+                },
+                "minimumCost": null,
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        }
+    ],
+    "diagnostics": []
+}

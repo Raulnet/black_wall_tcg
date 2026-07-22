@@ -1,0 +1,58 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-103-221",
+    "computedFromRulesTextHash": "86324f7e714abe449026e587f4b8e776ec914aae01735e0f2bd2a5a4071c537f",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "accelerate",
+            "value": null,
+            "reminderText": "You may pay :rb_energy_1::rb_rune_body: as an additional cost to have me enter ready."
+        },
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "cost_modifier",
+                "appliesTo": "own_play_cost",
+                "reductionPerMatch": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 2,
+                    "domain": null
+                },
+                "reductionIsChoice": false,
+                "countedBy": {
+                    "kind": "count",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "each",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": "friendly",
+                            "namedConditions": [
+                                "is_mighty"
+                            ],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    }
+                },
+                "minimumCost": null,
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        }
+    ],
+    "diagnostics": []
+}

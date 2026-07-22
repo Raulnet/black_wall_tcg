@@ -1,0 +1,18 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-236-298",
+    "computedFromRulesTextHash": "11b32dffb2239b638aaa1696c20f5b3b564a113ecbed7ef937641b10d3a8df1f",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "trigger_amplifier",
+                "eventId": "permanent_killed",
+                "locationScope": null,
+                "additionalTimes": 1
+            }
+        }
+    ],
+    "diagnostics": []
+}

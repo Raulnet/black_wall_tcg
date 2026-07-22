@@ -1,0 +1,48 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-130-221",
+    "computedFromRulesTextHash": "a716b570c64a5e62f7c58a33d2b0a950b25a3b451d65d5f2fc8782d71c6de885",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "move_completed"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "create_token",
+                "bindingId": null,
+                "token": {
+                    "cardTypeIds": [
+                        "gear"
+                    ],
+                    "tags": [
+                        "Gold"
+                    ],
+                    "might": null,
+                    "domains": [],
+                    "entersReady": false,
+                    "grantedKeywordIds": []
+                },
+                "copySource": null,
+                "destination": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

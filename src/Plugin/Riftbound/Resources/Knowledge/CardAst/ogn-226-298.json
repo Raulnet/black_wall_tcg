@@ -1,0 +1,76 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-226-298",
+    "computedFromRulesTextHash": "8ea8664123ed0d5e2868bf34928db213db8af2f239f078a2584575e7d5ca8a25",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "action",
+                    "effectId": "play",
+                    "amount": null,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    },
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": [
+                        "costing",
+                        "no more than",
+                        ":rb_energy_3:",
+                        "and",
+                        "no more than",
+                        ":rb_rune_rainbow:",
+                        "from",
+                        "your",
+                        "trash",
+                        "ignoring",
+                        "its",
+                        "cost"
+                    ]
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

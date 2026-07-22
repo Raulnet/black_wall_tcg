@@ -1,0 +1,77 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-115-298",
+    "computedFromRulesTextHash": "3e15d8ad755b4edd14d2dea34e0740709ebe22538f88f282b11e5511e1100762",
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "predict",
+                        "amount": null,
+                        "target": null,
+                        "source": {
+                            "role": "each_player"
+                        },
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "at",
+                            "the",
+                            "top",
+                            "5",
+                            "cards",
+                            "of",
+                            "their",
+                            "Main Deck",
+                            "chooses",
+                            "one",
+                            "then",
+                            "recycles",
+                            "the",
+                            "rest"
+                        ]
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "play",
+                        "amount": null,
+                        "target": null,
+                        "source": {
+                            "role": "each_player"
+                        },
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "those",
+                            "cards",
+                            "ignoring",
+                            "Energy",
+                            "costs"
+                        ]
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

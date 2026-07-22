@@ -1,0 +1,57 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-031-298",
+    "computedFromRulesTextHash": "580d9d099037f003df9d92c56195e3d6bacc35a17f3a4f3027a0cab9f583e0ae",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "delayed",
+                "filter": {
+                    "cardTypeIds": [
+                        "spell"
+                    ],
+                    "tags": [],
+                    "lacksTags": [],
+                    "controller": "friendly",
+                    "namedConditions": [],
+                    "lacksNamedConditions": [],
+                    "hasKeywordIds": [],
+                    "excludes": null
+                },
+                "boundTo": null,
+                "scope": "this_turn",
+                "quantifier": "first",
+                "eventId": "card_played",
+                "appliedEffect": {
+                    "kind": "cost_modifier",
+                    "appliesTo": "own_play_cost",
+                    "reductionPerMatch": {
+                        "kind": "resource",
+                        "resource": "energy",
+                        "amount": 5,
+                        "domain": null
+                    },
+                    "reductionIsChoice": false,
+                    "countedBy": null,
+                    "minimumCost": null,
+                    "linkedCostBinding": null,
+                    "direction": "decrease"
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

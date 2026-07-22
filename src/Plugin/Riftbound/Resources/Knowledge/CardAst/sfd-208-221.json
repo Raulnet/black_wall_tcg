@@ -1,0 +1,118 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-208-221",
+    "computedFromRulesTextHash": "f370ddc5c5e90add522bb57e1b78a540bb3424a9db1356c14c0066e71d4226e8",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "existence",
+                "negated": false,
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                }
+            },
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "grant_ability",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "legend"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": null,
+                "grantedAbility": {
+                    "kind": "activated",
+                    "costs": [
+                        {
+                            "kind": "exhaust",
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null
+                            }
+                        }
+                    ],
+                    "costModifiers": [],
+                    "permissiveKeywordIds": [],
+                    "effect": {
+                        "kind": "action",
+                        "effectId": "attach",
+                        "amount": null,
+                        "target": {
+                            "bindingId": "binding_84",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [],
+                                "tags": [
+                                    "Equipment"
+                                ],
+                                "lacksTags": [],
+                                "controller": "friendly",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "to",
+                            "a",
+                            "unit",
+                            "you",
+                            "control"
+                        ]
+                    }
+                },
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

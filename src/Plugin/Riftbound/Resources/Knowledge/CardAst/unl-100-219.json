@@ -1,0 +1,14 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-100-219",
+    "computedFromRulesTextHash": "652906c836d9e8176f1e6fc39a30f0f7eda8c91c3606192bf2d339700b6e5bb8",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "hunt",
+            "value": 3,
+            "reminderText": "When I conquer or hold, gain 3 XP."
+        }
+    ],
+    "diagnostics": []
+}

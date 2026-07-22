@@ -1,0 +1,183 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-071-298",
+    "computedFromRulesTextHash": "8be2272b089bb765af66d9518d610a9209200fc9b7b56bce29026eedfbd1a6e2",
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "choose_option",
+                        "chooser": {
+                            "role": "all_opponents"
+                        },
+                        "options": [
+                            "card",
+                            "rune"
+                        ],
+                        "bindingId": "party_favors_choice"
+                    },
+                    {
+                        "kind": "for_each_choice",
+                        "choiceBindingId": "party_favors_choice",
+                        "matchingOption": "card",
+                        "effect": {
+                            "kind": "sequence",
+                            "steps": [
+                                {
+                                    "kind": "action",
+                                    "effectId": "draw",
+                                    "amount": {
+                                        "kind": "constant",
+                                        "amount": 1
+                                    },
+                                    "target": null,
+                                    "source": {
+                                        "role": "controller"
+                                    },
+                                    "fromZone": null,
+                                    "toZone": null,
+                                    "resource": null,
+                                    "domain": null,
+                                    "attribute": null,
+                                    "attributeB": null,
+                                    "enterExhausted": null,
+                                    "ignoresCost": null,
+                                    "costReduction": null,
+                                    "_unparsedContext": []
+                                },
+                                {
+                                    "kind": "action",
+                                    "effectId": "draw",
+                                    "amount": {
+                                        "kind": "constant",
+                                        "amount": 1
+                                    },
+                                    "target": null,
+                                    "source": {
+                                        "role": "chosen_player",
+                                        "targetBindingId": "party_favors_choice"
+                                    },
+                                    "fromZone": null,
+                                    "toZone": null,
+                                    "resource": null,
+                                    "domain": null,
+                                    "attribute": null,
+                                    "attributeB": null,
+                                    "enterExhausted": null,
+                                    "ignoresCost": null,
+                                    "costReduction": null,
+                                    "_unparsedContext": []
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "kind": "for_each_choice",
+                        "choiceBindingId": "party_favors_choice",
+                        "matchingOption": "rune",
+                        "effect": {
+                            "kind": "sequence",
+                            "steps": [
+                                {
+                                    "kind": "action",
+                                    "effectId": "channel",
+                                    "amount": {
+                                        "kind": "constant",
+                                        "amount": 1
+                                    },
+                                    "target": {
+                                        "bindingId": null,
+                                        "determiner": "a",
+                                        "quantity": null,
+                                        "filter": {
+                                            "cardTypeIds": [
+                                                "rune"
+                                            ],
+                                            "tags": [],
+                                            "lacksTags": [],
+                                            "controller": null,
+                                            "namedConditions": [],
+                                            "lacksNamedConditions": [],
+                                            "hasKeywordIds": [],
+                                            "excludes": null,
+                                            "statComparisons": [],
+                                            "hasNamedTag": null
+                                        },
+                                        "zone": null,
+                                        "reference": null
+                                    },
+                                    "source": {
+                                        "role": "controller"
+                                    },
+                                    "fromZone": null,
+                                    "toZone": null,
+                                    "resource": null,
+                                    "domain": null,
+                                    "attribute": null,
+                                    "attributeB": null,
+                                    "enterExhausted": null,
+                                    "ignoresCost": null,
+                                    "costReduction": null,
+                                    "_unparsedContext": [
+                                        "exhausted"
+                                    ]
+                                },
+                                {
+                                    "kind": "action",
+                                    "effectId": "channel",
+                                    "amount": {
+                                        "kind": "constant",
+                                        "amount": 1
+                                    },
+                                    "target": {
+                                        "bindingId": null,
+                                        "determiner": "a",
+                                        "quantity": null,
+                                        "filter": {
+                                            "cardTypeIds": [
+                                                "rune"
+                                            ],
+                                            "tags": [],
+                                            "lacksTags": [],
+                                            "controller": null,
+                                            "namedConditions": [],
+                                            "lacksNamedConditions": [],
+                                            "hasKeywordIds": [],
+                                            "excludes": null,
+                                            "statComparisons": [],
+                                            "hasNamedTag": null
+                                        },
+                                        "zone": null,
+                                        "reference": null
+                                    },
+                                    "source": {
+                                        "role": "chosen_player",
+                                        "targetBindingId": "party_favors_choice"
+                                    },
+                                    "fromZone": null,
+                                    "toZone": null,
+                                    "resource": null,
+                                    "domain": null,
+                                    "attribute": null,
+                                    "attributeB": null,
+                                    "enterExhausted": null,
+                                    "ignoresCost": null,
+                                    "costReduction": null,
+                                    "_unparsedContext": [
+                                        "exhausted"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

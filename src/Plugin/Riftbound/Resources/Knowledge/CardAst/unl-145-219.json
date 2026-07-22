@@ -1,0 +1,35 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-145-219",
+    "computedFromRulesTextHash": "ac812296d04e3a4d23cb6f0387b46436377fcf7c9aa60f62acb49f4f783c449e",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "hidden",
+            "value": null,
+            "reminderText": "Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "backline",
+            "value": null,
+            "reminderText": "I must be assigned combat damage last."
+        },
+        {
+            "kind": "unresolved",
+            "rawText": "Once each turn , when an enemy unit dies while I'm at a battlefield , play a Gold gear token exhausted .",
+            "reason": "static ability subject did not match a recognized target phrase"
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "static ability subject did not match a recognized target phrase",
+            "abilityIndex": 2,
+            "path": null,
+            "recoverable": true
+        }
+    ]
+}

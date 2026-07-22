@@ -1,0 +1,46 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-275-298",
+    "computedFromRulesTextHash": "568fc8e53dbf98ec5ac8166f6d87161dd8f038e4827d4aa4efc1f26e60227bca",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "held"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "create_token",
+                "bindingId": null,
+                "token": {
+                    "cardTypeIds": [
+                        "unit"
+                    ],
+                    "tags": [
+                        "Recruit"
+                    ],
+                    "might": 1,
+                    "domains": [],
+                    "entersReady": false,
+                    "grantedKeywordIds": []
+                },
+                "copySource": null,
+                "destination": {
+                    "zoneId": "base",
+                    "owner": {
+                        "role": "controller"
+                    }
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

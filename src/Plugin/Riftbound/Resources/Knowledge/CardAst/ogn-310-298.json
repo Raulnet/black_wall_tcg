@@ -1,0 +1,160 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-310-298",
+    "computedFromRulesTextHash": "1757af6d2743210fb6f84108d49fa11795959e41c378bc235330c7fbe49de65e",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "would_instead",
+                "subject": {
+                    "bindingId": "would_die_subject",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [
+                            "is_buffed"
+                        ],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "event": "die",
+                "scope": null,
+                "condition": null,
+                "replacement": {
+                    "kind": "cost_gated",
+                    "cost": [
+                        {
+                            "kind": "resource",
+                            "resource": "power",
+                            "amount": 1,
+                            "domain": null
+                        },
+                        {
+                            "kind": "exhaust",
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null
+                            }
+                        }
+                    ],
+                    "then": {
+                        "kind": "sequence",
+                        "steps": [
+                            {
+                                "kind": "action",
+                                "effectId": "spend_buff",
+                                "amount": null,
+                                "target": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": "would_die_subject"
+                                    }
+                                },
+                                "source": null,
+                                "fromZone": null,
+                                "toZone": null,
+                                "resource": null,
+                                "domain": null,
+                                "attribute": null,
+                                "attributeB": null,
+                                "enterExhausted": null,
+                                "ignoresCost": null,
+                                "costReduction": null,
+                                "_unparsedContext": []
+                            },
+                            {
+                                "kind": "action",
+                                "effectId": "recall",
+                                "amount": null,
+                                "target": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": "would_die_subject"
+                                    }
+                                },
+                                "source": null,
+                                "fromZone": null,
+                                "toZone": null,
+                                "resource": null,
+                                "domain": null,
+                                "attribute": null,
+                                "attributeB": null,
+                                "enterExhausted": true,
+                                "ignoresCost": null,
+                                "costReduction": null,
+                                "_unparsedContext": []
+                            }
+                        ]
+                    }
+                }
+            }
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "conquered"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "ready",
+                "amount": null,
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Ast;
+
+use App\Plugin\Riftbound\Ast\Grammar\AbilityShapeClassifier;
+use App\Plugin\Riftbound\Ast\Grammar\ActionEffectParser;
+use App\Plugin\Riftbound\Ast\Grammar\AstAssembler;
+use App\Plugin\Riftbound\Ast\Grammar\CostClauseParser;
+use App\Plugin\Riftbound\Ast\Grammar\DynamicCostReductionParser;
+use App\Plugin\Riftbound\Ast\Grammar\EffectSubjectParser;
+use App\Plugin\Riftbound\Ast\Grammar\EffectVerbMap;
+use App\Plugin\Riftbound\Ast\Grammar\EffectWrapperParser;
+use App\Plugin\Riftbound\Ast\Grammar\FirstTimeTriggerParser;
+use App\Plugin\Riftbound\Ast\Grammar\InEffectConditionParser;
+use App\Plugin\Riftbound\Ast\Grammar\JsonTagDictionaryLookup;
+use App\Plugin\Riftbound\Ast\Grammar\KeywordAbilityResolver;
+use App\Plugin\Riftbound\Ast\Grammar\ModifierGrantParser;
+use App\Plugin\Riftbound\Ast\Grammar\PermissionModifierParser;
+use App\Plugin\Riftbound\Ast\Grammar\PhaseTriggerParser;
+use App\Plugin\Riftbound\Ast\Grammar\PlayCostAbilityParser;
+use App\Plugin\Riftbound\Ast\Grammar\ReplacementAbilityParser;
+use App\Plugin\Riftbound\Ast\Grammar\SequenceEffectParser;
+use App\Plugin\Riftbound\Ast\Grammar\StaticAbilityParser;
+use App\Plugin\Riftbound\Ast\Grammar\StatRefValueParser;
+use App\Plugin\Riftbound\Ast\Grammar\TargetPhraseParser;
+use App\Plugin\Riftbound\Ast\Grammar\TriggerClauseParser;
+use App\Plugin\Riftbound\Ast\Grammar\TriggerSubjectParser;
+use App\Plugin\Riftbound\Ast\Grammar\TriggerVerbMap;
+use App\Plugin\Riftbound\Ast\Lexing\Lexer;
+use App\Plugin\Riftbound\Ast\Lexing\LexiconIndex;
+use App\Plugin\Riftbound\Ast\Lexing\SymbolIndex;
+use App\Plugin\Riftbound\Ast\Segmentation\AbilityGrouper;
+use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegmenter;
+use App\Plugin\Riftbound\Ast\Segmentation\JsonKeywordDictionaryLookup;
+
+/**
+ * Single, authoritative hand-wiring of the ~20 CardAst pipeline parsers into a
+ * ready-to-use AstAssembler, given the path to the Knowledge dictionaries
+ * directory.
+ *
+ * Extracted from GenerateCardAstCommand::buildAssembler() so the SAME wiring
+ * the real `riftbound:ast:generate` command uses is also available to tests
+ * (which need to assemble a card's AST from its raw rules text and assert its
+ * structure) without either duplicating the wiring or drifting from it. The
+ * pipeline is deliberately NOT autowired (see the command's own docblock):
+ * KeywordIdLookupInterface needs an explicit file path, and hand-wiring keeps
+ * the plugin portable with zero service.yaml configuration. This class simply
+ * relocates that hand-wiring; it adds no behavior of its own.
+ */
+final class AstAssemblerFactory
+{
+    public static function create(string $dictionariesDir): AstAssembler
+    {
+        $keywordLookup = new JsonKeywordDictionaryLookup($dictionariesDir . '/KeywordDictionary.json');
+
+        $lexer = new Lexer(
+            new LexiconIndex($dictionariesDir . '/Lexicon.json'),
+            new SymbolIndex($dictionariesDir . '/SymbolDictionary.json'),
+        );
+
+        $segmenter = new AbilitySegmenter($keywordLookup);
+        $grouper = new AbilityGrouper($keywordLookup);
+        $shapeClassifier = new AbilityShapeClassifier();
+
+        $targetPhraseParser = new TargetPhraseParser($keywordLookup, new JsonTagDictionaryLookup($dictionariesDir . '/TagDictionary.json'));
+        $triggerSubjectParser = new TriggerSubjectParser($targetPhraseParser);
+        $triggerVerbMap = new TriggerVerbMap();
+        $triggerParser = new TriggerClauseParser($triggerSubjectParser, $triggerVerbMap);
+
+        $costParser = new CostClauseParser($targetPhraseParser);
+
+        $actionEffectParser = new ActionEffectParser(new EffectVerbMap(), $targetPhraseParser, $keywordLookup);
+        $modifierGrantParser = new ModifierGrantParser($keywordLookup, $targetPhraseParser);
+        $costReductionParser = new DynamicCostReductionParser($targetPhraseParser);
+        $statRefValueParser = new StatRefValueParser($targetPhraseParser);
+        $conditionParser = new InEffectConditionParser($targetPhraseParser);
+        $effectSubjectParser = new EffectSubjectParser();
+        $effectWrapperParser = new EffectWrapperParser($actionEffectParser, $costParser, $targetPhraseParser, $modifierGrantParser, $costReductionParser, $statRefValueParser, $conditionParser, $effectSubjectParser, $triggerParser);
+
+        $permissionParser = new PermissionModifierParser();
+
+        $sequenceParser = new SequenceEffectParser(
+            $effectWrapperParser,
+            $costParser,
+            $effectSubjectParser,
+            $permissionParser,
+            $conditionParser,
+            $targetPhraseParser,
+            $keywordLookup,
+        );
+
+        $phaseTriggerParser = new PhaseTriggerParser($sequenceParser);
+        $playCostParser = new PlayCostAbilityParser($costParser, $targetPhraseParser, $sequenceParser);
+        $staticParser = new StaticAbilityParser($targetPhraseParser, $modifierGrantParser, $permissionParser, $costReductionParser, $conditionParser, $costParser, $sequenceParser, $statRefValueParser, $phaseTriggerParser, $keywordLookup, $playCostParser);
+        $replacementParser = new ReplacementAbilityParser($targetPhraseParser, $conditionParser);
+        $keywordResolver = new KeywordAbilityResolver(
+            $lexer,
+            $sequenceParser,
+            $costParser,
+            $shapeClassifier,
+            $triggerParser,
+            $phaseTriggerParser,
+            $replacementParser,
+            $staticParser,
+        );
+
+        return new AstAssembler(
+            $segmenter,
+            $grouper,
+            $lexer,
+            $shapeClassifier,
+            $triggerParser,
+            $costParser,
+            $sequenceParser,
+            $keywordResolver,
+            $staticParser,
+            $replacementParser,
+            $phaseTriggerParser,
+            $playCostParser,
+            $keywordLookup,
+            new FirstTimeTriggerParser($triggerSubjectParser, $triggerVerbMap, $sequenceParser),
+        );
+    }
+}

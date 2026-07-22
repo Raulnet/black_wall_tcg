@@ -1,0 +1,109 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-116a-219",
+    "computedFromRulesTextHash": "ad287bcc7558765a9d86b4925c86e09fd71a998c3d59f59ad576d8f2bca4b2c9",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "deflect",
+            "value": null,
+            "reminderText": null
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "conditional",
+                "condition": {
+                    "kind": "within_range",
+                    "value": {
+                        "kind": "stat_ref",
+                        "stat": "points",
+                        "of": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "all_opponents"
+                            }
+                        },
+                        "aggregation": null
+                    },
+                    "of": {
+                        "kind": "victory_score"
+                    },
+                    "range": {
+                        "kind": "constant",
+                        "amount": 3
+                    }
+                },
+                "then": {
+                    "kind": "sequence",
+                    "steps": [
+                        {
+                            "kind": "action",
+                            "effectId": "ready",
+                            "amount": null,
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "self"
+                                }
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        },
+                        {
+                            "kind": "action",
+                            "effectId": "gain_xp",
+                            "amount": {
+                                "kind": "constant",
+                                "amount": 3
+                            },
+                            "target": null,
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        }
+                    ]
+                },
+                "else": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,89 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-176-221",
+    "computedFromRulesTextHash": "6afda953ede76597f72843dfe35286cce8eaef204df4522cb641f85d0a0b1568",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "tank",
+            "value": null,
+            "reminderText": "I must be assigned combat damage first."
+        },
+        {
+            "kind": "replacement",
+            "watchedEvent": {
+                "events": [
+                    "entered_board"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self"
+                },
+                "filters": [
+                    {
+                        "kind": "existence",
+                        "negated": false,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "at_least",
+                            "quantity": {
+                                "kind": "constant",
+                                "amount": 2
+                            },
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "friendly",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": {
+                                    "role": "self"
+                                },
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": {
+                                "zoneId": "base",
+                                "owner": {
+                                    "role": "controller"
+                                }
+                            },
+                            "reference": null
+                        }
+                    }
+                ]
+            },
+            "replacement": {
+                "kind": "action",
+                "effectId": "ready",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "amount": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

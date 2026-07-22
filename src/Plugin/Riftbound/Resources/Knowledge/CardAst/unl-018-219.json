@@ -1,0 +1,74 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-018-219",
+    "computedFromRulesTextHash": "13ba00e4413b997477996cbbc7ffb751ee3359d8e180627e3b4c8ef8de4cd6d0",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "conquered"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "conditional",
+                "condition": {
+                    "kind": "comparison",
+                    "operator": "greater_than_or_equal",
+                    "left": {
+                        "kind": "excess_damage_assigned",
+                        "by": {
+                            "role": "controller"
+                        },
+                        "to": null
+                    },
+                    "right": {
+                        "kind": "constant",
+                        "amount": 3
+                    }
+                },
+                "then": {
+                    "kind": "repeat",
+                    "times": {
+                        "kind": "constant",
+                        "amount": 2
+                    },
+                    "effect": {
+                        "kind": "create_token",
+                        "bindingId": null,
+                        "token": {
+                            "cardTypeIds": [
+                                "gear"
+                            ],
+                            "tags": [
+                                "Gold"
+                            ],
+                            "might": null,
+                            "domains": [],
+                            "entersReady": false,
+                            "grantedKeywordIds": []
+                        },
+                        "copySource": null,
+                        "destination": null
+                    }
+                },
+                "else": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

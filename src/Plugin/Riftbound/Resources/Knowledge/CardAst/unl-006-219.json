@@ -1,0 +1,20 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-006-219",
+    "computedFromRulesTextHash": "835057d52ec1681b2647642e1f0005725e1f66604275a92c4f03a5482bdda557",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "accelerate",
+            "value": null,
+            "reminderText": "You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "assault",
+            "value": 4,
+            "reminderText": "+4 :rb_might: while I'm an attacker."
+        }
+    ],
+    "diagnostics": []
+}

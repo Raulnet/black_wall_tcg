@@ -1,0 +1,68 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-074-221",
+    "computedFromRulesTextHash": "9fbdf7bc99cfdc35bd403e9a16efaf88c2d638ee5ca42d67297891a5bbea48c5",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "kill",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "gear"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    }
+                },
+                "then": {
+                    "kind": "create_token",
+                    "bindingId": null,
+                    "token": {
+                        "cardTypeIds": [
+                            "gear"
+                        ],
+                        "tags": [
+                            "Gold"
+                        ],
+                        "might": null,
+                        "domains": [],
+                        "entersReady": false,
+                        "grantedKeywordIds": []
+                    },
+                    "copySource": null,
+                    "destination": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

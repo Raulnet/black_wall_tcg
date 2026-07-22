@@ -1,0 +1,93 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-034-298",
+    "computedFromRulesTextHash": "e705ebf4278b694f37a72c7f4c5d5ee9566fdbe5a226fd3bab7461bb8c8d681b",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "conquered"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "conditional",
+                "condition": {
+                    "kind": "comparison",
+                    "operator": "greater_than_or_equal",
+                    "left": {
+                        "kind": "excess_damage_assigned",
+                        "by": {
+                            "role": "controller"
+                        },
+                        "to": {
+                            "bindingId": null,
+                            "determiner": "each",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "enemy",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        }
+                    },
+                    "right": {
+                        "kind": "constant",
+                        "amount": 5
+                    }
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "gain_point",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "target": null,
+                    "source": {
+                        "role": "controller"
+                    },
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": [
+                        "point"
+                    ]
+                },
+                "else": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,86 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-169-298",
+    "computedFromRulesTextHash": "9cff6e81b6cf5625e25343c5b5ae9995fced34cfd9a6f1bf582c35667245b437",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": "Play any time, even before spells and abilities resolve."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "action",
+                "effectId": "return",
+                "amount": null,
+                "target": {
+                    "bindingId": "return_target_1",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [
+                            {
+                                "kind": "comparison",
+                                "operator": "less_than_or_equal",
+                                "left": {
+                                    "kind": "stat_ref",
+                                    "stat": "might",
+                                    "of": {
+                                        "bindingId": null,
+                                        "determiner": "self",
+                                        "quantity": null,
+                                        "filter": {},
+                                        "zone": null,
+                                        "reference": {
+                                            "role": "filtered_object"
+                                        }
+                                    },
+                                    "aggregation": null
+                                },
+                                "right": {
+                                    "kind": "constant",
+                                    "amount": 3
+                                }
+                            }
+                        ],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": {
+                    "zoneId": "hand",
+                    "owner": {
+                        "role": "owner_of_binding",
+                        "targetBindingId": "return_target_1"
+                    }
+                },
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

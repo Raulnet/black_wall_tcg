@@ -1,0 +1,98 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-228-star-219",
+    "computedFromRulesTextHash": "aed011b0e79212f3203396cbc56a55fd128ef27004d01f2dec1d6f8e32eaffae",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                },
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "return",
+                        "amount": null,
+                        "target": {
+                            "bindingId": "return_target_1",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "friendly",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": {
+                            "zoneId": "hand",
+                            "owner": {
+                                "role": "owner_of_binding",
+                                "targetBindingId": "return_target_1"
+                            }
+                        },
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "create_token",
+                        "bindingId": null,
+                        "token": {
+                            "cardTypeIds": [
+                                "gear"
+                            ],
+                            "tags": [
+                                "Gold"
+                            ],
+                            "might": null,
+                            "domains": [],
+                            "entersReady": false,
+                            "grantedKeywordIds": []
+                        },
+                        "copySource": null,
+                        "destination": null
+                    }
+                ]
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

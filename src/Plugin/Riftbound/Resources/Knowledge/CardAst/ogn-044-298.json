@@ -1,0 +1,41 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-044-298",
+    "computedFromRulesTextHash": "bb0ebe740116c10424a2f20f90acaff59883e3996ebf8fee0dd4b1204ad14ff5",
+    "abilities": [
+        {
+            "kind": "additional_cost",
+            "optional": true,
+            "keywordId": null,
+            "costChoices": [
+                {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": "calm"
+                }
+            ],
+            "consequence": {
+                "kind": "action",
+                "effectId": "draw",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}

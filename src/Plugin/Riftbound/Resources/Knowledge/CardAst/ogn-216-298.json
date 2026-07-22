@@ -1,0 +1,65 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-216-298",
+    "computedFromRulesTextHash": "ae7d12814ed01c51aa91a2a73ce72a040587d199733b435aa6ddde2f205f73e4",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "permanent_killed"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "channel",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": {
+                    "bindingId": "binding_168",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "rune"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": [
+                    "exhausted"
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,147 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-088-219",
+    "computedFromRulesTextHash": "fb635dc2d29d2e0be1240e92da094a5f9f4644280a4ac92dfb9039a1aafbdfea",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "beginning_phase_started"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "conditional",
+                "condition": {
+                    "kind": "logical",
+                    "op": "and",
+                    "conditions": [
+                        {
+                            "kind": "comparison",
+                            "operator": "equals",
+                            "left": {
+                                "kind": "stat_ref",
+                                "stat": "hand_size",
+                                "of": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "controller"
+                                    }
+                                },
+                                "aggregation": null
+                            },
+                            "right": {
+                                "kind": "constant",
+                                "amount": 4
+                            }
+                        },
+                        {
+                            "kind": "existence",
+                            "negated": false,
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "exactly",
+                                "quantity": {
+                                    "kind": "constant",
+                                    "amount": 4
+                                },
+                                "filter": {
+                                    "cardTypeIds": [
+                                        "unit"
+                                    ],
+                                    "tags": [],
+                                    "lacksTags": [],
+                                    "controller": "friendly",
+                                    "namedConditions": [],
+                                    "lacksNamedConditions": [],
+                                    "hasKeywordIds": [],
+                                    "excludes": null,
+                                    "statComparisons": []
+                                },
+                                "zone": null,
+                                "reference": null
+                            }
+                        }
+                    ]
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "win_game",
+                    "amount": null,
+                    "target": null,
+                    "source": {
+                        "role": "controller"
+                    },
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                },
+                "else": null
+            }
+        },
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "discard",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 1
+                    }
+                },
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "create_token",
+                "bindingId": null,
+                "token": {
+                    "cardTypeIds": [
+                        "unit"
+                    ],
+                    "tags": [
+                        "Bird"
+                    ],
+                    "might": 1,
+                    "domains": [],
+                    "entersReady": false,
+                    "grantedKeywordIds": [
+                        "deflect"
+                    ]
+                },
+                "copySource": null,
+                "destination": null
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

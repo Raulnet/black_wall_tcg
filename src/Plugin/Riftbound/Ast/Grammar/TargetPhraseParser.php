@@ -383,6 +383,28 @@ final class TargetPhraseParser
             $pos++;
         }
 
+        // "a friendly Mighty unit" (Sacrifice, unl-173-219) - a predicate
+        // adjective can ALSO follow the controller word, not only precede it.
+        // The pre-controller position ("Mighty friendly unit") is handled by
+        // the adjective check above; this mirror covers controller-then-
+        // adjective, which otherwise left the adjective ("mighty") blocking
+        // the type word ("unit") and failed the WHOLE parse (returned null,
+        // dropping the entire target into _unparsedContext - the exact
+        // double-broken state Sacrifice was in: its kill target unparsed AND
+        // its play-time cost mis-phased). Purely additive: a controller word
+        // followed by an adjective previously ALWAYS failed here, so this can
+        // only convert a former null into a resolved target, never change an
+        // already-resolved one. Excludes 'token'/'buff', whose bare-noun
+        // readings (is_token object, Buff counter object) only make sense in
+        // the pre-controller position handled above; here a real type word is
+        // expected to follow.
+        if ($pos < $count && isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]])
+            && !in_array($canonicalWords[$pos], ['token', 'buff'], true)
+        ) {
+            $namedConditions[] = self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]];
+            $pos++;
+        }
+
         // Tag list: "Mech" (bare, no type-word follows - "Your Mechs have
         // Deflect"), or "Bird, Cat, Dog, and Poro units" (a comma/and-joined
         // list before a type-word). Commas are already gone by this point

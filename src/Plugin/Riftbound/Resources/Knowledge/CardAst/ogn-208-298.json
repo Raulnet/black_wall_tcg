@@ -1,0 +1,40 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-208-298",
+    "computedFromRulesTextHash": "37b757f036016c67f3af48bedf4361506318269e2b2e0f5ac96f78715ebe0a92",
+    "abilities": [
+        {
+            "kind": "additional_cost",
+            "optional": false,
+            "keywordId": null,
+            "costChoices": [
+                {
+                    "kind": "kill",
+                    "target": {
+                        "bindingId": "cost_binding_7",
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": "friendly",
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    }
+                }
+            ],
+            "consequence": null
+        }
+    ],
+    "diagnostics": []
+}

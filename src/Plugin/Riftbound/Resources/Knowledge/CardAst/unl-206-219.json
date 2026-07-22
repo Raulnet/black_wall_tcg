@@ -1,0 +1,23 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-206-219",
+    "computedFromRulesTextHash": "fd67ec25937e8b08af1352379e844fa4501c5f6ead2d50c241a6150421b820b1",
+    "abilities": [
+        {
+            "kind": "unresolved",
+            "rawText": "its controller may pay :rb_rune_rainbow: :rb_rune_rainbow: :rb_rune_rainbow: to heal it exhaust it and recall it instead",
+            "reason": "replacement shape did not match the \"enter(s) ready/exhausted\" pattern (likely the \"would...instead\" sub-pattern, not yet parsed)"
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "replacement shape did not match the \"enter(s) ready/exhausted\" pattern (likely the \"would...instead\" sub-pattern, not yet parsed)",
+            "abilityIndex": 0,
+            "path": null,
+            "recoverable": true
+        }
+    ]
+}

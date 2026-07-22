@@ -1,0 +1,46 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-140-298",
+    "computedFromRulesTextHash": "aabbb69b9c37babd23426ede18bfb70faefc6ba7ca6e4e336ebebdfe75226897",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "cost_modifier",
+                "appliesTo": "matching_play_cost",
+                "appliesToFilter": {
+                    "cardTypeIds": [],
+                    "tags": [
+                        "Dragon"
+                    ],
+                    "lacksTags": [],
+                    "controller": "friendly",
+                    "namedConditions": [],
+                    "lacksNamedConditions": [],
+                    "hasKeywordIds": [],
+                    "excludes": null,
+                    "statComparisons": [],
+                    "hasNamedTag": null
+                },
+                "reductionPerMatch": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 2,
+                    "domain": null
+                },
+                "reductionIsChoice": null,
+                "countedBy": null,
+                "minimumCost": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                },
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        }
+    ],
+    "diagnostics": []
+}

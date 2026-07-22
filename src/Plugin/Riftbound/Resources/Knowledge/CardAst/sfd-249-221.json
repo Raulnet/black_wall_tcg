@@ -1,0 +1,115 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-249-221",
+    "computedFromRulesTextHash": "4f24981fa0436cf24a31df850679595edd402eac7ece8f5dfd51b40021bb569d",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "held"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self_or_teammate"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "self"
+                        }
+                    }
+                },
+                "then": {
+                    "kind": "create_token",
+                    "bindingId": null,
+                    "token": {
+                        "cardTypeIds": [
+                            "gear"
+                        ],
+                        "tags": [
+                            "Gold"
+                        ],
+                        "might": null,
+                        "domains": [],
+                        "entersReady": false,
+                        "grantedKeywordIds": []
+                    },
+                    "copySource": null,
+                    "destination": null
+                }
+            }
+        },
+        {
+            "kind": "static",
+            "condition": {
+                "kind": "within_range",
+                "value": {
+                    "kind": "stat_ref",
+                    "stat": "points",
+                    "of": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "controller"
+                        }
+                    },
+                    "aggregation": null
+                },
+                "of": {
+                    "kind": "victory_score"
+                },
+                "range": {
+                    "kind": "constant",
+                    "amount": 3
+                }
+            },
+            "modifier": {
+                "kind": "resource_bonus_modifier",
+                "sourceFilter": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [],
+                        "tags": [
+                            "Gold"
+                        ],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "resource": "energy",
+                "domain": null,
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,14 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "sfd-008-221",
+    "computedFromRulesTextHash": "8daaaf236374596e6c3cde9d46e557ede24393437723c5f030186c04eb476acc",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "weaponmaster",
+            "value": null,
+            "reminderText": "When you play me, you may [Equip] one of your Equipment to me for :rb_rune_rainbow: less, even if it's already attached."
+        }
+    ],
+    "diagnostics": []
+}

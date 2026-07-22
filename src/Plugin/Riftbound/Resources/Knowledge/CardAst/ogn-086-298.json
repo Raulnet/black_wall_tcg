@@ -1,0 +1,20 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-086-298",
+    "computedFromRulesTextHash": "f5292b27740ecd6efede7911120057440b00acaa8c6af049bd17ada513f660d3",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "vision",
+            "value": null,
+            "reminderText": "When you play me, look at the top card of your Main Deck. You may recycle it."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "shield",
+            "value": null,
+            "reminderText": "+1 :rb_might: while I'm a defender."
+        }
+    ],
+    "diagnostics": []
+}

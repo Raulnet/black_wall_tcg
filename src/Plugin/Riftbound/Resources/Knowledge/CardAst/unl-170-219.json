@@ -1,0 +1,83 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-170-219",
+    "computedFromRulesTextHash": "373b9a1b86c99ca45e9e24360ba397e0a4f4290fefe4d6adfed0dcf07f8b531e",
+    "abilities": [
+        {
+            "kind": "additional_cost",
+            "optional": true,
+            "keywordId": null,
+            "costChoices": [
+                {
+                    "kind": "kill",
+                    "target": {
+                        "bindingId": "cost_binding_1",
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": "friendly",
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    }
+                }
+            ],
+            "consequence": null
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "ganking",
+            "value": null,
+            "reminderText": "I can move from battlefield to battlefield."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "gains_attacker_designation"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "unresolved",
+                "rawText": "the defender must kill one of their units here",
+                "reason": "unrecognized leaf effect"
+            }
+        }
+    ],
+    "diagnostics": [
+        {
+            "code": "UNRESOLVED_NODE",
+            "severity": "warning",
+            "stage": "vocabulary_resolution",
+            "message": "unrecognized leaf effect",
+            "abilityIndex": 2,
+            "path": "/effect",
+            "recoverable": true
+        }
+    ]
+}

@@ -1,0 +1,62 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-218-219",
+    "computedFromRulesTextHash": "27c95917e1af28df1b23e2ccd664d04ca5abcf9084e970f85107dd3036b94725",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "any_player"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "buff",
+                    "amount": null,
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "target_binding",
+                            "targetBindingId": null
+                        }
+                    },
+                    "source": {
+                        "role": "target_binding",
+                        "targetBindingId": null
+                    },
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": []
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

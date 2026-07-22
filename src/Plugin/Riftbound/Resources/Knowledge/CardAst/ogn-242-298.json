@@ -1,0 +1,202 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-242-298",
+    "computedFromRulesTextHash": "1a9a4d0b856cdbb076c6bdad11ee29c36a11e2d658fc77762eb26604f9080159",
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                },
+                {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": "order"
+                },
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "kill",
+                        "amount": null,
+                        "target": {
+                            "bindingId": "binding_15",
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "friendly",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "predict",
+                        "amount": null,
+                        "target": {
+                            "bindingId": "reveal_target_1",
+                            "determiner": "exactly",
+                            "quantity": {
+                                "kind": "constant",
+                                "amount": 5
+                            },
+                            "filter": {
+                                "cardTypeIds": [],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null
+                            },
+                            "zone": {
+                                "zoneId": "main_deck",
+                                "owner": {
+                                    "role": "controller"
+                                },
+                                "position": "top"
+                            },
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "optional",
+                        "effect": {
+                            "kind": "action",
+                            "effectId": "banish",
+                            "amount": null,
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "a",
+                                "quantity": null,
+                                "filter": {
+                                    "cardTypeIds": [
+                                        "unit"
+                                    ],
+                                    "tags": [],
+                                    "lacksTags": [],
+                                    "controller": null,
+                                    "namedConditions": [],
+                                    "lacksNamedConditions": [],
+                                    "hasKeywordIds": [],
+                                    "excludes": null,
+                                    "statComparisons": [],
+                                    "hasNamedTag": null
+                                },
+                                "zone": null,
+                                "reference": null
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": [
+                                "from",
+                                "among",
+                                "them",
+                                "that",
+                                "has",
+                                "Might",
+                                "up to",
+                                "1",
+                                "more",
+                                "than",
+                                "the",
+                                "killed",
+                                "unit",
+                                "and",
+                                "play",
+                                "it",
+                                "ignoring",
+                                "its",
+                                "cost"
+                            ]
+                        }
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "recycle",
+                        "amount": null,
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "the",
+                            "rest"
+                        ]
+                    }
+                ]
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

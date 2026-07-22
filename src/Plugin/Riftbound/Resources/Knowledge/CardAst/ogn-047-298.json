@@ -1,0 +1,135 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-047-298",
+    "computedFromRulesTextHash": "073a393b5291203f3a03f5ebf246d174f9fafe98b51c1b7bf3c3ec7b6204ba2d",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "action",
+            "value": null,
+            "reminderText": "Play on your turn or in showdowns."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "conditional",
+                        "condition": {
+                            "kind": "within_range",
+                            "value": {
+                                "kind": "stat_ref",
+                                "stat": "points",
+                                "of": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "all_opponents"
+                                    }
+                                },
+                                "aggregation": null
+                            },
+                            "of": {
+                                "kind": "victory_score"
+                            },
+                            "range": {
+                                "kind": "constant",
+                                "amount": 3
+                            }
+                        },
+                        "then": {
+                            "kind": "cost_modifier",
+                            "appliesTo": "own_play_cost",
+                            "reductionPerMatch": {
+                                "kind": "resource",
+                                "resource": "energy",
+                                "amount": 2,
+                                "domain": null
+                            },
+                            "reductionIsChoice": false,
+                            "countedBy": null,
+                            "minimumCost": null,
+                            "linkedCostBinding": null,
+                            "direction": "decrease"
+                        },
+                        "else": null
+                    },
+                    {
+                        "kind": "sequence",
+                        "steps": [
+                            {
+                                "kind": "action",
+                                "effectId": "draw",
+                                "amount": {
+                                    "kind": "constant",
+                                    "amount": 1
+                                },
+                                "target": null,
+                                "source": null,
+                                "fromZone": null,
+                                "toZone": null,
+                                "resource": null,
+                                "domain": null,
+                                "attribute": null,
+                                "attributeB": null,
+                                "enterExhausted": null,
+                                "ignoresCost": null,
+                                "costReduction": null,
+                                "_unparsedContext": []
+                            },
+                            {
+                                "kind": "action",
+                                "effectId": "channel",
+                                "amount": {
+                                    "kind": "constant",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "bindingId": null,
+                                    "determiner": "a",
+                                    "quantity": null,
+                                    "filter": {
+                                        "cardTypeIds": [
+                                            "rune"
+                                        ],
+                                        "tags": [],
+                                        "lacksTags": [],
+                                        "controller": null,
+                                        "namedConditions": [],
+                                        "lacksNamedConditions": [],
+                                        "hasKeywordIds": [],
+                                        "excludes": null,
+                                        "statComparisons": [],
+                                        "hasNamedTag": null
+                                    },
+                                    "zone": null,
+                                    "reference": null
+                                },
+                                "source": null,
+                                "fromZone": null,
+                                "toZone": null,
+                                "resource": null,
+                                "domain": null,
+                                "attribute": null,
+                                "attributeB": null,
+                                "enterExhausted": null,
+                                "ignoresCost": null,
+                                "costReduction": null,
+                                "_unparsedContext": [
+                                    "exhausted"
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

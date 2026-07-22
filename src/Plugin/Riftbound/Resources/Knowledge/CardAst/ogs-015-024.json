@@ -1,0 +1,44 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogs-015-024",
+    "computedFromRulesTextHash": "88609c2707dcd3a99bfe94cfae622ef30661afb7a90afeb81ad1737f61296ff0",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "action",
+            "value": null,
+            "reminderText": "Play on your turn or in showdowns."
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "repeat",
+                "times": {
+                    "kind": "constant",
+                    "amount": 4
+                },
+                "effect": {
+                    "kind": "create_token",
+                    "bindingId": null,
+                    "token": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [
+                            "Recruit"
+                        ],
+                        "might": 1,
+                        "domains": [],
+                        "entersReady": false,
+                        "grantedKeywordIds": []
+                    },
+                    "copySource": null,
+                    "destination": null
+                }
+            },
+            "additionalCost": null
+        }
+    ],
+    "diagnostics": []
+}

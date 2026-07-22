@@ -1,0 +1,74 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-162a-298",
+    "computedFromRulesTextHash": "eb3c06fb41390a789dcda93ee400050b65cf0a7c76446b4b6d5db5a3a3dd9ecd",
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "accelerate",
+            "value": null,
+            "reminderText": "You may pay :rb_energy_1::rb_rune_body: as an additional cost to have me enter ready."
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "ganking",
+            "value": null,
+            "reminderText": "I can move from battlefield to battlefield."
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "move_completed"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "filters": [
+                    {
+                        "kind": "ordinal_occurrence",
+                        "ordinal": 1,
+                        "scope": "this_turn",
+                        "eventId": null
+                    }
+                ]
+            },
+            "condition": null,
+            "effect": {
+                "kind": "optional",
+                "effect": {
+                    "kind": "action",
+                    "effectId": "ready",
+                    "amount": null,
+                    "target": null,
+                    "source": null,
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": [
+                        "something",
+                        "else",
+                        "that's",
+                        "exhausted"
+                    ]
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

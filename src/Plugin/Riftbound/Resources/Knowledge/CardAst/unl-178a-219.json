@@ -1,0 +1,48 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-178a-219",
+    "computedFromRulesTextHash": "dfa2e126c62671a491975759a3602c80cda768e2b0d435d642ffda6ddc398207",
+    "abilities": [
+        {
+            "kind": "additional_cost",
+            "optional": true,
+            "keywordId": null,
+            "costChoices": [
+                {
+                    "kind": "resource",
+                    "resource": "xp",
+                    "amount": 3,
+                    "domain": null
+                }
+            ],
+            "consequence": {
+                "kind": "cost_modifier",
+                "appliesTo": "own_play_cost",
+                "reductionPerMatch": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 3,
+                    "domain": null
+                },
+                "reductionIsChoice": false,
+                "countedBy": null,
+                "minimumCost": null,
+                "linkedCostBinding": null,
+                "direction": "decrease"
+            }
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "ambush",
+            "value": null,
+            "reminderText": null
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "tank",
+            "value": null,
+            "reminderText": null
+        }
+    ],
+    "diagnostics": []
+}

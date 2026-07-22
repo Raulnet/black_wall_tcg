@@ -1,0 +1,42 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-296-298",
+    "computedFromRulesTextHash": "2702bed1c0d6f157e210aaec90a219ededf9cb714d330a8cbd6dd50cf89c1deb",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "bonus_damage_modifier",
+                "sources": "spells_and_abilities",
+                "sourceController": null,
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "affecting": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [
+                            "is_at_my_battlefield"
+                        ],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null
+                    },
+                    "zone": null,
+                    "reference": null
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

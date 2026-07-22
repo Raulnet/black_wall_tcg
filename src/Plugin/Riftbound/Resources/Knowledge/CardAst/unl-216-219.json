@@ -1,0 +1,67 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "unl-216-219",
+    "computedFromRulesTextHash": "984ad70ab5a9c9d3499b0780fbbb522220550a95744c223b7ca94913b21e05c2",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "held"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "delayed",
+                "filter": {
+                    "cardTypeIds": [
+                        "spell"
+                    ],
+                    "tags": [],
+                    "lacksTags": [],
+                    "controller": "friendly",
+                    "namedConditions": [],
+                    "lacksNamedConditions": [],
+                    "hasKeywordIds": [],
+                    "excludes": null
+                },
+                "boundTo": null,
+                "scope": "this_turn",
+                "quantifier": "first",
+                "eventId": "card_played",
+                "appliedEffect": {
+                    "kind": "modifier",
+                    "layer": "ability",
+                    "operation": "grant_keyword",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "self",
+                        "quantity": null,
+                        "filter": {},
+                        "zone": null,
+                        "reference": {
+                            "role": "event_param"
+                        }
+                    },
+                    "attribute": null,
+                    "amount": null,
+                    "grantedKeywordId": "repeat",
+                    "grantedCost": {
+                        "role": "event_param"
+                    },
+                    "duration": {
+                        "kind": "permanent",
+                        "condition": null
+                    }
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

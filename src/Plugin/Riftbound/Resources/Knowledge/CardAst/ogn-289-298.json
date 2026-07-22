@@ -1,0 +1,66 @@
+{
+    "schemaVersion": "2.109",
+    "cardId": "ogn-289-298",
+    "computedFromRulesTextHash": "fdaa3fffdf2ee18d61c9a38e54d21c142129459cf68a55a3c371a8e2ef25a0fd",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "conquered"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "ready",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 2
+                },
+                "target": {
+                    "bindingId": "binding_188",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "rune"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": [
+                    "at the end of",
+                    "this turn"
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}
