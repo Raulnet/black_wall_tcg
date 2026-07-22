@@ -315,6 +315,7 @@ final class GenerateCardAstCommand extends Command
             $permissionParser,
             $conditionParser,
             $targetPhraseParser,
+            $keywordLookup,
         );
 
         $phaseTriggerParser = new PhaseTriggerParser($sequenceParser);

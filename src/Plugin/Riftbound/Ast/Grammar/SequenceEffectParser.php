@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Ast\Grammar;
 
 use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
+use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
 
 /**
  * Stage 3f of the CardAst generation pipeline: splits a full effect clause
@@ -73,6 +74,7 @@ final class SequenceEffectParser
         private readonly PermissionModifierParser $permissionParser,
         private readonly InEffectConditionParser $conditionParser,
         private readonly TargetPhraseParser $targetParser,
+        private readonly ?KeywordIdLookupInterface $keywordLookup = null,
     ) {
     }
 
@@ -268,6 +270,13 @@ final class SequenceEffectParser
                         continue;
                     }
                 }
+            }
+
+            $mutualMove = $this->tryParseAtLeastOneHasKeywordMutualMove($sentence, $steps);
+            if ($mutualMove !== null) {
+                $steps[] = $mutualMove;
+                $i++;
+                continue;
             }
 
             if ($this->isEmbeddedIf($sentence)) {
@@ -1302,6 +1311,94 @@ final class SequenceEffectParser
         }
 
         return null;
+    }
+
+    /**
+     * "Choose a unit you control and another unit you control at a
+     * different location. If at least one of them has [Temporary], move
+     * each to the other's location. Draw 1." (Smoke and Mirrors,
+     * unl-083-219, the only corpus card with this shape) - an EXISTENCE
+     * check across the SMALL, FIXED pair of objects a preceding "Choose A
+     * and B" already bound (resolveMutualParticipants(), the same helper
+     * tryParseMutualDamage() uses), not a population-wide
+     * ExistenceConditionNode scan - represented as LogicalConditionNode(or)
+     * over two MatchesFilterConditionNode checks, one per participant,
+     * since only ever 2 bindings are in play at once in this corpus (no
+     * new ConditionNode kind needed for "exists among N specific bound
+     * references"). The "then" effect ("move each to the other's
+     * location") is the SAME reciprocal-exchange shape tryParseMutualDamage()
+     * already builds for deal_damage, just for 'move' instead - two Move
+     * actions, each one participant's destination naming the OTHER
+     * participant's current location.
+     *
+     * @param list<LexicalToken> $sentence
+     * @param list<array> $steps NOT mutated here (unlike
+     *     resolveMutualParticipants's own $prior-target retrofit case) -
+     *     this corpus example's two participants are always already
+     *     individually bound by the preceding "Choose A and B" split, so
+     *     the retrofit branch never triggers; passed by reference only
+     *     because resolveMutualParticipants's own signature requires it.
+     */
+    private function tryParseAtLeastOneHasKeywordMutualMove(array $sentence, array &$steps): ?array
+    {
+        $canon = $this->canonicalWords($sentence);
+        if (array_slice($canon, 0, 6) !== ['if', 'at least', 'one', 'of', 'them', 'have']) {
+            return null;
+        }
+
+        [$conditionTokens, $thenTokens] = $this->splitAtFirstComma($sentence);
+        $conditionWords = array_values(array_filter($conditionTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        // Index 6 (after "if"/"at least"/"one"/"of"/"them"/"have") is the
+        // single remaining word: the keyword name, unbracketed by the
+        // segmenter same as everywhere else ("Temporary", not
+        // "[Temporary]"). Requires nothing else follows it, so a
+        // differently-shaped "at least one of them has..." sentence not
+        // evidenced in the corpus falls through to the generic embedded-if
+        // path instead of a silently-partial match.
+        if (!isset($conditionWords[6]) || isset($conditionWords[7]) || $this->keywordLookup === null) {
+            return null;
+        }
+        $keywordId = mb_strtolower($conditionWords[6]->canonical ?? $conditionWords[6]->raw);
+        if (!$this->keywordLookup->isKnownKeywordId($keywordId)) {
+            return null;
+        }
+
+        $thenCanon = $this->canonicalWords($thenTokens);
+        if ($thenCanon !== ['move', 'each', 'to', 'the', "other's", 'location']) {
+            return null;
+        }
+
+        $participants = $this->resolveMutualParticipants('them', $steps);
+        if ($participants === null) {
+            return null;
+        }
+        [$a, $b] = $participants;
+
+        $keywordFilter = ['cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [$keywordId], 'excludes' => null, 'statComparisons' => []];
+        $condition = ['kind' => 'logical', 'op' => 'or', 'conditions' => [
+            ['kind' => 'matches_filter', 'of' => $a, 'filter' => $keywordFilter],
+            ['kind' => 'matches_filter', 'of' => $b, 'filter' => $keywordFilter],
+        ]];
+
+        $makeMove = static fn (array $moverReference, array $destinationReference): array => [
+            'kind' => 'action', 'effectId' => 'move', 'amount' => null,
+            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $moverReference],
+            'source' => null, 'fromZone' => null,
+            'toZone' => [
+                'zoneId' => 'battlefield', 'owner' => null,
+                'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $destinationReference],
+            ],
+            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
+            'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+            '_unparsedContext' => [],
+        ];
+
+        return [
+            'kind' => 'conditional',
+            'condition' => $condition,
+            'then' => ['kind' => 'sequence', 'steps' => [$makeMove($a, $b), $makeMove($b, $a)]],
+            'else' => null,
+        ];
     }
 
     /**
