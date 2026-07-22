@@ -130,6 +130,20 @@ final class CostClauseParser
             }
         }
 
+        // "pay 2 XP to choose a card from their hand." (Insightful
+        // Investigator, unl-135-219, the only corpus card with this shape)
+        // - a bare "N XP" cost was already supported after "spend"/"lose"
+        // (see parseSpend() below), just never reachable from "pay" too -
+        // "pay" strips to a bare number here, which the main verb switch
+        // further down has no case for (its cases are all VERBS, not
+        // digits). Checked right after the "pay" strip, before the Symbol
+        // dispatch, since "2 XP" is never a Symbol token.
+        if (count($segmentTokens) === 2 && ctype_digit($segmentTokens[0]->raw)
+            && mb_strtolower($segmentTokens[1]->canonical ?? $segmentTokens[1]->raw) === 'xp'
+        ) {
+            return [['kind' => 'resource', 'resource' => 'xp', 'amount' => (int) $segmentTokens[0]->raw, 'domain' => null]];
+        }
+
         if ($segmentTokens !== [] && $segmentTokens[0]->type === LexicalTokenType::Symbol) {
             // "pay [rune] AND EXHAUST this/me" (Mistfall, Spirit Wheel, The
             // Boss) - a compound cost joined by "and" rather than a comma

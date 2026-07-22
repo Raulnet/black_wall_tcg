@@ -576,6 +576,23 @@ final class TargetPhraseParser
             $pos += 3;
         }
 
+        // "a card FROM THEIR HAND" (Insightful Investigator, unl-135-219,
+        // the only corpus card with this shape) - "their" here refers back
+        // to a SPECIFIC already-chosen player from an earlier step ("Choose
+        // an opponent. They reveal their hand..."), unlike "opponents'"
+        // just above (every opponent at once) - a dangling target_binding
+        // (targetBindingId: null), the same "leave it dangling, a LATER
+        // antecedent-fill pass resolves it" convention already used
+        // everywhere else a bare pronoun possessive appears mid-target.
+        if ($pos + 2 < $count && $canonicalWords[$pos] === 'from'
+            && $canonicalWords[$pos + 1] === 'their'
+            && in_array($canonicalWords[$pos + 2], $zoneWords, true)
+        ) {
+            $zoneWord = $canonicalWords[$pos + 2];
+            $zone = ['zoneId' => str_replace(' ', '_', $zoneWord), 'owner' => ['role' => 'target_binding', 'targetBindingId' => null]];
+            $pos += 3;
+        }
+
         // "here" - a location qualifier, consumed but not yet represented as its
         // own TargetNode field (see LocationQualifier gap noted while building
         // AbilityShapeClassifier's trigger-subject work) - skipped rather than

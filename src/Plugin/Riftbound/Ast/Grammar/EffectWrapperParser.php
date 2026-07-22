@@ -596,6 +596,31 @@ final class EffectWrapperParser
             return $isOptional ? ['kind' => 'optional', 'effect' => $dealsAdditionalBonusDamage] : $dealsAdditionalBonusDamage;
         }
 
+        // "pay 2 XP to choose a card from their hand." (Insightful
+        // Investigator, unl-135-219, the only corpus card with this shape)
+        // - "choose" as a cost_gated LEAF EFFECT rather than its own
+        // whole-sentence "Choose X." construct (isChoose(), which lives on
+        // SequenceEffectParser only - this class has no visibility into
+        // that method and can't call it without a circular dependency,
+        // since SequenceEffectParser already depends on THIS class). Fixed
+        // literal bindingId (no shared counter available at this layer,
+        // same "single occurrence, no counter" precedent as
+        // 'reveal_target_1'/'discarded_card_1') - resolved by
+        // SequenceEffectParser's own "if you/they do" cost_gated merge
+        // locally afterward (see that merge site's own comment on filling
+        // "that card" from this exact binding).
+        if ($words !== [] && mb_strtolower($words[0]->canonical ?? $words[0]->raw) === 'chosen') {
+            $chooseTargetWords = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($words, 1));
+            $chooseMatch = $this->targetParser->parse($chooseTargetWords);
+            if ($chooseMatch !== null && $chooseMatch['consumed'] === count($chooseTargetWords)) {
+                $chooseTarget = $chooseMatch['target'];
+                $chooseTarget['bindingId'] ??= 'cost_gated_choice_1';
+                $effect = ['kind' => 'choose', 'target' => $chooseTarget];
+
+                return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
+            }
+        }
+
         $effect = $this->actionParser->parse($words) ?? $this->unresolved($words, 'unrecognized leaf effect');
 
         return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;

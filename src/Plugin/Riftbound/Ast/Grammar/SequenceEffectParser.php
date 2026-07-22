@@ -355,6 +355,27 @@ final class SequenceEffectParser
                 if ($this->isIfPronounDo($next)) {
                     $thenTokens = $this->afterIfYouDo($next);
                     $followUpEffect = $this->parseWithPossiblePronounSubject($thenTokens);
+                    // "You may pay 2 XP to choose a card from their hand.
+                    // If you do, they discard THAT CARD and draw 1."
+                    // (Insightful Investigator, unl-135-219) - "that card"
+                    // must resolve to the CHOICE made inside THIS cost_gated
+                    // specifically (EffectWrapperParser's own 'choose' leaf
+                    // branch, bindingId 'cost_gated_choice_1'), not the
+                    // ability's own top-level antecedent (here, an EARLIER
+                    // "Choose an opponent." step, still correctly left
+                    // dangling for the GENERIC top-level fill pass further
+                    // below to resolve "they" - the discarding player - to
+                    // that opponent). Deliberately fills only the
+                    // followUpEffect's own ACTION TARGET(s), never 'source',
+                    // via a narrow dedicated walker rather than the general
+                    // fillDanglingTargetBindings pass, which has no way to
+                    // tell "who does this" from "what is affected" and would
+                    // wrongly overwrite BOTH dangling references with the
+                    // SAME binding.
+                    $innerBindingId = $this->findAlreadyBoundBindingId($step['then']);
+                    if ($innerBindingId !== null) {
+                        $followUpEffect = $this->fillDanglingActionTarget($followUpEffect, $innerBindingId);
+                    }
                     $step['then'] = ['kind' => 'sequence', 'steps' => [$step['then'], $followUpEffect]];
                     $i++;
                 }
@@ -477,7 +498,7 @@ final class SequenceEffectParser
             return null;
         }
         $kind = $step['kind'] ?? null;
-        if ($kind === 'action') {
+        if ($kind === 'action' || $kind === 'choose') {
             $bindingId = $step['target']['bindingId'] ?? null;
 
             return is_string($bindingId) ? $bindingId : null;
@@ -495,6 +516,42 @@ final class SequenceEffectParser
         }
 
         return null;
+    }
+
+    /**
+     * Narrow companion to fillDanglingTargetBindings() - fills a dangling
+     * target_binding reference ONLY on an 'action' node's own 'target'
+     * field (never 'source', never anything nested deeper), recursing
+     * through a 'sequence' wrapper's steps. Used where a SINGLE effect can
+     * contain two INDEPENDENT dangling references that must resolve to
+     * DIFFERENT antecedents (Insightful Investigator's "they discard that
+     * card" - 'source'/"they" needs the ability's own top-level antecedent,
+     * 'target'/"that card" needs this cost_gated's own inner choice) - the
+     * generic pass has no way to tell the two apart since it walks
+     * everything uniformly.
+     *
+     * @param mixed $effect
+     */
+    private function fillDanglingActionTarget($effect, string $bindingId)
+    {
+        if (!is_array($effect)) {
+            return $effect;
+        }
+        if (($effect['kind'] ?? null) === 'sequence') {
+            $effect['steps'] = array_map(fn ($s) => $this->fillDanglingActionTarget($s, $bindingId), $effect['steps'] ?? []);
+
+            return $effect;
+        }
+        if (($effect['kind'] ?? null) === 'action') {
+            $reference = $effect['target']['reference'] ?? null;
+            if (is_array($reference) && ($reference['role'] ?? null) === 'target_binding'
+                && array_key_exists('targetBindingId', $reference) && $reference['targetBindingId'] === null
+            ) {
+                $effect['target']['reference']['targetBindingId'] = $bindingId;
+            }
+        }
+
+        return $effect;
     }
 
     /**
@@ -1066,6 +1123,27 @@ final class SequenceEffectParser
         $effect = $this->wrapperParser->parse($rest);
         if (($effect['kind'] ?? null) === 'action') {
             $effect['source'] = $subjectMatch['reference'];
+        } elseif (($effect['kind'] ?? null) === 'sequence') {
+            // "they discard that card and draw 1." (Insightful Investigator,
+            // unl-135-219) - "and" joins TWO actions sharing the SAME
+            // stripped pronoun subject (ActionEffectParser's own "and"/"then"
+            // continuation, e.g. "Draw 1 and channel 1 rune exhausted."),
+            // unlike the bare single-'action' case above. Every corpus
+            // pronoun-led sentence resolving to a 'sequence' this way is
+            // exactly this shape (a SHARED subject across the whole
+            // sentence, not per-clause) - propagates to each 'action' step
+            // rather than only the first, the same source every prior
+            // corpus card's ellipsis already implies.
+            $effect['steps'] = array_map(
+                static function (array $step) use ($subjectMatch): array {
+                    if (($step['kind'] ?? null) === 'action') {
+                        $step['source'] = $subjectMatch['reference'];
+                    }
+
+                    return $step;
+                },
+                $effect['steps'],
+            );
         } elseif (($effect['kind'] ?? null) === 'modifier') {
             // "It becomes a copy of X" - the stripped pronoun subject ("It")
             // IS the thing being modified. Reaching this branch already means
