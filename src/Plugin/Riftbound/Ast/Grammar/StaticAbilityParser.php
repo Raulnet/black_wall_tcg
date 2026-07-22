@@ -670,12 +670,25 @@ final class StaticAbilityParser
         // TriggeredAbilityNode.trigger.events (KeywordAbilityResolver:
         // deathknell->permanent_killed) - no new dictionary needed.
         if (($canonicalWords[0] ?? null) === 'your' && ($canonicalWords[2] ?? null) === 'effects') {
-            $categoryToEvent = ['deathknell' => 'permanent_killed', 'hold' => 'held', 'conquer' => 'conquered'];
+            // 'temporary' added for "Your [Temporary] effects at my
+            // battlefield don't trigger." (LeBlanc, Everywhere at Once -
+            // unl-090-219/unl-090a-219) - same category-by-EventId
+            // convention, reusing the SAME eventId
+            // KeywordAbilityResolver::buildTriggered() already gives the
+            // Temporary keyword's own triggered ability.
+            $categoryToEvent = ['deathknell' => 'permanent_killed', 'hold' => 'held', 'conquer' => 'conquered', 'temporary' => 'beginning_phase_started'];
             $category = $canonicalWords[1] ?? null;
             if ($category !== null && isset($categoryToEvent[$category])) {
                 $locationScope = null;
                 $pos = 3;
                 if (array_slice($canonicalWords, 3, 3) === ['for', $category === 'hold' ? 'holding' : 'conquering', 'here']) {
+                    $locationScope = 'here';
+                    $pos = 6;
+                } elseif (array_slice($canonicalWords, 3, 3) === ['at', 'my', 'battlefield zone']) {
+                    // "at my battlefield" (LeBlanc) - a differently-worded
+                    // trailer for the SAME "tied to this ability's own
+                    // location" restriction the amplifier cards' "for
+                    // X-ing here" already expresses.
                     $locationScope = 'here';
                     $pos = 6;
                 }
@@ -685,6 +698,18 @@ final class StaticAbilityParser
                     $modifier = [
                         'kind' => 'trigger_amplifier', 'eventId' => $categoryToEvent[$category],
                         'locationScope' => $locationScope, 'additionalTimes' => 1,
+                    ];
+
+                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+                }
+                // "...don't trigger." (LeBlanc) - the negative sibling,
+                // schema 2.105's TriggerSuppressorNode.
+                if (array_slice($canonicalWords, $pos, 2) === ["don't", 'trigger']
+                    && count($canonicalWords) === $pos + 2
+                ) {
+                    $modifier = [
+                        'kind' => 'trigger_suppressor', 'eventId' => $categoryToEvent[$category],
+                        'locationScope' => $locationScope,
                     ];
 
                     return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
