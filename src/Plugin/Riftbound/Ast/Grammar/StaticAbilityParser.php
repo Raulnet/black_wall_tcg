@@ -209,6 +209,29 @@ final class StaticAbilityParser
             ]];
         }
 
+        // "Any amount of your damage is enough to kill enemy units." (Elder
+        // Dragon - unl-118-219/unl-118a-219, the only corpus card with this
+        // shape) - overrides rule 460.2.c.2's Lethal Damage threshold for a
+        // source/target category (see LethalDamageOverrideNode's own
+        // $comment). Exact skeleton, checked early like the other
+        // game-level-rule-modifier cases above ("Any amount of" is not an
+        // object subject TargetPhraseParser could ever bind).
+        if ($earlyCanon === ['any', 'amount', 'of', 'your', 'damage', 'is', 'enough', 'to', 'kill', 'opponent', 'unit']) {
+            return ['kind' => 'static', 'condition' => null, 'modifier' => [
+                'kind' => 'lethal_damage_override',
+                'sourceController' => 'friendly',
+                'affecting' => [
+                    'bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                    'filter' => [
+                        'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                        'controller' => 'enemy', 'namedConditions' => [], 'lacksNamedConditions' => [],
+                        'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [],
+                    ],
+                    'zone' => null, 'reference' => null,
+                ],
+            ]];
+        }
+
         // "Optional additional costs you pay cost [Energy]1 or [Rainbow]
         // less." (Ezreal, Prodigy - sfd-149-221/sfd-149a-221, the only
         // corpus cards with this shape) - rule 356.2.b's Optional Costs,
