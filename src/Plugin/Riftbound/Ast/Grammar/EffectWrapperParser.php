@@ -621,6 +621,18 @@ final class EffectWrapperParser
             }
         }
 
+        // "As you play this, name a tag." (The List, unl-138-219, the only
+        // corpus card with this shape) - see NameTagEffectNode's own
+        // $comment for why this has no rule citation. Exact literal match:
+        // "name" is not a recognized effect verb anywhere else in the
+        // corpus, so no generalization risk from matching it narrowly here.
+        $namedWordsCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if ($namedWordsCanon === ['name', 'a', 'tag']) {
+            $effect = ['kind' => 'name_tag'];
+
+            return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
+        }
+
         $effect = $this->actionParser->parse($words) ?? $this->unresolved($words, 'unrecognized leaf effect');
 
         return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;

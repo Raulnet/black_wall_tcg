@@ -744,6 +744,17 @@ final class TargetPhraseParser
             }
         }
 
+        // "a unit WITH THE NAMED TAG" (The List, unl-138-219, the only
+        // corpus card with this shape) - see SelectorFilterNode.hasNamedTag's
+        // own $comment (schema 2.108, no rule citation available).
+        $hasNamedTag = null;
+        if ($pos + 3 < $count && $canonicalWords[$pos] === 'with' && $canonicalWords[$pos + 1] === 'the'
+            && $canonicalWords[$pos + 2] === 'named' && $canonicalWords[$pos + 3] === 'tag'
+        ) {
+            $hasNamedTag = true;
+            $pos += 4;
+        }
+
         if ($this->keywordLookup !== null && $pos + 1 < $count && $canonicalWords[$pos] === 'with') {
             $keywordWord = $this->normalizeKeywordWord($canonicalWords[$pos + 1]);
             if ($this->keywordLookup->isKnownKeywordId($keywordWord)) {
@@ -771,6 +782,7 @@ final class TargetPhraseParser
                     'hasKeywordIds' => $hasKeywordIds,
                     'excludes' => $excludesSelf ? ['role' => 'self'] : null,
                     'statComparisons' => $statComparisons,
+                    'hasNamedTag' => $hasNamedTag,
                 ],
                 'zone' => $zone,
                 'reference' => $boundReference,

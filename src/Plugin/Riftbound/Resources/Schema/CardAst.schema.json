@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.107"
+                "2.108"
             ]
         },
         "cardId": {
@@ -489,6 +489,13 @@
                         }
                     ],
                     "$comment": "Covers the two dominant real uses of 'another'/'other' found in the corpus: role='self' excludes the ability's own source (singular 'another friendly Mech' - Bubble Bot; plural 'Other friendly units have +2 Might' - Baron Nashor, matching rule 472.1.c/472.2.b's own canonical example verbatim); role='target_binding' excludes a target already chosen earlier in the same ability ('Move an enemy unit. Then choose another enemy unit at its destination.' - Dragon's Rage). Singular vs plural is expressed via TargetNode.determiner ('a' vs 'each'/'all'), not here. Three rarer constructs sharing the same English words are deliberately NOT modeled by this property and stay as diagnosed UnresolvedXNode fallbacks for now (each under 10 cards in the 952-card corpus): the reciprocal 'X and Y ... deal damage to each other' idiom, 'other than <zone>' as a negation preposition, and 'the other' referring to the remainder of a previously revealed/chosen set. Revisit once GrammarMatcher has a real coverage budget to justify the added complexity."
+                },
+                "hasNamedTag": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "$comment": "Added (schema 2.108) for The List (unl-138-219, the only corpus card with this shape): 'with the named tag' - matches whichever tag value this SAME card's own NameTagEffectNode chose at play time (see that node's own $comment). Distinct from 'tags' (a fixed list of LITERAL tag strings known at parse time) since the actual value here is only known at runtime and, unlike every other reference concept in this schema, is not grounded in any numbered rule - 'Name' is not a rules term the CoreRules document defines anywhere, this is a text-grounded hypothesis only (same confidence caveat already used for is_open/combat_tied/was_played_from_hand). Scoped to self (no cross-card naming evidenced): true means 'matches this card's own named tag', null/absent means no such restriction."
                 }
             }
         },
@@ -1736,9 +1743,25 @@
                     "$ref": "#/$defs/TypeBranchEffectNode"
                 },
                 {
+                    "$ref": "#/$defs/NameTagEffectNode"
+                },
+                {
                     "$ref": "#/$defs/UnresolvedEffectNode"
                 }
             ]
+        },
+        "NameTagEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "name_tag"
+                }
+            },
+            "$comment": "'As you play this, name a tag.' (The List, unl-138-219, the only corpus card with this shape) - an open, unconstrained choice of a tag VALUE (not a game object - no TargetNode involved), stored persistently on this card for a LATER, separate ability to reference via SelectorFilterNode.hasNamedTag (see that field's own $comment). No fields of its own: the chosen value itself is unknowable at parse time and irrelevant to this node's own shape, only its existence matters structurally. Not grounded in any numbered rule - 'Name' is not formally defined anywhere in the CoreRules document, a text-grounded hypothesis only, flagged explicitly per this session's confirmation to build it anyway despite the missing citation."
         },
         "TypeBranchEffectNode": {
             "type": "object",

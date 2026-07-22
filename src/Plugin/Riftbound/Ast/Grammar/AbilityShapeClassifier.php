@@ -151,6 +151,20 @@ final class AbilityShapeClassifier
             return AbilityShape::Triggered;
         }
 
+        // "As you play this, name a tag." (The List, unl-138-219, the only
+        // corpus card with this shape) - a one-time discrete action taken
+        // AT PLAY ("name a tag"), not a continuous Conditional Passive
+        // Ability, despite the "As X," phrasing every other "As"/"While"
+        // leading clause in the corpus signals for Static - same
+        // discriminant as Undertitan just above (a genuine one-shot event
+        // hiding behind "As" instead of "When").
+        if ($first->type === LexicalTokenType::Condition && $first->canonical === 'as'
+            && array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($nonPunctuation, 1, 3))
+                === ['you', 'play', 'this']
+        ) {
+            return AbilityShape::Triggered;
+        }
+
         if ($first->type === LexicalTokenType::Duration
             && in_array($first->canonical, ['at the start of', 'at the end of'], true)
         ) {

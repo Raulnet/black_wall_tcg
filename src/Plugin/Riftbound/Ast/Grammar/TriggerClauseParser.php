@@ -77,6 +77,11 @@ final class TriggerClauseParser
             return $revealedFromDeck;
         }
 
+        $asYouPlayThis = $this->tryParseAsYouPlayThisTrigger($tokens);
+        if ($asYouPlayThis !== null) {
+            return $asYouPlayThis;
+        }
+
         $showdownBegins = $this->tryParseShowdownBeginsTrigger($tokens);
         if ($showdownBegins !== null) {
             return $showdownBegins;
@@ -324,6 +329,64 @@ final class TriggerClauseParser
         return [
             'triggerNode' => [
                 'events' => ['reveal'],
+                'logic' => null,
+                'reference' => ['role' => 'self'],
+                'filters' => [],
+                '_unparsedContext' => [],
+            ],
+            'remainderTokens' => $commaIndex !== null ? array_slice($tokens, $commaIndex + 1) : [],
+        ];
+    }
+
+    /**
+     * "As you play this, name a tag." (The List, unl-138-219, the only
+     * corpus card with this shape) - AbilityShapeClassifier already routes
+     * this exact literal skeleton to Triggered (see its own docblock);
+     * events=['card_played'] (the same EventId "When you play me,"
+     * ordinarily uses), reference=self - "As" here is a synonym for "When"
+     * for this ONE-TIME discrete action, not the general Static
+     * conditional-passive "As X," reading.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array{triggerNode: array, remainderTokens: list<LexicalToken>}|null
+     */
+    private function tryParseAsYouPlayThisTrigger(array $tokens): ?array
+    {
+        if ($tokens === [] || mb_strtolower($tokens[0]->canonical ?? $tokens[0]->raw) !== 'as') {
+            return null;
+        }
+
+        $expected = ['you', 'play', 'this'];
+        $wordIndex = 0;
+        $matchedTokenIndex = null;
+        foreach ($tokens as $i => $token) {
+            if ($i === 0 || $token->type === LexicalTokenType::Punctuation) {
+                continue;
+            }
+            if ($wordIndex >= count($expected) || mb_strtolower($token->canonical ?? $token->raw) !== $expected[$wordIndex]) {
+                return null;
+            }
+            $wordIndex++;
+            if ($wordIndex === count($expected)) {
+                $matchedTokenIndex = $i;
+                break;
+            }
+        }
+        if ($matchedTokenIndex === null) {
+            return null;
+        }
+
+        $commaIndex = null;
+        for ($i = $matchedTokenIndex + 1, $count = count($tokens); $i < $count; $i++) {
+            if ($tokens[$i]->type === LexicalTokenType::Punctuation && $tokens[$i]->raw === ',') {
+                $commaIndex = $i;
+                break;
+            }
+        }
+
+        return [
+            'triggerNode' => [
+                'events' => ['card_played'],
                 'logic' => null,
                 'reference' => ['role' => 'self'],
                 'filters' => [],
