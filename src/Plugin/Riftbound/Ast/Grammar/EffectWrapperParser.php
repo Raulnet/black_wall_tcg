@@ -344,6 +344,33 @@ final class EffectWrapperParser
             return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
         }
 
+        // "Repeat this gear's play effect." (Sprite Fountain, unl-078-219,
+        // the only corpus card with this shape) - rule 383.4.a names "Play
+        // Effect" as a formally recognized Triggered Ability category (a
+        // Triggered Ability with the Condition that the Permanent having it
+        // is the one just played), the SAME rule-named-category mechanism
+        // ActivateTriggersEffectNode already represents for 'conquered'
+        // just above. This card's own "When you play this, ..." ability
+        // (ability index 1) is built with events=['card_played'] - reusing
+        // that exact EventId here means "force THIS card's own Play Effect
+        // to fire again", not a category spanning multiple objects, hence
+        // 'of' targets self rather than a filtered group.
+        if (count($words) === 5
+            && mb_strtolower($words[0]->canonical ?? $words[0]->raw) === 'repeat'
+            && mb_strtolower($words[1]->canonical ?? $words[1]->raw) === 'this'
+            && mb_strtolower($words[2]->raw) === "gear's"
+            && mb_strtolower($words[3]->canonical ?? $words[3]->raw) === 'play'
+            && mb_strtolower($words[4]->raw) === 'effect'
+        ) {
+            $effect = [
+                'kind' => 'activate_triggers',
+                'eventId' => 'card_played',
+                'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+            ];
+
+            return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
+        }
+
         // "Give <target> <grant>" - imperative, verb-first modifier grant. Not
         // an EffectDictionary action (see ActionEffectParser's docblock), so
         // handled here rather than via EffectVerbMap.
