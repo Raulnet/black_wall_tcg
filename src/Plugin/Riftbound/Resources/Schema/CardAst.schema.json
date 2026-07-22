@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.103"
+                "2.104"
             ]
         },
         "cardId": {
@@ -2823,6 +2823,7 @@
             "required": [
                 "kind",
                 "token",
+                "copySource",
                 "destination",
                 "bindingId"
             ],
@@ -2839,7 +2840,26 @@
                     "$comment": "Set when a LATER step needs to reference the created token(s) again (Keeper of Masks, unl-081-219: 'play two Reflection unit tokens here. They become copies of me.' - the same 'set when this selection needs to be referenced again' role TargetNode.bindingId plays, just on the created object(s) rather than a selected one). Null when nothing after this step ever refers back to the token(s), the common case."
                 },
                 "token": {
-                    "$ref": "#/$defs/TokenSpecNode"
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/TokenSpecNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Null exactly when copySource is non-null instead (schema 2.104) - see that field's own $comment."
+                },
+                "copySource": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/TargetNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Added (schema 2.104) for 'play that token and an additional copy of it instead.' (Zilean, Time Mage - unl-086-219, rule 375's own worked example of this exact phrase) - the created token's attributes are a RUNTIME duplicate of an already-referenced object (typically the watched event's own event_param), unknowable at parse time the way a printed TokenSpecNode is. Exactly one of token/copySource is ever non-null - the common printed-spec case (token non-null) is unaffected, this is purely additive."
                 },
                 "destination": {
                     "anyOf": [
@@ -3245,7 +3265,8 @@
             "required": [
                 "kind",
                 "watchedEvent",
-                "replacement"
+                "replacement",
+                "useRestriction"
             ],
             "properties": {
                 "kind": {
@@ -3256,6 +3277,17 @@
                 },
                 "replacement": {
                     "$ref": "#/$defs/EffectNode"
+                },
+                "useRestriction": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/UseRestrictionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Added (schema 2.104) for 'Once each turn, if you would play a token unit..., you may play that token and an additional copy of it instead.' (Zilean, Time Mage - unl-086-219) - the SAME UseRestrictionNode ActivatedAbilityNode.useRestriction already carries (frequency='once_per_turn' here), just reused on a Replacement ability instead of an Activated one: rule 377.2.b's 'using' condition is not itself Activated-specific, only every prior corpus example of it was. Null for every Replacement ability with no such frequency/purpose/condition limit (the common case)."
                 }
             }
         },

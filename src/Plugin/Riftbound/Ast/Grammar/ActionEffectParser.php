@@ -754,7 +754,7 @@ final class ActionEffectParser
             'grantedKeywordIds' => $grantedKeywordIds,
         ];
 
-        $createTokenNode = ['kind' => 'create_token', 'bindingId' => null, 'token' => $token, 'destination' => $destination];
+        $createTokenNode = ['kind' => 'create_token', 'bindingId' => null, 'token' => $token, 'copySource' => null, 'destination' => $destination];
 
         if ($timesValue === null && $count === 1) {
             return $createTokenNode;

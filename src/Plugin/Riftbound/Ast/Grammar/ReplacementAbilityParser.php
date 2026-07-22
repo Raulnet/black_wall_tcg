@@ -62,6 +62,11 @@ final class ReplacementAbilityParser
             return $wouldRevealPredict;
         }
 
+        $wouldPlayTokenCopy = $this->tryParseWouldPlayTokenAdditionalCopyInstead($tokens);
+        if ($wouldPlayTokenCopy !== null) {
+            return $wouldPlayTokenCopy;
+        }
+
         $wouldDieConditionalInstead = $this->tryParseWouldDieConditionalInsteadHealExhaustRecall($tokens);
         if ($wouldDieConditionalInstead !== null) {
             return $wouldDieConditionalInstead;
@@ -163,6 +168,7 @@ final class ReplacementAbilityParser
                 'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
                 'ignoresCost' => null, 'costReduction' => null,
             ],
+            'useRestriction' => null,
         ];
     }
 
@@ -382,6 +388,124 @@ final class ReplacementAbilityParser
                 ['kind' => 'optional', 'effect' => $bareAction('recycle', $predictedReference)],
                 $bareAction('reveal', $predictedReference),
             ]],
+            'useRestriction' => null,
+        ];
+    }
+
+    /**
+     * "Once each turn, if you would play a token unit while I'm at a
+     * battlefield, you may play that token and an additional copy of it
+     * instead." (Zilean, Time Mage - unl-086-219, the only corpus card
+     * with this shape, and the rulebook's OWN worked example for the
+     * mechanic: rule 375's example text is this sentence almost verbatim).
+     * Exact literal skeleton, same discipline as the other tryParseWould*
+     * methods in this class. Three pieces:
+     *
+     *   - "Once each turn," -> UseRestrictionNode(frequency='once_per_turn')
+     *     on the new ReplacementAbilityNode.useRestriction field (schema
+     *     2.104) - the SAME node ActivatedAbilityNode.useRestriction
+     *     already carries, just reused here since rule 377.2.b's "using"
+     *     condition is not itself Activated-specific.
+     *   - "if you would play a token unit while I'm at a battlefield,"
+     *     -> watchedEvent (events=['card_played'], reference=event_param
+     *     for the token being played) with TWO filters: a matches_filter
+     *     on event_param for "a token unit" (delegated to TargetPhraseParser,
+     *     which already reads 'token' as the is_token adjective via its own
+     *     ADJECTIVE_CONDITIONS map) and the "I'm at a battlefield" condition
+     *     (delegated to InEffectConditionParser, already builds
+     *     NamedConditionNode('is_at_battlefield') for this exact phrase).
+     *   - "you may play that token and an additional copy of it instead."
+     *     -> OptionalEffectNode wrapping a sequence of two steps: play the
+     *     original (event_param) and a NEW CreateTokenEffectNode with
+     *     copySource=event_param instead of a printed TokenSpecNode
+     *     (schema 2.104) - rule 375's own example confirms the copy is a
+     *     genuine runtime duplicate (it "inherits" whatever modifications
+     *     applied to the original), not a fixed spec this offline pass
+     *     could ever know.
+     *
+     * @param list<LexicalToken> $tokens
+     */
+    private function tryParseWouldPlayTokenAdditionalCopyInstead(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (array_slice($canon, 0, 3) !== ['once', 'each', 'turn']) {
+            return null;
+        }
+
+        $commaIndexes = [];
+        foreach ($tokens as $idx => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                $commaIndexes[] = $idx;
+            }
+        }
+        if (count($commaIndexes) !== 2) {
+            return null;
+        }
+        [$firstComma, $secondComma] = $commaIndexes;
+
+        // "Once each turn," is its OWN clause, separate from "if you would
+        // play..." (a comma right after "turn", not folded together the
+        // way $conditionTokens's naming might suggest at first glance).
+        $frequencyTokens = array_slice($tokens, 0, $firstComma);
+        $frequencyWords = array_values(array_filter($frequencyTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $frequencyCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $frequencyWords);
+        if ($frequencyCanon !== ['once', 'each', 'turn']) {
+            return null;
+        }
+
+        $middleTokens = array_slice($tokens, $firstComma + 1, $secondComma - $firstComma - 1);
+        $middleWords = array_values(array_filter($middleTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $middleCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $middleWords);
+        if (array_slice($middleCanon, 0, 7) !== ['if', 'you', 'would', 'play', 'a', 'token', 'unit']
+            || ($middleCanon[7] ?? null) !== 'while'
+        ) {
+            return null;
+        }
+        $atBattlefieldCondition = $this->conditionParser->parse(array_slice($middleWords, 8));
+        if (($atBattlefieldCondition['kind'] ?? null) === 'unresolved') {
+            return null;
+        }
+
+        $thenTokens = array_slice($tokens, $secondComma + 1);
+        $thenWords = array_values(array_filter($thenTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        // "an"/"a" both canonicalize to the same Determiner token 'a'
+        // (verified against real tokenizer output), not 'an' literally.
+        $thenCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $thenWords);
+        if ($thenCanon !== ['you', 'may', 'play', 'that', 'token', 'and', 'a', 'additional', 'copy', 'of', 'it', 'instead']) {
+            return null;
+        }
+
+        $eventParamReference = ['role' => 'event_param'];
+        $eventParamTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $eventParamReference];
+        $tokenUnitFilter = [
+            'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+            'namedConditions' => ['is_token'], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null,
+            'statComparisons' => [],
+        ];
+
+        $playOriginal = [
+            'kind' => 'action', 'effectId' => 'play', 'amount' => null, 'target' => $eventParamTarget,
+            'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+        ];
+        $playCopy = [
+            'kind' => 'create_token', 'bindingId' => null, 'token' => null, 'copySource' => $eventParamTarget, 'destination' => null,
+        ];
+
+        return [
+            'kind' => 'replacement',
+            'watchedEvent' => [
+                'events' => ['card_played'],
+                'logic' => null,
+                'reference' => $eventParamReference,
+                'filters' => [
+                    ['kind' => 'matches_filter', 'of' => $eventParamReference, 'filter' => $tokenUnitFilter],
+                    $atBattlefieldCondition,
+                ],
+            ],
+            'replacement' => ['kind' => 'optional', 'effect' => ['kind' => 'sequence', 'steps' => [$playOriginal, $playCopy]]],
+            'useRestriction' => ['kind' => 'use_restriction', 'purposes' => null, 'frequency' => 'once_per_turn', 'condition' => null],
         ];
     }
 }

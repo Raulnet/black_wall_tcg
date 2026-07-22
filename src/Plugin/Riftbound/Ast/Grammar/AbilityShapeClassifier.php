@@ -65,6 +65,36 @@ final class AbilityShapeClassifier
 
         $first = $nonPunctuation[0];
 
+        // "Once each turn, if you would play a token unit while I'm at a
+        // battlefield, you may play that token and an additional copy of it
+        // instead." (Zilean, Time Mage - unl-086-219, the only corpus card
+        // with this shape) - a frequency-limiting "Once each turn," clause
+        // leads the sentence INSTEAD OF "If"/"When", so $first is a bare
+        // Word token here, not the Condition-typed token the would+instead
+        // check just below keys off. Strips exactly that leading clause
+        // (three literal words, comma-terminated - not a general "leading
+        // adverbial clause" skip) before re-checking the SAME would+instead
+        // signal on what remains, rather than widening the check below to
+        // accept any leading token type (which would risk misclassifying
+        // an ordinary Static ability that merely happens to contain
+        // "would"/"instead" elsewhere in its body).
+        $afterOnceEachTurn = null;
+        if (count($nonPunctuation) > 3
+            && mb_strtolower($nonPunctuation[0]->canonical ?? $nonPunctuation[0]->raw) === 'once'
+            && mb_strtolower($nonPunctuation[1]->canonical ?? $nonPunctuation[1]->raw) === 'each'
+            && mb_strtolower($nonPunctuation[2]->canonical ?? $nonPunctuation[2]->raw) === 'turn'
+        ) {
+            $afterOnceEachTurn = array_slice($nonPunctuation, 3);
+        }
+        if ($afterOnceEachTurn !== null && $afterOnceEachTurn !== []
+            && $afterOnceEachTurn[0]->type === LexicalTokenType::Condition
+            && in_array($afterOnceEachTurn[0]->canonical, ['if', 'when'], true)
+            && $this->containsWord($afterOnceEachTurn, 'would')
+            && $this->containsWord($afterOnceEachTurn, 'instead')
+        ) {
+            return AbilityShape::Replacement;
+        }
+
         // Checked BEFORE the plain 'when'->Triggered routing below: 'when'
         // accepted alongside 'if' for The Boss (ogn-269-298/ogn-310-298/
         // ogn-310-star-298: "When a buffed unit you control would die, ...

@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.103';
+    private const SCHEMA_VERSION = '2.104';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -493,6 +493,7 @@ final class AstAssembler
                 'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
                 'ignoresCost' => null, 'costReduction' => null,
             ],
+            'useRestriction' => null,
         ];
     }
 
