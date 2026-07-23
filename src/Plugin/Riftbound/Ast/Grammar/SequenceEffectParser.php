@@ -1186,6 +1186,35 @@ final class SequenceEffectParser
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $rest = array_slice($words, $subjectMatch['consumed']);
 
+        // "They can't move it this turn." (Ashe, Frost Archer unl-150-219/
+        // unl-150a-219) - a restriction on MOVING a specific OBJECT ("it",
+        // the just-played unit the trigger bound), not on the SUBJECT
+        // ("They") doing something of its own. Unlike the phrase-table
+        // permissions below (all keyed on the subject's own capability), the
+        // restricted action's OBJECT is what the permission attaches to - the
+        // same convention as "Units can't move to base" (target = the thing
+        // that can't move), permissionId 'move' (schema 2.113). "They" (the
+        // mover) is redundant: only a unit's controller can move it. "it"
+        // stays a dangling target_binding, exactly like the "[Stun] it" step
+        // just before it in this same sequence (the trigger-subject->binding
+        // fill for a sequence effect is the separate, still-open gap
+        // documented in the handoff, not introduced here).
+        $restCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $rest);
+        if (in_array($restCanon[0] ?? null, ["can't", 'cannot'], true) && ($restCanon[1] ?? null) === 'move'
+            && in_array($restCanon[2] ?? null, ['it', 'them', 'that'], true)
+        ) {
+            $duration = (($rest[3] ?? null)?->type === LexicalTokenType::Duration && ($rest[3]->canonical ?? null) === 'this turn')
+                ? ['kind' => 'this_turn', 'condition' => null]
+                : ['kind' => 'permanent', 'condition' => null];
+
+            return [
+                'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'restrict_permission',
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => null]],
+                'attribute' => null, 'amount' => null, 'grantedKeywordId' => null, 'permissionId' => 'move',
+                'duration' => $duration,
+            ];
+        }
+
         // "They can't move it this turn" - the permission family with a
         // pronoun subject instead of an object-filter subject. Reuses
         // PermissionModifierParser with the subject wrapped as a

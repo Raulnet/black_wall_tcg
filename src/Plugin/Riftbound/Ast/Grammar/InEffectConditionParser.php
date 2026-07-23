@@ -357,6 +357,26 @@ final class InEffectConditionParser
             ];
         }
 
+        // "If I didn't die alone, draw 1." (Deathknell unl-156-219, the only
+        // corpus card with this exact negated phrasing) - the NEGATION of "I
+        // died alone" just above. "not alone" = there WERE other friendly
+        // units (the card's own reminder confirms it verbatim: "I wasn't
+        // alone if there were other friendly units here."), i.e. the SAME
+        // existence check just NOT negated. "didn't" carries no token of its
+        // own (a bare unmatched WORD, contraction not split - verified
+        // against the real tokenizer).
+        if (($canon[0] ?? null) === 'i' && ($canon[1] ?? null) === "didn't"
+            && ($canon[2] ?? null) === 'die' && ($canon[3] ?? null) === 'alone'
+        ) {
+            return [
+                'kind' => 'existence', 'negated' => false,
+                'target' => ['bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                    'filter' => ['cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly',
+                        'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => ['role' => 'self']],
+                    'zone' => null],
+            ];
+        }
+
         if (array_slice($canon, 0, 11) === ['a', 'combat', 'where', 'you', 'are', 'the', 'attacker', 'ends', 'in', 'a', 'tie']) {
             // "If a combat where you are the attacker ends in a tie, recall
             // ALL units instead." (Symbol of the Solari, the only corpus

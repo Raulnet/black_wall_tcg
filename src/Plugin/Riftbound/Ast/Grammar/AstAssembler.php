@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.111';
+    private const SCHEMA_VERSION = '2.113';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -498,10 +498,108 @@ final class AstAssembler
     }
 
     /**
+     * "As you play me, add the Baron Pit battlefield token to the board if
+     * it's not there already. If you do, I enter there." (Baron Nashor -
+     * unl-147-219/unl-147a-219/unl-238-219, the only corpus family with this
+     * exact paragraph, NAME='Baron Pit' for all three) - a fully custom
+     * skeleton matcher (same discipline as tryParseChooseThenSwapMove /
+     * tryParseOpponentRevealsHandThenPlayStun): every word outside the token
+     * NAME is verified in canonical form, only the name (the words between
+     * "add the" and "battlefield") varies. "As you play me" is an entry
+     * ability (rule 349/356 area) modeled as a TriggeredAbilityNode on
+     * card_played/self, exactly like "As you play this, name a tag" (The List
+     * unl-138-219). The effect is a two-step sequence:
+     *   1. create_token of a PREDEFINED NAMED battlefield token
+     *      (TokenSpecNode.name, schema 2.112) added to the board, guarded by
+     *      onlyIfAbsent=true ("if it's not there already" - the token is
+     *      unique). bindingId set so step 2 can point at it.
+     *   2. self moves to that battlefield ("I enter there").
+     * The "If you do," gating of step 2 is a runtime cross-step data
+     * dependency the schema has no clean node for (the same class of gap as
+     * the pronoun->binding Choose one documented in the handoff): it is
+     * folded into the sequence here because the named battlefield token is
+     * guaranteed present after step 1 regardless (newly added or already
+     * there), so Baron Nashor entering it is the invariant outcome. Named
+     * battlefield tokens are otherwise entirely unmodeled today (the "Brush"
+     * token of unl-195-219/unl-233-219 still drops into _unparsedContext -
+     * this matcher deliberately covers only the exact "As you play me, add"
+     * entry shape, not the "replace that battlefield with" shape).
+     *
+     * @param list<LexicalToken> $tokens
+     */
+    private function tryParseAddNamedBattlefieldTokenEntry(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        $raw = array_map(static fn (LexicalToken $t): string => $t->raw, $words);
+
+        if (array_slice($canon, 0, 6) !== ['as', 'you', 'play', 'me', 'add', 'the']) {
+            return null;
+        }
+        $bfOffset = array_search('battlefield zone', array_slice($canon, 6), true);
+        if ($bfOffset === false || $bfOffset === 0) {
+            return null;
+        }
+        $bfIdx = 6 + $bfOffset;
+        $name = implode(' ', array_slice($raw, 6, $bfIdx - 6));
+        $tail = array_slice($canon, $bfIdx);
+        if ($tail !== ['battlefield zone', 'token', 'to', 'the', 'play area', 'if', "it's", 'not', 'there', 'already', 'if', 'you', 'do', 'i', 'entered_board', 'there']) {
+            return null;
+        }
+
+        $slug = preg_replace('/[^a-z0-9]+/', '_', mb_strtolower($name));
+        $slug = trim((string) $slug, '_');
+        $bindingId = ($slug !== '' ? $slug : 'named') . '_battlefield';
+
+        $createToken = [
+            'kind' => 'create_token',
+            'bindingId' => $bindingId,
+            'token' => [
+                'cardTypeIds' => ['battlefield'],
+                'tags' => [],
+                'might' => null,
+                'domains' => [],
+                'entersReady' => false,
+                'grantedKeywordIds' => [],
+                'name' => $name,
+            ],
+            'copySource' => null,
+            'destination' => ['zoneId' => 'board', 'owner' => null],
+            'onlyIfAbsent' => true,
+        ];
+
+        $move = [
+            'kind' => 'action', 'effectId' => 'move', 'amount' => null,
+            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+            'source' => null, 'fromZone' => null,
+            'toZone' => [
+                'zoneId' => 'battlefield', 'owner' => null,
+                'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]],
+            ],
+            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
+            'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+            '_unparsedContext' => [],
+        ];
+
+        return [
+            'kind' => 'triggered',
+            'permissiveKeywordIds' => [],
+            'trigger' => ['events' => ['card_played'], 'logic' => null, 'reference' => ['role' => 'self'], 'filters' => []],
+            'condition' => null,
+            'effect' => ['kind' => 'sequence', 'steps' => [$createToken, $move]],
+        ];
+    }
+
+    /**
      * @param list<LexicalToken> $tokens
      */
     private function buildStaticAbility(array $tokens): array
     {
+        $baronNashor = $this->tryParseAddNamedBattlefieldTokenEntry($tokens);
+        if ($baronNashor !== null) {
+            return $baronNashor;
+        }
+
         $result = $this->playCostParser->parse($tokens) ?? $this->staticParser->parse($tokens);
         if (($result['kind'] ?? null) === 'unresolved') {
             // Bare action, no subject at all ("Add [Energy]2.", "Ready 2

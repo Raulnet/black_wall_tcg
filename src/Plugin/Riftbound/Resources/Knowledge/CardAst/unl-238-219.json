@@ -1,32 +1,85 @@
 {
-    "schemaVersion": "2.111",
+    "schemaVersion": "2.113",
     "cardId": "unl-238-219",
     "computedFromRulesTextHash": "9581b142ef02b588ab3939fed7687fb884103df51c7dfb3f296c8c825a8af6a7",
     "abilities": [
         {
-            "kind": "static",
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "self"
+                },
+                "filters": []
+            },
             "condition": null,
-            "modifier": {
+            "effect": {
                 "kind": "sequence",
                 "steps": [
                     {
-                        "kind": "unresolved",
-                        "rawText": "As you play me add the Baron Pit battlefield token to the board if it's not there already",
-                        "reason": "unrecognized leaf effect"
+                        "kind": "create_token",
+                        "bindingId": "baron_pit_battlefield",
+                        "token": {
+                            "cardTypeIds": [
+                                "battlefield"
+                            ],
+                            "tags": [],
+                            "might": null,
+                            "domains": [],
+                            "entersReady": false,
+                            "grantedKeywordIds": [],
+                            "name": "Baron Pit"
+                        },
+                        "copySource": null,
+                        "destination": {
+                            "zoneId": "board",
+                            "owner": null
+                        },
+                        "onlyIfAbsent": true
                     },
                     {
-                        "kind": "conditional",
-                        "condition": {
-                            "kind": "unresolved",
-                            "rawText": "you do",
-                            "reason": "embedded \"if\" condition did not match a recognized shape (paid-additional-cost / type-check / named-state / existence)"
+                        "kind": "action",
+                        "effectId": "move",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
                         },
-                        "then": {
-                            "kind": "unresolved",
-                            "rawText": "enter there",
-                            "reason": "unrecognized leaf effect"
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": {
+                            "zoneId": "battlefield",
+                            "owner": null,
+                            "location": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "target_binding",
+                                    "targetBindingId": "baron_pit_battlefield"
+                                }
+                            }
                         },
-                        "else": null
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
                     }
                 ]
             }
@@ -101,33 +154,5 @@
             }
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "unrecognized leaf effect",
-            "abilityIndex": 0,
-            "path": "/modifier/steps/0",
-            "recoverable": true
-        },
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "embedded \"if\" condition did not match a recognized shape (paid-additional-cost / type-check / named-state / existence)",
-            "abilityIndex": 0,
-            "path": "/modifier/steps/1/condition",
-            "recoverable": true
-        },
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "unrecognized leaf effect",
-            "abilityIndex": 0,
-            "path": "/modifier/steps/1/then",
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

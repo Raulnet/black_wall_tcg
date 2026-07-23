@@ -148,7 +148,37 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   état de jeu formel, rules 144.1.c/154/806) via un nouveau branchement additif dans
   `InEffectConditionParser`, sibling exact d'`is_in_combat`. 1 carte, changement purement
   additif (branche exact-match), zéro risque de régression.
-- `CardAst.schema.json` en version **2.111**. Historique des bumps (tous avec grounding
+- **917/952 cartes résolues (96.3%)** — `unl-147-219`/`unl-147a-219`/`unl-238-219` (Baron
+  Nashor) résolues, **schéma 2.111 → 2.112** (`TokenSpecNode.name` + `CreateTokenEffectNode
+  .onlyIfAbsent`, deux champs optionnels non-required). "As you play me, add the Baron Pit
+  battlefield token to the board if it's not there already. If you do, I enter there." —
+  skeleton matcher dédié `tryParseAddNamedBattlefieldTokenEntry` (même discipline que
+  Tideturner/Bone Skewer) : produit un TriggeredAbilityNode (card_played/self, comme
+  unl-138 "As you play this") dont l'effet est `sequence[create_token(battlefield token
+  NOMMÉ "Baron Pit", destination=board, onlyIfAbsent=true, bindingId), move self →
+  toZone.location=target_binding]`. **Le "If you do," est plié dans la séquence** (le
+  token de battlefield nommé est garanti présent après le create quoi qu'il arrive — même
+  classe de gap "dépendance inter-étapes runtime" que pronom→binding Choose, §8). Les
+  tokens de battlefield NOMMÉS restent sinon non modélisés ("Brush" de unl-195/233 tombe
+  toujours en `_unparsedContext` — ce matcher ne couvre QUE la forme "As you play me, add",
+  pas "replace that battlefield with"). Diff corpus : 3 changements sémantiques réels
+  (unl-147/147a nouvellement résolues, unl-238 corrigée silencieusement), zéro cosmétique
+  (bindingId fixe, pas le compteur global), zéro régression, tests au vert.
+- **919/952 cartes résolues (96.5%)** — `unl-150-219`/`unl-150a-219` (Ashe, Frost Archer)
+  résolues, **schéma 2.112 → 2.113** (`move` dans `PermissionId`). "...[Stun] it. They
+  can't move it this turn." — le step "They can't move it this turn" (non résolu) devient
+  un `restrict_permission` sur l'OBJET "it" (target_binding dangling, cohérent avec le
+  "[Stun] it" du step précédent), `permissionId='move'`, duration this_turn ; branche
+  dédiée dans `SequenceEffectParser::parseWithPossiblePronounSubject` ("They" mover est
+  redondant — seul le contrôleur peut bouger l'unité, même convention que "Units can't
+  move to base"). La condition "while I'm at a battlefield" avait déjà été remplie à la
+  session unl-145. 2 cartes, zéro régression.
+- **920/952 cartes résolues (96.6%)** — `unl-156-219` (Deathknell) résolue, AUCUN bump de
+  schéma. "If I didn't die alone, draw 1." — la NÉGATION de "I died alone" (déjà géré) :
+  "not alone" = il y AVAIT d'autres unités amies = même nœud `existence` mais `negated:
+  false` (le reminder de la carte le confirme verbatim). Branche additive exact-match dans
+  `InEffectConditionParser`, 1 carte.
+- `CardAst.schema.json` en version **2.113**. Historique des bumps (tous avec grounding
   précis dans le rulebook, voir §7 pour le détail ; **2.50→2.57 : sessions non
   journalisées ici, voir les messages de commit de la période**) :
 
@@ -221,6 +251,8 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   | 2.109 | `optional` (booléen, requis) sur `AdditionalCostAbilityNode` (rule 356 : coût additionnel OPTIONNEL "you may" vs MANDATORY "As an additional cost..." — essentiel pour le générateur de coups légaux : optional=true crée 2 variantes de lancement, optional=false une seule ; Meditation/Heedless/Sacrifice, voir §7) |
   | 2.110 | `useRestriction` (optionnel, non-required) sur `TriggeredAbilityNode` (Pyke, Returned unl-145-219/unl-145a-219 — "Once each turn," sur une habileté déclenchée, rule 383.1 ; réutilise le `UseRestrictionNode` frequency='once_per_turn' déjà porté par Activated/Replacement ; clé OMISE sur les autres triggered, présente seulement quand le préfixe est strippé) |
   | 2.111 | `is_in_showdown` dans `NamedConditionId` (Syndra, Transcendent unl-146-219 — "While I'm in a showdown, ..." ; Showdown = état de jeu formel rules 144.1.c/154/806, sibling exact d'`is_in_combat`) |
+  | 2.112 | `TokenSpecNode.name` + `CreateTokenEffectNode.onlyIfAbsent` (Baron Nashor unl-147-219/unl-147a-219/unl-238-219 — "add the Baron Pit battlefield token to the board if it's not there already" ; token de battlefield PRÉDÉFINI NOMMÉ (rule 184) + garde d'unicité ; deux champs optionnels non-required, omis pour tout token anonyme) |
+  | 2.113 | `move` dans `PermissionId` (Ashe, Frost Archer unl-150-219/unl-150a-219 — "They can't move it this turn" ; restriction de déplacement d'un OBJET, target=l'objet comme move_to_base, distinct des move_to_base/move_here_from_anywhere spécifiques) |
 
 - **Bug de désynchronisation corrigé** : `AstAssembler::SCHEMA_VERSION` était figé à
   `'1.8'` alors que le schéma déclarait `'2.36'` — tous les fichiers générés étaient
@@ -1968,6 +2000,24 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   gap "play me to a specific battlefield" que d'autres cartes. Intact cette session (le
   chemin `additional_cost` "play me" a été délibérément laissé mot pour mot inchangé) —
   documenté, pas nouveau.
+- **`unl-163-219` (Mageseeker Investigator) — GAP documenté, non résolu (péage de
+  mouvement scalé)** : "Opponents must pay :rb_rune_rainbow: for each unit beyond the first
+  to move multiple units to my battlefield at the same time." Les opposants paient 1
+  Rainbow PAR unité au-delà de la première lorsqu'ils déplacent PLUSIEURS unités vers mon
+  battlefield SIMULTANÉMENT. Reste `{kind: unresolved}` (diagnostic "static ability verb
+  after subject was not have/has, ni cost-reduction ni permission catalog"). C'est un
+  **PÉAGE "must pay X to <action>"** : ni un `grant_permission` ni un `restrict_permission`
+  (le catalogue permission ne modélise QUE autorisé/interdit, pas "autorisé mais à un
+  coût"). Analogue CONCEPTUEL = Deflect (rule 809 : "cost an amount of Power ... more to
+  play as an additional cost for each time they choose me") — mais Deflect est un KEYWORD
+  opaque (résolu comme `keyword`, jamais décomposé en nœud de schéma), donc aucun nœud
+  "payer-pour-agir" réutilisable n'existe. SEULE carte du corpus avec ce motif, AUCUN
+  numéro de règle propre (bespoke). Résolution propre = concevoir un nouveau nœud de péage
+  (payeur=`opponents`, coût=1 Rainbow, scaling `for each <X> beyond the first`, action
+  déclenchante="move ≥2 units to my battlefield at the same time"), à marquer comme
+  hypothèse text-grounded (même niveau de confiance que `is_open`/`combat_tied`). Volume 1
+  carte — délibérément laissé ouvert sur demande de l'utilisateur, à reprendre avec une
+  vraie phase de conception plutôt qu'un cas mineur.
 - **2 tests `bin/phpunit` cassés, PRÉ-EXISTANTS et sans rapport** (prouvés en rejouant
   sur le code stashé avant les changements de la session §7 phase) : (1)
   `RiftboundParseCardsCommandTest` — son mock anonyme de `LlmClientInterface` n'implémente
@@ -1979,7 +2029,7 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
 
 ## 9. Prochaine étape
 
-**909/952 (95.5%)**. Le scope `unl-*` reste confirmé — continuer STRICTEMENT dans
+**919/952 (96.5%)**. Le scope `unl-*` reste confirmé — continuer STRICTEMENT dans
 l'ordre `report-unresolved` (rappel constant depuis plusieurs sessions : ne jamais
 sauter à une carte "neuve" avant d'avoir traité/documenté celle qui précède).
 
@@ -2058,29 +2108,27 @@ silencieusement (elles gardent leur diagnostic préexistant sans rapport sur
 "I'm in a showdown" via un branchement additif `InEffectConditionParser`, sibling exact
 d'`is_in_combat` (Showdown = état de jeu formel, rules 144.1.c/154/806).
 
-**La prochaine carte est `unl-147-219`/`unl-147a-219`** (Baron Nashor — **carte
-substantielle, PAS un cas mineur**, non commencée). Texte : "As you play me, add the
-Baron Pit battlefield token to the board if it's not there already. If you do, I enter
-there. (It has "Units can move here from anywhere.")" + 2 statics simples déjà résolus
-("I can't be chosen by enemy spells and abilities.", "Other friendly units have +2
-Might."). Plusieurs concepts NOUVEAUX imbriqués, à concevoir avec grounding avant de coder :
-1. Classification : "As you play me, ..." est mal-routé vers Static (le 1er paragraphe
-   devient un `static` avec un `sequence` non résolu). C'est une habileté d'ENTRÉE/
-   replacement (famille "As you play", rules 349/356), pas un Static continu.
-2. **Token de BATTLEFIELD NOMMÉ** : "add the Baron Pit battlefield token to the board" —
-   aucun mécanisme actuel ne crée un token de battlefield NOMMÉ spécifique (le
-   `CreateTokenEffectNode`/`tryParseTokenCreation` existant gère unit/gear token, pas un
-   battlefield token identifié par nom). Concept à concevoir (nom de token + zone board).
-3. Garde d'unicité "if it's not there already" (n'ajoute que si absent).
-4. "If you do, I enter there." — self entre au battlefield qu'on vient d'ajouter
-   (référence à l'objet créé, comme `CreateTokenEffectNode.bindingId` de Keeper of Masks).
-5. Reminder du token : "Units can move here from anywhere." (permission de mouvement).
-Volume : 2 impressions (unl-147/147a). À reprendre en début de prochaine session avec une
-vraie phase de conception (probablement un skeleton matcher dédié + ≥1 nouveau nœud/champ
-de schéma bien grounded).
+**`unl-147-219`/`unl-147a-219`/`unl-238-219` (Baron Nashor) — RÉSOLUES cette session**
+(schéma 2.112, skeleton matcher `tryParseAddNamedBattlefieldTokenEntry` + `TokenSpecNode
+.name` + `CreateTokenEffectNode.onlyIfAbsent`). Voir §2/§7 pour le détail.
+
+**`unl-150-219`/`unl-150a-219` (Ashe, Frost Archer) — RÉSOLUES cette session** (schéma
+2.113, `move` dans `PermissionId`). Voir §2.
+
+**`unl-156-219` (Deathknell) — RÉSOLUE cette session** ("If I didn't die alone" = négation
+de "I died alone", `existence` negated:false ; branche additive, pas de bump). Voir §2.
+
+**`unl-163-219` (Mageseeker Investigator) — GAP DOCUMENTÉ, délibérément laissé ouvert** sur
+demande de l'utilisateur (péage de mouvement scalé, nouveau nœud de péage à concevoir — voir
+§8 pour le détail complet). Reste `{kind: unresolved}`.
+
+**La prochaine carte à traiter est donc `unl-164-219`** (2 diagnostics : `/effect/steps/0`
+et `/effect/steps/1/then`). Puis `unl-166-219` (`/consequence`, gap `additional_cost`
+"play me to a specific battlefield" déjà documenté §8), `unl-169-219` (`/effect/steps/3`),
+etc.
 
 ```bash
-php bin/console riftbound:ast:generate --card-id unl-147-219 --show-diagnostics
+php bin/console riftbound:ast:generate --card-id unl-164-219 --show-diagnostics
 ```
 
 Pour la liste à jour (le classement peut changer à chaque correctif) :

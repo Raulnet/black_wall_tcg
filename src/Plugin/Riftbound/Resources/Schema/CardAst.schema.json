@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.111"
+                "2.113"
             ]
         },
         "cardId": {
@@ -1625,6 +1625,13 @@
                         "$ref": "#/$defs/KeywordId"
                     },
                     "$comment": "E.g. Temporary on a token created 'with [Temporary]'."
+                },
+                "name": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "$comment": "Added (schema 2.112) for a PREDEFINED, individually-named token (rule 184's named tokens, e.g. the 'Baron Pit' battlefield token Baron Nashor unl-147-219/unl-147a-219/unl-238-219 adds, or the 'Brush' battlefield token unl-195-219/unl-233-219 make). Distinct from the anonymous stat/tag-defined tokens the other fields describe (a '3 Might Sprite unit token' has no printed name, only attributes). OPTIONAL and non-required: omitted entirely for every anonymous token, present only for a named predefined one, so existing token outputs stay byte-for-byte unchanged. The token's own printed text (e.g. Baron Pit's 'Units can move here from anywhere.') is a property of that predefined token, not reproduced here."
                 }
             }
         },
@@ -2617,6 +2624,7 @@
                                 "play_to_battlefield_with_enemies",
                                 "chosen_by_enemy_spells",
                                 "move_to_base",
+                                "move",
                                 "deal_combat_damage",
                                 "take_damage",
                                 "multiple_buffs",
@@ -2641,7 +2649,7 @@
                             "type": "null"
                         }
                     ],
-                    "$comment": "Required (non-null) only when operation is grant_permission/restrict_permission. A closed, growing catalog (matching the NamedConditionId/DomainId precedent) rather than free text - grounded in the 11 distinct corpus sentences found ('I can be played to an occupied battlefield', 'I can't be chosen by enemy spells and abilities', 'I must be assigned combat damage last'...). 'can'/'may' -> grant_permission (removes a default restriction); 'can't'/'don't'/'must not' -> restrict_permission (adds a restriction); 'must' -> restrict_permission on the negation (e.g. 'must be assigned last' = 'restricted from being assigned anywhere but last'). 'play_to_open_battlefield' added for Miss Fortune, Buccaneer ('Friendly units may be played to open battlefields.' - rule 169.10.c). 'hide_ignoring_costs' added for Guerilla Warfare ogn-264-298 ('You can hide cards ignoring costs this turn.' - rule 811.1.b: hiding normally costs [A]; this waives it for the duration). 'activate_my_abilities' added (schema 2.76) for Renata Glasc, Mastermind (sfd-088-221/sfd-088a-221): 'Use my abilities only while I'm at a battlefield.' - the SAME rule 377.2.b restriction as 'activate_this_ability' (already wired for 'Use this ability only while...', embedded as a trailing step within ONE specific ActivatedAbilityNode's own effect sequence), but as a STANDALONE StaticAbilityNode restricting ALL of this card's activated abilities at once (plural 'abilities', a separate sentence/paragraph on the card, not attached to any single ability's own text). 'score' added (schema 2.87) for Forgotten Monument (sfd-209-221): 'Players can't score here until their third turn.' - rule 462/463's own formal Scoring action, taken bare (no object), distinct from the existing 'score_points' entry ('Players score points equal to...', a different corpus phrasing that names the RESULT of Scoring rather than the action itself). 'look_at_facedown_cards' added (schema 2.96) for Scuttle Crab (unl-053-219, the only corpus card with this shape): 'Choose an opponent... You can look at their facedown cards this turn.' - rule 128 (Privacy): Facedown cards are normally unreadable; this grants a temporary exception. 'target' is WHO RECEIVES the permission (the ability's controller, 'You'), not whose cards are being looked at - 'their' (the previously-chosen opponent from the same ability's own Choose step) is consumed but not separately represented, the same LocationQualifier-style simplification already applied elsewhere in this schema for minor qualifiers with no field of their own. Recommend promoting to a standalone PermissionDictionary.json once enough entries accumulate, same recommendation as NamedConditionId."
+                    "$comment": "Required (non-null) only when operation is grant_permission/restrict_permission. A closed, growing catalog (matching the NamedConditionId/DomainId precedent) rather than free text - grounded in the 11 distinct corpus sentences found ('I can be played to an occupied battlefield', 'I can't be chosen by enemy spells and abilities', 'I must be assigned combat damage last'...). 'can'/'may' -> grant_permission (removes a default restriction); 'can't'/'don't'/'must not' -> restrict_permission (adds a restriction); 'must' -> restrict_permission on the negation (e.g. 'must be assigned last' = 'restricted from being assigned anywhere but last'). 'play_to_open_battlefield' added for Miss Fortune, Buccaneer ('Friendly units may be played to open battlefields.' - rule 169.10.c). 'hide_ignoring_costs' added for Guerilla Warfare ogn-264-298 ('You can hide cards ignoring costs this turn.' - rule 811.1.b: hiding normally costs [A]; this waives it for the duration). 'activate_my_abilities' added (schema 2.76) for Renata Glasc, Mastermind (sfd-088-221/sfd-088a-221): 'Use my abilities only while I'm at a battlefield.' - the SAME rule 377.2.b restriction as 'activate_this_ability' (already wired for 'Use this ability only while...', embedded as a trailing step within ONE specific ActivatedAbilityNode's own effect sequence), but as a STANDALONE StaticAbilityNode restricting ALL of this card's activated abilities at once (plural 'abilities', a separate sentence/paragraph on the card, not attached to any single ability's own text). 'move' added (schema 2.113) for Ashe, Frost Archer (unl-150-219/unl-150a-219): 'When an opponent plays a unit while I'm at a battlefield, [Stun] it. They can't move it this turn.' - a bare restriction on MOVING a specific object (the just-played unit 'it'), distinct from the location-specific move_to_base/move_here_from_anywhere/move_from_here_to_base entries. target is the OBJECT that can't move (the same convention as move_to_base's 'Units can't move to base'), not the 'They' who would do the moving - only a unit's controller can move it, so restricting the unit is equivalent and 'They' is redundant. 'score' added (schema 2.87) for Forgotten Monument (sfd-209-221): 'Players can't score here until their third turn.' - rule 462/463's own formal Scoring action, taken bare (no object), distinct from the existing 'score_points' entry ('Players score points equal to...', a different corpus phrasing that names the RESULT of Scoring rather than the action itself). 'look_at_facedown_cards' added (schema 2.96) for Scuttle Crab (unl-053-219, the only corpus card with this shape): 'Choose an opponent... You can look at their facedown cards this turn.' - rule 128 (Privacy): Facedown cards are normally unreadable; this grants a temporary exception. 'target' is WHO RECEIVES the permission (the ability's controller, 'You'), not whose cards are being looked at - 'their' (the previously-chosen opponent from the same ability's own Choose step) is consumed but not separately represented, the same LocationQualifier-style simplification already applied elsewhere in this schema for minor qualifiers with no field of their own. Recommend promoting to a standalone PermissionDictionary.json once enough entries accumulate, same recommendation as NamedConditionId."
                 },
                 "duration": {
                     "$ref": "#/$defs/DurationNode"
@@ -2956,6 +2964,10 @@
                         }
                     ],
                     "$comment": "null means no destination trailer was stated at all (rule 355.2 - the token may be Played to any legal Play destination, a player choice at resolution time), e.g. 'Play four 1 Might Recruit unit tokens.' (ogs-015-024, whose own reminder text confirms: 'They can be played to your base or to battlefields you control.') - distinct from an explicit 'here'/'there' destination, which resolves to a concrete ZoneRefNode pointing at the ability source's own current battlefield."
+                },
+                "onlyIfAbsent": {
+                    "type": "boolean",
+                    "$comment": "Added (schema 2.112) for 'add the Baron Pit battlefield token to the board IF IT'S NOT THERE ALREADY.' (Baron Nashor unl-147-219/unl-147a-219/unl-238-219) - a uniqueness guard on a PREDEFINED named token (see TokenSpecNode.name): create it only when an instance is not already present, since a named predefined battlefield token is unique. OPTIONAL and non-required: omitted entirely for the ordinary unconditional token creation (the common case), present (true) only for this guarded add, so existing outputs stay byte-for-byte unchanged."
                 }
             },
             "$comment": "Specialization of ActionEffectNode(effectId='create_object') with a required TokenSpecNode, since token creation is common enough (Assembly Rig, Bashful Bloom, and many others) to deserve its own shape rather than a generic 'objectType' string."
