@@ -2,7 +2,7 @@
     "version": "1.1",
     "game": {
         "name": "Riftbound",
-        "version": "2026-03-30",
+        "version": "2026-07-16",
         "description": "Core Rules"
     },
     "players": {
@@ -31,7 +31,8 @@
             "Main Deck: up to 3 copies of the same named card (includes the Chosen Champion).",
             "Chosen Champion: must be a champion unit with a champion tag matching the tag on the Champion Legend; starts in the Champion Zone; all copies with the same name count as the Chosen Champion.",
             "Signature cards: a deck may contain only 3 total Signature cards that share the Champion Legend's tag; Signature cards are not Champion units and cannot be placed in the Champion Zone.",
-            "During gameplay, the Main Deck is Secret Information and cannot be looked through or revealed unless instructed by a card effect.",
+            "Some Game Effects may allow adding cards to the deck irrespective of their Domains; such cards are still considered part of the deck's Domain Identity.",
+            "Subject to the card legality of the Format being played.",
             "Rune Deck: exactly 12 Rune cards; cards must match the Domain Identity of the Champion Legend; shuffled and kept separate from the Main Deck.",
             "Battlefields: number used is dictated by the Mode of Play; subject to Domain Identity if applicable; cannot include more than one Battlefield of the same name when more than one is required for the deck."
         ]
@@ -80,7 +81,7 @@
             "visibility": "Private Information",
             "ordered": null,
             "isLocation": false,
-            "description": "Each Battlefield has a Facedown Zone with a maximum occupancy of one card; only the controller of the Battlefield can place or occupy cards there."
+            "description": "Each Battlefield has a Facedown Zone with a maximum occupancy of one card; only the controller of the Battlefield can place or occupy cards there. The zone itself is a Public Zone (its existence and occupancy are public), but the facedown cards located there are Private Information."
         },
         {
             "name": "Legend Zone",
@@ -134,9 +135,9 @@
         {
             "name": "The Hand",
             "visibility": "Private Information",
-            "ordered": null,
+            "ordered": false,
             "isLocation": null,
-            "description": "Zone where drawn cards go; contents are Private Information; hand size count is Public Information."
+            "description": "Zone where drawn cards go; contents are Private Information and Unordered (their sequence does not matter); hand size count is Public Information."
         }
     ],
     "cardTypes": [
@@ -191,8 +192,8 @@
             "description": "Abilities of any type that are on the Chain."
         },
         {
-            "name": "Buffs and status markers",
-            "description": "Buffs and other status markers tracked on game objects."
+            "name": "Counters and status markers",
+            "description": "Counters and other status markers tracked on game objects."
         }
     ],
     "turnStructure": [

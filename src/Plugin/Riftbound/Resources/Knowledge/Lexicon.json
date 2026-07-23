@@ -1,5 +1,5 @@
 {
-    "version": "1.9",
+    "version": "2.0",
     "tokens": [
         {
             "type": "NUMBER",
@@ -595,6 +595,148 @@
             "pattern": null,
             "description": "Rule 734-738: create an Additional Turn, inserted into the turn queue after the current turn (Time Warp: 'Take a turn after this one.'). Mirrors 'gain control' below - a multi-word phrase collapsed to one ACTION token via maximal munch, rather than parsed word-by-word.",
             "rawType": null
+        },
+        {
+            "type": "ACTION",
+            "canonical": "prevent",
+            "aliases": [
+                "prevent",
+                "prevents",
+                "prevented"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Reduce the damage a set of game objects would take (rule 437)"
+        },
+        {
+            "type": "ACTION",
+            "canonical": "create",
+            "aliases": [
+                "create",
+                "creates",
+                "created"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Bring a new game object into existence in a specified zone (rule 439)"
+        },
+        {
+            "type": "ACTION",
+            "canonical": "burn",
+            "aliases": [
+                "burn",
+                "burns",
+                "burned"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Move cards from the top of a player's Main Deck to their trash (rule 440)"
+        },
+        {
+            "type": "ACTION",
+            "canonical": "empower",
+            "aliases": [
+                "empower",
+                "empowers",
+                "empowering"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Render one or more game objects Empowered (rule 441)"
+        },
+        {
+            "type": "ACTION",
+            "canonical": "disempower",
+            "aliases": [
+                "disempower",
+                "disempowers",
+                "disempowered",
+                "disempowering"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Remove the Empowered status from one or more game objects (rule 442)"
+        },
+        {
+            "type": "ACTION",
+            "canonical": "skip",
+            "aliases": [
+                "skip",
+                "skips",
+                "skipped"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Replace an event or procedure of the turn with nothing (rule 443)"
+        },
+        {
+            "type": "ACTION",
+            "canonical": "double",
+            "aliases": [
+                "double",
+                "doubles",
+                "doubled"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Double a value such as a unit's Might (rule 432)"
+        },
+        {
+            "type": "ACTION",
+            "canonical": "swap",
+            "aliases": [
+                "swap",
+                "swaps",
+                "swapped"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Exchange two game objects or values (rule 433)"
+        },
+        {
+            "type": "ACTION",
+            "canonical": "hide",
+            "aliases": [
+                "hide",
+                "hides",
+                "hid"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Place a card facedown in a Facedown Zone (rule 421); distinct from the Hidden keyword"
+        },
+        {
+            "type": "ACTION",
+            "canonical": "replace",
+            "aliases": [
+                "replace",
+                "replaces",
+                "replaced",
+                "replacing"
+            ],
+            "caseSensitive": false,
+            "multiWord": false,
+            "pattern": null,
+            "rawType": null,
+            "description": "Substitute one game object for another (rule 438)"
         },
         {
             "type": "ACTION",

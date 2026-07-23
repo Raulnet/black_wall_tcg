@@ -615,9 +615,7 @@
 
 198. **Locations** are the **Game Objects** and **Zones** where permanents and runes may be located.
 198.1. **Locations** include the **Battlefields** and the **Bases.**
-198.2. A permanent’s **Location** is a characteristic of that permanent that may be referenced by **Game**
-
-#### Effects.
+198.2. A permanent’s **Location** is a characteristic of that permanent that may be referenced by **Game** Effects.
 
 199. A **Game Object** that comprises a **Location** is also a **Game Object** at that location.
 199.1. A **Battlefield** is both a location and also a **Game Object** at that location.
@@ -625,9 +623,7 @@
 
 ### 201. Costs
 
-202. Some **Game Effects** will instruct players to pay resources, spend counters or XP, or perform game actions as a
-
-#### Cost in order to perform a linked Effect.
+202. Some **Game Effects** will instruct players to pay resources, spend counters or XP, or perform game actions as a Cost in order to perform a linked Effect.
 
 203. **Costs** must be paid in order to get their linked **Effect.**
 203.1. Paying a **Cost** requires a player to perform the appropriate game action: pay resources, spend counters or XP, kill units, etc.
@@ -876,8 +872,7 @@
 347. During a **Showdown** , the player with **Focus** may do one of the following:
 347.1. **Play** a **Card** or **Activated Ability** that is **legally timed.**
 347.1.a. The card or activated ability will start a **Chain** as normal.
-
-#### 347.1.b. When that Chain closes, Focus passes to the next Player in Turn Order.
+347.1.b. When that Chain closes, Focus passes to the next Player in Turn Order.
 
 347.2. Pass.
 347.2.a. If all **Players** have passed once in sequence, the **Showdown** ends.
@@ -1037,9 +1032,7 @@
 359.3.e.16. If a **Delayed Ability’s** duration has ended before it was generated, the **Delayed Ability** is not generated and any instructions related to it are ignored. _Example:_ Targon’s Peak is a battlefield that reads in part “When you conquer here, ready up to 2 runes at the end of this turn.” If Targon’s Peak is conquered during the Ending Phase after the beginning of the ending step, such as via an effect like thrill of the Hunt, the delayed trigger will not be generated. _Example:_ Akshan, Mischievous reads in part “When you play me, if you paid the additional cost, move an enemy gear to your base. You control it until I leave the board. If it's an Equipment, attach it to me.” If Akshan leaves the board in reaction to his play effect, the delayed passive ability “You control it until I leave the board,” will not be generated. You will not gain control of the targeted gear even for a moment.
 359.3.f. Referents
 359.3.f.1. Some information used by abilities is referenced from the source of those abilities, or from one or more targets of a spell or ability. This can usually be recognized by the presence of words like “here,” “my,” or “its.”
-359.3.f.2. Information referenced in an instruction in this way will be checked on execution of the instruction. _Examples:_ A player moves Yasuo, Remorseful to an occupied enemy battlefield and initiates combat there. In reaction to the Yasuo, Remorseful attack trigger, their opponent plays Fight or Flight from hidden targeting Yasuo, moving him back to base. When the attack trigger resolves, “here” is no longer the battlefield where combat is ongoing and the attack trigger mistargets. In reaction to a Yasuo, Remorseful attack trigger, an opponent plays Stupefy targeting Yasuo. When Yasuo’s attack trigger resolves, it will deal
-
-#### damage equal to his current Might of 5.
+359.3.f.2. Information referenced in an instruction in this way will be checked on execution of the instruction. _Examples:_ A player moves Yasuo, Remorseful to an occupied enemy battlefield and initiates combat there. In reaction to the Yasuo, Remorseful attack trigger, their opponent plays Fight or Flight from hidden targeting Yasuo, moving him back to base. When the attack trigger resolves, “here” is no longer the battlefield where combat is ongoing and the attack trigger mistargets. In reaction to a Yasuo, Remorseful attack trigger, an opponent plays Stupefy targeting Yasuo. When Yasuo’s attack trigger resolves, it will deal damage equal to his current Might of 5.
 
 359.3.f.2.a. When a referent checks information on execution of the instruction related to a target, and that target isn’t legal, that referent will return “null” and all instructions related to it will be ignored.
 359.3.f.3. Some information used by triggered abilities is referenced from the trigger condition of the ability. This information is checked when the trigger condition is fulfilled. _Example:_ Lillia, Fae Fawn reads “when I move from a location, play a 3 [M] Sprite token with Temporary there.” If Lillia moves to a battlefield, her triggered ability will be placed on the chain and it will note the location she moved from when it does so. If she moves to a non-board zone in reaction to the triggered ability on the chain, it will not affect where the Sprite token will be played when the triggered ability resolves.
@@ -1627,9 +1620,7 @@
 441.1. **Empowering** is the act of rendering one or more **Game Objects Empowered.**
 441.1.a. **Empowered** is a binary state. A **Game Object** is **Empowered** or it isn’t.
 441.1.b. An **Empowered Game Object** can not be **Empowered.**
-441.1.c. If a **Game Object** is instructed to be **Empowered** when it is already **Empowered** , nothing
-
-#### additional happens.
+441.1.c. If a **Game Object** is instructed to be **Empowered** when it is already **Empowered** , nothing additional happens.
 
 441.1.c.1. Some effects may grant a **Game Object** permission to be **Empowered** multiple times. Such an effect ignores this restriction.
 441.2. **“Empowered”** is a state for **Game Objects** on the board that other game effects and abilities can reference.
@@ -2359,9 +2350,7 @@
 818.1.c.1. If paying costs or making choices for this ability causes triggered abilities to trigger, they will be placed on the chain above this ability in a **Pending** state. _See_ **_rule 376. Activated Abilities_** _for more information._
 818.1.c.2. **Equip** is functionally short for “[Cost]: **Attach** this gear to a unit you control.”
 818.1.c.3. **Equip** costs may include both resource costs and non-resource costs.
-818.1.c.4. **Equip** abilities may also include text that alters the **Equip** cost. Such text is taken
-
-#### into account when determining a card’s Equip cost when paying for the ability.
+818.1.c.4. **Equip** abilities may also include text that alters the **Equip** cost. Such text is taken into account when determining a card’s Equip cost when paying for the ability.
 
 818.1.c.5. **Equip** abilities may include text that alters the timing or targeting of the **Equip** ability.
 818.2. When the **Attach** action completes from this keyword, the **Unit** that was chosen is considered to have been **Equipped** by the **Gear** with this ability.
