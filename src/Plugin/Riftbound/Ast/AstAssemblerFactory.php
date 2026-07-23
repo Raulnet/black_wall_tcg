@@ -121,6 +121,7 @@ final class AstAssemblerFactory
             $playCostParser,
             $keywordLookup,
             new FirstTimeTriggerParser($triggerSubjectParser, $triggerVerbMap, $sequenceParser),
+            $conditionParser,
         );
     }
 }

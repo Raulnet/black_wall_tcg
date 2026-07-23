@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.109",
+    "schemaVersion": "2.111",
     "cardId": "unl-095-219",
     "computedFromRulesTextHash": "02baaa4a1bfc3d2afe2721299b3fc7a82a271cf0515a3f4970e6e22249a44df0",
     "abilities": [
@@ -20,7 +20,7 @@
                         "layer": "arithmetic",
                         "operation": "increase",
                         "target": {
-                            "bindingId": null,
+                            "bindingId": "binding_93",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -52,24 +52,40 @@
                         }
                     },
                     {
-                        "kind": "unresolved",
-                        "rawText": "When it wins a combat this turn gain 2 XP",
-                        "reason": "unrecognized leaf effect"
+                        "kind": "delayed",
+                        "filter": null,
+                        "boundTo": {
+                            "role": "target_binding",
+                            "targetBindingId": "binding_93"
+                        },
+                        "scope": "this_turn",
+                        "quantifier": "first",
+                        "eventId": "combat_won",
+                        "appliedEffect": {
+                            "kind": "action",
+                            "effectId": "gain_xp",
+                            "amount": {
+                                "kind": "constant",
+                                "amount": 2
+                            },
+                            "target": null,
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        }
                     }
                 ]
             },
             "additionalCost": null
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "unrecognized leaf effect",
-            "abilityIndex": 1,
-            "path": "/effect/steps/1",
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

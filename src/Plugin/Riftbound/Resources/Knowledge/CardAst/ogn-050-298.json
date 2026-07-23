@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.109",
+    "schemaVersion": "2.111",
     "cardId": "ogn-050-298",
     "computedFromRulesTextHash": "349337680717fca7dff18f9175a01a71fc417972df7f20ffd54ef6760af814a0",
     "abilities": [
@@ -17,7 +17,7 @@
                 "effectId": "stun",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_152",
+                    "bindingId": "binding_153",
                     "determiner": "a",
                     "quantity": null,
                     "filter": {

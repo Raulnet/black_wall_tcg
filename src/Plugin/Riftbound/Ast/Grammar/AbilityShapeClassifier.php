@@ -95,6 +95,23 @@ final class AbilityShapeClassifier
             return AbilityShape::Replacement;
         }
 
+        // "Once each turn, when an enemy unit dies while I'm at a
+        // battlefield, play a Gold gear token exhausted." (Pyke, Returned
+        // unl-145-219/unl-145a-219, the only corpus card with this shape) -
+        // a frequency-limited TRIGGERED ability (rule 383.1), NOT a
+        // Replacement: the "Once each turn," prefix leads a plain "when"
+        // trigger with no would/instead modal. Keyed on 'when' specifically
+        // (a bare "Once each turn, if..." with no would/instead is an
+        // intervening-condition shape not evidenced in the corpus, left to
+        // Static). buildTriggeredAbility strips the "Once each turn," clause
+        // and turns it into a UseRestrictionNode (frequency once_per_turn).
+        if ($afterOnceEachTurn !== null && $afterOnceEachTurn !== []
+            && $afterOnceEachTurn[0]->type === LexicalTokenType::Condition
+            && $afterOnceEachTurn[0]->canonical === 'when'
+        ) {
+            return AbilityShape::Triggered;
+        }
+
         // Checked BEFORE the plain 'when'->Triggered routing below: 'when'
         // accepted alongside 'if' for The Boss (ogn-269-298/ogn-310-298/
         // ogn-310-star-298: "When a buffed unit you control would die, ...

@@ -408,7 +408,34 @@ final class EffectWrapperParser
                     );
                     $secondMatch = $this->targetParser->parse($secondCanon);
                     if ($secondMatch === null) {
-                        continue;
+                        // "give me +2 Might this turn AND gain 2 XP."
+                        // (Kha'Zix, Mutating Horror unl-143-219/unl-143a-219)
+                        // / "...AND ready me." (ogn-027-298/ogn-027a-298) -
+                        // the clause after "and" is a standalone ACTION
+                        // effect, not a second target+grant pair, so the
+                        // target-parse above found nothing. Parse it directly
+                        // as an action and, if the first half is a clean
+                        // grant, emit a sequence [grant, action]. Restricted
+                        // to a real 'action' result so ModifierGrantParser's
+                        // OWN "and"-continuations - a second keyword ("Shield
+                        // 3 and Tank") or "and enter ready/exhausted", neither
+                        // of which ActionEffectParser recognizes - keep
+                        // falling through to the single-grant path below
+                        // unchanged. Previously the whole "and <effect>" half
+                        // vanished silently (zero diagnostics), the same
+                        // 0-diagnostic-but-wrong loss the compound-target case
+                        // just above was itself added to fix.
+                        $secondEffect = $this->actionParser->parse($secondTokens);
+                        if (($secondEffect['kind'] ?? null) !== 'action') {
+                            continue;
+                        }
+                        $firstGrants = $this->grantParser->parse(array_slice($grantTokens, 0, $andIdx), $targetMatch['target']);
+                        if ($firstGrants === [] || ($firstGrants[0]['kind'] ?? null) === 'unresolved') {
+                            continue;
+                        }
+                        $effect = ['kind' => 'sequence', 'steps' => array_merge($firstGrants, [$secondEffect])];
+
+                        return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
                     }
                     // "ANOTHER unit" in this compound position excludes the
                     // FIRST pair's target, not the ability's own source
@@ -955,6 +982,11 @@ final class EffectWrapperParser
                 return $whenBoundDies;
             }
 
+            $whenBoundWinsCombat = $this->parseWhenBoundWinsCombatDelayedEffect($tokens, $canon);
+            if ($whenBoundWinsCombat !== null) {
+                return $whenBoundWinsCombat;
+            }
+
             $whenDamage = $this->parseWhenTakesDamageDelayedEffect($tokens, $canon, $objectTypeWords);
             if ($whenDamage !== null) {
                 return $whenDamage;
@@ -1224,6 +1256,72 @@ final class EffectWrapperParser
             'kind' => 'delayed', 'filter' => null,
             'boundTo' => ['role' => 'target_binding', 'targetBindingId' => null],
             'scope' => 'this_turn', 'quantifier' => 'first', 'eventId' => 'permanent_killed',
+            'appliedEffect' => $appliedEffect,
+        ];
+    }
+
+    /**
+     * "When it wins a combat this turn, gain 2 XP." - the second sentence of
+     * Grim Resolve (unl-095-219), the sole corpus card with this shape. Exact
+     * sibling of parseWhenBoundDiesDelayedEffect above: a bare-pronoun subject
+     * ("it") referring to an object ALREADY bound by an earlier step in the
+     * same effect (here the "Give a friendly unit +3 Might this turn" modifier
+     * one sentence earlier), so DelayedEffectNode.boundTo carries a dangling
+     * target_binding that SequenceEffectParser's antecedent-binding pass fills
+     * - not a 'filter' (which would also fire on some unrelated friendly unit
+     * winning combat). Event is combat_won (rule 460's Combat resolution; the
+     * enum already carried it, only this grammatical entry point was missing).
+     * "gain 2 XP" builds an action with target === null, the CONSISTENT corpus
+     * convention for gain_xp (15+ cards: unl-092/127/129/... all have target
+     * null): XP is a PLAYER resource (rule 729/730.1 - "increase the value of
+     * XP marked on the Player gaining it"), never a unit's (rule 731: XP can't
+     * be targeted/put on an object), so null here reads as "the controller
+     * gains", exactly the Hunt shorthand of rule 823.1.c.1 ("my controller
+     * gains X XP"). It is NOT rewritten to point at the winning unit - that
+     * would be a rule-731 violation, and unlike parseWhenTakesDamage's "kill
+     * it" (a real object target), "gain XP" has no object to bind.
+     *
+     * @param list<LexicalToken> $tokens the full clause, punctuation included
+     * @param list<string> $canon canonical words only, no punctuation
+     */
+    private function parseWhenBoundWinsCombatDelayedEffect(array $tokens, array $canon): ?array
+    {
+        if (!in_array($canon[1] ?? null, ['it', 'that'], true)
+            || ($canon[2] ?? null) !== 'wins' || ($canon[3] ?? null) !== 'a'
+            || ($canon[4] ?? null) !== 'combat' || ($canon[5] ?? null) !== 'this turn'
+        ) {
+            return null;
+        }
+
+        $afterPos = 6;
+        $nonPunctSeen = 0;
+        $appliedTokenIdx = null;
+        foreach ($tokens as $ti => $t) {
+            if ($t->type !== LexicalTokenType::Punctuation) {
+                if ($nonPunctSeen === $afterPos) {
+                    $appliedTokenIdx = $ti;
+                    break;
+                }
+                $nonPunctSeen++;
+            }
+        }
+        if ($appliedTokenIdx === null) {
+            return null;
+        }
+        $appliedTokens = array_slice($tokens, $appliedTokenIdx);
+        while (($appliedTokens[0]->type ?? null) === LexicalTokenType::Punctuation) {
+            array_shift($appliedTokens);
+        }
+
+        $appliedEffect = $this->actionParser->parse($appliedTokens);
+        if ($appliedEffect === null) {
+            return null;
+        }
+
+        return [
+            'kind' => 'delayed', 'filter' => null,
+            'boundTo' => ['role' => 'target_binding', 'targetBindingId' => null],
+            'scope' => 'this_turn', 'quantifier' => 'first', 'eventId' => 'combat_won',
             'appliedEffect' => $appliedEffect,
         ];
     }

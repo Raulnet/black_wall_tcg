@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.109",
+    "schemaVersion": "2.111",
     "cardId": "unl-150a-219",
     "computedFromRulesTextHash": "129323b5462c33d3b4802938b40da461320d3024ce484ece05ea8781a80bdeca",
     "abilities": [
@@ -22,7 +22,20 @@
                 },
                 "filters": []
             },
-            "condition": null,
+            "condition": {
+                "kind": "named",
+                "conditionId": "is_at_battlefield",
+                "of": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                }
+            },
             "effect": {
                 "kind": "sequence",
                 "steps": [

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.109",
+    "schemaVersion": "2.111",
     "cardId": "ogn-027a-298",
     "computedFromRulesTextHash": "4e33bd25d0aea9578f6574070bba74598e3844748d6af738638c3d16e5caaa21",
     "abilities": [
@@ -18,29 +18,60 @@
             },
             "condition": null,
             "effect": {
-                "kind": "modifier",
-                "layer": "arithmetic",
-                "operation": "increase",
-                "target": {
-                    "bindingId": null,
-                    "determiner": "self",
-                    "quantity": null,
-                    "filter": {},
-                    "zone": null,
-                    "reference": {
-                        "role": "self"
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "modifier",
+                        "layer": "arithmetic",
+                        "operation": "increase",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        },
+                        "attribute": "might",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 2
+                        },
+                        "grantedKeywordId": null,
+                        "duration": {
+                            "kind": "this_turn",
+                            "condition": null
+                        }
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "ready",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
                     }
-                },
-                "attribute": "might",
-                "amount": {
-                    "kind": "constant",
-                    "amount": 2
-                },
-                "grantedKeywordId": null,
-                "duration": {
-                    "kind": "this_turn",
-                    "condition": null
-                }
+                ]
             }
         }
     ],

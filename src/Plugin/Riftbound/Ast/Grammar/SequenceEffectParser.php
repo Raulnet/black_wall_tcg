@@ -483,13 +483,30 @@ final class SequenceEffectParser
         // 'reference' === null - and not empty, e.g. a bare 'self' target
         // would have filter === (object) [] and gain nothing from a
         // binding).
+        //
+        // A 'modifier' first step ("Give a friendly unit +3 Might this turn.
+        // When it wins a combat this turn, gain 2 XP." - Grim Resolve
+        // unl-095-219) has the identical TargetNode shape and plays the same
+        // antecedent role, BUT is admitted ONLY when a later step actually
+        // carries a dangling target_binding to fill. The 'action' case is
+        // left unconditional (its established committed behavior); widening
+        // the modifier case unconditionally would spray a bindingId onto 254
+        // corpus cards whose "Give X +Y" first step no pronoun ever refers
+        // back to - a silent, useless semantic change. Gating on a real
+        // downstream dangling reference keeps the blast radius to exactly the
+        // cards that need it.
         if ($antecedentBindingId === null && $chooseBindingIds === [] && $steps !== []) {
             $firstTarget = $steps[0]['target'] ?? null;
-            if (($steps[0]['kind'] ?? null) === 'action' && is_array($firstTarget)
+            $firstKind = $steps[0]['kind'] ?? null;
+            $shapeOk = is_array($firstTarget)
                 && ($firstTarget['reference'] ?? null) === null
                 && ($firstTarget['filter'] ?? []) !== []
-                && ($firstTarget['bindingId'] ?? null) === null
-            ) {
+                && ($firstTarget['bindingId'] ?? null) === null;
+            $admit = $shapeOk && (
+                $firstKind === 'action'
+                || ($firstKind === 'modifier' && $this->hasDanglingTargetBinding(array_slice($steps, 1)))
+            );
+            if ($admit) {
                 $antecedentBindingId = 'binding_' . $this->nextBindingId++;
                 $steps[0]['target']['bindingId'] = $antecedentBindingId;
             }
@@ -620,6 +637,34 @@ final class SequenceEffectParser
      * @param mixed $node
      * @return mixed
      */
+    /**
+     * True when $node contains anywhere a ReferenceNode shaped
+     * `['role' => 'target_binding', 'targetBindingId' => null]` (the same
+     * dangling shape fillDanglingTargetBindings() fixes). Used to decide
+     * whether a 'modifier' first step is worth adopting as the sequence's
+     * antecedent: only if some later step really has such a reference to fill.
+     *
+     * @param mixed $node
+     */
+    private function hasDanglingTargetBinding($node): bool
+    {
+        if (!is_array($node)) {
+            return false;
+        }
+        if (($node['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
+            return true;
+        }
+        foreach ($node as $value) {
+            if ($this->hasDanglingTargetBinding($value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function fillDanglingTargetBindings($node, string $bindingId)
     {
         if (!is_array($node)) {

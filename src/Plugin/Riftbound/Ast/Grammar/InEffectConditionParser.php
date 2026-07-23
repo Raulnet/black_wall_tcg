@@ -98,6 +98,32 @@ final class InEffectConditionParser
             return ['kind' => 'named', 'conditionId' => 'was_played_from_hand', 'of' => $this->asTargetNode(['role' => 'self'])];
         }
 
+        // "if an enemy unit is alone here" (Kha'Zix, Mutating Horror
+        // unl-143-219/unl-143a-219, the only corpus card with this embedded
+        // form) - the SAME "alone <=> exactly one such unit at that location"
+        // reduction SequenceEffectParser::tryParseMoveThenAloneAtOrigin
+        // already builds for Isolate (unl-124-219, rule 741.1: alone means no
+        // OTHER unit sharing that controller is at the same location, so an
+        // existentially-quantified enemy unit being alone is just a count of
+        // exactly one), differing only in WHERE: Isolate names "that
+        // battlefield" (the move origin, a fresh binding), here "here" is the
+        // source's OWN battlefield at trigger time (reference role 'self',
+        // the same role every other "here" on a self-anchored ability uses).
+        if ($canon === ['a', 'opponent', 'unit', 'is', 'alone', 'here']) {
+            return [
+                'kind' => 'existence', 'negated' => false,
+                'target' => [
+                    'bindingId' => null, 'determiner' => 'exactly', 'quantity' => ['kind' => 'constant', 'amount' => 1],
+                    'filter' => ['cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => 'enemy', 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
+                    'zone' => [
+                        'zoneId' => 'battlefield', 'owner' => null,
+                        'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                    ],
+                    'reference' => null,
+                ],
+            ];
+        }
+
         // "if you revealed a Bird, Cat, Dog, or Poro, do this: [Buff] a
         // friendly unit." (Ivern, Nurturer unl-051-219/unl-051a-219, the
         // only corpus card with this shape) - a historical event check
@@ -406,6 +432,19 @@ final class InEffectConditionParser
             // schema 2.81) since the card text uses the rule's own general
             // term rather than naming a specific designation.
             return ['kind' => 'named', 'conditionId' => 'is_in_combat', 'of' => $this->asTargetNode(['role' => 'self'])];
+        }
+
+        if ($afterIAm !== null && array_slice($afterIAm, 0, 2) === ['in', 'a'] && ($afterIAm[2] ?? null) === 'showdown') {
+            // "While I'm in a showdown, your spells have [Repeat] ..."
+            // (Syndra, Transcendent unl-146-219, the only corpus card with
+            // this self-condition phrasing) - a Showdown is a formally-named
+            // game state (rules 144.1.c/154/806: a contested-battlefield
+            // resolution window during which some actions are restricted).
+            // "I'm in a showdown" checks self's own participation in one, the
+            // SAME self-state-check shape as is_in_combat just above (rule
+            // 741.3), modeled as its own NamedConditionId since the card text
+            // uses the rule's own term rather than a combat designation.
+            return ['kind' => 'named', 'conditionId' => 'is_in_showdown', 'of' => $this->asTargetNode(['role' => 'self'])];
         }
 
         // "If I have moved twice this turn, I don't take damage." (Kayn,

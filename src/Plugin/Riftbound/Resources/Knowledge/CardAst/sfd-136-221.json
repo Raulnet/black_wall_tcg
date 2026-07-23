@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.109",
+    "schemaVersion": "2.111",
     "cardId": "sfd-136-221",
     "computedFromRulesTextHash": "1261585e1123b3987fcac0e5c1a79043925bfb6d583f21e2046e706b44751a28",
     "abilities": [
@@ -30,7 +30,7 @@
                 "effectId": "counter",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_94",
+                    "bindingId": "binding_95",
                     "determiner": "a",
                     "quantity": null,
                     "filter": {

@@ -110,7 +110,45 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   `schemaVersion` neutralisé) : 48 fichiers touchés = 44 `optional=true` + 4
   `optional=false` (exactement les coûts mandatory) + 3 sorts restructurés + 4
   renumérotations cosmétiques de `bindingId` ; **zéro régression**.
-- `CardAst.schema.json` en version **2.109**. Historique des bumps (tous avec grounding
+- **909/952 cartes résolues (95.5%)** — `unl-095-219` (Grim Resolve) résolu, sur demande
+  explicite ("continuons ... en suivant l'ordre de l'id"). AUCUN bump de schéma
+  (`combat_won` était déjà dans l'enum EventId) : `SequenceEffectParser` accepte un premier
+  step `'modifier'` comme antécédent-binding (gaté sur un `target_binding` dangling
+  réellement présent en aval, via `hasDanglingTargetBinding()`) + nouvelle méthode
+  `EffectWrapperParser::parseWhenBoundWinsCombatDelayedEffect`. `gain_xp` reste
+  `target: null` (convention corpus, l'XP est une ressource de JOUEUR — rule 729/731).
+  Voir §9. Diff corpus : 1 seul changement sémantique réel + 123 renumérotations
+  cosmétiques `binding_N` ; zéro régression.
+- **911/952 cartes résolues (95.7%)** — `unl-143-219`/`unl-143a-219` (Kha'Zix, Mutating
+  Horror) résolues, AUCUN bump de schéma. (1) Condition "an enemy unit is alone here" via
+  un nouveau branchement `InEffectConditionParser` réutilisant le nœud `existence(exactly
+  1)` d'Isolate (unl-124), `zone.location = self`. (2) Bug SILENCIEUX corpus-wide corrigé :
+  "give <target> <grant> AND <effet>" perdait la clause "and <effet>" (0 diagnostic) —
+  `EffectWrapperParser` produit maintenant une `sequence [grant, action]` quand le membre
+  après "and" est une action (corrige aussi ogn-027/027a "and ready me", améliore unl-155
+  "and Stun"). Voir §9. Diff : 6 changements sémantiques réels (tous améliorations) + 123
+  renumérotations cosmétiques ; zéro régression.
+- **913/952 cartes résolues (95.9%)** — `unl-145-219`/`unl-145a-219` (Pyke, Returned)
+  résolues, **schéma bumpé 2.109 → 2.110** (`TriggeredAbilityNode.useRestriction`
+  optionnel). "Once each turn, when an enemy unit dies while I'm at a battlefield, play a
+  Gold gear token exhausted." — 3 pièces : (1) classifieur route "Once each turn, when..."
+  (sans would/instead) vers Triggered ; (2) `AstAssembler::buildTriggeredAbility` strippe
+  "Once each turn," → `useRestriction(once_per_turn)` ET extrait la condition intervenante
+  "while I'm at a battlefield" → `TriggeredAbilityNode.condition` (slot existant, jamais
+  construit avant ; **`InEffectConditionParser` injecté dans `AstAssembler`** — le besoin
+  documenté en §8 pour unl-211) ; (3) l'effet token créé était déjà géré. **Bug SILENCIEUX
+  corrigé au passage** : l'extraction générale de "while <cond>" dans le trigger a aussi
+  rempli la condition de `unl-150-219`/`unl-150a-219` ("When an opponent plays a unit while
+  I'm at a battlefield, ...") qui la perdait silencieusement (elles gardent leur diagnostic
+  préexistant SANS RAPPORT sur /effect/steps/1). Diff : 10 changements sémantiques réels
+  (tous améliorations) + 123 renumérotations cosmétiques ; zéro régression, tests au vert.
+- **914/952 cartes résolues (96.0%)** — `unl-146-219` (Syndra, Transcendent) résolue,
+  **schéma 2.110 → 2.111** (`is_in_showdown` dans `NamedConditionId`). "While I'm in a
+  showdown, your spells have [Repeat]..." — la condition "I'm in a showdown" (Showdown =
+  état de jeu formel, rules 144.1.c/154/806) via un nouveau branchement additif dans
+  `InEffectConditionParser`, sibling exact d'`is_in_combat`. 1 carte, changement purement
+  additif (branche exact-match), zéro risque de régression.
+- `CardAst.schema.json` en version **2.111**. Historique des bumps (tous avec grounding
   précis dans le rulebook, voir §7 pour le détail ; **2.50→2.57 : sessions non
   journalisées ici, voir les messages de commit de la période**) :
 
@@ -181,6 +219,8 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   | 2.107 | `AdditionalCostAbilityNode` accepté directement dans `StaticAbilityNode.modifier` (Crescent Guardian unl-122-219 — condition ability-level sur un coût additionnel via le slot `condition` existant, jamais possible avant) |
   | 2.108 | `NameTagEffectNode` + `SelectorFilterNode.hasNamedTag` (The List unl-138-219 — mécanique "Name" **non ancrée dans une règle citée**, hypothèse text-grounded confirmée explicitement par l'utilisateur, même niveau de confiance que `is_open`/`combat_tied`) |
   | 2.109 | `optional` (booléen, requis) sur `AdditionalCostAbilityNode` (rule 356 : coût additionnel OPTIONNEL "you may" vs MANDATORY "As an additional cost..." — essentiel pour le générateur de coups légaux : optional=true crée 2 variantes de lancement, optional=false une seule ; Meditation/Heedless/Sacrifice, voir §7) |
+  | 2.110 | `useRestriction` (optionnel, non-required) sur `TriggeredAbilityNode` (Pyke, Returned unl-145-219/unl-145a-219 — "Once each turn," sur une habileté déclenchée, rule 383.1 ; réutilise le `UseRestrictionNode` frequency='once_per_turn' déjà porté par Activated/Replacement ; clé OMISE sur les autres triggered, présente seulement quand le préfixe est strippé) |
+  | 2.111 | `is_in_showdown` dans `NamedConditionId` (Syndra, Transcendent unl-146-219 — "While I'm in a showdown, ..." ; Showdown = état de jeu formel rules 144.1.c/154/806, sibling exact d'`is_in_combat`) |
 
 - **Bug de désynchronisation corrigé** : `AstAssembler::SCHEMA_VERSION` était figé à
   `'1.8'` alors que le schéma déclarait `'2.36'` — tous les fichiers générés étaient
@@ -1939,43 +1979,108 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
 
 ## 9. Prochaine étape
 
-**908/952 (95.4%)**. Le scope `unl-*` reste confirmé — continuer STRICTEMENT dans
+**909/952 (95.5%)**. Le scope `unl-*` reste confirmé — continuer STRICTEMENT dans
 l'ordre `report-unresolved` (rappel constant depuis plusieurs sessions : ne jamais
 sauter à une carte "neuve" avant d'avoir traité/documenté celle qui précède).
 
-**`unl-095-219` (Grim Resolve) est la PREMIÈRE carte de la liste, volontairement laissée
-non résolue** — commencée cette session puis abandonnée sur demande explicite de
-l'utilisateur ("continus vers la carte suiviante" alors que l'investigation était en
-cours). État exact : "Give a friendly unit +3 Might this turn. When it wins a combat
-this turn, gain 2 XP." Un widening de `SequenceEffectParser`'s antécédent-binding pour
-accepter `kind==='modifier'` (pas seulement `'action'`) avait été écrit puis **REVERT**
-avant tout commit — rien de ce travail ne subsiste dans le code actuel. Ce qu'il reste à
-faire :
-1. Le widening `'action'`/`'modifier'` sur l'antécédent-binding (steps[0] est un
-   `'modifier'` "Give a friendly unit +3 Might...", pas une `'action'`).
-2. Une nouvelle méthode dans `EffectWrapperParser::parseDelayedEffect()`
-   (`parseWhenBoundWinsCombatDelayedEffect`, sibling de `parseWhenBoundDiesDelayedEffect`
-   pour `eventId='combat_won'`) qui doit explicitement RÉÉCRIRE le `target` de l'action
-   `gain_xp` construite (`target: null` = self implicite par défaut, FAUX ici puisque
-   "it" désigne l'unité liée par le Move précédent, pas la carte source du sort — aucun
-   `self` n'existe pour un Spell une fois résolu).
+**`unl-095-219` (Grim Resolve) — RÉSOLU cette session** ("Give a friendly unit +3 Might
+this turn. When it wins a combat this turn, gain 2 XP."). Deux pièces, aucune bump de
+schéma :
+1. `SequenceEffectParser`'s antécédent-binding accepte désormais `kind==='modifier'` en
+   plus de `'action'` — MAIS gaté (nouveau helper `hasDanglingTargetBinding()`) : le cas
+   modifier n'adopte le premier step comme antécédent QUE si un step ultérieur porte un
+   `target_binding` réellement dangling. Le cas `'action'` reste inconditionnel (son
+   comportement committé). Sans ce garde-fou, le widening pulvérisait un `bindingId`
+   inutile sur 254 cartes "Give X +Y" dont aucun pronom ne référence le premier step —
+   changement sémantique silencieux et inutile.
+2. Nouvelle méthode `EffectWrapperParser::parseWhenBoundWinsCombatDelayedEffect`
+   (sibling de `parseWhenBoundDiesDelayedEffect`, `eventId='combat_won'` déjà dans l'enum
+   EventId, seule l'entrée grammaticale manquait). `boundTo` = `target_binding` dangling
+   rempli par le pass antécédent de `SequenceEffectParser` (pointe sur l'unité +Might).
+   **Contrairement à ce que le §9 précédent anticipait**, `gain_xp` garde `target: null`
+   — c'est la convention CORPUS-WIDE constante (15+ cartes : unl-092/127/129/... toutes
+   `target: null`) : l'XP est une ressource de JOUEUR (rule 729/730.1), jamais d'une unité
+   (rule 731 : l'XP ne peut être ciblée/posée sur un objet), donc `null` = "le contrôleur
+   gagne", exactement le raccourci Hunt (rule 823.1.c.1 "my controller gains X XP"). La
+   réécrire vers l'unité aurait violé la rule 731. Aucun code de rewrite conservé.
+
+Diff corpus before/after (snapshots, binding_N canonicalisés + schemaVersion neutralisé) :
+**UN SEUL changement sémantique réel = unl-095-219** ; les 123 autres fichiers touchés
+sont du pur renumérotage `binding_N` off-by-one (compteur global `nextBindingId` partagé,
+décalé de 1 par le binding supplémentaire — même artefact cosmétique que les sessions
+précédentes). Zéro régression, `AdditionalCostPhaseTest` (5 tests/1079 assertions) au vert.
+
+**`unl-143-219`/`unl-143a-219` (Kha'Zix, Mutating Horror) — RÉSOLUES cette session**
+("When I attack or defend, if an enemy unit is alone here, give me +2 Might this turn and
+gain 2 XP."). Deux corrections, aucun bump de schéma :
+1. Condition "an enemy unit is alone here" → nouveau branchement dans
+   `InEffectConditionParser` construisant le MÊME nœud `existence(exactly 1, enemy unit)`
+   que `tryParseMoveThenAloneAtOrigin` (Isolate unl-124-219), juste `zone.location =
+   {reference: {role: 'self'}}` (here = battlefield de la source au moment du trigger) au
+   lieu du bindingId de move-origin.
+2. **Bug SILENCIEUX corpus-wide corrigé au passage** : "give <target> <grant> AND
+   <effet>" perdait entièrement la clause "and <effet>" (0 diagnostic). Nouveau cas dans
+   `EffectWrapperParser` (branche "give") : quand le membre après "and" n'est pas un
+   second target+grant mais une ACTION (`actionParser` renvoie `kind='action'`), produit
+   une `sequence [grant, action]`. Restreint à `kind='action'` pour que les
+   continuations PROPRES à `ModifierGrantParser` ("Shield 3 and Tank", "and enter
+   ready/exhausted") continuent de tomber sur le chemin single-grant inchangé. A aussi
+   corrigé `ogn-027-298`/`ogn-027a-298` ("...and ready me") et amélioré `unl-155-219`
+   ("...and [Stun] an enemy unit at its location" — le Stun est désormais capturé ; seul
+   "at its location" reste en `_unparsedContext`, gap "its location" préexistant, PAS une
+   régression : avant, toute la clause "and [Stun]" disparaissait).
+
+Diff corpus before/after (baseline = HEAD, binding_N + schemaVersion neutralisés) : **6
+changements sémantiques réels** (unl-095, unl-143, unl-143a, ogn-027, ogn-027a, unl-155 —
+tous des résolutions/améliorations, aucune régression) + 123 renumérotations cosmétiques
+`binding_N`. `AdditionalCostPhaseTest` (5 tests/1079 assertions) au vert.
+
+**`unl-117-219` (Arachnoid Horror)** partage un texte proche ("...if an enemy unit is
+alone there") mais compte déjà "résolue" (0 diagnostic) — silencieusement FAUSSE (le
+`permissionId='play_to_occupied_battlefield'` perd entièrement la condition, jamais
+construite) ; pas touchée (PermissionId n'a pas de slot condition), documentée en §8.
+
+**`unl-145-219`/`unl-145a-219` (Pyke, Returned) — RÉSOLUES cette session** (schéma
+2.110). "Once each turn, when an enemy unit dies while I'm at a battlefield, play a Gold
+gear token exhausted." Trois pièces : (1) `AbilityShapeClassifier` route "Once each turn,
+when..." (sans would/instead) → Triggered ; (2) `AstAssembler::buildTriggeredAbility`
+strippe "Once each turn," → `TriggeredAbilityNode.useRestriction(once_per_turn)` (nouveau
+champ optionnel, rule 383.1) ET extrait "while I'm at a battlefield" → `condition`
+(`is_at_battlefield`, slot existant jamais construit — a nécessité d'injecter
+`InEffectConditionParser` dans `AstAssembler`, le besoin flaggé en §8 pour unl-211) ;
+(3) l'effet token était déjà géré. L'extraction "while <cond>" est GÉNÉRALE (tout trigger)
+et a aussi rempli la condition de `unl-150-219`/`unl-150a-219` qui la perdait
+silencieusement (elles gardent leur diagnostic préexistant sans rapport sur
+/effect/steps/1 — "They can't move it this turn").
+
+**`unl-146-219` (Syndra, Transcendent) — RÉSOLUE cette session** (schéma 2.111,
+`is_in_showdown`). "While I'm in a showdown, your spells have [Repeat]..." — condition
+"I'm in a showdown" via un branchement additif `InEffectConditionParser`, sibling exact
+d'`is_in_combat` (Showdown = état de jeu formel, rules 144.1.c/154/806).
+
+**La prochaine carte est `unl-147-219`/`unl-147a-219`** (Baron Nashor — **carte
+substantielle, PAS un cas mineur**, non commencée). Texte : "As you play me, add the
+Baron Pit battlefield token to the board if it's not there already. If you do, I enter
+there. (It has "Units can move here from anywhere.")" + 2 statics simples déjà résolus
+("I can't be chosen by enemy spells and abilities.", "Other friendly units have +2
+Might."). Plusieurs concepts NOUVEAUX imbriqués, à concevoir avec grounding avant de coder :
+1. Classification : "As you play me, ..." est mal-routé vers Static (le 1er paragraphe
+   devient un `static` avec un `sequence` non résolu). C'est une habileté d'ENTRÉE/
+   replacement (famille "As you play", rules 349/356), pas un Static continu.
+2. **Token de BATTLEFIELD NOMMÉ** : "add the Baron Pit battlefield token to the board" —
+   aucun mécanisme actuel ne crée un token de battlefield NOMMÉ spécifique (le
+   `CreateTokenEffectNode`/`tryParseTokenCreation` existant gère unit/gear token, pas un
+   battlefield token identifié par nom). Concept à concevoir (nom de token + zone board).
+3. Garde d'unicité "if it's not there already" (n'ajoute que si absent).
+4. "If you do, I enter there." — self entre au battlefield qu'on vient d'ajouter
+   (référence à l'objet créé, comme `CreateTokenEffectNode.bindingId` de Keeper of Masks).
+5. Reminder du token : "Units can move here from anywhere." (permission de mouvement).
+Volume : 2 impressions (unl-147/147a). À reprendre en début de prochaine session avec une
+vraie phase de conception (probablement un skeleton matcher dédié + ≥1 nouveau nœud/champ
+de schéma bien grounded).
 
 ```bash
-php bin/console riftbound:ast:generate --card-id unl-095-219 --show-diagnostics
-```
-
-Après `unl-095-219`, la liste continue avec `unl-143-219`/`unl-143a-219` (Kha'Zix,
-Mutating Horror — "if an enemy unit is alone here" RÉUTILISE directement le concept
-"alone ⟺ exactly 1" déjà construit cette session pour `unl-124-219`/Isolate, juste avec
-`zone.location = {reference: {role: 'self'}}` au lieu d'un bindingId de move-origin —
-devrait être rapide). **`unl-117-219` (Arachnoid Horror)** partage aussi ce texte
-("...if an enemy unit is alone there") mais compte déjà "résolue" (0 diagnostic) —
-silencieusement FAUSSE (le `permissionId='play_to_occupied_battlefield'` perd
-entièrement la condition "if an enemy unit is alone there", jamais construite) ; pas
-touchée cette session (PermissionId n'a pas de slot condition), documentée en §8.
-
-```bash
-php bin/console riftbound:ast:generate --card-id unl-143-219 --show-diagnostics
+php bin/console riftbound:ast:generate --card-id unl-147-219 --show-diagnostics
 ```
 
 Pour la liste à jour (le classement peut changer à chaque correctif) :

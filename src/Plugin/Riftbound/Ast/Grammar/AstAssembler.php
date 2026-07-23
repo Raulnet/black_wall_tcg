@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.109';
+    private const SCHEMA_VERSION = '2.111';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -76,6 +76,7 @@ final class AstAssembler
         private readonly PlayCostAbilityParser $playCostParser,
         private readonly KeywordIdLookupInterface $keywordLookup,
         private readonly FirstTimeTriggerParser $firstTimeTriggerParser,
+        private readonly InEffectConditionParser $conditionParser,
     ) {
     }
 
@@ -228,6 +229,43 @@ final class AstAssembler
         // needing different parsers - dispatch on the leading token's type
         // rather than assuming "When" (see PhaseTriggerParser's docblock for
         // why conflating them was a real, measured bug).
+        // "Once each turn, when an enemy unit dies while I'm at a
+        // battlefield, ..." (Pyke, Returned unl-145-219/unl-145a-219) - a
+        // leading frequency clause on a TRIGGERED ability (rule 383.1). The
+        // classifier routed it here (not to Replacement, no would/instead);
+        // strip the three literal words plus their trailing comma so the
+        // rest parses as an ordinary "when <trigger>" clause, and carry the
+        // limit as a UseRestrictionNode (the SAME node ActivatedAbilityNode/
+        // ReplacementAbilityNode already use for "Use only once per turn").
+        // Attached to the final triggered node below via $useRestriction.
+        $useRestriction = null;
+        $leadNonPunct = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if (count($leadNonPunct) > 3
+            && mb_strtolower($leadNonPunct[0]->canonical ?? $leadNonPunct[0]->raw) === 'once'
+            && mb_strtolower($leadNonPunct[1]->canonical ?? $leadNonPunct[1]->raw) === 'each'
+            && mb_strtolower($leadNonPunct[2]->canonical ?? $leadNonPunct[2]->raw) === 'turn'
+        ) {
+            $useRestriction = ['kind' => 'use_restriction', 'purposes' => null, 'frequency' => 'once_per_turn', 'condition' => null];
+            // Drop tokens up to and including the third word ("turn") and any
+            // punctuation immediately following it (the clause-terminating
+            // comma), so $tokens starts at "when".
+            $seen = 0;
+            $cut = 0;
+            foreach ($tokens as $ti => $t) {
+                if ($t->type !== LexicalTokenType::Punctuation) {
+                    $seen++;
+                    if ($seen === 3) {
+                        $cut = $ti + 1;
+                        break;
+                    }
+                }
+            }
+            while (isset($tokens[$cut]) && $tokens[$cut]->type === LexicalTokenType::Punctuation) {
+                $cut++;
+            }
+            $tokens = array_values(array_slice($tokens, $cut));
+        }
+
         $nonPunctuation = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         if ($nonPunctuation !== [] && $nonPunctuation[0]->type === LexicalTokenType::Duration) {
             return $this->phaseTriggerParser->parse($tokens);
@@ -245,6 +283,38 @@ final class AstAssembler
                 'rawText' => implode(' ', $result['words']),
                 'reason' => "trigger clause: {$result['failureReason']}",
             ];
+        }
+
+        // "when an enemy unit dies WHILE I'M AT A BATTLEFIELD, ..." (Pyke,
+        // Returned unl-145-219/unl-145a-219) - an intervening condition
+        // (schema's TriggeredAbilityNode.condition, rule pattern
+        // cond_if_then) folded into the trigger clause with "while".
+        // TriggerClauseParser consumes only the subject+verb and leaves the
+        // "while <state>" tail in the trigger's _unparsedContext (dropped
+        // until now); locate it in the pre-comma clause and parse it into a
+        // real ConditionNode. Scoped to a "while" INSIDE the trigger clause
+        // (before the first comma) so an ordinary effect "while" is untouched.
+        $condition = null;
+        $firstComma = null;
+        foreach ($tokens as $ti => $t) {
+            if ($t->type === LexicalTokenType::Punctuation && $t->raw === ',') {
+                $firstComma = $ti;
+                break;
+            }
+        }
+        $clauseTokens = $firstComma !== null ? array_slice($tokens, 0, $firstComma) : $tokens;
+        $whileIdx = null;
+        foreach ($clauseTokens as $ti => $t) {
+            if (mb_strtolower($t->canonical ?? $t->raw) === 'while') {
+                $whileIdx = $ti;
+                break;
+            }
+        }
+        if ($whileIdx !== null) {
+            $parsedCondition = $this->conditionParser->parse(array_values(array_slice($clauseTokens, $whileIdx + 1)));
+            if (($parsedCondition['kind'] ?? null) !== 'unresolved') {
+                $condition = $parsedCondition;
+            }
         }
 
         $triggerReference = $result['triggerNode']['reference'];
@@ -357,7 +427,7 @@ final class AstAssembler
             $effect = $this->sequenceParser->fillDanglingTargetBindings($effect, $triggerReference['bindingId']);
         }
 
-        return [
+        $node = [
             'kind' => 'triggered',
             'permissiveKeywordIds' => [],
             'trigger' => [
@@ -366,9 +436,17 @@ final class AstAssembler
                 'reference' => $triggerReference,
                 'filters' => [],
             ],
-            'condition' => null,
+            'condition' => $condition,
             'effect' => $effect,
         ];
+        // Optional field: only emitted when a leading "Once each turn," was
+        // stripped above (unl-145-219/unl-145a-219), so every other triggered
+        // node stays byte-for-byte unchanged (the key is absent, not null).
+        if ($useRestriction !== null) {
+            $node['useRestriction'] = $useRestriction;
+        }
+
+        return $node;
     }
 
     /**

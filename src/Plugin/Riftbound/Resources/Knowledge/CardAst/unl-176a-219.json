@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.109",
+    "schemaVersion": "2.111",
     "cardId": "unl-176a-219",
     "computedFromRulesTextHash": "5f45ebebfcd369287bc8e3003c01245c58bf8b894b8a9a4e49a6304f0b793daa",
     "abilities": [
@@ -35,7 +35,7 @@
                 "effectId": "stun",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_207",
+                    "bindingId": "binding_208",
                     "determiner": "a",
                     "quantity": null,
                     "filter": {
