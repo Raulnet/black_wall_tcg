@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "sfd-169-221",
     "computedFromRulesTextHash": "8cfe693fd90af977765d4d6681c7c3d2eb2ec475cc6b293570a867be4d74234d",
     "abilities": [
@@ -97,8 +97,19 @@
                                 "reference": null
                             },
                             "source": null,
-                            "fromZone": null,
-                            "toZone": null,
+                            "fromZone": {
+                                "zoneId": "hand",
+                                "owner": {
+                                    "role": "controller"
+                                }
+                            },
+                            "toZone": {
+                                "zoneId": "main_deck",
+                                "owner": {
+                                    "role": "controller"
+                                },
+                                "position": "top_or_bottom"
+                            },
                             "resource": null,
                             "domain": null,
                             "attribute": null,
@@ -106,19 +117,7 @@
                             "enterExhausted": null,
                             "ignoresCost": null,
                             "costReduction": null,
-                            "_unparsedContext": [
-                                "from",
-                                "your",
-                                "hand",
-                                "on",
-                                "the",
-                                "top",
-                                "or",
-                                "bottom",
-                                "of",
-                                "your",
-                                "Main Deck"
-                            ]
+                            "_unparsedContext": []
                         }
                     ]
                 }

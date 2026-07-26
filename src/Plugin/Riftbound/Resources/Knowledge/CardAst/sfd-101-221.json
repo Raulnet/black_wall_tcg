@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "sfd-101-221",
     "computedFromRulesTextHash": "4553ae99fa2feec950a2884c9725b676c61ad96fb1c776b36cb7e5d60f3a535b",
     "abilities": [
@@ -22,7 +22,7 @@
                 "effectId": "buff",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_75",
+                    "bindingId": "binding_73",
                     "determiner": "up_to",
                     "quantity": {
                         "kind": "constant",

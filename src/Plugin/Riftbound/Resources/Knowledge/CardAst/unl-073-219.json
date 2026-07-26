@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-073-219",
     "computedFromRulesTextHash": "dfc4986bd26dc6d35dc7111beabc298f396081401773db121a8599eef07a96fc",
     "abilities": [
@@ -17,7 +17,7 @@
                             "amount": 3
                         },
                         "target": {
-                            "bindingId": "binding_54",
+                            "bindingId": "binding_53",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -54,7 +54,7 @@
                         "filter": null,
                         "boundTo": {
                             "role": "target_binding",
-                            "targetBindingId": "binding_54"
+                            "targetBindingId": "binding_53"
                         },
                         "scope": "this_turn",
                         "quantifier": "first",

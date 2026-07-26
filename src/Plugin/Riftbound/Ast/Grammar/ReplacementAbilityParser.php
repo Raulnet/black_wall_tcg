@@ -72,6 +72,11 @@ final class ReplacementAbilityParser
             return $wouldDieConditionalInstead;
         }
 
+        $wouldDieDuringCombatCostGated = $this->tryParseWouldDieDuringCombatCostGatedHealExhaustRecall($tokens);
+        if ($wouldDieDuringCombatCostGated !== null) {
+            return $wouldDieDuringCombatCostGated;
+        }
+
         // "If an opponent controls a battlefield, I enter ready." (Vayne,
         // Hunter, Leona Zealot - 6 corpus cards) - a LEADING While/As/If
         // condition, unlike the already-handled TRAILING "if" case below.
@@ -321,6 +326,87 @@ final class ReplacementAbilityParser
                 $action('exhaust'),
                 $action('recall'),
             ]],
+        ]];
+    }
+
+    /**
+     * "If a unit here would die during combat, its controller may pay
+     * [Rainbow][Rainbow][Rainbow] to heal it, exhaust it, and recall it
+     * instead." (Altar of Blood, unl-206-219, the only corpus card with this
+     * shape) - the SAME `would_instead` replacement idea as
+     * tryParseWouldDieConditionalInsteadHealExhaustRecall() just above
+     * (Soraka, Wanderer), but with TWO differences: no embedded "if
+     * <condition>" qualifier (condition stays null, unlike Soraka's Might
+     * comparison) and, unlike Soraka's UNCONDITIONAL heal/exhaust/recall,
+     * this replacement is COST-GATED ("its controller MAY PAY... to..." -
+     * rule 424/425's Cost-based choice, the exact CostGatedEffectNode shape
+     * already used everywhere else in this schema) - `replacement` is
+     * `EffectNode`-typed precisely so a `cost_gated` wrapper fits here
+     * without a schema change. "during combat" (narrowing WHICH deaths this
+     * watches, not evidenced with a dedicated field anywhere in
+     * WouldInsteadEffectNode - 'event' is a closed 2-value enum with no
+     * sub-qualifier) is matched literally but left unrepresented, the same
+     * established "here" omission Soraka's own skeleton already accepts
+     * (see this class's own docblock). "a unit" (no controller restriction,
+     * unlike Soraka's "another unit you control") - either player's unit
+     * dying here triggers this, and it is always THAT unit's own controller
+     * ("its controller", ReferenceNode role='owner_of_binding'... rule 189's
+     * Owner/Controller split, but a dying unit's controller and owner are
+     * the same at that point since nothing has changed control - modeled as
+     * controller_of_binding rather than a fixed 'controller'/'enemy' since
+     * the dying unit isn't restricted to either) who gets the choice, not a
+     * fixed player.
+     */
+    private function tryParseWouldDieDuringCombatCostGatedHealExhaustRecall(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if ($canon !== [
+            'if', 'a', 'unit', 'here', 'would', 'die', 'during', 'combat',
+            'its', 'controller', 'may', 'pay',
+            'rune_any', 'rune_any', 'rune_any',
+            'to', 'heal', 'it', 'exhaust', 'it', 'and', 'recall', 'it', 'instead',
+        ]) {
+            return null;
+        }
+
+        $subjectBindingId = 'would_die_subject';
+        $boundUnit = [
+            'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+            'reference' => ['role' => 'target_binding', 'targetBindingId' => $subjectBindingId],
+        ];
+        $action = static fn (string $effectId) => [
+            'kind' => 'action', 'effectId' => $effectId, 'amount' => null,
+            'target' => $boundUnit,
+            'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+        ];
+        $rainbowCost = ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null];
+
+        return ['kind' => 'static', 'condition' => null, 'modifier' => [
+            'kind' => 'would_instead',
+            'subject' => [
+                'bindingId' => $subjectBindingId, 'determiner' => 'a', 'quantity' => null,
+                'filter' => [
+                    'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                    'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [],
+                    'hasKeywordIds' => [], 'excludes' => null,
+                ],
+                'zone' => null, 'reference' => null,
+            ],
+            'event' => 'die',
+            'scope' => null,
+            'condition' => null,
+            'replacement' => [
+                'kind' => 'cost_gated',
+                'cost' => [$rainbowCost, $rainbowCost, $rainbowCost],
+                'then' => ['kind' => 'sequence', 'steps' => [
+                    $action('heal'),
+                    $action('exhaust'),
+                    $action('recall'),
+                ]],
+                'payer' => ['role' => 'controller_of_binding', 'targetBindingId' => $subjectBindingId],
+            ],
         ]];
     }
 

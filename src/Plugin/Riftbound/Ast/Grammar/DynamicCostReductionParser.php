@@ -21,12 +21,14 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  *
  * Deliberately NOT handled (returns null, caller surfaces Unresolved):
  *
- *   - "for each card you've played this turn" (Battering Ram) / "for each
- *     Energy it costs" (Atakhan, linkedCostBinding's intended case) - counting
- *     actions-this-turn or a sacrificed object's own cost is different from
- *     counting present objects matching a filter (TargetPhraseParser's
- *     territory); only the plain filtered-object count ("for each of your
- *     [Mighty] units", "for each card in your trash") is handled.
+ *   - "for each card you've played this turn" (Battering Ram) - counting
+ *     actions-this-turn is different from counting present objects matching
+ *     a filter (TargetPhraseParser's territory); only the plain
+ *     filtered-object count ("for each of your [Mighty] units", "for each
+ *     card in your trash") is handled. ("for each Energy/Power it costs" -
+ *     Atakhan, unl-170-219 - IS handled, via the optional $linkedBindingId
+ *     parameter and linkedCostBinding, only reachable from
+ *     PlayCostAbilityParser's "if you do" consequence path.)
  *   - A reduction applying to something OTHER than this card's own play cost
  *     (Bashful Bloom: "This ability costs [1] less..." - an activated
  *     ability's cost, not the card's; Ornn's Forge: another object's cost;
@@ -44,10 +46,20 @@ final class DynamicCostReductionParser
     /**
      * @param list<LexicalToken> $bodyTokens tokens after the subject ("I"/
      *     "This") has already been consumed by the caller
-     * @return array|null a CostModifierNode-shaped array, or null if this
-     *     is not the cost-reduction pattern at all
+     * @param string|null $linkedBindingId set only when called from
+     *     PlayCostAbilityParser for an additional-cost "if you do" consequence
+     *     whose killed/sacrificed cost-choice target carries a bindingId
+     *     (Atakhan, unl-170-219 - see the "for each Energy/Power it costs"
+     *     branch below and linkedCostBinding's own schema $comment). Null for
+     *     every one of this class's other 6 call sites (a bare top-level
+     *     Static "I cost X less..." ability has no such object to link to).
+     * @return array|null a CostModifierNode-shaped array (or, only when
+     *     $linkedBindingId produced TWO "and"-joined linked reductions, a
+     *     list of exactly 2 CostModifierNode arrays - Atakhan's Energy AND
+     *     Power components), or null if this is not the cost-reduction
+     *     pattern at all
      */
-    public function parse(array $bodyTokens): ?array
+    public function parse(array $bodyTokens, ?string $linkedBindingId = null): array|null
     {
         $words = array_values(array_filter($bodyTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         if ($words === [] || !in_array(mb_strtolower($words[0]->raw), ['cost', 'costs'], true)) {
@@ -95,6 +107,7 @@ final class DynamicCostReductionParser
         $i++;
 
         $countedBy = null;
+        $linkedCostBinding = null;
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($words, $i));
         if (array_slice($canon, 0, 2) === ['for', 'each']) {
             $rest = array_slice($canon, 2);
@@ -110,6 +123,26 @@ final class DynamicCostReductionParser
             ) {
                 $countedBy = ['kind' => 'event_count', 'eventId' => 'held', 'of' => ['role' => 'controller'], 'scope' => 'this_turn'];
                 $i += 2 + 6;
+            } elseif ($linkedBindingId !== null && isset($reduction['resource'])
+                && in_array($rest[0] ?? null, ['energy', 'power'], true) && $rest[0] === $reduction['resource']
+                && ($rest[1] ?? null) === 'it' && in_array($rest[2] ?? null, ['cost', 'costs'], true)
+            ) {
+                // "I cost [E]1 less for each Energy it costs and [O]1 less
+                // for each Power it costs." (Atakhan, unl-170-219, the only
+                // corpus card with this shape) - linkedCostBinding's own
+                // intended case (see that field's schema $comment, never
+                // wired anywhere before this): the reduction scales with a
+                // component of the SACRIFICED object's own printed cost
+                // (bound via the additional cost's own KillCostNode target),
+                // not a count of present matching objects. WHICH component
+                // to read is not a separate field - inferred from
+                // reductionPerMatch's own resource type matching the "for
+                // each ENERGY/POWER" word here (Energy reduction reads the
+                // bound object's Energy cost; the Order-rune reduction reads
+                // its Power cost, since "Power" on a printed cost is
+                // domain-agnostic).
+                $linkedCostBinding = $linkedBindingId;
+                $i += 2 + 3;
             } else {
                 $targetMatch = $this->targetParser->parse($rest);
                 if ($targetMatch === null) {
@@ -117,6 +150,46 @@ final class DynamicCostReductionParser
                 }
                 $countedBy = ['kind' => 'count', 'of' => $targetMatch['target']];
                 $i += 2 + $targetMatch['consumed'];
+            }
+        }
+
+        // "...AND [O]1 less for each Power it costs." - a second, independent
+        // linked-cost reduction joined by "and" right after the first (see
+        // above). Only meaningful once the first clause already resolved to
+        // a linkedCostBinding; recurses into parse() for the second half
+        // with the SAME $linkedBindingId, since it is grammatically
+        // identical to the first clause just with a different symbol/
+        // resource word. Checked before the minimum-cost/tail-trailer logic
+        // below, which has no concept of a second reduction and would
+        // otherwise silently drop this whole clause (this class has no
+        // _unparsedContext tracking of its own - see the Monch fix's own
+        // comment on this method's pre-existing looseness).
+        if ($linkedCostBinding !== null) {
+            $afterFirstClause = array_slice($words, $i);
+            $afterFirstClauseCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $afterFirstClause);
+            if (($afterFirstClauseCanon[0] ?? null) === 'and') {
+                // The second clause has no "cost/costs" verb of its own
+                // ("...and [O]1 less for each Power it costs" - the verb was
+                // only stated once, before the first clause) - parse()'s
+                // entry contract requires it (line 65 above), so a synthetic
+                // token stands in for it before recursing.
+                $secondClauseTokens = [new LexicalToken('costs', LexicalTokenType::Word), ...array_slice($afterFirstClause, 1)];
+                $second = $this->parse($secondClauseTokens, $linkedBindingId);
+                if (is_array($second) && !array_is_list($second)) {
+                    return [
+                        [
+                            'kind' => 'cost_modifier',
+                            'appliesTo' => 'own_play_cost',
+                            'reductionPerMatch' => $reduction,
+                            'reductionIsChoice' => $isChoice,
+                            'countedBy' => null,
+                            'minimumCost' => null,
+                            'linkedCostBinding' => $linkedCostBinding,
+                            'direction' => 'decrease',
+                        ],
+                        $second,
+                    ];
+                }
             }
         }
 
@@ -140,7 +213,7 @@ final class DynamicCostReductionParser
             'reductionIsChoice' => $isChoice,
             'countedBy' => $countedBy,
             'minimumCost' => $minimumCost,
-            'linkedCostBinding' => null,
+            'linkedCostBinding' => $linkedCostBinding,
             'direction' => 'decrease',
         ];
 

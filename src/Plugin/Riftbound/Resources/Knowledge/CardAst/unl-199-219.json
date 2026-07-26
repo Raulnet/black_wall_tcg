@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-199-219",
     "computedFromRulesTextHash": "14f7d01aeb32f228dfeb1659f1d467c5b8d7e74b89e8784af19b31ec747737dd",
     "abilities": [
@@ -100,7 +100,21 @@
                                 "statComparisons": [],
                                 "hasNamedTag": null
                             },
-                            "zone": null,
+                            "zone": {
+                                "zoneId": "battlefield",
+                                "owner": null,
+                                "location": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": null
+                                    }
+                                }
+                            },
                             "reference": null
                         },
                         "duration": {

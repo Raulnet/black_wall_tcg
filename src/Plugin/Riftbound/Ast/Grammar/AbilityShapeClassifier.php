@@ -150,6 +150,36 @@ final class AbilityShapeClassifier
             return AbilityShape::Triggered;
         }
 
+        // "WHILE YOU CONTROL THIS BATTLEFIELD, when you play a spell, if you
+        // spent [E]4 or more, [Predict]." (Forgotten Library, unl-211-219,
+        // the only corpus card with this shape) - the SAME "leading marker
+        // clause in front of a 'when' trigger" idea as "Once each turn,"
+        // above, just with a genuine conditional clause instead of a fixed
+        // 3-word frequency marker - checked generically (any leading "While"
+        // clause immediately followed by a "when" trigger after its own
+        // comma) rather than a literal word match, since the condition's own
+        // content varies. AstAssembler::buildTriggeredAbility strips this
+        // same clause and carries it forward as TriggeredAbilityNode
+        // .condition.
+        if (mb_strtolower($first->canonical ?? $first->raw) === 'while') {
+            $firstCommaIdx = null;
+            foreach ($tokens as $ti => $t) {
+                if ($t->type === LexicalTokenType::Punctuation && $t->raw === ',') {
+                    $firstCommaIdx = $ti;
+                    break;
+                }
+            }
+            if ($firstCommaIdx !== null) {
+                $afterComma = array_values(array_filter(
+                    array_slice($tokens, $firstCommaIdx + 1),
+                    static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+                ));
+                if ($afterComma !== [] && $afterComma[0]->type === LexicalTokenType::Condition && $afterComma[0]->canonical === 'when') {
+                    return AbilityShape::Triggered;
+                }
+            }
+        }
+
         // "As I'm revealed from your deck, [Add] Energy2." (Undertitan,
         // sfd-175-221, the only corpus card with this exact shape) - rule
         // 424.1.a.1: "Other cards, including the card being revealed, can

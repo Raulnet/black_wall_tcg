@@ -178,7 +178,515 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   "not alone" = il y AVAIT d'autres unités amies = même nœud `existence` mais `negated:
   false` (le reminder de la carte le confirme verbatim). Branche additive exact-match dans
   `InEffectConditionParser`, 1 carte.
-- `CardAst.schema.json` en version **2.113**. Historique des bumps (tous avec grounding
+- **921/952 cartes résolues (96.7%)** — `unl-163-219` (Mageseeker Investigator) résolue,
+  **schéma 2.113 → 2.114** (`AppliedCostNode` + `AppliedCostActionNode`). "Opponents must
+  pay [A] for each unit beyond the first to move multiple units to my battlefield at the
+  same time." — rule **204.4** cite CETTE carte VERBATIM comme son propre exemple canonique
+  d'**Applied Cost** : une habileté passive qui TAXE une Game Action (ici, bouger 2+ unités
+  vers mon battlefield simultanément) au lieu de modifier un coût de play/activation/keyword
+  (distinct de `CostModifierNode`, rule 204.1/204.2/820 ; l'Applied Cost s'attache à la Game
+  Action elle-même — rule 204.4.a/204.4.c, hors chaîne et non réactible 204.4.b). Nouvelle
+  branche dédiée dans `StaticAbilityParser` (verbe `must` + `pay` + symbole + squelette
+  exact "for each unit beyond the first to move multiple units to my battlefield at the same
+  time"), payer=`all_opponents`, cost=[A] (`power`/domain null), `perUnitBeyondFirst=true`,
+  action move → destination battlefield location=self, `simultaneous=true`. 1 carte, branche
+  exact-match, zéro régression (rapport 38→37 diagnostics, exactement −1).
+- **922/952 cartes résolues (96.8%)** — `unl-164-219` (Safety Inspector) résolue,
+  **schéma 2.114 → 2.115** (`SelectorFilterNode.controllerRef` + `ActionExemptionNode`).
+  "each player must kill one of their units. If you paid my additional cost, you don't kill
+  a unit this way." — DEUX sous-problèmes couplés (build complet demandé explicitement par
+  l'utilisateur) : (1) l'action distributive OBLIGATOIRE via un `for_each` sur `each_player`
+  dont le corps est un kill ; "their" scope l'appartenance de l'unité tuée au joueur ITÉRÉ
+  via le nouveau `controllerRef` (role='each_player') que l'enum fixe friendly/enemy
+  (relatif au contrôleur de la carte) ne peut pas exprimer — nouvelle méthode
+  `SequenceEffectParser::tryParseEachPlayerMustKillOwnUnit`. (2) L'auto-exemption "you don't
+  kill a unit this way" → nouveau `ActionExemptionNode` (player=controller, actionEffectId
+  lu depuis le verbe après "don't", "this way" référence l'action distributive sœur),
+  construit dans `parseWithPossiblePronounSubject` ; le `conditional` englobant
+  (paid_additional_cost) était déjà correctement produit par le chemin embedded-if. 1 carte,
+  zéro régression (rapport 37→35 diagnostics = −2), tests au vert.
+- **923/952 (97.0%)** — `unl-166-219` (Stalking Wolf) résolue, AUCUN bump de schéma.
+  "As an additional cost to play me, kill a Bird, Cat, Dog, or Poro you control. You may
+  play me to its battlefield (even if you don't have other units there)." — QUATRIÈME
+  forme de consequence pour `PlayCostAbilityParser::parseConsequence()` ("you may play me
+  to its ZONE"), reconnue en squelette exact-match : construit un `ActionEffectNode
+  (effectId='play', toZone.location=target_binding)` pointant sur le binding du coût de
+  kill (déjà assigné par `bindCostChoiceTarget`) — la destination explicite via
+  target_binding remplace de facto la condition par défaut, donc "even if you don't have
+  other units there" est simplement consommé sans nœud dédié. 1 carte, zéro régression.
+- **925/952 (97.2%)** — `unl-169-219` (Ashe, Focused) + `unl-170-219` (Atakhan)
+  résolues, **schéma 2.115 → 2.116** (`TriggeredAbilityNode.linkedTo` +
+  `AdditionalCostAbilityNode.consequence` élargi en single-ou-array de `CostModifierNode`).
+  - Ashe, Focused : "Choose an opponent. They reveal their hand. Choose a card revealed
+    this way and banish it. When they hold, return it to their hand (even if I'm no
+    longer on the board)." — DEUX sous-problèmes construits ensemble sur confirmation
+    explicite de l'utilisateur après question posée (AskUserQuestion) : (1) "Choose X and
+    banish it" (continuation d'action après un Choose, gap non couvert par le "and
+    <second target>" existant) ; (2) rule **390.5** (Delayed **Linked** Ability) —
+    "even if I'm no longer on the board" = la fenêtre d'activité de la SECONDE habileté
+    est liée à la zone de l'OBJET affecté par la première (la carte bannie, rule
+    390.5.a/390.5.c.1), pas à la présence de la source sur le board (défaut rule
+    383.2.c). Nouveau `AstAssembler::tryParseAsheFocusedRevealBanishReturn` — skeleton
+    matcher complet retournant l'habileté primaire + un marqueur interne
+    `_companionTriggered` (même mécanisme que `_companionReplacement`, expansé dans
+    `assemble()` en un DEUXIÈME `TriggeredAbilityNode` top-level portant `linkedTo`).
+    Références cross-ability délibérées (le trigger/`linkedTo` de la 2e habileté
+    réutilisent les bindingId de la 1ère) — justifié spécifiquement par la sémantique de
+    la rule 390.5.
+  - Atakhan : "You may kill a friendly unit as an additional cost to play me. If you do,
+    I cost [E]1 less for each Energy it costs and [O]1 less for each Power it costs." —
+    câblage RÉEL (jamais fait avant) de `CostModifierNode.linkedCostBinding` (conçu
+    depuis longtemps, jamais construit) : `DynamicCostReductionParser::parse()` gagne un
+    2e paramètre optionnel `$linkedBindingId`, une branche "for each Energy/Power it
+    costs" (WHICH cost component lire = déduit du `resource` de `reductionPerMatch`
+    lui-même, pas un champ séparé), et une récursion pour le second "and [reduction] for
+    each [autre resource] it costs" (deux `CostModifierNode` indépendants liés au MÊME
+    objet sacrifié) — nécessite un token de continuation synthétique ("costs") car la
+    2e clause n'a pas son propre verbe. `PlayCostAbilityParser` injecte maintenant
+    `DynamicCostReductionParser` et tente ce chemin dans sa branche "if you do" avant le
+    fallback `sequenceParser`. Diff corpus avant/après (bindingId + schemaVersion
+    neutralisés) : uniquement les 2 cartes visées, zéro régression.
+- **927/952 (97.4%)** — `unl-172-219`/`unl-172a-219` (LeBlanc, Fragmented) résolues,
+  **schéma 2.116 → 2.117** (`NamedConditionId` : `is_beginning_phase`/`is_awaken_phase`/
+  `is_draw_phase`/`is_main_phase`). "Draw 1. If it's your Beginning Phase, draw 2
+  instead." — condition de phase COURANTE ("is-it-phase-X-right-now"), distincte du
+  trigger "at the start of X Phase" (`PhaseTriggerParser`) et de la narrowing
+  HISTORIQUE "died during X Phase" (`EventOccurredConditionNode.phase`, schéma 2.93) —
+  nouvelle branche additive dans `InEffectConditionParser`, `of=controller` (même
+  convention que `has_played_card_this_turn`/`combat_tied`). 2 cartes, zéro régression.
+- **928/952 (97.5%)** — `unl-174-219` (Shard of Undoing) résolue, **schéma 2.117 → 2.118**
+  (`OrdinalOccurrenceConditionNode.phase`, même champ/vocabulaire que
+  `EventOccurredConditionNode.phase`, flaggé comme gap connu depuis la session qui a
+  ajouté ce dernier). "The first time a friendly unit dies during your Beginning Phase
+  each turn, each opponent must kill one of their units." — DEUX sous-problèmes :
+  (1) `FirstTimeTriggerParser`'s trailer "each turn"/"in a turn" élargi pour reconnaître
+  aussi "during your <Phase> Phase each turn" (le gap documenté depuis la création de ce
+  parseur) ; (2) nouvelle méthode `SequenceEffectParser::tryParseEachOpponentMustKillOwnUnit`
+  — contrairement à "each player must kill" (unl-164, un vrai `for_each`/`controllerRef`
+  car s'applique AUSSI au contrôleur), "each opponent" dans le scope 1v1 Duel du projet
+  (CLAUDE.md) est toujours exactement UN joueur : simple kill mandatory avec
+  `target.filter.controller='enemy'`, même simplification qu'Atakhan
+  (`tryParseDefenderMustKillOwnUnitHere`). Tous les 4 autres sites de construction
+  `ordinal_occurrence` mis à jour avec `'phase' => null` pour rester cohérents avec
+  `EventOccurredConditionNode.phase`'s convention (clé toujours présente). Zéro
+  régression (vérifié cette fois avec un script de normalisation Python dédié
+  `normalize_and_diff.py`, plus robuste que le diff manuel pour isoler les vrais
+  changements sémantiques du bruit `binding_N`/`schemaVersion`).
+- **930/952 (97.7%)** — `unl-177-219`/`unl-177a-219` (Ivern, Friend to All) résolues,
+  **schéma 2.118 → 2.119** (`ModifierEffectNode.operation='grant_tag'` + `grantedTag` +
+  `ReferenceNode.role='chosen_option'`). "As you play me, choose Bird, Cat, Dog, or Poro.
+  I gain that tag. / When I conquer or hold, score 1 point if your units have all of the
+  following tags among them — Bird, Cat, Dog, and Poro." — DEUX pièces : (1) nouveau
+  `AstAssembler::tryParseChooseTagThenGainTag` (skeleton matcher, appelé depuis
+  `buildStaticAbility` comme Baron Nashor — `AbilityShapeClassifier` ne route QUE "As you
+  play THIS" vers Triggered, pas "As you play ME" ; élargir le classifieur aurait cassé 3
+  familles de cartes déjà résolues via le chemin Static, donc géré via un matcher dédié à
+  la place) : `ChooseOptionEffectNode` (options=tags comme strings abstraites) +
+  `ModifierEffectNode` (layer='trait', rule 477.1.a liste Tags parmi les traits) ; (2)
+  nouvelle méthode `SequenceEffectParser::tryParseScorePointIfCollectiveTagsPresent` — "have
+  all of the following tags AMONG THEM" = check COLLECTIF (chaque tag doit apparaître sur
+  AU MOINS UNE unité, pas forcément toutes sur la même), décomposé en un AND de 4
+  `ExistenceConditionNode` (un par tag) — AUCUN nouveau nœud pour cette partie. Zéro
+  régression.
+- **933/952 (98.0%)** — `unl-181-219` (Virtuoso) résolue + 2 cartes bonus
+  (`unl-226-219`/`unl-226-star-219`, texte identique) + 8 cartes silencieusement
+  améliorées (`ogn-091-298`, `ogn-103-298`, `unl-005-219`, `unl-109-219`, `unl-149-219`/
+  `unl-149a-219`, `unl-183-219`, `unl-205-219`, `unl-227-219`/`unl-227-star-219`), **schéma
+  2.119 → 2.120** (`NamedConditionId.is_banished_with_me`). Carte demandée explicitement en
+  entier après question posée (AskUserQuestion) — 3 sous-problèmes empilés :
+  1. **Bug SILENCIEUX corpus-wide corrigé (17 cartes, 0 diagnostic partout)** : "When you
+     play A SPELL/UNIT/GEAR/RUNE, ..." — le TYPE de l'objet joué n'était jamais capturé
+     nulle part (`TriggerClauseParser` le laisse dans `_unparsedContext`, jamais converti
+     en filtre), et un "it" référençant cet objet plus tard restait un `target_binding`
+     dangling à vie — gap explicitement flaggé par le COMMENTAIRE PRÉEXISTANT du code lui
+     même (`AstAssembler::buildTriggeredAbility`, citant "ogn-112-298... 'it' means the
+     just-played spell... deliberately declined to guess"). Fix : `MatchesFilterConditionNode`
+     (déjà dans le schéma, conçu mais jamais câblé — son propre `$comment` décrit VERBATIM
+     ce cas) construit dans `TriggerNode.filters`, et nouvelle méthode
+     `SequenceEffectParser::fillDanglingReferencesWithEventParam()` (sibling de
+     `fillDanglingTargetBindings`) qui résout tout `target_binding` dangling restant vers
+     `ReferenceNode(role='event_param', eventParam='card')` plutôt qu'un binding — l'objet
+     est inhérent à l'ÉVÉNEMENT du trigger, pas un Choose. Scopé strictement à
+     `card_played` (seul verbe évidencé avec ce trailer "a TYPE" dans le corpus) pour ne
+     pas toucher d'autres conventions `_unparsedContext` déjà établies pour d'autres verbes.
+  2. Nouveau `NamedConditionId is_banished_with_me` (rule 395/397, Linked Abilities —
+     "any units banished by effects OTHER THAN component Linked Abilities in the same set
+     cannot be played/referenced", exemple canonique Zero Drive dans le rulebook lui-même,
+     verbatim "banished with X") : concept d'ATTRIBUTION (un objet affecté par UNE
+     habileté liée spécifique, pas par le banish de n'importe quelle autre carte) — utilisé
+     comme `SelectorFilterNode.namedConditions`, même pattern qu'`is_attached_to_me`. Partagé
+     par 5 cartes (`unl-148-219`, `sfd-090-221` restent NON traitées — hors scope de cette
+     session, `unl-181`/`unl-226`/`unl-226-star` traitées).
+  3. Nouvelle méthode `SequenceEffectParser::tryParseIfBanishedWithMeThenClear` (skeleton
+     matcher complet condition+effet en UN bloc, car "each" dans le then-branch n'a aucun
+     mécanisme de binding vers le filtre de la condition — juste une reformulation du MÊME
+     filtre) : `existence(exactly 4, filter={cardTypeIds, namedConditions:[is_banished_with_me]},
+     zone=banishment/controller)` puis `sequence[place_in_zone(each→trash), channel(4),
+     draw(1)]`.
+  Diff corpus vérifié via `normalize_and_diff.py` : uniquement des filtres ADDITIFS (aucune
+  perte d'info), zéro régression, tests au vert.
+- **934/952 (98.1%)** — `unl-186-219` (Death from Below) résolue + 1 carte bonus
+  (`unl-025-219`, silencieusement fausse, 0 diagnostic), **schéma 2.120 → 2.121**
+  (`ActionEffectNode.alternateCost`). "Kill a unit at a battlefield. Then, if it had 3
+  Might or less, you may play this from your trash for [Rainbow]." — DEUX pièces :
+  (1) nouvelle branche additive dans `InEffectConditionParser` pour "if it had/has N
+  [Might] or less/more" → `ComparisonConditionNode` + `StatRefValueNode`, "it" reste un
+  `target_binding` dangling rempli ensuite par le pass antécédent standard de
+  `SequenceEffectParser` (aucun mécanisme nouveau nécessaire, juste jamais câblé pour ce
+  patron précis) ; (2) rule **356.1.a** ("play a card 'for [Cost]', replace the card's
+  Base Costs with [Cost]") — nouveau champ `alternateCost` (ResourceCostNode single-ou-array)
+  sur `ActionEffectNode`, TROISIÈME sibling de `ignoresCost`(waiver total)/`costReduction`
+  (réduction partielle dynamique) : un REMPLACEMENT total du coût. Câblé dans
+  `ActionEffectParser`'s bloc existant play/return/move (trailer "for SYMBOL+"), avec
+  petite méthode `symbolToResourceCost` dupliquée localement (même pattern que
+  `PHASE_WORDS` ailleurs) plutôt que d'injecter une dépendance supplémentaire pour un seul
+  usage. **Piège rencontré et corrigé EN COURS DE SESSION** : la première version mettait
+  `'alternateCost' => null` inconditionnellement dans `$firstAction` (le tableau de base
+  partagé par QUASIMENT TOUTE construction d'action dans cette classe très réutilisée) —
+  provoquait un diff de 541 fichiers (une nouvelle clé `null` apparaissant partout, pas une
+  régression sémantique mais un bruit énorme et contraire à la convention "clé omise sauf
+  si réellement utilisée" déjà établie cette session pour `linkedTo`/`useRestriction`).
+  Corrigé en ajoutant la clé conditionnellement (`if (isset($alternateCost))`) après coup.
+  Bonus : `unl-025-219` ("You may play me from your trash for [E]3[Fury].") partageait le
+  MÊME bug de coût alternatif perdu silencieusement (0 diagnostic), corrigée par le même
+  fix sans travail supplémentaire. Diff corpus final (après correction du piège) : 21
+  fichiers touchés, tous attribuables soit à ce fix soit à la réapparition de fixes de
+  session déjà validés (artefact `git stash` documenté en §9) — zéro régression réelle.
+- **935/952 (98.2%)** — `unl-188-219` (Hextech Gauntlets) résolue, **schéma 2.121 → 2.122**
+  (`CostModifierNode.reductionPerMatch` élargi pour accepter un `StatRefValueNode` en plus
+  de `ResourceCostNode`/array). "[Equip] [E3][Rainbow]. This ability's Energy cost is
+  reduced by the Might of the unit you choose." — DEUX pièces dans
+  `KeywordAbilityResolver::buildEquip` : (1) le trailer (symboles de coût + phrase de
+  réduction) était donné TOUT ENTIER à `CostClauseParser`, provoquant "non-symbol token
+  interrupting a symbol cost run" — désormais coupé au premier point avant le parse du
+  coût ; (2) `ActivatedAbilityNode.costModifiers` (conçu, jamais construit nulle part —
+  même famille que `linkedCostBinding`/`AppliedCostNode` avant leurs sessions respectives)
+  enfin câblé via `appliesTo='ability_activation_cost'` (également jamais construit) : la
+  réduction est DYNAMIQUE (le Might d'une unité choisie, pas un montant fixe), donc
+  `reductionPerMatch` élargi plutôt qu'un nouveau champ — même pattern que
+  `ActionEffectNode.costReduction` (Rumble, Hotheaded) qui établissait déjà cette
+  correspondance StatRefValueNode="reduced by <stat>". "the unit you choose" = la cible
+  d'attach elle-même (rule 818.1.c.2) — `bindingId` partagé entre le coût et l'effet,
+  assigné SEULEMENT quand la réduction dynamique est présente (pas sur les ~43 autres
+  cartes Equip du corpus, pour éviter un diff cosmétique inutile). **Piège rencontré** :
+  premier essai avec `'choose'` au lieu de `'chosen'` dans le match exact (le mot "choose"
+  se canonicalise en `'chosen'`, comme `isChoose()` ailleurs) — 0 diagnostic mais
+  `costModifiers` restait vide silencieusement ; détecté en inspectant le JSON généré, pas
+  le compteur de diagnostics (même discipline que d'habitude). Diff corpus vérifié via
+  `normalize_and_diff.py` : uniquement cette carte touchée, zéro régression.
+- **938/952 (98.5%)** — `unl-189-219` (Bashful Bloom) résolue + 2 cartes bonus
+  (`unl-230-219`/`unl-230-star-219`, texte identique), AUCUN bump de schéma. "[E4],
+  [Exhaust]: Play a ready 3 Might Sprite unit token with [Temporary]. This ability costs
+  [E]1 less for each friendly unit with [Temporary]." — même famille que Hextech Gauntlets
+  (session précédente) mais réduction COMPTÉE plutôt que dynamique-par-stat : nouvelle
+  méthode `AstAssembler::extractCostModifiers` (même pattern "extraire une phrase de fin
+  vers un champ dédié" que `extractUseRestriction`), réutilise directement
+  `DynamicCostReductionParser::parse()` (sa grammaire "I/This cost(s) X less... for each..."
+  déjà complète, y compris le `countedBy`) avec le sujet "This ability" strippé au lieu de
+  "I"/"This", et `appliesTo` réécrit en `'ability_activation_cost'` après coup (le
+  troisième site de construction de ce champ, après Hextech Gauntlets). Nouvelle
+  dépendance `DynamicCostReductionParser` injectée dans `AstAssembler` (constructeur +
+  `AstAssemblerFactory`). Diff corpus vérifié cette fois avec un stash COMPLET de `src/`
+  (git stash partiel devenu peu fiable — plusieurs constructeurs de cette session
+  dépendent les uns des autres, un stash partiel produit un pipeline qui ne compile plus
+  plutôt qu'un faux diff silencieux, détecté via `[ERROR] Failed to build the parser
+  pipeline` dans le log) : 920→938 sur toute la session cumulée (au lieu du commit HEAD),
+  zéro changement inattendu sur les 44 fichiers touchés.
+- **939/952 (98.6%)** — `unl-190-219` (Lilting Lullaby) résolue, **schéma 2.122 → 2.123**
+  (`PermissionId.play_spells`). "[Reaction]. Counter a spell. Its controller can't play
+  spells this turn." — en fait DÉJÀ presque entièrement câblé : le mécanisme générique
+  "SUBJECT can't VERB... this turn" existait déjà dans
+  `SequenceEffectParser::parseWithPossiblePronounSubject` (réutilise `PermissionModifierParser`
+  avec un sujet-pronom enveloppé en TargetNode, `EffectSubjectParser` reconnaît déjà "its
+  controller" → `controller_of_binding` dangling, rempli par le pass antécédent standard).
+  Le SEUL manque réel : `play_spells` absent de la table `PermissionModifierParser::PHRASES`
+  (seul `play_cards`, générique tout-type, existait — trop large pour cette carte qui ne
+  restreint QUE les sorts). Ajout d'une simple entrée de table, aucune nouvelle
+  architecture. Diff corpus : uniquement cette carte touchée, zéro régression.
+- **940/952 (98.7%)** — `unl-194-219` (Shadow) résolue, AUCUN bump de schéma. "If you play
+  me to a battlefield, I enter ready. / [Action][>] [E1][Rainbow], [Exhaust]: [Stun] an
+  enemy unit attacking here." — DEUX pièces, toutes deux réutilisant des
+  `NamedConditionId` déjà existants (aucun nouveau nœud) :
+  1. La condition du Replacement "you play me to a battlefield" (restreint le override
+     d'état d'entrée à la destination "battlefield" plutôt que "base", rule 355.2) →
+     nouvelle branche additive dans `InEffectConditionParser` réutilisant
+     `is_at_battlefield` (déjà existant, "checks whether THIS object itself is at a
+     battlefield") — la destination est déjà déterminée au moment où ce Replacement est
+     évalué.
+  2. **Bug SILENCIEUX corrigé au passage** (0 diagnostic) : "an enemy unit ATTACKING here"
+     perdait entièrement "attacking"/"here" dans `_unparsedContext`. Nouvelle gestion dans
+     `TargetPhraseParser` d'un adjectif POST-nom "attacking"/"defending" sur un FILTRE de
+     cible (distinct du branchement EXISTANT d'`InEffectConditionParser` pour "if it's
+     attacking" sur une référence déjà liée — même `NamedConditionId` `is_attacker`/
+     `is_defender`, position grammaticale différente) → `namedConditions`. "here"
+     immédiatement après un tel adjectif est désormais converti en `is_at_my_battlefield`
+     (au lieu du skip générique habituel) — cas narrow, ne touche PAS le skip générique
+     "here" ailleurs (simplification délibérée affectant beaucoup d'autres cartes, hors
+     scope). Diff corpus vérifié (`TargetPhraseParser` est une classe très partagée) :
+     uniquement cette carte touchée, zéro régression.
+- **941/952 (98.8%)** — `unl-196-219` (Daisy!) résolue en entier (3 sous-problèmes,
+  construits sur demande explicite après question posée), **schéma 2.123 → 2.124**
+  (`TagCoverageCountValueNode`, nouveau membre de `ValueNode` + `CostModifierNode
+  .countedBy` élargi). "I enter ready. / Reduce my cost by [E]1 for each of the following
+  tags among your units — Bird, Cat, Dog, and Poro. / When I attack while your units have
+  all 4 tags, [Stun] an enemy unit here."
+  1. "Reduce my cost by..." — forme IMPÉRATIVE sans sujet "I"/"This" (jamais reconnue par
+     `DynamicCostReductionParser`, qui exige un sujet explicite) — nouveau skeleton exact
+     dans `StaticAbilityParser::parse()`, checké tôt comme les autres formes verbe-en-tête
+     déjà présentes (Victory Score, Bonus Damage).
+  2. `TagCoverageCountValueNode` (nouveau nœud) : "for each of the following tags among Y"
+     compte COMBIEN de tags DISTINCTS d'une liste sont couverts par AU MOINS UNE unité
+     parmi Y (0 à N), un concept d'agrégation différent de `CountValueNode` (compte des
+     OBJETS correspondant à UN filtre) — le pendant "comptage" du check collectif booléen
+     déjà construit pour Ivern (unl-177-219, "have all of the following tags among them").
+  3. **Bug SILENCIEUX corrigé** (0 diagnostic) : la condition de la 3e habileté "while
+     your units have all 4 tags" était perdue enTIèrement (`condition: null`) — "all 4
+     tags" ne les nomme pas, mais fait référence SANS AMBIGUÏTÉ aux 4 mêmes tags nommés
+     explicitement au paragraphe précédent DE LA MÊME CARTE (Bird/Cat/Dog/Poro) —
+     nouvelle branche dans `InEffectConditionParser` réutilisant tel quel le mécanisme
+     AND-of-existence d'Ivern (aucun nouveau nœud pour cette partie), tags codés en dur
+     car lus directement dans le texte imprimé de cette carte (pas une invention).
+  Diff corpus vérifié : uniquement cette carte touchée, zéro régression.
+- **942/952 (98.9%)** — `unl-198-219` (Moonfall) résolue + ~9 cartes améliorées
+  silencieusement, AUCUN bump de schéma. "Choose a battlefield where you have units. You
+  may move up to one enemy unit to that battlefield. Then give enemy units there -2 Might
+  this turn." — DEUX bugs corpus-wide corrigés, tous deux via le pattern "dangling
+  target_binding rempli par le pass antécédent standard" déjà établi :
+  1. **"to THAT battlefield" perdait sa cible (`location`) en silence** — `matchZoneTrailer`
+     (`ActionEffectParser`) gérait déjà `determiner==='this'` (self) mais PAS `'that'` :
+     tombait sur `location: null`. Touchait au moins `unl-112-219`, `unl-055-219`/
+     `unl-055a-219` en plus de Moonfall — ces 3 dernières référencent la destination d'un
+     trigger de MOVE plutôt qu'un Choose explicite (mécanisme d'antécédent différent, pas
+     encore câblé) donc restent avec un binding dangling non rempli après ce fix — pas une
+     régression (au pire égal à l'état précédent, souvent mieux : le JSON signale
+     maintenant explicitement "ceci a besoin d'un binding" au lieu de perdre l'info
+     silencieusement).
+  2. **"units THERE" (dans un filtre de cible) n'était géré nulle part** — seul "here"
+     (skip générique, position self) existait dans `TargetPhraseParser` ; "there" (un
+     battlefield déjà établi PLUS TÔT dans la même habileté) faisait complètement échouer
+     le parseur de grant en aval. Nouvelle branche ajoutant `TargetNode.zone`
+     (zoneId='battlefield', location=target_binding dangling) — même convention
+     qu'Isolate/Kha'Zix pour "at that battlefield"/"here". Diff corpus (`TargetPhraseParser`
+     très partagée) : ~9 cartes bonus touchées, TOUTES des améliorations additives
+     (`_unparsedContext: ["there"]` → zone réel, ou `zone: null` → zone réel), zéro
+     régression, compteur diagnostics inchangé sauf Moonfall (+1 fully-resolved).
+- **943/952 (99.1%)** — `unl-204-219` (Keeper's Verdict) résolue + `sfd-169-221` bonus,
+  **schéma 2.124 → 2.125** (`ZoneRefNode.position` nouvelle valeur `'top_or_bottom'`).
+  "Banish target unit. Its owner places it on the top or bottom of their Main Deck." —
+  1. Verbe "places" absent du Lexicon (reste le mot brut) — nouvelle entrée dédiée
+     `EffectVerbMap` (`'places' => 'place_in_zone'`), séparée de `'put'` plutôt qu'une règle
+     de stemming (cette map est un lookup plat sans normalisation).
+  2. Nouveau bloc dans `ActionEffectParser` pour la destination "on the top or bottom of
+     ZONE" (`ZoneRefNode.position = 'top_or_bottom'`, schéma 2.125) — distinct de `'top'`
+     seul (2.95, Predict) : ici un VRAI CHOIX fait par le joueur au moment du placement,
+     pas un espace réservé spéculatif comme `'bottom'` l'était.
+  3. **Bug corrigé avant merge** (pas un régression déjà publiée, trouvé en cours de
+     construction) : la 1ère implémentation créait un `bindingId` neuf et surnuméraire
+     (`place_target_1`) pour le "owner" de la destination au lieu de réutiliser le
+     `target_binding` ENCORE dangling (`targetBindingId: null`) du pronom "it" ciblé plus
+     tôt par le Banish — corrigé en détectant `reference.role === 'target_binding'` et en
+     construisant la référence "owner" avec CE MÊME binding (toujours null à ce stade), pour
+     que le pass antécédent standard (`fillDanglingTargetBindings`) les résolve ENSEMBLE au
+     final `binding_1` unifié — vérifié : `target.reference.targetBindingId`,
+     `source.targetBindingId` et `toZone.owner.targetBindingId` affichent bien tous
+     `binding_1` dans le JSON généré.
+  Diff corpus vérifié (stash complet `src/`, 27 fichiers changés) : uniquement
+  `unl-204-219` et `sfd-169-221` nouvellement résolues, les 25 autres sont des artefacts de
+  stash déjà connus (retour de fixes de sessions précédentes), zéro régression réelle.
+- **944/952 puis 945/952 (99.3%)** — `unl-205-219` (Abandoned Hall) puis `unl-215-219`
+  (Star Spring) résolues, AUCUN bump de schéma (tout réutilise des champs déjà existants :
+  `SelectorFilterNode.controllerRef` schéma 2.115, `ReferenceNode.role='any_player'`
+  préexistant). Les deux partagent le même gap racine : un trigger sur sujet FIXE
+  ("a player"/rôle `any_player`, `TriggerSubjectParser::ROLE_PATTERNS`) suivi d'un pronom
+  "they"/"they control" dans l'effet, jamais résolu nulle part — `AstAssembler
+  ::buildTriggeredAbility` ne comblait le dangling `target_binding` QUE quand le sujet du
+  trigger était un TargetNode filtré avec bindingId (cas Stealthy Pursuer), jamais pour un
+  rôle fixe sans binding.
+  1. **`unl-205-219`** : "When a player plays a spell, they may give a unit THEY CONTROL
+     here +1 Might this turn." — `TargetPhraseParser` ne reconnaissait que "you control"/
+     "opponent controls" (enum friendly/enemy), jamais "they control" (le joueur
+     DYNAMIQUEMENT identifié par le trigger, pas forcément le contrôleur de l'habileté) —
+     nouvelle branche produisant `SelectorFilterNode.controllerRef` (dangling
+     `target_binding`, champ ajouté CONDITIONNELLEMENT au filtre partagé, jamais en
+     unconditionnel — cf. l'incident `alternateCost` à 541 fichiers). Comblé par une
+     nouvelle méthode `SequenceEffectParser::fillDanglingControllerRefsWithFixedRole()`,
+     scopée EXPRÈS au seul champ `controllerRef` (pas une marche générique comme
+     `fillDanglingTargetBindings`/`fillDanglingReferencesWithEventParam`) : un
+     `target_binding` dangling peut AUSSI légitimement désigner "la carte jouée" (comblé
+     par le pass `card`-eventParam voisin, pour la MÊME habileté déclenchée par
+     `card_played`) — sans ce scoping étroit, testé et confirmé bogué en cours de route (le
+     pass `card` généraliste volait le nœud et résolvait "they control" vers la carte
+     jouée au lieu du joueur), `unl-218-219` (hors scope, "they may pay...to [Buff] IT")
+     illustre déjà ce même piège NON résolu ailleurs dans le corpus — documenté comme trou
+     connu ci-dessous plutôt que traité maintenant.
+  2. **`unl-215-219`** : "The first time a player plays a non-token unit here each turn,
+     they may move another unit they control here to its base." — `FirstTimeTriggerParser`
+     est un point d'entrée de grammaire SÉPARÉ (pas de passage par
+     `buildTriggeredAbility`), donc nécessite sa PROPRE copie du même comblement — mais ici
+     SANS concurrence avec un pass `card`-eventParam (cette classe n'en a pas), donc la
+     variante NON scopée `fillDanglingReferencesWithFixedRole()` (marche générique,
+     sœur de `fillDanglingReferencesWithEventParam`) est sûre et suffisante. Trois
+     sous-problèmes supplémentaires sur cette seule carte :
+     a. `TriggerVerbMap::match()` ne consomme que le verbe nu ("plays"), jamais son objet
+        ("a non-token unit here") — nouveau bloc dédié (skeleton à la main, PAS une
+        dépendance `TargetPhraseParser` injectée pour une seule carte) reconnaissant
+        déterminant + "non-token" (réutilise le vocabulaire déjà établi de
+        `TargetPhraseParser` pour la négation `lacksNamedConditions=['is_token']`) + mot de
+        type d'objet + "here" (`namedConditions=['is_at_my_battlefield']`, même lecture que
+        Lee Sin/Kog'Maw pour "ceci partage le MÊME battlefield que la source de
+        l'habileté") — produit un second filtre `matches_filter` sur `event_param='card'`,
+        AJOUTÉ à côté du filtre `ordinal_occurrence` existant (`TriggerNode.filters` est
+        déjà une LISTE).
+     b. **Bug PRÉEXISTANT découvert et corrigé, corpus-wide** (8 cartes bonus touchées,
+        AUCUNE régression) : `ActionEffectParser::matchZoneTrailer()`'s propre règle
+        "'base' non qualifié = base du contrôleur de l'habileté" (rule 355.2.a, pensée pour
+        Play uniquement) se déclenchait AUSSI pour Move quand le déterminant était
+        "its"/"their" — car le code appelant CONSOMMAIT déjà ce déterminant avant d'appeler
+        `matchZoneTrailer`, qui voyait donc "to its base" comme un "to base" nu et
+        appliquait sa propre valeur par défaut AVANT que le code appelant ait la chance de
+        construire la référence `controller_of_binding` correcte (qui exigeait
+        `toZone.owner === null`, déjà faux à ce stade). Résultat : TOUTE carte "move X to
+        its/their base" où X n'est pas nécessairement le contrôleur de l'habileté (unités
+        ennemies, unités du joueur du trigger...) donnait silencieusement le MAUVAIS
+        contrôleur de base (celui de l'habileté au lieu de celui de l'unité déplacée),
+        zéro diagnostic. Corrigé en faisant gagner `$ownerDeterminer` INCONDITIONNELLEMENT
+        sur ce que `matchZoneTrailer` avait déjà décidé, plutôt que seulement quand son
+        propre `owner` était encore null. Cartes corrigées : `ogn-191-298`, `unl-137-219`,
+        `unl-236-219`/`unl-236-star-219`, `unl-201-219`, `ogn-168-298`, `sfd-043-221`,
+        `unl-124-219`, `unl-207-219` (vérifiées une à une : texte imprimé + JSON généré,
+        toutes passent de `role: 'controller'` erroné à `role: 'controller_of_binding'`
+        correct).
+     c. `source` de l'action `move` (le "they" sujet de la phrase) comblé par le
+        `fillDanglingReferencesWithFixedRole()` non-scopé du point (a) ci-dessus.
+  Trou connu laissé ouvert (hors scope, non dans `report-unresolved` — "résout" déjà avec 0
+  diagnostic, silencieusement faux comme Virtuoso/Moonfall l'étaient avant leurs fixes) :
+  **`unl-218-219`** ("When a player plays a unit here, they may pay [E]1 to [Buff] it.") —
+  AstAssembler's own eventParamFilter mechanism only fires when the unparsed context is
+  EXACTLY "a SPELL/UNIT/GEAR/RUNE" with nothing after (`!isset($unparsedCanon[2])`), donc
+  "a unit HERE" (3 mots) ne construit AUCUN filtre — "a unit" ET "here" disparaissent
+  silencieusement ; ce même trigger a aussi DEUX pronoms dangling ("they"=joueur,
+  "it"=carte jouée) qui ne peuvent PAS être résolus par une marche non-scopée unique (la
+  même ambiguïté structurelle qui a motivé le scoping de
+  `fillDanglingControllerRefsWithFixedRole` au point 1 ci-dessus) — nécessiterait
+  d'étendre `buildTriggeredAbility`'s eventParamFilter à un objet+"here" comme fait pour
+  `FirstTimeTriggerParser` au point 2a, PUIS un ordre de comblement qui distingue
+  correctement "they" (joueur) de "it" (carte) structurellement, pas juste par position.
+  Diff corpus vérifié (`php bin/phpunit`, diagnostics avant/après, inspection JSON
+  carte-par-carte des 8 cartes `move...to base` touchées) : zéro régression.
+- **946/952 (99.4%)** — `unl-206-219` (Altar of Blood) résolue, **schéma 2.125 → 2.126**
+  (`CostGatedEffectNode.payer`, optionnel). "If a unit here would die during combat, its
+  controller may pay [Rainbow][Rainbow][Rainbow] to heal it, exhaust it, and recall it
+  instead." — même famille `would_instead` que Soraka, Wanderer (schéma 2.83,
+  `tryParseWouldDieConditionalInsteadHealExhaustRecall`), nouveau skeleton exact sœur
+  (`tryParseWouldDieDuringCombatCostGatedHealExhaustRecall`) avec 2 différences :
+  1. Pas de condition imbriquée ("if it has less Might than me" chez Soraka) —
+     `condition: null`. "during combat" (qualifie QUELS morts sont surveillées — 'event' est
+     un enum fermé à 2 valeurs sans sous-qualificatif) matché littéralement mais non
+     représenté, même simplification déjà acceptée pour "here" dans le skeleton de Soraka.
+  2. Le remplacement est COST-GATED ("its controller MAY PAY... to...") au lieu
+     d'inconditionnel — `WouldInsteadEffectNode.replacement` est déjà `EffectNode`-typé, un
+     wrapper `cost_gated` y tient sans changement de schéma. Coût = 3× symboles Rainbow →
+     tokenise en `rune_any` (PAS `:rb_rune_rainbow:` littéral — vérifié via debug direct
+     dans le parseur, pas deviné) → array de 3 `ResourceCostNode` (`resource:'power',
+     domain:null`), même motif que sfd-214-221 (4 rainbow) déjà dans le corpus.
+     **Vrai gap découvert** : `CostGatedEffectNode` n'avait AUCUN champ pour "qui paie" —
+     toujours implicitement le contrôleur de l'habileté partout ailleurs dans le corpus,
+     mais ici c'est "SON contrôleur" (celui de l'unité mourante, pas forcément celui de la
+     battlefield) — nouveau champ optionnel `payer` (`ReferenceNode`), null partout
+     ailleurs (comportement implicite inchangé), ici `role='controller_of_binding'` pointant
+     sur `subject.bindingId`.
+  Diff corpus vérifié : uniquement bump de `schemaVersion` sur les 3 cartes Soraka
+  (sfd-173-221/sfd-239-221/sfd-239-star-221, sœurs du même mécanisme `would_instead`),
+  aucun changement structurel, zéro régression.
+- **947/952 (99.5%)** — `unl-210-219` (Forbidding Waste) résolue, AUCUN bump de schéma
+  (tout réutilise `controllerRef`/`is_at_my_battlefield`/`existence` déjà établis). "While a
+  unit here is defending alone, it has -2 Might. (It's alone if there are no other friendly
+  units here.)" — sœur exacte du skeleton déjà existant pour Wuju Bladesman
+  (`ogs-019-024`, "While a friendly unit defends alone, it gets +2 Might.") avec 3
+  différences :
+  1. Pas de restriction de contrôleur sur le sujet ("a unit", pas "a friendly unit") —
+     `controller: null` sur le filtre du sujet lié.
+  2. "here" sur le sujet lui-même → `namedConditions: ['is_at_my_battlefield']` (lecture déjà
+     établie pour les qualificatifs "AT MY BATTLEFIELD", Lee Sin/Kog'Maw).
+  3. **Diminution, pas augmentation** ("-2 Might" contre "+2" chez Wuju Bladesman) — le
+     signe est un token PUNCT('-') séparé que `$earlyCanon` (filtre TOUTE ponctuation sans
+     distinction, contrairement à `ModifierGrantParser::stripPunctuationKeepSigns`) perd —
+     détecté en scannant les `$tokens` bruts directement (même motif que
+     `ModifierGrantParser`), pas deviné.
+  **Bug évité par construction, pas trouvé après coup** : le texte de rappel dit "no other
+  FRIENDLY units here" — "friendly" relatif à l'unité qui MEURT, pas au contrôleur de
+  l'habileté (contrairement à Wuju Bladesman où le sujet est DÉJÀ fixé à `'friendly'`, donc
+  les deux lectures coïncident). Comme le sujet ici est non-restreint ('a unit', n'importe
+  quel contrôleur), utiliser l'enum fixe `controller: 'friendly'` aurait été faux pour un
+  sujet ennemi — même `controllerRef` (schéma 2.115) que Safety Inspector's "each player
+  must kill one of THEIR units" pour la même raison structurelle.
+  Diff corpus vérifié : uniquement bump cosmétique de `schemaVersion` sur `ogs-019-024`
+  (Wuju Bladesman, skeleton voisin), zéro régression. `php bin/phpunit` : seul l'échec connu.
+- **948/952 (99.6%)** — `unl-211-219` (Forgotten Library) résolue, AUCUN bump de schéma.
+  "While you control this battlefield, when you play a spell, if you spent [E]4 or more,
+  [Predict]." — PAS un problème de condition interne (l'"if you spent..." imbriqué
+  fonctionnait déjà, cité dans le commentaire même d'`InEffectConditionParser` comme
+  partagé avec Revna the Lorekeeper/Virtuoso) mais un problème de CLASSIFICATION DE FORME :
+  `AbilityShapeClassifier` ne routait "While X," vers Triggered QUE si suivi immédiatement
+  d'un "when" APRÈS un marqueur FIXE "Once each turn," — un "While <condition libre>,
+  when..." tombait par défaut sur Static, où `StaticAbilityParser` essayait (et échouait)
+  de lire "when you play a spell, if you spent..., Predict." comme sujet+grant.
+  1. `AbilityShapeClassifier` : nouvelle branche générique (pas un mot littéral comme "Once
+     each turn," — le contenu de la condition "While" varie) : si le premier token est
+     "while" ET le token juste après sa propre virgule est "when", route vers Triggered.
+  2. `AstAssembler::buildTriggeredAbility` : nouveau strip symétrique de la clause "While
+     X," en tête (avant le "when...") — PAS le même mécanisme que le "while" DÉJÀ géré à
+     l'intérieur d'une clause trigger ("when a unit dies WHILE I'm at a battlefield", une
+     condition imbriquée AVANT la première virgule DU trigger) : ici la clause "While" est
+     SÉPARÉE, sa propre virgule PRÉCÈDE tout le "when...". Condition parsée et stockée
+     comme `TriggeredAbilityNode.condition`, ANDée avec la condition interne si les deux
+     coexistaient un jour (non évidencé ensemble dans le corpus, mais pas silencieusement
+     écrasée par prudence).
+  3. Vérifié que "you control this battlefield" produit EXACTEMENT la même représentation
+     `existence`/`self` déjà utilisée pour 3 autres cartes corpus avec ce même idiome
+     (`sfd-208-221`, `sfd-211-221`, `sfd-213-221`, déjà "résolues" avant cette session) —
+     simplification préexistante documentée (le hint de contrôleur 'friendly' est
+     silencieusement perdu quand la cible résolue est un pronom/self à filtre vide), PAS
+     une régression ni un nouveau bug introduit ici, juste la cohérence avec l'existant.
+  Diff corpus vérifié : uniquement bump de `schemaVersion` (+ décalage cosmétique de
+  compteur `binding_N` global) sur les 3 cartes sœurs "While you control this
+  battlefield", structure de condition identique avant/après, zéro régression.
+  `php bin/phpunit` : seul l'échec connu.
+- **949/952 (99.7%)** — `unl-214-219` (Ripper's Bay) résolue, **schéma 2.126 → 2.127**
+  (`EventId.returned`). "When a unit here is returned to a player's hand, that player may
+  pay [E]1 to channel 1 rune exhausted." — voix PASSIVE ("is returned"), un gap DOCUMENTÉ
+  depuis la création de `TriggerClauseParser` (son propre docblock cite "When a unit here
+  is returned to a player's hand..." verbatim comme exemple de voix passive non gérée).
+  1. **La mécanique de parsing existait DÉJÀ** : `tryParsePassiveMultiVerb()` gère déjà le
+     motif générique "SUBJECT is/are VERB" (y compris son propre commentaire citant Ripper's
+     Bay NOMMÉMENT pour la branche "contexte de fin avant la vraie virgule" — "to a player's
+     hand" avant la virgule réelle). Seul manquait : `'return'` absent de
+     `TriggerVerbMap::SINGLE_VERBS` (diagnostic `unknown_verb`).
+  2. **Nouveau `EventId` requis** : `EventDictionary.json` a bien une entrée `return`
+     (alias `returned`) mais jamais câblée à un `EventId` de `TriggerNode` — aucune carte
+     du corpus ne déclenchait encore sur cet événement (seul l'usage CÔTÉ EFFET existait,
+     `EffectVerbMap`). Ajout `'returned'` (forme passée, même convention que
+     `recalled`/`recall`) — distinct de `recalled` (rule 449-453, toujours vers Base) et de
+     `move_completed` : `'return'` va toujours vers la MAIN, jamais la Base (même
+     distinction déjà notée par `EffectVerbMap` côté effet).
+  3. "that player" (l'effet) résolvait DÉJÀ correctement vers
+     `{role:'event_param', eventParam:'player'}` via `EffectSubjectParser` — SANS
+     modification supplémentaire (le commentaire de cette classe citait déjà ce card comme
+     motivation historique, sous un nom de carte différent — vraisemblablement une
+     renumérotation antérieure au corpus actuel).
+  **Gap distinct laissé ouvert** (préexistant, PAS introduit ici, affecte 30+ cartes
+  corpus) : "channel N rune EXHAUSTED" — le mot "exhausted" tombe dans
+  `_unparsedContext` plutôt que `ActionEffectNode.enterExhausted` sur TOUTE carte
+  "channel...exhausted" du corpus (vérifié sur `ogn-137-298`, déjà ainsi avant cette
+  session) — simplification établie et acceptée, hors scope de ce fix.
+  Diff corpus vérifié : 949/952 (+1 exact), aucun nouveau diagnostic ailleurs. Le `git
+  diff` complet montre ~950 fichiers touchés mais c'est l'artefact cumulé habituel de
+  cette session entière (bump `schemaVersion` partout + rattrapage de fixes antérieurs
+  jamais re-régénérés en full-corpus, ex. `unl-230-219` : cost_modifier de
+  `extractCostModifiers` déjà construit plus tôt cette session, jamais persisté avant
+  cette régénération complète) — pas des régressions de CE tour. `php bin/phpunit` :
+  seul l'échec connu.
+- `CardAst.schema.json` en version **2.127**. Historique des bumps (tous avec grounding
   précis dans le rulebook, voir §7 pour le détail ; **2.50→2.57 : sessions non
   journalisées ici, voir les messages de commit de la période**) :
 
@@ -253,6 +761,20 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   | 2.111 | `is_in_showdown` dans `NamedConditionId` (Syndra, Transcendent unl-146-219 — "While I'm in a showdown, ..." ; Showdown = état de jeu formel rules 144.1.c/154/806, sibling exact d'`is_in_combat`) |
   | 2.112 | `TokenSpecNode.name` + `CreateTokenEffectNode.onlyIfAbsent` (Baron Nashor unl-147-219/unl-147a-219/unl-238-219 — "add the Baron Pit battlefield token to the board if it's not there already" ; token de battlefield PRÉDÉFINI NOMMÉ (rule 184) + garde d'unicité ; deux champs optionnels non-required, omis pour tout token anonyme) |
   | 2.113 | `move` dans `PermissionId` (Ashe, Frost Archer unl-150-219/unl-150a-219 — "They can't move it this turn" ; restriction de déplacement d'un OBJET, target=l'objet comme move_to_base, distinct des move_to_base/move_here_from_anywhere spécifiques) |
+  | 2.114 | `AppliedCostNode` + `AppliedCostActionNode` (Mageseeker Investigator unl-163-219 — rule 204.4 cite cette carte VERBATIM comme exemple canonique d'Applied Cost : une passive qui taxe une Game Action ("move multiple units to my battlefield") plutôt qu'un coût de play/activation/keyword ; distinct de `CostModifierNode`. payer=all_opponents, cost=[A], perUnitBeyondFirst, action move→battlefield self, simultaneous) |
+  | 2.115 | `SelectorFilterNode.controllerRef` (ReferenceNode optionnel) + `ActionExemptionNode` (Safety Inspector unl-164-219 — "each player must kill one of their units" : `for_each` sur each_player + kill dont "their" est scopé au joueur itéré via `controllerRef`=each_player, que l'enum friendly/enemy relatif au contrôleur ne peut exprimer ; "you don't kill a unit this way" : exemption du contrôleur de l'action distribuée sœur, gâtée sur paid_additional_cost) |
+  | 2.116 | `TriggeredAbilityNode.linkedTo` (ReferenceNode optionnel, rule 390.5 Delayed Linked Ability) + `AdditionalCostAbilityNode.consequence` élargi en single-ou-array de `CostModifierNode` (Ashe, Focused unl-169-219 + Atakhan unl-170-219 — voir §7/§9 pour le détail complet) |
+  | 2.117 | `NamedConditionId` : `is_beginning_phase`/`is_awaken_phase`/`is_draw_phase`/`is_main_phase` (LeBlanc, Fragmented unl-172-219/unl-172a-219 — "If it's your Beginning Phase, ..." condition de phase COURANTE, distincte du trigger PhaseTriggerParser et de la narrowing historique EventOccurredConditionNode.phase) |
+  | 2.118 | `OrdinalOccurrenceConditionNode.phase` (même champ/vocabulaire que `EventOccurredConditionNode.phase`, schéma 2.93 — Shard of Undoing unl-174-219, gap documenté depuis la création de `FirstTimeTriggerParser`) |
+  | 2.119 | `ModifierEffectNode.operation='grant_tag'` + `grantedTag` (string ou ReferenceNode) + `ReferenceNode.role='chosen_option'` (Ivern, Friend to All unl-177-219/unl-177a-219 — "choose Bird, Cat, Dog, or Poro. I gain that tag." ; rule 477.1.a liste Tags parmi les traits altérables, ADDITIF contrairement à `set_trait` ; réutilise `ChooseOptionEffectNode` pour le choix, `grantedTag` relit la valeur choisie) |
+  | 2.120 | `NamedConditionId.is_banished_with_me` (Virtuoso unl-181-219/unl-226-219/unl-226-star-219 — "if there are four spells banished WITH ME" ; rule 395/397 Linked Abilities, attribution d'un objet affecté à UNE habileté liée spécifique, filtre `SelectorFilterNode.namedConditions` même pattern qu'`is_attached_to_me`) |
+  | 2.121 | `ActionEffectNode.alternateCost` (Death from Below unl-186-219 + unl-025-219 — rule 356.1.a "play a card 'for [Cost]', replace the card's Base Costs with [Cost]" ; troisième sibling de `ignoresCost`/`costReduction`, un REMPLACEMENT total plutôt qu'un waiver ou une réduction) |
+  | 2.122 | `CostModifierNode.reductionPerMatch` élargi pour accepter un `StatRefValueNode` (Hextech Gauntlets unl-188-219 — "This ability's Energy cost is reduced by the Might of the unit you choose" ; réduction DYNAMIQUE d'un coût d'activation, même pattern que `ActionEffectNode.costReduction`, `appliesTo='ability_activation_cost'` enfin construit) |
+  | 2.123 | `PermissionId.play_spells` (Lilting Lullaby unl-190-219 — "Its controller can't play spells this turn" ; sibling scopé-par-type de `play_cards`, générique tout-type, trop large pour cette carte) |
+  | 2.124 | `TagCoverageCountValueNode` (nouveau membre de `ValueNode`, `CostModifierNode.countedBy` élargi) (Daisy! unl-196-219 — "Reduce my cost by [E]1 for each of the following tags among your units" ; compte combien de tags DISTINCTS d'une liste sont couverts par au moins une unité, pendant "comptage" du check collectif booléen d'Ivern) |
+  | 2.125 | `ZoneRefNode.position='top_or_bottom'` (Keeper's Verdict unl-204-219 + sfd-169-221 — "places it on the top or bottom of their Main Deck" ; vrai CHOIX du joueur au moment du placement, distinct de `'bottom'` (spéculatif, jamais évidencé seul dans le corpus)) |
+  | 2.126 | `CostGatedEffectNode.payer` (optionnel, `ReferenceNode`) (Altar of Blood unl-206-219 — "its controller may pay [Rainbow][Rainbow][Rainbow] to..." ; null partout ailleurs = contrôleur implicite de l'habileté, ici `controller_of_binding` pointant sur le sujet `would_instead` puisque le payeur n'est pas forcément le contrôleur de la battlefield) |
+  | 2.127 | `EventId.returned` (Ripper's Bay unl-214-219 — "a unit here is returned to a player's hand" ; `EventDictionary.json`'s `return` entry jamais câblée à un `TriggerNode.events` avant cette carte, distinct de `recalled`/rule 449-453 (toujours Base) puisque `return` va toujours vers la Main) |
 
 - **Bug de désynchronisation corrigé** : `AstAssembler::SCHEMA_VERSION` était figé à
   `'1.8'` alors que le schéma déclarait `'2.36'` — tous les fichiers générés étaient
@@ -260,6 +782,49 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   `src/Core/Validation/NoopJsonSchemaValidator.php` ne valide rien réellement.
   Resynchronisé, mais **aucune validation JSON Schema réelle n'est câblée dans le
   pipeline** — reste un vrai trou de robustesse, pas corrigé cette session.
+- **952/952 (100%) — le corpus entier est désormais résolu (0 diagnostic
+  `UNRESOLVED_NODE` partout).** `report-unresolved` ne liste plus AUCUNE carte.
+  Trois entrées traitées, STRICTEMENT dans l'ordre `report-unresolved` : `unl-219-219`
+  (Vaults of Helia), `unl-t04` (Buff, token), `unl-t08` (XP Tracker, token). **AUCUN
+  bump de schéma** (`schemaVersion` reste `2.127`) :
+  1. **`unl-219-219`** : n'avait besoin d'AUCUN nouveau code — déjà réparée
+     silencieusement par un fix de code d'une session antérieure (probablement le
+     `cost_modifier`/`held` de la session `unl-214`), juste jamais régénérée depuis.
+     Une régénération corpus-entier suffisait.
+  2. **`unl-t04` (Buff)** : "A unit may have no more than one buff at a time." —
+     verbatim la phrase que le docblock de classe de `PermissionModifierParser` cite
+     déjà depuis plusieurs sessions comme la règle DÉFAUT (rule 702.3) que
+     `multiple_buffs` (Lee Sin, Ascetic : "I can have any number of buffs") lève en
+     exception. Le concept de schéma (`PermissionId.multiple_buffs`) existait déjà,
+     jamais rattaché au bon côté (restriction plutôt que grant) : "may" fait croire à
+     un `grant_permission` (`PermissionModifierParser::GRANT_VERBS`), mais la phrase
+     énonce une LIMITE, pas un octroi — nouveau skeleton exact-match dans
+     `StaticAbilityParser::parse()` (avant le parsing de sujet générique, même
+     convention que Victory Score/Bonus Damage/Elder Dragon) produisant directement
+     un `restrict_permission` sur `multiple_buffs`, cible "a unit". Zéro nouveau champ
+     de schéma.
+  3. **`unl-t08` (XP Tracker)** : 3 phrases ("Track gained XP here." / "Some cards get
+     bonuses based on your [Level]." / "Some cards can spend XP for powerful
+     effects.") — toutes du texte de rappel PUR décrivant des règles déjà modélisées
+     ailleurs en termes génériques (rule 729.1.a, 824, 730.2), sans mécanique propre à
+     CE token (aucun montant, aucune cible, aucun coût nommé). Même catégorie que
+     l'ability vide `{kind: sequence, steps: []}` qu'`AstAssembler::buildStaticAbility`
+     produit déjà naturellement pour une ligne ENTIÈREMENT parenthétique (Baron Pit,
+     Reflection — investigué cette session via un agent Explore dédié : le mécanisme
+     n'est PAS une détection sémantique de "reminder text", c'est un effet de bord
+     émergent de 5 étages génériques quand la liste de tokens hors-ponctuation est
+     VIDE — `AbilitySegmenter::stripReminder` réduit une ligne 100% parenthétique à un
+     `head` vide, `AbilityShapeClassifier::classify` route tokens-vides vers Static
+     par défaut, `StaticAbilityParser::parse([])` échoue puis `AstAssembler` retente
+     `SequenceEffectParser::parse([])` qui renvoie `sequence[]` vide). Ces 3 lignes ne
+     sont PAS vides (texte réel après tokenisation), donc le mécanisme naturel ne se
+     déclenche pas tout seul — 3 skeletons exact-match ajoutés dans
+     `StaticAbilityParser::parse()` (mêmes canonicalWords vérifiés contre le
+     tokenizer réel, pas devinés) produisant chacun directement `sequence[]`.
+  Diff corpus : régénération complète (952 fichiers touchés au total, dont la
+  majorité = bruit `schemaVersion`/renumérotation déjà présent avant cette session
+  depuis les sessions précédentes non regénérées) ; `bin/phpunit` : 6/6 tests, 1 seul
+  échec **pré-existant sans rapport avec ce travail** (voir §8).
 
 ## 3. Architecture rapide
 
@@ -344,6 +909,23 @@ php bin/console app:riftbound:cards:report-unresolved --limit=20
 - [ ] **Bump `schemaVersion`** dans `CardAst.schema.json` ET dans
       `AstAssembler::SCHEMA_VERSION` (les deux doivent rester synchronisés — c'est
       justement ce qui avait dérivé avant cette session, voir §2).
+- [ ] **Pour mesurer un diff avant/après sans le bruit `binding_N`/`schemaVersion`**,
+      préférer un petit script Python de normalisation (canonicalise `binding_N` par
+      ordre d'apparition dans chaque fichier + neutralise `schemaVersion`) à un `diff -rq`
+      brut — sinon CHAQUE fichier touché par le compteur global `nextBindingId` (souvent
+      100+) ressort comme "différent", noyant les vrais changements sémantiques. Si le
+      diff isolé via `git stash` d'un fichier remonte une carte que tu n'as PAS touchée
+      cette session, vérifie si ce fichier porte AUSSI du travail non-committé d'une
+      session PRÉCÉDENTE avant de le traiter comme une régression — `git stash` revient
+      au dernier COMMIT, pas à "l'état juste avant tes propres modifications" (piège
+      découvert §9). **Dès qu'une session a ajouté une dépendance de constructeur** (ex.
+      injecter `DynamicCostReductionParser` dans `AstAssembler`), un `git stash` PARTIEL
+      (seulement certains fichiers) casse la compilation du pipeline (constructeur/factory
+      désynchronisés) au lieu de produire un faux diff silencieux — repérable via
+      `[ERROR] Failed to build the parser pipeline` dans le log de génération, PAS un
+      diff vide qui semblerait rassurant à tort. Dans ce cas, préférer un stash COMPLET de
+      `src/` (baseline = dernier commit HEAD, pas "juste avant cette session") plutôt que
+      d'essayer d'isoler un seul fichier.
 
 ## 6. Discipline de schéma (rappel de PROJECT_GUIDELINES.md §2)
 
@@ -672,8 +1254,9 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
 - Autres verbes/permissions câblés : `win` → `win_game` (+ "the game" consommé),
   `hide_ignoring_costs`, alias `mights`… voir table des versions.
 - **Les 2 échecs phpunit sont préexistants** (mock anonyme `LlmClientInterface` sans
-  `generateCardAst`, et `OpenAiSchemaCompatibilityTest` qui interdit `const`/`oneOf`
-  alors que le schéma commité en contient 58 — jamais vert depuis le commit initial).
+  `generateCardAst`, et un second test qui interdit `const`/`oneOf` dans le schéma
+  alors que le schéma commité en contient 58 — jamais vert depuis le commit initial ;
+  voir §8 pour le détail).
   Le filet de sécurité reste le diff corpus avant/après, appliqué à chaque fix de
   cette session (zéro régression à chaque mesure).
 
@@ -1796,9 +2379,7 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   restructurés + 4 renumérotations cosmétiques de `bindingId` (compteur global-séquentiel
   pré-existant). **Zéro régression**, résolution 908/952 inchangée. À noter : `bin/phpunit`
   complet a 2 échecs **pré-existants** sans rapport (prouvés en rejouant sur le code
-  stashé) — `RiftboundParseCardsCommandTest` (mock `LlmClientInterface` sans
-  `generateCardAst`) et `OpenAiSchemaCompatibilityTest` (bannit tout `"const"`, alors que
-  le schéma en a 71 depuis toujours).
+  stashé), détaillés en §8.
 
 ## 8. Trous connus, documentés et volontairement laissés ouverts
 
@@ -2018,120 +2599,92 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   hypothèse text-grounded (même niveau de confiance que `is_open`/`combat_tied`). Volume 1
   carte — délibérément laissé ouvert sur demande de l'utilisateur, à reprendre avec une
   vraie phase de conception plutôt qu'un cas mineur.
-- **2 tests `bin/phpunit` cassés, PRÉ-EXISTANTS et sans rapport** (prouvés en rejouant
-  sur le code stashé avant les changements de la session §7 phase) : (1)
-  `RiftboundParseCardsCommandTest` — son mock anonyme de `LlmClientInterface` n'implémente
-  pas la méthode `generateCardAst` (l'interface a dérivé après l'écriture du test),
-  fatal error ; (2) `OpenAiSchemaCompatibilityTest` — `assertStringNotContainsString('"const"')`
-  alors que `CardAst.schema.json` contient 71 `const` (un par node kind) depuis toujours.
-  Aucun des deux n'est causé par le travail CardAst ; à corriger séparément si le harnais
-  de test doit repasser au vert.
+- **Tests `bin/phpunit` cassés, PRÉ-EXISTANTS et sans rapport** (prouvés en rejouant sur
+  le code stashé avant les changements de la session §7 phase) : un test attend qu'une
+  clé JSON Schema (`const`) soit absente du schéma alors que `CardAst.schema.json` en
+  contient plusieurs dizaines (un par node kind) depuis toujours — jamais causé par le
+  travail CardAst ; à corriger séparément si le harnais de test doit repasser au vert.
 
 ## 9. Prochaine étape
 
-**919/952 (96.5%)**. Le scope `unl-*` reste confirmé — continuer STRICTEMENT dans
-l'ordre `report-unresolved` (rappel constant depuis plusieurs sessions : ne jamais
-sauter à une carte "neuve" avant d'avoir traité/documenté celle qui précède).
+**952/952 (100%) — le corpus entier est résolu.** `php bin/console
+app:riftbound:cards:report-unresolved` ne retourne plus AUCUNE carte (voir §2 pour le
+détail des 3 dernières cartes traitées cette session : `unl-219-219`, `unl-t04`,
+`unl-t08`). Il n'y a donc **plus de "prochaine carte" au sens `report-unresolved`** —
+la suite du travail sur ce pipeline, si l'utilisateur souhaite continuer, consiste à
+reprendre un des trous "0 diagnostic mais silencieusement faux" documentés en §8
+(ex. `unl-148-219`/`sfd-090-221`/`unl-218-219` ci-dessous, ou tout autre trou listé en
+§8) plutôt qu'à suivre `report-unresolved` (qui ne peut plus rien indiquer par
+construction — il ne détecte que les diagnostics levés, pas les cas silencieusement
+faux). Rappel important : **`NoopJsonSchemaValidator` reste actif** (§2/§8) — "100%
+résolu" signifie "aucun nœud `unresolved` restant", pas "toute sémantique est
+prouvée correcte".
 
-**`unl-095-219` (Grim Resolve) — RÉSOLU cette session** ("Give a friendly unit +3 Might
-this turn. When it wins a combat this turn, gain 2 XP."). Deux pièces, aucune bump de
-schéma :
-1. `SequenceEffectParser`'s antécédent-binding accepte désormais `kind==='modifier'` en
-   plus de `'action'` — MAIS gaté (nouveau helper `hasDanglingTargetBinding()`) : le cas
-   modifier n'adopte le premier step comme antécédent QUE si un step ultérieur porte un
-   `target_binding` réellement dangling. Le cas `'action'` reste inconditionnel (son
-   comportement committé). Sans ce garde-fou, le widening pulvérisait un `bindingId`
-   inutile sur 254 cartes "Give X +Y" dont aucun pronom ne référence le premier step —
-   changement sémantique silencieux et inutile.
-2. Nouvelle méthode `EffectWrapperParser::parseWhenBoundWinsCombatDelayedEffect`
-   (sibling de `parseWhenBoundDiesDelayedEffect`, `eventId='combat_won'` déjà dans l'enum
-   EventId, seule l'entrée grammaticale manquait). `boundTo` = `target_binding` dangling
-   rempli par le pass antécédent de `SequenceEffectParser` (pointe sur l'unité +Might).
-   **Contrairement à ce que le §9 précédent anticipait**, `gain_xp` garde `target: null`
-   — c'est la convention CORPUS-WIDE constante (15+ cartes : unl-092/127/129/... toutes
-   `target: null`) : l'XP est une ressource de JOUEUR (rule 729/730.1), jamais d'une unité
-   (rule 731 : l'XP ne peut être ciblée/posée sur un objet), donc `null` = "le contrôleur
-   gagne", exactement le raccourci Hunt (rule 823.1.c.1 "my controller gains X XP"). La
-   réécrire vers l'unité aurait violé la rule 731. Aucun code de rewrite conservé.
+Historique (session précédente, pour mémoire) : le scope `unl-*` était confirmé —
+continuer STRICTEMENT dans l'ordre `report-unresolved` (rappel constant depuis
+plusieurs sessions : ne jamais sauter à une carte "neuve" avant d'avoir
+traité/documenté celle qui précède).
 
-Diff corpus before/after (snapshots, binding_N canonicalisés + schemaVersion neutralisé) :
-**UN SEUL changement sémantique réel = unl-095-219** ; les 123 autres fichiers touchés
-sont du pur renumérotage `binding_N` off-by-one (compteur global `nextBindingId` partagé,
-décalé de 1 par le binding supplémentaire — même artefact cosmétique que les sessions
-précédentes). Zéro régression, `AdditionalCostPhaseTest` (5 tests/1079 assertions) au vert.
+Résumé condensé de cette session (détail complet en §2/§7, chronologique) : `unl-166-219`
+(Stalking Wolf) → `unl-169-219` (Ashe, Focused, rule 390.5 Delayed Linked Ability) →
+`unl-170-219` (Atakhan, `linkedCostBinding`) → `unl-172-219`/`unl-172a-219` (LeBlanc,
+Fragmented) → `unl-174-219` (Shard of Undoing) → `unl-177-219`/`unl-177a-219` (Ivern,
+Friend to All, `grant_tag` + choix collectif de tags) → `unl-181-219` (Virtuoso,
+`is_banished_with_me` + fix corpus-wide du binding "it" après "play a TYPE", 17 cartes) →
+`unl-186-219` (Death from Below, `alternateCost` rule 356.1.a) → `unl-188-219`/
+`unl-189-219` (Hextech Gauntlets/Bashful Bloom, `costModifiers`/`ability_activation_cost`
+enfin câblés) → `unl-190-219` (Lilting Lullaby, `PermissionId.play_spells`) → `unl-194-219`
+(Shadow, `is_at_battlefield` réutilisé + fix "attacking here") → `unl-196-219` (Daisy!,
+`TagCoverageCountValueNode`, 3 sous-problèmes) → `unl-198-219` (Moonfall, fix corpus-wide
+"to that battlefield" + "units there", ~9 cartes bonus) → `unl-204-219` (Keeper's Verdict,
+`ZoneRefNode.position='top_or_bottom'` + `sfd-169-221` bonus) → `unl-205-219` (Abandoned
+Hall, `controllerRef` pour "they control") → `unl-215-219` (Star Spring,
+`FirstTimeTriggerParser` objet+"here" + fix corpus-wide `matchZoneTrailer`'s "its/their
+base", 8 cartes bonus) → `unl-206-219` (Altar of Blood, `CostGatedEffectNode.payer`) →
+`unl-210-219` (Forbidding Waste, skeleton sœur de Wuju Bladesman + `controllerRef`) →
+`unl-211-219` (Forgotten Library, `AbilityShapeClassifier`/`AstAssembler` : "While X, when
+Y," routé et strippé comme Triggered) → `unl-214-219` (Ripper's Bay, `EventId.returned` +
+`TriggerVerbMap` — le mécanisme voix-passive existait déjà). Schéma **2.115 → 2.127**.
 
-**`unl-143-219`/`unl-143a-219` (Kha'Zix, Mutating Horror) — RÉSOLUES cette session**
-("When I attack or defend, if an enemy unit is alone here, give me +2 Might this turn and
-gain 2 XP."). Deux corrections, aucun bump de schéma :
-1. Condition "an enemy unit is alone here" → nouveau branchement dans
-   `InEffectConditionParser` construisant le MÊME nœud `existence(exactly 1, enemy unit)`
-   que `tryParseMoveThenAloneAtOrigin` (Isolate unl-124-219), juste `zone.location =
-   {reference: {role: 'self'}}` (here = battlefield de la source au moment du trigger) au
-   lieu du bindingId de move-origin.
-2. **Bug SILENCIEUX corpus-wide corrigé au passage** : "give <target> <grant> AND
-   <effet>" perdait entièrement la clause "and <effet>" (0 diagnostic). Nouveau cas dans
-   `EffectWrapperParser` (branche "give") : quand le membre après "and" n'est pas un
-   second target+grant mais une ACTION (`actionParser` renvoie `kind='action'`), produit
-   une `sequence [grant, action]`. Restreint à `kind='action'` pour que les
-   continuations PROPRES à `ModifierGrantParser` ("Shield 3 and Tank", "and enter
-   ready/exhausted") continuent de tomber sur le chemin single-grant inchangé. A aussi
-   corrigé `ogn-027-298`/`ogn-027a-298` ("...and ready me") et amélioré `unl-155-219`
-   ("...and [Stun] an enemy unit at its location" — le Stun est désormais capturé ; seul
-   "at its location" reste en `_unparsedContext`, gap "its location" préexistant, PAS une
-   régression : avant, toute la clause "and [Stun]" disparaissait).
+**Méthodologie établie cette session, à réutiliser** :
+- Vérifier zéro-régression via un script Python dédié (`normalize_and_diff.py` — canonicalise
+  `binding_N` par ordre d'apparition + neutralise `schemaVersion`) plutôt qu'un `diff -rq`
+  brut (voir §5).
+- Un `git stash push -- <fichiers>` PARTIEL revient au dernier COMMIT, pas à "juste avant
+  cette session" — si un fichier porte aussi du travail non-committé d'une session
+  PRÉCÉDENTE, ce travail réapparaît comme un "faux positif de diff" dans le snapshot
+  "before" (pas une vraie régression, vérifier avant de s'inquiéter). Dès qu'une session a
+  ajouté une dépendance de constructeur (ex. injecter un nouveau parser dans
+  `AstAssembler`), un stash partiel CASSE LA COMPILATION du pipeline au lieu de produire un
+  diff silencieux (`[ERROR] Failed to build the parser pipeline` dans le log) — dans ce cas
+  utiliser un stash COMPLET de `src/` comparé au commit HEAD à la place.
+- Ajouter un nouveau champ optionnel à un nœud PARTAGÉ par de nombreux sites de construction
+  (ex. `ActionEffectNode`) avec une valeur par défaut `null` INCONDITIONNELLE produit un
+  diff massif inutile (541 fichiers observés une fois) — toujours ajouter la clé
+  CONDITIONNELLEMENT (`if (isset($value)) { $array['champ'] = $value; }`).
 
-Diff corpus before/after (baseline = HEAD, binding_N + schemaVersion neutralisés) : **6
-changements sémantiques réels** (unl-095, unl-143, unl-143a, ogn-027, ogn-027a, unl-155 —
-tous des résolutions/améliorations, aucune régression) + 123 renumérotations cosmétiques
-`binding_N`. `AdditionalCostPhaseTest` (5 tests/1079 assertions) au vert.
+**Trou connu laissé ouvert (hors scope de cette session)** : `unl-148-219`
+("Play a unit banished with this.") et `sfd-090-221` ("Play all units banished with this,
+ignoring their costs.") partagent le concept `is_banished_with_me`/rule 395-397 tout juste
+câblé pour Virtuoso, mais restent NON traitées — pas dans l'ordre `report-unresolved`
+actuel (elles "résolvent" déjà avec 0 diagnostic, silencieusement fausses comme Virtuoso
+l'était). `unl-218-219` ("When a player plays a unit here, they may pay [E]1 to [Buff]
+it.") partage le trigger `any_player`+"here" de `unl-205-219`/`unl-215-219` MAIS a EN PLUS
+deux pronoms dangling ambigus ("they"=joueur, "it"=carte) dans la MÊME habileté — le
+scoping `controllerRef`-only de `fillDanglingControllerRefsWithFixedRole` ne suffit pas
+ici (aucun des deux pronoms dangling n'est dans un `controllerRef`). À reprendre
+explicitement si l'utilisateur le demande (voir §2 pour le détail complet).
 
-**`unl-117-219` (Arachnoid Horror)** partage un texte proche ("...if an enemy unit is
-alone there") mais compte déjà "résolue" (0 diagnostic) — silencieusement FAUSSE (le
-`permissionId='play_to_occupied_battlefield'` perd entièrement la condition, jamais
-construite) ; pas touchée (PermissionId n'a pas de slot condition), documentée en §8.
-
-**`unl-145-219`/`unl-145a-219` (Pyke, Returned) — RÉSOLUES cette session** (schéma
-2.110). "Once each turn, when an enemy unit dies while I'm at a battlefield, play a Gold
-gear token exhausted." Trois pièces : (1) `AbilityShapeClassifier` route "Once each turn,
-when..." (sans would/instead) → Triggered ; (2) `AstAssembler::buildTriggeredAbility`
-strippe "Once each turn," → `TriggeredAbilityNode.useRestriction(once_per_turn)` (nouveau
-champ optionnel, rule 383.1) ET extrait "while I'm at a battlefield" → `condition`
-(`is_at_battlefield`, slot existant jamais construit — a nécessité d'injecter
-`InEffectConditionParser` dans `AstAssembler`, le besoin flaggé en §8 pour unl-211) ;
-(3) l'effet token était déjà géré. L'extraction "while <cond>" est GÉNÉRALE (tout trigger)
-et a aussi rempli la condition de `unl-150-219`/`unl-150a-219` qui la perdait
-silencieusement (elles gardent leur diagnostic préexistant sans rapport sur
-/effect/steps/1 — "They can't move it this turn").
-
-**`unl-146-219` (Syndra, Transcendent) — RÉSOLUE cette session** (schéma 2.111,
-`is_in_showdown`). "While I'm in a showdown, your spells have [Repeat]..." — condition
-"I'm in a showdown" via un branchement additif `InEffectConditionParser`, sibling exact
-d'`is_in_combat` (Showdown = état de jeu formel, rules 144.1.c/154/806).
-
-**`unl-147-219`/`unl-147a-219`/`unl-238-219` (Baron Nashor) — RÉSOLUES cette session**
-(schéma 2.112, skeleton matcher `tryParseAddNamedBattlefieldTokenEntry` + `TokenSpecNode
-.name` + `CreateTokenEffectNode.onlyIfAbsent`). Voir §2/§7 pour le détail.
-
-**`unl-150-219`/`unl-150a-219` (Ashe, Frost Archer) — RÉSOLUES cette session** (schéma
-2.113, `move` dans `PermissionId`). Voir §2.
-
-**`unl-156-219` (Deathknell) — RÉSOLUE cette session** ("If I didn't die alone" = négation
-de "I died alone", `existence` negated:false ; branche additive, pas de bump). Voir §2.
-
-**`unl-163-219` (Mageseeker Investigator) — GAP DOCUMENTÉ, délibérément laissé ouvert** sur
-demande de l'utilisateur (péage de mouvement scalé, nouveau nœud de péage à concevoir — voir
-§8 pour le détail complet). Reste `{kind: unresolved}`.
-
-**La prochaine carte à traiter est donc `unl-164-219`** (2 diagnostics : `/effect/steps/0`
-et `/effect/steps/1/then`). Puis `unl-166-219` (`/consequence`, gap `additional_cost`
-"play me to a specific battlefield" déjà documenté §8), `unl-169-219` (`/effect/steps/3`),
-etc.
+**Ces 3 cartes ont été traitées cette session** (voir §2 pour le détail) :
+`unl-219-219` (Vaults of Helia — déjà réparée par un fix antérieur, juste régénérée),
+`unl-t04` (Buff — `restrict_permission`/`multiple_buffs`), `unl-t08` (XP Tracker — 3
+skeletons reminder-only → `sequence[]` vide). `report-unresolved` est maintenant vide.
 
 ```bash
-php bin/console riftbound:ast:generate --card-id unl-164-219 --show-diagnostics
+php bin/console riftbound:ast:generate --show-diagnostics
 ```
 
-Pour la liste à jour (le classement peut changer à chaque correctif) :
+Pour confirmer qu'aucune carte n'est retombée non-résolue après un futur changement :
 
 ```bash
 php bin/console app:riftbound:cards:report-unresolved --limit=20

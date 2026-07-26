@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "sfd-001-221",
     "computedFromRulesTextHash": "a2f4a498b3d1ee81c1362a0e3b785f0eed2eb76632c7f37df17f6d4c854a8e58",
     "abilities": [
@@ -65,7 +65,21 @@
                                 "statComparisons": [],
                                 "hasNamedTag": null
                             },
-                            "zone": null,
+                            "zone": {
+                                "zoneId": "battlefield",
+                                "owner": null,
+                                "location": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": null
+                                    }
+                                }
+                            },
                             "reference": null
                         }
                     }

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-149-219",
     "computedFromRulesTextHash": "7f31b563e634108ccaf32805599e3866ea99d57f0ec2cb0a53f890fdef115485",
     "abilities": [
@@ -20,7 +20,29 @@
                 "reference": {
                     "role": "controller"
                 },
-                "filters": []
+                "filters": [
+                    {
+                        "kind": "matches_filter",
+                        "of": {
+                            "role": "event_param",
+                            "eventParam": "card"
+                        },
+                        "filter": {
+                            "cardTypeIds": [
+                                "spell"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        }
+                    }
+                ]
             },
             "condition": null,
             "effect": {

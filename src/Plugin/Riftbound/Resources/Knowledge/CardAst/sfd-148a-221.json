@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "sfd-148a-221",
     "computedFromRulesTextHash": "3dfee37bf2db99b76813f0787f5be7532897293185854971b369766e0a9ebf47",
     "abilities": [
@@ -32,7 +32,8 @@
                         "kind": "ordinal_occurrence",
                         "ordinal": 1,
                         "scope": "this_turn",
-                        "eventId": null
+                        "eventId": null,
+                        "phase": null
                     }
                 ]
             },
@@ -89,7 +90,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_67",
+                            "bindingId": "binding_66",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {},
@@ -106,7 +107,7 @@
                         "target": null,
                         "source": {
                             "role": "target_binding",
-                            "targetBindingId": "binding_67"
+                            "targetBindingId": "binding_66"
                         },
                         "fromZone": null,
                         "toZone": null,

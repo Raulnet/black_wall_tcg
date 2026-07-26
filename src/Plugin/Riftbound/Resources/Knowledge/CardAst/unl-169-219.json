@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-169-219",
     "computedFromRulesTextHash": "d68fe8ac225430a0bbff4e5d144fc42a34761de6e52c44e0c34e1f4f4e27f543",
     "abilities": [
@@ -23,7 +23,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_9",
+                            "bindingId": "chosen_opponent_1",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {},
@@ -37,13 +37,13 @@
                         "target": null,
                         "source": {
                             "role": "target_binding",
-                            "targetBindingId": null
+                            "targetBindingId": "chosen_opponent_1"
                         },
                         "fromZone": {
                             "zoneId": "hand",
                             "owner": {
                                 "role": "target_binding",
-                                "targetBindingId": null
+                                "targetBindingId": "chosen_opponent_1"
                             }
                         },
                         "toZone": null,
@@ -59,43 +59,102 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_10",
+                            "bindingId": "banished_card_1",
                             "determiner": "a",
                             "quantity": null,
-                            "filter": {
-                                "cardTypeIds": [],
-                                "tags": [],
-                                "lacksTags": [],
-                                "controller": null,
-                                "namedConditions": [],
-                                "lacksNamedConditions": [],
-                                "hasKeywordIds": [],
-                                "excludes": null,
-                                "statComparisons": [],
-                                "hasNamedTag": null
-                            },
-                            "zone": null,
-                            "reference": null
+                            "filter": {},
+                            "zone": {
+                                "zoneId": "hand",
+                                "owner": {
+                                    "role": "target_binding",
+                                    "targetBindingId": "chosen_opponent_1"
+                                }
+                            }
                         }
                     },
                     {
-                        "kind": "unresolved",
-                        "rawText": "When they hold return it to their hand even if I'm no longer on the board",
-                        "reason": "unrecognized leaf effect"
+                        "kind": "action",
+                        "effectId": "banish",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "banished_card_1"
+                            }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
                     }
                 ]
             }
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "held"
+                ],
+                "logic": null,
+                "reference": {
+                    "role": "target_binding",
+                    "targetBindingId": "chosen_opponent_1"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "return",
+                "amount": null,
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {},
+                    "zone": null,
+                    "reference": {
+                        "role": "target_binding",
+                        "targetBindingId": "banished_card_1"
+                    }
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": {
+                    "zoneId": "hand",
+                    "owner": {
+                        "role": "owner_of_binding",
+                        "targetBindingId": "banished_card_1"
+                    }
+                },
+                "resource": null,
+                "domain": null,
+                "attribute": null,
+                "attributeB": null,
+                "enterExhausted": null,
+                "ignoresCost": null,
+                "costReduction": null,
+                "_unparsedContext": []
+            },
+            "linkedTo": {
+                "role": "target_binding",
+                "targetBindingId": "banished_card_1"
+            }
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "unrecognized leaf effect",
-            "abilityIndex": 0,
-            "path": "/effect/steps/3",
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

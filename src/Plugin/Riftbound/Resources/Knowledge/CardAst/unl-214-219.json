@@ -1,23 +1,95 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-214-219",
     "computedFromRulesTextHash": "2c457862b261b409f18f0ebecab5d249892068208afdb9613eb1665f2d3581fa",
     "abilities": [
         {
-            "kind": "unresolved",
-            "rawText": "a unit here is returned to a player's hand",
-            "reason": "trigger clause: unknown_verb"
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "returned"
+                ],
+                "logic": null,
+                "reference": {
+                    "bindingId": "trigger_subject",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "channel",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "rune"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        },
+                        "zone": null,
+                        "reference": null
+                    },
+                    "source": {
+                        "role": "event_param",
+                        "eventParam": "player"
+                    },
+                    "fromZone": null,
+                    "toZone": null,
+                    "resource": null,
+                    "domain": null,
+                    "attribute": null,
+                    "attributeB": null,
+                    "enterExhausted": null,
+                    "ignoresCost": null,
+                    "costReduction": null,
+                    "_unparsedContext": [
+                        "exhausted"
+                    ]
+                }
+            }
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "trigger clause: unknown_verb",
-            "abilityIndex": 0,
-            "path": null,
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

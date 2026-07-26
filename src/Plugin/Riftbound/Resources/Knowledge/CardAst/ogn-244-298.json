@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "ogn-244-298",
     "computedFromRulesTextHash": "4be1a0a9d0cf4c7689f0f13b31a2a09691ae76c295b2d3d0752a444bda679a10",
     "abilities": [
@@ -27,7 +27,7 @@
                                 {
                                     "kind": "choose",
                                     "target": {
-                                        "bindingId": "binding_60",
+                                        "bindingId": "binding_59",
                                         "determiner": "exactly",
                                         "quantity": {
                                             "kind": "constant",
@@ -52,7 +52,7 @@
                                 {
                                     "kind": "choose",
                                     "target": {
-                                        "bindingId": "binding_61",
+                                        "bindingId": "binding_60",
                                         "determiner": "exactly",
                                         "quantity": {
                                             "kind": "constant",
@@ -77,7 +77,7 @@
                                 {
                                     "kind": "choose",
                                     "target": {
-                                        "bindingId": "binding_62",
+                                        "bindingId": "binding_61",
                                         "determiner": "exactly",
                                         "quantity": {
                                             "kind": "constant",
@@ -102,7 +102,7 @@
                                 {
                                     "kind": "choose",
                                     "target": {
-                                        "bindingId": "binding_63",
+                                        "bindingId": "binding_62",
                                         "determiner": "exactly",
                                         "quantity": {
                                             "kind": "constant",

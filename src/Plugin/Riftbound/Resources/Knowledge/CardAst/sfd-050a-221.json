@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "sfd-050a-221",
     "computedFromRulesTextHash": "f1d71253a44f11cc9943266b86ad23cbe81ef27fedb6b89558884583b6512b1b",
     "abilities": [
@@ -23,7 +23,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_12",
+                            "bindingId": "binding_11",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -71,7 +71,7 @@
                                 "zone": null,
                                 "reference": {
                                     "role": "target_binding",
-                                    "targetBindingId": "binding_12"
+                                    "targetBindingId": "binding_11"
                                 }
                             }
                         },
@@ -96,7 +96,7 @@
                             "zone": null,
                             "reference": {
                                 "role": "target_binding",
-                                "targetBindingId": "binding_12"
+                                "targetBindingId": "binding_11"
                             }
                         },
                         "source": null,
@@ -137,7 +137,7 @@
                                 "zone": null,
                                 "reference": {
                                     "role": "target_binding",
-                                    "targetBindingId": "binding_12"
+                                    "targetBindingId": "binding_11"
                                 }
                             }
                         },

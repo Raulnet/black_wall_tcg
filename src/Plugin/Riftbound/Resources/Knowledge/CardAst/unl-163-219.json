@@ -1,23 +1,48 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-163-219",
     "computedFromRulesTextHash": "0a6443170ed8a5edd20d53d052843f08a787b94a366db6af25ee721d15559e3b",
     "abilities": [
         {
-            "kind": "unresolved",
-            "rawText": "Opponents must pay :rb_rune_rainbow: for each unit beyond the first to move multiple units to my battlefield at the same time .",
-            "reason": "static ability verb after subject was not have/has, and did not match the cost-reduction or can/can't/must/don't permission catalogs either"
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "applied_cost",
+                "payer": {
+                    "role": "all_opponents"
+                },
+                "cost": {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": null
+                },
+                "perUnitBeyondFirst": true,
+                "action": {
+                    "kind": "move",
+                    "objectFilter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ]
+                    },
+                    "destination": {
+                        "zoneId": "battlefield",
+                        "owner": null,
+                        "location": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        }
+                    },
+                    "simultaneous": true
+                }
+            }
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "static ability verb after subject was not have/has, and did not match the cost-reduction or can/can't/must/don't permission catalogs either",
-            "abilityIndex": 0,
-            "path": null,
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

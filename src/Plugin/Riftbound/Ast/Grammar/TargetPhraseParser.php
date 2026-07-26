@@ -227,6 +227,7 @@ final class TargetPhraseParser
 
         $determinerWord ??= ($quantity !== null ? 'up_to' : $canonicalWords[0]);
         $controller = $impliedController;
+        $controllerRef = null;
         $excludesSelf = in_array($determinerWord, self::EXCLUDING_DETERMINERS, true)
             || ($canonicalWords[0] === 'your' && ($canonicalWords[1] ?? null) === 'other');
 
@@ -557,6 +558,27 @@ final class TargetPhraseParser
             $pos += 2;
         }
 
+        // "a unit THEY CONTROL here" (Abandoned Hall, unl-205-219: "When a
+        // player plays a spell, they may give a unit they control here +1
+        // Might this turn.") - the SAME "you control"/"you play" qualifier
+        // just above, but "they" instead of the fixed "you" (the acting
+        // player is a TRIGGER-bound player, e.g. any_player, not
+        // necessarily this ability's own controller) - the ordinary
+        // friendly/enemy 'controller' enum can't express this (relative to
+        // the ABILITY's controller, not the referenced player), so this
+        // uses controllerRef (SelectorFilterNode's own field, schema 2.115)
+        // instead, left dangling like every other bare pronoun in this
+        // pipeline (target_binding, targetBindingId: null) for a later
+        // antecedent-fill pass (AstAssembler::buildTriggeredAbility's
+        // fillDanglingReferencesWithFixedRole, for a fixed-role trigger
+        // subject like any_player) to resolve.
+        if ($controllerRef === null && $pos + 1 < $count && $canonicalWords[$pos] === 'they'
+            && in_array($canonicalWords[$pos + 1], ['control', 'play'], true)
+        ) {
+            $controllerRef = ['role' => 'target_binding', 'targetBindingId' => null];
+            $pos += 2;
+        }
+
         // "in your trash" (Dr. Mundo, Expert: "the number of cards in your
         // trash") - unlike "here"/"at a battlefield" (a coarse
         // LocationQualifier gap, skipped without being represented),
@@ -615,11 +637,59 @@ final class TargetPhraseParser
             $pos += 3;
         }
 
+        // "an enemy unit ATTACKING here" (Shadow, unl-194-219, the only
+        // corpus card with this shape) - "attacking"/"defending" as a
+        // TRAILING adjective on a target filter (distinct from
+        // InEffectConditionParser's own 'attacking'->is_attacker mapping,
+        // which applies to an embedded-if condition on an ALREADY-BOUND
+        // reference - same NamedConditionId, different grammatical
+        // position: a filter qualifier on a fresh selection here, not a
+        // check on a pronoun).
+        if ($pos < $count && in_array($canonicalWords[$pos], ['attacking', 'attacker', 'defending', 'defender'], true)) {
+            $namedConditions[] = in_array($canonicalWords[$pos], ['attacking', 'attacker'], true) ? 'is_attacker' : 'is_defender';
+            $pos++;
+        }
+
         // "here" - a location qualifier, consumed but not yet represented as its
         // own TargetNode field (see LocationQualifier gap noted while building
         // AbilityShapeClassifier's trigger-subject work) - skipped rather than
         // left dangling in the unparsed-context trailer.
         if ($pos < $count && $canonicalWords[$pos] === 'here') {
+            // "attacking HERE" (Shadow, unl-194-219) - unlike the generic
+            // bare "here" skip just below (a deliberate, long-standing
+            // simplification affecting many cards with no real cost),
+            // immediately after a combat-designation adjective "here" IS
+            // load-bearing: it restricts the target to units attacking/
+            // defending AT THIS SPECIFIC battlefield (the ability source's
+            // own), not any attacking enemy unit anywhere on the board -
+            // losing it would silently widen the target. Reuses
+            // is_at_my_battlefield, the same NamedConditionId "at my
+            // battlefield" already uses elsewhere in this method.
+            if (array_intersect(['is_attacker', 'is_defender'], $namedConditions) !== []) {
+                $namedConditions[] = 'is_at_my_battlefield';
+            }
+            $pos++;
+        }
+
+        // "give enemy units THERE -2 Might this turn." (Moonfall, unl-198-219,
+        // the only corpus card with this shape) - unlike "here" (self's OWN
+        // location, silently dropped above as a deliberate, long-standing
+        // simplification), "there" refers to an ALREADY-ESTABLISHED
+        // battlefield from earlier in the same ability (a Choose step's own
+        // target, or a trigger's own destination) and is genuinely
+        // load-bearing - dropping it would apply the grant to EVERY enemy
+        // unit on the board instead of just the ones at that one battlefield.
+        // Represented via TargetNode.zone (zoneId='battlefield', a specific
+        // Location narrowing which UNITS qualify - the same convention
+        // Isolate/Kha'Zix's own "at that battlefield"/"here" existence
+        // checks already use), location left as a DANGLING target_binding
+        // (targetBindingId: null) for a later antecedent-fill pass to
+        // resolve, same convention as every other bare pronoun here.
+        if ($pos < $count && $canonicalWords[$pos] === 'there') {
+            $zone = [
+                'zoneId' => 'battlefield', 'owner' => null,
+                'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => null]],
+            ];
             $pos++;
         }
 
@@ -789,23 +859,33 @@ final class TargetPhraseParser
             : (in_array($determinerWord, ['target', 'any', 'exactly', 'at_least'], true) ? $determinerWord
                 : ($quantity !== null ? 'up_to' : 'a'));
 
+        $filter = [
+            'cardTypeIds' => $cardTypeIds,
+            'tags' => $tags,
+            'lacksTags' => $lacksTags,
+            'controller' => $controller,
+            'namedConditions' => $namedConditions,
+            'lacksNamedConditions' => $lacksNamedConditions,
+            'hasKeywordIds' => $hasKeywordIds,
+            'excludes' => $excludesSelf ? ['role' => 'self'] : null,
+            'statComparisons' => $statComparisons,
+            'hasNamedTag' => $hasNamedTag,
+        ];
+        // Added only when actually matched ("they control"/"they play",
+        // Abandoned Hall unl-205-219) - omitted otherwise rather than
+        // carrying an unconditional null, per this project's established
+        // convention for optional fields on a heavily-shared node (see the
+        // handoff doc's own note on the 541-file alternateCost incident).
+        if ($controllerRef !== null) {
+            $filter['controllerRef'] = $controllerRef;
+        }
+
         return [
             'target' => [
                 'bindingId' => null,
                 'determiner' => $determiner,
                 'quantity' => $quantity,
-                'filter' => [
-                    'cardTypeIds' => $cardTypeIds,
-                    'tags' => $tags,
-                    'lacksTags' => $lacksTags,
-                    'controller' => $controller,
-                    'namedConditions' => $namedConditions,
-                    'lacksNamedConditions' => $lacksNamedConditions,
-                    'hasKeywordIds' => $hasKeywordIds,
-                    'excludes' => $excludesSelf ? ['role' => 'self'] : null,
-                    'statComparisons' => $statComparisons,
-                    'hasNamedTag' => $hasNamedTag,
-                ],
+                'filter' => $filter,
                 'zone' => $zone,
                 'reference' => $boundReference,
             ],

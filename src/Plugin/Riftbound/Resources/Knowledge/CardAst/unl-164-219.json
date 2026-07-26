@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-164-219",
     "computedFromRulesTextHash": "3b5432c8dfeb235dae22a514bb765873212c443441fd2910fbfe9a31f3e629c2",
     "abilities": [
@@ -35,9 +35,57 @@
                 "kind": "sequence",
                 "steps": [
                     {
-                        "kind": "unresolved",
-                        "rawText": "must kill one of their units",
-                        "reason": "unrecognized leaf effect"
+                        "kind": "for_each",
+                        "each": {
+                            "bindingId": null,
+                            "determiner": "each",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "each_player"
+                            }
+                        },
+                        "effect": {
+                            "kind": "action",
+                            "effectId": "kill",
+                            "amount": null,
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "a",
+                                "quantity": null,
+                                "filter": {
+                                    "cardTypeIds": [
+                                        "unit"
+                                    ],
+                                    "tags": [],
+                                    "lacksTags": [],
+                                    "controller": null,
+                                    "controllerRef": {
+                                        "role": "each_player"
+                                    },
+                                    "namedConditions": [],
+                                    "lacksNamedConditions": [],
+                                    "hasKeywordIds": [],
+                                    "excludes": null,
+                                    "statComparisons": [],
+                                    "hasNamedTag": null
+                                },
+                                "zone": null,
+                                "reference": null
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        }
                     },
                     {
                         "kind": "conditional",
@@ -53,9 +101,11 @@
                             }
                         },
                         "then": {
-                            "kind": "unresolved",
-                            "rawText": "don't kill a unit this way",
-                            "reason": "unrecognized leaf effect"
+                            "kind": "action_exemption",
+                            "player": {
+                                "role": "controller"
+                            },
+                            "actionEffectId": "kill"
                         },
                         "else": null
                     }
@@ -63,24 +113,5 @@
             }
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "unrecognized leaf effect",
-            "abilityIndex": 1,
-            "path": "/effect/steps/0",
-            "recoverable": true
-        },
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "unrecognized leaf effect",
-            "abilityIndex": 1,
-            "path": "/effect/steps/1/then",
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

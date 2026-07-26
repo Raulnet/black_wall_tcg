@@ -114,6 +114,11 @@ final class EffectWrapperParser
         // it here silently inverted every "-N <stat>" grant into 'increase').
         $words = ModifierGrantParser::stripPunctuationKeepSigns($clauseTokens);
 
+        $matchingPlayCostModifier = $this->tryParseMatchingPlayCostModifier($words);
+        if ($matchingPlayCostModifier !== null) {
+            return $matchingPlayCostModifier;
+        }
+
         $isOptional = false;
         if (count($words) >= 2
             && mb_strtolower($words[0]->canonical ?? $words[0]->raw) === 'you'
@@ -716,6 +721,77 @@ final class EffectWrapperParser
             'ignoresCost' => null, 'costReduction' => null,
             '_unparsedContext' => [],
         ];
+    }
+
+    /**
+     * "your non-token units cost [Energy]1 more to play this turn." (Vaults
+     * of Helia, unl-219-219, the only corpus card with this shape) - a
+     * "SUBJECT cost(s) X more/less to play" cost modifier on OTHER matching
+     * objects (appliesTo='matching_play_cost'), NOT this card's own play
+     * cost - DynamicCostReductionParser's identical-looking "I/This cost(s)
+     * X less" grammar is deliberately fixed to appliesTo='own_play_cost'
+     * and direction='decrease' only (see that class's own docblock), so
+     * this is a separate, narrower skeleton rather than a widening of that
+     * one - the filtered SUBJECT (via TargetPhraseParser, the same "your"/
+     * "non-token"/plural-noun vocabulary already used everywhere else in
+     * this pipeline) becomes appliesToFilter, 'more' is a direction this
+     * class has never needed before (every prior matching_play_cost card is
+     * a permanent decrease), and the trailing "this turn" needs
+     * CostModifierNode.duration (schema 2.128, optional - every other
+     * matching_play_cost card is PERMANENT and omits it, matching this
+     * project's "add optional shared-node fields conditionally" rule).
+     *
+     * @param list<LexicalToken> $words already past punctuation-stripping,
+     *     NOT yet past any subject (this class's caller has not stripped
+     *     one - a filtered plural subject like "your non-token units" is
+     *     not a bare pronoun EffectSubjectParser recognizes)
+     */
+    private function tryParseMatchingPlayCostModifier(array $words): ?array
+    {
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        $targetMatch = $this->targetParser->parse($canon);
+        if ($targetMatch === null) {
+            return null;
+        }
+        $pos = $targetMatch['consumed'];
+        if (!in_array(mb_strtolower($words[$pos]->raw ?? ''), ['cost', 'costs'], true)) {
+            return null;
+        }
+        $pos++;
+        if (!isset($words[$pos]) || $words[$pos]->type !== LexicalTokenType::Symbol) {
+            return null;
+        }
+        $reduction = $this->costReductionParser->symbolToResourceCost($words[$pos]);
+        $pos++;
+        if (!in_array($canon[$pos] ?? null, ['more', 'less'], true)) {
+            return null;
+        }
+        $direction = $canon[$pos] === 'more' ? 'increase' : 'decrease';
+        $pos++;
+        if (($canon[$pos] ?? null) !== 'to' || ($canon[$pos + 1] ?? null) !== 'play') {
+            return null;
+        }
+        $pos += 2;
+
+        $duration = null;
+        if (($words[$pos] ?? null)?->type === LexicalTokenType::Duration && $words[$pos]->canonical === 'this turn') {
+            $duration = ['kind' => 'this_turn', 'condition' => null];
+            $pos++;
+        }
+        if (isset($canon[$pos])) {
+            return null; // leftover trailing words not evidenced in the corpus - surface as unrecognized rather than silently drop.
+        }
+
+        $modifier = [
+            'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $targetMatch['target']['filter'],
+            'reductionPerMatch' => $reduction, 'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => null,
+            'linkedCostBinding' => null, 'direction' => $direction,
+        ];
+        if ($duration !== null) {
+            $modifier['duration'] = $duration;
+        }
+
+        return $modifier;
     }
 
     /**

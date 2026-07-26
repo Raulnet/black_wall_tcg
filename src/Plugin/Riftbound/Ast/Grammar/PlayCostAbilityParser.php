@@ -45,6 +45,7 @@ final class PlayCostAbilityParser
         private readonly CostClauseParser $costParser,
         private readonly TargetPhraseParser $targetParser,
         private readonly SequenceEffectParser $sequenceParser,
+        private readonly DynamicCostReductionParser $costReductionParser,
     ) {
     }
 
@@ -354,6 +355,28 @@ final class PlayCostAbilityParser
                 ];
             }
 
+            // "If you do, I cost [E]1 less for each Energy it costs and
+            // [O]1 less for each Power it costs." (Atakhan, unl-170-219, the
+            // only corpus card with this shape) - a FIFTH "if you do"
+            // consequence shape: DynamicCostReductionParser's own "I cost X
+            // less..." grammar (normally only reached from a top-level
+            // Static ability), fed the killed cost-choice's own bindingId so
+            // "it" resolves to the just-sacrificed object (rule 356's own
+            // additional-cost target, linkedCostBinding's intended case -
+            // see that class's own docblock). Returns either a single
+            // CostModifierNode or (Atakhan's own two "and"-joined Energy/
+            // Power reductions) a 2-element array - both accepted by
+            // AdditionalCostAbilityNode.consequence's single-or-array shape
+            // (schema 2.116).
+            if (($thenCanon[0] ?? null) === 'i' && in_array($thenCanon[1] ?? null, ['cost', 'costs'], true)
+                && isset($costChoice['target']['bindingId'])
+            ) {
+                $linked = $this->costReductionParser->parse(array_slice($thenWords, 1), $costChoice['target']['bindingId']);
+                if ($linked !== null) {
+                    return $linked;
+                }
+            }
+
             return $this->sequenceParser->parse($thenWords);
         }
 
@@ -361,10 +384,47 @@ final class PlayCostAbilityParser
             return $this->parseReduceMyCost($words, $canon, $costChoice);
         }
 
+        // "You may play me to its battlefield (even if you don't have other
+        // units there)." (Stalking Wolf, unl-166-219, the only corpus card
+        // with this shape) - a FOURTH consequence shape: instead of a
+        // follow-up effect or a cost reduction, this WIDENS the play
+        // destination itself (rule 355.2) beyond the normal set (the Ambush
+        // reminder text on this same card already states the default: "a
+        // battlefield where you have units"). "its battlefield" is the
+        // killed object's own location, resolved via the SAME bindingId
+        // bindCostChoiceTarget() already assigned to the cost's own target -
+        // an ActionEffectNode(effectId='play', toZone.location=target_binding)
+        // pointed at an explicit destination already overrides the default
+        // filtered set, so "even if you don't have other units there" is
+        // consumed as a fixed trailing clause rather than modeled as a
+        // separate permission (nothing else in the corpus needs that
+        // trailer represented on its own).
+        if (array_slice($canon, 0, 7) === ['you', 'may', 'play', 'me', 'to', 'its', 'battlefield zone']
+            && array_slice($canon, 7) === ['even', 'if', 'you', "don't", 'have', 'other', 'unit', 'there']
+            && isset($costChoice['target']['bindingId'])
+        ) {
+            return [
+                'kind' => 'action', 'effectId' => 'play', 'amount' => null,
+                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                'source' => null, 'fromZone' => null,
+                'toZone' => [
+                    'zoneId' => 'battlefield',
+                    'owner' => null,
+                    'location' => [
+                        'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+                        'reference' => ['role' => 'target_binding', 'targetBindingId' => $costChoice['target']['bindingId']],
+                    ],
+                ],
+                'resource' => null, 'domain' => null,
+                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+                '_unparsedContext' => [],
+            ];
+        }
+
         return [
             'kind' => 'unresolved',
             'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $words)),
-            'reason' => 'additional-cost consequence was neither "if you do" nor "reduce my cost by"',
+            'reason' => 'additional-cost consequence was neither "if you do" nor "reduce my cost by" nor "you may play me to its ZONE"',
         ];
     }
 

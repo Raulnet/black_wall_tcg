@@ -28,6 +28,24 @@ placeholder for a future second game, and the "Core" (`src/Core`) is intentional
 minimal/generic (LLM client interface, JSON schema validator interface) — game logic must
 never leak into it.
 
+## Documentation projet (.agent/)
+
+Ces fichiers couvrent le projet dans son ensemble (pas uniquement Riftbound) et sont
+importés ici pour être chargés à chaque session :
+
+@.agent/architecture.md
+@.agent/conventions.md
+@.agent/plugin.md
+@.agent/routing.md
+@.agent/database.md
+@.agent/ai.md
+@.agent/lua.md
+@.agent/roadmap.md
+
+Note : `.agent/lua.md` décrit une couche runtime pas encore implémentée (exécution de la
+logique des effets de cartes), distincte du pipeline CardAst ci-dessous qui, lui, sert au
+calcul des coups par l'IA (offline).
+
 ## Commands
 
 ```bash
@@ -64,66 +82,8 @@ report-unresolved commands above as the correctness signal for pipeline changes.
 
 ## CardAst pipeline architecture (the active area of work)
 
-```
-Resources/Cards/cards.json (raw)
-        │  app:riftbound:cards:normalize
-        ▼
-Resources/Cards/cards.normalized.json
-        │  riftbound:ast:generate
-        ▼
-Resources/Knowledge/CardAst/{cardId}.json   (validated against CardAst.schema.json)
-```
-
-Pipeline stages, in order, under `src/Plugin/Riftbound/Ast/`:
-
-```
-Lexing/        Lexer, LexicalToken, LexiconIndex, SymbolIndex
-               → tokenizes card text against the closed Lexicon/Symbol dictionaries
-Segmentation/  AbilitySegmenter, AbilityGrouper
-               → splits card text into abilities/segments using JSON dictionaries
-Grammar/       ~28 classes, one parser per ability "shape"
-```
-
-Key classes in `Ast/Grammar/`:
-- `AbilityShapeClassifier` — decides Static/Triggered/Activated/Replacement/SpellEffect
-- `AstAssembler` — final orchestrator; assembles the per-card AST and owns
-  `SCHEMA_VERSION`, which **must** stay in sync with `Resources/Schema/CardAst.schema.json`'s
-  `schemaVersion` (these have drifted before — always bump both together)
-- `TargetPhraseParser` — the most-reused parser (subjects, targets, zone/type/controller
-  filters); when a new text pattern fails to resolve, check here first
-- `StaticAbilityParser`, `TriggerClauseParser`, `SequenceEffectParser`,
-  `EffectWrapperParser`, `ActionEffectParser`, `CostClauseParser`,
-  `PlayCostAbilityParser`, `InEffectConditionParser`, etc. — one parser per grammatical form
-
-Entry points: `Command/GenerateCardAstCommand.php` wires all ~20 parser objects by hand
-(no DI/service.yaml) so the pipeline is portable — deliberately not autowired.
-`Command/RiftboundReportUnresolvedNodesCommand.php` is the diagnostic/regression tool.
-
-`Resources/Schema/CardAst.schema.json` is the versioned output contract. Every node kind
-change requires grepping for all PHP construction sites of that node (`'kind' => '...'`)
-to keep them in sync, or existing outputs silently become schema-invalid.
-`Resources/Knowledge/*.json` (`Lexicon`, `KeywordDictionary`, `TagDictionary`,
-`EffectDictionary`, `EventDictionary`) are the closed vocabularies — a new game concept
-must extend a dictionary, never be absorbed as a parser special-case.
-`Resources/Knowledge/CardAst/*.json` is generated output, not hand-edited.
-
-### Debugging discipline for this pipeline (see handoff doc §4-§5 for full detail)
-
-- Never guess how a token canonicalizes — verify it (small scratch script instantiating
-  `Lexer`+`LexiconIndex`+`SymbolIndex`, never hand-reasoned). Two different words can
-  canonicalize to the *same* token, creating ambiguity the code must resolve explicitly.
-- Always test against the exact card text from the real corpus JSON, never a retyped
-  paraphrase, and always run the real PHP command — never predict parser behavior by
-  reading code.
-- A card resolving with zero diagnostics doesn't mean it's *correct* — a generic code
-  path can produce a structurally valid but semantically wrong result (lost info in
-  `_unparsedContext`, wrong default). Inspect the generated JSON itself.
-- Measure the whole-corpus diff before/after any change (`--show-diagnostics` with no
-  `--card-id`, plus `report-unresolved`), not just the targeted card — fixes touching a
-  shared canonical token have caused silent regressions on unrelated cards more than once.
-- `NoopJsonSchemaValidator` (`src/Core/Validation/`) means there is currently **no real
-  JSON Schema validation wired into the pipeline** — the corpus-wide diagnostics diff is
-  the only safety net.
+Riftbound-specific — see `src/Plugin/Riftbound/CLAUDE.md` (loaded automatically when
+working in that directory).
 
 ## Broader engine layers (designed, not yet built)
 

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-101-219",
     "computedFromRulesTextHash": "fc5f2a78c58c5029f9983f0035374030b3509593d33664a5577cfc1cb6c66182",
     "abilities": [
@@ -55,7 +55,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_31",
+                            "bindingId": "binding_30",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {},
@@ -82,14 +82,18 @@
                                 "hasKeywordIds": [],
                                 "excludes": null,
                                 "statComparisons": [],
-                                "hasNamedTag": null
+                                "hasNamedTag": null,
+                                "controllerRef": {
+                                    "role": "target_binding",
+                                    "targetBindingId": "binding_30"
+                                }
                             },
                             "zone": null,
                             "reference": null
                         },
                         "source": {
                             "role": "target_binding",
-                            "targetBindingId": "binding_31"
+                            "targetBindingId": "binding_30"
                         },
                         "fromZone": null,
                         "toZone": null,
@@ -101,8 +105,6 @@
                         "ignoresCost": null,
                         "costReduction": null,
                         "_unparsedContext": [
-                            "they",
-                            "control",
                             "to",
                             "the",
                             "same",

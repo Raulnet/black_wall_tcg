@@ -1,0 +1,135 @@
+# Roadmap de développement
+
+## Jeu de démarrage
+
+Seul **Riftbound** est implémenté dans un premier temps.
+L'architecture multi-jeux est en place dès le départ, mais les autres plugins (Magic, Flesh & Blood, Cyberpunk TCG...)
+sont des placeholders vides jusqu'à leur développement effectif.
+
+---
+
+## Phase 1 — Fondations (Core + Riftbound)
+
+### 1.1 Initialisation du projet
+- [ ] Installation Symfony 8, Doctrine, Messenger, Twig
+- [ ] Configuration base de données MySQL 8
+- [ ] Structure des répertoires `src/Core/`, `src/Plugin/`, `resources/lua/`
+- [ ] Fichiers `.agent/` et `CLAUDE.md` en place
+
+### 1.2 Domaine Game et Card
+- [ ] Entité `Game` + migration
+- [ ] Entité `CardSet` + migration
+- [ ] Entité abstraite `Card` (CTI Doctrine, discriminateur `game_type`)
+- [ ] Entité `CardRiftbound extends Card` avec ses attributs spécifiques
+- [ ] Entité `CardEffect`
+- [ ] Entité `CardCombo`
+- [ ] Fixtures : une ligne `games` pour Riftbound, un premier set, quelques cartes
+
+### 1.3 Domaine Deck
+- [ ] Entité `Deck`, `DeckCard`, `DeckProfile`
+- [ ] Interface `DeckAnalyzerInterface`
+- [ ] Implémentation `RiftboundDeckAnalyzer` (archétype, vitesse, courbe de mana, combos détectées)
+- [ ] Déclenchement automatique du `DeckAnalyzer` à la création/modification du deck (event Symfony)
+- [ ] Controller Twig + shell deck builder
+- [ ] API `GET /api/deck/{id}/profile`
+
+### 1.5 Browser de cartes
+- [ ] `CardController` (Twig) — shell du browser
+- [ ] API `GET /api/cards/{gameSlug}` — liste paginée et filtrée
+- [ ] API `GET /api/cards/{gameSlug}/filters` — filtres disponibles par jeu (générés par le plugin)
+- [ ] Ajout d'une méthode `getFilterableAttributes(): array` dans `GameRulesInterface` (ou une interface dédiée `CardBrowserInterface`)
+- [ ] Implémentation `RiftboundCardBrowser` — retourne les filtres Riftbound
+- [ ] JS : construction dynamique des filtres, appels async, pagination
+
+### 1.4 Domaine User
+- [ ] Entité `User`, authentification Symfony Security
+- [ ] Pages login/register
+
+---
+
+## Phase 2 — Moteur de jeu Riftbound
+
+### 2.1 Contrats et plugin
+- [ ] Interfaces `GameRulesInterface`, `AiStrategyInterface`, `CardScorerInterface`, `StateSerializerInterface`
+- [ ] Implémentation `RiftboundRules` (règles de base, actions valides, fin de partie)
+- [ ] `RiftboundPlugin` comme point d'entrée
+
+### 2.2 Session et snapshots
+- [ ] Entité `GameSession`, `GameSnapshot`, `AiDecisionLog`
+- [ ] Service `StateSerializer` — sérialisation/désérialisation complète de l'état
+- [ ] Prise de snapshot à chaque tour
+- [ ] Controller Twig + shell de partie
+- [ ] API `POST /api/session`, `GET /api/session/{id}/state`
+
+### 2.3 Actions joueur
+- [ ] API `POST /api/session/{id}/action`
+- [ ] Validation des actions via `RiftboundRules`
+- [ ] Résolution des effets PHP de base (dégâts, soin, pioche...)
+- [ ] JS : chargement async de l'état, soumission des actions
+
+---
+
+## Phase 3 — IA Riftbound
+
+### 3.1 Heuristiques et profils
+- [ ] Entité `AiProfile`, `HeuristicWeight`
+- [ ] Fixtures : profils agressif, défensif, midrange, combo
+- [ ] Fixtures : poids heuristiques initiaux pour les cartes Riftbound
+
+### 3.2 BehaviorTree
+- [ ] `NodeInterface`, `SelectorNode`, `SequenceNode`, `ConditionNode`, `ActionNode`
+- [ ] `BehaviorTreeRunner`
+- [ ] Arbre de comportement Riftbound (coup létal → défense critique → combo → archétype → défaut)
+
+### 3.3 Scoring et décision
+- [ ] `CardScorer` — calcul de valeur contextuelle (phase × board × combo × profil)
+- [ ] `ActionEvaluator` — évaluation de toutes les actions possibles
+- [ ] `RiftboundCardScorer` — implémentation spécifique
+- [ ] `DecisionLogger` — production des `AiDecisionLog`
+- [ ] `AiEngine` — point d'entrée, orchestre BehaviorTree + Scorer + Logger
+
+### 3.4 Scripting Lua
+- [ ] `LuaSanitizer` — validation liste noire
+- [ ] `LuaScriptLoader` — chargement et cache des scripts
+- [ ] `GameContext` — fonctions exposées aux scripts Lua
+- [ ] Premiers scripts Lua pour les cartes Riftbound à effets custom
+
+---
+
+## Phase 4 — Replay et analyse
+
+- [ ] `ReplayEngine` — rechargement d'un snapshot
+- [ ] API `GET /api/replay/{snapshotId}`, `POST /api/replay/{snapshotId}/what-if`
+- [ ] Controller Twig + shell d'analyse de partie
+- [ ] API `GET /api/session/{id}/decisions` — logs décisionnels IA
+- [ ] Interface joueur : visualisation tour par tour, comparaison décisions IA vs joueur
+
+---
+
+## Phase 5 — Optimiseur génétique
+
+- [ ] Entité `OptimizerRun`, `HeuristicSnapshot`
+- [ ] `GameSimulator` — simulation de N parties entre deux instances IA (effets PHP, sans Lua)
+- [ ] `GeneticOptimizer` — algorithme évolutionnaire sur les `HeuristicWeight`
+- [ ] `WeightUpdater` — application des nouveaux poids en base
+- [ ] `RunOptimizerMessage` + `RunOptimizerHandler` (Symfony Messenger)
+- [ ] Commande Symfony pour lancer manuellement un run d'optimisation
+
+---
+
+## Phase 6 — Ajout des jeux suivants
+
+> À commencer uniquement quand Riftbound est stable et testé.
+
+- [ ] Plugin Magic (entité `CardMagic`, règles pile/priorité, IA dédiée)
+- [ ] Plugin Flesh & Blood (entité `CardFleshAndBlood`, système de pitch, chaîne d'actions)
+- [ ] Plugin Cyberpunk TCG
+- [ ] Autres jeux selon priorité
+
+---
+
+## Conventions de suivi
+
+- Une phase n'est démarrée que quand la précédente est testée
+- Chaque entité a sa migration Doctrine avant tout développement de service
+- Chaque service a ses tests unitaires avant d'être intégré dans un controller

@@ -340,7 +340,7 @@ final class ActionEffectParser
         $fromZone = $revealHandFromZone;
         $toZone = null;
         $ignoresCost = null;
-        if ($effectId === 'play' || $effectId === 'return' || $effectId === 'move') {
+        if ($effectId === 'play' || $effectId === 'return' || $effectId === 'move' || $effectId === 'place_in_zone') {
             // "Play a unit FROM your trash..." / "...play it TO base..." /
             // "...ignoring its Energy cost." - three independent optional
             // trailers on the Play leaf effect (rule 355.2 valid Play
@@ -385,6 +385,62 @@ final class ActionEffectParser
                     $pos = $zoneMatch['pos'];
                 }
             }
+            if ($effectId === 'place_in_zone'
+                && array_slice($canonicalWords, $pos, 3) === ['on', 'the', 'top']
+            ) {
+                // "Its owner places it ON THE TOP OR BOTTOM OF their Main
+                // Deck." (Keeper's Verdict, unl-204-219) / "...put it ON THE
+                // TOP OR BOTTOM OF your Main Deck." (sfd-169-221) - the only
+                // 2 corpus cards with this destination-position phrasing (as
+                // opposed to ZoneRefNode.position's existing SOURCE use,
+                // schema 2.95, "the top N cards of your Main Deck" to
+                // reveal/look at) - 'top_or_bottom' (schema 2.125) since the
+                // acting player CHOOSES between the two at the moment of
+                // placement, a genuine choice neither fixed 'top' nor
+                // 'bottom' alone would represent; only 'top or bottom' is
+                // evidenced (no bare "the top of"/"the bottom of" placement
+                // destination in the corpus), so no single-position variant
+                // is attempted here.
+                $ownerPos = $pos + 3;
+                $isChoice = array_slice($canonicalWords, $ownerPos, 2) === ['or', 'bottom'];
+                if ($isChoice) {
+                    $ownerPos += 2;
+                }
+                if (($canonicalWords[$ownerPos] ?? null) === 'of'
+                    && in_array($canonicalWords[$ownerPos + 1] ?? null, ['your', 'their'], true)
+                    && ($canonicalWords[$ownerPos + 2] ?? null) === 'main deck'
+                ) {
+                    $ownerWord = $canonicalWords[$ownerPos + 1];
+                    if ($ownerWord === 'your') {
+                        $owner = ['role' => 'controller'];
+                    } elseif ($target !== null && ($target['reference']['role'] ?? null) === 'target_binding') {
+                        // "their Main Deck" = the OWNER of the object just
+                        // placed ("it") - $target is already a PRONOUN
+                        // reference (Keeper's Verdict: "it" = the enemy unit
+                        // chosen in the previous sentence), itself still a
+                        // DANGLING target_binding at this point (filled only
+                        // later, by SequenceEffectParser's own antecedent-fill
+                        // pass, which runs AFTER this whole leaf parses) - so
+                        // this owner reference is left dangling too (same
+                        // targetBindingId: null), resolved to the SAME final
+                        // binding by that SAME later pass, rather than
+                        // minting an unrelated fresh bindingId here that
+                        // nothing else would ever reference.
+                        $owner = ['role' => 'owner_of_binding', 'targetBindingId' => $target['reference']['targetBindingId']];
+                    } else {
+                        // Genuine fresh filtered selection (no existing
+                        // binding to reuse) - mint one on demand, the same
+                        // convention matchOwnerHandTrailer's own "return...to
+                        // its owner's hand" branch already uses.
+                        if ($target !== null && ($target['bindingId'] ?? null) === null) {
+                            $target['bindingId'] = 'place_target_1';
+                        }
+                        $owner = ['role' => 'owner_of_binding', 'targetBindingId' => $target['bindingId'] ?? null];
+                    }
+                    $toZone = ['zoneId' => 'main_deck', 'owner' => $owner, 'position' => $isChoice ? 'top_or_bottom' : 'top'];
+                    $pos = $ownerPos + 3;
+                }
+            }
             if (($canonicalWords[$pos] ?? null) === 'to') {
                 $ownerDeterminer = null;
                 $zoneProbePos = $pos + 1;
@@ -395,7 +451,25 @@ final class ActionEffectParser
                 $zoneMatch = $this->matchZoneTrailer($canonicalWords, $zoneProbePos);
                 if ($zoneMatch !== null) {
                     $toZone = $zoneMatch['zone'];
-                    if ($ownerDeterminer !== null && ($toZone['owner'] ?? null) === null) {
+                    if ($ownerDeterminer !== null) {
+                        // Always wins over whatever matchZoneTrailer decided
+                        // internally, regardless of whether it already set an
+                        // owner - matchZoneTrailer's own "unqualified base
+                        // defaults to the controller's own base" rule
+                        // (rule 355.2.a, a PLAY-specific reading) fires
+                        // whenever IT sees no determiner immediately before
+                        // the zone word, but $ownerDeterminer here was
+                        // stripped from canonicalWords by THIS caller before
+                        // ever calling matchZoneTrailer - so from
+                        // matchZoneTrailer's own perspective "to its base"
+                        // looks identical to a truly bare "to base", wrongly
+                        // triggering that PLAY-only default for a MOVE
+                        // destination. Found via Star Spring (unl-215-219):
+                        // "move another unit they control here to ITS base"
+                        // - the moved unit isn't necessarily the ability's own
+                        // controller (controllerRef=any_player), so silently
+                        // defaulting to role='controller' here would name the
+                        // WRONG player's base with zero diagnostics raised.
                         if (in_array($ownerDeterminer, ['my', 'your'], true)) {
                             $toZone['owner'] = ['role' => 'controller'];
                         } else {
@@ -452,6 +526,31 @@ final class ActionEffectParser
                     $pos = $ignorePos + 1;
                 }
             }
+            // "play this FROM YOUR TRASH FOR [Rainbow]." (Death from Below
+            // unl-186-219, Legion Rearguard-style unl-025-219) - rule 356.1.a:
+            // "If an ability or instruction allows you to play a card 'for
+            // [Cost]', replace the card's Base Costs with [Cost]" - a REPLACE,
+            // distinct from ignoresCost (an all-or-nothing waiver to zero) and
+            // costReduction (a partial, dynamically-computed reduction from
+            // the printed cost) - this is a wholly alternate cost. A RUN of
+            // consecutive symbols (mirrors DynamicCostReductionParser's own
+            // "I cost [Energy]4[Calm][Calm] less" handling) rather than a
+            // single one, on the same "not attempted without corpus evidence"
+            // discipline every other run-vs-single split in this pipeline
+            // follows - not evidenced with more than one symbol here, but
+            // cheap to support since the loop shape already exists.
+            if ($effectId === 'play' && ($canonicalWords[$pos] ?? null) === 'for') {
+                $forPos = $pos + 1;
+                $altCosts = [];
+                while (isset($words[$forPos]) && $words[$forPos]->type === LexicalTokenType::Symbol) {
+                    $altCosts[] = $this->symbolToResourceCost($words[$forPos]);
+                    $forPos++;
+                }
+                if ($altCosts !== []) {
+                    $alternateCost = count($altCosts) === 1 ? $altCosts[0] : $altCosts;
+                    $pos = $forPos;
+                }
+            }
         }
 
         $firstAction = [
@@ -473,6 +572,14 @@ final class ActionEffectParser
                 array_slice($words, $pos),
             ),
         ];
+        // alternateCost is optional/non-required (rule 356.1.a's "play ...
+        // for [Cost]" - see the "for" trailer check above) - the key is
+        // added only when actually matched, so every OTHER action this
+        // heavily-shared method builds (the overwhelming majority) stays
+        // byte-for-byte unchanged rather than growing a new always-null key.
+        if (isset($alternateCost)) {
+            $firstAction['alternateCost'] = $alternateCost;
+        }
 
         // "Draw 1 and channel 1 rune exhausted." (Find Your Center) - a
         // SECOND action joined by "and" within the SAME sentence was only
@@ -1045,7 +1152,33 @@ final class ActionEffectParser
                     // determiner is unambiguous (never means "this unit"
                     // here, the noun right after it IS the zone word).
                     ? ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']]
-                    : null);
+                    : ($determiner === 'that'
+                        // "move up to one enemy unit TO THAT battlefield."
+                        // (Moonfall, unl-198-219 + 4 sibling corpus cards:
+                        // unl-112-219, unl-055-219/unl-055a-219, unl-139-219)
+                        // - "that battlefield" refers back to an
+                        // ALREADY-ESTABLISHED battlefield from earlier in the
+                        // same ability (a Choose step's own target, or a
+                        // trigger's own destination) - was previously
+                        // silently dropped to location=null (0 diagnostics,
+                        // the "resolved but wrong" class of bug found
+                        // repeatedly this session: unl-112-219 already
+                        // "resolved" this way before this fix). Left as a
+                        // DANGLING target_binding (targetBindingId: null),
+                        // the same "a later pass resolves it" convention
+                        // every other bare pronoun in this pipeline uses -
+                        // filled by SequenceEffectParser's own
+                        // antecedent-fill pass when an earlier Choose step
+                        // exists (Moonfall's own case); stays dangling
+                        // (still schema-valid, no worse than the prior
+                        // location=null) for the trigger-destination variant
+                        // (unl-112/055/055a), which needs a DIFFERENT
+                        // antecedent source (the move event's own
+                        // destination) not yet wired anywhere - a narrower,
+                        // separate gap, documented in the handoff rather
+                        // than solved here.
+                        ? ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => null]]
+                        : null));
 
             return ['zone' => $location !== null ? ['zoneId' => $zoneId, 'owner' => $owner, 'location' => $location] : ['zoneId' => $zoneId, 'owner' => $owner], 'pos' => $pos];
         } else {
@@ -1067,5 +1200,20 @@ final class ActionEffectParser
         }
 
         return ['zone' => ['zoneId' => $zoneId, 'owner' => $owner], 'pos' => $pos];
+    }
+
+    /** Same Symbol->ResourceCostNode conversion as DynamicCostReductionParser::symbolToResourceCost() - duplicated rather than adding a constructor dependency just for this one "play ... for [Cost]" trailer (rule 356.1.a, see its own call site's comment). */
+    private function symbolToResourceCost(LexicalToken $symbolToken): array
+    {
+        $isEnergy = str_starts_with($symbolToken->raw, ':rb_energy_');
+
+        return [
+            'kind' => 'resource',
+            'resource' => $isEnergy ? 'energy' : 'power',
+            'amount' => $isEnergy ? ($symbolToken->numericValue ?? 1) : 1,
+            'domain' => ($isEnergy || $symbolToken->canonical === null || $symbolToken->canonical === 'rune_any')
+                ? null
+                : (str_starts_with($symbolToken->canonical, 'rune_') ? substr($symbolToken->canonical, 5) : null),
+        ];
     }
 }

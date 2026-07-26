@@ -381,20 +381,73 @@ final class KeywordAbilityResolver
 
     private function buildEquip(AbilitySegment $segment, array $trailerTokens): array
     {
+        // "[Equip] [E3][Rainbow]. This ability's Energy cost is reduced by
+        // the Might of the unit you choose." (Hextech Gauntlets, unl-188-219,
+        // the only corpus card with this shape) - the trailer can carry a
+        // SECOND sentence past the cost itself, a cost modifier on THIS
+        // ability's own activation cost (appliesTo='ability_activation_cost',
+        // designed in the schema but never constructed anywhere before this).
+        // Previously the whole trailer (cost symbols + trailing sentence) was
+        // handed to CostClauseParser as one run, producing "non-symbol token
+        // interrupting a symbol cost run" - split at the first sentence
+        // boundary so the cost parse only ever sees the actual cost.
+        $periodIndex = null;
+        foreach ($trailerTokens as $i => $t) {
+            if ($t->type === LexicalTokenType::Punctuation && $t->raw === '.') {
+                $periodIndex = $i;
+                break;
+            }
+        }
+        $costTokens = $periodIndex !== null ? array_slice($trailerTokens, 0, $periodIndex) : $trailerTokens;
+        $remainderTokens = $periodIndex !== null ? array_slice($trailerTokens, $periodIndex + 1) : [];
+
         // The trailer for Equip IS the cost (rule 818.1.c.2: "[Cost]: Attach this
         // gear to a unit you control.") - reuse CostClauseParser's own segment
         // classification rather than a third copy of it.
-        $costs = $this->costParser->parse($trailerTokens);
+        $costs = $this->costParser->parse($costTokens);
+
+        $targetBindingId = null;
+
+        $costModifiers = [];
+        $remainderWords = array_values(array_filter($remainderTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $remainderCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $remainderWords);
+        if ($remainderCanon === ["this", "ability's", 'energy', 'cost', 'is', 'reduced', 'by', 'the', 'might', 'of', 'the', 'unit', 'you', 'chosen']) {
+            // "the unit you choose" IS the attach target itself (rule
+            // 818.1.c.2's own "a unit you control" - Equip's cost/effect
+            // structure resolves the destination as part of activating this
+            // ability, the same object the effect below attaches to) - bound
+            // via the SAME bindingId given to the effect's own target below,
+            // rather than a fresh unbound reference. bindingId only assigned
+            // when actually needed (this one card), so every other Equip
+            // card's effect.target stays byte-for-byte unchanged.
+            $targetBindingId = 'equip_target_1';
+            $costModifiers[] = [
+                'kind' => 'cost_modifier',
+                'appliesTo' => 'ability_activation_cost',
+                'appliesToFilter' => null,
+                'appliesToKeywordId' => null,
+                'appliesToOrdinal' => null,
+                'reductionPerMatch' => [
+                    'kind' => 'stat_ref', 'stat' => 'might',
+                    'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $targetBindingId]],
+                ],
+                'reductionIsChoice' => null,
+                'countedBy' => null,
+                'minimumCost' => null,
+                'linkedCostBinding' => null,
+                'direction' => 'decrease',
+            ];
+        }
 
         return [
             'kind' => 'activated',
             'costs' => $costs,
-            'costModifiers' => [],
+            'costModifiers' => $costModifiers,
             'permissiveKeywordIds' => [],
             'effect' => [
                 'kind' => 'action',
                 'effectId' => 'attach',
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null],
+                'target' => ['bindingId' => $targetBindingId, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null],
                 'amount' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
                 'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
                 'ignoresCost' => null, 'costReduction' => null,

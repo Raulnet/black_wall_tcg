@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "sfd-081-221",
     "computedFromRulesTextHash": "b636ed19c97be1f4355e7f116024e59a3e01a8a6c200dcdb585a5f6818714f85",
     "abilities": [
@@ -43,11 +43,11 @@
                             "copySource": null,
                             "destination": null
                         },
-                        "bindingId": "binding_33"
+                        "bindingId": "binding_32"
                     },
                     {
                         "kind": "for_each_choice",
-                        "choiceBindingId": "binding_33",
+                        "choiceBindingId": "binding_32",
                         "matchingOption": "did",
                         "effect": {
                             "kind": "create_token",

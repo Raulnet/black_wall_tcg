@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-025-219",
     "computedFromRulesTextHash": "bc0fc4b6901d7fbc26e209530a1ed50111161a6f5dc23a6c7538980a0b5af3a0",
     "abilities": [
@@ -50,10 +50,20 @@
                     "enterExhausted": null,
                     "ignoresCost": null,
                     "costReduction": null,
-                    "_unparsedContext": [
-                        "for",
-                        ":rb_energy_3:",
-                        ":rb_rune_fury:"
+                    "_unparsedContext": [],
+                    "alternateCost": [
+                        {
+                            "kind": "resource",
+                            "resource": "energy",
+                            "amount": 3,
+                            "domain": null
+                        },
+                        {
+                            "kind": "resource",
+                            "resource": "power",
+                            "amount": 1,
+                            "domain": "fury"
+                        }
                     ]
                 }
             }

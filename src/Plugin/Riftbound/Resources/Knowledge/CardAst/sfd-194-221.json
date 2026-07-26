@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "sfd-194-221",
     "computedFromRulesTextHash": "726a49d0c3a9901a218b1abc272dd2553ed42af90163db350a3e44e4757e892f",
     "abilities": [
@@ -18,7 +18,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_44",
+                            "bindingId": "binding_43",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -62,7 +62,7 @@
                             "zone": null,
                             "reference": {
                                 "role": "target_binding",
-                                "targetBindingId": "binding_44"
+                                "targetBindingId": "binding_43"
                             }
                         },
                         "event": "be_dealt_damage",
@@ -80,7 +80,7 @@
                                 "zone": null,
                                 "reference": {
                                     "role": "target_binding",
-                                    "targetBindingId": "binding_44"
+                                    "targetBindingId": "binding_43"
                                 }
                             },
                             "source": null,

@@ -1,51 +1,32 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-t08",
     "computedFromRulesTextHash": "8221464be36e810fa0506d1df8391d82906cfd0140153e7724e842e32039f1f5",
     "abilities": [
         {
-            "kind": "unresolved",
-            "rawText": "Track gained XP here .",
-            "reason": "static ability subject did not match a recognized target phrase"
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "sequence",
+                "steps": []
+            }
         },
         {
-            "kind": "unresolved",
-            "rawText": "Some cards get bonuses based on your Level .",
-            "reason": "static ability subject did not match a recognized target phrase"
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "sequence",
+                "steps": []
+            }
         },
         {
-            "kind": "unresolved",
-            "rawText": "Some cards can spend XP for powerful effects .",
-            "reason": "static ability subject did not match a recognized target phrase"
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "sequence",
+                "steps": []
+            }
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "static ability subject did not match a recognized target phrase",
-            "abilityIndex": 0,
-            "path": null,
-            "recoverable": true
-        },
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "static ability subject did not match a recognized target phrase",
-            "abilityIndex": 1,
-            "path": null,
-            "recoverable": true
-        },
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "static ability subject did not match a recognized target phrase",
-            "abilityIndex": 2,
-            "path": null,
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

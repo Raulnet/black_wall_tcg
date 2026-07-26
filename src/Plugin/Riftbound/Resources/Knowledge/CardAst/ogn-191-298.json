@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "ogn-191-298",
     "computedFromRulesTextHash": "ceae79bacfdbced657a72925bd81c8267d19d12de361f698da82999c48991462",
     "abilities": [
@@ -28,7 +28,7 @@
                 "effectId": "move",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_120",
+                    "bindingId": "move_target_1",
                     "determiner": "a",
                     "quantity": null,
                     "filter": {
@@ -56,7 +56,8 @@
                 "toZone": {
                     "zoneId": "base",
                     "owner": {
-                        "role": "controller"
+                        "role": "controller_of_binding",
+                        "targetBindingId": "move_target_1"
                     }
                 },
                 "resource": null,

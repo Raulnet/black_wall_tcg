@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "ogn-284-298",
     "computedFromRulesTextHash": "c2f25a7c6f54a032fc37b53ce43b61ed77cbdc2a33054a37d48c2a9b5c24a67d",
     "abilities": [
@@ -19,7 +19,8 @@
                         "kind": "ordinal_occurrence",
                         "ordinal": 1,
                         "scope": "this_game",
-                        "eventId": null
+                        "eventId": null,
+                        "phase": null
                     }
                 ]
             },
@@ -32,7 +33,7 @@
                     "amount": 1
                 },
                 "target": {
-                    "bindingId": "binding_134",
+                    "bindingId": "binding_129",
                     "determiner": "a",
                     "quantity": null,
                     "filter": {

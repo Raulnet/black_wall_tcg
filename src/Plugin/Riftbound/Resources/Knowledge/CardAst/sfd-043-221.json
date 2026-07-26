@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "sfd-043-221",
     "computedFromRulesTextHash": "4f7ec7d9045382f9299f313e5a257f6ea0dc6210ae0980c63d8bb151e7af8593",
     "abilities": [
@@ -23,7 +23,7 @@
                 "effectId": "move",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_70",
+                    "bindingId": "move_target_1",
                     "determiner": "any",
                     "quantity": null,
                     "filter": {
@@ -48,7 +48,8 @@
                 "toZone": {
                     "zoneId": "base",
                     "owner": {
-                        "role": "controller"
+                        "role": "controller_of_binding",
+                        "targetBindingId": "move_target_1"
                     }
                 },
                 "resource": null,

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "sfd-162-221",
     "computedFromRulesTextHash": "18e5872bc5e59d23319dd6dd6811319f1b49c1d87f84c634800a32d1d45e90ec",
     "abilities": [
@@ -20,7 +20,7 @@
                         "effectId": "kill",
                         "amount": null,
                         "target": {
-                            "bindingId": "binding_25",
+                            "bindingId": "binding_24",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -82,7 +82,7 @@
                             "kind": "matches_filter",
                             "of": {
                                 "role": "target_binding",
-                                "targetBindingId": "binding_25"
+                                "targetBindingId": "binding_24"
                             },
                             "filter": {
                                 "cardTypeIds": [
@@ -125,7 +125,7 @@
                             "kind": "matches_filter",
                             "of": {
                                 "role": "target_binding",
-                                "targetBindingId": "binding_25"
+                                "targetBindingId": "binding_24"
                             },
                             "filter": {
                                 "cardTypeIds": [

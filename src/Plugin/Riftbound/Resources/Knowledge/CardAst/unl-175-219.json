@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-175-219",
     "computedFromRulesTextHash": "14434c996ad27f8078d739b777f8105e193567e3583efcb11acfbde15192ff3a",
     "abilities": [
@@ -18,7 +18,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_188",
+                            "bindingId": "binding_184",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -54,7 +54,7 @@
                                     "zone": null,
                                     "reference": {
                                         "role": "target_binding",
-                                        "targetBindingId": "binding_188"
+                                        "targetBindingId": "binding_184"
                                     }
                                 },
                                 "source": null,
@@ -84,7 +84,7 @@
                                             "zone": null,
                                             "reference": {
                                                 "role": "target_binding",
-                                                "targetBindingId": "binding_188"
+                                                "targetBindingId": "binding_184"
                                             }
                                         },
                                         "source": null,
@@ -111,7 +111,7 @@
                                             "zone": null,
                                             "reference": {
                                                 "role": "target_binding",
-                                                "targetBindingId": "binding_188"
+                                                "targetBindingId": "binding_184"
                                             }
                                         },
                                         "source": null,

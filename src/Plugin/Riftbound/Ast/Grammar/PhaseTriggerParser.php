@@ -125,6 +125,7 @@ final class PhaseTriggerParser
                 'ordinal' => 1,
                 'scope' => 'this_game',
                 'eventId' => null,
+                'phase' => null,
             ];
             $pos++;
         }

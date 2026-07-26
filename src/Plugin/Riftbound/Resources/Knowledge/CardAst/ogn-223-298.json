@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "ogn-223-298",
     "computedFromRulesTextHash": "076f6761c1c618a1e4f14c4cb23445599cd6379e0f5067e8129a075719cf908b",
     "abilities": [
@@ -86,7 +86,21 @@
                                     "statComparisons": [],
                                     "hasNamedTag": null
                                 },
-                                "zone": null,
+                                "zone": {
+                                    "zoneId": "battlefield",
+                                    "owner": null,
+                                    "location": {
+                                        "bindingId": null,
+                                        "determiner": "self",
+                                        "quantity": null,
+                                        "filter": {},
+                                        "zone": null,
+                                        "reference": {
+                                            "role": "target_binding",
+                                            "targetBindingId": null
+                                        }
+                                    }
+                                },
                                 "reference": null
                             },
                             "source": null,
@@ -99,9 +113,7 @@
                             "enterExhausted": null,
                             "ignoresCost": null,
                             "costReduction": null,
-                            "_unparsedContext": [
-                                "there"
-                            ]
+                            "_unparsedContext": []
                         },
                         "else": null
                     }

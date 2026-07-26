@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-198-219",
     "computedFromRulesTextHash": "12213bdb018c5cd89ba66f5c90ca67811523c48cda0bc17d6012d745c50b9ff9",
     "abilities": [
@@ -18,7 +18,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_128",
+                            "bindingId": "binding_123",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -73,7 +73,18 @@
                             "fromZone": null,
                             "toZone": {
                                 "zoneId": "battlefield",
-                                "owner": null
+                                "owner": null,
+                                "location": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": "binding_123"
+                                    }
+                                }
                             },
                             "resource": null,
                             "domain": null,
@@ -86,24 +97,59 @@
                         }
                     },
                     {
-                        "kind": "unresolved",
-                        "rawText": "there - 2 :rb_might:",
-                        "reason": "grant did not match a recognized arithmetic or keyword-grant shape"
+                        "kind": "modifier",
+                        "layer": "arithmetic",
+                        "operation": "decrease",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "each",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "enemy",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": {
+                                "zoneId": "battlefield",
+                                "owner": null,
+                                "location": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": "binding_123"
+                                    }
+                                }
+                            },
+                            "reference": null
+                        },
+                        "attribute": "might",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 2
+                        },
+                        "grantedKeywordId": null,
+                        "duration": {
+                            "kind": "this_turn",
+                            "condition": null
+                        }
                     }
                 ]
             },
             "additionalCost": null
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "grant did not match a recognized arithmetic or keyword-grant shape",
-            "abilityIndex": 1,
-            "path": "/effect/steps/2",
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

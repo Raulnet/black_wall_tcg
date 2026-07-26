@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.113';
+    private const SCHEMA_VERSION = '2.127';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -77,6 +77,7 @@ final class AstAssembler
         private readonly KeywordIdLookupInterface $keywordLookup,
         private readonly FirstTimeTriggerParser $firstTimeTriggerParser,
         private readonly InEffectConditionParser $conditionParser,
+        private readonly DynamicCostReductionParser $costReductionParser,
     ) {
     }
 
@@ -103,9 +104,21 @@ final class AstAssembler
                 // condition the Static ability itself resolved to.
                 $companion = $built['_companionReplacement'] ?? null;
                 unset($built['_companionReplacement']);
+                // Same second-AbilityNode mechanism as '_companionReplacement'
+                // just above, for a genuinely SEPARATE TriggeredAbilityNode
+                // (rule 390.5, Delayed Linked Ability - see
+                // tryParseAsheFocusedRevealBanishReturn()'s own docblock)
+                // rather than a Replacement sharing the primary ability's
+                // condition - already a fully-built TriggeredAbilityNode, so
+                // no further expansion needed here beyond appending it.
+                $companionTriggered = $built['_companionTriggered'] ?? null;
+                unset($built['_companionTriggered']);
                 $abilities[] = $built;
                 if ($companion !== null) {
                     $abilities[] = $this->buildEntryStateReplacement($built['condition'] ?? null, $companion['target'], $companion['effectId']);
+                }
+                if ($companionTriggered !== null) {
+                    $abilities[] = $companionTriggered;
                 }
             }
         }
@@ -223,6 +236,52 @@ final class AstAssembler
 
     private function buildTriggeredAbility(array $tokens): array
     {
+        $asheFocused = $this->tryParseAsheFocusedRevealBanishReturn($tokens);
+        if ($asheFocused !== null) {
+            return $asheFocused;
+        }
+
+        // "WHILE YOU CONTROL THIS BATTLEFIELD, when you play a spell, if you
+        // spent [E]4 or more, [Predict]." (Forgotten Library, unl-211-219,
+        // the only corpus card with this shape) - a leading "While <cond>,"
+        // clause in front of an entire "When..." trigger, distinct from the
+        // ALREADY-handled "when X WHILE Y," (an intervening condition INSIDE
+        // the trigger clause, before its own first comma - see $whileIdx
+        // below) - here the whole trigger clause comes AFTER a separate,
+        // EARLIER comma-terminated clause of its own. Same "strip the leading
+        // marker clause, carry it forward as this ability's own condition"
+        // idea as the "Once each turn," UseRestriction strip just below, just
+        // producing a real ConditionNode (reused as TriggeredAbilityNode
+        // .condition, merged with any intervening "while" found later via
+        // logical AND - not evidenced together in the corpus, but a single
+        // leading condition should not silently discard one found later).
+        $leadingWhileCondition = null;
+        $leadNonPunctForWhile = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if ($leadNonPunctForWhile !== []
+            && mb_strtolower($leadNonPunctForWhile[0]->canonical ?? $leadNonPunctForWhile[0]->raw) === 'while'
+        ) {
+            $firstCommaIdx = null;
+            foreach ($tokens as $ti => $t) {
+                if ($t->type === LexicalTokenType::Punctuation && $t->raw === ',') {
+                    $firstCommaIdx = $ti;
+                    break;
+                }
+            }
+            if ($firstCommaIdx !== null) {
+                $afterComma = array_values(array_filter(
+                    array_slice($tokens, $firstCommaIdx + 1),
+                    static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+                ));
+                if ($afterComma !== [] && $afterComma[0]->type === LexicalTokenType::Condition && $afterComma[0]->canonical === 'when') {
+                    $parsedLeadingWhile = $this->conditionParser->parse(array_slice($tokens, 1, $firstCommaIdx - 1));
+                    if (($parsedLeadingWhile['kind'] ?? null) !== 'unresolved') {
+                        $leadingWhileCondition = $parsedLeadingWhile;
+                        $tokens = array_values(array_slice($tokens, $firstCommaIdx + 1));
+                    }
+                }
+            }
+        }
+
         // AbilityShapeClassifier routes BOTH "When <subject> <verb>" and "At
         // the start/end of <owner>'s <phase>" to the Triggered shape (both ARE
         // triggered abilities per the rules), but they are different grammars
@@ -314,6 +373,58 @@ final class AstAssembler
             $parsedCondition = $this->conditionParser->parse(array_values(array_slice($clauseTokens, $whileIdx + 1)));
             if (($parsedCondition['kind'] ?? null) !== 'unresolved') {
                 $condition = $parsedCondition;
+            }
+        }
+        if ($leadingWhileCondition !== null) {
+            $condition = $condition !== null
+                ? ['kind' => 'logical', 'op' => 'and', 'conditions' => [$leadingWhileCondition, $condition]]
+                : $leadingWhileCondition;
+        }
+
+        // "When you play A SPELL, ... banish IT." (Virtuoso unl-181-219/
+        // unl-226-219/unl-226-star-219 + 14 other corpus cards sharing this
+        // "When you play a <TYPE>" shape) - the SUBJECT here is "you" (a
+        // player action, correctly resolved to reference=controller), but
+        // the OBJECT of the verb ("a spell") was never captured anywhere:
+        // TriggerClauseParser leaves it in _unparsedContext, and nothing
+        // downstream ever turns it into a filter OR gives it a binding for
+        // "it" to resolve against later - a SILENT gap (0 diagnostics on
+        // every one of these 17 cards) explicitly flagged by this method's
+        // own pre-existing comment on the fillDanglingTargetBindings call
+        // below ("ogn-112-298: 'play a spell... then recycle IT' - 'it'
+        // means the just-played spell... SequenceEffectParser's own fill
+        // pass already tried and, if still null, deliberately declined to
+        // guess"). MatchesFilterConditionNode already exists in the schema
+        // for exactly this ('when a player plays a spell constrains
+        // card_played's card parameter to cardTypeIds=[spell]' - its own
+        // $comment, designed but never wired here), placed into
+        // TriggerNode.filters; "it" resolves via ReferenceNode(role=
+        // 'event_param', eventParam='card') instead of a target_binding,
+        // since there is no Choose step to bind to - the object is
+        // inherent to the event itself. Scoped narrowly to card_played (the
+        // only verb evidenced with this "a TYPE" trailing shape in the
+        // corpus) to avoid touching other verbs' own established
+        // _unparsedContext conventions (e.g. "with a spell" source-type
+        // filtering, a different existing mechanism).
+        $eventParamFilter = null;
+        if ($result['triggerNode']['events'] === ['card_played']) {
+            $unparsedCanon = array_map(
+                static fn (string $w): string => mb_strtolower($w),
+                $result['triggerNode']['_unparsedContext'] ?? [],
+            );
+            if (in_array($unparsedCanon[0] ?? null, ['a', 'an'], true)
+                && in_array($unparsedCanon[1] ?? null, ['spell', 'unit', 'gear', 'rune'], true)
+                && !isset($unparsedCanon[2])
+            ) {
+                $eventParamFilter = [
+                    'kind' => 'matches_filter',
+                    'of' => ['role' => 'event_param', 'eventParam' => 'card'],
+                    'filter' => [
+                        'cardTypeIds' => [$unparsedCanon[1]], 'tags' => [], 'lacksTags' => [],
+                        'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [],
+                        'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [], 'hasNamedTag' => null,
+                    ],
+                ];
             }
         }
 
@@ -425,6 +536,38 @@ final class AstAssembler
             // overwrite an honest "don't know" with a WRONG answer instead
             // of a merely incomplete one.
             $effect = $this->sequenceParser->fillDanglingTargetBindings($effect, $triggerReference['bindingId']);
+        } elseif (($triggerReference['bindingId'] ?? null) === null && isset($triggerReference['role']) && ($effect['kind'] ?? null) !== 'sequence') {
+            // "When a player plays a spell, they may give a unit THEY CONTROL
+            // here +1 Might this turn." (Abandoned Hall, unl-205-219) - the
+            // trigger subject here is a FIXED role (any_player), not a
+            // filtered TargetNode with a bindingId (Stealthy Pursuer's case
+            // just above) - "a player"/"an opponent"/"each player" etc. never
+            // get a bindingId (TriggerSubjectParser::ROLE_PATTERNS only ever
+            // emits a bare role). "They control" in the effect still needs
+            // the SAME antecedent though - filled by replacing the dangling
+            // controllerRef wholesale with the trigger's own fixed role (no
+            // targetBindingId concept applies to a role like 'any_player',
+            // unlike an object binding). Deliberately runs BEFORE the
+            // card-eventParam fill just below and uses the CONTROLLER-REF-
+            // scoped sibling (not the general fillDanglingReferencesWithFixedRole
+            // - see its own docblock for why order/scoping matters here:
+            // an unscoped fill running before the card-fill would greedily
+            // consume EVERY dangling node, including ones that should
+            // resolve to "the played card" instead, e.g. unl-218-219's own
+            // still-open "they may pay [E]1 to [Buff] IT" gap).
+            $effect = $this->sequenceParser->fillDanglingControllerRefsWithFixedRole($effect, $triggerReference['role']);
+        }
+
+        if ($eventParamFilter !== null) {
+            // Any target_binding STILL dangling after SequenceEffectParser's
+            // own internal antecedent-fill pass (which already tried every
+            // CLOSER antecedent within the effect itself, e.g. a Choose step)
+            // can only mean "it"/"them" referring to the event's own object -
+            // safe to fill unconditionally, unlike the trigger-subject fill
+            // just above (which is deliberately scoped to non-sequence
+            // effects for the opposite reason: a closer antecedent might
+            // still be found WITHIN a multi-step sequence for that case).
+            $effect = $this->sequenceParser->fillDanglingReferencesWithEventParam($effect, 'card');
         }
 
         $node = [
@@ -434,7 +577,7 @@ final class AstAssembler
                 'events' => $result['triggerNode']['events'],
                 'logic' => $result['triggerNode']['logic'],
                 'reference' => $triggerReference,
-                'filters' => [],
+                'filters' => $eventParamFilter !== null ? [$eventParamFilter] : [],
             ],
             'condition' => $condition,
             'effect' => $effect,
@@ -591,6 +734,184 @@ final class AstAssembler
     }
 
     /**
+     * "When you play me, choose an opponent. They reveal their hand. Choose
+     * a card revealed this way and banish it. When they hold, return it to
+     * their hand (even if I'm no longer on the board)." (Ashe, Focused
+     * unl-169-219, the only corpus card with this shape) - a fully custom
+     * skeleton matcher (same discipline as tryParseAddNamedBattlefieldTokenEntry
+     * / SequenceEffectParser's own tryParseOpponentRevealsHandThenPlayStun),
+     * every word verified in canonical form. Two distinct problems bundled
+     * into one card, built together on explicit user instruction:
+     *
+     *   1. "Choose a card revealed this way and banish it." - the "and
+     *      banish it" continuation after a Choose step has no existing
+     *      grammar path (SequenceEffectParser::isChoose()'s own "and
+     *      <second target>" continuation only handles a SECOND filtered
+     *      selection, not a following ACTION on the first one). "revealed
+     *      this way" means "from the hand just revealed by the chosen
+     *      opponent" - resolved directly to that Choose step's own
+     *      bindingId (zone=hand, owner=target_binding), the SAME shape
+     *      Insightful Investigator (unl-135-219) already uses for "a card
+     *      FROM THEIR HAND" - not a generic filter, since nothing else in
+     *      the corpus needs "revealed this way" represented on its own.
+     *
+     *   2. "When they hold, return it to their hand (even if I'm no longer
+     *      on the board)." is a SEPARATE Triggered Ability generated by the
+     *      first, not a continuation of its effect sequence - rule 390.5
+     *      (Delayed Linked Ability): since the generating ability's own
+     *      effect (banish) moved the card to a non-board zone, this
+     *      second ability's active window is tied to THAT OBJECT's zone
+     *      (rule 390.5.a/390.5.c.1), not the source's own board presence
+     *      (rule 383.2.c's ordinary default) - exactly what "even if I'm no
+     *      longer on the board" states outright. Modeled as a SECOND
+     *      top-level TriggeredAbilityNode via TriggeredAbilityNode.linkedTo
+     *      (schema 2.116), returned here as '_companionTriggered' and
+     *      appended by assemble() - the same second-AbilityNode mechanism
+     *      already used for Scorchclaw/Monch's compound Static grant
+     *      ('_companionReplacement'), just for a different node kind. Its
+     *      trigger.reference and linkedTo both reuse the FIRST ability's own
+     *      "Choose an opponent"/"Choose a card" bindingIds directly - a
+     *      deliberate cross-ability reference, justified specifically by
+     *      rule 390.5 being about a Delayed Linked Ability that outlives and
+     *      references the ability that generated it.
+     *
+     * @param list<LexicalToken> $tokens the WHOLE ability's tokens, checked
+     *     from the very start (mirrors tryParseAddNamedBattlefieldTokenEntry)
+     */
+    private function tryParseAsheFocusedRevealBanishReturn(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        $expected = [
+            'when', 'you', 'play', 'me', 'chosen', 'a', 'opponent',
+            'they', 'reveal', 'their', 'hand',
+            'chosen', 'a', 'card', 'reveal', 'this', 'way', 'and', 'banish', 'it',
+            'when', 'they', 'hold', 'return', 'it', 'to', 'their', 'hand',
+            'even', 'if', "i'm", 'no', 'longer', 'on', 'the', 'play area',
+        ];
+        if ($canon !== $expected) {
+            return null;
+        }
+
+        $opponentBindingId = 'chosen_opponent_1';
+        $cardBindingId = 'banished_card_1';
+        $opponentRef = ['role' => 'target_binding', 'targetBindingId' => $opponentBindingId];
+        $cardRef = ['role' => 'target_binding', 'targetBindingId' => $cardBindingId];
+        $bareAction = static fn (string $effectId, ?array $target, ?array $source): array => [
+            'kind' => 'action', 'effectId' => $effectId, 'amount' => null, 'target' => $target, 'source' => $source,
+            'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+            '_unparsedContext' => [],
+        ];
+        $boundTarget = static fn (array $reference): array => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $reference];
+
+        $chooseOpponent = ['kind' => 'choose', 'target' => ['bindingId' => $opponentBindingId, 'determiner' => 'a', 'quantity' => null, 'filter' => (object) [], 'zone' => null]];
+
+        $revealAction = $bareAction('reveal', null, $opponentRef);
+        $revealAction['fromZone'] = ['zoneId' => 'hand', 'owner' => $opponentRef];
+
+        $chooseCard = ['kind' => 'choose', 'target' => ['bindingId' => $cardBindingId, 'determiner' => 'a', 'quantity' => null, 'filter' => (object) [], 'zone' => ['zoneId' => 'hand', 'owner' => $opponentRef]]];
+
+        $banishAction = $bareAction('banish', $boundTarget($cardRef), null);
+
+        $returnAction = $bareAction('return', $boundTarget($cardRef), null);
+        $returnAction['toZone'] = ['zoneId' => 'hand', 'owner' => ['role' => 'owner_of_binding', 'targetBindingId' => $cardBindingId]];
+
+        return [
+            'kind' => 'triggered',
+            'permissiveKeywordIds' => [],
+            'trigger' => ['events' => ['card_played'], 'logic' => null, 'reference' => ['role' => 'controller'], 'filters' => []],
+            'condition' => null,
+            'effect' => ['kind' => 'sequence', 'steps' => [$chooseOpponent, $revealAction, $chooseCard, $banishAction]],
+            '_companionTriggered' => [
+                'kind' => 'triggered',
+                'permissiveKeywordIds' => [],
+                'trigger' => ['events' => ['held'], 'logic' => null, 'reference' => $opponentRef, 'filters' => []],
+                'condition' => null,
+                'effect' => $returnAction,
+                'linkedTo' => $cardRef,
+            ],
+        ];
+    }
+
+    /**
+     * "As you play me, choose Bird, Cat, Dog, or Poro. I gain that tag."
+     * (Ivern, Friend to All unl-177-219/unl-177a-219, the only corpus card
+     * with this shape) - a fully custom skeleton matcher, checked from
+     * buildStaticAbility (like tryParseAddNamedBattlefieldTokenEntry) since
+     * AbilityShapeClassifier routes every "As you play me/this, ..." group
+     * to Static by default (its narrow Triggered exception only recognizes
+     * the literal "As you play THIS" - a SPELL's own self-reference, e.g.
+     * The List unl-138-219 - not "As you play ME", a PERMANENT's; widening
+     * the classifier itself risks the 3 OTHER "As you play me" families
+     * already resolved from within the Static path - Baron Nashor's own
+     * token-entry matcher, and PlayCostAbilityParser's "As you play me, you
+     * may <cost> as an additional cost" family). Builds a full
+     * TriggeredAbilityNode(card_played/self) directly, the same pattern
+     * tryParseAddNamedBattlefieldTokenEntry already uses.
+     *
+     * Rule 133.8/143.1: Tags are real card characteristics (not a separate
+     * "named" bookkeeping concept the way NameTagEffectNode's open "name a
+     * tag" is for The List) - rule 477.1.a lists Tags among the
+     * Trait-Altering Effects layer's own inherent traits, so "I gain that
+     * tag" is layer='trait', operation='grant_tag' (schema 2.119, additive -
+     * unlike set_trait's Might assignment, this doesn't replace existing
+     * tags). The choice itself reuses ChooseOptionEffectNode ('Bird'/'Cat'/
+     * '/Dog'/'Poro' are abstract named options here, not game objects -
+     * exactly what that node was built for), and grantedTag reads the
+     * picked value back via ReferenceNode(role='chosen_option').
+     *
+     * @param list<LexicalToken> $tokens
+     */
+    private function tryParseChooseTagThenGainTag(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        if (array_slice($canon, 0, 5) !== ['as', 'you', 'play', 'me', 'chosen']) {
+            return null;
+        }
+
+        $pos = 5;
+        $count = count($canon);
+        $options = [];
+        while ($pos < $count && $canon[$pos] !== 'i') {
+            if ($canon[$pos] !== 'or') {
+                $options[] = mb_strtolower($words[$pos]->raw);
+            }
+            $pos++;
+        }
+        if (count($options) < 2 || array_slice($canon, $pos) !== ['i', 'gain', 'that', 'tag']) {
+            return null;
+        }
+
+        $bindingId = 'chosen_tag_1';
+
+        return [
+            'kind' => 'triggered',
+            'permissiveKeywordIds' => [],
+            'trigger' => ['events' => ['card_played'], 'logic' => null, 'reference' => ['role' => 'self'], 'filters' => []],
+            'condition' => null,
+            'effect' => [
+                'kind' => 'sequence',
+                'steps' => [
+                    ['kind' => 'choose_option', 'chooser' => ['role' => 'controller'], 'options' => $options, 'bindingId' => $bindingId],
+                    [
+                        'kind' => 'modifier', 'layer' => 'trait', 'operation' => 'grant_tag',
+                        'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                        'attribute' => null, 'amount' => null, 'grantedKeywordId' => null, 'grantedCost' => null,
+                        'grantedAbility' => null, 'grantedAbilityPool' => null,
+                        'grantedTag' => ['role' => 'chosen_option', 'targetBindingId' => $bindingId],
+                        'copySource' => null, 'copyScope' => null, 'permissionId' => null,
+                        'duration' => ['kind' => 'permanent', 'condition' => null],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
      * @param list<LexicalToken> $tokens
      */
     private function buildStaticAbility(array $tokens): array
@@ -598,6 +919,11 @@ final class AstAssembler
         $baronNashor = $this->tryParseAddNamedBattlefieldTokenEntry($tokens);
         if ($baronNashor !== null) {
             return $baronNashor;
+        }
+
+        $ivern = $this->tryParseChooseTagThenGainTag($tokens);
+        if ($ivern !== null) {
+            return $ivern;
         }
 
         $result = $this->playCostParser->parse($tokens) ?? $this->staticParser->parse($tokens);
@@ -688,11 +1014,12 @@ final class AstAssembler
 
         [$permissiveKeywordIds, $effectTokens] = $this->extractPermissiveKeywords($effectTokens);
         [$useRestriction, $effectTokens] = $this->extractUseRestriction($effectTokens);
+        [$costModifiers, $effectTokens] = $this->extractCostModifiers($effectTokens);
 
         return [
             'kind' => 'activated',
             'costs' => $this->costParser->parse($costTokens),
-            'costModifiers' => [],
+            'costModifiers' => $costModifiers,
             'permissiveKeywordIds' => $permissiveKeywordIds,
             'effect' => $this->sequenceParser->parse($effectTokens),
             'useRestriction' => $useRestriction,
@@ -869,6 +1196,67 @@ final class AstAssembler
         }
 
         return [null, $tokens];
+    }
+
+    /**
+     * "Play a ready 3 Might Sprite unit token with [Temporary]. THIS
+     * ABILITY COSTS [E]1 LESS FOR EACH FRIENDLY UNIT WITH [Temporary]."
+     * (Bashful Bloom, unl-189-219/unl-230-219/unl-230-star-219, the only
+     * corpus cards with this shape) - a trailing sentence on an Activated
+     * Ability's own effect text, reducing THIS SAME ability's activation
+     * cost. Reuses DynamicCostReductionParser's "I/This cost(s) X less..."
+     * grammar (normally reached only for a top-level Static ability's own
+     * PLAY cost) with the subject "This ability" stripped instead of "I"/
+     * "This", and appliesTo overridden to 'ability_activation_cost' (just
+     * wired for Hextech Gauntlets, unl-188-219) rather than the parser's own
+     * default 'own_play_cost'. Same "extract a trailing sentence into a
+     * dedicated field" pattern as extractUseRestriction just above.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array{0: list<array>, 1: list<LexicalToken>}
+     */
+    private function extractCostModifiers(array $tokens): array
+    {
+        $sentences = [];
+        $current = [];
+        foreach ($tokens as $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === '.') {
+                if ($current !== []) {
+                    $sentences[] = $current;
+                }
+                $current = [];
+                continue;
+            }
+            $current[] = $token;
+        }
+        if ($current !== []) {
+            $sentences[] = $current;
+        }
+        if (count($sentences) < 2) {
+            return [[], $tokens];
+        }
+
+        $lastSentence = $sentences[count($sentences) - 1];
+        $words = array_values(array_filter($lastSentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        if (array_slice($canon, 0, 2) !== ['this', 'ability']) {
+            return [[], $tokens];
+        }
+
+        $modifier = $this->costReductionParser->parse(array_slice($words, 2));
+        if (!is_array($modifier) || ($modifier['kind'] ?? null) !== 'cost_modifier') {
+            return [[], $tokens];
+        }
+        $modifier['appliesTo'] = 'ability_activation_cost';
+
+        array_pop($sentences);
+        $remainingTokens = [];
+        foreach ($sentences as $sentence) {
+            $remainingTokens = [...$remainingTokens, ...$sentence, new LexicalToken('.', LexicalTokenType::Punctuation)];
+        }
+
+        return [[$modifier], $remainingTokens];
     }
 
     /**

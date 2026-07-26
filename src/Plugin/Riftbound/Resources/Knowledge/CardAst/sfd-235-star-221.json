@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "sfd-235-star-221",
     "computedFromRulesTextHash": "baf96dbee1e762670a4100fb3c6fe46318c2ea89d59e07eab5113bd73839b0ff",
     "abilities": [
@@ -32,7 +32,8 @@
                         "kind": "ordinal_occurrence",
                         "ordinal": 3,
                         "scope": "this_turn",
-                        "eventId": null
+                        "eventId": null,
+                        "phase": null
                     }
                 ]
             },

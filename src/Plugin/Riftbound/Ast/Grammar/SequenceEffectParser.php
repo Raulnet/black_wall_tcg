@@ -199,6 +199,34 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $eachPlayerKill = $this->tryParseEachPlayerMustKillOwnUnit($sentence);
+            if ($eachPlayerKill !== null) {
+                $steps[] = $eachPlayerKill;
+                $i++;
+                continue;
+            }
+
+            $defenderKill = $this->tryParseDefenderMustKillOwnUnitHere($sentence);
+            if ($defenderKill !== null) {
+                $steps[] = $defenderKill;
+                $i++;
+                continue;
+            }
+
+            $eachOpponentKill = $this->tryParseEachOpponentMustKillOwnUnit($sentence);
+            if ($eachOpponentKill !== null) {
+                $steps[] = $eachOpponentKill;
+                $i++;
+                continue;
+            }
+
+            $scoreIfTags = $this->tryParseScorePointIfCollectiveTagsPresent($sentence);
+            if ($scoreIfTags !== null) {
+                $steps[] = $scoreIfTags;
+                $i++;
+                continue;
+            }
+
             if ($this->isChoose($sentence)) {
                 $bindingId = 'binding_' . $this->nextBindingId++;
                 $targetWords = $this->canonicalWords(array_slice($sentence, 1));
@@ -329,6 +357,13 @@ final class SequenceEffectParser
             $widerChoiceConsumed = $this->tryParseConditionalWiderChoiceInstead($sentences, $i, $steps);
             if ($widerChoiceConsumed > 0) {
                 $i += $widerChoiceConsumed;
+                continue;
+            }
+
+            $banishedWithMeThenClear = $this->tryParseIfBanishedWithMeThenClear($sentence);
+            if ($banishedWithMeThenClear !== null) {
+                $steps[] = $banishedWithMeThenClear;
+                $i++;
                 continue;
             }
 
@@ -686,6 +721,103 @@ final class SequenceEffectParser
         }
         foreach ($node as $key => $value) {
             $node[$key] = $this->fillDanglingTargetBindings($value, $bindingId);
+        }
+
+        return $node;
+    }
+
+    /**
+     * "When you play a spell, ... banish it." - sibling to
+     * fillDanglingTargetBindings() for a dangling "it"/"them" whose real
+     * antecedent is the TRIGGER's own event object (the played/discarded/
+     * etc. card), not an earlier Choose step - see
+     * AstAssembler::buildTriggeredAbility's own comment on
+     * MatchesFilterConditionNode/event_param for the full reasoning. Unlike
+     * a fresh target_binding (which points BACK to an already-built
+     * TargetNode elsewhere in the tree), the replacement here is the WHOLE
+     * reference (role changes from 'target_binding' to 'event_param'), not
+     * just a bindingId being filled in - so this rebuilds the node instead
+     * of mutating one field.
+     */
+    public function fillDanglingReferencesWithEventParam($node, string $eventParam)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+        if (($node['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
+            return ['role' => 'event_param', 'eventParam' => $eventParam];
+        }
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->fillDanglingReferencesWithEventParam($value, $eventParam);
+        }
+
+        return $node;
+    }
+
+    /**
+     * Sibling to fillDanglingReferencesWithEventParam() - for a trigger
+     * subject that is a FIXED role (any_player, opponent, each_player...
+     * see TriggerSubjectParser::ROLE_PATTERNS) rather than a filtered
+     * TargetNode with a bindingId. A fixed role has no targetBindingId
+     * concept of its own (e.g. {role: 'any_player'} alone, the same shape
+     * as {role: 'self'} elsewhere in this schema), so the replacement is
+     * the bare role rather than a role+eventParam pair. Unscoped walk (like
+     * fillDanglingReferencesWithEventParam/fillDanglingTargetBindings) - only
+     * safe to call when NO other dangling-fill pass will also run over the
+     * same effect afterward (see fillDanglingControllerRefsWithFixedRole's
+     * own docblock for the scoped sibling used where that assumption does
+     * NOT hold, e.g. a card_played trigger's own competing card-eventParam
+     * fill).
+     */
+    public function fillDanglingReferencesWithFixedRole($node, string $role)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+        if (($node['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
+            return ['role' => $role];
+        }
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->fillDanglingReferencesWithFixedRole($value, $role);
+        }
+
+        return $node;
+    }
+
+    /**
+     * Narrow sibling to fillDanglingReferencesWithFixedRole() - scoped to
+     * ONLY the 'controllerRef' key, for use where a SECOND, unrelated
+     * dangling-fill pass (the card-eventParam fill, for the SAME
+     * card_played-triggered ability) will also run over the same effect: a
+     * dangling target_binding can ALSO legitimately mean "the played card"
+     * there, and there is no structural way to tell "this dangling node
+     * means the triggering PLAYER" from "this dangling node means the
+     * triggered CARD" except by position - controllerRef (SelectorFilterNode's
+     * own field, schema 2.115) is ALWAYS player-typed, everywhere else
+     * (source/target/etc.) stays untouched for the other pass to resolve.
+     * See AstAssembler::buildTriggeredAbility's own call site for the full
+     * reasoning (Abandoned Hall, unl-205-219: "a unit THEY CONTROL here" -
+     * without this scoping, the card-eventParam pass would wrongly steal
+     * this controllerRef and resolve it to the played spell instead of the
+     * player who played it).
+     */
+    public function fillDanglingControllerRefsWithFixedRole($node, string $role)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+        if (array_key_exists('controllerRef', $node) && is_array($node['controllerRef'])
+            && ($node['controllerRef']['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $node['controllerRef']) && $node['controllerRef']['targetBindingId'] === null
+        ) {
+            $node['controllerRef'] = ['role' => $role];
+        }
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->fillDanglingControllerRefsWithFixedRole($value, $role);
         }
 
         return $node;
@@ -1200,6 +1332,28 @@ final class SequenceEffectParser
         // fill for a sequence effect is the separate, still-open gap
         // documented in the handoff, not introduced here).
         $restCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $rest);
+
+        // "you don't kill a unit this way." (Safety Inspector, unl-164-219) -
+        // an EXEMPTION of the stripped subject ("you" = controller) from the
+        // sibling distributed action "each player must kill one of their
+        // units." ("this way" refers back to it). Gated on paid_additional_cost
+        // by the enclosing ConditionalEffectNode the caller already built.
+        // "don't <action> ... this way" = the subject skips that distributed
+        // action; the action id is read from the verb token right after
+        // "don't" (rule 204/385 - a targeted exemption, not a permission
+        // restriction, so it is not routed through PermissionModifierParser).
+        if (($restCanon[0] ?? null) === "don't"
+            && ($rest[1] ?? null)?->type === LexicalTokenType::Action
+            && ($restCanon[count($restCanon) - 2] ?? null) === 'this'
+            && ($restCanon[count($restCanon) - 1] ?? null) === 'way'
+        ) {
+            return [
+                'kind' => 'action_exemption',
+                'player' => $subjectMatch['reference'],
+                'actionEffectId' => $restCanon[1],
+            ];
+        }
+
         if (in_array($restCanon[0] ?? null, ["can't", 'cannot'], true) && ($restCanon[1] ?? null) === 'move'
             && in_array($restCanon[2] ?? null, ['it', 'them', 'that'], true)
         ) {
@@ -2378,6 +2532,295 @@ final class SequenceEffectParser
             'kind' => 'for_each',
             'each' => ['bindingId' => null, 'determiner' => 'each', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'each_player']],
             'effect' => ['kind' => 'sequence', 'steps' => $chooseSteps],
+        ];
+    }
+
+    /**
+     * "each player must kill one of their units." (Safety Inspector,
+     * unl-164-219, the only corpus card with this shape) - a MANDATORY
+     * distributive action: every player kills one of THEIR OWN units. Modeled
+     * as a ForEachEffectNode over each_player (the same each_player iteration
+     * Divine Judgment's tryParseEachPlayerCategoryChoose already uses) whose
+     * body is a plain kill ActionEffectNode; "their" scopes ownership of the
+     * killed unit to the ITERATED player via the filter's controllerRef
+     * (role='each_player', schema 2.115) rather than the ability-relative
+     * friendly/enemy 'controller' enum. Distinct from EachPlayerOptionalActionNode
+     * ("you and each opponent MAY..."), which is a per-player CHOICE to act;
+     * this is mandatory. The controller's exemption ("If you paid my additional
+     * cost, you don't kill a unit this way.") is a SEPARATE sibling sentence,
+     * built into an ActionExemptionNode via parseWithPossiblePronounSubject.
+     *
+     * @param list<LexicalToken> $sentence
+     */
+    private function tryParseEachPlayerMustKillOwnUnit(array $sentence): ?array
+    {
+        if ($this->canonicalWords($sentence) !== ['each', 'player', 'must', 'kill', 'one', 'of', 'their', 'unit']) {
+            return null;
+        }
+
+        $killTarget = [
+            'bindingId' => null,
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => [
+                'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                'controller' => null, 'controllerRef' => ['role' => 'each_player'],
+                'namedConditions' => [], 'lacksNamedConditions' => [],
+                'hasKeywordIds' => [], 'excludes' => null,
+                'statComparisons' => [], 'hasNamedTag' => null,
+            ],
+            'zone' => null,
+            'reference' => null,
+        ];
+        $killAction = [
+            'kind' => 'action', 'effectId' => 'kill', 'amount' => null,
+            'target' => $killTarget, 'source' => null, 'fromZone' => null, 'toZone' => null,
+            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
+            'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+            '_unparsedContext' => [],
+        ];
+
+        return [
+            'kind' => 'for_each',
+            'each' => ['bindingId' => null, 'determiner' => 'each', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'each_player']],
+            'effect' => $killAction,
+        ];
+    }
+
+    /**
+     * "When I attack, the defender must kill one of their units here."
+     * (Atakhan, unl-170-219, the only corpus card with this shape) - a
+     * MANDATORY kill performed by a single specific player ("the defender",
+     * rule 464.2.c.2/464.2.e - the player who gains the Defender designation
+     * in the combat this ability's source is Attacking), not a distributive
+     * "each player" action (tryParseEachPlayerMustKillOwnUnit just above)
+     * needing a for_each/controllerRef. Per CLAUDE.md's explicit 2-player
+     * 1v1 Duel-only scope (no Team mode), "the defender" when self attacks
+     * ALWAYS resolves to exactly "the opponent" - modeled directly as
+     * target.filter.controller='enemy' (the ordinary friendly/enemy
+     * convention already used everywhere else), not a new fixed
+     * ReferenceNode role, since nothing distinguishes it from 'opponent' at
+     * this project's stated scope. "here" narrows to the SAME battlefield
+     * as self's own current location (self is the Attacker, so this is
+     * necessarily the battlefield combat is occurring at) - reuses
+     * is_at_my_battlefield (the same NamedConditionId TargetPhraseParser's
+     * own "at my battlefield" branch already builds), rather than the
+     * generic bare "here" qualifier (silently dropped elsewhere), since
+     * losing it here would wrongly let ANY of the opponent's units
+     * anywhere satisfy this kill instead of just the ones at this combat.
+     */
+    private function tryParseDefenderMustKillOwnUnitHere(array $sentence): ?array
+    {
+        if ($this->canonicalWords($sentence) !== ['the', 'defender', 'must', 'kill', 'one', 'of', 'their', 'unit', 'here']) {
+            return null;
+        }
+
+        $killTarget = [
+            'bindingId' => null,
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => [
+                'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                'controller' => 'enemy', 'namedConditions' => ['is_at_my_battlefield'], 'lacksNamedConditions' => [],
+                'hasKeywordIds' => [], 'excludes' => null,
+                'statComparisons' => [], 'hasNamedTag' => null,
+            ],
+            'zone' => null,
+            'reference' => null,
+        ];
+
+        return [
+            'kind' => 'action', 'effectId' => 'kill', 'amount' => null,
+            'target' => $killTarget, 'source' => null, 'fromZone' => null, 'toZone' => null,
+            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
+            'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+            '_unparsedContext' => [],
+        ];
+    }
+
+    /**
+     * "The first time a friendly unit dies during your Beginning Phase each
+     * turn, EACH OPPONENT must kill one of their units." (Shard of Undoing,
+     * unl-174-219, the only corpus card with this shape) - unlike "each
+     * player must kill one of their unit" (tryParseEachPlayerMustKillOwnUnit
+     * just above, a genuine for_each/controllerRef distribution since it
+     * ALSO applies to the controller), this subject is "each opponent" -
+     * per CLAUDE.md's explicit 2-player 1v1 Duel-only scope (no Team mode),
+     * that is always exactly ONE player, so no for_each wrapper is needed at
+     * all: a bare mandatory kill targeting an enemy-controlled unit already
+     * says the same thing (the SAME simplification already applied to
+     * Atakhan's "the defender must kill" - unl-170-219 -
+     * tryParseDefenderMustKillOwnUnitHere).
+     */
+    private function tryParseEachOpponentMustKillOwnUnit(array $sentence): ?array
+    {
+        if ($this->canonicalWords($sentence) !== ['each', 'opponent', 'must', 'kill', 'one', 'of', 'their', 'unit']) {
+            return null;
+        }
+
+        $killTarget = [
+            'bindingId' => null,
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => [
+                'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                'controller' => 'enemy', 'namedConditions' => [], 'lacksNamedConditions' => [],
+                'hasKeywordIds' => [], 'excludes' => null,
+                'statComparisons' => [], 'hasNamedTag' => null,
+            ],
+            'zone' => null,
+            'reference' => null,
+        ];
+
+        return [
+            'kind' => 'action', 'effectId' => 'kill', 'amount' => null,
+            'target' => $killTarget, 'source' => null, 'fromZone' => null, 'toZone' => null,
+            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
+            'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+            '_unparsedContext' => [],
+        ];
+    }
+
+    /**
+     * "When I conquer or hold, score 1 point if your units have all of the
+     * following tags among them — Bird, Cat, Dog, and Poro." (Ivern, Friend
+     * to All unl-177-219/unl-177a-219, the only corpus card with this
+     * shape) - a fully custom skeleton matcher for a COLLECTIVE tag-coverage
+     * condition: "among them" means each named tag must appear on SOME
+     * friendly unit, not necessarily all on the SAME one. Decomposed into a
+     * LogicalConditionNode(op='and') of one ExistenceConditionNode per named
+     * tag - EXISTING nodes only, no new schema needed - since "you control a
+     * unit with tag X" repeated once per named tag is logically equivalent
+     * (each check is free to match a DIFFERENT unit, which is exactly what
+     * "among them" allows rather than requiring one single unit with every
+     * tag at once).
+     *
+     * @param list<LexicalToken> $sentence
+     */
+    private function tryParseScorePointIfCollectiveTagsPresent(array $sentence): ?array
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        if (count($words) < 15 || $canon[0] !== 'score' || $words[1]->type !== LexicalTokenType::Number
+            || !in_array($canon[2], ['point', 'points'], true) || $canon[3] !== 'if'
+        ) {
+            return null;
+        }
+        if (array_slice($canon, 4, 10) !== ['your', 'unit', 'have', 'all', 'of', 'the', 'following', 'tags', 'among', 'them']) {
+            return null;
+        }
+
+        $tags = [];
+        foreach (array_slice($words, 14) as $idx => $word) {
+            if ($canon[14 + $idx] === 'and') {
+                continue;
+            }
+            $tags[] = $word->raw;
+        }
+        if (count($tags) < 2) {
+            return null;
+        }
+
+        $conditions = array_map(static fn (string $tag): array => [
+            'kind' => 'existence', 'negated' => false,
+            'target' => [
+                'bindingId' => null, 'determiner' => 'a', 'quantity' => null,
+                'filter' => [
+                    'cardTypeIds' => ['unit'], 'tags' => [$tag], 'lacksTags' => [],
+                    'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [],
+                    'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [], 'hasNamedTag' => null,
+                ],
+                'zone' => null,
+            ],
+        ], $tags);
+
+        return [
+            'kind' => 'conditional',
+            'condition' => ['kind' => 'logical', 'op' => 'and', 'conditions' => $conditions],
+            'then' => [
+                'kind' => 'action', 'effectId' => 'gain_point', 'amount' => ['kind' => 'constant', 'amount' => $words[1]->numericValue ?? 1],
+                'target' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
+                'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
+                'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+                '_unparsedContext' => [],
+            ],
+            'else' => null,
+        ];
+    }
+
+    /** Same duplicated-constant pattern as TargetPhraseParser/ActionEffectParser/InEffectConditionParser's own NUMBER_WORDS. */
+    private const NUMBER_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
+
+    /**
+     * "Then, if there are four spells banished with me, put each in its
+     * trash, channel 4 runes, and draw 1." (Virtuoso unl-181-219/unl-226-219/
+     * unl-226-star-219, the only corpus cards with this shape) - a fully
+     * custom skeleton matcher, checked BEFORE the generic isEmbeddedIf()
+     * path (which would otherwise split this into a conditional whose
+     * condition AND then-effect both fail to resolve: "there are four
+     * spells banished with me" needs a brand-new rule 395/397 concept - see
+     * is_banished_with_me's own schema $comment - and "each" in the
+     * then-branch has no binding to resolve against, it's a fresh
+     * restatement of the SAME filtered set the condition just described, not
+     * a Choose/target_binding pronoun). Built as ONE unit (condition + then)
+     * rather than splitting condition-building from effect-building through
+     * the generic InEffectConditionParser/EffectWrapperParser pipeline,
+     * since "each" has no existing cross-referencing mechanism back to an
+     * ExistenceConditionNode's own filter (unlike a Choose step's
+     * bindingId).
+     *
+     * @param list<LexicalToken> $sentence
+     */
+    private function tryParseIfBanishedWithMeThenClear(array $sentence): ?array
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        if (count($words) < 19 || array_slice($canon, 0, 3) !== ['if', 'there', 'are']) {
+            return null;
+        }
+        $matchCount = self::NUMBER_WORDS[$canon[3]] ?? null;
+        if ($matchCount === null || !in_array($canon[4] ?? null, ['spell', 'unit', 'gear', 'rune'], true)) {
+            return null;
+        }
+        $cardType = $canon[4];
+        if (array_slice($canon, 5, 3) !== ['banish', 'with', 'me']
+            || array_slice($canon, 8, 5) !== ['put', 'each', 'in', 'its', 'trash']
+            || ($canon[13] ?? null) !== 'channel' || !isset($words[14]) || $words[14]->type !== LexicalTokenType::Number
+            || ($canon[15] ?? null) !== 'rune' || array_slice($canon, 16, 2) !== ['and', 'draw']
+            || !isset($words[18]) || $words[18]->type !== LexicalTokenType::Number || isset($canon[19])
+        ) {
+            return null;
+        }
+        $channelAmount = $words[14]->numericValue ?? (int) $words[14]->raw;
+        $drawAmount = $words[18]->numericValue ?? (int) $words[18]->raw;
+
+        $emptyFilter = ['tags' => [], 'lacksTags' => [], 'controller' => null, 'namedConditions' => ['is_banished_with_me'], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [], 'hasNamedTag' => null];
+        $filter = ['cardTypeIds' => [$cardType], ...$emptyFilter];
+        $zone = ['zoneId' => 'banishment', 'owner' => ['role' => 'controller']];
+        $bareAction = static fn (string $effectId, ?array $target, ?array $amount): array => [
+            'kind' => 'action', 'effectId' => $effectId, 'amount' => $amount, 'target' => $target, 'source' => null,
+            'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+            '_unparsedContext' => [],
+        ];
+
+        $moveEach = $bareAction('place_in_zone', ['bindingId' => null, 'determiner' => 'each', 'quantity' => null, 'filter' => $filter, 'zone' => $zone, 'reference' => null], null);
+        $moveEach['toZone'] = ['zoneId' => 'trash', 'owner' => ['role' => 'controller']];
+
+        $channelAction = $bareAction('channel', ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => ['cardTypeIds' => ['rune'], ...$emptyFilter, 'namedConditions' => []], 'zone' => null, 'reference' => null], ['kind' => 'constant', 'amount' => $channelAmount]);
+
+        $drawAction = $bareAction('draw', null, ['kind' => 'constant', 'amount' => $drawAmount]);
+
+        return [
+            'kind' => 'conditional',
+            'condition' => [
+                'kind' => 'existence', 'negated' => false,
+                'target' => ['bindingId' => null, 'determiner' => 'exactly', 'quantity' => ['kind' => 'constant', 'amount' => $matchCount], 'filter' => $filter, 'zone' => $zone],
+            ],
+            'then' => ['kind' => 'sequence', 'steps' => [$moveEach, $channelAction, $drawAction]],
+            'else' => null,
         ];
     }
 

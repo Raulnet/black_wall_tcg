@@ -210,6 +210,59 @@ final class StaticAbilityParser
             ]];
         }
 
+        // "Reduce my cost by [E]1 for each of the following tags among your
+        // units - Bird, Cat, Dog, and Poro." (Daisy!, unl-196-219, the only
+        // corpus card with this shape) - a BARE imperative cost reduction
+        // with no "I"/"This" subject at all (unlike
+        // DynamicCostReductionParser's own "I/This cost(s) X less..."
+        // grammar, which requires one), checked here for the same reason as
+        // the Victory Score/Bonus Damage skeletons above. "for each of the
+        // following tags among Y - TAG1, TAG2, ..." is a NEW counting
+        // concept (TagCoverageCountValueNode, schema 2.124): how many of the
+        // NAMED tags are covered by at least one object matching Y, not a
+        // count of objects matching a single filter (CountValueNode's own
+        // territory) - the same "collective coverage" idea Ivern (unl-177-219)
+        // already established as a boolean AND-of-existence, here as a COUNT
+        // instead.
+        $earlyWords = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        if (count($earlyCanon) >= 15 && array_slice($earlyCanon, 0, 4) === ['reduce', 'my', 'cost', 'by']
+            && isset($earlyWords[4]) && $earlyWords[4]->type === LexicalTokenType::Symbol
+            && array_slice($earlyCanon, 5, 9) === ['for', 'each', 'of', 'the', 'following', 'tags', 'among', 'your', 'unit']
+        ) {
+            $tags = [];
+            foreach (array_slice($earlyWords, 14) as $idx => $w) {
+                if ($earlyCanon[14 + $idx] === 'and') {
+                    continue;
+                }
+                $tags[] = $w->raw;
+            }
+            if (count($tags) >= 2) {
+                return ['kind' => 'static', 'condition' => null, 'modifier' => [
+                    'kind' => 'cost_modifier',
+                    'appliesTo' => 'own_play_cost',
+                    'appliesToFilter' => null, 'appliesToKeywordId' => null, 'appliesToOrdinal' => null,
+                    'reductionPerMatch' => $this->costReductionParser->symbolToResourceCost($earlyWords[4]),
+                    'reductionIsChoice' => null,
+                    'countedBy' => [
+                        'kind' => 'tag_coverage_count',
+                        'tags' => $tags,
+                        'among' => [
+                            'bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                            'filter' => [
+                                'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                                'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [],
+                                'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [], 'hasNamedTag' => null,
+                            ],
+                            'zone' => null, 'reference' => null,
+                        ],
+                    ],
+                    'minimumCost' => null,
+                    'linkedCostBinding' => null,
+                    'direction' => 'decrease',
+                ]];
+            }
+        }
+
         // "Any amount of your damage is enough to kill enemy units." (Elder
         // Dragon - unl-118-219/unl-118a-219, the only corpus card with this
         // shape) - overrides rule 460.2.c.2's Lethal Damage threshold for a
@@ -341,6 +394,61 @@ final class StaticAbilityParser
             ]];
         }
 
+        // "A unit may have no more than one buff at a time." (Buff token,
+        // unl-t04-219, the only corpus card with this shape) - rule 702.3's
+        // default one-Buff-per-unit restriction, verbatim the same sentence
+        // PermissionModifierParser's own class docblock already cites as
+        // the base rule its 'multiple_buffs' PermissionId lifts (Lee Sin,
+        // Ascetic's "I can have any number of buffs" grants an EXCEPTION to
+        // exactly this restriction). "may" fronts the sentence like a
+        // PermissionModifierParser grant, but the sentence itself states a
+        // LIMIT, not a permission - modeled as the mirror-image
+        // restrict_permission on the same 'multiple_buffs' id, checked here
+        // as its own exact skeleton rather than teaching
+        // PermissionModifierParser to invert "may" for this one phrase.
+        // "no more than" canonicalizes to the Operator token 'at most'
+        // (verified against the real tokenizer, not assumed).
+        if ($earlyCanon === ['a', 'unit', 'may', 'have', 'at most', 'one', 'buff', 'at', 'a', 'time']) {
+            return ['kind' => 'static', 'condition' => null, 'modifier' => [
+                'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'restrict_permission',
+                'target' => [
+                    'bindingId' => null, 'determiner' => 'a', 'quantity' => null,
+                    'filter' => [
+                        'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+                        'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [],
+                        'excludes' => null, 'statComparisons' => [], 'hasNamedTag' => null,
+                    ],
+                    'zone' => null, 'reference' => null,
+                ],
+                'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
+                'permissionId' => 'multiple_buffs',
+                'duration' => ['kind' => 'permanent', 'condition' => null],
+            ]];
+        }
+
+        // "Track gained XP here." / "Some cards get bonuses based on your
+        // [Level]." / "Some cards can spend XP for powerful effects." (XP
+        // Tracker token, unl-t08-219, the only corpus card with these 3
+        // shapes) - all three are pure reminder/flavor text describing
+        // already-modeled game concepts in GENERAL terms (rule 729.1.a: XP
+        // "can be tracked by counters, dice, cards, or any method"; rule
+        // 824's Level keyword; rule 730.2's Spend XP) rather than granting
+        // this token itself any effect, modifier, or permission - no
+        // specific bonus amount, target, or cost is ever named. Same
+        // "reminder-only sentence, zero new mechanic" category as the empty
+        // sequence[] AbilityGrouper/StaticAbilityParser already produce for
+        // a fully-parenthetical line (Baron Pit's "(You can't start the game
+        // with a token battlefield.)", Reflection's whole text) - these 3
+        // lines just aren't wrapped in parentheses, so each needs its own
+        // exact-skeleton match here instead of falling out naturally via an
+        // empty token list.
+        if ($earlyCanon === ['track', 'gain', 'xp', 'here']
+            || $earlyCanon === ['some', 'card', 'have', 'bonuses', 'based', 'on', 'your', 'level']
+            || $earlyCanon === ['some', 'card', 'can', 'lose', 'xp', 'for', 'powerful', 'effects']
+        ) {
+            return ['kind' => 'static', 'condition' => null, 'modifier' => ['kind' => 'sequence', 'steps' => []]];
+        }
+
         // "While a friendly unit defends alone, it gets +2 [M]." (Wuju
         // Bladesman - Starter, ogs-019-024, the only corpus card with this
         // shape) - the non-self counterpart of Wielder of Water's "While I'm
@@ -388,6 +496,86 @@ final class StaticAbilityParser
                 'target' => $emptyRef(['role' => 'target_binding', 'targetBindingId' => $bindingId]),
                 'attribute' => 'might',
                 'amount' => ['kind' => 'constant', 'amount' => (int) $earlyCanon[8]],
+                'grantedKeywordId' => null,
+                'duration' => ['kind' => 'permanent', 'condition' => null],
+            ]];
+        }
+
+        // "While a unit here is defending alone, it has -2 Might. (It's
+        // alone if there are no other friendly units here.)" (Forbidding
+        // Waste, unl-210-219, the only corpus card with this shape) - the
+        // SAME "defending alone" bindingId pattern as Wuju Bladesman just
+        // above, but THREE differences: no controller restriction ("a unit",
+        // not "a friendly unit" - either player's unit dying here alone
+        // qualifies), "here" on the subject itself (this class's own filter
+        // gains namedConditions=['is_at_my_battlefield'], the established
+        // reading for "AT MY BATTLEFIELD" qualifiers - Lee Sin/Kog'Maw), and
+        // a DECREASE instead of an increase ("-2 Might" - the sign is a
+        // separate PUNCT('-') token the Lexer keeps, checked against the
+        // RAW $tokens directly since $earlyCanon strips ALL punctuation
+        // unconditionally, unlike ModifierGrantParser's own sign-preserving
+        // stripPunctuationKeepSigns).
+        if (count($earlyCanon) === 11
+            && array_slice($earlyCanon, 0, 7) === ['while', 'a', 'unit', 'here', 'is', 'defend', 'alone']
+            && array_slice($earlyCanon, 7, 2) === ['it', 'have']
+            && ctype_digit($earlyCanon[9]) && ($earlyCanon[10] ?? null) === 'might'
+        ) {
+            $isDecrease = false;
+            foreach ($tokens as $i => $token) {
+                if ($token->type === LexicalTokenType::Number && $token->raw === $earlyCanon[9]
+                    && $i > 0 && $tokens[$i - 1]->type === LexicalTokenType::Punctuation && $tokens[$i - 1]->raw === '-'
+                ) {
+                    $isDecrease = true;
+                    break;
+                }
+            }
+
+            $bindingId = 'defending_unit';
+            $emptyRef = static fn (array $reference): array => [
+                'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+                'reference' => $reference,
+            ];
+
+            return ['kind' => 'static', 'condition' => [
+                'kind' => 'logical', 'op' => 'and', 'conditions' => [
+                    ['kind' => 'named', 'conditionId' => 'is_defender', 'of' => [
+                        'bindingId' => $bindingId, 'determiner' => 'a', 'quantity' => null,
+                        'filter' => [
+                            'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                            'controller' => null, 'namedConditions' => ['is_at_my_battlefield'], 'lacksNamedConditions' => [],
+                            'hasKeywordIds' => [], 'excludes' => null,
+                        ],
+                        'zone' => null, 'reference' => null,
+                    ]],
+                    ['kind' => 'existence', 'negated' => true, 'target' => [
+                        'bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                        'filter' => [
+                            'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                            // "no other FRIENDLY units here" (reminder text)
+                            // means friendly RELATIVE TO THE DYING UNIT, not
+                            // this ability's own controller - unlike Wuju
+                            // Bladesman above (subject fixed to 'friendly',
+                            // so the two readings coincide), this subject is
+                            // unrestricted ('a unit', either player's), so a
+                            // fixed 'controller' enum value would be wrong for
+                            // an enemy subject - the SAME controllerRef
+                            // (schema 2.115) pattern Safety Inspector's own
+                            // "each player must kill one of THEIR units"
+                            // needed for the identical reason.
+                            'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [],
+                            'hasKeywordIds' => [], 'excludes' => ['role' => 'target_binding', 'targetBindingId' => $bindingId],
+                            'controllerRef' => ['role' => 'controller_of_binding', 'targetBindingId' => $bindingId],
+                        ],
+                        'zone' => null,
+                    ]],
+                ],
+            ], 'modifier' => [
+                'kind' => 'modifier',
+                'layer' => 'arithmetic',
+                'operation' => $isDecrease ? 'decrease' : 'increase',
+                'target' => $emptyRef(['role' => 'target_binding', 'targetBindingId' => $bindingId]),
+                'attribute' => 'might',
+                'amount' => ['kind' => 'constant', 'amount' => (int) $earlyCanon[9]],
                 'grantedKeywordId' => null,
                 'duration' => ['kind' => 'permanent', 'condition' => null],
             ]];
@@ -580,7 +768,7 @@ final class StaticAbilityParser
                         'appliesToFilter' => ['cardTypeIds' => [$cardType], 'tags' => [], 'lacksTags' => [], 'controller' => $controller,
                             'namedConditions' => [], 'lacksNamedConditions' => [$negatedCondition], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
                         'appliesToKeywordId' => null,
-                        'appliesToOrdinal' => ['kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn', 'eventId' => 'card_played'],
+                        'appliesToOrdinal' => ['kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn', 'eventId' => 'card_played', 'phase' => null],
                         'reductionPerMatch' => ['kind' => 'resource', 'resource' => $isEnergy ? 'energy' : 'power', 'amount' => $symbol->numericValue ?? 1,
                             'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any') ? null : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null)],
                         'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => null, 'linkedCostBinding' => null,
@@ -835,6 +1023,50 @@ final class StaticAbilityParser
             // correctly resolving the "Dragon" tag) directly as
             // appliesToFilter rather than re-parsing the subject a second
             // time the way the "for X" shape has to.
+            // "Opponents must pay [A] for each unit beyond the first to move
+            // multiple units to my battlefield at the same time." (Mageseeker
+            // Investigator, unl-163-219) - rule 204.4's own verbatim example of
+            // an APPLIED COST: a passive ability that taxes a specific Game
+            // Action (moving 2+ units to this unit's battlefield at once)
+            // rather than reducing/increasing a play/activation/keyword cost.
+            // Not a CostModifierNode (rule 204.1/204.2/820, keyed on an
+            // object's COST); this attaches to a Game Action itself (rule
+            // 204.4.a). Single corpus card, built on explicit user instruction.
+            if ($verb === 'must' && ($canonicalWords[$pos + 1] ?? null) === 'pay'
+                && isset($words[$pos + 2]) && $words[$pos + 2]->type === LexicalTokenType::Symbol
+                && array_slice($canonicalWords, $pos + 3, 17) === [
+                    'for', 'each', 'unit', 'beyond', 'the', 'first',
+                    'to', 'move', 'multiple', 'unit', 'to', 'my', 'battlefield zone',
+                    'at', 'the', 'same', 'time',
+                ]
+            ) {
+                $symbol = $words[$pos + 2];
+                $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
+                $cost = [
+                    'kind' => 'resource',
+                    'resource' => $isEnergy ? 'energy' : 'power',
+                    'amount' => $isEnergy ? ($symbol->numericValue ?? 1) : 1,
+                    'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any')
+                        ? null
+                        : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null),
+                ];
+                $selfLocation = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
+                $modifier = [
+                    'kind' => 'applied_cost',
+                    'payer' => ['role' => 'all_opponents'],
+                    'cost' => $cost,
+                    'perUnitBeyondFirst' => true,
+                    'action' => [
+                        'kind' => 'move',
+                        'objectFilter' => (object) ['cardTypeIds' => ['unit']],
+                        'destination' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => $selfLocation],
+                        'simultaneous' => true,
+                    ],
+                ];
+
+                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+            }
+
             if (in_array($verb, ['energy', 'power'], true) && ($canonicalWords[$pos + 1] ?? null) === 'costs'
                 && array_slice($canonicalWords, $pos + 2, 3) === ['are', 'reduced', 'by']
                 && isset($words[$pos + 5]) && $words[$pos + 5]->type === LexicalTokenType::Symbol

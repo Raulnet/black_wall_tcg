@@ -74,6 +74,16 @@ final class PermissionModifierParser
         ['words' => ['predict', 'at', 'their', 'facedown zone', 'card'], 'permissionId' => 'look_at_facedown_cards'],
         ['words' => ['be', 'reveal', 'here'], 'permissionId' => 'revealed_here'],
         ['words' => ['play', 'card'], 'permissionId' => 'play_cards'],
+        // "Its controller can't play spells this turn." (Lilting Lullaby,
+        // unl-190-219, the only corpus card with this shape) - a card-TYPE-
+        // scoped sibling of the generic 'play_cards' above (ogn-026-298:
+        // "opponents can't play cards this turn", ANY type) - reusing
+        // 'play_cards' here would be too broad (units/gear stay playable).
+        // Checked AFTER 'play_cards' so the generic phrase's own 2-word
+        // ['play','card'] prefix never accidentally matches this instead
+        // (it can't - 'card'!='spell' - but keeping the more general phrase
+        // first is the established convention throughout this table).
+        ['words' => ['play', 'spell'], 'permissionId' => 'play_spells'],
         // "You can hide cards ignoring costs this turn." (Guerilla Warfare,
         // ogn-264-298) - rule 811.1.b: hiding normally costs [A]; this waives
         // it. Verified against real tokenizer output: 'hide'/'ignoring'/

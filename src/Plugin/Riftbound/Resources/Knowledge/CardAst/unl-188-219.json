@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-188-219",
     "computedFromRulesTextHash": "137bc939441e222c2662ad3c206bb026bade428ab2f7cf64fd6df57243b9decd",
     "abilities": [
@@ -7,18 +7,53 @@
             "kind": "activated",
             "costs": [
                 {
-                    "kind": "unresolved",
-                    "rawText": ".",
-                    "reason": "non-symbol token interrupting a symbol cost run"
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 3,
+                    "domain": null
+                },
+                {
+                    "kind": "resource",
+                    "resource": "power",
+                    "amount": 1,
+                    "domain": null
                 }
             ],
-            "costModifiers": [],
+            "costModifiers": [
+                {
+                    "kind": "cost_modifier",
+                    "appliesTo": "ability_activation_cost",
+                    "appliesToFilter": null,
+                    "appliesToKeywordId": null,
+                    "appliesToOrdinal": null,
+                    "reductionPerMatch": {
+                        "kind": "stat_ref",
+                        "stat": "might",
+                        "of": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "equip_target_1"
+                            }
+                        }
+                    },
+                    "reductionIsChoice": null,
+                    "countedBy": null,
+                    "minimumCost": null,
+                    "linkedCostBinding": null,
+                    "direction": "decrease"
+                }
+            ],
             "permissiveKeywordIds": [],
             "effect": {
                 "kind": "action",
                 "effectId": "attach",
                 "target": {
-                    "bindingId": null,
+                    "bindingId": "equip_target_1",
                     "determiner": "self",
                     "quantity": null,
                     "filter": {},
@@ -38,15 +73,5 @@
             }
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "non-symbol token interrupting a symbol cost run",
-            "abilityIndex": 0,
-            "path": "/costs/0",
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

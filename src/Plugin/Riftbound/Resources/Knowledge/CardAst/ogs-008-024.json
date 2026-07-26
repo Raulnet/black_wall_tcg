@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "ogs-008-024",
     "computedFromRulesTextHash": "baf87ac565e7a85492f10598e8f93c4b89a6a5aa40aa761d5a2a5dbe670bb629",
     "abilities": [
@@ -20,7 +20,7 @@
                         "layer": "arithmetic",
                         "operation": "increase",
                         "target": {
-                            "bindingId": "binding_92",
+                            "bindingId": "binding_89",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -54,7 +54,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_91",
+                            "bindingId": "binding_88",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -92,7 +92,7 @@
                                         "zone": null,
                                         "reference": {
                                             "role": "target_binding",
-                                            "targetBindingId": "binding_92"
+                                            "targetBindingId": "binding_89"
                                         }
                                     },
                                     "aggregation": null
@@ -105,12 +105,12 @@
                                     "zone": null,
                                     "reference": {
                                         "role": "target_binding",
-                                        "targetBindingId": "binding_91"
+                                        "targetBindingId": "binding_88"
                                     }
                                 },
                                 "source": {
                                     "role": "target_binding",
-                                    "targetBindingId": "binding_92"
+                                    "targetBindingId": "binding_89"
                                 },
                                 "fromZone": null,
                                 "toZone": null,
@@ -137,7 +137,7 @@
                                         "zone": null,
                                         "reference": {
                                             "role": "target_binding",
-                                            "targetBindingId": "binding_91"
+                                            "targetBindingId": "binding_88"
                                         }
                                     },
                                     "aggregation": null
@@ -150,12 +150,12 @@
                                     "zone": null,
                                     "reference": {
                                         "role": "target_binding",
-                                        "targetBindingId": "binding_92"
+                                        "targetBindingId": "binding_89"
                                     }
                                 },
                                 "source": {
                                     "role": "target_binding",
-                                    "targetBindingId": "binding_91"
+                                    "targetBindingId": "binding_88"
                                 },
                                 "fromZone": null,
                                 "toZone": null,

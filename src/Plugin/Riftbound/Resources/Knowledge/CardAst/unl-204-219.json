@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-204-219",
     "computedFromRulesTextHash": "be5adee545f3d04bc647a86f74524b8d416e354fd1d0c803b1b760c20498de1c",
     "abilities": [
@@ -18,7 +18,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_112",
+                            "bindingId": "binding_108",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -40,24 +40,46 @@
                         }
                     },
                     {
-                        "kind": "unresolved",
-                        "rawText": "places it on the top or bottom of their Main Deck",
-                        "reason": "unrecognized leaf effect"
+                        "kind": "action",
+                        "effectId": "place_in_zone",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "binding_108"
+                            }
+                        },
+                        "source": {
+                            "role": "owner_of_binding",
+                            "targetBindingId": "binding_108"
+                        },
+                        "fromZone": null,
+                        "toZone": {
+                            "zoneId": "main_deck",
+                            "owner": {
+                                "role": "owner_of_binding",
+                                "targetBindingId": "binding_108"
+                            },
+                            "position": "top_or_bottom"
+                        },
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
                     }
                 ]
             },
             "additionalCost": null
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "unrecognized leaf effect",
-            "abilityIndex": 1,
-            "path": "/effect/steps/1",
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

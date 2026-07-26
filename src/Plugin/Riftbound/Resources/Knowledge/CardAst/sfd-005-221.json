@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "sfd-005-221",
     "computedFromRulesTextHash": "141dd86c72ed41eb11839b40472a9dbbe0faf3d6d24977d29209226ba38856d0",
     "abilities": [
@@ -14,7 +14,7 @@
                         "effectId": "kill",
                         "amount": null,
                         "target": {
-                            "bindingId": "binding_57",
+                            "bindingId": "binding_56",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -56,7 +56,7 @@
                         "target": null,
                         "source": {
                             "role": "controller_of_binding",
-                            "targetBindingId": "binding_57"
+                            "targetBindingId": "binding_56"
                         },
                         "fromZone": null,
                         "toZone": null,

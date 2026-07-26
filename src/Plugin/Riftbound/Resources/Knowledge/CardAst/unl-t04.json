@@ -1,23 +1,46 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-t04",
     "computedFromRulesTextHash": "ec4b574bef2275264eb8545cf442dd479458da759a17946c2aa4a3c9be1d38a7",
     "abilities": [
         {
-            "kind": "unresolved",
-            "rawText": "A unit may have no more than one buff at a time .",
-            "reason": "static ability verb after subject was not have/has, and did not match the cost-reduction or can/can't/must/don't permission catalogs either"
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "restrict_permission",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": null,
+                "amount": null,
+                "grantedKeywordId": null,
+                "permissionId": "multiple_buffs",
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                }
+            }
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "static ability verb after subject was not have/has, and did not match the cost-reduction or can/can't/must/don't permission catalogs either",
-            "abilityIndex": 0,
-            "path": null,
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

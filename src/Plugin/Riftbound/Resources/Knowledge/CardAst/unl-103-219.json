@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-103-219",
     "computedFromRulesTextHash": "003812a4b012d2e453a7ed35daeac7bc4d2ad62b9fbb9c48eb37ef7c85fc2c98",
     "abilities": [
@@ -21,7 +21,7 @@
                             {
                                 "kind": "choose",
                                 "target": {
-                                    "bindingId": "binding_59",
+                                    "bindingId": "binding_58",
                                     "determiner": "up_to",
                                     "quantity": {
                                         "kind": "constant",
@@ -60,12 +60,12 @@
                                     "zone": null,
                                     "reference": {
                                         "role": "target_binding",
-                                        "targetBindingId": "binding_59"
+                                        "targetBindingId": "binding_58"
                                     }
                                 },
                                 "source": {
                                     "role": "owner_of_binding",
-                                    "targetBindingId": "binding_59"
+                                    "targetBindingId": "binding_58"
                                 },
                                 "fromZone": null,
                                 "toZone": null,

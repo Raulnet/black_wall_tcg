@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-215-219",
     "computedFromRulesTextHash": "f837b16d20928f58cf18b7f4949fdea4f7fdee1bb58217751e98c84eac9b6fd7",
     "abilities": [
@@ -16,9 +16,36 @@
                 },
                 "filters": [
                     {
-                        "kind": "unresolved",
-                        "rawText": "ordinal=1 a non token unit here each turn",
-                        "reason": "ordinal per-turn occurrence limiter (\"the Nth time... each turn\") not modeled - needs a runtime occurrence counter this schema does not have yet"
+                        "kind": "matches_filter",
+                        "of": {
+                            "role": "event_param",
+                            "eventParam": "card"
+                        },
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [
+                                "is_at_my_battlefield"
+                            ],
+                            "lacksNamedConditions": [
+                                "is_token"
+                            ],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        }
+                    },
+                    {
+                        "kind": "ordinal_occurrence",
+                        "ordinal": 1,
+                        "scope": "this_turn",
+                        "eventId": null,
+                        "phase": null
                     }
                 ]
             },
@@ -30,7 +57,7 @@
                     "effectId": "move",
                     "amount": null,
                     "target": {
-                        "bindingId": null,
+                        "bindingId": "move_target_1",
                         "determiner": "a",
                         "quantity": null,
                         "filter": {
@@ -47,17 +74,25 @@
                                 "role": "self"
                             },
                             "statComparisons": [],
-                            "hasNamedTag": null
+                            "hasNamedTag": null,
+                            "controllerRef": {
+                                "role": "any_player"
+                            }
                         },
                         "zone": null,
                         "reference": null
                     },
                     "source": {
-                        "role": "target_binding",
-                        "targetBindingId": null
+                        "role": "any_player"
                     },
                     "fromZone": null,
-                    "toZone": null,
+                    "toZone": {
+                        "zoneId": "base",
+                        "owner": {
+                            "role": "controller_of_binding",
+                            "targetBindingId": "move_target_1"
+                        }
+                    },
                     "resource": null,
                     "domain": null,
                     "attribute": null,
@@ -65,27 +100,10 @@
                     "enterExhausted": null,
                     "ignoresCost": null,
                     "costReduction": null,
-                    "_unparsedContext": [
-                        "they",
-                        "control",
-                        "here",
-                        "to",
-                        "its",
-                        "base"
-                    ]
+                    "_unparsedContext": []
                 }
             }
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "ordinal per-turn occurrence limiter (\"the Nth time... each turn\") not modeled - needs a runtime occurrence counter this schema does not have yet",
-            "abilityIndex": 0,
-            "path": "/trigger/filters/0",
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

@@ -52,6 +52,12 @@ final class EffectVerbMap
         // here, unlike its sibling 'ready' just above.
         'exhaust' => 'exhaust',
         'put' => 'place_in_zone',
+        // "Its owner PLACES it on the top or bottom of their Main Deck."
+        // (Keeper's Verdict, unl-204-219, the only corpus card with this
+        // shape) - "places" has no Lexicon canonical at all (stays the raw
+        // word), a SEPARATE key from 'put' rather than a stemming rule since
+        // this map is a flat lookup with no normalization step.
+        'places' => 'place_in_zone',
         'heal' => 'heal',
         'swap' => 'swap_values',
         'replace' => 'replace',

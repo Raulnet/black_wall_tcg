@@ -68,6 +68,14 @@ final class InEffectConditionParser
     /** Same closed 3-phase vocabulary as PhaseTriggerParser::PHASE_EVENT_MAP, duplicated rather than shared (that map is private and keyed to EventIds, not this node's own 'phase' enum). */
     private const PHASE_WORDS = ['beginning phase' => 'beginning', 'awaken phase' => 'awaken', 'draw phase' => 'draw'];
 
+    /** Same closed phase vocabulary as PhaseTriggerParser::PHASE_EVENT_MAP (4 entries, Main Phase included here unlike PHASE_WORDS above), keyed to the CURRENT-phase NamedConditionId family instead (schema 2.117) - see that enum's own $comment. */
+    private const CURRENT_PHASE_CONDITIONS = [
+        'beginning phase' => 'is_beginning_phase',
+        'awaken phase' => 'is_awaken_phase',
+        'draw phase' => 'is_draw_phase',
+        'main phase' => 'is_main_phase',
+    ];
+
     public function __construct(
         private readonly TargetPhraseParser $targetParser,
     ) {
@@ -96,6 +104,87 @@ final class InEffectConditionParser
             && !isset($canon[6])
         ) {
             return ['kind' => 'named', 'conditionId' => 'was_played_from_hand', 'of' => $this->asTargetNode(['role' => 'self'])];
+        }
+
+        // "If you play me to a battlefield, I enter ready." (Shadow,
+        // unl-194-219, the only corpus card with this shape) - a Replacement
+        // ability's watchedEvent.filters condition narrowing the entry-state
+        // override to ONE of the two valid Play destinations (rule 355.2:
+        // base or a battlefield) - reuses the EXISTING is_at_battlefield
+        // NamedConditionId ("checks whether THIS object itself is at a
+        // battlefield, any battlefield") rather than a new node, since by
+        // the time this replacement's condition is checked the destination
+        // is already determined.
+        if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'play' && ($canon[2] ?? null) === 'me'
+            && ($canon[3] ?? null) === 'to' && ($canon[4] ?? null) === 'a' && ($canon[5] ?? null) === 'battlefield zone'
+            && !isset($canon[6])
+        ) {
+            return ['kind' => 'named', 'conditionId' => 'is_at_battlefield', 'of' => $this->asTargetNode(['role' => 'self'])];
+        }
+
+        // "When I attack WHILE YOUR UNITS HAVE ALL 4 TAGS, [Stun] an enemy
+        // unit here." (Daisy!, unl-196-219, the only corpus card with this
+        // shape) - "all 4 tags" refers back to the SAME 4 tags this exact
+        // card's own earlier paragraph names explicitly ("Reduce my cost by
+        // [E]1 for each of the following tags among your units - Bird, Cat,
+        // Dog, and Poro.") - read unambiguously from this card's own printed
+        // text (both paragraphs are on the SAME card), not invented or
+        // guessed. Same AND-of-existence decomposition as Ivern (unl-177-219,
+        // schema-free, no new node) - each check is free to match a
+        // DIFFERENT friendly unit, exactly what "your units" (collective,
+        // not "a single unit with all 4 tags") allows.
+        if ($canon === ['your', 'unit', 'have', 'all', '4', 'tags']) {
+            $tags = ['Bird', 'Cat', 'Dog', 'Poro'];
+            $conditions = array_map(static fn (string $tag): array => [
+                'kind' => 'existence', 'negated' => false,
+                'target' => [
+                    'bindingId' => null, 'determiner' => 'a', 'quantity' => null,
+                    'filter' => [
+                        'cardTypeIds' => ['unit'], 'tags' => [$tag], 'lacksTags' => [],
+                        'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [],
+                        'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [], 'hasNamedTag' => null,
+                    ],
+                    'zone' => null,
+                ],
+            ], $tags);
+
+            return ['kind' => 'logical', 'op' => 'and', 'conditions' => $conditions];
+        }
+
+        // "If it's your Beginning Phase, draw 2 instead." (LeBlanc,
+        // Fragmented unl-172-219/unl-172a-219, the only corpus card with
+        // this shape) - a CURRENT-phase check (see CURRENT_PHASE_CONDITIONS'
+        // own $comment and the NamedConditionId enum's own $comment for the
+        // full reasoning). "your" -> of=controller, the same convention
+        // has_played_card_this_turn/combat_tied already use.
+        if (($canon[0] ?? null) === "it's" && ($canon[1] ?? null) === 'your'
+            && isset(self::CURRENT_PHASE_CONDITIONS[$canon[2] ?? ''])
+            && !isset($canon[3])
+        ) {
+            return ['kind' => 'named', 'conditionId' => self::CURRENT_PHASE_CONDITIONS[$canon[2]], 'of' => $this->asTargetNode(['role' => 'controller'])];
+        }
+
+        // "Kill a unit at a battlefield. Then, if it had 3 Might or less,
+        // you may play this from your trash..." (Death from Below,
+        // unl-186-219, the only corpus card with this shape) - a stat
+        // comparison against a bound reference ("it" = the killed unit),
+        // reusing StatRefValueNode/ComparisonConditionNode exactly like the
+        // resource_spent comparisons already built elsewhere - "it" is left
+        // as a dangling target_binding (targetBindingId: null), filled by
+        // SequenceEffectParser's own antecedent-fill pass the same way every
+        // other bare "it"/"its" pronoun in this pipeline resolves.
+        if (($canon[0] ?? null) === 'it' && in_array($canon[1] ?? null, ['had', 'has'], true)
+            && isset($words[2]) && $words[2]->type === LexicalTokenType::Number
+            && isset($words[3]) && $words[3]->type === LexicalTokenType::Symbol && $words[3]->canonical === 'might'
+            && ($canon[4] ?? null) === 'or' && in_array($canon[5] ?? null, ['less', 'more'], true)
+            && !isset($canon[6])
+        ) {
+            return [
+                'kind' => 'comparison',
+                'operator' => $canon[5] === 'less' ? 'less_than_or_equal' : 'greater_than_or_equal',
+                'left' => ['kind' => 'stat_ref', 'stat' => 'might', 'of' => $this->asTargetNode(['role' => 'target_binding', 'targetBindingId' => null])],
+                'right' => ['kind' => 'constant', 'amount' => $words[2]->numericValue ?? (int) $words[2]->raw],
+            ];
         }
 
         // "if an enemy unit is alone here" (Kha'Zix, Mutating Horror
@@ -488,7 +577,7 @@ final class InEffectConditionParser
                 $timesConsumed = 1;
             }
             if ($ordinal !== null && array_slice($canon, 3 + $timesConsumed, 1) === ['this turn']) {
-                return ['kind' => 'ordinal_occurrence', 'ordinal' => $ordinal, 'scope' => 'this_turn', 'eventId' => 'move_completed'];
+                return ['kind' => 'ordinal_occurrence', 'ordinal' => $ordinal, 'scope' => 'this_turn', 'eventId' => 'move_completed', 'phase' => null];
             }
         }
 

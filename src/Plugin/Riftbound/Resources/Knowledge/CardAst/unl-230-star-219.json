@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-230-star-219",
     "computedFromRulesTextHash": "f003a268c1a1126bb4fcd7de826342ae43738a02f345991efd5910b46f6384fa",
     "abilities": [
@@ -23,50 +23,71 @@
                     }
                 }
             ],
-            "costModifiers": [],
+            "costModifiers": [
+                {
+                    "kind": "cost_modifier",
+                    "appliesTo": "ability_activation_cost",
+                    "reductionPerMatch": {
+                        "kind": "resource",
+                        "resource": "energy",
+                        "amount": 1,
+                        "domain": null
+                    },
+                    "reductionIsChoice": false,
+                    "countedBy": {
+                        "kind": "count",
+                        "of": {
+                            "bindingId": null,
+                            "determiner": "each",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": "friendly",
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [
+                                    "temporary"
+                                ],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        }
+                    },
+                    "minimumCost": null,
+                    "linkedCostBinding": null,
+                    "direction": "decrease"
+                }
+            ],
             "permissiveKeywordIds": [],
             "effect": {
-                "kind": "sequence",
-                "steps": [
-                    {
-                        "kind": "create_token",
-                        "bindingId": null,
-                        "token": {
-                            "cardTypeIds": [
-                                "unit"
-                            ],
-                            "tags": [
-                                "Sprite"
-                            ],
-                            "might": 3,
-                            "domains": [],
-                            "entersReady": true,
-                            "grantedKeywordIds": [
-                                "temporary"
-                            ]
-                        },
-                        "copySource": null,
-                        "destination": null
-                    },
-                    {
-                        "kind": "unresolved",
-                        "rawText": "This ability costs :rb_energy_1: less for each friendly unit with Temporary",
-                        "reason": "unrecognized leaf effect"
-                    }
-                ]
+                "kind": "create_token",
+                "bindingId": null,
+                "token": {
+                    "cardTypeIds": [
+                        "unit"
+                    ],
+                    "tags": [
+                        "Sprite"
+                    ],
+                    "might": 3,
+                    "domains": [],
+                    "entersReady": true,
+                    "grantedKeywordIds": [
+                        "temporary"
+                    ]
+                },
+                "copySource": null,
+                "destination": null
             },
             "useRestriction": null
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "unrecognized leaf effect",
-            "abilityIndex": 0,
-            "path": "/effect/steps/1",
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

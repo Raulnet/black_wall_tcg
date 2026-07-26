@@ -92,7 +92,7 @@ final class AstAssemblerFactory
         );
 
         $phaseTriggerParser = new PhaseTriggerParser($sequenceParser);
-        $playCostParser = new PlayCostAbilityParser($costParser, $targetPhraseParser, $sequenceParser);
+        $playCostParser = new PlayCostAbilityParser($costParser, $targetPhraseParser, $sequenceParser, $costReductionParser);
         $staticParser = new StaticAbilityParser($targetPhraseParser, $modifierGrantParser, $permissionParser, $costReductionParser, $conditionParser, $costParser, $sequenceParser, $statRefValueParser, $phaseTriggerParser, $keywordLookup, $playCostParser);
         $replacementParser = new ReplacementAbilityParser($targetPhraseParser, $conditionParser);
         $keywordResolver = new KeywordAbilityResolver(
@@ -122,6 +122,7 @@ final class AstAssemblerFactory
             $keywordLookup,
             new FirstTimeTriggerParser($triggerSubjectParser, $triggerVerbMap, $sequenceParser),
             $conditionParser,
+            $costReductionParser,
         );
     }
 }

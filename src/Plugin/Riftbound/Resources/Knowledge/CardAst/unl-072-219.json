@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-072-219",
     "computedFromRulesTextHash": "983b7ee438784fccf0abe6b627e2f559fca30c8af603202f1874d9e675d4a5d7",
     "abilities": [
@@ -18,7 +18,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_46",
+                            "bindingId": "binding_45",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -42,7 +42,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_47",
+                            "bindingId": "binding_46",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -59,7 +59,21 @@
                                 "statComparisons": [],
                                 "hasNamedTag": null
                             },
-                            "zone": null,
+                            "zone": {
+                                "zoneId": "battlefield",
+                                "owner": null,
+                                "location": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": null
+                                    }
+                                }
+                            },
                             "reference": null
                         }
                     },

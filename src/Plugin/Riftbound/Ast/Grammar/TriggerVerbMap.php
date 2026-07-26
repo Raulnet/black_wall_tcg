@@ -48,6 +48,17 @@ final class TriggerVerbMap
         'win' => ['combat_won'],
         'leave' => ['left_board'],
         'recall' => ['recalled'],
+        // "a unit here IS RETURNED to a player's hand" (Ripper's Bay,
+        // unl-214-219, the only corpus card with this trigger shape) - a
+        // SEPARATE Lexicon canonical from 'recall' (rule 449-453's Recall
+        // always goes to Base; every corpus 'return' effect goes to HAND
+        // instead - see EffectVerbMap's own note on the identical
+        // distinction), reached here via tryParsePassiveMultiVerb's generic
+        // "SUBJECT is/are VERB" handling (already built for exactly this
+        // shape, just missing this one verb entry - see that method's own
+        // comment citing this card by name for the "trailing context before
+        // the real comma" branch it also needed).
+        'return' => ['returned'],
         'move' => ['move_completed'],
         'die' => ['permanent_killed'],
         'kill' => ['permanent_killed'],

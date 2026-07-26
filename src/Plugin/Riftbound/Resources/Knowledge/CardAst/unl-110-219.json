@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-110-219",
     "computedFromRulesTextHash": "71322a3c2450f9344235e5c450e8b0c897c44259140fb9cab44b2cd85cfd7b14",
     "abilities": [
@@ -12,7 +12,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_40",
+                            "bindingId": "binding_39",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -36,7 +36,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_41",
+                            "bindingId": "binding_40",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -51,7 +51,7 @@
                                 "hasKeywordIds": [],
                                 "excludes": {
                                     "role": "target_binding",
-                                    "targetBindingId": "binding_40"
+                                    "targetBindingId": "binding_39"
                                 },
                                 "statComparisons": [],
                                 "hasNamedTag": null
@@ -63,6 +63,51 @@
                     {
                         "kind": "sequence",
                         "steps": [
+                            {
+                                "kind": "action",
+                                "effectId": "deal_damage",
+                                "amount": {
+                                    "kind": "stat_ref",
+                                    "stat": "might",
+                                    "of": {
+                                        "bindingId": null,
+                                        "determiner": "self",
+                                        "quantity": null,
+                                        "filter": {},
+                                        "zone": null,
+                                        "reference": {
+                                            "role": "target_binding",
+                                            "targetBindingId": "binding_39"
+                                        }
+                                    },
+                                    "aggregation": null
+                                },
+                                "target": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": "binding_40"
+                                    }
+                                },
+                                "source": {
+                                    "role": "target_binding",
+                                    "targetBindingId": "binding_39"
+                                },
+                                "fromZone": null,
+                                "toZone": null,
+                                "resource": null,
+                                "domain": null,
+                                "attribute": null,
+                                "attributeB": null,
+                                "enterExhausted": null,
+                                "ignoresCost": null,
+                                "costReduction": null,
+                                "_unparsedContext": []
+                            },
                             {
                                 "kind": "action",
                                 "effectId": "deal_damage",
@@ -90,57 +135,12 @@
                                     "zone": null,
                                     "reference": {
                                         "role": "target_binding",
-                                        "targetBindingId": "binding_41"
+                                        "targetBindingId": "binding_39"
                                     }
                                 },
                                 "source": {
                                     "role": "target_binding",
                                     "targetBindingId": "binding_40"
-                                },
-                                "fromZone": null,
-                                "toZone": null,
-                                "resource": null,
-                                "domain": null,
-                                "attribute": null,
-                                "attributeB": null,
-                                "enterExhausted": null,
-                                "ignoresCost": null,
-                                "costReduction": null,
-                                "_unparsedContext": []
-                            },
-                            {
-                                "kind": "action",
-                                "effectId": "deal_damage",
-                                "amount": {
-                                    "kind": "stat_ref",
-                                    "stat": "might",
-                                    "of": {
-                                        "bindingId": null,
-                                        "determiner": "self",
-                                        "quantity": null,
-                                        "filter": {},
-                                        "zone": null,
-                                        "reference": {
-                                            "role": "target_binding",
-                                            "targetBindingId": "binding_41"
-                                        }
-                                    },
-                                    "aggregation": null
-                                },
-                                "target": {
-                                    "bindingId": null,
-                                    "determiner": "self",
-                                    "quantity": null,
-                                    "filter": {},
-                                    "zone": null,
-                                    "reference": {
-                                        "role": "target_binding",
-                                        "targetBindingId": "binding_40"
-                                    }
-                                },
-                                "source": {
-                                    "role": "target_binding",
-                                    "targetBindingId": "binding_41"
                                 },
                                 "fromZone": null,
                                 "toZone": null,

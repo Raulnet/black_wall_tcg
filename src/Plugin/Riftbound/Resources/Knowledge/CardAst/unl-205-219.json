@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-205-219",
     "computedFromRulesTextHash": "6b8db43e3f41e8ff0f36682d5aec905e8caba8a4e0ac7e7800598e48bd4ce0cf",
     "abilities": [
@@ -14,28 +14,74 @@
                 "reference": {
                     "role": "any_player"
                 },
-                "filters": []
+                "filters": [
+                    {
+                        "kind": "matches_filter",
+                        "of": {
+                            "role": "event_param",
+                            "eventParam": "card"
+                        },
+                        "filter": {
+                            "cardTypeIds": [
+                                "spell"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null
+                        }
+                    }
+                ]
             },
             "condition": null,
             "effect": {
                 "kind": "optional",
                 "effect": {
-                    "kind": "unresolved",
-                    "rawText": "they control here 1 :rb_might:",
-                    "reason": "grant did not match a recognized arithmetic or keyword-grant shape"
+                    "kind": "modifier",
+                    "layer": "arithmetic",
+                    "operation": "increase",
+                    "target": {
+                        "bindingId": null,
+                        "determiner": "a",
+                        "quantity": null,
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": null,
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null,
+                            "statComparisons": [],
+                            "hasNamedTag": null,
+                            "controllerRef": {
+                                "role": "any_player"
+                            }
+                        },
+                        "zone": null,
+                        "reference": null
+                    },
+                    "attribute": "might",
+                    "amount": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "grantedKeywordId": null,
+                    "duration": {
+                        "kind": "this_turn",
+                        "condition": null
+                    }
                 }
             }
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "grant did not match a recognized arithmetic or keyword-grant shape",
-            "abilityIndex": 0,
-            "path": "/effect/effect",
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

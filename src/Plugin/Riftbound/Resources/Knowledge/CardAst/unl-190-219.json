@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-190-219",
     "computedFromRulesTextHash": "2ee88cb0792c8c60ed1054a9d06513b9ffc538c5376237a8aa2dd43272bfe957",
     "abilities": [
@@ -20,7 +20,7 @@
                         "effectId": "counter",
                         "amount": null,
                         "target": {
-                            "bindingId": "binding_118",
+                            "bindingId": "binding_114",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -53,24 +53,33 @@
                         "_unparsedContext": []
                     },
                     {
-                        "kind": "unresolved",
-                        "rawText": "can't play spells this turn",
-                        "reason": "unrecognized leaf effect"
+                        "kind": "modifier",
+                        "layer": "ability",
+                        "operation": "restrict_permission",
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "controller_of_binding",
+                                "targetBindingId": "binding_114"
+                            }
+                        },
+                        "attribute": null,
+                        "amount": null,
+                        "grantedKeywordId": null,
+                        "permissionId": "play_spells",
+                        "duration": {
+                            "kind": "this_turn",
+                            "condition": null
+                        }
                     }
                 ]
             },
             "additionalCost": null
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "unrecognized leaf effect",
-            "abilityIndex": 1,
-            "path": "/effect/steps/1",
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

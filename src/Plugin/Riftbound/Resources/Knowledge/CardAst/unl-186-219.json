@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-186-219",
     "computedFromRulesTextHash": "4061ab570a49881085e8e9319616ec49fb08c7bc22a806a1ddb86f0e6539ceb5",
     "abilities": [
@@ -14,7 +14,7 @@
                         "effectId": "kill",
                         "amount": null,
                         "target": {
-                            "bindingId": "binding_55",
+                            "bindingId": "binding_54",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -49,9 +49,27 @@
                     {
                         "kind": "conditional",
                         "condition": {
-                            "kind": "unresolved",
-                            "rawText": "it had 3 :rb_might: or less",
-                            "reason": "embedded \"if\" condition did not match a recognized shape (paid-additional-cost / type-check / named-state / existence)"
+                            "kind": "comparison",
+                            "operator": "less_than_or_equal",
+                            "left": {
+                                "kind": "stat_ref",
+                                "stat": "might",
+                                "of": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": "binding_54"
+                                    }
+                                }
+                            },
+                            "right": {
+                                "kind": "constant",
+                                "amount": 3
+                            }
                         },
                         "then": {
                             "kind": "optional",
@@ -84,10 +102,13 @@
                                 "enterExhausted": null,
                                 "ignoresCost": null,
                                 "costReduction": null,
-                                "_unparsedContext": [
-                                    "for",
-                                    ":rb_rune_rainbow:"
-                                ]
+                                "_unparsedContext": [],
+                                "alternateCost": {
+                                    "kind": "resource",
+                                    "resource": "power",
+                                    "amount": 1,
+                                    "domain": null
+                                }
                             }
                         },
                         "else": null
@@ -97,15 +118,5 @@
             "additionalCost": null
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "embedded \"if\" condition did not match a recognized shape (paid-additional-cost / type-check / named-state / existence)",
-            "abilityIndex": 0,
-            "path": "/effect/steps/1/condition",
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }

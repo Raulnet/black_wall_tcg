@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "ogn-080-298",
     "computedFromRulesTextHash": "ae4dde05ecb23183a5e78fcba450d1cf29d6f9d235591b2ed650108c1b9b9a3e",
     "abilities": [
@@ -20,7 +20,7 @@
                         "effectId": "gain_control",
                         "amount": null,
                         "target": {
-                            "bindingId": "binding_130",
+                            "bindingId": "binding_125",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -64,7 +64,7 @@
                                 "zone": null,
                                 "reference": {
                                     "role": "target_binding",
-                                    "targetBindingId": "binding_130"
+                                    "targetBindingId": "binding_125"
                                 }
                             }
                         }

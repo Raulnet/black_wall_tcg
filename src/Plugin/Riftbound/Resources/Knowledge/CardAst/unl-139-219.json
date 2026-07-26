@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-139-219",
     "computedFromRulesTextHash": "f235881f7e94a57d1fb0e50662148a894587aaa654d2aee218a9d082cd15e304",
     "abilities": [
@@ -18,7 +18,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_27",
+                            "bindingId": "binding_26",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -71,7 +71,7 @@
                                 {
                                     "kind": "choose",
                                     "target": {
-                                        "bindingId": "binding_28",
+                                        "bindingId": "binding_27",
                                         "determiner": "a",
                                         "quantity": null,
                                         "filter": {
@@ -109,7 +109,7 @@
                                         "zone": null,
                                         "reference": {
                                             "role": "target_binding",
-                                            "targetBindingId": "binding_28"
+                                            "targetBindingId": "binding_27"
                                         }
                                     },
                                     "source": {
@@ -127,7 +127,7 @@
                                             "zone": null,
                                             "reference": {
                                                 "role": "target_binding",
-                                                "targetBindingId": "binding_27"
+                                                "targetBindingId": "binding_26"
                                             }
                                         }
                                     },
@@ -152,7 +152,7 @@
                                         "zone": null,
                                         "reference": {
                                             "role": "target_binding",
-                                            "targetBindingId": "binding_28"
+                                            "targetBindingId": "binding_27"
                                         }
                                     },
                                     "source": null,

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.113",
+    "schemaVersion": "2.127",
     "cardId": "unl-194-219",
     "computedFromRulesTextHash": "af6da10448df527736eb023577cc043625ba946a60c3761dd174ad794a43ebbd",
     "abilities": [
@@ -15,9 +15,18 @@
                 },
                 "filters": [
                     {
-                        "kind": "unresolved",
-                        "rawText": "you play me to a battlefield",
-                        "reason": "embedded \"if\" condition did not match a recognized shape (paid-additional-cost / type-check / named-state / existence)"
+                        "kind": "named",
+                        "conditionId": "is_at_battlefield",
+                        "of": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "self"
+                            }
+                        }
                     }
                 ]
             },
@@ -83,7 +92,7 @@
                 "effectId": "stun",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_158",
+                    "bindingId": "binding_153",
                     "determiner": "a",
                     "quantity": null,
                     "filter": {
@@ -93,7 +102,10 @@
                         "tags": [],
                         "lacksTags": [],
                         "controller": "enemy",
-                        "namedConditions": [],
+                        "namedConditions": [
+                            "is_attacker",
+                            "is_at_my_battlefield"
+                        ],
                         "lacksNamedConditions": [],
                         "hasKeywordIds": [],
                         "excludes": null,
@@ -113,22 +125,9 @@
                 "enterExhausted": null,
                 "ignoresCost": null,
                 "costReduction": null,
-                "_unparsedContext": [
-                    "attacking",
-                    "here"
-                ]
+                "_unparsedContext": []
             }
         }
     ],
-    "diagnostics": [
-        {
-            "code": "UNRESOLVED_NODE",
-            "severity": "warning",
-            "stage": "vocabulary_resolution",
-            "message": "embedded \"if\" condition did not match a recognized shape (paid-additional-cost / type-check / named-state / existence)",
-            "abilityIndex": 0,
-            "path": "/watchedEvent/filters/0",
-            "recoverable": true
-        }
-    ]
+    "diagnostics": []
 }
