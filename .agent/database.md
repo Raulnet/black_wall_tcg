@@ -43,6 +43,11 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 Toute entité rattachée à un jeu porte un `game_id`.
 Les requêtes cross-game sont interdites — toujours filtrer par `game_id` en premier.
 
+Les entités et repositories respectent aussi les limites de `.agent/conventions.md`
+(méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10
+dépendances par constructeur). Un repository qui accumule trop de requêtes spécialisées
+doit être scindé plutôt qu'étendu indéfiniment.
+
 ## Snapshots de partie
 
 `game_snapshots.state` est un champ JSON qui contient l'état complet et sérialisable de la partie.

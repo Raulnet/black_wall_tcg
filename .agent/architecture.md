@@ -10,6 +10,11 @@ Le projet est séparé en deux couches :
 Le moteur central ne connaît jamais les classes concrètes des plugins.
 Il ne communique avec eux qu'à travers les interfaces définies dans `src/Core/Contract/`.
 
+Toute classe listée ci-dessous doit respecter les limites de taille et de complexité
+décrites dans `.agent/conventions.md` (méthodes < 50 lignes, lignes < 120 caractères,
+< 10 méthodes par classe, ≤ 10 dépendances par constructeur). Si une classe de ce schéma
+dépasse ces seuils en pratique, la découper plutôt que l'étendre.
+
 ## Structure src/
 
 # Architecture générale

@@ -59,4 +59,7 @@ Erreur :
 - Les controllers API catchent les exceptions métier et les transforment en JSON
 - Les routes API sont préfixées `/api/` et retournent toujours `application/json`
 - Les routes Twig redirigent vers `/` si la session est expirée
+- Les controllers respectent les limites de `.agent/conventions.md` (méthodes < 50
+  lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10 dépendances par
+  constructeur) — un controller trop chargé signale une action à déplacer dans un service
 

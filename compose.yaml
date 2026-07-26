@@ -20,15 +20,15 @@ services:
   database:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: black_wall
-      POSTGRES_USER: black_wall
-      POSTGRES_PASSWORD: black_wall
+      POSTGRES_DB: black_wall_tcg
+      POSTGRES_USER: black_wall_tcg
+      POSTGRES_PASSWORD: black_wall_tcg
     ports:
       - "5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U black_wall"]
+      test: ["CMD-SHELL", "pg_isready -U black_wall_tcg"]
       interval: 5s
       timeout: 5s
       retries: 5

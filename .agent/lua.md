@@ -1,5 +1,11 @@
 # Scripting Lua
 
+Le code PHP qui entoure Lua (`LuaScriptLoader`, `LuaSanitizer`, `GameContext`) respecte
+les mêmes limites que le reste du projet, définies dans `.agent/conventions.md`
+(méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10
+dépendances par constructeur). Ces limites ne s'appliquent pas au contenu des scripts
+Lua eux-mêmes.
+
 ## Rôle de Lua dans le projet
 
 Lua permet de définir des effets de cartes et des combos custom sans modifier le code PHP.

@@ -1,5 +1,10 @@
 # Domaine IA et Optimiseur
 
+Toutes les classes de ce domaine respectent les limites de `.agent/conventions.md`
+(méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10
+dépendances par constructeur). `AiEngine` en particulier, qui orchestre plusieurs
+services, doit rester un point d'entrée fin — déléguer, ne pas accumuler de logique.
+
 ## Architecture de l'IA
 
 L'IA est composée de trois couches qui communiquent :

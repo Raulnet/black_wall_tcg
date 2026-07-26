@@ -5,6 +5,11 @@
 Chaque jeu est un plugin autonome dans `src/Plugin/{GameName}/`.
 Le moteur central n'importe jamais directement une classe de plugin — uniquement via les interfaces de `Core/Contract/`.
 
+Chaque classe d'un plugin doit respecter les limites de taille et de complexité de
+`.agent/conventions.md` (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par
+classe, ≤ 10 dépendances par constructeur) — un plugin volumineux doit être découpé en
+plusieurs services plutôt que de concentrer la logique dans une seule classe.
+
 ## Structure d'un plugin
 
 ```markdown

@@ -1,6 +1,8 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs card-import decks-import decks-truncate vendor-install load-fixtures
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-import decks-import decks-truncate vendor-install load-fixtures
+
+GAME ?= riftbound
 
 ## help: Display this help message listing all available targets
 help:
@@ -41,6 +43,10 @@ db-update: ## Run pending Doctrine migrations on the local environment
 ## docker-logs: Follow logs of all running Docker containers
 docker-logs: ## Follow logs of all running Docker containers
 	docker compose logs -f
+
+## game-create: Create a game and its CardSets (usage: make game-create GAME=riftbound)
+game-create: ## Create a game and its CardSets (usage: make game-create GAME=riftbound)
+	docker compose exec php php bin/console $(GAME):game:create
 
 ## card-import: Import cards into the database via the card:dump command
 card-import: ## Import cards into the database via the card:dump command

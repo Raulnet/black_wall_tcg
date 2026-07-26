@@ -26,6 +26,22 @@ Tout plugin doit implémenter :
 
 Toujours utiliser l'injection par constructeur. Pas de service locator, pas de `$container->get()`.
 
+## Limites de taille et de complexité
+
+Ces limites s'appliquent à tout le code PHP du projet (`Core/` comme `Plugin/`) :
+
+- **Méthodes** : moins de 50 lignes. Une méthode qui dépasse doit être décomposée en
+  méthodes privées plus petites plutôt que laissée telle quelle.
+- **Lignes** : moins de 120 caractères.
+- **Classes** : moins de 10 méthodes publiques/protégées. Une classe qui en accumule
+  plus doit être scindée (ex. extraire un service dédié plutôt que tout centraliser).
+- **Dépendances** : maximum 10 dépendances injectées au constructeur. Au-delà, c'est un
+  signal que la classe a trop de responsabilités — envisager de la découper.
+
+Ces seuils sont des garde-fous de lisibilité, pas des règles absolues : en cas de
+dépassement ponctuel justifié, préférer un commentaire expliquant pourquoi plutôt qu'un
+découpage artificiel qui nuirait à la clarté.
+
 ## Gestion des erreurs
 
 - Les services lancent des exceptions métier (`InvalidDeckException`, `GameRuleViolationException`...)
