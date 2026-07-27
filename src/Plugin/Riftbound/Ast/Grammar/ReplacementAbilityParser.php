@@ -452,8 +452,7 @@ final class ReplacementAbilityParser
         $predictedBindingId = 'predicted_card';
         $emptyFilter = ['cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => null,
             'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null];
-        $predictedReference = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
-            'reference' => ['role' => 'target_binding', 'targetBindingId' => $predictedBindingId]];
+        $predictedReference = TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => $predictedBindingId]);
         $bareAction = static fn (string $effectId, array $target) => [
             'kind' => 'action', 'effectId' => $effectId, 'amount' => null, 'target' => $target,
             'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
@@ -563,7 +562,7 @@ final class ReplacementAbilityParser
         }
 
         $eventParamReference = ['role' => 'event_param'];
-        $eventParamTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $eventParamReference];
+        $eventParamTarget = TargetNodeFactory::forReference($eventParamReference);
         $tokenUnitFilter = [
             'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => null,
             'namedConditions' => ['is_token'], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null,

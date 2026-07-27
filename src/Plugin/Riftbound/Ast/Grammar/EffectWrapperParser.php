@@ -101,7 +101,7 @@ final class EffectWrapperParser
             if ($grantedAbility !== null) {
                 return [
                     'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'grant_ability',
-                    'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                    'target' => TargetNodeFactory::forReference(['role' => 'self']),
                     'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
                     'grantedAbility' => $grantedAbility, 'grantedAbilityPool' => null,
                     'duration' => ['kind' => 'permanent', 'condition' => null],
@@ -370,7 +370,7 @@ final class EffectWrapperParser
             $effect = [
                 'kind' => 'activate_triggers',
                 'eventId' => 'card_played',
-                'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                'of' => TargetNodeFactory::forReference(['role' => 'self']),
             ];
 
             return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
@@ -491,7 +491,7 @@ final class EffectWrapperParser
             $restCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($words, 1));
             $isGainXp = ($restCanon[0] ?? null) === 'xp' || (ctype_digit($restCanon[0] ?? '') && ($restCanon[1] ?? null) === 'xp');
             if (!$isGainXp) {
-                $selfPlaceholder = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
+                $selfPlaceholder = TargetNodeFactory::forReference(['role' => 'self']);
                 $grants = $this->grantParser->parse(array_slice($words, 1), $selfPlaceholder);
                 if (($grants[0]['kind'] ?? null) !== 'unresolved') {
                     $effect = count($grants) === 1 ? $grants[0] : ['kind' => 'sequence', 'steps' => $grants];
@@ -527,7 +527,7 @@ final class EffectWrapperParser
                     // SequenceEffectParser's parseWithPossiblePronounSubject
                     // overwrites this with the real reference whenever a
                     // pronoun WAS stripped, which is the corpus-evidenced case.
-                    'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                    'target' => TargetNodeFactory::forReference(['role' => 'self']),
                     'attribute' => null,
                     'amount' => null,
                     'grantedKeywordId' => null,
@@ -579,7 +579,7 @@ final class EffectWrapperParser
             $condition = $this->conditionParser->parse(array_slice($wordsUse, 5));
             $modifier = [
                 'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'restrict_permission',
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                'target' => TargetNodeFactory::forReference(['role' => 'self']),
                 'attribute' => null, 'amount' => null, 'grantedKeywordId' => null, 'permissionId' => 'activate_this_ability',
                 'duration' => ['kind' => 'while_condition', 'condition' => $condition],
             ];
@@ -665,7 +665,7 @@ final class EffectWrapperParser
             return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
         }
 
-        $effect = $this->actionParser->parse($words) ?? $this->unresolved($words, 'unrecognized leaf effect');
+        $effect = $this->actionParser->parse($words) ?? UnresolvedNodeFactory::fromTokens($words, 'unrecognized leaf effect');
 
         return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
     }
@@ -702,7 +702,7 @@ final class EffectWrapperParser
             'kind' => 'action',
             'effectId' => 'move',
             'amount' => null,
-            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+            'target' => TargetNodeFactory::forReference(['role' => 'self']),
             'source' => null,
             'fromZone' => null,
             'toZone' => [
@@ -858,7 +858,7 @@ final class EffectWrapperParser
             'cost' => $cost,
             'then' => [
                 'kind' => 'action', 'effectId' => 'play', 'amount' => null,
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                'target' => TargetNodeFactory::forReference(['role' => 'self']),
                 'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
                 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
                 '_unparsedContext' => [],
@@ -913,7 +913,7 @@ final class EffectWrapperParser
 
         return [
             'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => 'increase',
-            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+            'target' => TargetNodeFactory::forReference(['role' => 'self']),
             'attribute' => 'bonus_damage',
             'amount' => [
                 'kind' => 'binary', 'op' => 'multiply',
@@ -1099,7 +1099,7 @@ final class EffectWrapperParser
                 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null];
             $appliedEffect = [
                 'kind' => 'action', 'effectId' => 'ready', 'amount' => null,
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'event_param']],
+                'target' => TargetNodeFactory::forReference(['role' => 'event_param']),
                 'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
                 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             ];
@@ -1192,14 +1192,14 @@ final class EffectWrapperParser
         if (($appliedCanon[0] ?? null) === 'deal' && ($appliedCanon[2] ?? null) === 'bonus' && ctype_digit($appliedCanon[1] ?? '')) {
             $appliedEffect = [
                 'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => 'increase',
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $eventParamRef],
+                'target' => TargetNodeFactory::forReference($eventParamRef),
                 'attribute' => 'bonus_damage', 'amount' => ['kind' => 'constant', 'amount' => (int) $appliedCanon[1]],
                 'grantedKeywordId' => null, 'duration' => ['kind' => 'permanent', 'condition' => null],
             ];
         } elseif (array_slice($appliedCanon, 0, 2) === ['entered_board', 'ready']) {
             $appliedEffect = [
                 'kind' => 'action', 'effectId' => 'ready', 'amount' => null,
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $eventParamRef],
+                'target' => TargetNodeFactory::forReference($eventParamRef),
                 'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
                 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             ];
@@ -1243,7 +1243,7 @@ final class EffectWrapperParser
             }
         }
         if ($appliedEffect === null) {
-            $selfPlaceholder = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $eventParamRef];
+            $selfPlaceholder = TargetNodeFactory::forReference($eventParamRef);
             $grants = $this->grantParser->parse($appliedWords, $selfPlaceholder);
             $appliedEffect = ($grants[0]['kind'] ?? null) !== 'unresolved' ? ($grants[0] ?? null) : null;
         }
@@ -1622,7 +1622,7 @@ final class EffectWrapperParser
 
         $bindingId = $killTarget['bindingId'] ?? 'killed_unit';
         $killTarget['bindingId'] = $bindingId;
-        $ofKilledUnit = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]];
+        $ofKilledUnit = TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => $bindingId]);
 
         $effect = [
             'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => 'increase',
@@ -1633,15 +1633,6 @@ final class EffectWrapperParser
         ];
 
         return ['killTarget' => $killTarget, 'effect' => $effect];
-    }
-
-    private function unresolved(array $tokens, string $reason): array
-    {
-        return [
-            'kind' => 'unresolved',
-            'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $tokens)),
-            'reason' => $reason,
-        ];
     }
 
     /**

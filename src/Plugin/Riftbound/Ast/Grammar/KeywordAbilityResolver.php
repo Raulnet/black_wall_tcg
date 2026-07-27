@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegment;
 use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegmentKind;
+use App\Plugin\Riftbound\Ast\Segmentation\TermNormalizer;
 
 /**
  * Resolves a KeywordAbility-kind AbilityGroup (see AbilityGrouper) into an
@@ -57,13 +58,13 @@ final class KeywordAbilityResolver
         if ($segment->kind === AbilitySegmentKind::StandaloneReference) {
             return [
                 'kind' => 'keyword',
-                'keywordId' => $this->normalizeTerm($segment->term ?? ''),
+                'keywordId' => TermNormalizer::normalize($segment->term ?? ''),
                 'value' => $this->extractValue($segment->term ?? ''),
                 'reminderText' => $segment->reminderText,
             ];
         }
 
-        $keywordId = $this->normalizeTerm($segment->term ?? '');
+        $keywordId = TermNormalizer::normalize($segment->term ?? '');
         $value = $this->extractValue($segment->term ?? '');
         $trailerTokens = $this->lexer->tokenize($segment->trailer ?? '');
 
@@ -83,7 +84,7 @@ final class KeywordAbilityResolver
                     // at all, just {role:'controller'}, which is not valid
                     // against the schema. Same wrapping pattern used everywhere
                     // else a bare reference needs to sit in a TargetNode-typed slot.
-                    'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'controller']],
+                    'of' => TargetNodeFactory::forReference(['role' => 'controller']),
                 ],
                 $trailerTokens,
             ),
@@ -429,7 +430,7 @@ final class KeywordAbilityResolver
                 'appliesToOrdinal' => null,
                 'reductionPerMatch' => [
                     'kind' => 'stat_ref', 'stat' => 'might',
-                    'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $targetBindingId]],
+                    'of' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => $targetBindingId]),
                 ],
                 'reductionIsChoice' => null,
                 'countedBy' => null,
@@ -453,15 +454,6 @@ final class KeywordAbilityResolver
                 'ignoresCost' => null, 'costReduction' => null,
             ],
         ];
-    }
-
-    /** "Quick-Draw" -> quick_draw ; "Level 3" -> level ; "Assault 2" -> assault */
-    private function normalizeTerm(string $term): string
-    {
-        $base = preg_replace('/\s*\d+\s*$/u', '', $term) ?? $term;
-        $base = preg_replace('/[\s\-]+/u', '_', trim($base)) ?? $base;
-
-        return mb_strtolower($base);
     }
 
     private function extractValue(string $term): ?int

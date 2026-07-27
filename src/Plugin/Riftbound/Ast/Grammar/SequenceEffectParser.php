@@ -85,7 +85,7 @@ final class SequenceEffectParser
      */
     public function parse(array $tokens): array
     {
-        $sentences = $this->splitIntoSentences($tokens);
+        $sentences = SentenceSplitter::split($tokens);
 
         $special = $this->tryParseChoiceAndForEach($sentences);
         if ($special !== null) {
@@ -898,10 +898,10 @@ final class SequenceEffectParser
         $target['bindingId'] = $bindingId;
         $chooseStep = ['kind' => 'choose', 'target' => $target];
 
-        $selfTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
-        $chosenTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]];
-        $chosenLocation = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]];
-        $originalLocation = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self_before_move']];
+        $selfTarget = TargetNodeFactory::forReference(['role' => 'self']);
+        $chosenTarget = TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => $bindingId]);
+        $chosenLocation = TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => $bindingId]);
+        $originalLocation = TargetNodeFactory::forReference(['role' => 'self_before_move']);
 
         $moveSelfToChosen = [
             'kind' => 'action', 'effectId' => 'move', 'amount' => null, 'target' => $selfTarget, 'source' => null, 'fromZone' => null,
@@ -1170,7 +1170,7 @@ final class SequenceEffectParser
 
         $steps[] = [
             'kind' => 'modifier', 'layer' => 'trait', 'operation' => 'become_copy_of',
-            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]],
+            'target' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => $bindingId]),
             'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
             'copySource' => $copySourceMatch['target'],
             'duration' => ['kind' => 'permanent', 'condition' => null],
@@ -1363,7 +1363,7 @@ final class SequenceEffectParser
 
             return [
                 'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'restrict_permission',
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => null]],
+                'target' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]),
                 'attribute' => null, 'amount' => null, 'grantedKeywordId' => null, 'permissionId' => 'move',
                 'duration' => $duration,
             ];
@@ -1442,31 +1442,6 @@ final class SequenceEffectParser
         }
 
         return $effect;
-    }
-
-    /**
-     * @param list<LexicalToken> $tokens
-     * @return list<list<LexicalToken>>
-     */
-    private function splitIntoSentences(array $tokens): array
-    {
-        $sentences = [];
-        $current = [];
-        foreach ($tokens as $token) {
-            if ($token->type === LexicalTokenType::Punctuation && $token->raw === '.') {
-                if ($current !== []) {
-                    $sentences[] = $current;
-                }
-                $current = [];
-                continue;
-            }
-            $current[] = $token;
-        }
-        if ($current !== []) {
-            $sentences[] = $current;
-        }
-
-        return $sentences;
     }
 
     /**
@@ -1618,10 +1593,10 @@ final class SequenceEffectParser
             'amount' => [
                 'kind' => 'stat_ref',
                 'stat' => 'might',
-                'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $source],
+                'of' => TargetNodeFactory::forReference($source),
                 'aggregation' => null,
             ],
-            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $targetReference],
+            'target' => TargetNodeFactory::forReference($targetReference),
             'source' => $source,
             'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
             'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
@@ -1826,11 +1801,11 @@ final class SequenceEffectParser
 
         $makeMove = static fn (array $moverReference, array $destinationReference): array => [
             'kind' => 'action', 'effectId' => 'move', 'amount' => null,
-            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $moverReference],
+            'target' => TargetNodeFactory::forReference($moverReference),
             'source' => null, 'fromZone' => null,
             'toZone' => [
                 'zoneId' => 'battlefield', 'owner' => null,
-                'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $destinationReference],
+                'location' => TargetNodeFactory::forReference($destinationReference),
             ],
             'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
             'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
@@ -1903,7 +1878,7 @@ final class SequenceEffectParser
                 'filter' => ['cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => 'enemy', 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
                 'zone' => [
                     'zoneId' => 'battlefield', 'owner' => null,
-                    'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $locationBindingId]],
+                    'location' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => $locationBindingId]),
                 ],
                 'reference' => null,
             ],
@@ -1977,7 +1952,7 @@ final class SequenceEffectParser
             'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             '_unparsedContext' => [],
         ];
-        $boundTarget = static fn (string $bindingId): array => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]];
+        $boundTarget = static fn (string $bindingId): array => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => $bindingId]);
 
         $revealAction = $bareAction('reveal', null, $opponentRef);
         $revealAction['fromZone'] = ['zoneId' => 'hand', 'owner' => $opponentRef];
@@ -2236,7 +2211,7 @@ final class SequenceEffectParser
         ];
         $killAction = [
             'kind' => 'action', 'effectId' => 'kill', 'amount' => null,
-            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]],
+            'target' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => $bindingId]),
             'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
             'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             '_unparsedContext' => [],

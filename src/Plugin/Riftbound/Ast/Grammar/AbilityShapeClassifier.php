@@ -44,6 +44,13 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 final class AbilityShapeClassifier
 {
     /**
+     * Each match* helper below owns one shape signal and its corpus evidence.
+     * ORDER IS SIGNIFICANT and the short-circuiting `??` chain preserves it:
+     * several signals overlap (a "when" trigger that also contains would+instead,
+     * an "enter ready" clause sitting behind a leading condition), and the
+     * earlier, narrower entry is the one meant to win. Static is the documented
+     * fallback for continuous, non-discrete effects.
+     *
      * @param list<LexicalToken> $tokens tokens of the group's joined content
      *     text (Content segments' text plus any folded-in non-keyword
      *     StandaloneReference terms, in original order - see AbilityGrouper)
@@ -63,21 +70,39 @@ final class AbilityShapeClassifier
             return AbilityShape::Static;
         }
 
-        $first = $nonPunctuation[0];
+        return $this->matchOnceEachTurnPrefix($nonPunctuation)
+            ?? $this->matchWouldInsteadReplacement($tokens, $nonPunctuation)
+            ?? $this->matchWouldRevealFromDeckReplacement($nonPunctuation)
+            ?? $this->matchWhenTrigger($nonPunctuation)
+            ?? $this->matchWhileThenWhenTrigger($tokens, $nonPunctuation)
+            ?? $this->matchAsRevealedTrigger($nonPunctuation)
+            ?? $this->matchAsPlayedTrigger($nonPunctuation)
+            ?? $this->matchPhaseTrigger($nonPunctuation)
+            ?? $this->matchOrdinalTimeTrigger($nonPunctuation)
+            ?? $this->matchEntersStateReplacement($tokens)
+            ?? $this->matchConditionedEntersStateReplacement($tokens, $nonPunctuation)
+            ?? $this->matchActivatedOrGrantedAbility($tokens)
+            ?? AbilityShape::Static;
+    }
 
-        // "Once each turn, if you would play a token unit while I'm at a
-        // battlefield, you may play that token and an additional copy of it
-        // instead." (Zilean, Time Mage - unl-086-219, the only corpus card
-        // with this shape) - a frequency-limiting "Once each turn," clause
-        // leads the sentence INSTEAD OF "If"/"When", so $first is a bare
-        // Word token here, not the Condition-typed token the would+instead
-        // check just below keys off. Strips exactly that leading clause
-        // (three literal words, comma-terminated - not a general "leading
-        // adverbial clause" skip) before re-checking the SAME would+instead
-        // signal on what remains, rather than widening the check below to
-        // accept any leading token type (which would risk misclassifying
-        // an ordinary Static ability that merely happens to contain
-        // "would"/"instead" elsewhere in its body).
+    // "Once each turn, if you would play a token unit while I'm at a
+    // battlefield, you may play that token and an additional copy of it
+    // instead." (Zilean, Time Mage - unl-086-219, the only corpus card
+    // with this shape) - a frequency-limiting "Once each turn," clause
+    // leads the sentence INSTEAD OF "If"/"When", so $first is a bare
+    // Word token here, not the Condition-typed token the would+instead
+    // check just below keys off. Strips exactly that leading clause
+    // (three literal words, comma-terminated - not a general "leading
+    // adverbial clause" skip) before re-checking the SAME would+instead
+    // signal on what remains, rather than widening the check below to
+    // accept any leading token type (which would risk misclassifying
+    // an ordinary Static ability that merely happens to contain
+    // "would"/"instead" elsewhere in its body).
+    /**
+     * @param list<LexicalToken> $nonPunctuation the group's tokens with punctuation stripped
+     */
+    private function matchOnceEachTurnPrefix(array $nonPunctuation): ?AbilityShape
+    {
         $afterOnceEachTurn = null;
         if (count($nonPunctuation) > 3
             && mb_strtolower($nonPunctuation[0]->canonical ?? $nonPunctuation[0]->raw) === 'once'
@@ -112,15 +137,26 @@ final class AbilityShapeClassifier
             return AbilityShape::Triggered;
         }
 
-        // Checked BEFORE the plain 'when'->Triggered routing below: 'when'
-        // accepted alongside 'if' for The Boss (ogn-269-298/ogn-310-298/
-        // ogn-310-star-298: "When a buffed unit you control would die, ...
-        // instead.") - the modal "would ... instead" is the replacement
-        // signal (rule 370), the opening conjunction varies. Verified
-        // against the whole corpus: no Triggered ability starts with "When"
-        // AND contains would+instead in the same paragraph (an embedded
-        // "the next time X would ... instead" inside a "When you play me,"
-        // trigger would break this - revisit if one appears).
+        return null;
+    }
+
+    // Checked BEFORE the plain 'when'->Triggered routing below: 'when'
+    // accepted alongside 'if' for The Boss (ogn-269-298/ogn-310-298/
+    // ogn-310-star-298: "When a buffed unit you control would die, ...
+    // instead.") - the modal "would ... instead" is the replacement
+    // signal (rule 370), the opening conjunction varies. Verified
+    // against the whole corpus: no Triggered ability starts with "When"
+    // AND contains would+instead in the same paragraph (an embedded
+    // "the next time X would ... instead" inside a "When you play me,"
+    // trigger would break this - revisit if one appears).
+    /**
+     * @param list<LexicalToken> $tokens the group's tokens, punctuation INCLUDED
+     * @param list<LexicalToken> $nonPunctuation the group's tokens with punctuation stripped
+     */
+    private function matchWouldInsteadReplacement(array $tokens, array $nonPunctuation): ?AbilityShape
+    {
+        $first = $nonPunctuation[0];
+
         if ($first->type === LexicalTokenType::Condition && in_array($first->canonical, ['if', 'when'], true)
             && $this->containsWord($tokens, 'would')
             && $this->containsWord($tokens, 'instead')
@@ -128,17 +164,25 @@ final class AbilityShapeClassifier
             return AbilityShape::Replacement;
         }
 
-        // "If you would reveal cards from a deck, look at the top card
-        // first. You may recycle it. Then reveal those cards." (Void
-        // Hatchling, sfd-018-221, the only corpus card with this shape) - a
-        // THIRD "would" replacement sub-pattern with no "instead" at all:
-        // the watched action (revealing from a deck) still happens at the
-        // end, just preceded by an inserted Predict-like step, rather than
-        // being swapped out for something else entirely. Checked as an exact
-        // literal match (not generalized to "if...would..." without
-        // "instead", which would be far too easy to confuse with an
-        // ordinary conditional "If X, Y" sentence) - see
-        // ReplacementAbilityParser::tryParseWouldRevealFromDeck().
+        return null;
+    }
+
+    // "If you would reveal cards from a deck, look at the top card
+    // first. You may recycle it. Then reveal those cards." (Void
+    // Hatchling, sfd-018-221, the only corpus card with this shape) - a
+    // THIRD "would" replacement sub-pattern with no "instead" at all:
+    // the watched action (revealing from a deck) still happens at the
+    // end, just preceded by an inserted Predict-like step, rather than
+    // being swapped out for something else entirely. Checked as an exact
+    // literal match (not generalized to "if...would..." without
+    // "instead", which would be far too easy to confuse with an
+    // ordinary conditional "If X, Y" sentence) - see
+    // ReplacementAbilityParser::tryParseWouldRevealFromDeck().
+    /**
+     * @param list<LexicalToken> $nonPunctuation the group's tokens with punctuation stripped
+     */
+    private function matchWouldRevealFromDeckReplacement(array $nonPunctuation): ?AbilityShape
+    {
         if ($nonPunctuation[0]->type === LexicalTokenType::Condition && $nonPunctuation[0]->canonical === 'if'
             && array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($nonPunctuation, 1, 7))
                 === ['you', 'would', 'reveal', 'card', 'from', 'a', 'main deck']
@@ -146,21 +190,42 @@ final class AbilityShapeClassifier
             return AbilityShape::Replacement;
         }
 
+        return null;
+    }
+
+    /**
+     * @param list<LexicalToken> $nonPunctuation the group's tokens with punctuation stripped
+     */
+    private function matchWhenTrigger(array $nonPunctuation): ?AbilityShape
+    {
+        $first = $nonPunctuation[0];
+
         if ($first->type === LexicalTokenType::Condition && $first->canonical === 'when') {
             return AbilityShape::Triggered;
         }
 
-        // "WHILE YOU CONTROL THIS BATTLEFIELD, when you play a spell, if you
-        // spent [E]4 or more, [Predict]." (Forgotten Library, unl-211-219,
-        // the only corpus card with this shape) - the SAME "leading marker
-        // clause in front of a 'when' trigger" idea as "Once each turn,"
-        // above, just with a genuine conditional clause instead of a fixed
-        // 3-word frequency marker - checked generically (any leading "While"
-        // clause immediately followed by a "when" trigger after its own
-        // comma) rather than a literal word match, since the condition's own
-        // content varies. AstAssembler::buildTriggeredAbility strips this
-        // same clause and carries it forward as TriggeredAbilityNode
-        // .condition.
+        return null;
+    }
+
+    // "WHILE YOU CONTROL THIS BATTLEFIELD, when you play a spell, if you
+    // spent [E]4 or more, [Predict]." (Forgotten Library, unl-211-219,
+    // the only corpus card with this shape) - the SAME "leading marker
+    // clause in front of a 'when' trigger" idea as "Once each turn,"
+    // above, just with a genuine conditional clause instead of a fixed
+    // 3-word frequency marker - checked generically (any leading "While"
+    // clause immediately followed by a "when" trigger after its own
+    // comma) rather than a literal word match, since the condition's own
+    // content varies. AstAssembler::buildTriggeredAbility strips this
+    // same clause and carries it forward as TriggeredAbilityNode
+    // .condition.
+    /**
+     * @param list<LexicalToken> $tokens the group's tokens, punctuation INCLUDED
+     * @param list<LexicalToken> $nonPunctuation the group's tokens with punctuation stripped
+     */
+    private function matchWhileThenWhenTrigger(array $tokens, array $nonPunctuation): ?AbilityShape
+    {
+        $first = $nonPunctuation[0];
+
         if (mb_strtolower($first->canonical ?? $first->raw) === 'while') {
             $firstCommaIdx = null;
             foreach ($tokens as $ti => $t) {
@@ -180,17 +245,27 @@ final class AbilityShapeClassifier
             }
         }
 
-        // "As I'm revealed from your deck, [Add] Energy2." (Undertitan,
-        // sfd-175-221, the only corpus card with this exact shape) - rule
-        // 424.1.a.1: "Other cards, including the card being revealed, can
-        // reference the act of being Revealed" - a genuine discrete
-        // TRIGGERED event (this card being Revealed by some OTHER effect,
-        // e.g. Predict, while sitting in the Main Deck), not a continuous
-        // Conditional Passive Ability despite the "As X," phrasing every
-        // other "As"/"While" leading clause in the corpus signals for
-        // Static (rule 364.3.a). Checked as an exact literal match, not
-        // generalized to "As X is Y" more broadly - too easy to confuse
-        // with an ordinary Static conditional otherwise.
+        return null;
+    }
+
+    // "As I'm revealed from your deck, [Add] Energy2." (Undertitan,
+    // sfd-175-221, the only corpus card with this exact shape) - rule
+    // 424.1.a.1: "Other cards, including the card being revealed, can
+    // reference the act of being Revealed" - a genuine discrete
+    // TRIGGERED event (this card being Revealed by some OTHER effect,
+    // e.g. Predict, while sitting in the Main Deck), not a continuous
+    // Conditional Passive Ability despite the "As X," phrasing every
+    // other "As"/"While" leading clause in the corpus signals for
+    // Static (rule 364.3.a). Checked as an exact literal match, not
+    // generalized to "As X is Y" more broadly - too easy to confuse
+    // with an ordinary Static conditional otherwise.
+    /**
+     * @param list<LexicalToken> $nonPunctuation the group's tokens with punctuation stripped
+     */
+    private function matchAsRevealedTrigger(array $nonPunctuation): ?AbilityShape
+    {
+        $first = $nonPunctuation[0];
+
         if ($first->type === LexicalTokenType::Condition && $first->canonical === 'as'
             && array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($nonPunctuation, 1, 5))
                 === ["i'm", 'reveal', 'from', 'your', 'main deck']
@@ -198,13 +273,23 @@ final class AbilityShapeClassifier
             return AbilityShape::Triggered;
         }
 
-        // "As you play this, name a tag." (The List, unl-138-219, the only
-        // corpus card with this shape) - a one-time discrete action taken
-        // AT PLAY ("name a tag"), not a continuous Conditional Passive
-        // Ability, despite the "As X," phrasing every other "As"/"While"
-        // leading clause in the corpus signals for Static - same
-        // discriminant as Undertitan just above (a genuine one-shot event
-        // hiding behind "As" instead of "When").
+        return null;
+    }
+
+    // "As you play this, name a tag." (The List, unl-138-219, the only
+    // corpus card with this shape) - a one-time discrete action taken
+    // AT PLAY ("name a tag"), not a continuous Conditional Passive
+    // Ability, despite the "As X," phrasing every other "As"/"While"
+    // leading clause in the corpus signals for Static - same
+    // discriminant as Undertitan just above (a genuine one-shot event
+    // hiding behind "As" instead of "When").
+    /**
+     * @param list<LexicalToken> $nonPunctuation the group's tokens with punctuation stripped
+     */
+    private function matchAsPlayedTrigger(array $nonPunctuation): ?AbilityShape
+    {
+        $first = $nonPunctuation[0];
+
         if ($first->type === LexicalTokenType::Condition && $first->canonical === 'as'
             && array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($nonPunctuation, 1, 3))
                 === ['you', 'play', 'this']
@@ -212,18 +297,36 @@ final class AbilityShapeClassifier
             return AbilityShape::Triggered;
         }
 
+        return null;
+    }
+
+    /**
+     * @param list<LexicalToken> $nonPunctuation the group's tokens with punctuation stripped
+     */
+    private function matchPhaseTrigger(array $nonPunctuation): ?AbilityShape
+    {
+        $first = $nonPunctuation[0];
+
         if ($first->type === LexicalTokenType::Duration
             && in_array($first->canonical, ['at the start of', 'at the end of'], true)
         ) {
             return AbilityShape::Triggered;
         }
 
-        // "The first/second/third time <subject> <verb> each turn, <effect>" -
-        // a THIRD trigger-clause grammar (see FirstTimeTriggerParser's
-        // docblock). Checks the literal words rather than a token TYPE since
-        // "first"/"second"/"third"/"time" are all plain unmatched WORD tokens
-        // (no dedicated ordinal token type exists), and this shape must not
-        // be confused with an ordinary "The X..." Static sentence.
+        return null;
+    }
+
+    // "The first/second/third time <subject> <verb> each turn, <effect>" -
+    // a THIRD trigger-clause grammar (see FirstTimeTriggerParser's
+    // docblock). Checks the literal words rather than a token TYPE since
+    // "first"/"second"/"third"/"time" are all plain unmatched WORD tokens
+    // (no dedicated ordinal token type exists), and this shape must not
+    // be confused with an ordinary "The X..." Static sentence.
+    /**
+     * @param list<LexicalToken> $nonPunctuation the group's tokens with punctuation stripped
+     */
+    private function matchOrdinalTimeTrigger(array $nonPunctuation): ?AbilityShape
+    {
         if ($nonPunctuation[0]->type === LexicalTokenType::Determiner
             && mb_strtolower($nonPunctuation[0]->raw) === 'the'
             && isset($nonPunctuation[1], $nonPunctuation[2])
@@ -233,20 +336,28 @@ final class AbilityShapeClassifier
             return AbilityShape::Triggered;
         }
 
-        // "<subject> enter(s) ready/exhausted[, if...]" - rule pattern
-        // repl_as_it_enters (26+ corpus cards for the self case, plus Magma
-        // Wurm/Bushwhack/Confront: "Other friendly units enter ready.",
-        // "Units you play this turn enter ready." - a continuously-active
-        // replacement for ANY qualifying object's entry, not just this
-        // card's own). Distinguished from the "if...would...instead" case
-        // above by a completely different opening shape (subject + enter(s)),
-        // checked separately rather than folded into one regex-like
-        // condition. Scans for the EVENT:entered_board token immediately
-        // followed by ready/exhaust ANYWHERE in the subject-leading portion,
-        // rather than requiring it at a fixed position right after the first
-        // word - the subject before it can be arbitrarily long ("Other
-        // friendly units", "Units you play this turn"), unlike the bare "I"/
-        // "This" case this check started with.
+        return null;
+    }
+
+    // "<subject> enter(s) ready/exhausted[, if...]" - rule pattern
+    // repl_as_it_enters (26+ corpus cards for the self case, plus Magma
+    // Wurm/Bushwhack/Confront: "Other friendly units enter ready.",
+    // "Units you play this turn enter ready." - a continuously-active
+    // replacement for ANY qualifying object's entry, not just this
+    // card's own). Distinguished from the "if...would...instead" case
+    // above by a completely different opening shape (subject + enter(s)),
+    // checked separately rather than folded into one regex-like
+    // condition. Scans for the EVENT:entered_board token immediately
+    // followed by ready/exhaust ANYWHERE in the subject-leading portion,
+    // rather than requiring it at a fixed position right after the first
+    // word - the subject before it can be arbitrarily long ("Other
+    // friendly units", "Units you play this turn"), unlike the bare "I"/
+    // "This" case this check started with.
+    /**
+     * @param list<LexicalToken> $tokens the group's tokens, punctuation INCLUDED
+     */
+    private function matchEntersStateReplacement(array $tokens): ?AbilityShape
+    {
         foreach ($tokens as $i => $token) {
             if ($token->type === LexicalTokenType::Punctuation) {
                 break;
@@ -281,16 +392,27 @@ final class AbilityShapeClassifier
             }
         }
 
-        // "If an opponent controls a battlefield, I enter ready." (Vayne,
-        // Hunter, Leona Zealot, 6 corpus cards) - the SAME "SUBJECT enter(s)
-        // ready/exhausted" shape, just preceded by a leading While/As/If
-        // condition clause (its own comma ends the scan above before ever
-        // reaching "I enter ready"). Retried starting right after that
-        // clause's comma, only when the first scan (from token 0) found
-        // nothing - a leading-condition-free "Other units enter ready, if
-        // <trailing condition>" is already handled by the first scan and
-        // must not be re-scanned here (that would just find the SAME match
-        // twice, harmlessly, but is wasted work).
+        return null;
+    }
+
+    // "If an opponent controls a battlefield, I enter ready." (Vayne,
+    // Hunter, Leona Zealot, 6 corpus cards) - the SAME "SUBJECT enter(s)
+    // ready/exhausted" shape, just preceded by a leading While/As/If
+    // condition clause (its own comma ends the scan above before ever
+    // reaching "I enter ready"). Retried starting right after that
+    // clause's comma, only when the first scan (from token 0) found
+    // nothing - a leading-condition-free "Other units enter ready, if
+    // <trailing condition>" is already handled by the first scan and
+    // must not be re-scanned here (that would just find the SAME match
+    // twice, harmlessly, but is wasted work).
+    /**
+     * @param list<LexicalToken> $tokens the group's tokens, punctuation INCLUDED
+     * @param list<LexicalToken> $nonPunctuation the group's tokens with punctuation stripped
+     */
+    private function matchConditionedEntersStateReplacement(array $tokens, array $nonPunctuation): ?AbilityShape
+    {
+        $first = $nonPunctuation[0];
+
         if (in_array($first->canonical ?? mb_strtolower($first->raw), ['while', 'as', 'if'], true)) {
             $afterCommaIndex = null;
             foreach ($tokens as $i => $token) {
@@ -325,6 +447,14 @@ final class AbilityShapeClassifier
             }
         }
 
+        return null;
+    }
+
+    /**
+     * @param list<LexicalToken> $tokens the group's tokens, punctuation INCLUDED
+     */
+    private function matchActivatedOrGrantedAbility(array $tokens): ?AbilityShape
+    {
         foreach ($tokens as $token) {
             if ($token->type === LexicalTokenType::Punctuation && $token->raw === ':') {
                 return AbilityShape::Activated;
@@ -344,7 +474,7 @@ final class AbilityShapeClassifier
             }
         }
 
-        return AbilityShape::Static;
+        return null;
     }
 
     /**

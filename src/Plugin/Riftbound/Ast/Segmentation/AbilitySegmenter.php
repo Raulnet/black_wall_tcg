@@ -122,7 +122,7 @@ final class AbilitySegmenter
         // SINGLE_LEAD_PATTERN below since there is no bracket to match here
         // at all.
         if (preg_match(self::BARE_STANDALONE_PATTERN, $head, $bareMatch) === 1
-            && $this->keywordLookup->isKnownKeywordId($this->normalizeTerm($bareMatch['term']))
+            && $this->keywordLookup->isKnownKeywordId(TermNormalizer::normalize($bareMatch['term']))
         ) {
             return [[
                 'kind' => AbilitySegmentKind::StandaloneReference,
@@ -135,7 +135,7 @@ final class AbilitySegmenter
             $term = trim($leadMatch['term']);
             $trailer = trim($leadMatch['trailer']);
 
-            if ($trailer !== '' && $this->keywordLookup->isKnownKeywordId($this->normalizeTerm($term))) {
+            if ($trailer !== '' && $this->keywordLookup->isKnownKeywordId(TermNormalizer::normalize($term))) {
                 return [[
                     'kind' => AbilitySegmentKind::KeywordWithTrailer,
                     'term' => $term,
@@ -164,12 +164,4 @@ final class AbilitySegmenter
         return [$line, null];
     }
 
-    /** "Quick-Draw" -> quick_draw ; "Level 3" -> level ; "Assault 2" -> assault */
-    private function normalizeTerm(string $term): string
-    {
-        $base = preg_replace('/\s*\d+\s*$/u', '', $term) ?? $term;
-        $base = preg_replace('/[\s\-]+/u', '_', trim($base)) ?? $base;
-
-        return mb_strtolower($base);
-    }
 }

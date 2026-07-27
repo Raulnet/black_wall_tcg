@@ -100,7 +100,7 @@ final class PlayCostAbilityParser
      */
     private function parseInternal(array $tokens): ?array
     {
-        $sentences = $this->splitIntoSentences($tokens);
+        $sentences = SentenceSplitter::split($tokens);
         if ($sentences === []) {
             // Empty or punctuation-only content (e.g. a card with blank
             // rules.text still reaching this parser as a Static-shape group) -
@@ -348,7 +348,7 @@ final class PlayCostAbilityParser
             if (array_slice($thenCanon, 0, 2) === ['i', 'entered_board'] && in_array($thenCanon[2] ?? null, ['ready', 'exhaust'], true) && !isset($thenCanon[3])) {
                 return [
                     'kind' => 'action', 'effectId' => $thenCanon[2], 'amount' => null,
-                    'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                    'target' => TargetNodeFactory::forReference(['role' => 'self']),
                     'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
                     'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
                     '_unparsedContext' => [],
@@ -405,7 +405,7 @@ final class PlayCostAbilityParser
         ) {
             return [
                 'kind' => 'action', 'effectId' => 'play', 'amount' => null,
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                'target' => TargetNodeFactory::forReference(['role' => 'self']),
                 'source' => null, 'fromZone' => null,
                 'toZone' => [
                     'zoneId' => 'battlefield',
@@ -493,28 +493,4 @@ final class PlayCostAbilityParser
         ];
     }
 
-    /**
-     * @param list<LexicalToken> $tokens
-     * @return list<list<LexicalToken>>
-     */
-    private function splitIntoSentences(array $tokens): array
-    {
-        $sentences = [];
-        $current = [];
-        foreach ($tokens as $token) {
-            if ($token->type === LexicalTokenType::Punctuation && $token->raw === '.') {
-                if ($current !== []) {
-                    $sentences[] = $current;
-                }
-                $current = [];
-                continue;
-            }
-            $current[] = $token;
-        }
-        if ($current !== []) {
-            $sentences[] = $current;
-        }
-
-        return $sentences;
-    }
 }

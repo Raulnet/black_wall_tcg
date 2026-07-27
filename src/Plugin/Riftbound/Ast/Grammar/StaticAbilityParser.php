@@ -152,45 +152,996 @@ final class StaticAbilityParser
      */
     public function parse(array $tokens): array
     {
-        // "Increase the points needed to win the game by N." (Aspirant's
-        // Climb ogn-276-298, the only corpus card with this shape) - a
-        // game-level Victory Score modifier (rule 478.3), checked before
-        // subject parsing because the sentence is verb-first imperative with
-        // no subject at all. Exact skeleton, only the number varies.
-        $earlyCanon = array_map(
-            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
-            array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation)),
+        $skeleton = $this->tryParseSubjectlessSkeleton($tokens);
+        if ($skeleton !== null) {
+            return $skeleton;
+        }
+
+        [$conditionTokens, $bodyTokens] = $this->splitLeadingCondition($tokens);
+
+        $condition = null;
+        if ($conditionTokens !== []) {
+            // The leading word (While/As/If) is not part of the condition's
+            // own content - InEffectConditionParser expects tokens AFTER it,
+            // same shape as an embedded "if" clause within an effect sentence
+            // (this is the ability-level counterpart of that same grammar).
+            $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
+        }
+
+        $conditionedPlayCost = $this->tryParseConditionedPlayCost($bodyTokens, $condition);
+        if ($conditionedPlayCost !== null) {
+            return $conditionedPlayCost;
+        }
+
+        // Keeps the '-' debuff sign (see ModifierGrantParser::
+        // stripPunctuationKeepSigns - stripping it here silently inverted
+        // "have -8 Might" static grants into 'increase').
+        $words = ModifierGrantParser::stripPunctuationKeepSigns($bodyTokens);
+        $canonicalWords = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        $shape = $this->tryParseNonObjectSubjectShape($words, $canonicalWords, $condition);
+        if ($shape !== null) {
+            return $shape;
+        }
+
+        $subjectMatch = $this->resolveSubject($canonicalWords);
+        if ($subjectMatch === null) {
+            return UnresolvedNodeFactory::fromTokens($bodyTokens, 'static ability subject did not match a recognized target phrase');
+        }
+
+        $pos = $subjectMatch['consumed'];
+        if (($canonicalWords[$pos] ?? null) === 'each') {
+            // "Your Equipment EACH give Assault." - redundant emphasis (the
+            // subject's determiner is already plural/each-implied from "Your
+            // X"), not a second determiner or a verb. Skipped so the real
+            // verb ("give"/"have") is found right after.
+            $pos++;
+        }
+        $verb = $canonicalWords[$pos] ?? null;
+
+        $resourceBonus = $this->tryParseResourceBonusModifier($words, $canonicalWords, $subjectMatch, $pos, $condition);
+        if ($resourceBonus !== null) {
+            return $resourceBonus;
+        }
+
+        if ($verb !== 'have' && $verb !== 'give') {
+            return $this->parseNonGrantVerb($words, $canonicalWords, $bodyTokens, $subjectMatch, $pos, $condition);
+        }
+
+        return $this->parseKeywordOrStatGrant($words, $canonicalWords, $bodyTokens, $subjectMatch, $pos, $condition);
+    }
+
+    /**
+     * "If you've played a spell this turn, you may pay [Chaos] as an additional
+     * cost to play me. If you do, I enter ready." (Crescent Guardian,
+     * unl-122-219, the only corpus card combining a leading ability-level
+     * condition with PlayCostAbilityParser's own "you may <cost> as an
+     * additional cost" shape) - that parser requires its OWN first two words to
+     * be literally "you"/"may" and has no notion of a leading condition at all
+     * (every other corpus card with its shape starts directly with "You
+     * may..."). Tried here, AFTER the condition has already been stripped off
+     * by parse(), rather than teaching PlayCostAbilityParser about conditions
+     * itself - this class already owns leading-condition extraction,
+     * PlayCostAbilityParser's job stays "parse this exact cost shape" only.
+     * StaticAbilityNode.modifier widened (schema 2.107) to accept an
+     * AdditionalCostAbilityNode directly, the same "reuse the existing
+     * condition slot rather than add one to the nested node" approach already
+     * used for ReplacementAbilityNode/TriggeredAbilityNode there.
+     *
+     * @param list<LexicalToken> $bodyTokens the group's tokens after the leading condition
+     */
+    private function tryParseConditionedPlayCost(array $bodyTokens, ?array $condition): ?array
+    {
+        if ($condition === null || $this->playCostParser === null) {
+            return null;
+        }
+
+        $additionalCost = $this->playCostParser->parse($bodyTokens);
+        if ($additionalCost === null) {
+            return null;
+        }
+
+        return ['kind' => 'static', 'condition' => $condition, 'modifier' => $additionalCost];
+    }
+
+    /**
+     * TargetPhraseParser's object match first, then matchRoleSubject()'s bare
+     * plural PLAYER reference. A matched role is wrapped as a TargetNode
+     * carrying a reference, the same trick TargetPhraseParser's own pronoun
+     * handling uses, so the rest of this class's machinery (grant/permission/
+     * cost-reduction parsers) keeps working with a single $target shape
+     * regardless of which of the two matched.
+     *
+     * @param list<string> $canonicalWords
+     * @return array{target: array, consumed: int}|null
+     */
+    private function resolveSubject(array $canonicalWords): ?array
+    {
+        $subjectMatch = $this->subjectParser->parse($canonicalWords);
+        if ($subjectMatch !== null) {
+            return $subjectMatch;
+        }
+
+        $roleMatch = $this->matchRoleSubject($canonicalWords);
+        if ($roleMatch === null) {
+            return null;
+        }
+
+        return [
+            'target' => [
+                'bindingId' => null, 'determiner' => 'self', 'quantity' => null,
+                'filter' => (object) [], 'zone' => null, 'reference' => $roleMatch['reference'],
+            ],
+            'consumed' => $roleMatch['consumed'],
+        ];
+    }
+
+    // "your Gold [ADD] an additional [E]1." (Chem-Baroness,
+    // sfd-201-221/sfd-249-221, the only corpus card with this
+    // shape) - a continuous grant amplifying the AMOUNT an
+    // add_resource action performed by a filtered category of
+    // objects produces, not a stat/keyword on the subject itself -
+    // modeled on BonusDamageModifierNode's own precedent (schema
+    // 2.98's new ResourceBonusModifierNode, see its own $comment
+    // for why this is an ANALOGY rather than a cited rule number -
+    // rule 712-715's Bonus Damage is explicitly Deal-action-only).
+    /**
+     * @param list<LexicalToken> $words body tokens, punctuation stripped but signs kept
+     * @param list<string> $canonicalWords same length/positions as $words
+     * @param int $pos index of the verb following the already-parsed subject
+     */
+    private function tryParseResourceBonusModifier(array $words, array $canonicalWords, array $subjectMatch, int $pos, ?array $condition): ?array
+    {
+        if (($canonicalWords[$pos] ?? null) === 'add' && ($canonicalWords[$pos + 1] ?? null) === 'a'
+            && ($canonicalWords[$pos + 2] ?? null) === 'additional'
+            && isset($words[$pos + 3]) && $words[$pos + 3]->type === LexicalTokenType::Symbol
+            && !isset($canonicalWords[$pos + 4])
+        ) {
+            $symbol = $words[$pos + 3];
+            $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
+            $modifier = [
+                'kind' => 'resource_bonus_modifier',
+                'sourceFilter' => $subjectMatch['target'],
+                'resource' => $isEnergy ? 'energy' : 'power',
+                'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any')
+                    ? null
+                    : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null),
+                'amount' => ['kind' => 'constant', 'amount' => $symbol->numericValue ?? 1],
+            ];
+
+            return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+        }
+
+        return null;
+    }
+
+    /**
+     * The verb after the subject is neither "have"/"has" nor "give"/"gives":
+     * an applied cost (rule 204.4), a "costs are reduced by" cost modifier, the
+     * "cost(s) X less" cost-reduction family, or the can/can't/must/don't
+     * permission family - in that order, each narrower than the next.
+     *
+     * @param list<LexicalToken> $words body tokens, punctuation stripped but signs kept
+     * @param list<string> $canonicalWords same length/positions as $words
+     * @param int $pos index of the verb following the already-parsed subject
+     * @return array a StaticAbilityNode-shaped array, or an unresolved array
+     */
+    private function parseNonGrantVerb(array $words, array $canonicalWords, array $bodyTokens, array $subjectMatch, int $pos, ?array $condition): array
+    {
+        $chained = $this->tryParseAppliedMoveCost($words, $canonicalWords, $subjectMatch, $pos, $condition)
+            ?? $this->tryParseSubjectCostsReducedBy($words, $canonicalWords, $subjectMatch, $pos, $condition)
+            ?? $this->tryParseSubjectCostReduction($words, $canonicalWords, $subjectMatch, $pos, $condition);
+        if ($chained !== null) {
+            return $chained;
+        }
+
+        // Not "have"/cost-reduction - try the "can"/"can't"/"must"/"don't"
+        // permission family (PermissionModifierParser) before giving up.
+        $permission = $this->permissionParser->parse(array_slice($words, $pos), $subjectMatch['target']);
+        if ($permission !== null) {
+            return ['kind' => 'static', 'condition' => $condition, 'modifier' => $permission];
+        }
+
+        return UnresolvedNodeFactory::fromTokens(
+            $bodyTokens,
+            'static ability verb after subject was not have/has, and did not match the cost-reduction'
+            . ' or can/can\'t/must/don\'t permission catalogs either',
         );
-        if (count($earlyCanon) === 10
-            && array_slice($earlyCanon, 0, 9) === ['increase', 'the', 'points', 'needed', 'to', 'win', 'the', 'game', 'by']
-            && ctype_digit($earlyCanon[9])
+    }
+
+    // "Opponents must pay [A] for each unit beyond the first to move
+    // multiple units to my battlefield at the same time." (Mageseeker
+    // Investigator, unl-163-219) - rule 204.4's own verbatim example of
+    // an APPLIED COST: a passive ability that taxes a specific Game
+    // Action (moving 2+ units to this unit's battlefield at once)
+    // rather than reducing/increasing a play/activation/keyword cost.
+    // Not a CostModifierNode (rule 204.1/204.2/820, keyed on an
+    // object's COST); this attaches to a Game Action itself (rule
+    // 204.4.a). Single corpus card, built on explicit user instruction.
+    /**
+     * @param list<LexicalToken> $words body tokens, punctuation stripped but signs kept
+     * @param list<string> $canonicalWords same length/positions as $words
+     * @param int $pos index of the verb following the already-parsed subject
+     */
+    private function tryParseAppliedMoveCost(array $words, array $canonicalWords, array $subjectMatch, int $pos, ?array $condition): ?array
+    {
+        $verb = $canonicalWords[$pos] ?? null;
+
+        if ($verb === 'must' && ($canonicalWords[$pos + 1] ?? null) === 'pay'
+            && isset($words[$pos + 2]) && $words[$pos + 2]->type === LexicalTokenType::Symbol
+            && array_slice($canonicalWords, $pos + 3, 17) === [
+                'for', 'each', 'unit', 'beyond', 'the', 'first',
+                'to', 'move', 'multiple', 'unit', 'to', 'my', 'battlefield zone',
+                'at', 'the', 'same', 'time',
+            ]
+        ) {
+            $symbol = $words[$pos + 2];
+            $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
+            $cost = [
+                'kind' => 'resource',
+                'resource' => $isEnergy ? 'energy' : 'power',
+                'amount' => $isEnergy ? ($symbol->numericValue ?? 1) : 1,
+                'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any')
+                    ? null
+                    : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null),
+            ];
+            $selfLocation = TargetNodeFactory::forReference(['role' => 'self']);
+            $modifier = [
+                'kind' => 'applied_cost',
+                'payer' => ['role' => 'all_opponents'],
+                'cost' => $cost,
+                'perUnitBeyondFirst' => true,
+                'action' => [
+                    'kind' => 'move',
+                    'objectFilter' => (object) ['cardTypeIds' => ['unit']],
+                    'destination' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => $selfLocation],
+                    'simultaneous' => true,
+                ],
+            ];
+
+            return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+        }
+
+        return null;
+    }
+
+    // "Your Dragons' Energy costs are reduced by [2], to a minimum
+    // of [1]." (Herald of Scales) - the SAME concept the "the
+    // Energy costs FOR X is reduced by..." shape above already
+    // covers (appliesTo='matching_play_cost', Eager Apprentice),
+    // just with the SUBJECT phrase FIRST ("Your Dragons'") instead
+    // of wrapped after "for" - reuses $subjectMatch (the generic
+    // TargetPhraseParser subject already parsed above, already
+    // correctly resolving the "Dragon" tag) directly as
+    // appliesToFilter rather than re-parsing the subject a second
+    // time the way the "for X" shape has to.
+    /**
+     * @param list<LexicalToken> $words body tokens, punctuation stripped but signs kept
+     * @param list<string> $canonicalWords same length/positions as $words
+     * @param int $pos index of the verb following the already-parsed subject
+     */
+    private function tryParseSubjectCostsReducedBy(array $words, array $canonicalWords, array $subjectMatch, int $pos, ?array $condition): ?array
+    {
+        $verb = $canonicalWords[$pos] ?? null;
+
+        if (in_array($verb, ['energy', 'power'], true) && ($canonicalWords[$pos + 1] ?? null) === 'costs'
+            && array_slice($canonicalWords, $pos + 2, 3) === ['are', 'reduced', 'by']
+            && isset($words[$pos + 5]) && $words[$pos + 5]->type === LexicalTokenType::Symbol
+        ) {
+            $sym = $words[$pos + 5];
+            $reduction = ['kind' => 'resource', 'resource' => $verb, 'amount' => $sym->numericValue, 'domain' => null];
+            $restWords = array_slice($words, $pos + 6);
+            $restCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $restWords);
+            $minCost = null;
+            if (array_slice($restCanon, 0, 4) === ['to', 'a', 'minimum', 'of']
+                && isset($restWords[4]) && $restWords[4]->type === LexicalTokenType::Symbol
+            ) {
+                $minSym = $restWords[4];
+                $minCost = ['kind' => 'resource', 'resource' => $verb, 'amount' => $minSym->numericValue, 'domain' => null];
+            }
+            $modifier = [
+                'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $subjectMatch['target']['filter'],
+                'reductionPerMatch' => $reduction, 'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => $minCost, 'linkedCostBinding' => null,
+                'direction' => 'decrease',
+            ];
+
+            return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+        }
+
+        return null;
+    }
+
+    // The cost-reduction family ("I/This cost(s) X less..."), rerouted to
+    // matching_play_cost when the subject is a real filtered target rather than
+    // a pronoun - see the inline comments for the two corpus cards involved.
+    /**
+     * @param list<LexicalToken> $words body tokens, punctuation stripped but signs kept
+     * @param list<string> $canonicalWords same length/positions as $words
+     * @param int $pos index of the verb following the already-parsed subject
+     */
+    private function tryParseSubjectCostReduction(array $words, array $canonicalWords, array $subjectMatch, int $pos, ?array $condition): ?array
+    {
+        $costModifier = $this->costReductionParser->parse(array_slice($words, $pos));
+        if ($costModifier !== null) {
+            // "Your spells that choose me cost [Energy]1 or [Rainbow]
+            // less." (Irelia, Graceful) - DynamicCostReductionParser
+            // always builds 'own_play_cost' (its usual subject is "I"/
+            // "This"), but here the subject is a real FILTERED target
+            // ($subjectMatch['target']['reference'] === null, unlike a
+            // pronoun's role='self') - the SAME "matching_play_cost"
+            // reroute the "X costs are reduced by Y" shape above already
+            // does, just reached via the "cost(s) X less" grammar
+            // instead.
+            if (($subjectMatch['target']['reference'] ?? null) === null) {
+                $costModifier['appliesTo'] = 'matching_play_cost';
+                $costModifier['appliesToFilter'] = $subjectMatch['target']['filter'];
+            }
+
+            // "I cost [E]2 less AND ENTER READY." (Monch, unl-035-219) -
+            // DynamicCostReductionParser flags the trailing entry-state
+            // clause via this internal marker (see its own $comment);
+            // stripped here and surfaced as '_companionReplacement' so
+            // AstAssembler's ability-list loop can build a companion
+            // top-level ReplacementAbilityNode alongside this one.
+            $companionEffectId = $costModifier['_companionEntryStateEffectId'] ?? null;
+            unset($costModifier['_companionEntryStateEffectId']);
+
+            $result = ['kind' => 'static', 'condition' => $condition, 'modifier' => $costModifier];
+            if ($companionEffectId !== null) {
+                $result['_companionReplacement'] = ['effectId' => $companionEffectId, 'target' => $subjectMatch['target']];
+            }
+
+            return $result;
+        }
+
+        return null;
+    }
+
+    /**
+     * The verb after the subject is "have"/"has" or "give"/"gives": a dynamic
+     * ability-pool grant, a whole quoted Activated ability (recognised by the
+     * colon in the granted text), or the ordinary keyword/stat grants
+     * ModifierGrantParser handles.
+     *
+     * @param list<LexicalToken> $words body tokens, punctuation stripped but signs kept
+     * @param list<string> $canonicalWords same length/positions as $words
+     * @param int $pos index of the "have"/"give" verb itself
+     * @return array a StaticAbilityNode-shaped array, or an unresolved array
+     */
+    private function parseKeywordOrStatGrant(array $words, array $canonicalWords, array $bodyTokens, array $subjectMatch, int $pos, ?array $condition): array
+    {
+        $pos++;
+
+        $grantTokens = array_slice($words, $pos);
+
+        $granted = $this->tryParseAbilityPoolGrant($words, $canonicalWords, $subjectMatch, $pos, $condition)
+            ?? $this->tryParseQuotedActivatedAbilityGrant($bodyTokens, $subjectMatch, $pos, $condition);
+        if ($granted !== null) {
+            return $granted;
+        }
+
+        $grants = $this->grantParser->parse($grantTokens, $subjectMatch['target']);
+
+        // "I have +1 Might AND ENTER READY." (Scorchclaw unl-016-219) -
+        // ModifierGrantParser appends a trailing 'entry_state' marker entry
+        // (instead of a second 'modifier' grant) when it strips this
+        // compound's second half; pulled out here before the normal
+        // single/multi-grant checks below, which only ever expect 'modifier'
+        // entries.
+        $entryState = null;
+        if ($grants !== [] && ($grants[count($grants) - 1]['kind'] ?? null) === 'entry_state') {
+            $entryState = array_pop($grants);
+        }
+
+        if (count($grants) === 1 && ($grants[0]['kind'] ?? null) === 'modifier') {
+            $result = ['kind' => 'static', 'condition' => $condition, 'modifier' => $grants[0]];
+            if ($entryState !== null) {
+                $result['_companionReplacement'] = ['effectId' => $entryState['effectId'], 'target' => $subjectMatch['target']];
+            }
+
+            return $result;
+        }
+
+        if (count($grants) > 1 && array_reduce($grants, static fn (bool $ok, array $g): bool => $ok && ($g['kind'] ?? null) === 'modifier', true)) {
+            // Multi-keyword grant ("have Shield and Tank") - StaticAbilityNode.modifier
+            // accepts an EffectNode, so a Sequence of ModifierEffectNode steps is
+            // valid (rule 803: even simultaneous grants have an execution order).
+            return ['kind' => 'static', 'condition' => $condition, 'modifier' => ['kind' => 'sequence', 'steps' => $grants]];
+        }
+
+        // "have" followed by something the normal grant parser could not
+        // resolve - try the permission catalog's special case ("have any
+        // number of buffs") before giving up.
+        $permission = $this->permissionParser->parse(array_slice($words, $pos - 1), $subjectMatch['target']);
+        if ($permission !== null) {
+            return ['kind' => 'static', 'condition' => $condition, 'modifier' => $permission];
+        }
+
+        return UnresolvedNodeFactory::fromTokens($bodyTokens, 'grant after have/has did not resolve to (a sequence of) ModifierEffectNode');
+    }
+
+    // "I have all [Exhaust] abilities of all friendly legends, units,
+    // and gear." (Heimerdinger, Inventor) - a DYNAMIC pool grant (rule
+    // 472.2.a: "Duplicating Rules Text from one Game Object to
+    // another"), distinct from BOTH the FIXED quoted-ability colon
+    // shape just below (no colon in this sentence at all) and the
+    // ordinary keyword/stat grant further down (grantParser has no
+    // notion of "abilities belonging to OTHER objects"). Checked first
+    // since "all SYMBOL abilities of" is its own unambiguous marker -
+    // the SYMBOL type check (not just the canonical string 'exhaust')
+    // matters because the bare WORD "exhaust"/"exhausted" also
+    // canonicalizes to 'exhaust' as an ADJECTIVE_CONDITIONS entry
+    // elsewhere in this pipeline (a different concept: "is exhausted",
+    // not the [Exhaust] cost symbol).
+    /**
+     * @param list<LexicalToken> $words body tokens, punctuation stripped but signs kept
+     * @param list<string> $canonicalWords same length/positions as $words
+     * @param int $pos index of the first token AFTER the have/give verb
+     */
+    private function tryParseAbilityPoolGrant(array $words, array $canonicalWords, array $subjectMatch, int $pos, ?array $condition): ?array
+    {
+        $grantCanon = array_slice($canonicalWords, $pos);
+        if (($grantCanon[0] ?? null) === 'all'
+            && ($words[$pos + 1]->type ?? null) === LexicalTokenType::Symbol
+            && $words[$pos + 1]->canonical === 'exhaust'
+            && ($grantCanon[2] ?? null) === 'ability'
+            && ($grantCanon[3] ?? null) === 'of'
+        ) {
+            $ofMatch = $this->subjectParser->parse(array_slice($grantCanon, 4));
+            if ($ofMatch !== null) {
+                return ['kind' => 'static', 'condition' => $condition, 'modifier' => [
+                    'kind' => 'modifier',
+                    'layer' => 'ability',
+                    'operation' => 'grant_ability_pool',
+                    'target' => $subjectMatch['target'],
+                    'attribute' => null,
+                    'amount' => null,
+                    'grantedKeywordId' => null,
+                    'grantedAbility' => null,
+                    'grantedAbilityPool' => ['costFilter' => 'exhaust', 'of' => $ofMatch['target']],
+                    'duration' => ['kind' => 'permanent', 'condition' => null],
+                ]];
+            }
+        }
+
+        return null;
+    }
+
+    // "friendly legends have "[Exhaust]: Attach an Equipment..."" - a
+    // whole quoted Activated ability being granted, not a stat/named
+    // keyword. The quote marks themselves carry no token (silently
+    // dropped by the Lexer); what actually distinguishes this from an
+    // ordinary keyword grant is a COLON appearing in the grant content,
+    // since the granted text is itself a cost:effect structure. Checked
+    // BEFORE the normal grant parser, which would otherwise see a bare
+    // SYMBOL/keyword-shaped run and misread or reject it. Uses
+    // $bodyTokens (still has punctuation) rather than $words/$grantTokens
+    // (already punctuation-filtered, so a colon could never be found
+    // there at all - found only by testing this exact sentence and
+    // seeing $colonIndex always come back null, not by re-reading the
+    // slicing logic a second time).
+    /**
+     * @param list<LexicalToken> $bodyTokens the group's tokens after the leading condition, punctuation INCLUDED
+     * @param int $pos index of the first token AFTER the have/give verb
+     */
+    private function tryParseQuotedActivatedAbilityGrant(array $bodyTokens, array $subjectMatch, int $pos, ?array $condition): ?array
+    {
+        $nonPunctSeen = 0;
+        $bodyGrantStart = null;
+        foreach ($bodyTokens as $bi => $bt) {
+            if ($bt->type !== LexicalTokenType::Punctuation) {
+                if ($nonPunctSeen === $pos) {
+                    $bodyGrantStart = $bi;
+                    break;
+                }
+                $nonPunctSeen++;
+            }
+        }
+        $bodyGrantTokens = $bodyGrantStart !== null ? array_slice($bodyTokens, $bodyGrantStart) : [];
+        $colonIndex = null;
+        foreach ($bodyGrantTokens as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ':') {
+                $colonIndex = $i;
+                break;
+            }
+        }
+        if ($colonIndex !== null) {
+            $grantedAbility = [
+                'kind' => 'activated',
+                'costs' => $this->costParser->parse(array_slice($bodyGrantTokens, 0, $colonIndex)),
+                'costModifiers' => [],
+                'permissiveKeywordIds' => [],
+                'effect' => $this->sequenceParser->parse(array_slice($bodyGrantTokens, $colonIndex + 1)),
+            ];
+
+            return ['kind' => 'static', 'condition' => $condition, 'modifier' => [
+                'kind' => 'modifier',
+                'layer' => 'ability',
+                'operation' => 'grant_ability',
+                'target' => $subjectMatch['target'],
+                'attribute' => null,
+                'amount' => null,
+                'grantedKeywordId' => null,
+                'grantedAbility' => $grantedAbility,
+                'duration' => ['kind' => 'permanent', 'condition' => null],
+            ]];
+        }
+
+        return null;
+    }
+
+    /**
+     * Shapes whose subject is not an object TargetPhraseParser could bind a
+     * reference to (a keyword name used as a noun, an abstract source category,
+     * a bare stat, a cost category), tried once the leading condition has already
+     * been split off. Same significance-of-order caveat as
+     * tryParseSubjectlessSkeleton(): this is a short-circuiting chain, and each
+     * entry is narrow enough that widening the shared subject grammar for it was
+     * explicitly rejected - see each method's own comment for which single corpus
+     * card justifies it.
+     *
+     * @param list<LexicalToken> $words body tokens, punctuation stripped but signs kept
+     * @param list<string> $canonicalWords same length/positions as $words
+     * @return array|null a StaticAbilityNode-shaped array, or null if no shape matched
+     */
+    private function tryParseNonObjectSubjectShape(array $words, array $canonicalWords, ?array $condition): ?array
+    {
+        return $this->tryParseKeywordAdditionalCostReduction($words, $canonicalWords, $condition)
+            ?? $this->tryParseSymmetricSpellCostSplit($words, $canonicalWords, $condition)
+            ?? $this->tryParseMatchingPlayCostReduction($words, $canonicalWords, $condition)
+            ?? $this->tryParseFirstPlayEachTurnCostReduction($words, $canonicalWords, $condition)
+            ?? $this->tryParseSourceCategoryPermissionRestriction($words, $canonicalWords, $condition)
+            ?? $this->tryParseOwnStatArithmetic($words, $canonicalWords, $condition)
+            ?? $this->tryParseTrailingPhaseTrigger($words, $canonicalWords, $condition)
+            ?? $this->tryParseEffectCategoryTriggerModifier($words, $canonicalWords, $condition);
+    }
+
+    // "friendly [Repeat] costs cost [E]1 less." (Marai Spire,
+    // sfd-211-221, the only corpus card with this shape) - "Repeat"
+    // isn't a card type/tag TargetPhraseParser's subject grammar has
+    // any notion of (keyword names live in KeywordDictionary, not
+    // Lexicon.json, so "Repeat" arrives as a bare, canonical-less
+    // WORD) - checked here as its own exact skeleton, entirely before
+    // subject parsing is even attempted, rather than teaching the
+    // shared subject grammar a "keyword name as noun" reading with
+    // only one corpus example to justify it. New CostModifierNode.
+    // appliesTo='matching_keyword_additional_cost' + appliesToKeywordId
+    // (schema 2.99) - reduces the Repeat/Accelerate keyword's OWN
+    // additional cost across every matching (friendly) object, not a
+    // play cost.
+    private function tryParseKeywordAdditionalCostReduction(array $words, array $canonicalWords, ?array $condition): ?array
+    {
+        if ($this->keywordLookup !== null && isset($words[1]) && $words[1]->type === LexicalTokenType::Word
+            && $this->keywordLookup->isKnownKeywordId(mb_strtolower($words[1]->raw))
+            && in_array($canonicalWords[2] ?? null, ['cost', 'costs'], true)
+            && in_array($canonicalWords[3] ?? null, ['cost', 'costs'], true)
+            && isset($words[4]) && $words[4]->type === LexicalTokenType::Symbol
+            && ($canonicalWords[5] ?? null) === 'less' && !isset($canonicalWords[6])
+        ) {
+            $controllerWord = $canonicalWords[0] ?? null;
+            $controller = in_array($controllerWord, ['friendly', 'your'], true) || $controllerWord === 'you' ? 'friendly'
+                : ($controllerWord === 'enemy' ? 'enemy' : null);
+            if ($controller !== null) {
+                $keywordId = mb_strtolower($words[1]->raw);
+                $symbol = $words[4];
+                $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
+                $modifier = [
+                    'kind' => 'cost_modifier',
+                    'appliesTo' => 'matching_keyword_additional_cost',
+                    'appliesToFilter' => ['cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => $controller, 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
+                    'appliesToKeywordId' => $keywordId,
+                    'reductionPerMatch' => ['kind' => 'resource', 'resource' => $isEnergy ? 'energy' : 'power', 'amount' => $symbol->numericValue ?? 1,
+                        'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any') ? null : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null)],
+                    'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => null, 'linkedCostBinding' => null,
+                    'direction' => 'decrease',
+                ];
+
+                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+            }
+        }
+
+        return null;
+    }
+
+    // "While I'm in combat, friendly spells cost [Energy]1[Rainbow] less
+    // to a minimum of [Energy]1, and enemy spells cost [Energy]1
+    // [Rainbow] more." (Vex, Cheerless sfd-146-221, the only corpus card
+    // with this symmetric friendly-decrease/enemy-increase shape) - TWO
+    // CostModifierNodes under the SAME condition, wrapped in a
+    // SequenceEffectNode (EffectNode's oneOf already includes
+    // CostModifierNode directly, so a Sequence of two needs no schema
+    // change beyond the modifier node itself). Parsed with a dedicated
+    // literal walk rather than reusing DynamicCostReductionParser (which
+    // only ever recognizes a trailing "less" and has no notion of a
+    // second "and"-joined clause) - narrow to this one exact skeleton
+    // rather than generalizing from a single example. "friendly"/"enemy"
+    // canonicalize to Player tokens 'you'/'opponent' (verified against
+    // the real tokenizer, not assumed).
+    private function tryParseSymmetricSpellCostSplit(array $words, array $canonicalWords, ?array $condition): ?array
+    {
+        if (($canonicalWords[0] ?? null) === 'you' && ($canonicalWords[1] ?? null) === 'spell' && ($canonicalWords[2] ?? null) === 'cost') {
+            $split = $this->tryParseFriendlyEnemyCostSplit($words, $canonicalWords);
+            if ($split !== null) {
+                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $split];
+            }
+        }
+
+        return null;
+    }
+
+    // "the Energy costs for spells you play is reduced by [1], to a
+    // minimum of [1]." (Eager Apprentice, the only corpus card with
+    // this shape) - a cost reduction applying to OTHER matching objects
+    // when THEY are played (appliesTo='matching_play_cost'), not this
+    // card's own cost. Reuses minimumCost (already built for Battering
+    // Ram's "to a minimum of X").
+    private function tryParseMatchingPlayCostReduction(array $words, array $canonicalWords, ?array $condition): ?array
+    {
+        if (($canonicalWords[0] ?? null) === 'the' && in_array($canonicalWords[1] ?? null, ['energy', 'power'], true)
+            && ($canonicalWords[2] ?? null) === 'costs' && ($canonicalWords[3] ?? null) === 'for'
+        ) {
+            $resource = $canonicalWords[1];
+            $filterMatch = $this->subjectParser->parse(array_slice($canonicalWords, 4));
+            if ($filterMatch !== null) {
+                $pos = 4 + $filterMatch['consumed'];
+                $filter = $filterMatch['target']['filter'];
+                if (array_slice($canonicalWords, $pos, 2) === ['you', 'play']) {
+                    $filter['controller'] = 'friendly';
+                    $pos += 2;
+                }
+                if (array_slice($canonicalWords, $pos, 3) === ['is', 'reduced', 'by']
+                    && isset($words[$pos + 3]) && $words[$pos + 3]->type === LexicalTokenType::Symbol
+                ) {
+                    $sym = $words[$pos + 3];
+                    $reduction = ['kind' => 'resource', 'resource' => $resource, 'amount' => $sym->numericValue, 'domain' => null];
+                    $pos += 4;
+                    $minCost = null;
+                    $restWords = array_slice($words, $pos);
+                    $restCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $restWords);
+                    if (array_slice($restCanon, 0, 4) === ['to', 'a', 'minimum', 'of']
+                        && isset($restWords[4]) && $restWords[4]->type === LexicalTokenType::Symbol
+                    ) {
+                        $minSym = $restWords[4];
+                        $minCost = ['kind' => 'resource', 'resource' => $resource, 'amount' => $minSym->numericValue, 'domain' => null];
+                    }
+                    $modifier = [
+                        'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $filter,
+                        'reductionPerMatch' => $reduction, 'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => $minCost, 'linkedCostBinding' => null,
+                        'direction' => 'decrease',
+                    ];
+
+                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // "the first friendly non-token gear played each turn costs [E]1
+    // less." (Ornn's Forge, sfd-213-221, the only corpus card with this
+    // shape) - unlike Eager Apprentice's matching_play_cost (discounts
+    // EVERY matching play), "the first ... each turn" restricts the
+    // reduction to only the FIRST otherwise-matching play per turn.
+    // New CostModifierNode.appliesToOrdinal (schema 2.100) reuses
+    // OrdinalOccurrenceConditionNode (ordinal=1, scope='this_turn',
+    // eventId='card_played') rather than a new node type - the same
+    // shape TriggerNode.filters already uses for "the first time X
+    // each turn" (rule 383.1), just attached to a cost modifier instead
+    // of a trigger. Checked as its own exact skeleton before subject
+    // parsing: "non-token" sits between the controller word and the
+    // card type word, which the shared bare-controller-prefix subject
+    // grammar (controller word immediately followed by a type/adjective
+    // word) doesn't account for.
+    private function tryParseFirstPlayEachTurnCostReduction(array $words, array $canonicalWords, ?array $condition): ?array
+    {
+        if (($canonicalWords[0] ?? null) === 'the' && ($canonicalWords[1] ?? null) === 'first') {
+            $controllerWord = $canonicalWords[2] ?? null;
+            $controller = in_array($controllerWord, ['friendly', 'your'], true) || $controllerWord === 'you' ? 'friendly'
+                : ($controllerWord === 'enemy' ? 'enemy' : null);
+            if ($controller !== null && ($canonicalWords[3] ?? null) === 'non' && isset($canonicalWords[4])) {
+                // Only 'non-token' is grounded by corpus evidence here;
+                // TargetPhraseParser::ADJECTIVE_CONDITIONS (private, not
+                // reused across parsers) has the full adjective set, but
+                // this exact skeleton has exactly one example.
+                $negatedCondition = $canonicalWords[4] === 'token' ? 'is_token' : null;
+                $cardType = $canonicalWords[5] ?? null;
+                if ($negatedCondition !== null && $cardType !== null && in_array($cardType, ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend'], true)
+                    && array_slice($canonicalWords, 6, 4) === ['play', 'each', 'turn', 'costs']
+                    && isset($words[10]) && $words[10]->type === LexicalTokenType::Symbol
+                    && ($canonicalWords[11] ?? null) === 'less' && !isset($canonicalWords[12])
+                ) {
+                    $symbol = $words[10];
+                    $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
+                    $modifier = [
+                        'kind' => 'cost_modifier',
+                        'appliesTo' => 'matching_play_cost',
+                        'appliesToFilter' => ['cardTypeIds' => [$cardType], 'tags' => [], 'lacksTags' => [], 'controller' => $controller,
+                            'namedConditions' => [], 'lacksNamedConditions' => [$negatedCondition], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
+                        'appliesToKeywordId' => null,
+                        'appliesToOrdinal' => ['kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn', 'eventId' => 'card_played', 'phase' => null],
+                        'reductionPerMatch' => ['kind' => 'resource', 'resource' => $isEnergy ? 'energy' : 'power', 'amount' => $symbol->numericValue ?? 1,
+                            'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any') ? null : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null)],
+                        'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => null, 'linkedCostBinding' => null,
+                        'direction' => 'decrease',
+                    ];
+
+                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // "spells and abilities can't ready enemy units and gear." (Mageseeker
+    // Warden, the only corpus card with this exact shape) - the subject
+    // is an abstract SOURCE TYPE ("by any spell or ability effect"), not
+    // a player or object TargetPhraseParser can bind a reference to (it
+    // would otherwise partially match "spells" alone as a bare
+    // cardTypeId, then fail on "and" as the verb - found by testing and
+    // seeing THAT specific failure message, not the one this pattern was
+    // expected to hit). Reframed as the passive-voice restriction it
+    // amounts to ("enemy units and gear can't BE READIED, regardless of
+    // source") - "spells and abilities" itself carries no meaningful
+    // filter value once reframed this way, so it is simply dropped
+    // rather than represented.
+    private function tryParseSourceCategoryPermissionRestriction(array $words, array $canonicalWords, ?array $condition): ?array
+    {
+        if (array_slice($canonicalWords, 0, 3) === ['spell', 'and', 'ability']
+            && in_array($canonicalWords[3] ?? null, ["can't", 'can'], true)
+        ) {
+            $verbIndex = ($canonicalWords[4] ?? null) !== 'only' ? 4 : 5;
+            $verbWord = $canonicalWords[$verbIndex] ?? null;
+            $verbToPermission = ['ready' => 'be_readied'];
+            if ($verbWord !== null && isset($verbToPermission[$verbWord])) {
+                $targetMatch = $this->subjectParser->parse(array_slice($canonicalWords, $verbIndex + 1));
+                if ($targetMatch !== null) {
+                    $modifier = [
+                        'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'restrict_permission',
+                        'target' => $targetMatch['target'], 'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
+                        'permissionId' => $verbToPermission[$verbWord], 'duration' => ['kind' => 'permanent', 'condition' => null],
+                    ];
+
+                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // "My Might is increased by your points." (Draven, Showboat) / "...by
+    // the number of cards in your trash." (Dr. Mundo, Expert) - "My STAT"
+    // is not a valid TargetPhraseParser subject (a STAT isn't an
+    // object), so this whole shape is checked before the normal
+    // subject+verb path rather than folded into it. "increased"/
+    // "decreased"/"points" all canonicalize to nothing (bare WORD, stay
+    // as-is) - verified against real tokenizer output before writing
+    // these literal string checks, not assumed.
+    private function tryParseOwnStatArithmetic(array $words, array $canonicalWords, ?array $condition): ?array
+    {
+        $statsForMy = ['might' => 'might', 'xp' => 'xp'];
+        if (($canonicalWords[0] ?? null) === 'my' && isset($statsForMy[$canonicalWords[1] ?? ''])
+            && ($canonicalWords[2] ?? null) === 'is' && in_array($canonicalWords[3] ?? null, ['increased', 'decreased'], true)
+        ) {
+            $op = $canonicalWords[3] === 'increased' ? 'increase' : 'decrease';
+            $value = null;
+            if (($canonicalWords[4] ?? null) === 'by') {
+                $valueWords = array_slice($words, 5);
+                $valueCanon = array_slice($canonicalWords, 5);
+                if (array_slice($valueCanon, 0, 2) === ['your', 'points']) {
+                    $value = ['kind' => 'stat_ref', 'stat' => 'points', 'of' => TargetNodeFactory::forReference(['role' => 'controller']), 'aggregation' => null];
+                } elseif (array_slice($valueCanon, 0, 3) === ['the', 'number', 'of']) {
+                    $countMatch = $this->subjectParser->parse(array_slice($valueCanon, 3));
+                    if ($countMatch !== null) {
+                        $value = ['kind' => 'count', 'of' => $countMatch['target']];
+                    }
+                } else {
+                    // "the highest/lowest STAT among X" / "the STAT of X" -
+                    // not evidenced by any corpus card for THIS "My STAT is
+                    // increased by..." shape specifically (Draven/Dr. Mundo
+                    // both hit the branches above), but the same value
+                    // grammar Sky Splitter already needed for a cost
+                    // reduction - kept available here too rather than
+                    // narrowing this parser to only the 2 cases currently
+                    // seen.
+                    $value = $this->statRefValueParser->parse($valueWords);
+                }
+            }
+            if ($value !== null) {
+                $modifier = [
+                    'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => $op,
+                    'target' => TargetNodeFactory::forReference(['role' => 'self']),
+                    'attribute' => $statsForMy[$canonicalWords[1]], 'amount' => $value, 'grantedKeywordId' => null,
+                    'duration' => ['kind' => 'permanent', 'condition' => null],
+                ];
+
+                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+            }
+        }
+
+        return null;
+    }
+
+    // "While I'm at a battlefield, ready 4 friendly runes AT THE END OF
+    // YOUR TURN." (Sona, Harmonious, the only corpus card phrasing a
+    // phase trigger with the "at the start/end of..." marker TRAILING
+    // instead of leading - every other corpus card with this marker
+    // puts it first, which already routes straight to
+    // PhaseTriggerParser). Detected here (Static-shape dispatch, since a
+    // leading "While" makes AbilityShapeClassifier commit to Static) by
+    // reordering into what PhaseTriggerParser already expects - marker
+    // first, comma, clause - then attaching the leading condition this
+    // method already extracted, since PhaseTriggerParser has no notion
+    // of one itself.
+    private function tryParseTrailingPhaseTrigger(array $words, array $canonicalWords, ?array $condition): ?array
+    {
+        $markerIndex = null;
+        foreach ($words as $bi => $bt) {
+            if ($bt->type === LexicalTokenType::Duration && in_array($bt->canonical, ['at the start of', 'at the end of'], true)) {
+                $markerIndex = $bi;
+                break;
+            }
+        }
+        if ($markerIndex !== null) {
+            $reordered = array_merge(
+                array_slice($words, $markerIndex),
+                [new LexicalToken(',', LexicalTokenType::Punctuation)],
+                array_slice($words, 0, $markerIndex),
+            );
+            $phaseResult = $this->phaseTriggerParser->parse($reordered);
+            if (($phaseResult['kind'] ?? null) === 'triggered') {
+                $phaseResult['condition'] = $condition;
+
+                return $phaseResult;
+            }
+        }
+
+        return null;
+    }
+
+    // "Your [Deathknell] effects trigger an additional time." (Karthus,
+    // Eternal) / "Your hold effects for holding here trigger an
+    // additional time." (Blue Sentinel) / "Your conquer effects for
+    // conquering here trigger an additional time." (Red Brambleback) -
+    // "X effects" is not an object TargetPhraseParser can match (rule
+    // 383.4 names these CATEGORIES of Triggered Ability by their shared
+    // Condition - Conquer Effects, Hold Effects; rule 808.1.b.1 names
+    // Deathknell the same way), so checked before the normal
+    // subject+verb dispatch below, same as the other "subject is not
+    // really an object" special cases above. Category word maps
+    // directly to the EventId already used by matching
+    // TriggeredAbilityNode.trigger.events (KeywordAbilityResolver:
+    // deathknell->permanent_killed) - no new dictionary needed.
+    private function tryParseEffectCategoryTriggerModifier(array $words, array $canonicalWords, ?array $condition): ?array
+    {
+        if (($canonicalWords[0] ?? null) === 'your' && ($canonicalWords[2] ?? null) === 'effects') {
+            // 'temporary' added for "Your [Temporary] effects at my
+            // battlefield don't trigger." (LeBlanc, Everywhere at Once -
+            // unl-090-219/unl-090a-219) - same category-by-EventId
+            // convention, reusing the SAME eventId
+            // KeywordAbilityResolver::buildTriggered() already gives the
+            // Temporary keyword's own triggered ability.
+            $categoryToEvent = ['deathknell' => 'permanent_killed', 'hold' => 'held', 'conquer' => 'conquered', 'temporary' => 'beginning_phase_started'];
+            $category = $canonicalWords[1] ?? null;
+            if ($category !== null && isset($categoryToEvent[$category])) {
+                $locationScope = null;
+                $pos = 3;
+                if (array_slice($canonicalWords, 3, 3) === ['for', $category === 'hold' ? 'holding' : 'conquering', 'here']) {
+                    $locationScope = 'here';
+                    $pos = 6;
+                } elseif (array_slice($canonicalWords, 3, 3) === ['at', 'my', 'battlefield zone']) {
+                    // "at my battlefield" (LeBlanc) - a differently-worded
+                    // trailer for the SAME "tied to this ability's own
+                    // location" restriction the amplifier cards' "for
+                    // X-ing here" already expresses.
+                    $locationScope = 'here';
+                    $pos = 6;
+                }
+                if (array_slice($canonicalWords, $pos, 4) === ['trigger', 'a', 'additional', 'time']
+                    && count($canonicalWords) === $pos + 4
+                ) {
+                    $modifier = [
+                        'kind' => 'trigger_amplifier', 'eventId' => $categoryToEvent[$category],
+                        'locationScope' => $locationScope, 'additionalTimes' => 1,
+                    ];
+
+                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+                }
+                // "...don't trigger." (LeBlanc) - the negative sibling,
+                // schema 2.105's TriggerSuppressorNode.
+                if (array_slice($canonicalWords, $pos, 2) === ["don't", 'trigger']
+                    && count($canonicalWords) === $pos + 2
+                ) {
+                    $modifier = [
+                        'kind' => 'trigger_suppressor', 'eventId' => $categoryToEvent[$category],
+                        'locationScope' => $locationScope,
+                    ];
+
+                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The verb-first / non-object-subject sentences: each is an exact skeleton
+     * matched BEFORE any subject or leading-condition parsing is attempted,
+     * because its "subject" is not something TargetPhraseParser could ever bind
+     * a reference to (a game-level rule, an abstract source category, or no
+     * subject at all). Order is significant - earlier skeletons shadow later,
+     * more generic ones - so these stay a short-circuiting chain, not a table.
+     *
+     * @param list<LexicalToken> $tokens the whole Static-shape group's tokens
+     * @return array|null a StaticAbilityNode-shaped array, or null if no skeleton matched
+     */
+    private function tryParseSubjectlessSkeleton(array $tokens): ?array
+    {
+        $words = array_values(array_filter(
+            $tokens,
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        return $this->tryParseVictoryScoreModifier($canon)
+            ?? $this->tryParseBonusDamageModifier($canon)
+            ?? $this->tryParseTagCoverageCostReduction($canon, $words)
+            ?? $this->tryParseLethalDamageOverride($canon)
+            ?? $this->tryParseOptionalAdditionalCostReduction($canon, $words)
+            ?? $this->tryParseAbilityUseLocationRestriction($canon)
+            ?? $this->tryParseAttachedTextCopy($canon)
+            ?? $this->tryParseAttachedEquipmentMightDoubling($canon)
+            ?? $this->tryParseSingleBuffRestriction($canon)
+            ?? $this->tryParseReminderOnlyText($canon)
+            ?? $this->tryParseDefendingAloneGrant($canon)
+            ?? $this->tryParseDefendingAloneHereGrant($canon, $tokens);
+    }
+
+    // "Increase the points needed to win the game by N." (Aspirant's
+    // Climb ogn-276-298, the only corpus card with this shape) - a
+    // game-level Victory Score modifier (rule 478.3), checked before
+    // subject parsing because the sentence is verb-first imperative with
+    // no subject at all. Exact skeleton, only the number varies.
+    private function tryParseVictoryScoreModifier(array $canon): ?array
+    {
+        if (count($canon) === 10
+            && array_slice($canon, 0, 9) === ['increase', 'the', 'points', 'needed', 'to', 'win', 'the', 'game', 'by']
+            && ctype_digit($canon[9])
         ) {
             return ['kind' => 'static', 'condition' => null, 'modifier' => [
                 'kind' => 'victory_score_modifier',
                 'operation' => 'increase',
-                'amount' => ['kind' => 'constant', 'amount' => (int) $earlyCanon[9]],
+                'amount' => ['kind' => 'constant', 'amount' => (int) $canon[9]],
             ]];
         }
 
-        // "Your spells and abilities deal 1 Bonus Damage." (Annie, Fiery
-        // ogs-001-024) / "Spells and abilities affecting units here each
-        // deal 1 Bonus Damage." (Void Gate ogn-296-298 - rule 417.1.e.1's
-        // own worked example) - see BonusDamageModifierNode's $comment.
-        // Exact skeletons, only the number varies; 'here' becomes
-        // is_at_my_battlefield (the source IS the battlefield).
+        return null;
+    }
+
+    // "Your spells and abilities deal 1 Bonus Damage." (Annie, Fiery
+    // ogs-001-024) / "Spells and abilities affecting units here each
+    // deal 1 Bonus Damage." (Void Gate ogn-296-298 - rule 417.1.e.1's
+    // own worked example) - see BonusDamageModifierNode's $comment.
+    // Exact skeletons, only the number varies; 'here' becomes
+    // is_at_my_battlefield (the source IS the battlefield).
+    private function tryParseBonusDamageModifier(array $canon): ?array
+    {
         $bonusDamage = null;
-        if (count($earlyCanon) === 8
-            && array_slice($earlyCanon, 0, 4) === ['your', 'spell', 'and', 'ability']
-            && ($earlyCanon[4] ?? null) === 'deal' && ctype_digit($earlyCanon[5])
-            && array_slice($earlyCanon, 6, 2) === ['bonus', 'damage']
+        if (count($canon) === 8
+            && array_slice($canon, 0, 4) === ['your', 'spell', 'and', 'ability']
+            && ($canon[4] ?? null) === 'deal' && ctype_digit($canon[5])
+            && array_slice($canon, 6, 2) === ['bonus', 'damage']
         ) {
-            $bonusDamage = ['controller' => 'friendly', 'amount' => (int) $earlyCanon[5], 'affecting' => null];
-        } elseif (count($earlyCanon) === 11
-            && array_slice($earlyCanon, 0, 7) === ['spell', 'and', 'ability', 'affecting', 'unit', 'here', 'each']
-            && ($earlyCanon[7] ?? null) === 'deal' && ctype_digit($earlyCanon[8])
-            && array_slice($earlyCanon, 9, 2) === ['bonus', 'damage']
+            $bonusDamage = ['controller' => 'friendly', 'amount' => (int) $canon[5], 'affecting' => null];
+        } elseif (count($canon) === 11
+            && array_slice($canon, 0, 7) === ['spell', 'and', 'ability', 'affecting', 'unit', 'here', 'each']
+            && ($canon[7] ?? null) === 'deal' && ctype_digit($canon[8])
+            && array_slice($canon, 9, 2) === ['bonus', 'damage']
         ) {
-            $bonusDamage = ['controller' => null, 'amount' => (int) $earlyCanon[8], 'affecting' => [
+            $bonusDamage = ['controller' => null, 'amount' => (int) $canon[8], 'affecting' => [
                 'bindingId' => null, 'determiner' => 'each', 'quantity' => null,
                 'filter' => [
                     'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
@@ -210,28 +1161,32 @@ final class StaticAbilityParser
             ]];
         }
 
-        // "Reduce my cost by [E]1 for each of the following tags among your
-        // units - Bird, Cat, Dog, and Poro." (Daisy!, unl-196-219, the only
-        // corpus card with this shape) - a BARE imperative cost reduction
-        // with no "I"/"This" subject at all (unlike
-        // DynamicCostReductionParser's own "I/This cost(s) X less..."
-        // grammar, which requires one), checked here for the same reason as
-        // the Victory Score/Bonus Damage skeletons above. "for each of the
-        // following tags among Y - TAG1, TAG2, ..." is a NEW counting
-        // concept (TagCoverageCountValueNode, schema 2.124): how many of the
-        // NAMED tags are covered by at least one object matching Y, not a
-        // count of objects matching a single filter (CountValueNode's own
-        // territory) - the same "collective coverage" idea Ivern (unl-177-219)
-        // already established as a boolean AND-of-existence, here as a COUNT
-        // instead.
-        $earlyWords = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
-        if (count($earlyCanon) >= 15 && array_slice($earlyCanon, 0, 4) === ['reduce', 'my', 'cost', 'by']
-            && isset($earlyWords[4]) && $earlyWords[4]->type === LexicalTokenType::Symbol
-            && array_slice($earlyCanon, 5, 9) === ['for', 'each', 'of', 'the', 'following', 'tags', 'among', 'your', 'unit']
+        return null;
+    }
+
+    // "Reduce my cost by [E]1 for each of the following tags among your
+    // units - Bird, Cat, Dog, and Poro." (Daisy!, unl-196-219, the only
+    // corpus card with this shape) - a BARE imperative cost reduction
+    // with no "I"/"This" subject at all (unlike
+    // DynamicCostReductionParser's own "I/This cost(s) X less..."
+    // grammar, which requires one), checked here for the same reason as
+    // the Victory Score/Bonus Damage skeletons above. "for each of the
+    // following tags among Y - TAG1, TAG2, ..." is a NEW counting
+    // concept (TagCoverageCountValueNode, schema 2.124): how many of the
+    // NAMED tags are covered by at least one object matching Y, not a
+    // count of objects matching a single filter (CountValueNode's own
+    // territory) - the same "collective coverage" idea Ivern (unl-177-219)
+    // already established as a boolean AND-of-existence, here as a COUNT
+    // instead.
+    private function tryParseTagCoverageCostReduction(array $canon, array $words): ?array
+    {
+        if (count($canon) >= 15 && array_slice($canon, 0, 4) === ['reduce', 'my', 'cost', 'by']
+            && isset($words[4]) && $words[4]->type === LexicalTokenType::Symbol
+            && array_slice($canon, 5, 9) === ['for', 'each', 'of', 'the', 'following', 'tags', 'among', 'your', 'unit']
         ) {
             $tags = [];
-            foreach (array_slice($earlyWords, 14) as $idx => $w) {
-                if ($earlyCanon[14 + $idx] === 'and') {
+            foreach (array_slice($words, 14) as $idx => $w) {
+                if ($canon[14 + $idx] === 'and') {
                     continue;
                 }
                 $tags[] = $w->raw;
@@ -241,7 +1196,7 @@ final class StaticAbilityParser
                     'kind' => 'cost_modifier',
                     'appliesTo' => 'own_play_cost',
                     'appliesToFilter' => null, 'appliesToKeywordId' => null, 'appliesToOrdinal' => null,
-                    'reductionPerMatch' => $this->costReductionParser->symbolToResourceCost($earlyWords[4]),
+                    'reductionPerMatch' => $this->costReductionParser->symbolToResourceCost($words[4]),
                     'reductionIsChoice' => null,
                     'countedBy' => [
                         'kind' => 'tag_coverage_count',
@@ -263,14 +1218,19 @@ final class StaticAbilityParser
             }
         }
 
-        // "Any amount of your damage is enough to kill enemy units." (Elder
-        // Dragon - unl-118-219/unl-118a-219, the only corpus card with this
-        // shape) - overrides rule 460.2.c.2's Lethal Damage threshold for a
-        // source/target category (see LethalDamageOverrideNode's own
-        // $comment). Exact skeleton, checked early like the other
-        // game-level-rule-modifier cases above ("Any amount of" is not an
-        // object subject TargetPhraseParser could ever bind).
-        if ($earlyCanon === ['any', 'amount', 'of', 'your', 'damage', 'is', 'enough', 'to', 'kill', 'opponent', 'unit']) {
+        return null;
+    }
+
+    // "Any amount of your damage is enough to kill enemy units." (Elder
+    // Dragon - unl-118-219/unl-118a-219, the only corpus card with this
+    // shape) - overrides rule 460.2.c.2's Lethal Damage threshold for a
+    // source/target category (see LethalDamageOverrideNode's own
+    // $comment). Exact skeleton, checked early like the other
+    // game-level-rule-modifier cases above ("Any amount of" is not an
+    // object subject TargetPhraseParser could ever bind).
+    private function tryParseLethalDamageOverride(array $canon): ?array
+    {
+        if ($canon === ['any', 'amount', 'of', 'your', 'damage', 'is', 'enough', 'to', 'kill', 'opponent', 'unit']) {
             return ['kind' => 'static', 'condition' => null, 'modifier' => [
                 'kind' => 'lethal_damage_override',
                 'sourceController' => 'friendly',
@@ -286,19 +1246,23 @@ final class StaticAbilityParser
             ]];
         }
 
-        // "Optional additional costs you pay cost [Energy]1 or [Rainbow]
-        // less." (Ezreal, Prodigy - sfd-149-221/sfd-149a-221, the only
-        // corpus cards with this shape) - rule 356.2.b's Optional Costs,
-        // reduced universally (no card-type/tag scoping at all, unlike
-        // Eager Apprentice's matching_play_cost) - checked early since
-        // "Optional additional costs" is not an object TargetPhraseParser
-        // could ever bind a subject to. Delegates the trailing "cost X or Y
-        // less" straight to costReductionParser (the same grammar "I/This
-        // cost(s) X less" already uses), then overrides its default
-        // 'own_play_cost' appliesTo.
-        if (array_slice($earlyCanon, 0, 5) === ['optional', 'additional', 'costs', 'you', 'pay']) {
-            $earlyWords = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
-            $optionalCostModifier = $this->costReductionParser->parse(array_slice($earlyWords, 5));
+        return null;
+    }
+
+    // "Optional additional costs you pay cost [Energy]1 or [Rainbow]
+    // less." (Ezreal, Prodigy - sfd-149-221/sfd-149a-221, the only
+    // corpus cards with this shape) - rule 356.2.b's Optional Costs,
+    // reduced universally (no card-type/tag scoping at all, unlike
+    // Eager Apprentice's matching_play_cost) - checked early since
+    // "Optional additional costs" is not an object TargetPhraseParser
+    // could ever bind a subject to. Delegates the trailing "cost X or Y
+    // less" straight to costReductionParser (the same grammar "I/This
+    // cost(s) X less" already uses), then overrides its default
+    // 'own_play_cost' appliesTo.
+    private function tryParseOptionalAdditionalCostReduction(array $canon, array $words): ?array
+    {
+        if (array_slice($canon, 0, 5) === ['optional', 'additional', 'costs', 'you', 'pay']) {
+            $optionalCostModifier = $this->costReductionParser->parse(array_slice($words, 5));
             if ($optionalCostModifier !== null) {
                 $optionalCostModifier['appliesTo'] = 'optional_additional_costs_paid';
 
@@ -306,19 +1270,24 @@ final class StaticAbilityParser
             }
         }
 
-        // "Use my abilities only while I'm at a battlefield." (Renata
-        // Glasc, Mastermind - sfd-088-221/sfd-088a-221, the only corpus
-        // cards with this shape) - the SAME rule 377.2.b restriction as
-        // "Use this ability only while..." (already wired inside
-        // EffectWrapperParser as a TRAILING step within one specific
-        // ActivatedAbilityNode's own effect), but here it's its OWN
-        // standalone sentence/paragraph restricting ALL of this card's
-        // activated abilities at once (plural "abilities") - new
-        // `activate_my_abilities` PermissionId (schema 2.76) rather than
-        // reusing `activate_this_ability`, which specifically means ONE
-        // ability's own activation.
-        if ($earlyCanon === ['use', 'my', 'ability', 'only', 'while', "i'm", 'at', 'a', 'battlefield zone']) {
-            $selfTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
+        return null;
+    }
+
+    // "Use my abilities only while I'm at a battlefield." (Renata
+    // Glasc, Mastermind - sfd-088-221/sfd-088a-221, the only corpus
+    // cards with this shape) - the SAME rule 377.2.b restriction as
+    // "Use this ability only while..." (already wired inside
+    // EffectWrapperParser as a TRAILING step within one specific
+    // ActivatedAbilityNode's own effect), but here it's its OWN
+    // standalone sentence/paragraph restricting ALL of this card's
+    // activated abilities at once (plural "abilities") - new
+    // `activate_my_abilities` PermissionId (schema 2.76) rather than
+    // reusing `activate_this_ability`, which specifically means ONE
+    // ability's own activation.
+    private function tryParseAbilityUseLocationRestriction(array $canon): ?array
+    {
+        if ($canon === ['use', 'my', 'ability', 'only', 'while', "i'm", 'at', 'a', 'battlefield zone']) {
+            $selfTarget = TargetNodeFactory::forReference(['role' => 'self']);
 
             return ['kind' => 'static', 'condition' => null, 'modifier' => [
                 'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'restrict_permission',
@@ -328,56 +1297,66 @@ final class StaticAbilityParser
             ]];
         }
 
-        // "As this is attached to a unit, copy that unit's text to this
-        // Equipment's effect text for as long as this is attached to it."
-        // (Svellsongur, sfd-059-221, the only corpus card with this shape) -
-        // no ordinary subject at all (an "As <condition>," leading clause
-        // followed by a verb-first "copy..." body), checked early for the
-        // same reason as the "increase the points"/"bonus damage" skeletons
-        // above. Rule 719's Top-Most Card is what an Attached card attaches
-        // TO - modeled as ReferenceNode.role='attached_to' (schema 2.72), a
-        // LIVE reference like 'self', not a stored Choose binding (nothing
-        // is ever chosen; "that unit" is just whichever unit this happens to
-        // be Attached to). copyScope='text_only' (schema 2.72) distinguishes
-        // this from Deceiver/Mirror Image's full become_copy_of (this
-        // Equipment keeps its own Might/cost/type, copying only the
-        // attached unit's rules text onto its own Effect Text - the REVERSE
-        // of rule 719.1's default direction, which already appends an
-        // Attached card's OWN Effect Text to its Top-Most Card).
-        if ($earlyCanon === [
+        return null;
+    }
+
+    // "As this is attached to a unit, copy that unit's text to this
+    // Equipment's effect text for as long as this is attached to it."
+    // (Svellsongur, sfd-059-221, the only corpus card with this shape) -
+    // no ordinary subject at all (an "As <condition>," leading clause
+    // followed by a verb-first "copy..." body), checked early for the
+    // same reason as the "increase the points"/"bonus damage" skeletons
+    // above. Rule 719's Top-Most Card is what an Attached card attaches
+    // TO - modeled as ReferenceNode.role='attached_to' (schema 2.72), a
+    // LIVE reference like 'self', not a stored Choose binding (nothing
+    // is ever chosen; "that unit" is just whichever unit this happens to
+    // be Attached to). copyScope='text_only' (schema 2.72) distinguishes
+    // this from Deceiver/Mirror Image's full become_copy_of (this
+    // Equipment keeps its own Might/cost/type, copying only the
+    // attached unit's rules text onto its own Effect Text - the REVERSE
+    // of rule 719.1's default direction, which already appends an
+    // Attached card's OWN Effect Text to its Top-Most Card).
+    private function tryParseAttachedTextCopy(array $canon): ?array
+    {
+        if ($canon === [
             'as', 'this', 'is', 'attach', 'to', 'a', 'unit', 'copy', 'that', "unit's", 'text',
             'to', 'this', "equipment's", 'effect', 'text', 'for', 'as', 'this', 'is', 'attach', 'to', 'it',
         ]) {
-            $selfTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
+            $selfTarget = TargetNodeFactory::forReference(['role' => 'self']);
 
             return ['kind' => 'static',
                 'condition' => ['kind' => 'named', 'conditionId' => 'is_attached', 'of' => $selfTarget],
                 'modifier' => [
                     'kind' => 'modifier', 'layer' => 'trait', 'operation' => 'become_copy_of',
                     'target' => $selfTarget, 'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
-                    'copySource' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'attached_to']],
+                    'copySource' => TargetNodeFactory::forReference(['role' => 'attached_to']),
                     'copyScope' => 'text_only',
                     'duration' => ['kind' => 'while_attached', 'condition' => null],
                 ],
             ];
         }
 
-        // "Each Equipment attached to me gives double its base Might
-        // bonus." (Gearhead, sfd-068-221, the only corpus card with this
-        // shape) - TargetPhraseParser's subject scan only ever consumes
-        // "each equipment" (2 words), with no concept of an "attached to
-        // <specific object>" filter qualifier to consume "attached to me"
-        // afterward, so this is matched here as one exact skeleton instead
-        // rather than widening that generic subject scan for a single-card
-        // qualifier. is_attached_to_me (schema 2.73) - the mirror-image
-        // direction of 'attached_to' (added for Svellsongur, sfd-059-221):
-        // this filters candidate objects by whether THEY point at self, not
-        // the other way around. 'gives double its base Might bonus' is a
-        // MULTIPLICATIVE (x2) continuous modifier on rule 137's Might
-        // Bonus value (see ModifierEffectNode.operation='double_attribute'
-        // and .attribute='might_bonus' own $comments) - distinct from a
-        // unit's live Might, which this sentence never touches directly.
-        if ($earlyCanon === ['each', 'equipment', 'attach', 'to', 'me', 'give', 'double', 'its', 'base', 'might', 'bonus']) {
+        return null;
+    }
+
+    // "Each Equipment attached to me gives double its base Might
+    // bonus." (Gearhead, sfd-068-221, the only corpus card with this
+    // shape) - TargetPhraseParser's subject scan only ever consumes
+    // "each equipment" (2 words), with no concept of an "attached to
+    // <specific object>" filter qualifier to consume "attached to me"
+    // afterward, so this is matched here as one exact skeleton instead
+    // rather than widening that generic subject scan for a single-card
+    // qualifier. is_attached_to_me (schema 2.73) - the mirror-image
+    // direction of 'attached_to' (added for Svellsongur, sfd-059-221):
+    // this filters candidate objects by whether THEY point at self, not
+    // the other way around. 'gives double its base Might bonus' is a
+    // MULTIPLICATIVE (x2) continuous modifier on rule 137's Might
+    // Bonus value (see ModifierEffectNode.operation='double_attribute'
+    // and .attribute='might_bonus' own $comments) - distinct from a
+    // unit's live Might, which this sentence never touches directly.
+    private function tryParseAttachedEquipmentMightDoubling(array $canon): ?array
+    {
+        if ($canon === ['each', 'equipment', 'attach', 'to', 'me', 'give', 'double', 'its', 'base', 'might', 'bonus']) {
             return ['kind' => 'static', 'condition' => null, 'modifier' => [
                 'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => 'double_attribute',
                 'target' => [
@@ -394,21 +1373,26 @@ final class StaticAbilityParser
             ]];
         }
 
-        // "A unit may have no more than one buff at a time." (Buff token,
-        // unl-t04-219, the only corpus card with this shape) - rule 702.3's
-        // default one-Buff-per-unit restriction, verbatim the same sentence
-        // PermissionModifierParser's own class docblock already cites as
-        // the base rule its 'multiple_buffs' PermissionId lifts (Lee Sin,
-        // Ascetic's "I can have any number of buffs" grants an EXCEPTION to
-        // exactly this restriction). "may" fronts the sentence like a
-        // PermissionModifierParser grant, but the sentence itself states a
-        // LIMIT, not a permission - modeled as the mirror-image
-        // restrict_permission on the same 'multiple_buffs' id, checked here
-        // as its own exact skeleton rather than teaching
-        // PermissionModifierParser to invert "may" for this one phrase.
-        // "no more than" canonicalizes to the Operator token 'at most'
-        // (verified against the real tokenizer, not assumed).
-        if ($earlyCanon === ['a', 'unit', 'may', 'have', 'at most', 'one', 'buff', 'at', 'a', 'time']) {
+        return null;
+    }
+
+    // "A unit may have no more than one buff at a time." (Buff token,
+    // unl-t04-219, the only corpus card with this shape) - rule 702.3's
+    // default one-Buff-per-unit restriction, verbatim the same sentence
+    // PermissionModifierParser's own class docblock already cites as
+    // the base rule its 'multiple_buffs' PermissionId lifts (Lee Sin,
+    // Ascetic's "I can have any number of buffs" grants an EXCEPTION to
+    // exactly this restriction). "may" fronts the sentence like a
+    // PermissionModifierParser grant, but the sentence itself states a
+    // LIMIT, not a permission - modeled as the mirror-image
+    // restrict_permission on the same 'multiple_buffs' id, checked here
+    // as its own exact skeleton rather than teaching
+    // PermissionModifierParser to invert "may" for this one phrase.
+    // "no more than" canonicalizes to the Operator token 'at most'
+    // (verified against the real tokenizer, not assumed).
+    private function tryParseSingleBuffRestriction(array $canon): ?array
+    {
+        if ($canon === ['a', 'unit', 'may', 'have', 'at most', 'one', 'buff', 'at', 'a', 'time']) {
             return ['kind' => 'static', 'condition' => null, 'modifier' => [
                 'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'restrict_permission',
                 'target' => [
@@ -426,41 +1410,51 @@ final class StaticAbilityParser
             ]];
         }
 
-        // "Track gained XP here." / "Some cards get bonuses based on your
-        // [Level]." / "Some cards can spend XP for powerful effects." (XP
-        // Tracker token, unl-t08-219, the only corpus card with these 3
-        // shapes) - all three are pure reminder/flavor text describing
-        // already-modeled game concepts in GENERAL terms (rule 729.1.a: XP
-        // "can be tracked by counters, dice, cards, or any method"; rule
-        // 824's Level keyword; rule 730.2's Spend XP) rather than granting
-        // this token itself any effect, modifier, or permission - no
-        // specific bonus amount, target, or cost is ever named. Same
-        // "reminder-only sentence, zero new mechanic" category as the empty
-        // sequence[] AbilityGrouper/StaticAbilityParser already produce for
-        // a fully-parenthetical line (Baron Pit's "(You can't start the game
-        // with a token battlefield.)", Reflection's whole text) - these 3
-        // lines just aren't wrapped in parentheses, so each needs its own
-        // exact-skeleton match here instead of falling out naturally via an
-        // empty token list.
-        if ($earlyCanon === ['track', 'gain', 'xp', 'here']
-            || $earlyCanon === ['some', 'card', 'have', 'bonuses', 'based', 'on', 'your', 'level']
-            || $earlyCanon === ['some', 'card', 'can', 'lose', 'xp', 'for', 'powerful', 'effects']
+        return null;
+    }
+
+    // "Track gained XP here." / "Some cards get bonuses based on your
+    // [Level]." / "Some cards can spend XP for powerful effects." (XP
+    // Tracker token, unl-t08-219, the only corpus card with these 3
+    // shapes) - all three are pure reminder/flavor text describing
+    // already-modeled game concepts in GENERAL terms (rule 729.1.a: XP
+    // "can be tracked by counters, dice, cards, or any method"; rule
+    // 824's Level keyword; rule 730.2's Spend XP) rather than granting
+    // this token itself any effect, modifier, or permission - no
+    // specific bonus amount, target, or cost is ever named. Same
+    // "reminder-only sentence, zero new mechanic" category as the empty
+    // sequence[] AbilityGrouper/StaticAbilityParser already produce for
+    // a fully-parenthetical line (Baron Pit's "(You can't start the game
+    // with a token battlefield.)", Reflection's whole text) - these 3
+    // lines just aren't wrapped in parentheses, so each needs its own
+    // exact-skeleton match here instead of falling out naturally via an
+    // empty token list.
+    private function tryParseReminderOnlyText(array $canon): ?array
+    {
+        if ($canon === ['track', 'gain', 'xp', 'here']
+            || $canon === ['some', 'card', 'have', 'bonuses', 'based', 'on', 'your', 'level']
+            || $canon === ['some', 'card', 'can', 'lose', 'xp', 'for', 'powerful', 'effects']
         ) {
             return ['kind' => 'static', 'condition' => null, 'modifier' => ['kind' => 'sequence', 'steps' => []]];
         }
 
-        // "While a friendly unit defends alone, it gets +2 [M]." (Wuju
-        // Bladesman - Starter, ogs-019-024, the only corpus card with this
-        // shape) - the non-self counterpart of Wielder of Water's "While I'm
-        // attacking or defending alone" (rule 364.3.a conditional passive,
-        // rule 741.1 for 'alone': no other friendly units - the 'at the same
-        // location' part stays unmodeled, the same documented simplification
-        // as Wielder's). The condition's unit gets a bindingId so the body's
-        // "it" resolves as a target_binding instead of dangling.
-        if (count($earlyCanon) === 10
-            && array_slice($earlyCanon, 0, 6) === ['while', 'a', 'you', 'unit', 'defend', 'alone']
-            && array_slice($earlyCanon, 6, 2) === ['it', 'have']
-            && ctype_digit($earlyCanon[8]) && ($earlyCanon[9] ?? null) === 'might'
+        return null;
+    }
+
+    // "While a friendly unit defends alone, it gets +2 [M]." (Wuju
+    // Bladesman - Starter, ogs-019-024, the only corpus card with this
+    // shape) - the non-self counterpart of Wielder of Water's "While I'm
+    // attacking or defending alone" (rule 364.3.a conditional passive,
+    // rule 741.1 for 'alone': no other friendly units - the 'at the same
+    // location' part stays unmodeled, the same documented simplification
+    // as Wielder's). The condition's unit gets a bindingId so the body's
+    // "it" resolves as a target_binding instead of dangling.
+    private function tryParseDefendingAloneGrant(array $canon): ?array
+    {
+        if (count($canon) === 10
+            && array_slice($canon, 0, 6) === ['while', 'a', 'you', 'unit', 'defend', 'alone']
+            && array_slice($canon, 6, 2) === ['it', 'have']
+            && ctype_digit($canon[8]) && ($canon[9] ?? null) === 'might'
         ) {
             $bindingId = 'defending_unit';
             $emptyRef = static fn (array $reference): array => [
@@ -495,34 +1489,39 @@ final class StaticAbilityParser
                 'operation' => 'increase',
                 'target' => $emptyRef(['role' => 'target_binding', 'targetBindingId' => $bindingId]),
                 'attribute' => 'might',
-                'amount' => ['kind' => 'constant', 'amount' => (int) $earlyCanon[8]],
+                'amount' => ['kind' => 'constant', 'amount' => (int) $canon[8]],
                 'grantedKeywordId' => null,
                 'duration' => ['kind' => 'permanent', 'condition' => null],
             ]];
         }
 
-        // "While a unit here is defending alone, it has -2 Might. (It's
-        // alone if there are no other friendly units here.)" (Forbidding
-        // Waste, unl-210-219, the only corpus card with this shape) - the
-        // SAME "defending alone" bindingId pattern as Wuju Bladesman just
-        // above, but THREE differences: no controller restriction ("a unit",
-        // not "a friendly unit" - either player's unit dying here alone
-        // qualifies), "here" on the subject itself (this class's own filter
-        // gains namedConditions=['is_at_my_battlefield'], the established
-        // reading for "AT MY BATTLEFIELD" qualifiers - Lee Sin/Kog'Maw), and
-        // a DECREASE instead of an increase ("-2 Might" - the sign is a
-        // separate PUNCT('-') token the Lexer keeps, checked against the
-        // RAW $tokens directly since $earlyCanon strips ALL punctuation
-        // unconditionally, unlike ModifierGrantParser's own sign-preserving
-        // stripPunctuationKeepSigns).
-        if (count($earlyCanon) === 11
-            && array_slice($earlyCanon, 0, 7) === ['while', 'a', 'unit', 'here', 'is', 'defend', 'alone']
-            && array_slice($earlyCanon, 7, 2) === ['it', 'have']
-            && ctype_digit($earlyCanon[9]) && ($earlyCanon[10] ?? null) === 'might'
+        return null;
+    }
+
+    // "While a unit here is defending alone, it has -2 Might. (It's
+    // alone if there are no other friendly units here.)" (Forbidding
+    // Waste, unl-210-219, the only corpus card with this shape) - the
+    // SAME "defending alone" bindingId pattern as Wuju Bladesman just
+    // above, but THREE differences: no controller restriction ("a unit",
+    // not "a friendly unit" - either player's unit dying here alone
+    // qualifies), "here" on the subject itself (this class's own filter
+    // gains namedConditions=['is_at_my_battlefield'], the established
+    // reading for "AT MY BATTLEFIELD" qualifiers - Lee Sin/Kog'Maw), and
+    // a DECREASE instead of an increase ("-2 Might" - the sign is a
+    // separate PUNCT('-') token the Lexer keeps, checked against the
+    // RAW $tokens directly since $earlyCanon strips ALL punctuation
+    // unconditionally, unlike ModifierGrantParser's own sign-preserving
+    // stripPunctuationKeepSigns).
+    private function tryParseDefendingAloneHereGrant(array $canon, array $tokens): ?array
+    {
+        if (count($canon) === 11
+            && array_slice($canon, 0, 7) === ['while', 'a', 'unit', 'here', 'is', 'defend', 'alone']
+            && array_slice($canon, 7, 2) === ['it', 'have']
+            && ctype_digit($canon[9]) && ($canon[10] ?? null) === 'might'
         ) {
             $isDecrease = false;
             foreach ($tokens as $i => $token) {
-                if ($token->type === LexicalTokenType::Number && $token->raw === $earlyCanon[9]
+                if ($token->type === LexicalTokenType::Number && $token->raw === $canon[9]
                     && $i > 0 && $tokens[$i - 1]->type === LexicalTokenType::Punctuation && $tokens[$i - 1]->raw === '-'
                 ) {
                     $isDecrease = true;
@@ -575,708 +1574,14 @@ final class StaticAbilityParser
                 'operation' => $isDecrease ? 'decrease' : 'increase',
                 'target' => $emptyRef(['role' => 'target_binding', 'targetBindingId' => $bindingId]),
                 'attribute' => 'might',
-                'amount' => ['kind' => 'constant', 'amount' => (int) $earlyCanon[9]],
+                'amount' => ['kind' => 'constant', 'amount' => (int) $canon[9]],
                 'grantedKeywordId' => null,
                 'duration' => ['kind' => 'permanent', 'condition' => null],
             ]];
         }
 
-        [$conditionTokens, $bodyTokens] = $this->splitLeadingCondition($tokens);
-
-        $condition = null;
-        if ($conditionTokens !== []) {
-            // The leading word (While/As/If) is not part of the condition's
-            // own content - InEffectConditionParser expects tokens AFTER it,
-            // same shape as an embedded "if" clause within an effect sentence
-            // (this is the ability-level counterpart of that same grammar).
-            $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
-        }
-
-        // "If you've played a spell this turn, you may pay [Chaos] as an
-        // additional cost to play me. If you do, I enter ready." (Crescent
-        // Guardian, unl-122-219, the only corpus card combining a leading
-        // ability-level condition with PlayCostAbilityParser's own "you may
-        // <cost> as an additional cost" shape) - that parser requires its
-        // OWN first two words to be literally "you"/"may" and has no notion
-        // of a leading condition at all (every other corpus card with its
-        // shape starts directly with "You may..."). Tried here, AFTER the
-        // condition has already been stripped off into $condition above,
-        // rather than teaching PlayCostAbilityParser about conditions
-        // itself - this class already owns leading-condition extraction,
-        // PlayCostAbilityParser's job stays "parse this exact cost shape"
-        // only. StaticAbilityNode.modifier widened (schema 2.107) to accept
-        // an AdditionalCostAbilityNode directly, the same "reuse the
-        // existing condition slot rather than add one to the nested node"
-        // approach already used for ReplacementAbilityNode/TriggeredAbilityNode
-        // there.
-        if ($condition !== null && $this->playCostParser !== null) {
-            $additionalCost = $this->playCostParser->parse($bodyTokens);
-            if ($additionalCost !== null) {
-                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $additionalCost];
-            }
-        }
-
-        // Keeps the '-' debuff sign (see ModifierGrantParser::
-        // stripPunctuationKeepSigns - stripping it here silently inverted
-        // "have -8 Might" static grants into 'increase').
-        $words = ModifierGrantParser::stripPunctuationKeepSigns($bodyTokens);
-        $canonicalWords = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
-
-        // "friendly [Repeat] costs cost [E]1 less." (Marai Spire,
-        // sfd-211-221, the only corpus card with this shape) - "Repeat"
-        // isn't a card type/tag TargetPhraseParser's subject grammar has
-        // any notion of (keyword names live in KeywordDictionary, not
-        // Lexicon.json, so "Repeat" arrives as a bare, canonical-less
-        // WORD) - checked here as its own exact skeleton, entirely before
-        // subject parsing is even attempted, rather than teaching the
-        // shared subject grammar a "keyword name as noun" reading with
-        // only one corpus example to justify it. New CostModifierNode.
-        // appliesTo='matching_keyword_additional_cost' + appliesToKeywordId
-        // (schema 2.99) - reduces the Repeat/Accelerate keyword's OWN
-        // additional cost across every matching (friendly) object, not a
-        // play cost.
-        if ($this->keywordLookup !== null && isset($words[1]) && $words[1]->type === LexicalTokenType::Word
-            && $this->keywordLookup->isKnownKeywordId(mb_strtolower($words[1]->raw))
-            && in_array($canonicalWords[2] ?? null, ['cost', 'costs'], true)
-            && in_array($canonicalWords[3] ?? null, ['cost', 'costs'], true)
-            && isset($words[4]) && $words[4]->type === LexicalTokenType::Symbol
-            && ($canonicalWords[5] ?? null) === 'less' && !isset($canonicalWords[6])
-        ) {
-            $controllerWord = $canonicalWords[0] ?? null;
-            $controller = in_array($controllerWord, ['friendly', 'your'], true) || $controllerWord === 'you' ? 'friendly'
-                : ($controllerWord === 'enemy' ? 'enemy' : null);
-            if ($controller !== null) {
-                $keywordId = mb_strtolower($words[1]->raw);
-                $symbol = $words[4];
-                $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
-                $modifier = [
-                    'kind' => 'cost_modifier',
-                    'appliesTo' => 'matching_keyword_additional_cost',
-                    'appliesToFilter' => ['cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => $controller, 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
-                    'appliesToKeywordId' => $keywordId,
-                    'reductionPerMatch' => ['kind' => 'resource', 'resource' => $isEnergy ? 'energy' : 'power', 'amount' => $symbol->numericValue ?? 1,
-                        'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any') ? null : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null)],
-                    'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => null, 'linkedCostBinding' => null,
-                    'direction' => 'decrease',
-                ];
-
-                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
-            }
-        }
-
-        // "While I'm in combat, friendly spells cost [Energy]1[Rainbow] less
-        // to a minimum of [Energy]1, and enemy spells cost [Energy]1
-        // [Rainbow] more." (Vex, Cheerless sfd-146-221, the only corpus card
-        // with this symmetric friendly-decrease/enemy-increase shape) - TWO
-        // CostModifierNodes under the SAME condition, wrapped in a
-        // SequenceEffectNode (EffectNode's oneOf already includes
-        // CostModifierNode directly, so a Sequence of two needs no schema
-        // change beyond the modifier node itself). Parsed with a dedicated
-        // literal walk rather than reusing DynamicCostReductionParser (which
-        // only ever recognizes a trailing "less" and has no notion of a
-        // second "and"-joined clause) - narrow to this one exact skeleton
-        // rather than generalizing from a single example. "friendly"/"enemy"
-        // canonicalize to Player tokens 'you'/'opponent' (verified against
-        // the real tokenizer, not assumed).
-        if (($canonicalWords[0] ?? null) === 'you' && ($canonicalWords[1] ?? null) === 'spell' && ($canonicalWords[2] ?? null) === 'cost') {
-            $split = $this->tryParseFriendlyEnemyCostSplit($words, $canonicalWords);
-            if ($split !== null) {
-                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $split];
-            }
-        }
-
-        // "the Energy costs for spells you play is reduced by [1], to a
-        // minimum of [1]." (Eager Apprentice, the only corpus card with
-        // this shape) - a cost reduction applying to OTHER matching objects
-        // when THEY are played (appliesTo='matching_play_cost'), not this
-        // card's own cost. Reuses minimumCost (already built for Battering
-        // Ram's "to a minimum of X").
-        if (($canonicalWords[0] ?? null) === 'the' && in_array($canonicalWords[1] ?? null, ['energy', 'power'], true)
-            && ($canonicalWords[2] ?? null) === 'costs' && ($canonicalWords[3] ?? null) === 'for'
-        ) {
-            $resource = $canonicalWords[1];
-            $filterMatch = $this->subjectParser->parse(array_slice($canonicalWords, 4));
-            if ($filterMatch !== null) {
-                $pos = 4 + $filterMatch['consumed'];
-                $filter = $filterMatch['target']['filter'];
-                if (array_slice($canonicalWords, $pos, 2) === ['you', 'play']) {
-                    $filter['controller'] = 'friendly';
-                    $pos += 2;
-                }
-                if (array_slice($canonicalWords, $pos, 3) === ['is', 'reduced', 'by']
-                    && isset($words[$pos + 3]) && $words[$pos + 3]->type === LexicalTokenType::Symbol
-                ) {
-                    $sym = $words[$pos + 3];
-                    $reduction = ['kind' => 'resource', 'resource' => $resource, 'amount' => $sym->numericValue, 'domain' => null];
-                    $pos += 4;
-                    $minCost = null;
-                    $restWords = array_slice($words, $pos);
-                    $restCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $restWords);
-                    if (array_slice($restCanon, 0, 4) === ['to', 'a', 'minimum', 'of']
-                        && isset($restWords[4]) && $restWords[4]->type === LexicalTokenType::Symbol
-                    ) {
-                        $minSym = $restWords[4];
-                        $minCost = ['kind' => 'resource', 'resource' => $resource, 'amount' => $minSym->numericValue, 'domain' => null];
-                    }
-                    $modifier = [
-                        'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $filter,
-                        'reductionPerMatch' => $reduction, 'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => $minCost, 'linkedCostBinding' => null,
-                        'direction' => 'decrease',
-                    ];
-
-                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
-                }
-            }
-        }
-
-        // "the first friendly non-token gear played each turn costs [E]1
-        // less." (Ornn's Forge, sfd-213-221, the only corpus card with this
-        // shape) - unlike Eager Apprentice's matching_play_cost (discounts
-        // EVERY matching play), "the first ... each turn" restricts the
-        // reduction to only the FIRST otherwise-matching play per turn.
-        // New CostModifierNode.appliesToOrdinal (schema 2.100) reuses
-        // OrdinalOccurrenceConditionNode (ordinal=1, scope='this_turn',
-        // eventId='card_played') rather than a new node type - the same
-        // shape TriggerNode.filters already uses for "the first time X
-        // each turn" (rule 383.1), just attached to a cost modifier instead
-        // of a trigger. Checked as its own exact skeleton before subject
-        // parsing: "non-token" sits between the controller word and the
-        // card type word, which the shared bare-controller-prefix subject
-        // grammar (controller word immediately followed by a type/adjective
-        // word) doesn't account for.
-        if (($canonicalWords[0] ?? null) === 'the' && ($canonicalWords[1] ?? null) === 'first') {
-            $controllerWord = $canonicalWords[2] ?? null;
-            $controller = in_array($controllerWord, ['friendly', 'your'], true) || $controllerWord === 'you' ? 'friendly'
-                : ($controllerWord === 'enemy' ? 'enemy' : null);
-            if ($controller !== null && ($canonicalWords[3] ?? null) === 'non' && isset($canonicalWords[4])) {
-                // Only 'non-token' is grounded by corpus evidence here;
-                // TargetPhraseParser::ADJECTIVE_CONDITIONS (private, not
-                // reused across parsers) has the full adjective set, but
-                // this exact skeleton has exactly one example.
-                $negatedCondition = $canonicalWords[4] === 'token' ? 'is_token' : null;
-                $cardType = $canonicalWords[5] ?? null;
-                if ($negatedCondition !== null && $cardType !== null && in_array($cardType, ['unit', 'gear', 'spell', 'rune', 'battlefield', 'legend'], true)
-                    && array_slice($canonicalWords, 6, 4) === ['play', 'each', 'turn', 'costs']
-                    && isset($words[10]) && $words[10]->type === LexicalTokenType::Symbol
-                    && ($canonicalWords[11] ?? null) === 'less' && !isset($canonicalWords[12])
-                ) {
-                    $symbol = $words[10];
-                    $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
-                    $modifier = [
-                        'kind' => 'cost_modifier',
-                        'appliesTo' => 'matching_play_cost',
-                        'appliesToFilter' => ['cardTypeIds' => [$cardType], 'tags' => [], 'lacksTags' => [], 'controller' => $controller,
-                            'namedConditions' => [], 'lacksNamedConditions' => [$negatedCondition], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
-                        'appliesToKeywordId' => null,
-                        'appliesToOrdinal' => ['kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn', 'eventId' => 'card_played', 'phase' => null],
-                        'reductionPerMatch' => ['kind' => 'resource', 'resource' => $isEnergy ? 'energy' : 'power', 'amount' => $symbol->numericValue ?? 1,
-                            'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any') ? null : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null)],
-                        'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => null, 'linkedCostBinding' => null,
-                        'direction' => 'decrease',
-                    ];
-
-                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
-                }
-            }
-        }
-
-        // "spells and abilities can't ready enemy units and gear." (Mageseeker
-        // Warden, the only corpus card with this exact shape) - the subject
-        // is an abstract SOURCE TYPE ("by any spell or ability effect"), not
-        // a player or object TargetPhraseParser can bind a reference to (it
-        // would otherwise partially match "spells" alone as a bare
-        // cardTypeId, then fail on "and" as the verb - found by testing and
-        // seeing THAT specific failure message, not the one this pattern was
-        // expected to hit). Reframed as the passive-voice restriction it
-        // amounts to ("enemy units and gear can't BE READIED, regardless of
-        // source") - "spells and abilities" itself carries no meaningful
-        // filter value once reframed this way, so it is simply dropped
-        // rather than represented.
-        if (array_slice($canonicalWords, 0, 3) === ['spell', 'and', 'ability']
-            && in_array($canonicalWords[3] ?? null, ["can't", 'can'], true)
-        ) {
-            $verbIndex = ($canonicalWords[4] ?? null) !== 'only' ? 4 : 5;
-            $verbWord = $canonicalWords[$verbIndex] ?? null;
-            $verbToPermission = ['ready' => 'be_readied'];
-            if ($verbWord !== null && isset($verbToPermission[$verbWord])) {
-                $targetMatch = $this->subjectParser->parse(array_slice($canonicalWords, $verbIndex + 1));
-                if ($targetMatch !== null) {
-                    $modifier = [
-                        'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'restrict_permission',
-                        'target' => $targetMatch['target'], 'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
-                        'permissionId' => $verbToPermission[$verbWord], 'duration' => ['kind' => 'permanent', 'condition' => null],
-                    ];
-
-                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
-                }
-            }
-        }
-
-        // "My Might is increased by your points." (Draven, Showboat) / "...by
-        // the number of cards in your trash." (Dr. Mundo, Expert) - "My STAT"
-        // is not a valid TargetPhraseParser subject (a STAT isn't an
-        // object), so this whole shape is checked before the normal
-        // subject+verb path rather than folded into it. "increased"/
-        // "decreased"/"points" all canonicalize to nothing (bare WORD, stay
-        // as-is) - verified against real tokenizer output before writing
-        // these literal string checks, not assumed.
-        $statsForMy = ['might' => 'might', 'xp' => 'xp'];
-        if (($canonicalWords[0] ?? null) === 'my' && isset($statsForMy[$canonicalWords[1] ?? ''])
-            && ($canonicalWords[2] ?? null) === 'is' && in_array($canonicalWords[3] ?? null, ['increased', 'decreased'], true)
-        ) {
-            $op = $canonicalWords[3] === 'increased' ? 'increase' : 'decrease';
-            $value = null;
-            if (($canonicalWords[4] ?? null) === 'by') {
-                $valueWords = array_slice($words, 5);
-                $valueCanon = array_slice($canonicalWords, 5);
-                if (array_slice($valueCanon, 0, 2) === ['your', 'points']) {
-                    $value = ['kind' => 'stat_ref', 'stat' => 'points', 'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'controller']], 'aggregation' => null];
-                } elseif (array_slice($valueCanon, 0, 3) === ['the', 'number', 'of']) {
-                    $countMatch = $this->subjectParser->parse(array_slice($valueCanon, 3));
-                    if ($countMatch !== null) {
-                        $value = ['kind' => 'count', 'of' => $countMatch['target']];
-                    }
-                } else {
-                    // "the highest/lowest STAT among X" / "the STAT of X" -
-                    // not evidenced by any corpus card for THIS "My STAT is
-                    // increased by..." shape specifically (Draven/Dr. Mundo
-                    // both hit the branches above), but the same value
-                    // grammar Sky Splitter already needed for a cost
-                    // reduction - kept available here too rather than
-                    // narrowing this parser to only the 2 cases currently
-                    // seen.
-                    $value = $this->statRefValueParser->parse($valueWords);
-                }
-            }
-            if ($value !== null) {
-                $modifier = [
-                    'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => $op,
-                    'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
-                    'attribute' => $statsForMy[$canonicalWords[1]], 'amount' => $value, 'grantedKeywordId' => null,
-                    'duration' => ['kind' => 'permanent', 'condition' => null],
-                ];
-
-                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
-            }
-        }
-
-        // "While I'm at a battlefield, ready 4 friendly runes AT THE END OF
-        // YOUR TURN." (Sona, Harmonious, the only corpus card phrasing a
-        // phase trigger with the "at the start/end of..." marker TRAILING
-        // instead of leading - every other corpus card with this marker
-        // puts it first, which already routes straight to
-        // PhaseTriggerParser). Detected here (Static-shape dispatch, since a
-        // leading "While" makes AbilityShapeClassifier commit to Static) by
-        // reordering into what PhaseTriggerParser already expects - marker
-        // first, comma, clause - then attaching the leading condition this
-        // method already extracted, since PhaseTriggerParser has no notion
-        // of one itself.
-        $markerIndex = null;
-        foreach ($words as $bi => $bt) {
-            if ($bt->type === LexicalTokenType::Duration && in_array($bt->canonical, ['at the start of', 'at the end of'], true)) {
-                $markerIndex = $bi;
-                break;
-            }
-        }
-        if ($markerIndex !== null) {
-            $reordered = array_merge(
-                array_slice($words, $markerIndex),
-                [new LexicalToken(',', LexicalTokenType::Punctuation)],
-                array_slice($words, 0, $markerIndex),
-            );
-            $phaseResult = $this->phaseTriggerParser->parse($reordered);
-            if (($phaseResult['kind'] ?? null) === 'triggered') {
-                $phaseResult['condition'] = $condition;
-
-                return $phaseResult;
-            }
-        }
-
-        // "Your [Deathknell] effects trigger an additional time." (Karthus,
-        // Eternal) / "Your hold effects for holding here trigger an
-        // additional time." (Blue Sentinel) / "Your conquer effects for
-        // conquering here trigger an additional time." (Red Brambleback) -
-        // "X effects" is not an object TargetPhraseParser can match (rule
-        // 383.4 names these CATEGORIES of Triggered Ability by their shared
-        // Condition - Conquer Effects, Hold Effects; rule 808.1.b.1 names
-        // Deathknell the same way), so checked before the normal
-        // subject+verb dispatch below, same as the other "subject is not
-        // really an object" special cases above. Category word maps
-        // directly to the EventId already used by matching
-        // TriggeredAbilityNode.trigger.events (KeywordAbilityResolver:
-        // deathknell->permanent_killed) - no new dictionary needed.
-        if (($canonicalWords[0] ?? null) === 'your' && ($canonicalWords[2] ?? null) === 'effects') {
-            // 'temporary' added for "Your [Temporary] effects at my
-            // battlefield don't trigger." (LeBlanc, Everywhere at Once -
-            // unl-090-219/unl-090a-219) - same category-by-EventId
-            // convention, reusing the SAME eventId
-            // KeywordAbilityResolver::buildTriggered() already gives the
-            // Temporary keyword's own triggered ability.
-            $categoryToEvent = ['deathknell' => 'permanent_killed', 'hold' => 'held', 'conquer' => 'conquered', 'temporary' => 'beginning_phase_started'];
-            $category = $canonicalWords[1] ?? null;
-            if ($category !== null && isset($categoryToEvent[$category])) {
-                $locationScope = null;
-                $pos = 3;
-                if (array_slice($canonicalWords, 3, 3) === ['for', $category === 'hold' ? 'holding' : 'conquering', 'here']) {
-                    $locationScope = 'here';
-                    $pos = 6;
-                } elseif (array_slice($canonicalWords, 3, 3) === ['at', 'my', 'battlefield zone']) {
-                    // "at my battlefield" (LeBlanc) - a differently-worded
-                    // trailer for the SAME "tied to this ability's own
-                    // location" restriction the amplifier cards' "for
-                    // X-ing here" already expresses.
-                    $locationScope = 'here';
-                    $pos = 6;
-                }
-                if (array_slice($canonicalWords, $pos, 4) === ['trigger', 'a', 'additional', 'time']
-                    && count($canonicalWords) === $pos + 4
-                ) {
-                    $modifier = [
-                        'kind' => 'trigger_amplifier', 'eventId' => $categoryToEvent[$category],
-                        'locationScope' => $locationScope, 'additionalTimes' => 1,
-                    ];
-
-                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
-                }
-                // "...don't trigger." (LeBlanc) - the negative sibling,
-                // schema 2.105's TriggerSuppressorNode.
-                if (array_slice($canonicalWords, $pos, 2) === ["don't", 'trigger']
-                    && count($canonicalWords) === $pos + 2
-                ) {
-                    $modifier = [
-                        'kind' => 'trigger_suppressor', 'eventId' => $categoryToEvent[$category],
-                        'locationScope' => $locationScope,
-                    ];
-
-                    return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
-                }
-            }
-        }
-
-        $subjectMatch = $this->subjectParser->parse($canonicalWords);
-        if ($subjectMatch === null) {
-            $roleMatch = $this->matchRoleSubject($canonicalWords);
-            if ($roleMatch === null) {
-                return [
-                    'kind' => 'unresolved',
-                    'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $bodyTokens)),
-                    'reason' => 'static ability subject did not match a recognized target phrase',
-                ];
-            }
-            // Wrap the role as a TargetNode carrying a reference, same trick
-            // TargetPhraseParser's own pronoun handling uses, so the rest of
-            // this class's machinery (grant/permission/cost-reduction parsers)
-            // can keep working with a single $target shape regardless of
-            // whether the subject was an object or a bare player reference.
-            $subjectMatch = [
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $roleMatch['reference']],
-                'consumed' => $roleMatch['consumed'],
-            ];
-        }
-
-        $pos = $subjectMatch['consumed'];
-        if (($canonicalWords[$pos] ?? null) === 'each') {
-            // "Your Equipment EACH give Assault." - redundant emphasis (the
-            // subject's determiner is already plural/each-implied from "Your
-            // X"), not a second determiner or a verb. Skipped so the real
-            // verb ("give"/"have") is found right after.
-            $pos++;
-        }
-        $verb = $canonicalWords[$pos] ?? null;
-
-        if ($verb === 'add' && ($canonicalWords[$pos + 1] ?? null) === 'a' && ($canonicalWords[$pos + 2] ?? null) === 'additional'
-            && isset($words[$pos + 3]) && $words[$pos + 3]->type === LexicalTokenType::Symbol
-            && !isset($canonicalWords[$pos + 4])
-        ) {
-            // "your Gold [ADD] an additional [E]1." (Chem-Baroness,
-            // sfd-201-221/sfd-249-221, the only corpus card with this
-            // shape) - a continuous grant amplifying the AMOUNT an
-            // add_resource action performed by a filtered category of
-            // objects produces, not a stat/keyword on the subject itself -
-            // modeled on BonusDamageModifierNode's own precedent (schema
-            // 2.98's new ResourceBonusModifierNode, see its own $comment
-            // for why this is an ANALOGY rather than a cited rule number -
-            // rule 712-715's Bonus Damage is explicitly Deal-action-only).
-            $symbol = $words[$pos + 3];
-            $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
-            $modifier = [
-                'kind' => 'resource_bonus_modifier',
-                'sourceFilter' => $subjectMatch['target'],
-                'resource' => $isEnergy ? 'energy' : 'power',
-                'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any')
-                    ? null
-                    : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null),
-                'amount' => ['kind' => 'constant', 'amount' => $symbol->numericValue ?? 1],
-            ];
-
-            return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
-        }
-
-        if ($verb !== 'have' && $verb !== 'give') {
-            // "Your Dragons' Energy costs are reduced by [2], to a minimum
-            // of [1]." (Herald of Scales) - the SAME concept the "the
-            // Energy costs FOR X is reduced by..." shape above already
-            // covers (appliesTo='matching_play_cost', Eager Apprentice),
-            // just with the SUBJECT phrase FIRST ("Your Dragons'") instead
-            // of wrapped after "for" - reuses $subjectMatch (the generic
-            // TargetPhraseParser subject already parsed above, already
-            // correctly resolving the "Dragon" tag) directly as
-            // appliesToFilter rather than re-parsing the subject a second
-            // time the way the "for X" shape has to.
-            // "Opponents must pay [A] for each unit beyond the first to move
-            // multiple units to my battlefield at the same time." (Mageseeker
-            // Investigator, unl-163-219) - rule 204.4's own verbatim example of
-            // an APPLIED COST: a passive ability that taxes a specific Game
-            // Action (moving 2+ units to this unit's battlefield at once)
-            // rather than reducing/increasing a play/activation/keyword cost.
-            // Not a CostModifierNode (rule 204.1/204.2/820, keyed on an
-            // object's COST); this attaches to a Game Action itself (rule
-            // 204.4.a). Single corpus card, built on explicit user instruction.
-            if ($verb === 'must' && ($canonicalWords[$pos + 1] ?? null) === 'pay'
-                && isset($words[$pos + 2]) && $words[$pos + 2]->type === LexicalTokenType::Symbol
-                && array_slice($canonicalWords, $pos + 3, 17) === [
-                    'for', 'each', 'unit', 'beyond', 'the', 'first',
-                    'to', 'move', 'multiple', 'unit', 'to', 'my', 'battlefield zone',
-                    'at', 'the', 'same', 'time',
-                ]
-            ) {
-                $symbol = $words[$pos + 2];
-                $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
-                $cost = [
-                    'kind' => 'resource',
-                    'resource' => $isEnergy ? 'energy' : 'power',
-                    'amount' => $isEnergy ? ($symbol->numericValue ?? 1) : 1,
-                    'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any')
-                        ? null
-                        : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null),
-                ];
-                $selfLocation = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
-                $modifier = [
-                    'kind' => 'applied_cost',
-                    'payer' => ['role' => 'all_opponents'],
-                    'cost' => $cost,
-                    'perUnitBeyondFirst' => true,
-                    'action' => [
-                        'kind' => 'move',
-                        'objectFilter' => (object) ['cardTypeIds' => ['unit']],
-                        'destination' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => $selfLocation],
-                        'simultaneous' => true,
-                    ],
-                ];
-
-                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
-            }
-
-            if (in_array($verb, ['energy', 'power'], true) && ($canonicalWords[$pos + 1] ?? null) === 'costs'
-                && array_slice($canonicalWords, $pos + 2, 3) === ['are', 'reduced', 'by']
-                && isset($words[$pos + 5]) && $words[$pos + 5]->type === LexicalTokenType::Symbol
-            ) {
-                $sym = $words[$pos + 5];
-                $reduction = ['kind' => 'resource', 'resource' => $verb, 'amount' => $sym->numericValue, 'domain' => null];
-                $restWords = array_slice($words, $pos + 6);
-                $restCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $restWords);
-                $minCost = null;
-                if (array_slice($restCanon, 0, 4) === ['to', 'a', 'minimum', 'of']
-                    && isset($restWords[4]) && $restWords[4]->type === LexicalTokenType::Symbol
-                ) {
-                    $minSym = $restWords[4];
-                    $minCost = ['kind' => 'resource', 'resource' => $verb, 'amount' => $minSym->numericValue, 'domain' => null];
-                }
-                $modifier = [
-                    'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost', 'appliesToFilter' => $subjectMatch['target']['filter'],
-                    'reductionPerMatch' => $reduction, 'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => $minCost, 'linkedCostBinding' => null,
-                    'direction' => 'decrease',
-                ];
-
-                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
-            }
-
-            // Try the cost-reduction family first ("I/This cost(s) X less...").
-            $costModifier = $this->costReductionParser->parse(array_slice($words, $pos));
-            if ($costModifier !== null) {
-                // "Your spells that choose me cost [Energy]1 or [Rainbow]
-                // less." (Irelia, Graceful) - DynamicCostReductionParser
-                // always builds 'own_play_cost' (its usual subject is "I"/
-                // "This"), but here the subject is a real FILTERED target
-                // ($subjectMatch['target']['reference'] === null, unlike a
-                // pronoun's role='self') - the SAME "matching_play_cost"
-                // reroute the "X costs are reduced by Y" shape above already
-                // does, just reached via the "cost(s) X less" grammar
-                // instead.
-                if (($subjectMatch['target']['reference'] ?? null) === null) {
-                    $costModifier['appliesTo'] = 'matching_play_cost';
-                    $costModifier['appliesToFilter'] = $subjectMatch['target']['filter'];
-                }
-
-                // "I cost [E]2 less AND ENTER READY." (Monch, unl-035-219) -
-                // DynamicCostReductionParser flags the trailing entry-state
-                // clause via this internal marker (see its own $comment);
-                // stripped here and surfaced as '_companionReplacement' so
-                // AstAssembler's ability-list loop can build a companion
-                // top-level ReplacementAbilityNode alongside this one.
-                $companionEffectId = $costModifier['_companionEntryStateEffectId'] ?? null;
-                unset($costModifier['_companionEntryStateEffectId']);
-
-                $result = ['kind' => 'static', 'condition' => $condition, 'modifier' => $costModifier];
-                if ($companionEffectId !== null) {
-                    $result['_companionReplacement'] = ['effectId' => $companionEffectId, 'target' => $subjectMatch['target']];
-                }
-
-                return $result;
-            }
-
-            // Not "have"/cost-reduction - try the "can"/"can't"/"must"/"don't"
-            // permission family (PermissionModifierParser) before giving up.
-            $permission = $this->permissionParser->parse(array_slice($words, $pos), $subjectMatch['target']);
-            if ($permission !== null) {
-                return ['kind' => 'static', 'condition' => $condition, 'modifier' => $permission];
-            }
-
-            return [
-                'kind' => 'unresolved',
-                'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $bodyTokens)),
-                'reason' => 'static ability verb after subject was not have/has, and did not match the cost-reduction or can/can\'t/must/don\'t permission catalogs either',
-            ];
-        }
-        $pos++;
-
-        $grantTokens = array_slice($words, $pos);
-
-        // "I have all [Exhaust] abilities of all friendly legends, units,
-        // and gear." (Heimerdinger, Inventor) - a DYNAMIC pool grant (rule
-        // 472.2.a: "Duplicating Rules Text from one Game Object to
-        // another"), distinct from BOTH the FIXED quoted-ability colon
-        // shape just below (no colon in this sentence at all) and the
-        // ordinary keyword/stat grant further down (grantParser has no
-        // notion of "abilities belonging to OTHER objects"). Checked first
-        // since "all SYMBOL abilities of" is its own unambiguous marker -
-        // the SYMBOL type check (not just the canonical string 'exhaust')
-        // matters because the bare WORD "exhaust"/"exhausted" also
-        // canonicalizes to 'exhaust' as an ADJECTIVE_CONDITIONS entry
-        // elsewhere in this pipeline (a different concept: "is exhausted",
-        // not the [Exhaust] cost symbol).
-        $grantCanon = array_slice($canonicalWords, $pos);
-        if (($grantCanon[0] ?? null) === 'all'
-            && ($words[$pos + 1]->type ?? null) === LexicalTokenType::Symbol
-            && $words[$pos + 1]->canonical === 'exhaust'
-            && ($grantCanon[2] ?? null) === 'ability'
-            && ($grantCanon[3] ?? null) === 'of'
-        ) {
-            $ofMatch = $this->subjectParser->parse(array_slice($grantCanon, 4));
-            if ($ofMatch !== null) {
-                return ['kind' => 'static', 'condition' => $condition, 'modifier' => [
-                    'kind' => 'modifier',
-                    'layer' => 'ability',
-                    'operation' => 'grant_ability_pool',
-                    'target' => $subjectMatch['target'],
-                    'attribute' => null,
-                    'amount' => null,
-                    'grantedKeywordId' => null,
-                    'grantedAbility' => null,
-                    'grantedAbilityPool' => ['costFilter' => 'exhaust', 'of' => $ofMatch['target']],
-                    'duration' => ['kind' => 'permanent', 'condition' => null],
-                ]];
-            }
-        }
-
-        // "friendly legends have "[Exhaust]: Attach an Equipment..."" - a
-        // whole quoted Activated ability being granted, not a stat/named
-        // keyword. The quote marks themselves carry no token (silently
-        // dropped by the Lexer); what actually distinguishes this from an
-        // ordinary keyword grant is a COLON appearing in the grant content,
-        // since the granted text is itself a cost:effect structure. Checked
-        // BEFORE the normal grant parser, which would otherwise see a bare
-        // SYMBOL/keyword-shaped run and misread or reject it. Uses
-        // $bodyTokens (still has punctuation) rather than $words/$grantTokens
-        // (already punctuation-filtered, so a colon could never be found
-        // there at all - found only by testing this exact sentence and
-        // seeing $colonIndex always come back null, not by re-reading the
-        // slicing logic a second time).
-        $nonPunctSeen = 0;
-        $bodyGrantStart = null;
-        foreach ($bodyTokens as $bi => $bt) {
-            if ($bt->type !== LexicalTokenType::Punctuation) {
-                if ($nonPunctSeen === $pos) {
-                    $bodyGrantStart = $bi;
-                    break;
-                }
-                $nonPunctSeen++;
-            }
-        }
-        $bodyGrantTokens = $bodyGrantStart !== null ? array_slice($bodyTokens, $bodyGrantStart) : [];
-        $colonIndex = null;
-        foreach ($bodyGrantTokens as $i => $token) {
-            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ':') {
-                $colonIndex = $i;
-                break;
-            }
-        }
-        if ($colonIndex !== null) {
-            $grantedAbility = [
-                'kind' => 'activated',
-                'costs' => $this->costParser->parse(array_slice($bodyGrantTokens, 0, $colonIndex)),
-                'costModifiers' => [],
-                'permissiveKeywordIds' => [],
-                'effect' => $this->sequenceParser->parse(array_slice($bodyGrantTokens, $colonIndex + 1)),
-            ];
-
-            return ['kind' => 'static', 'condition' => $condition, 'modifier' => [
-                'kind' => 'modifier',
-                'layer' => 'ability',
-                'operation' => 'grant_ability',
-                'target' => $subjectMatch['target'],
-                'attribute' => null,
-                'amount' => null,
-                'grantedKeywordId' => null,
-                'grantedAbility' => $grantedAbility,
-                'duration' => ['kind' => 'permanent', 'condition' => null],
-            ]];
-        }
-
-        $grants = $this->grantParser->parse($grantTokens, $subjectMatch['target']);
-
-        // "I have +1 Might AND ENTER READY." (Scorchclaw unl-016-219) -
-        // ModifierGrantParser appends a trailing 'entry_state' marker entry
-        // (instead of a second 'modifier' grant) when it strips this
-        // compound's second half; pulled out here before the normal
-        // single/multi-grant checks below, which only ever expect 'modifier'
-        // entries.
-        $entryState = null;
-        if ($grants !== [] && ($grants[count($grants) - 1]['kind'] ?? null) === 'entry_state') {
-            $entryState = array_pop($grants);
-        }
-
-        if (count($grants) === 1 && ($grants[0]['kind'] ?? null) === 'modifier') {
-            $result = ['kind' => 'static', 'condition' => $condition, 'modifier' => $grants[0]];
-            if ($entryState !== null) {
-                $result['_companionReplacement'] = ['effectId' => $entryState['effectId'], 'target' => $subjectMatch['target']];
-            }
-
-            return $result;
-        }
-
-        if (count($grants) > 1 && array_reduce($grants, static fn (bool $ok, array $g): bool => $ok && ($g['kind'] ?? null) === 'modifier', true)) {
-            // Multi-keyword grant ("have Shield and Tank") - StaticAbilityNode.modifier
-            // accepts an EffectNode, so a Sequence of ModifierEffectNode steps is
-            // valid (rule 803: even simultaneous grants have an execution order).
-            return ['kind' => 'static', 'condition' => $condition, 'modifier' => ['kind' => 'sequence', 'steps' => $grants]];
-        }
-
-        // "have" followed by something the normal grant parser could not
-        // resolve - try the permission catalog's special case ("have any
-        // number of buffs") before giving up.
-        $permission = $this->permissionParser->parse(array_slice($words, $pos - 1), $subjectMatch['target']);
-        if ($permission !== null) {
-            return ['kind' => 'static', 'condition' => $condition, 'modifier' => $permission];
-        }
-
-        return [
-            'kind' => 'unresolved',
-            'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $bodyTokens)),
-            'reason' => 'grant after have/has did not resolve to (a sequence of) ModifierEffectNode',
-        ];
+        return null;
     }
-
     /**
      * @param list<LexicalToken> $tokens
      * @return array{0: list<LexicalToken>, 1: list<LexicalToken>}

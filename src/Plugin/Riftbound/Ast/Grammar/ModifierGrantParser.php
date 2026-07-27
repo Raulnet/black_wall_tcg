@@ -204,7 +204,7 @@ final class ModifierGrantParser
             return null;
         }
 
-        $selfTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
+        $selfTarget = TargetNodeFactory::forReference(['role' => 'self']);
 
         return [
             [

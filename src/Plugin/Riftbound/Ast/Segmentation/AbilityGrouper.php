@@ -125,18 +125,10 @@ final class AbilityGrouper
         return match ($segment->kind) {
             AbilitySegmentKind::KeywordWithTrailer => true,
             AbilitySegmentKind::StandaloneReference => $this->keywordLookup->isKnownKeywordId(
-                $this->normalizeTerm($segment->term ?? '')
+                TermNormalizer::normalize($segment->term ?? '')
             ),
             AbilitySegmentKind::Content => false,
         };
     }
 
-    /** "Quick-Draw" -> quick_draw ; "Level 3" -> level ; "Assault 2" -> assault */
-    private function normalizeTerm(string $term): string
-    {
-        $base = preg_replace('/\s*\d+\s*$/u', '', $term) ?? $term;
-        $base = preg_replace('/[\s\-]+/u', '_', trim($base)) ?? $base;
-
-        return mb_strtolower($base);
-    }
 }

@@ -713,11 +713,11 @@ final class AstAssembler
 
         $move = [
             'kind' => 'action', 'effectId' => 'move', 'amount' => null,
-            'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+            'target' => TargetNodeFactory::forReference(['role' => 'self']),
             'source' => null, 'fromZone' => null,
             'toZone' => [
                 'zoneId' => 'battlefield', 'owner' => null,
-                'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId]],
+                'location' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => $bindingId]),
             ],
             'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
             'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
@@ -804,7 +804,7 @@ final class AstAssembler
             'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             '_unparsedContext' => [],
         ];
-        $boundTarget = static fn (array $reference): array => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $reference];
+        $boundTarget = static fn (array $reference): array => TargetNodeFactory::forReference($reference);
 
         $chooseOpponent = ['kind' => 'choose', 'target' => ['bindingId' => $opponentBindingId, 'determiner' => 'a', 'quantity' => null, 'filter' => (object) [], 'zone' => null]];
 
@@ -899,7 +899,7 @@ final class AstAssembler
                     ['kind' => 'choose_option', 'chooser' => ['role' => 'controller'], 'options' => $options, 'bindingId' => $bindingId],
                     [
                         'kind' => 'modifier', 'layer' => 'trait', 'operation' => 'grant_tag',
-                        'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                        'target' => TargetNodeFactory::forReference(['role' => 'self']),
                         'attribute' => null, 'amount' => null, 'grantedKeywordId' => null, 'grantedCost' => null,
                         'grantedAbility' => null, 'grantedAbilityPool' => null,
                         'grantedTag' => ['role' => 'chosen_option', 'targetBindingId' => $bindingId],
@@ -990,7 +990,7 @@ final class AstAssembler
             'replacement' => [
                 'kind' => 'action',
                 'effectId' => $effectId,
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $reference],
+                'target' => TargetNodeFactory::forReference($reference),
                 'amount' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
                 'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
                 'ignoresCost' => null, 'costReduction' => null,

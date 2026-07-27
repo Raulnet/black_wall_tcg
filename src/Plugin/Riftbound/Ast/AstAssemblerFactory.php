@@ -64,7 +64,10 @@ final class AstAssemblerFactory
         $grouper = new AbilityGrouper($keywordLookup);
         $shapeClassifier = new AbilityShapeClassifier();
 
-        $targetPhraseParser = new TargetPhraseParser($keywordLookup, new JsonTagDictionaryLookup($dictionariesDir . '/TagDictionary.json'));
+        $targetPhraseParser = new TargetPhraseParser(
+            $keywordLookup,
+            new JsonTagDictionaryLookup($dictionariesDir . '/TagDictionary.json'),
+        );
         $triggerSubjectParser = new TriggerSubjectParser($targetPhraseParser);
         $triggerVerbMap = new TriggerVerbMap();
         $triggerParser = new TriggerClauseParser($triggerSubjectParser, $triggerVerbMap);
@@ -77,7 +80,17 @@ final class AstAssemblerFactory
         $statRefValueParser = new StatRefValueParser($targetPhraseParser);
         $conditionParser = new InEffectConditionParser($targetPhraseParser);
         $effectSubjectParser = new EffectSubjectParser();
-        $effectWrapperParser = new EffectWrapperParser($actionEffectParser, $costParser, $targetPhraseParser, $modifierGrantParser, $costReductionParser, $statRefValueParser, $conditionParser, $effectSubjectParser, $triggerParser);
+        $effectWrapperParser = new EffectWrapperParser(
+            $actionEffectParser,
+            $costParser,
+            $targetPhraseParser,
+            $modifierGrantParser,
+            $costReductionParser,
+            $statRefValueParser,
+            $conditionParser,
+            $effectSubjectParser,
+            $triggerParser,
+        );
 
         $permissionParser = new PermissionModifierParser();
 
@@ -92,8 +105,25 @@ final class AstAssemblerFactory
         );
 
         $phaseTriggerParser = new PhaseTriggerParser($sequenceParser);
-        $playCostParser = new PlayCostAbilityParser($costParser, $targetPhraseParser, $sequenceParser, $costReductionParser);
-        $staticParser = new StaticAbilityParser($targetPhraseParser, $modifierGrantParser, $permissionParser, $costReductionParser, $conditionParser, $costParser, $sequenceParser, $statRefValueParser, $phaseTriggerParser, $keywordLookup, $playCostParser);
+        $playCostParser = new PlayCostAbilityParser(
+            $costParser,
+            $targetPhraseParser,
+            $sequenceParser,
+            $costReductionParser,
+        );
+        $staticParser = new StaticAbilityParser(
+            $targetPhraseParser,
+            $modifierGrantParser,
+            $permissionParser,
+            $costReductionParser,
+            $conditionParser,
+            $costParser,
+            $sequenceParser,
+            $statRefValueParser,
+            $phaseTriggerParser,
+            $keywordLookup,
+            $playCostParser,
+        );
         $replacementParser = new ReplacementAbilityParser($targetPhraseParser, $conditionParser);
         $keywordResolver = new KeywordAbilityResolver(
             $lexer,

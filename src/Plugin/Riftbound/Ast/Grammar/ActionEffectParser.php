@@ -190,7 +190,7 @@ final class ActionEffectParser
             if (isset($possessiveRef[$possessive ?? '']) && in_array($stat, $stats, true)) {
                 $amount = [
                     'kind' => 'stat_ref', 'stat' => $stat,
-                    'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $possessiveRef[$possessive]],
+                    'of' => TargetNodeFactory::forReference($possessiveRef[$possessive]),
                     'aggregation' => null,
                 ];
                 $pos += 4;
@@ -831,14 +831,14 @@ final class ActionEffectParser
             $destination = [
                 'zoneId' => 'battlefield',
                 'owner' => null,
-                'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'event_param', 'eventParam' => 'from']],
+                'location' => TargetNodeFactory::forReference(['role' => 'event_param', 'eventParam' => 'from']),
             ];
             $pos++;
         } elseif (in_array($canonicalWords[$pos] ?? null, ['here', 'there'], true)) {
             $destination = [
                 'zoneId' => 'battlefield',
                 'owner' => null,
-                'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                'location' => TargetNodeFactory::forReference(['role' => 'self']),
             ];
             $pos++;
         }
@@ -1151,7 +1151,7 @@ final class ActionEffectParser
                     // elsewhere in this class - "this" as a battlefield
                     // determiner is unambiguous (never means "this unit"
                     // here, the noun right after it IS the zone word).
-                    ? ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']]
+                    ? TargetNodeFactory::forReference(['role' => 'self'])
                     : ($determiner === 'that'
                         // "move up to one enemy unit TO THAT battlefield."
                         // (Moonfall, unl-198-219 + 4 sibling corpus cards:
@@ -1177,7 +1177,7 @@ final class ActionEffectParser
                         // destination) not yet wired anywhere - a narrower,
                         // separate gap, documented in the handoff rather
                         // than solved here.
-                        ? ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => null]]
+                        ? TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null])
                         : null));
 
             return ['zone' => $location !== null ? ['zoneId' => $zoneId, 'owner' => $owner, 'location' => $location] : ['zoneId' => $zoneId, 'owner' => $owner], 'pos' => $pos];

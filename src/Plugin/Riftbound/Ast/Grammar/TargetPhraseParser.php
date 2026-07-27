@@ -85,7 +85,7 @@ final class TargetPhraseParser
                 : ['role' => 'self'];
 
             return [
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $reference],
+                'target' => TargetNodeFactory::forReference($reference),
                 'consumed' => 1,
             ];
         }
@@ -688,7 +688,7 @@ final class TargetPhraseParser
         if ($pos < $count && $canonicalWords[$pos] === 'there') {
             $zone = [
                 'zoneId' => 'battlefield', 'owner' => null,
-                'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => null]],
+                'location' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]),
             ];
             $pos++;
         }
@@ -797,7 +797,7 @@ final class TargetPhraseParser
         // check failing safely by accident.
         $statComparisons = [];
         if ($pos + 2 < $count && $canonicalWords[$pos] === 'with' && $canonicalWords[$pos + 2] === 'might') {
-            $filteredObjectMight = ['kind' => 'stat_ref', 'stat' => 'might', 'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'filtered_object']], 'aggregation' => null];
+            $filteredObjectMight = ['kind' => 'stat_ref', 'stat' => 'might', 'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']), 'aggregation' => null];
             if (in_array($canonicalWords[$pos + 1], ['less', 'more'], true) && array_slice($canonicalWords, $pos + 3, 1) === ['than']) {
                 // "with less/more Might THAN ME" / "...than the chosen
                 // unit" - a DYNAMIC comparison to another object's current
@@ -815,7 +815,7 @@ final class TargetPhraseParser
                     $statComparisons[] = [
                         'kind' => 'comparison', 'operator' => $canonicalWords[$pos + 1] === 'less' ? 'less_than' : 'greater_than',
                         'left' => $filteredObjectMight,
-                        'right' => ['kind' => 'stat_ref', 'stat' => 'might', 'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $comparedTo], 'aggregation' => null],
+                        'right' => ['kind' => 'stat_ref', 'stat' => 'might', 'of' => TargetNodeFactory::forReference($comparedTo), 'aggregation' => null],
                     ];
                     $pos += $consumed;
                 }

@@ -231,7 +231,7 @@ final class DynamicCostReductionParser
         // NamedConditionNode itself has no negation flag of its own.
         $tailCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($words, $afterMinimumIndex));
         if ($tailCanon === ['to', 'play', 'from', 'anywhere', 'other', 'than', 'your', 'hand']) {
-            $selfTarget = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
+            $selfTarget = TargetNodeFactory::forReference(['role' => 'self']);
 
             return [
                 'kind' => 'conditional',

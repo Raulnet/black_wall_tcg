@@ -65,7 +65,7 @@ final class FirstTimeTriggerParser
             }
         }
         if ($commaIndex === null) {
-            return $this->unresolved($tokens, 'first-time trigger has no comma separating the clause from the effect');
+            return UnresolvedNodeFactory::fromTokens($tokens, 'first-time trigger has no comma separating the clause from the effect');
         }
 
         $clauseTokens = array_values(array_filter(
@@ -78,7 +78,7 @@ final class FirstTimeTriggerParser
         $raw = array_map(static fn (LexicalToken $t): string => $t->raw, $clauseTokens);
 
         if (($canon[0] ?? null) !== 'the' || !isset(self::ORDINALS[$canon[1] ?? '']) || ($canon[2] ?? null) !== 'time') {
-            return $this->unresolved($tokens, 'first-time trigger did not start with "the <ordinal> time"');
+            return UnresolvedNodeFactory::fromTokens($tokens, 'first-time trigger did not start with "the <ordinal> time"');
         }
         $ordinal = self::ORDINALS[$canon[1]];
 
@@ -86,13 +86,13 @@ final class FirstTimeTriggerParser
         $subjectClauseRaw = array_slice($raw, 3);
         $subject = $this->subjectParser->parse($subjectClauseCanon, $subjectClauseRaw);
         if ($subject === null) {
-            return $this->unresolved($tokens, 'first-time trigger subject unresolved');
+            return UnresolvedNodeFactory::fromTokens($tokens, 'first-time trigger subject unresolved');
         }
 
         $pos = $subject['consumed'];
         $verbMatch = $this->verbMap->match($subjectClauseCanon, $pos);
         if ($verbMatch === null) {
-            return $this->unresolved($tokens, 'first-time trigger verb unresolved');
+            return UnresolvedNodeFactory::fromTokens($tokens, 'first-time trigger verb unresolved');
         }
         [$eventIds, $verbConsumed] = $verbMatch;
         $pos += $verbConsumed;
@@ -208,15 +208,4 @@ final class FirstTimeTriggerParser
         ];
     }
 
-    /**
-     * @param list<LexicalToken> $tokens
-     */
-    private function unresolved(array $tokens, string $reason): array
-    {
-        return [
-            'kind' => 'unresolved',
-            'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $tokens)),
-            'reason' => $reason,
-        ];
-    }
 }

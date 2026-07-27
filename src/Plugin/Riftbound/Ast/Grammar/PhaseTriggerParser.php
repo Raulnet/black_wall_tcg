@@ -74,7 +74,7 @@ final class PhaseTriggerParser
             }
         }
         if ($commaIndex === null) {
-            return $this->unresolved($tokens, 'phase trigger has no comma separating the phase clause from the effect');
+            return UnresolvedNodeFactory::fromTokens($tokens, 'phase trigger has no comma separating the phase clause from the effect');
         }
 
         $clauseTokens = array_values(array_filter(
@@ -94,7 +94,7 @@ final class PhaseTriggerParser
             $reference = ['role' => 'each_player'];
             $pos = 2;
         } else {
-            return $this->unresolved($tokens, 'phase trigger owner was not "your"/"each player\'s"');
+            return UnresolvedNodeFactory::fromTokens($tokens, 'phase trigger owner was not "your"/"each player\'s"');
         }
 
         $filters = [];
@@ -141,7 +141,7 @@ final class PhaseTriggerParser
         }
 
         if ($eventId === null) {
-            return $this->unresolved($tokens, "phase trigger's phase/turn reference did not resolve to a known event (boundary={$boundary})");
+            return UnresolvedNodeFactory::fromTokens($tokens, "phase trigger's phase/turn reference did not resolve to a known event (boundary={$boundary})");
         }
 
         return [
@@ -158,15 +158,4 @@ final class PhaseTriggerParser
         ];
     }
 
-    /**
-     * @param list<LexicalToken> $tokens
-     */
-    private function unresolved(array $tokens, string $reason): array
-    {
-        return [
-            'kind' => 'unresolved',
-            'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $tokens)),
-            'reason' => $reason,
-        ];
-    }
 }

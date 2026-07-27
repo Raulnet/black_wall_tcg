@@ -91,14 +91,63 @@ final class InEffectConditionParser
         $words = array_values(array_filter($conditionTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
-        // "If you played this from your hand, draw 1." (Back Off,
-        // unl-042-219, the only corpus card with this exact positive
-        // phrasing) - the POSITIVE reading of the SAME 'was_played_from_hand'
-        // NamedConditionId already built (schema 2.69) for Rek'Sai,
-        // Breacher's negated filter use ("played from anywhere OTHER THAN a
-        // player's hand" -> lacksNamedConditions) - no new schema needed,
-        // just a second construction site as a bare embedded condition on
-        // self rather than a target filter.
+        // ORDER IS SIGNIFICANT: several of these shapes overlap on their first
+        // words, and the earlier, narrower entry is the one meant to win - so
+        // this stays a short-circuiting chain rather than a lookup table. Each
+        // helper documents the corpus card(s) that justify it.
+        $matched = $this->tryParsePlayedThisFromHand($canon, $words)
+            ?? $this->tryParsePlayedMeToBattlefield($canon, $words)
+            ?? $this->tryParseAllFourTagsAmongUnits($canon, $words)
+            ?? $this->tryParseCurrentPhase($canon, $words)
+            ?? $this->tryParseBoundStatComparison($canon, $words)
+            ?? $this->tryParseEnemyUnitAloneHere($canon, $words)
+            ?? $this->tryParseRevealedObject($canon, $words)
+            ?? $this->tryParsePlayedCardThisTurn($canon, $words)
+            ?? $this->tryParseDiscardedThisTurn($canon, $words)
+            ?? $this->tryParseGainedResourceThisTurn($canon, $words)
+            ?? $this->tryParsePlayedSpellThisTurn($canon, $words)
+            ?? $this->tryParseSpentThisTurn($canon, $words)
+            ?? $this->tryParseSpentToPlaySpellThisTurn($canon, $words)
+            ?? $this->tryParseSpentOnThisPlay($canon, $words)
+            ?? $this->tryParseAttackingOrDefendingAlone($canon, $words)
+            ?? $this->tryParseDiedAlone($canon, $words)
+            ?? $this->tryParseDidNotDieAlone($canon, $words)
+            ?? $this->tryParseCombatWhereAttackerAndTied($canon, $words)
+            ?? $this->tryParseSelfStateClause($canon, $words)
+            ?? $this->tryParseMovedNTimesThisTurn($canon, $words)
+            ?? $this->tryParseScoreWithinVictoryRange($canon, $words)
+            ?? $this->tryParseHandSizeComparison($canon, $words)
+            ?? $this->tryParseExactHandAndUnitCounts($canon, $words)
+            ?? $this->tryParseAssignedDamageThisTurn($canon, $words)
+            ?? $this->tryParseSubjectAdjectiveState($canon, $words)
+            ?? $this->tryParseSubjectExistenceOrEvent($canon, $words);
+
+        if ($matched !== null) {
+            return $matched;
+        }
+
+        return [
+            'kind' => 'unresolved',
+            'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $words)),
+            'reason' => 'embedded "if" condition did not match a recognized shape (paid-additional-cost / type-check / named-state / existence)',
+        ];
+    }
+
+    // "If you played this from your hand, draw 1." (Back Off,
+    // unl-042-219, the only corpus card with this exact positive
+    // phrasing) - the POSITIVE reading of the SAME 'was_played_from_hand'
+    // NamedConditionId already built (schema 2.69) for Rek'Sai,
+    // Breacher's negated filter use ("played from anywhere OTHER THAN a
+    // player's hand" -> lacksNamedConditions) - no new schema needed,
+    // just a second construction site as a bare embedded condition on
+    // self rather than a target filter.
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParsePlayedThisFromHand(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'play' && ($canon[2] ?? null) === 'this'
             && ($canon[3] ?? null) === 'from' && ($canon[4] ?? null) === 'your' && ($canon[5] ?? null) === 'hand'
             && !isset($canon[6])
@@ -106,15 +155,25 @@ final class InEffectConditionParser
             return ['kind' => 'named', 'conditionId' => 'was_played_from_hand', 'of' => $this->asTargetNode(['role' => 'self'])];
         }
 
-        // "If you play me to a battlefield, I enter ready." (Shadow,
-        // unl-194-219, the only corpus card with this shape) - a Replacement
-        // ability's watchedEvent.filters condition narrowing the entry-state
-        // override to ONE of the two valid Play destinations (rule 355.2:
-        // base or a battlefield) - reuses the EXISTING is_at_battlefield
-        // NamedConditionId ("checks whether THIS object itself is at a
-        // battlefield, any battlefield") rather than a new node, since by
-        // the time this replacement's condition is checked the destination
-        // is already determined.
+        return null;
+    }
+
+    // "If you play me to a battlefield, I enter ready." (Shadow,
+    // unl-194-219, the only corpus card with this shape) - a Replacement
+    // ability's watchedEvent.filters condition narrowing the entry-state
+    // override to ONE of the two valid Play destinations (rule 355.2:
+    // base or a battlefield) - reuses the EXISTING is_at_battlefield
+    // NamedConditionId ("checks whether THIS object itself is at a
+    // battlefield, any battlefield") rather than a new node, since by
+    // the time this replacement's condition is checked the destination
+    // is already determined.
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParsePlayedMeToBattlefield(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'play' && ($canon[2] ?? null) === 'me'
             && ($canon[3] ?? null) === 'to' && ($canon[4] ?? null) === 'a' && ($canon[5] ?? null) === 'battlefield zone'
             && !isset($canon[6])
@@ -122,17 +181,27 @@ final class InEffectConditionParser
             return ['kind' => 'named', 'conditionId' => 'is_at_battlefield', 'of' => $this->asTargetNode(['role' => 'self'])];
         }
 
-        // "When I attack WHILE YOUR UNITS HAVE ALL 4 TAGS, [Stun] an enemy
-        // unit here." (Daisy!, unl-196-219, the only corpus card with this
-        // shape) - "all 4 tags" refers back to the SAME 4 tags this exact
-        // card's own earlier paragraph names explicitly ("Reduce my cost by
-        // [E]1 for each of the following tags among your units - Bird, Cat,
-        // Dog, and Poro.") - read unambiguously from this card's own printed
-        // text (both paragraphs are on the SAME card), not invented or
-        // guessed. Same AND-of-existence decomposition as Ivern (unl-177-219,
-        // schema-free, no new node) - each check is free to match a
-        // DIFFERENT friendly unit, exactly what "your units" (collective,
-        // not "a single unit with all 4 tags") allows.
+        return null;
+    }
+
+    // "When I attack WHILE YOUR UNITS HAVE ALL 4 TAGS, [Stun] an enemy
+    // unit here." (Daisy!, unl-196-219, the only corpus card with this
+    // shape) - "all 4 tags" refers back to the SAME 4 tags this exact
+    // card's own earlier paragraph names explicitly ("Reduce my cost by
+    // [E]1 for each of the following tags among your units - Bird, Cat,
+    // Dog, and Poro.") - read unambiguously from this card's own printed
+    // text (both paragraphs are on the SAME card), not invented or
+    // guessed. Same AND-of-existence decomposition as Ivern (unl-177-219,
+    // schema-free, no new node) - each check is free to match a
+    // DIFFERENT friendly unit, exactly what "your units" (collective,
+    // not "a single unit with all 4 tags") allows.
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseAllFourTagsAmongUnits(array $canon, array $words): ?array
+    {
         if ($canon === ['your', 'unit', 'have', 'all', '4', 'tags']) {
             $tags = ['Bird', 'Cat', 'Dog', 'Poro'];
             $conditions = array_map(static fn (string $tag): array => [
@@ -151,12 +220,22 @@ final class InEffectConditionParser
             return ['kind' => 'logical', 'op' => 'and', 'conditions' => $conditions];
         }
 
-        // "If it's your Beginning Phase, draw 2 instead." (LeBlanc,
-        // Fragmented unl-172-219/unl-172a-219, the only corpus card with
-        // this shape) - a CURRENT-phase check (see CURRENT_PHASE_CONDITIONS'
-        // own $comment and the NamedConditionId enum's own $comment for the
-        // full reasoning). "your" -> of=controller, the same convention
-        // has_played_card_this_turn/combat_tied already use.
+        return null;
+    }
+
+    // "If it's your Beginning Phase, draw 2 instead." (LeBlanc,
+    // Fragmented unl-172-219/unl-172a-219, the only corpus card with
+    // this shape) - a CURRENT-phase check (see CURRENT_PHASE_CONDITIONS'
+    // own $comment and the NamedConditionId enum's own $comment for the
+    // full reasoning). "your" -> of=controller, the same convention
+    // has_played_card_this_turn/combat_tied already use.
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseCurrentPhase(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === "it's" && ($canon[1] ?? null) === 'your'
             && isset(self::CURRENT_PHASE_CONDITIONS[$canon[2] ?? ''])
             && !isset($canon[3])
@@ -164,15 +243,25 @@ final class InEffectConditionParser
             return ['kind' => 'named', 'conditionId' => self::CURRENT_PHASE_CONDITIONS[$canon[2]], 'of' => $this->asTargetNode(['role' => 'controller'])];
         }
 
-        // "Kill a unit at a battlefield. Then, if it had 3 Might or less,
-        // you may play this from your trash..." (Death from Below,
-        // unl-186-219, the only corpus card with this shape) - a stat
-        // comparison against a bound reference ("it" = the killed unit),
-        // reusing StatRefValueNode/ComparisonConditionNode exactly like the
-        // resource_spent comparisons already built elsewhere - "it" is left
-        // as a dangling target_binding (targetBindingId: null), filled by
-        // SequenceEffectParser's own antecedent-fill pass the same way every
-        // other bare "it"/"its" pronoun in this pipeline resolves.
+        return null;
+    }
+
+    // "Kill a unit at a battlefield. Then, if it had 3 Might or less,
+    // you may play this from your trash..." (Death from Below,
+    // unl-186-219, the only corpus card with this shape) - a stat
+    // comparison against a bound reference ("it" = the killed unit),
+    // reusing StatRefValueNode/ComparisonConditionNode exactly like the
+    // resource_spent comparisons already built elsewhere - "it" is left
+    // as a dangling target_binding (targetBindingId: null), filled by
+    // SequenceEffectParser's own antecedent-fill pass the same way every
+    // other bare "it"/"its" pronoun in this pipeline resolves.
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseBoundStatComparison(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === 'it' && in_array($canon[1] ?? null, ['had', 'has'], true)
             && isset($words[2]) && $words[2]->type === LexicalTokenType::Number
             && isset($words[3]) && $words[3]->type === LexicalTokenType::Symbol && $words[3]->canonical === 'might'
@@ -187,17 +276,27 @@ final class InEffectConditionParser
             ];
         }
 
-        // "if an enemy unit is alone here" (Kha'Zix, Mutating Horror
-        // unl-143-219/unl-143a-219, the only corpus card with this embedded
-        // form) - the SAME "alone <=> exactly one such unit at that location"
-        // reduction SequenceEffectParser::tryParseMoveThenAloneAtOrigin
-        // already builds for Isolate (unl-124-219, rule 741.1: alone means no
-        // OTHER unit sharing that controller is at the same location, so an
-        // existentially-quantified enemy unit being alone is just a count of
-        // exactly one), differing only in WHERE: Isolate names "that
-        // battlefield" (the move origin, a fresh binding), here "here" is the
-        // source's OWN battlefield at trigger time (reference role 'self',
-        // the same role every other "here" on a self-anchored ability uses).
+        return null;
+    }
+
+    // "if an enemy unit is alone here" (Kha'Zix, Mutating Horror
+    // unl-143-219/unl-143a-219, the only corpus card with this embedded
+    // form) - the SAME "alone <=> exactly one such unit at that location"
+    // reduction SequenceEffectParser::tryParseMoveThenAloneAtOrigin
+    // already builds for Isolate (unl-124-219, rule 741.1: alone means no
+    // OTHER unit sharing that controller is at the same location, so an
+    // existentially-quantified enemy unit being alone is just a count of
+    // exactly one), differing only in WHERE: Isolate names "that
+    // battlefield" (the move origin, a fresh binding), here "here" is the
+    // source's OWN battlefield at trigger time (reference role 'self',
+    // the same role every other "here" on a self-anchored ability uses).
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseEnemyUnitAloneHere(array $canon, array $words): ?array
+    {
         if ($canon === ['a', 'opponent', 'unit', 'is', 'alone', 'here']) {
             return [
                 'kind' => 'existence', 'negated' => false,
@@ -206,35 +305,45 @@ final class InEffectConditionParser
                     'filter' => ['cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => 'enemy', 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
                     'zone' => [
                         'zoneId' => 'battlefield', 'owner' => null,
-                        'location' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']],
+                        'location' => TargetNodeFactory::forReference(['role' => 'self']),
                     ],
                     'reference' => null,
                 ],
             ];
         }
 
-        // "if you revealed a Bird, Cat, Dog, or Poro, do this: [Buff] a
-        // friendly unit." (Ivern, Nurturer unl-051-219/unl-051a-219, the
-        // only corpus card with this shape) - a historical event check
-        // ("revealed" canonicalizes to the EVENT token 'reveal', added
-        // schema 2.67 for Void Hatchling's own Replacement use of the same
-        // eventId) on WHAT was revealed, reusing EventOccurredConditionNode
-        // the same way the "died this turn" branch below does for a
-        // different event. Unlike that branch (subject-first: "<target>
-        // died this turn"), here the subject is the FIXED pronoun "you"
-        // (the controller who did the revealing, from the preceding "look
-        // at the top 3... you may reveal a unit" sentence), and the target
-        // phrase describes the REVEALED OBJECT instead - delegates the
-        // whole "a Bird, Cat, Dog, or Poro" tail to TargetPhraseParser
-        // directly (already handles comma/or-joined tag lists with no
-        // trailing type word - verified against the real tokenizer/parser,
-        // "Bird, Cat, Dog, and Poro units" is that exact method's own
-        // worked example, just without the trailing "units" here since the
-        // type is already established by "reveal A UNIT" earlier in the
-        // ability). Requires the target phrase to consume every remaining
-        // word (no leftover) so a differently-shaped "you revealed..."
-        // sentence not evidenced in the corpus falls through to Unresolved
-        // instead of a silently-partial match.
+        return null;
+    }
+
+    // "if you revealed a Bird, Cat, Dog, or Poro, do this: [Buff] a
+    // friendly unit." (Ivern, Nurturer unl-051-219/unl-051a-219, the
+    // only corpus card with this shape) - a historical event check
+    // ("revealed" canonicalizes to the EVENT token 'reveal', added
+    // schema 2.67 for Void Hatchling's own Replacement use of the same
+    // eventId) on WHAT was revealed, reusing EventOccurredConditionNode
+    // the same way the "died this turn" branch below does for a
+    // different event. Unlike that branch (subject-first: "<target>
+    // died this turn"), here the subject is the FIXED pronoun "you"
+    // (the controller who did the revealing, from the preceding "look
+    // at the top 3... you may reveal a unit" sentence), and the target
+    // phrase describes the REVEALED OBJECT instead - delegates the
+    // whole "a Bird, Cat, Dog, or Poro" tail to TargetPhraseParser
+    // directly (already handles comma/or-joined tag lists with no
+    // trailing type word - verified against the real tokenizer/parser,
+    // "Bird, Cat, Dog, and Poro units" is that exact method's own
+    // worked example, just without the trailing "units" here since the
+    // type is already established by "reveal A UNIT" earlier in the
+    // ability). Requires the target phrase to consume every remaining
+    // word (no leftover) so a differently-shaped "you revealed..."
+    // sentence not evidenced in the corpus falls through to Unresolved
+    // instead of a silently-partial match.
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseRevealedObject(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'reveal') {
             $revealedMatch = $this->targetParser->parse(array_slice($canon, 2));
             if ($revealedMatch !== null && $revealedMatch['consumed'] === count($canon) - 2) {
@@ -250,43 +359,85 @@ final class InEffectConditionParser
             }
         }
 
-        // "you've played (a/another) card this turn" (16+ corpus cards:
-        // Noxus Hopeful, Dangerous Duo, Scrapyard Champion, Sun Disc,
-        // Trifarian Gloryseeker, Vanguard Captain, Darius Executioner, Hand
-        // of Noxus, Noxian Guillotine, Battering Ram, Undying Legion...) -
-        // the SAME has_played_card_this_turn NamedConditionId Legion's own
-        // condition already uses internally, just never wired to recognize
-        // it from written card TEXT until now. "you've" carries no token of
-        // its own (a bare unmatched WORD, contraction not split).
+        return null;
+    }
+
+    // "you've played (a/another) card this turn" (16+ corpus cards:
+    // Noxus Hopeful, Dangerous Duo, Scrapyard Champion, Sun Disc,
+    // Trifarian Gloryseeker, Vanguard Captain, Darius Executioner, Hand
+    // of Noxus, Noxian Guillotine, Battering Ram, Undying Legion...) -
+    // the SAME has_played_card_this_turn NamedConditionId Legion's own
+    // condition already uses internally, just never wired to recognize
+    // it from written card TEXT until now. "you've" carries no token of
+    // its own (a bare unmatched WORD, contraction not split).
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParsePlayedCardThisTurn(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === "you've" && ($canon[1] ?? null) === 'play'
             && in_array($canon[2] ?? null, ['a', 'another'], true)
             && ($canon[3] ?? null) === 'card' && ($canon[4] ?? null) === 'this turn'
         ) {
             return ['kind' => 'named', 'conditionId' => 'has_played_card_this_turn', 'of' => $this->asTargetNode(['role' => 'controller'])];
         }
+
+        return null;
+    }
+
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseDiscardedThisTurn(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === "you've" && ($canon[1] ?? null) === 'discard'
             && ($canon[2] ?? null) === 'a' && ($canon[3] ?? null) === 'card' && ($canon[4] ?? null) === 'this turn'
         ) {
             return ['kind' => 'named', 'conditionId' => 'has_discarded_card_this_turn', 'of' => $this->asTargetNode(['role' => 'controller'])];
         }
+
+        return null;
+    }
+
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseGainedResourceThisTurn(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === "you've" && ($canon[1] ?? null) === 'gain'
             && ($canon[2] ?? null) === 'xp' && ($canon[3] ?? null) === 'this turn'
         ) {
             return ['kind' => 'named', 'conditionId' => 'has_gained_xp_this_turn', 'of' => $this->asTargetNode(['role' => 'controller'])];
         }
 
-        // "If you've played a spell this turn, you may pay [Chaos] as an
-        // additional cost to play me." (Crescent Guardian, unl-122-219, the
-        // only corpus card with this shape) - unlike the bare
-        // has_played_card_this_turn NamedConditionId just above (any card,
-        // no type filter), this needs a TYPE-filtered check
-        // (cardTypeIds=['spell']), which that fixed predicate has no room
-        // for. Reuses EventOccurredConditionNode instead (already built for
-        // "if an enemy unit has died this turn") - its own $comment notes
-        // 'filter' constrains the AFFECTED object regardless of controller,
-        // but a controller filter on the PLAYED card itself
-        // (controller='friendly') reads identically to "YOU played it" for
-        // a card_played event, so no new field is needed here either.
+        return null;
+    }
+
+    // "If you've played a spell this turn, you may pay [Chaos] as an
+    // additional cost to play me." (Crescent Guardian, unl-122-219, the
+    // only corpus card with this shape) - unlike the bare
+    // has_played_card_this_turn NamedConditionId just above (any card,
+    // no type filter), this needs a TYPE-filtered check
+    // (cardTypeIds=['spell']), which that fixed predicate has no room
+    // for. Reuses EventOccurredConditionNode instead (already built for
+    // "if an enemy unit has died this turn") - its own $comment notes
+    // 'filter' constrains the AFFECTED object regardless of controller,
+    // but a controller filter on the PLAYED card itself
+    // (controller='friendly') reads identically to "YOU played it" for
+    // a card_played event, so no new field is needed here either.
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParsePlayedSpellThisTurn(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === "you've" && ($canon[1] ?? null) === 'play'
             && ($canon[2] ?? null) === 'a' && ($canon[3] ?? null) === 'spell' && ($canon[4] ?? null) === 'this turn'
             && !isset($canon[5])
@@ -298,15 +449,25 @@ final class InEffectConditionParser
             ];
         }
 
-        // "If you've spent at least [Rainbow][Rainbow] this turn, ..."
-        // (Sivir, Mercenary - sfd-143-221/sfd-143a-221, the only corpus
-        // cards with this shape) - "spent" canonicalizes to Action 'lose'
-        // (the same alias already noted for The Boss's "spend a buff" -
-        // verified against real tokenizer output, not assumed). A RUN of
-        // consecutive Symbol tokens after "at least" (one Symbol lexeme per
-        // unit spent, only the any-domain 'rune_any'/Rainbow form evidenced)
-        // is counted rather than read from a single numeric token - the new
-        // ResourceSpentValueNode (schema 2.80).
+        return null;
+    }
+
+    // "If you've spent at least [Rainbow][Rainbow] this turn, ..."
+    // (Sivir, Mercenary - sfd-143-221/sfd-143a-221, the only corpus
+    // cards with this shape) - "spent" canonicalizes to Action 'lose'
+    // (the same alias already noted for The Boss's "spend a buff" -
+    // verified against real tokenizer output, not assumed). A RUN of
+    // consecutive Symbol tokens after "at least" (one Symbol lexeme per
+    // unit spent, only the any-domain 'rune_any'/Rainbow form evidenced)
+    // is counted rather than read from a single numeric token - the new
+    // ResourceSpentValueNode (schema 2.80).
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseSpentThisTurn(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === "you've" && ($canon[1] ?? null) === 'lose' && ($canon[2] ?? null) === 'at least') {
             $symbolCount = 0;
             $pos = 3;
@@ -323,15 +484,25 @@ final class InEffectConditionParser
             }
         }
 
-        // "If you've spent [E]4 or more to play a spell this turn, ..."
-        // (Prepared Neophyte unl-004-219, Jhin, Meticulous Killer
-        // unl-089-219/unl-089a-219, the only 3 corpus cards with this
-        // shape) - the SAME resource_spent comparison as Sivir just above,
-        // but a SINGLE Symbol lexeme carrying its own numericValue (e.g.
-        // ':rb_energy_4:' = 4) rather than a RUN of repeated one-unit
-        // symbols, and scoped to a specific ACTIVITY ("to play a spell")
-        // via the new activityCardTypeIds field (schema 2.90) rather than
-        // counting every payment this turn unconditionally.
+        return null;
+    }
+
+    // "If you've spent [E]4 or more to play a spell this turn, ..."
+    // (Prepared Neophyte unl-004-219, Jhin, Meticulous Killer
+    // unl-089-219/unl-089a-219, the only 3 corpus cards with this
+    // shape) - the SAME resource_spent comparison as Sivir just above,
+    // but a SINGLE Symbol lexeme carrying its own numericValue (e.g.
+    // ':rb_energy_4:' = 4) rather than a RUN of repeated one-unit
+    // symbols, and scoped to a specific ACTIVITY ("to play a spell")
+    // via the new activityCardTypeIds field (schema 2.90) rather than
+    // counting every payment this turn unconditionally.
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseSpentToPlaySpellThisTurn(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === "you've" && ($canon[1] ?? null) === 'lose'
             && isset($words[2]) && $words[2]->type === LexicalTokenType::Symbol
             && ($canon[3] ?? null) === 'or' && ($canon[4] ?? null) === 'more'
@@ -358,16 +529,26 @@ final class InEffectConditionParser
             }
         }
 
-        // "When you play a spell, if YOU SPENT [E]4 or more, ready me."
-        // (Revna the Lorekeeper unl-005-219, Forgotten Library unl-211-219,
-        // Virtuoso unl-181-219/unl-226-219/unl-226-star-219) - "you spent"
-        // (no contraction, unlike "you've spent" above - verified against
-        // real tokenizer output, not assumed) with NO trailing "this turn"
-        // or activity clause at all: both are already implicit from the
-        // ENCLOSING "When you play a spell," trigger this condition always
-        // follows in every corpus example. scope='triggering_play' (schema
-        // 2.91) rather than 'this_turn' - see that field's own $comment on
-        // why reusing the cumulative per-turn reading here would be wrong.
+        return null;
+    }
+
+    // "When you play a spell, if YOU SPENT [E]4 or more, ready me."
+    // (Revna the Lorekeeper unl-005-219, Forgotten Library unl-211-219,
+    // Virtuoso unl-181-219/unl-226-219/unl-226-star-219) - "you spent"
+    // (no contraction, unlike "you've spent" above - verified against
+    // real tokenizer output, not assumed) with NO trailing "this turn"
+    // or activity clause at all: both are already implicit from the
+    // ENCLOSING "When you play a spell," trigger this condition always
+    // follows in every corpus example. scope='triggering_play' (schema
+    // 2.91) rather than 'this_turn' - see that field's own $comment on
+    // why reusing the cumulative per-turn reading here would be wrong.
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseSpentOnThisPlay(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'lose'
             && isset($words[2]) && $words[2]->type === LexicalTokenType::Symbol
             && ($canon[3] ?? null) === 'or' && ($canon[4] ?? null) === 'more'
@@ -388,13 +569,23 @@ final class InEffectConditionParser
             ];
         }
 
-        // "an opponent's score is within 3 points of the Victory Score"
-        // (Find Your Center, Leona Zealot, Chem-Baroness, Poppy Paragon) /
-        // "your score is within..." - rule 478.3's Victory Score constant,
-        // compared via the new WithinRangeConditionNode. "score" carries no
-        // canonical form of its own (bare WORD, stays as-is) - reuses
-        // StatRefValueNode.stat='points' (the same underlying Point Total
-        // concept Draven, Showboat needed for "your points").
+        return null;
+    }
+
+    // "an opponent's score is within 3 points of the Victory Score"
+    // (Find Your Center, Leona Zealot, Chem-Baroness, Poppy Paragon) /
+    // "your score is within..." - rule 478.3's Victory Score constant,
+    // compared via the new WithinRangeConditionNode. "score" carries no
+    // canonical form of its own (bare WORD, stays as-is) - reuses
+    // StatRefValueNode.stat='points' (the same underlying Point Total
+    // concept Draven, Showboat needed for "your points").
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseAttackingOrDefendingAlone(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === "i'm" && in_array($canon[1] ?? null, ['attacking', 'attacker'], true)
             && ($canon[2] ?? null) === 'or' && in_array($canon[3] ?? null, ['defend', 'defending', 'defender'], true)
         ) {
@@ -428,14 +619,24 @@ final class InEffectConditionParser
             return $orCondition;
         }
 
-        // "If I died alone, draw 1." (Lonely Poro sfd-036-221, Deathknell
-        // trigger; unl-221-219 - the only 2 corpus cards) - the SAME rule
-        // 741.1 "alone" predicate as the attacking/defending case just
-        // above, just checked RETROSPECTIVELY at the moment of death rather
-        // than as an ongoing Conditional Passive Ability. "died" -> Event
-        // canon 'die', not reused as a trigger verb here (this IS the
-        // trigger's own condition clause, already inside a Deathknell/"When
-        // I die" TriggeredAbilityNode by the time this text is parsed).
+        return null;
+    }
+
+    // "If I died alone, draw 1." (Lonely Poro sfd-036-221, Deathknell
+    // trigger; unl-221-219 - the only 2 corpus cards) - the SAME rule
+    // 741.1 "alone" predicate as the attacking/defending case just
+    // above, just checked RETROSPECTIVELY at the moment of death rather
+    // than as an ongoing Conditional Passive Ability. "died" -> Event
+    // canon 'die', not reused as a trigger verb here (this IS the
+    // trigger's own condition clause, already inside a Deathknell/"When
+    // I die" TriggeredAbilityNode by the time this text is parsed).
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseDiedAlone(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === 'i' && ($canon[1] ?? null) === 'die' && ($canon[2] ?? null) === 'alone') {
             return [
                 'kind' => 'existence', 'negated' => true,
@@ -446,14 +647,24 @@ final class InEffectConditionParser
             ];
         }
 
-        // "If I didn't die alone, draw 1." (Deathknell unl-156-219, the only
-        // corpus card with this exact negated phrasing) - the NEGATION of "I
-        // died alone" just above. "not alone" = there WERE other friendly
-        // units (the card's own reminder confirms it verbatim: "I wasn't
-        // alone if there were other friendly units here."), i.e. the SAME
-        // existence check just NOT negated. "didn't" carries no token of its
-        // own (a bare unmatched WORD, contraction not split - verified
-        // against the real tokenizer).
+        return null;
+    }
+
+    // "If I didn't die alone, draw 1." (Deathknell unl-156-219, the only
+    // corpus card with this exact negated phrasing) - the NEGATION of "I
+    // died alone" just above. "not alone" = there WERE other friendly
+    // units (the card's own reminder confirms it verbatim: "I wasn't
+    // alone if there were other friendly units here."), i.e. the SAME
+    // existence check just NOT negated. "didn't" carries no token of its
+    // own (a bare unmatched WORD, contraction not split - verified
+    // against the real tokenizer).
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseDidNotDieAlone(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === 'i' && ($canon[1] ?? null) === "didn't"
             && ($canon[2] ?? null) === 'die' && ($canon[3] ?? null) === 'alone'
         ) {
@@ -466,6 +677,16 @@ final class InEffectConditionParser
             ];
         }
 
+        return null;
+    }
+
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseCombatWhereAttackerAndTied(array $canon, array $words): ?array
+    {
         if (array_slice($canon, 0, 11) === ['a', 'combat', 'where', 'you', 'are', 'the', 'attacker', 'ends', 'in', 'a', 'tie']) {
             // "If a combat where you are the attacker ends in a tie, recall
             // ALL units instead." (Symbol of the Solari, the only corpus
@@ -492,16 +713,26 @@ final class InEffectConditionParser
             ]];
         }
 
-        // "I'm at a battlefield" (contraction, ONE token) vs "I AM at a
-        // battlefield" (Peak Guardian: "if I am at a battlefield...") - TWO
-        // separate tokens, "I" and "am" never merging the way "I'm" does.
-        // Checked as two alternate leading widths rather than assuming the
-        // contraction is the only surface form. "I WAS <adjective>" (Unsung
-        // Hero sfd-167-221: "If I was Mighty, draw 2." - a Deathknell's own
-        // condition, checked RETROSPECTIVELY at the moment of death) is the
-        // SAME predicate just past tense, no new ConditionNode needed - same
-        // "check the state at the moment this fires" reading as "I died
-        // alone" above, just for an adjective state instead of existence.
+        return null;
+    }
+
+    // "I'm at a battlefield" (contraction, ONE token) vs "I AM at a
+    // battlefield" (Peak Guardian: "if I am at a battlefield...") - TWO
+    // separate tokens, "I" and "am" never merging the way "I'm" does.
+    // Checked as two alternate leading widths rather than assuming the
+    // contraction is the only surface form. "I WAS <adjective>" (Unsung
+    // Hero sfd-167-221: "If I was Mighty, draw 2." - a Deathknell's own
+    // condition, checked RETROSPECTIVELY at the moment of death) is the
+    // SAME predicate just past tense, no new ConditionNode needed - same
+    // "check the state at the moment this fires" reading as "I died
+    // alone" above, just for an adjective state instead of existence.
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseSelfStateClause(array $canon, array $words): ?array
+    {
         $afterIAm = null;
         if (array_slice($canon, 0, 1) === ["i'm"]) {
             $afterIAm = array_slice($canon, 1);
@@ -556,14 +787,24 @@ final class InEffectConditionParser
             return ['kind' => 'named', 'conditionId' => 'is_in_showdown', 'of' => $this->asTargetNode(['role' => 'self'])];
         }
 
-        // "If I have moved twice this turn, I don't take damage." (Kayn,
-        // Unleashed) - an OrdinalOccurrenceConditionNode (rule 383.1) used
-        // as a STANDALONE Static condition rather than embedded in
-        // TriggerNode.filters, the one case that needs eventId set (schema
-        // 2.53) since there is no enclosing trigger to borrow the counted
-        // event from otherwise. Only 'move'->'move_completed' evidenced -
-        // not generalized to other verbs without a second corpus example to
-        // confirm the mapping.
+        return null;
+    }
+
+    // "If I have moved twice this turn, I don't take damage." (Kayn,
+    // Unleashed) - an OrdinalOccurrenceConditionNode (rule 383.1) used
+    // as a STANDALONE Static condition rather than embedded in
+    // TriggerNode.filters, the one case that needs eventId set (schema
+    // 2.53) since there is no enclosing trigger to borrow the counted
+    // event from otherwise. Only 'move'->'move_completed' evidenced -
+    // not generalized to other verbs without a second corpus example to
+    // confirm the mapping.
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseMovedNTimesThisTurn(array $canon, array $words): ?array
+    {
         if (array_slice($canon, 0, 2) === ['i', 'have'] && ($canon[2] ?? null) === 'move') {
             $ordinal = match ($canon[3] ?? null) {
                 'once' => 1,
@@ -581,6 +822,16 @@ final class InEffectConditionParser
             }
         }
 
+        return null;
+    }
+
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseScoreWithinVictoryRange(array $canon, array $words): ?array
+    {
         $who = null;
         $rest = null;
         if (array_slice($canon, 0, 2) === ['a', "opponent's"]) {
@@ -596,20 +847,30 @@ final class InEffectConditionParser
         ) {
             return [
                 'kind' => 'within_range',
-                'value' => ['kind' => 'stat_ref', 'stat' => 'points', 'of' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $who], 'aggregation' => null],
+                'value' => ['kind' => 'stat_ref', 'stat' => 'points', 'of' => TargetNodeFactory::forReference($who), 'aggregation' => null],
                 'of' => ['kind' => 'victory_score'],
                 'range' => ['kind' => 'constant', 'amount' => (int) $rest[3]],
             ];
         }
 
-        // "If you have two or fewer cards in your hand, I enter ready."
-        // (Dunebreaker, sfd-027-221, the only corpus card with this shape) -
-        // hand_size is already a StatRefValueNode stat (added for "your
-        // Mights"/points-style comparisons elsewhere), just never wired to a
-        // "you have N (or fewer/or more) cards in your hand" sentence
-        // before. Reuses ComparisonConditionNode rather than a new node -
-        // the same shape "N or more excess damage" below already uses for
-        // its own "or" comparator.
+        return null;
+    }
+
+    // "If you have two or fewer cards in your hand, I enter ready."
+    // (Dunebreaker, sfd-027-221, the only corpus card with this shape) -
+    // hand_size is already a StatRefValueNode stat (added for "your
+    // Mights"/points-style comparisons elsewhere), just never wired to a
+    // "you have N (or fewer/or more) cards in your hand" sentence
+    // before. Reuses ComparisonConditionNode rather than a new node -
+    // the same shape "N or more excess damage" below already uses for
+    // its own "or" comparator.
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseHandSizeComparison(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'have'
             && (ctype_digit($canon[2] ?? '') || isset(self::NUMBER_WORDS[$canon[2] ?? '']))
             && ($canon[3] ?? null) === 'or' && in_array($canon[4] ?? null, ['fewer', 'more'], true)
@@ -625,23 +886,33 @@ final class InEffectConditionParser
             ];
         }
 
-        // "if you have exactly 4 cards in hand and exactly 4 units at
-        // battlefields, you win the game." (Gutter Palace, unl-088-219, the
-        // only corpus card with this shape) - a compound win condition
-        // (rule 323.1) joining TWO independent counts with "and", the
-        // second ELLIPTICALLY sharing "you have" from the first ("exactly 4
-        // units at battlefields" has no verb of its own - "battlefields"
-        // canonicalizes to the OBJECT/cardTypeId token 'battlefield', not a
-        // ZONE, confirmed against real tokenizer output; "at battlefields"
-        // here is the same silently-dropped LocationQualifier convention as
-        // "units here" elsewhere, since no SPECIFIC battlefield is named).
-        // "exactly" canonicalizes to its own OPERATOR token 'equal' -
-        // distinct from the "N or fewer/more" branch just above, which only
-        // ever sees a bare digit/number-word in that position. Represented
-        // as LogicalConditionNode(and) over a ComparisonConditionNode
-        // (hand_size) and an ExistenceConditionNode whose target COUNTS
-        // rather than merely checks presence (determiner='exactly' already
-        // supports this, no new ConditionNode kind needed).
+        return null;
+    }
+
+    // "if you have exactly 4 cards in hand and exactly 4 units at
+    // battlefields, you win the game." (Gutter Palace, unl-088-219, the
+    // only corpus card with this shape) - a compound win condition
+    // (rule 323.1) joining TWO independent counts with "and", the
+    // second ELLIPTICALLY sharing "you have" from the first ("exactly 4
+    // units at battlefields" has no verb of its own - "battlefields"
+    // canonicalizes to the OBJECT/cardTypeId token 'battlefield', not a
+    // ZONE, confirmed against real tokenizer output; "at battlefields"
+    // here is the same silently-dropped LocationQualifier convention as
+    // "units here" elsewhere, since no SPECIFIC battlefield is named).
+    // "exactly" canonicalizes to its own OPERATOR token 'equal' -
+    // distinct from the "N or fewer/more" branch just above, which only
+    // ever sees a bare digit/number-word in that position. Represented
+    // as LogicalConditionNode(and) over a ComparisonConditionNode
+    // (hand_size) and an ExistenceConditionNode whose target COUNTS
+    // rather than merely checks presence (determiner='exactly' already
+    // supports this, no new ConditionNode kind needed).
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseExactHandAndUnitCounts(array $canon, array $words): ?array
+    {
         if (array_slice($canon, 0, 3) === ['you', 'have', 'equal']
             && ctype_digit($canon[3] ?? '')
             && array_slice($canon, 4, 3) === ['card', 'in', 'hand']
@@ -673,6 +944,16 @@ final class InEffectConditionParser
             ]];
         }
 
+        return null;
+    }
+
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseAssignedDamageThisTurn(array $canon, array $words): ?array
+    {
         if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'assigned'
             && ctype_digit($canon[2] ?? '') && array_slice($canon, 3, 2) === ['or', 'more']
             && array_slice($canon, 5, 2) === ['excess', 'damage']
@@ -724,7 +1005,7 @@ final class InEffectConditionParser
             return [
                 'kind' => 'existence',
                 'negated' => true,
-                'target' => ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => null]],
+                'target' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]),
             ];
         }
 
@@ -742,6 +1023,16 @@ final class InEffectConditionParser
             ];
         }
 
+        return null;
+    }
+
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseSubjectAdjectiveState(array $canon, array $words): ?array
+    {
         $pos = null;
         $selfLead = false;
         if (($canon[0] ?? null) === "it's") {
@@ -788,13 +1079,23 @@ final class InEffectConditionParser
             }
         }
 
-        // "you control/have X", "an opponent controls X", "a player has X" -
-        // existence, generalized beyond just "you" (found via "an opponent
-        // controls a stunned unit" - "controls" canonicalizes to 'controller',
-        // not 'control', a third form alongside "control"/"have"). Reflects
-        // the subject into the target's controller filter when it isn't
-        // already more specific (a bare "opponent"/"you" subject implies the
-        // existing unit belongs to that same player).
+        return null;
+    }
+
+    // "you control/have X", "an opponent controls X", "a player has X" -
+    // existence, generalized beyond just "you" (found via "an opponent
+    // controls a stunned unit" - "controls" canonicalizes to 'controller',
+    // not 'control', a third form alongside "control"/"have"). Reflects
+    // the subject into the target's controller filter when it isn't
+    // already more specific (a bare "opponent"/"you" subject implies the
+    // existing unit belongs to that same player).
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseSubjectExistenceOrEvent(array $canon, array $words): ?array
+    {
         $existenceControllerHint = null;
         $existencePos = null;
         if (($canon[0] ?? null) === 'you' && in_array($canon[1] ?? null, ['control', 'controller', 'have'], true)) {
@@ -882,16 +1183,12 @@ final class InEffectConditionParser
             }
         }
 
-        return [
-            'kind' => 'unresolved',
-            'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $words)),
-            'reason' => 'embedded "if" condition did not match a recognized shape (paid-additional-cost / type-check / named-state / existence)',
-        ];
+        return null;
     }
 
     /** NamedConditionNode.of is a TargetNode, not a ReferenceNode - wrap the bound reference the same way pronoun targets already do elsewhere. */
     private function asTargetNode(array $reference): array
     {
-        return ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => $reference];
+        return TargetNodeFactory::forReference($reference);
     }
 }

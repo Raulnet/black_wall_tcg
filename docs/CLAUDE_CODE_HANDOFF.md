@@ -853,6 +853,36 @@ Resources/Knowledge/
 patron de texte échoue, vérifie toujours en premier si c'est un problème de
 **sujet/cible** avant de chercher ailleurs.
 
+### 3.1 Passe de refactoring (session « optimisation », zéro changement de comportement)
+
+Une session a été consacrée uniquement à la **forme** du code, sans toucher à la
+sémantique : corpus régénéré **byte-identique** au commit à chaque étape (voir §4 pour le
+harnais). Ce qui a changé, et qu'il faut connaître avant d'éditer ces fichiers :
+
+- **Quatre `parse()`/`classify()` géantes ont été décomposées** en méthodes `tryParse*`
+  nommées, une par squelette de carte, chaînées par `??` dans un dispatcher court :
+  `StaticAbilityParser` (1126 → 59 lignes), `InEffectConditionParser` (802 → 41),
+  `AbilityShapeClassifier` (298 → 30), plus le découpage `parseNonGrantVerb` /
+  `parseKeywordOrStatGrant` du dispatch sujet+verbe. **L'ORDRE de la chaîne `??` est
+  sémantique** (les squelettes étroits masquent les génériques) — insérer une nouvelle
+  forme au bon rang, jamais en fin de chaîne par défaut.
+- **Quatre utilitaires statiques partagés** remplacent des copies privées identiques :
+  `Grammar/SentenceSplitter::split()`, `Grammar/UnresolvedNodeFactory::fromTokens()`,
+  `Grammar/TargetNodeFactory::forReference()` (58 sites, le TargetNode « référence
+  seule »), `Segmentation/TermNormalizer::normalize()` (clé de lookup du
+  KeywordDictionary). Statiques et non injectés, comme
+  `ModifierGrantParser::stripPunctuationKeepSigns()` : le pipeline est câblé à la main.
+  ⚠️ `TargetNodeFactory` fige l'**ordre des clés** du TargetNode, qui part tel quel dans
+  le JSON — ne jamais réécrire ce littéral à la main à côté.
+- **Volontairement NON touchés** : `TargetPhraseParser::parse()`, `ActionEffectParser::
+  parse()`, `EffectWrapperParser::parse()`, `SequenceEffectParser::parse()`,
+  `AstAssembler::buildTriggeredAbility()`. Ce ne sont pas des chaînes d'alternatives
+  indépendantes mais des **scanners linéaires à état** (`$pos`, `$quantity`,
+  `$impliedController`, `$condition`… accumulés de proche en proche). Les découper
+  mécaniquement obligerait à faire circuler un sac d'état entre méthodes, ce qui nuirait
+  à la lisibilité au lieu de l'améliorer — c'est une refonte à décider, pas une passe
+  mécanique.
+
 ## 4. Méthodologie de debug
 
 **Principe numéro un : ne jamais deviner un token, toujours le vérifier.** La quasi-
@@ -873,6 +903,29 @@ php bin/console riftbound:ast:generate --card-id XXX --show-diagnostics
 php bin/console riftbound:ast:generate --show-diagnostics
 php bin/console app:riftbound:cards:report-unresolved --limit=20
 ```
+
+**Note d'environnement** : `bin/console` casse en `APP_ENV=dev` tant que
+`hautelook/alice-bundle` n'est pas installé dans `vendor/` (les bundles Nelmio/Alice sont
+déclarés `dev`+`test` dans `config/bundles.php`). Contournement immédiat pour le
+pipeline, qui n'a besoin d'aucun de ces bundles : préfixer par `APP_ENV=prod`. Le vrai
+correctif est `composer install`.
+
+**Harnais pour un changement à comportement CONSTANT** (refactoring, renommage,
+extraction de méthode — voir §3.1) : là où un fix de parseur se mesure avec le diff
+normalisé (`normalize_and_diff.py`, qui canonicalise `binding_N` et neutralise
+`schemaVersion`), un refactoring pur doit viser strictement plus fort — la sortie doit
+rester **byte-identique**, renumérotation de `bindingId` comprise :
+
+```bash
+cp -r src/Plugin/Riftbound/Resources/Knowledge/CardAst /tmp/baseline_ast   # AVANT
+APP_ENV=prod php bin/console riftbound:ast:generate --show-diagnostics      # doit rester 952/952
+diff -rq /tmp/baseline_ast src/Plugin/Riftbound/Resources/Knowledge/CardAst # doit être VIDE
+```
+
+Ce harnais a attrapé deux régressions réelles pendant la passe de refactoring (une
+variable `$verb` non reportée dans une méthode extraite, une chaîne d'appels mal
+assemblée) — les deux étaient invisibles au `php -l` et l'une ne cassait que 2 cartes sur
+952.
 
 ## 5. Pièges récurrents (check-list avant de fermer un ticket)
 
