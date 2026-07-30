@@ -1,0 +1,103 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ game.name }}{% endblock %}
+
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'game' }) }}
+
+    <main class="container py-5">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_game_index') }}">Games</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">{{ game.name }}</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <h1 class="h3 mb-0">{{ game.name }}</h1>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_game_index') }}">
+                Back to the list
+            </a>
+        </div>
+
+        <div class="row row-cols-1 row-cols-sm-3 g-3 mb-5">
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <p class="text-body-secondary small mb-1">Identifier</p>
+                        <p class="h4 mb-0 font-monospace">#{{ game.id }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <p class="text-body-secondary small mb-1">Card sets</p>
+                        <p class="h4 mb-0">{{ cardSets|length }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <p class="text-body-secondary small mb-1">Cards</p>
+                        <p class="h4 mb-0">{{ game.cards|length }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Card sets</span>
+                <span class="badge text-bg-secondary rounded-pill">{{ cardSets|length }}</span>
+            </div>
+            {% if cardSets is empty %}
+                <div class="card-body">
+                    <p class="text-body-secondary mb-0">This game has no card set yet.</p>
+                </div>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Set</th>
+                                <th scope="col">Origin id</th>
+                                <th scope="col" class="text-end">Cards</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cardSet in cardSets %}
+                                <tr>
+                                    <th scope="row" class="fw-normal">
+                                        <div class="d-flex align-items-center gap-2">
+                                            {% if cardSet.imgUrl %}
+                                                <img src="{{ cardSet.imgUrl }}" alt=""
+                                                     width="32" height="32" class="rounded">
+                                            {% endif %}
+                                            <span>{{ cardSet.name }}</span>
+                                        </div>
+                                    </th>
+                                    <td class="font-monospace text-body-secondary">
+                                        {{ cardSet.originId }}
+                                    </td>
+                                    <td class="text-end">
+                                        <span class="badge text-bg-secondary rounded-pill">
+                                            {{ cardSet.cards|length }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <footer class="container border-top py-4">
+        <p class="text-body-secondary mb-0">Black Wall TCG — personal R&amp;D project.</p>
+    </footer>
+{% endblock %}

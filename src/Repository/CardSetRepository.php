@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Core\Game\Entity\CardSet;
+use App\Core\Game\Entity\Game;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -14,6 +15,20 @@ class CardSetRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, CardSet::class);
+    }
+
+    /**
+     * @return CardSet[]
+     */
+    public function findByGameOrderedByName(Game $game): array
+    {
+        return $this->createQueryBuilder('cs')
+            ->andWhere('cs.game = :game')
+            ->setParameter('game', $game)
+            ->orderBy('cs.name', 'ASC')
+            ->getQuery()
+            ->getResult()
+        ;
     }
 
     //    /**
