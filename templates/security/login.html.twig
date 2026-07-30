@@ -3,36 +3,63 @@
 {% block title %}Log in!{% endblock %}
 
 {% block body %}
-    <form method="post">
-        {% if error %}
-            <div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
-        {% endif %}
+    <main class="container d-flex align-items-center justify-content-center min-vh-100 py-4">
+        <div class="col-12 col-sm-9 col-md-6 col-lg-5 col-xl-4">
+            <div class="card shadow-sm">
+                <div class="card-body p-4 p-sm-5">
+                    <h1 class="card-title h3 mb-1 text-center">Please sign in</h1>
+                    <p class="text-body-secondary text-center mb-4">Access your TCG account</p>
 
-        {% if app.user %}
-            <div class="mb-3">
-                You are logged in as {{ app.user.userIdentifier }}, <a href="{{ logout_path() }}">Logout</a>
+                    {% if error %}
+                        <div class="alert alert-danger" role="alert">
+                            {{ error.messageKey|trans(error.messageData, 'security') }}
+                        </div>
+                    {% endif %}
+
+                    {% if app.user %}
+                        <div class="alert alert-info d-flex flex-wrap gap-1" role="alert">
+                            <span>You are logged in as <strong>{{ app.user.userIdentifier }}</strong>.</span>
+                            <a href="{{ logout_path() }}" class="alert-link">Logout</a>
+                        </div>
+                    {% endif %}
+
+                    <form method="post" novalidate>
+                        <div class="form-floating mb-3">
+                            <input type="email" value="{{ last_username }}" name="_username" id="username"
+                                   class="form-control" placeholder="name@example.com"
+                                   autocomplete="email" required autofocus>
+                            <label for="username">Email</label>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input type="password" name="_password" id="password"
+                                   class="form-control" placeholder="Password"
+                                   autocomplete="current-password" required>
+                            <label for="password">Password</label>
+                        </div>
+
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+                        {#
+                            Uncomment this section and add a remember_me option below your firewall to activate remember me functionality.
+                            See https://symfony.com/doc/current/security/remember_me.html
+
+                            <div class="form-check mb-3">
+                                <input type="checkbox" name="_remember_me" id="_remember_me" class="form-check-input">
+                                <label for="_remember_me" class="form-check-label">Remember me</label>
+                            </div>
+                        #}
+
+                        <div class="d-grid">
+                            <button class="btn btn-primary btn-lg" type="submit">Sign in</button>
+                        </div>
+                    </form>
+                </div>
             </div>
-        {% endif %}
 
-        <h1 class="h3 mb-3 font-weight-normal">Please sign in</h1>
-        <label for="username">Email</label>
-        <input type="email" value="{{ last_username }}" name="_username" id="username" class="form-control" autocomplete="email" required autofocus>
-        <label for="password">Password</label>
-        <input type="password" name="_password" id="password" class="form-control" autocomplete="current-password" required>
-        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-
-        {#
-            Uncomment this section and add a remember_me option below your firewall to activate remember me functionality.
-            See https://symfony.com/doc/current/security/remember_me.html
-
-            <div class="checkbox mb-3">
-                <input type="checkbox" name="_remember_me" id="_remember_me">
-                <label for="_remember_me">Remember me</label>
-            </div>
-        #}
-
-        <button class="btn btn-lg btn-primary" type="submit">
-            Sign in
-        </button>
-    </form>
+            <p class="text-center text-body-secondary mt-3 mb-0">
+                <a href="{{ path('app_home') }}" class="link-secondary text-decoration-none">&larr; Back to home</a>
+            </p>
+        </div>
+    </main>
 {% endblock %}

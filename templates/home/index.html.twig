@@ -3,33 +3,109 @@
 {% block title %}TCG{% endblock %}
 
 {% block body %}
-    <nav class="navbar navbar-expand-lg bg-body-tertiary">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="#">Navbar</a>
+    <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom">
+        <div class="container">
+            <a class="navbar-brand fw-semibold" href="{{ path('app_home') }}">Black Wall TCG</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarSupportedContent">
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     <li class="nav-item">
-                        <a class="nav-link active" aria-current="page" href="#">Home</a>
+                        <a class="nav-link active" aria-current="page" href="{{ path('app_home') }}">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <span class="nav-link disabled" aria-disabled="true">Decks</span>
+                    </li>
+                    <li class="nav-item">
+                        <span class="nav-link disabled" aria-disabled="true">Replays</span>
                     </li>
                 </ul>
                 <ul class="navbar-nav mb-2 mb-lg-0">
                     {% if app.user %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ path('app_logout') }}">Logout</a>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                {{ app.user.userIdentifier }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" href="{{ path('app_logout') }}">Logout</a>
+                                </li>
+                            </ul>
                         </li>
                     {% else %}
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ path('app_login') }}">Login</a>
+                            <a class="btn btn-primary" href="{{ path('app_login') }}">Login</a>
                         </li>
                     {% endif %}
                 </ul>
             </div>
         </div>
     </nav>
-<div class="container">
 
-</div>
+    <main class="container py-5">
+        <div class="p-4 p-md-5 mb-5 bg-body-tertiary rounded-3">
+            <div class="col-lg-8">
+                <h1 class="display-5 fw-bold">A multi-TCG engine</h1>
+                <p class="lead mb-4">
+                    Card rules text is compiled offline into structured knowledge, then played
+                    by a deterministic AI. Riftbound is the first supported game.
+                </p>
+                {% if app.user %}
+                    <button class="btn btn-primary btn-lg" type="button" disabled>Start a game</button>
+                {% else %}
+                    <a class="btn btn-primary btn-lg" href="{{ path('app_login') }}">Get started</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-3 g-4">
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h2 class="card-title h5">Deck builder</h2>
+                        <p class="card-text text-body-secondary">
+                            Build a deck and let the analyzer compute its archetype, speed and
+                            mana curve.
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent border-0 pb-3">
+                        <span class="badge text-bg-secondary">Coming soon</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h2 class="card-title h5">Play</h2>
+                        <p class="card-text text-body-secondary">
+                            1v1 duels against an AI profile — aggressive, defensive, midrange
+                            or combo.
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent border-0 pb-3">
+                        <span class="badge text-bg-secondary">Coming soon</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h2 class="card-title h5">Replay &amp; analysis</h2>
+                        <p class="card-text text-body-secondary">
+                            Step through any turn, inspect every AI decision and test
+                            alternative lines.
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent border-0 pb-3">
+                        <span class="badge text-bg-secondary">Coming soon</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="container border-top py-4">
+        <p class="text-body-secondary mb-0">Black Wall TCG — personal R&amp;D project.</p>
+    </footer>
 {% endblock %}
