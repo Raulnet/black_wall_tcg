@@ -42,6 +42,7 @@ tcg-engine/
 │   ├── plugins.md
 │   ├── lua.md
 │   ├── database.md
+│   ├── frontend.md
 │   └── routing.md
 │
 ├── src/

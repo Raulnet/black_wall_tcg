@@ -1,11 +1,8 @@
-# Enable stateless CSRF protection for forms and logins/logouts
+# CSRF protection stockée en session (mode "stateful").
+# Le mode "stateless" (framework.csrf_protection.stateless_token_ids) repose sur un cookie
+# posé par le contrôleur Stimulus csrf-protection ; le projet n'a plus de chaîne d'assets
+# JS, donc les jetons sont validés côté session.
 framework:
     form:
         csrf_protection:
             token_id: submit
-
-    csrf_protection:
-        stateless_token_ids:
-            - submit
-            - authenticate
-            - logout

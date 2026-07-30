@@ -12,6 +12,9 @@ Le projet n'est pas une SPA. L'architecture est "thin shell" :
 Rendent uniquement la structure HTML et les données initiales via `data-*` attributes.
 Aucune logique de jeu lourde — juste la récupération des données minimales pour le shell.
 
+Le HTML rendu utilise Bootstrap 5.3 comme unique librairie de design — voir
+`.agent/frontend.md`.
+
 | Route              | Controller         | Description                    |
 |--------------------|--------------------|--------------------------------|
 | `GET /`            | HomeController     | Page d'accueil                 |

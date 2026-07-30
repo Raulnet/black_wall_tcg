@@ -37,6 +37,7 @@ importés ici pour être chargés à chaque session :
 @.agent/conventions.md
 @.agent/plugin.md
 @.agent/routing.md
+@.agent/frontend.md
 @.agent/database.md
 @.agent/ai.md
 @.agent/lua.md
