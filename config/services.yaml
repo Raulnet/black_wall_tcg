@@ -15,3 +15,7 @@ services:
         arguments:
             $apiKey: '%env(OPENAI_API_KEY)%'
             $model: '%env(OPENAI_CARD_PARSER_MODEL)%'
+
+    # Exposes <hashedPassword('...')> to the Alice fixtures (fixtures/user.yaml).
+    App\User\Fixtures\PasswordFakerProvider:
+        tags: ['nelmio_alice.faker.provider']

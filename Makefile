@@ -23,14 +23,15 @@ start: ## Build and start all Docker containers in detached mode
 stop: ## Stop and remove all Docker containers
 	docker compose down
 
-## db: Drop, recreate the database and run all Doctrine migrations
-db: ## Drop, recreate the database and run all Doctrine migrations
+## db: Drop, recreate the database, run all Doctrine migrations and load fixtures
+db: ## Drop, recreate the database, run all Doctrine migrations and load fixtures
 	docker compose exec php php bin/console doctrine:database:drop --no-interaction --force --if-exists
 	docker compose exec php php bin/console doctrine:database:create --no-interaction --if-not-exists
 	docker compose exec php php bin/console doctrine:migrations:migrate --no-interaction
+	$(MAKE) load-fixtures
 
-## db-reset: Reset the database, load fixtures and import cards/decks
-db-reset: db load-fixtures card-import #decks-import ## Reset the database, load fixtures and import cards/decks
+## db-reset: Reset the database (schema + fixtures) and import cards/decks
+db-reset: db card-import #decks-import ## Reset the database (schema + fixtures) and import cards/decks
 
 ## db-diff: Generate a new Doctrine migration from entity changes
 db-diff: ## Generate a new Doctrine migration from entity changes

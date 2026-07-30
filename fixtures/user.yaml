@@ -1,0 +1,16 @@
+# Local development accounts only — never load these fixtures outside dev/test.
+# Credentials:
+#   admin@blackwall.local  / admin   (ROLE_ADMIN)
+#   player@blackwall.local / player  (ROLE_USER)
+App\User\Entity\User:
+    user_admin:
+        email: 'admin@blackwall.local'
+        username: 'admin'
+        roles: ['ROLE_ADMIN']
+        password: "<hashedPassword('admin')>"
+
+    user_player:
+        email: 'player@blackwall.local'
+        username: 'player'
+        roles: []
+        password: "<hashedPassword('player')>"

@@ -1,20 +1,183 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Hello GameController!{% endblock %}
+{% block title %}Duel {{ game.matchId }}{% endblock %}
+
+{% macro zone_row(label, zone) %}
+    <li class="list-group-item d-flex justify-content-between align-items-center px-0 bg-transparent">
+        <span class="text-body-secondary">{{ label }}</span>
+        <span class="badge text-bg-secondary rounded-pill">{{ zone.cards|length }}</span>
+    </li>
+{% endmacro %}
+
+{% macro player_panel(player, game, isTurnPlayer) %}
+    {% import _self as board %}
+    <div class="card h-100 {{ isTurnPlayer ? 'border-primary' : '' }}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">{{ player.displayName }}</span>
+            {% if isTurnPlayer %}
+                <span class="badge text-bg-primary">Turn player</span>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <span class="badge text-bg-warning">Energy {{ player.energy }}</span>
+                <span class="badge text-bg-success">XP {{ player.xp }}</span>
+                {% for domain, amount in player.powerPool %}
+                    <span class="badge text-bg-info text-capitalize">{{ domain }} {{ amount }}</span>
+                {% else %}
+                    <span class="badge text-bg-light">No power</span>
+                {% endfor %}
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="text-body-secondary small">Points</span>
+                <span class="small">{{ player.points }} / {{ game.victoryScore }}</span>
+            </div>
+            <div class="d-flex flex-wrap gap-1 mb-3"
+                 aria-label="{{ player.points }} of {{ game.victoryScore }} victory points">
+                {% for point in 1..game.victoryScore %}
+                    <span class="badge rounded-pill {{ point <= player.points ? 'text-bg-primary' : 'text-bg-light' }}">
+                        {{ point }}
+                    </span>
+                {% endfor %}
+            </div>
+
+            <ul class="list-group list-group-flush">
+                {{ board.zone_row('Hand', player.hand) }}
+                {{ board.zone_row('Main deck', player.mainDeck) }}
+                {{ board.zone_row('Rune deck', player.runeDeck) }}
+                {{ board.zone_row('Base', player.base) }}
+                {{ board.zone_row('Champion zone', player.championZone) }}
+                {{ board.zone_row('Trash', player.trash) }}
+            </ul>
+        </div>
+    </div>
+{% endmacro %}
 
 {% block body %}
-<style>
-    .example-wrapper { margin: 1em auto; max-width: 800px; width: 95%; font: 18px/1.5 sans-serif; }
-    .example-wrapper code { background: #F5F5F5; padding: 2px 6px; }
-</style>
+    {% import _self as board %}
 
-<div class="example-wrapper">
-    <h1>Hello {{ controller_name }}! ✅</h1>
+    <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-semibold" href="{{ path('app_home') }}">Black Wall TCG</a>
+            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                <span class="badge text-bg-secondary">Turn {{ game.turnNumber }}</span>
+                <span class="badge text-bg-primary text-capitalize">{{ game.currentPhase }}</span>
+                {% if game.currentStep %}
+                    <span class="badge text-bg-light text-capitalize">{{ game.currentStep|replace({'_': ' '}) }}</span>
+                {% endif %}
+                <span class="badge text-bg-dark font-monospace">{{ game.mode }}</span>
+            </div>
+        </div>
+    </nav>
 
-    This friendly message is coming from:
-    <ul>
-        <li>Your controller at <code>/home/raulnet/Projects/black_wall_tcg/src/Controller/GameController.php</code></li>
-        <li>Your template at <code>/home/raulnet/Projects/black_wall_tcg/templates/game/index.html.twig</code></li>
-    </ul>
-</div>
+    <main class="container-fluid py-4" data-game-state="{{ game|json_encode }}">
+        {% if game.gameOver %}
+            <div class="alert alert-success d-flex justify-content-between align-items-center" role="alert">
+                <span>
+                    Game over —
+                    {% if game.winnerIndex is not null %}
+                        <strong>{{ game.players[game.winnerIndex].displayName }}</strong> wins.
+                    {% else %}
+                        no winner.
+                    {% endif %}
+                </span>
+                <a href="{{ path('app_home') }}" class="btn btn-sm btn-outline-success">Back to home</a>
+            </div>
+        {% endif %}
+
+        <div class="row g-4">
+            <div class="col-12 col-xl-3 order-xl-1">
+                {{ board.player_panel(game.players[1], game, game.turnPlayerIndex == 1) }}
+            </div>
+
+            <div class="col-12 col-xl-6 order-xl-2">
+                <div class="card mb-4">
+                    <div class="card-header">Battlefields</div>
+                    <div class="card-body">
+                        <div class="row row-cols-1 row-cols-md-2 g-3">
+                            {% for battlefield in game.battlefields %}
+                                <div class="col">
+                                    <div class="card h-100 {{ battlefield.contested ? 'border-danger' : '' }}">
+                                        <div class="card-body">
+                                            <h2 class="card-title h6 font-monospace mb-2">
+                                                {{ battlefield.card ? battlefield.card.cardId : 'Empty battlefield' }}
+                                            </h2>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                {% if battlefield.controllerIndex is not null %}
+                                                    <span class="badge text-bg-secondary">
+                                                        Held by {{ game.players[battlefield.controllerIndex].displayName }}
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge text-bg-light">Uncontrolled</span>
+                                                {% endif %}
+                                                {% if battlefield.contested %}
+                                                    <span class="badge text-bg-danger">Contested</span>
+                                                {% endif %}
+                                                <span class="badge text-bg-secondary rounded-pill">
+                                                    Facedown {{ battlefield.facedownZone.cards|length }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% else %}
+                                <div class="col">
+                                    <p class="text-body-secondary mb-0">No battlefield in play.</p>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>Chain</span>
+                        <span class="badge text-bg-secondary rounded-pill">{{ game.chain.cards|length }}</span>
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        {% for card in game.chain.cards %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span class="font-monospace">{{ card.cardId }}</span>
+                                <span class="badge text-bg-secondary">
+                                    {{ game.players[card.controllerIndex].displayName }}
+                                </span>
+                            </li>
+                        {% else %}
+                            <li class="list-group-item text-body-secondary">The chain is empty.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-3 order-xl-3">
+                {{ board.player_panel(game.players[0], game, game.turnPlayerIndex == 0) }}
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>{{ game.players[0].displayName }} — hand</span>
+                <span class="badge text-bg-secondary rounded-pill">{{ game.players[0].hand.cards|length }}</span>
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2">
+                    {% for card in game.players[0].hand.cards %}
+                        <button type="button"
+                                class="btn btn-outline-secondary font-monospace {{ card.exhausted ? 'disabled' : '' }}">
+                            {{ card.cardId }}
+                        </button>
+                    {% else %}
+                        <p class="text-body-secondary mb-0">Hand is empty.</p>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="text-body-secondary small font-monospace">
+                    match {{ game.matchId }} · seed {{ game.rngSeed }} · draws {{ game.rngDrawCount }}
+                </span>
+                <button type="button" class="btn btn-primary" disabled>End turn</button>
+            </div>
+        </div>
+    </main>
 {% endblock %}
