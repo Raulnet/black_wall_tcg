@@ -8,10 +8,19 @@ use InvalidArgumentException;
 
 final class RiftboundCardNormalizer
 {
+    /**
+     * Where `normalizeAll()` writes. Exposed so callers report the real path instead of
+     * rebuilding their own guess.
+     */
+    public function getOutputPath(): string
+    {
+        return \dirname(__DIR__) . '/Resources/Cards/cards.normalized.json';
+    }
+
     public function normalizeAll(): void
     {
         $inputPath = \dirname(__DIR__) . '/Resources/Cards/cards.json';
-        $outputPath = \dirname(__DIR__) . '/Resources/Cards/cards.normalized.json';
+        $outputPath = $this->getOutputPath();
 
         if (!is_file($inputPath)) {
             throw new \RuntimeException(sprintf('Cards file not found at path: %s', $inputPath));
@@ -31,13 +40,7 @@ final class RiftboundCardNormalizer
 
         $normalized = [];
         foreach ($cards as $card) {
-            if (!\is_array($card)) {
-                // Skip invalid entries quietly
-                continue;
-            }
-            // Skip vendor/internal placeholder cards whose id starts with "ven-"
-            $rawId = $card['id'] ?? null;
-            if (is_string($rawId) && str_starts_with($rawId, 'ven-')) {
+            if (!$this->isCorpusCard($card)) {
                 continue;
             }
             $normalized[] = $this->normalize($card);
@@ -56,6 +59,22 @@ final class RiftboundCardNormalizer
             throw new \RuntimeException(sprintf('Failed to write normalized cards file: %s', $outputPath));
         }
     }
+    /**
+     * Single definition of what belongs to the Riftbound corpus, shared by every consumer
+     * of cards.json: a valid entry that is not one of the vendor/internal placeholder
+     * cards whose id starts with "ven-".
+     */
+    public function isCorpusCard(mixed $card): bool
+    {
+        if (!\is_array($card)) {
+            return false;
+        }
+
+        $rawId = $card['id'] ?? null;
+
+        return is_string($rawId) && $rawId !== '' && !str_starts_with($rawId, 'ven-');
+    }
+
     /**
      * @param array<string, mixed> $source
      *

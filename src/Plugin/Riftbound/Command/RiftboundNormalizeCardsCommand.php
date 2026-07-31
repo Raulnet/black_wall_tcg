@@ -25,8 +25,10 @@ class RiftboundNormalizeCardsCommand extends Command
             return Command::FAILURE;
         }
 
-        $outputPath = \dirname(__DIR__) . '/Plugin/Riftbound/Resources/Cards/cards.normalized.json';
-        $output->writeln(sprintf('<info>Riftbound cards normalized successfully. Output: %s</info>', $outputPath));
+        $output->writeln(sprintf(
+            '<info>Riftbound cards normalized successfully. Output: %s</info>',
+            $this->normalizer->getOutputPath(),
+        ));
         return Command::SUCCESS;
     }
 }

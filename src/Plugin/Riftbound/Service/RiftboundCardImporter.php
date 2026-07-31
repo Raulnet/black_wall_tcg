@@ -1,0 +1,385 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service;
+
+use App\Core\Card\Entity\Card;
+use App\Core\Game\Entity\CardSet;
+use App\Core\Game\Entity\Classification;
+use App\Core\Game\Entity\Domain;
+use App\Core\Game\Entity\Game;
+use App\Plugin\Riftbound\Analyzer\RiftboundCardNormalizer;
+use App\Plugin\Riftbound\Entity\CardRiftbound;
+use Doctrine\ORM\EntityManagerInterface;
+use Throwable;
+
+/**
+ * Turns raw `Resources/Cards/cards.json` entries into `CardRiftbound` rows, creating the
+ * shared `Domain` and `Classification` vocabularies on the way — one row per distinct
+ * domain and per distinct (category, originId) classification, never a duplicate.
+ *
+ * Raw cards are run through `RiftboundCardNormalizer` in memory rather than reading
+ * `cards.normalized.json`: it keeps a single source of truth, and the raw entry is still
+ * needed for the card image, which the normalized shape does not carry.
+ *
+ * The importer never flushes — the caller owns the transaction boundary.
+ */
+final class RiftboundCardImporter
+{
+    /** @var array<string, Domain> originId => entity */
+    private array $domains = [];
+
+    /** @var array<string, Classification> "category|originId" => entity */
+    private array $classifications = [];
+
+    private int $domainsCreated = 0;
+
+    private int $classificationsCreated = 0;
+
+    private int $imagesDownloaded = 0;
+
+    private int $imagesReused = 0;
+
+    private int $imagesFailed = 0;
+
+    private bool $downloadImages = true;
+
+    private int $imageWidth = RiftboundCardImageDownloader::DEFAULT_WIDTH;
+
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly RiftboundCardNormalizer $normalizer,
+        private readonly RiftboundCardImageDownloader $imageDownloader,
+    ) {
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rawCards      entries of the `cards` array of cards.json
+     * @param array<string, CardSet>     $cardSets      set originId => already persisted CardSet
+     * @param bool                       $downloadImages mirror artwork into public/ and point
+     *                                                   `Card::$imgUrl` at the local copy
+     * @param int                        $imageWidth    width asked from the CDN; 0 = original
+     * @param (callable(): void)|null    $onProgress    called once per raw card, for the CLI
+     */
+    public function import(
+        array $rawCards,
+        Game $game,
+        array $cardSets,
+        bool $downloadImages = true,
+        int $imageWidth = RiftboundCardImageDownloader::DEFAULT_WIDTH,
+        ?callable $onProgress = null,
+    ): RiftboundImportReport {
+        $this->downloadImages = $downloadImages;
+        $this->imageWidth = $imageWidth;
+        $this->primeVocabularies();
+        $existing = $this->indexExistingCards($game);
+
+        $created = 0;
+        $updated = 0;
+        $skipped = 0;
+
+        foreach ($rawCards as $rawCard) {
+            if ($onProgress !== null) {
+                $onProgress();
+            }
+
+            $normalized = $this->normalizeImportable($rawCard);
+            $cardSet = $normalized === null ? null : ($cardSets[$normalized['set']['id'] ?? ''] ?? null);
+            if ($normalized === null || $cardSet === null) {
+                $skipped++;
+
+                continue;
+            }
+
+            $card = $existing[$normalized['id']] ?? null;
+            if ($card === null) {
+                $card = new CardRiftbound();
+                $this->entityManager->persist($card);
+                $created++;
+            } else {
+                $updated++;
+            }
+
+            $this->fillCard($card, $rawCard, $normalized, $game, $cardSet);
+        }
+
+        return new RiftboundImportReport(
+            $created,
+            $updated,
+            $skipped,
+            $this->domainsCreated,
+            $this->classificationsCreated,
+            $this->imagesDownloaded,
+            $this->imagesReused,
+            $this->imagesFailed,
+        );
+    }
+
+    /**
+     * Guard kept even though callers are expected to hand over corpus cards only: the
+     * importer is a service, not a private helper of one command.
+     *
+     * @param array<string, mixed> $rawCard
+     * @return array<string, mixed>|null null when the entry is not importable
+     */
+    private function normalizeImportable(array $rawCard): ?array
+    {
+        if (!$this->normalizer->isCorpusCard($rawCard)) {
+            return null;
+        }
+
+        return $this->normalizer->normalize($rawCard);
+    }
+
+    /**
+     * @param array<string, mixed> $rawCard
+     * @param array<string, mixed> $normalized
+     */
+    private function fillCard(
+        CardRiftbound $card,
+        array $rawCard,
+        array $normalized,
+        Game $game,
+        CardSet $cardSet,
+    ): void {
+        $cardId = (string) $normalized['id'];
+
+        $card->setOriginId($cardId);
+        $card->setName((string) $normalized['name']);
+        $card->setImgUrl($this->resolveImageUrl($cardId, $rawCard['cardImage']['url'] ?? null));
+        $card->setGame($game);
+        $card->setCardSet($cardSet);
+
+        $card->setPublicCode((string) ($normalized['publicCode'] ?? ''));
+        $card->setRarity((string) ($normalized['rarity']['id'] ?? ''));
+        $card->setEnergy($normalized['costs']['energy'] ?? null);
+        $card->setPower($normalized['costs']['power'] ?? null);
+        $card->setMight($normalized['might'] ?? null);
+        $card->setRulesText($this->nullableString($normalized['rules']['text'] ?? null));
+
+        $this->syncDomains($card, $this->resolveDomains($normalized));
+        $this->syncClassifications($card, $this->resolveClassifications($normalized));
+    }
+
+    /**
+     * Points `Card::$imgUrl` at the local mirror as soon as the file is on disk, and falls
+     * back to the remote URL when the download is disabled or fails — a missing image must
+     * never cost us the card row.
+     */
+    private function resolveImageUrl(string $cardId, mixed $remoteUrl): ?string
+    {
+        $remoteUrl = $this->nullableString($remoteUrl);
+        if ($remoteUrl === null || !$this->downloadImages) {
+            return $remoteUrl;
+        }
+
+        if ($this->imageDownloader->exists($cardId, $remoteUrl)) {
+            $this->imagesReused++;
+
+            return $this->imageDownloader->publicPath($cardId, $remoteUrl);
+        }
+
+        try {
+            $this->imageDownloader->download($cardId, $remoteUrl, $this->imageWidth);
+            $this->imagesDownloaded++;
+
+            return $this->imageDownloader->publicPath($cardId, $remoteUrl);
+        } catch (Throwable) {
+            $this->imagesFailed++;
+
+            return $remoteUrl;
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $normalized
+     * @return list<Domain>
+     */
+    private function resolveDomains(array $normalized): array
+    {
+        $resolved = [];
+        foreach ($normalized['domains'] ?? [] as $value) {
+            $originId = $this->nullableString($value['id'] ?? null);
+            if ($originId === null) {
+                continue;
+            }
+
+            $resolved[] = $this->resolveDomain($originId, (string) ($value['label'] ?? $originId));
+        }
+
+        return $resolved;
+    }
+
+    private function resolveDomain(string $originId, string $name): Domain
+    {
+        $domain = $this->domains[$originId] ?? null;
+        if ($domain === null) {
+            $domain = new Domain();
+            $domain->setOriginId($originId);
+            $this->entityManager->persist($domain);
+            $this->domains[$originId] = $domain;
+            $this->domainsCreated++;
+        }
+
+        $domain->setName($name);
+
+        return $domain;
+    }
+
+    /**
+     * Card types, super types and tags all land in the same vocabulary, told apart by
+     * their category. Tags are printed labels only (`Bandle City`), so their closed-
+     * vocabulary id is slugified from the label.
+     *
+     * @param array<string, mixed> $normalized
+     * @return list<Classification>
+     */
+    private function resolveClassifications(array $normalized): array
+    {
+        $classification = $normalized['classification'] ?? [];
+        $resolved = [];
+
+        foreach ($classification['cardTypes'] ?? [] as $value) {
+            $resolved[] = $this->resolveValueClassification(Classification::CATEGORY_CARD_TYPE, $value);
+        }
+
+        foreach ($classification['superTypes'] ?? [] as $value) {
+            $resolved[] = $this->resolveValueClassification(Classification::CATEGORY_SUPER_TYPE, $value);
+        }
+
+        foreach ($classification['tags'] ?? [] as $tag) {
+            $label = $this->nullableString($tag);
+            if ($label === null) {
+                continue;
+            }
+
+            $resolved[] = $this->resolveClassification(Classification::CATEGORY_TAG, $this->slugify($label), $label);
+        }
+
+        return array_values(array_filter($resolved));
+    }
+
+    /**
+     * @param array<string, mixed>|mixed $value normalized `{id, label}` pair
+     */
+    private function resolveValueClassification(string $category, mixed $value): ?Classification
+    {
+        $originId = is_array($value) ? $this->nullableString($value['id'] ?? null) : null;
+        if ($originId === null) {
+            return null;
+        }
+
+        return $this->resolveClassification($category, $originId, (string) ($value['label'] ?? $originId));
+    }
+
+    private function resolveClassification(string $category, string $originId, string $name): Classification
+    {
+        $key = $category . '|' . $originId;
+
+        $classification = $this->classifications[$key] ?? null;
+        if ($classification === null) {
+            $classification = new Classification();
+            $classification->setCategory($category);
+            $classification->setOriginId($originId);
+            $this->entityManager->persist($classification);
+            $this->classifications[$key] = $classification;
+            $this->classificationsCreated++;
+        }
+
+        $classification->setName($name);
+
+        return $classification;
+    }
+
+    /**
+     * @param list<Domain> $targets
+     */
+    private function syncDomains(Card $card, array $targets): void
+    {
+        foreach ($card->getDomains() as $domain) {
+            if (!in_array($domain, $targets, true)) {
+                $card->removeDomain($domain);
+            }
+        }
+
+        foreach ($targets as $domain) {
+            $card->addDomain($domain);
+        }
+    }
+
+    /**
+     * @param list<Classification> $targets
+     */
+    private function syncClassifications(Card $card, array $targets): void
+    {
+        foreach ($card->getClassifications() as $classification) {
+            if (!in_array($classification, $targets, true)) {
+                $card->removeClassification($classification);
+            }
+        }
+
+        foreach ($targets as $classification) {
+            $card->addClassification($classification);
+        }
+    }
+
+    /**
+     * Loads the whole vocabulary up front: the import touches every card, so a single
+     * query per vocabulary beats one lookup per value, and it makes re-runs idempotent.
+     */
+    private function primeVocabularies(): void
+    {
+        $this->domains = [];
+        $this->domainsCreated = 0;
+        foreach ($this->entityManager->getRepository(Domain::class)->findAll() as $domain) {
+            $this->domains[(string) $domain->getOriginId()] = $domain;
+        }
+
+        $this->imagesDownloaded = 0;
+        $this->imagesReused = 0;
+        $this->imagesFailed = 0;
+
+        $this->classifications = [];
+        $this->classificationsCreated = 0;
+        foreach ($this->entityManager->getRepository(Classification::class)->findAll() as $classification) {
+            $key = $classification->getCategory() . '|' . $classification->getOriginId();
+            $this->classifications[$key] = $classification;
+        }
+    }
+
+    /**
+     * @return array<string, CardRiftbound> originId => entity
+     */
+    private function indexExistingCards(Game $game): array
+    {
+        if ($game->getId() === null) {
+            return [];
+        }
+
+        $indexed = [];
+        foreach ($this->entityManager->getRepository(CardRiftbound::class)->findBy(['game' => $game]) as $card) {
+            $indexed[(string) $card->getOriginId()] = $card;
+        }
+
+        return $indexed;
+    }
+
+    private function slugify(string $value): string
+    {
+        $slug = strtolower(trim($value));
+
+        return trim(preg_replace('/[^a-z0-9]+/', '_', $slug) ?? $slug, '_');
+    }
+
+    private function nullableString(mixed $value): ?string
+    {
+        if (!is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        return $value !== '' ? $value : null;
+    }
+}

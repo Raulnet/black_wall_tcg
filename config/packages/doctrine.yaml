@@ -36,6 +36,12 @@ doctrine:
                 dir: '%kernel.project_dir%/src/User/Entity'
                 prefix: 'App\User\Entity'
                 alias: AppUser
+            AppPluginRiftbound:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Plugin/Riftbound/Entity'
+                prefix: 'App\Plugin\Riftbound\Entity'
+                alias: AppPluginRiftbound
         controller_resolver:
             auto_mapping: false
 

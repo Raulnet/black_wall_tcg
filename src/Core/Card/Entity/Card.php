@@ -5,12 +5,26 @@ declare(strict_types=1);
 namespace App\Core\Card\Entity;
 
 use App\Core\Game\Entity\CardSet;
+use App\Core\Game\Entity\Classification;
+use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
+use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Repository\CardRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * CTI root: holds only what every game shares. Game-specific attributes (cost,
+ * might, rarity...) live in the child entity of each plugin — see `.agent/database.md`.
+ */
 #[ORM\Entity(repositoryClass: CardRepository::class)]
-class Card
+#[ORM\InheritanceType('JOINED')]
+#[ORM\DiscriminatorColumn(name: 'game_type', type: 'string', length: 32)]
+#[ORM\DiscriminatorMap([
+    'riftbound' => CardRiftbound::class,
+])]
+abstract class Card
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -33,6 +47,32 @@ class Card
     #[ORM\ManyToOne(inversedBy: 'cards')]
     #[ORM\JoinColumn(nullable: false)]
     private ?CardSet $cardSet = null;
+
+    /**
+     * Many-to-many both ways: a card can hold several domains, a domain is shared by
+     * many cards. A card without any domain simply keeps an empty collection.
+     *
+     * @var Collection<int, Domain>
+     */
+    #[ORM\ManyToMany(targetEntity: Domain::class, inversedBy: 'cards')]
+    #[ORM\JoinTable(name: 'card_domain')]
+    private Collection $domains;
+
+    /**
+     * Card types, super types and tags, all carried by the same shared vocabulary and
+     * told apart by `Classification::getCategory()`.
+     *
+     * @var Collection<int, Classification>
+     */
+    #[ORM\ManyToMany(targetEntity: Classification::class, inversedBy: 'cards')]
+    #[ORM\JoinTable(name: 'card_classification')]
+    private Collection $classifications;
+
+    public function __construct()
+    {
+        $this->domains = new ArrayCollection();
+        $this->classifications = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {
@@ -95,6 +135,54 @@ class Card
     public function setCardSet(?CardSet $cardSet): static
     {
         $this->cardSet = $cardSet;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Domain>
+     */
+    public function getDomains(): Collection
+    {
+        return $this->domains;
+    }
+
+    public function addDomain(Domain $domain): static
+    {
+        if (!$this->domains->contains($domain)) {
+            $this->domains->add($domain);
+        }
+
+        return $this;
+    }
+
+    public function removeDomain(Domain $domain): static
+    {
+        $this->domains->removeElement($domain);
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Classification>
+     */
+    public function getClassifications(): Collection
+    {
+        return $this->classifications;
+    }
+
+    public function addClassification(Classification $classification): static
+    {
+        if (!$this->classifications->contains($classification)) {
+            $this->classifications->add($classification);
+        }
+
+        return $this;
+    }
+
+    public function removeClassification(Classification $classification): static
+    {
+        $this->classifications->removeElement($classification);
 
         return $this;
     }

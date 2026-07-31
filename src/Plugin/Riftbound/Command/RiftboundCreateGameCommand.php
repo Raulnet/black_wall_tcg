@@ -6,36 +6,68 @@ namespace App\Plugin\Riftbound\Command;
 
 use App\Core\Game\Entity\CardSet;
 use App\Core\Game\Entity\Game;
+use App\Plugin\Riftbound\Analyzer\RiftboundCardNormalizer;
+use App\Plugin\Riftbound\Service\RiftboundCardImageDownloader;
+use App\Plugin\Riftbound\Service\RiftboundCardImporter;
+use App\Plugin\Riftbound\Service\RiftboundImportReport;
 use App\Repository\CardSetRepository;
 use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * `php bin/console app:riftbound:game:create` - creates (or reuses) the
- * Riftbound `Game` row, then reads `Resources/Cards/cards.json` and creates
- * one `CardSet` per distinct `card.set.value` (originId = value.id,
- * name = value.label) found in the corpus, linked to that Game.
+ * `php bin/console riftbound:game:create` - creates (or reuses) the Riftbound `Game` row,
+ * then reads `Resources/Cards/cards.json` and creates one `CardSet` per distinct
+ * `card.set.value` (originId = value.id, name = value.label) found in the corpus, linked
+ * to that Game. Finally it imports the cards themselves through `RiftboundCardImporter`,
+ * which also creates the unique `Domain` and `Classification` vocabulary rows and mirrors
+ * the card artwork into `public/images/game/riftbound/cards` (use `--skip-images` to keep
+ * the remote CDN urls instead).
  *
- * Idempotent: re-running does not create duplicate Game/CardSet rows.
+ * Idempotent: re-running does not create duplicate Game/CardSet/Card/vocabulary rows —
+ * existing ones are updated in place, and already downloaded images are not fetched again.
  */
 #[AsCommand(
     name: 'riftbound:game:create',
-    description: 'Creates the Riftbound Game and its CardSets from cards.json',
+    description: 'Creates the Riftbound Game, its CardSets, cards, vocabularies and card images',
 )]
 final class RiftboundCreateGameCommand extends Command
 {
     private const GAME_NAME = 'Riftbound';
+
+    /** Kept in sync with `RiftboundCardImageDownloader` — display only. */
+    private const IMAGES_PATH = '/images/game/riftbound/cards';
+
+    protected function configure(): void
+    {
+        $this->addOption(
+            'skip-images',
+            null,
+            InputOption::VALUE_NONE,
+            'Import cards without mirroring their artwork (keeps the remote CDN url)',
+        );
+        $this->addOption(
+            'image-width',
+            null,
+            InputOption::VALUE_REQUIRED,
+            'Width in pixels asked from the image CDN, 0 for the printed original. '
+                . 'Images already on disk are kept as-is: empty the folder to resize them.',
+            RiftboundCardImageDownloader::DEFAULT_WIDTH,
+        );
+    }
 
     public function __construct(
         private readonly string $projectDir,
         private readonly EntityManagerInterface $entityManager,
         private readonly GameRepository $gameRepository,
         private readonly CardSetRepository $cardSetRepository,
+        private readonly RiftboundCardImporter $cardImporter,
+        private readonly RiftboundCardNormalizer $normalizer,
     ) {
         parent::__construct();
     }
@@ -51,22 +83,74 @@ final class RiftboundCreateGameCommand extends Command
 
         $game = $this->resolveGame($io);
         $sets = $this->extractSets($cards);
-        [$created, $reused] = $this->syncCardSets($sets, $game);
+        [$cardSets, $created, $reused] = $this->syncCardSets($sets, $game);
 
+        // Flushed before the import so the Game and CardSets carry an id: the importer
+        // looks up already imported cards by game to decide create vs update.
         $this->entityManager->flush();
 
-        $io->success(sprintf(
-            'Game "%s" ready. CardSets: %d created, %d already existed (%d total in cards.json).',
-            self::GAME_NAME,
+        $io->writeln(sprintf(
+            'CardSets: <info>%d created</info>, %d already existed (%d in the corpus).',
             $created,
             $reused,
             count($sets),
         ));
 
+        $withImages = !$input->getOption('skip-images');
+        $imageWidth = max(0, (int) $input->getOption('image-width'));
+        if ($withImages) {
+            $io->writeln(sprintf(
+                'Mirroring card images into <info>public%s</info> (missing ones only, width: %s).',
+                self::IMAGES_PATH,
+                $imageWidth > 0 ? $imageWidth . 'px' : 'printed original',
+            ));
+        }
+
+        $io->progressStart(count($cards));
+        $report = $this->cardImporter->import(
+            $cards,
+            $game,
+            $cardSets,
+            $withImages,
+            $imageWidth,
+            static fn () => $io->progressAdvance(),
+        );
+        $io->progressFinish();
+
+        $this->entityManager->flush();
+
+        $this->reportImport($io, $report);
+
         return Command::SUCCESS;
     }
 
+    private function reportImport(SymfonyStyle $io, RiftboundImportReport $report): void
+    {
+        $io->table(['', 'Created', 'Updated', 'Skipped'], [
+            ['Cards', $report->cardsCreated, $report->cardsUpdated, $report->cardsSkipped],
+            ['Domains', $report->domainsCreated, '-', '-'],
+            ['Classifications', $report->classificationsCreated, '-', '-'],
+            ['Images', $report->imagesDownloaded, '-', $report->imagesReused . ' already on disk'],
+        ]);
+
+        if ($report->imagesFailed > 0) {
+            $io->warning(sprintf(
+                '%d card images could not be downloaded — those cards keep their remote url.',
+                $report->imagesFailed,
+            ));
+        }
+
+        $io->success(sprintf(
+            'Game "%s" ready with %d cards.',
+            self::GAME_NAME,
+            $report->cardsCreated + $report->cardsUpdated,
+        ));
+    }
+
     /**
+     * Returns the corpus only: vendor/internal placeholder entries are dropped here, so
+     * both the CardSets and the imported cards describe the same set of cards.
+     *
      * @return list<array<string, mixed>>|null
      */
     private function loadCards(SymfonyStyle $io): ?array
@@ -86,7 +170,10 @@ final class RiftboundCreateGameCommand extends Command
             return null;
         }
 
-        return $cards;
+        return array_values(array_filter(
+            $cards,
+            fn (mixed $card): bool => $this->normalizer->isCorpusCard($card),
+        ));
     }
 
     private function resolveGame(SymfonyStyle $io): Game
@@ -130,10 +217,11 @@ final class RiftboundCreateGameCommand extends Command
 
     /**
      * @param array<string, string> $sets origin id => label
-     * @return array{0: int, 1: int} [created, reused]
+     * @return array{0: array<string, CardSet>, 1: int, 2: int} [sets by origin id, created, reused]
      */
     private function syncCardSets(array $sets, Game $game): array
     {
+        $cardSets = [];
         $created = 0;
         $reused = 0;
         foreach ($sets as $originId => $label) {
@@ -150,8 +238,10 @@ final class RiftboundCreateGameCommand extends Command
                 $cardSet->setGame($game);
                 $reused++;
             }
+
+            $cardSets[(string) $originId] = $cardSet;
         }
 
-        return [$created, $reused];
+        return [$cardSets, $created, $reused];
     }
 }
