@@ -29,10 +29,13 @@
                                 <h2 class="card-title h5">{{ game.name }}</h2>
                                 <div class="d-flex flex-wrap gap-2">
                                     <span class="badge text-bg-primary">
-                                        {{ game.cardSets|length }} set(s)
+                                        {{ cardSetCounts[game.id]|default(0) }} set(s)
                                     </span>
                                     <span class="badge text-bg-info">
-                                        {{ game.cards|length }} card(s)
+                                        {{ cardCounts[game.id]|default(0) }} card(s)
+                                    </span>
+                                    <span class="badge text-bg-success">
+                                        {{ deckCounts[game.id]|default(0) }} deck(s)
                                     </span>
                                 </div>
                             </div>

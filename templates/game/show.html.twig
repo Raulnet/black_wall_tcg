@@ -22,7 +22,7 @@
             </a>
         </div>
 
-        <div class="row row-cols-1 row-cols-sm-3 g-3 mb-5">
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-5">
             <div class="col">
                 <div class="card h-100">
                     <div class="card-body">
@@ -44,6 +44,14 @@
                     <div class="card-body">
                         <p class="text-body-secondary small mb-1">Cards</p>
                         <p class="h4 mb-0">{{ game.cards|length }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <p class="text-body-secondary small mb-1">Decks</p>
+                        <p class="h4 mb-0">{{ deckCount }}</p>
                     </div>
                 </div>
             </div>

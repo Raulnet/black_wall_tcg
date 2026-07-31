@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create vendor-install load-fixtures
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create decks-import vendor-install load-fixtures
 
 GAME ?= riftbound
 
@@ -29,12 +29,13 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	docker compose exec php php bin/console doctrine:database:create --no-interaction --if-not-exists
 	docker compose exec php php bin/console doctrine:migrations:migrate --no-interaction
 	$(MAKE) load-fixtures
-	$(MAKE) game-create GAME=riftbound
+	$(MAKE) game-create GAME=$(GAME)
+	$(MAKE) decks-import GAME=$(GAME)
 
-## db-reset: Reset the database (schema + fixtures + cards)
-# Cards are imported by `game-create`, which `db` already runs — nothing to add here
-# until the deck import comes back.
-db-reset: db ## Reset the database (schema + fixtures + cards)
+## db-reset: Reset the database (schema + fixtures + cards + decks)
+# Everything is already chained by `db`: fixtures, then `game-create` for the cards, then
+# `decks-import` for the preconstructed deck lists.
+db-reset: db ## Reset the database (schema + fixtures + cards + decks)
 
 ## db-diff: Generate a new Doctrine migration from entity changes
 db-diff: ## Generate a new Doctrine migration from entity changes
@@ -52,17 +53,15 @@ docker-logs: ## Follow logs of all running Docker containers
 game-create: ## Create a game, its CardSets and import its cards (usage: make game-create GAME=riftbound)
 	docker compose exec php php bin/console $(GAME):game:create
 
+## decks-import: Import a game's deck lists as Deck/DeckCard rows (usage: make decks-import GAME=riftbound)
+# Requires `game-create` first: deck lines are matched against the imported cards by name.
+# Idempotent — re-running updates the existing decks instead of duplicating them.
+decks-import: ## Import a game's deck lists as Deck/DeckCard rows (usage: make decks-import GAME=riftbound)
+	docker compose exec php php bin/console $(GAME):decks:import
+
 ### card-import: Import cards into the database via the card:dump command
 #card-import: ## Import cards into the database via the card:dump command
 #	docker compose exec php php bin/console card:dump
-#
-### decks-import: Import decks into the database via the deck:import command
-#decks-import: ## Import decks into the database via the deck:import command
-#	docker compose exec php php bin/console deck:import
-#
-### decks-truncate: Truncate decks table by running deck:import --truncate
-#decks-truncate: ## Truncate decks table by running deck:import --truncate
-#	docker compose exec php php bin/console deck:import --truncate
 
 ## vendor-install: Install PHP dependencies via Composer inside the php container
 vendor-install: ## Install PHP dependencies via Composer inside the php container
