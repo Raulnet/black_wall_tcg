@@ -10,6 +10,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: GameRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_game_slug', columns: ['slug'])]
 class Game
 {
     #[ORM\Id]
@@ -19,6 +20,14 @@ class Game
 
     #[ORM\Column(length: 255)]
     private ?string $name = null;
+
+    /**
+     * Stable plugin key (`riftbound`, `magic`...), the one `.agent/plugin.md` lists in its
+     * supported-games table. Unlike the display name it never changes, so the views use it
+     * to pick the game-specific templates.
+     */
+    #[ORM\Column(length: 64)]
+    private ?string $slug = null;
 
     /**
      * @var Collection<int, CardSet>
@@ -51,6 +60,18 @@ class Game
     public function setName(string $name): static
     {
         $this->name = $name;
+
+        return $this;
+    }
+
+    public function getSlug(): ?string
+    {
+        return $this->slug;
+    }
+
+    public function setSlug(string $slug): static
+    {
+        $this->slug = $slug;
 
         return $this;
     }

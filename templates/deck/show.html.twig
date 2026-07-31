@@ -1,0 +1,88 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ deck.name }}{% endblock %}
+
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'deck' }) }}
+
+    {% set lines = sections|reduce((all, sectionLines) => all|merge(sectionLines), []) %}
+
+    <main class="container py-5">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_deck_index') }}">Decks</a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_deck_index', { game: game.id }) }}">{{ game.name }}</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">{{ deck.name }}</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <h1 class="h3 mb-1">{{ deck.name }}</h1>
+                <p class="text-body-secondary mb-0">
+                    {% if deck.owner %}
+                        Owned by {{ deck.owner.username ?? deck.owner.email }}
+                    {% else %}
+                        Preconstructed deck
+                    {% endif %}
+                </p>
+            </div>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_game_show', { id: game.id }) }}">
+                Back to {{ game.name }}
+            </a>
+        </div>
+
+        <div class="row row-cols-1 row-cols-sm-3 g-3 mb-5">
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <p class="text-body-secondary small mb-1">Cards</p>
+                        <p class="h4 mb-0">
+                            {{ lines|reduce((total, line) => total + line.quantity, 0) }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <p class="text-body-secondary small mb-1">Distinct cards</p>
+                        <p class="h4 mb-0">{{ lines|length }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <p class="text-body-secondary small mb-1">Sections</p>
+                        <p class="h4 mb-0">{{ sections|length }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if lines is empty %}
+            <div class="alert alert-info" role="alert">
+                This deck has no card yet.
+            </div>
+        {% else %}
+            {#
+                How a card is displayed belongs to the game, not to this shell: the first
+                existing template wins, so a plugin only has to drop its own
+                `templates/deck/<slug>/cards.html.twig` to take over the rendering.
+            #}
+            {{ include(
+                ['deck/' ~ game.slug ~ '/cards.html.twig', 'deck/_default/cards.html.twig'],
+                { deck: deck, sections: sections }
+            ) }}
+        {% endif %}
+    </main>
+
+    <footer class="container border-top py-4">
+        <p class="text-body-secondary mb-0">Black Wall TCG — personal R&amp;D project.</p>
+    </footer>
+{% endblock %}

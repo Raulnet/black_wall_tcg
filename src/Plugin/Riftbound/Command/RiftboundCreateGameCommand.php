@@ -40,6 +40,9 @@ final class RiftboundCreateGameCommand extends Command
 {
     private const GAME_NAME = 'Riftbound';
 
+    /** Plugin key of `.agent/plugin.md`, also the folder name of the game templates. */
+    private const GAME_SLUG = 'riftbound';
+
     /** Kept in sync with `RiftboundCardImageDownloader` — display only. */
     private const IMAGES_PATH = '/images/game/riftbound/cards';
 
@@ -176,23 +179,29 @@ final class RiftboundCreateGameCommand extends Command
         ));
     }
 
+    /**
+     * Looked up by slug, not by name: the slug is the stable plugin key, the display name
+     * could be renamed without meaning "another game".
+     */
     private function resolveGame(SymfonyStyle $io): Game
     {
-        $game = $this->gameRepository->findOneBy(['name' => self::GAME_NAME]);
+        $game = $this->gameRepository->findOneBy(['slug' => self::GAME_SLUG])
+            ?? $this->gameRepository->findOneBy(['name' => self::GAME_NAME]);
+
         if ($game === null) {
             $game = new Game();
-            $game->setName(self::GAME_NAME);
             $this->entityManager->persist($game);
             $io->writeln(sprintf('<info>Created Game "%s"</info>', self::GAME_NAME));
-
-            return $game;
+        } else {
+            $io->writeln(sprintf(
+                '<comment>Reusing existing Game "%s" (id=%d)</comment>',
+                self::GAME_NAME,
+                $game->getId(),
+            ));
         }
 
-        $io->writeln(sprintf(
-            '<comment>Reusing existing Game "%s" (id=%d)</comment>',
-            self::GAME_NAME,
-            $game->getId(),
-        ));
+        $game->setName(self::GAME_NAME);
+        $game->setSlug(self::GAME_SLUG);
 
         return $game;
     }

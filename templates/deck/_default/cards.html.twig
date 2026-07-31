@@ -1,0 +1,43 @@
+{#
+    Fallback card list, used for any game that ships no `deck/<slug>/cards.html.twig`.
+    It only reads what the CTI root `Card` guarantees — name, image, classifications —
+    never a plugin-specific attribute such as a cost or a might.
+#}
+{% for section, lines in sections %}
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="text-capitalize">{{ section|default('Cards') }}</span>
+            <span class="badge text-bg-secondary rounded-pill">
+                {{ lines|reduce((total, line) => total + line.quantity, 0) }}
+            </span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col" class="text-end">#</th>
+                        <th scope="col">Card</th>
+                        <th scope="col">Classifications</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for line in lines %}
+                        <tr>
+                            <td class="text-end fw-semibold">{{ line.quantity }}</td>
+                            <th scope="row" class="fw-normal">{{ line.card.name }}</th>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for classification in line.card.classifications %}
+                                        <span class="badge text-bg-light border">
+                                            {{ classification.name }}
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endfor %}

@@ -18,7 +18,9 @@
                        href="{{ path('app_game_index') }}">Games</a>
                 </li>
                 <li class="nav-item">
-                    <span class="nav-link disabled" aria-disabled="true">Decks</span>
+                    <a class="nav-link {{ active == 'deck' ? 'active' : '' }}"
+                       {{ active == 'deck' ? 'aria-current="page"' : '' }}
+                       href="{{ path('app_deck_index') }}">Decks</a>
                 </li>
                 <li class="nav-item">
                     <span class="nav-link disabled" aria-disabled="true">Replays</span>

@@ -1,0 +1,89 @@
+{#
+    Riftbound card list. This template — and only this one — knows the Riftbound section
+    vocabulary (`RiftboundDeckListParser::SECTIONS`) and the Riftbound card attributes
+    (energy/power cost, might, rarity, domains). Another game renders its own file, or the
+    generic `deck/_default/cards.html.twig`.
+#}
+{% set labels = {
+    legend: 'Legend',
+    champion: 'Champion',
+    main: 'Main deck',
+    battlefield: 'Battlefields',
+    rune: 'Runes',
+} %}
+
+{# Play order first, then anything the corpus grew that this template does not know yet. #}
+{% set known = labels|keys|filter(section => section in sections|keys) %}
+{% set unknown = sections|keys|filter(section => section not in labels|keys) %}
+
+{% for section in known|merge(unknown) %}
+    {% set lines = sections[section] %}
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>{{ labels[section]|default(section|capitalize) }}</span>
+            <span class="badge text-bg-secondary rounded-pill">
+                {{ lines|reduce((total, line) => total + line.quantity, 0) }}
+            </span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col" class="text-end">#</th>
+                        <th scope="col">Card</th>
+                        <th scope="col">Domains</th>
+                        <th scope="col" class="text-end">Cost</th>
+                        <th scope="col" class="text-end">Might</th>
+                        <th scope="col">Rules</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for line in lines %}
+                        {% set card = line.card %}
+                        <tr>
+                            <td class="text-end fw-semibold">{{ line.quantity }}</td>
+                            <th scope="row" class="fw-normal">
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if card.imgUrl %}
+                                        <img src="{{ card.imgUrl }}" alt=""
+                                             width="32" height="44" class="rounded object-fit-cover">
+                                    {% endif %}
+                                    <div>
+                                        <div>{{ card.name }}</div>
+                                        <div class="small text-body-secondary font-monospace">
+                                            {{ card.publicCode }} · {{ card.rarity }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </th>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for domain in card.domains %}
+                                        <span class="badge text-bg-light border">{{ domain.name }}</span>
+                                    {% else %}
+                                        <span class="text-body-secondary">—</span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                {% if card.energy is not null or card.power is not null %}
+                                    {{ card.energy ?? 0 }}
+                                    {%- if card.power %} + {{ card.power }}<span
+                                        class="text-body-secondary">P</span>{% endif %}
+                                {% else %}
+                                    <span class="text-body-secondary">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {{ card.might ?? '—' }}
+                            </td>
+                            <td class="small text-body-secondary">
+                                {{ card.rulesText|default('')|nl2br }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endfor %}
