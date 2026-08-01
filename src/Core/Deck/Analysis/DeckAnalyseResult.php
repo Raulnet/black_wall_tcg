@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Deck\Analysis;
+
+/**
+ * What a game-specific analyser returns: the nine KPI payloads plus the parameters they
+ * were computed with.
+ *
+ * It exists so the plugins never touch Doctrine — they compute, the Core persists (see
+ * `DeckAnalyseService`). Each payload stays an untyped array because its shape is
+ * game-specific: the Core only ever stores it as JSON and hands it back untouched.
+ *
+ * `$maxUses` is the odd one out on purpose: it is a usage bound, not a probability, and
+ * is kept on its own axis so the two are never read as comparable.
+ *
+ * The shape of each payload is documented on the matching property of `DeckAnalyse`.
+ */
+final readonly class DeckAnalyseResult
+{
+    /**
+     * @param array<string, mixed> $openingHandProbabilities
+     * @param array<string, mixed> $cumulativeDrawProbabilityByTurn
+     * @param array<string, mixed> $mulliganGain
+     * @param array<string, mixed> $runeConsistencyByTurn
+     * @param array<string, mixed> $redundancyThresholds
+     * @param array<string, mixed> $comboProbabilities
+     * @param array<string, mixed> $floodRisk
+     * @param array<string, mixed> $screwRisk
+     * @param array<string, mixed> $roleDensity
+     * @param array<string, mixed> $maxUses
+     * @param array<string, mixed> $parameters
+     */
+    public function __construct(
+        public array $openingHandProbabilities,
+        public array $cumulativeDrawProbabilityByTurn,
+        public array $mulliganGain,
+        public array $runeConsistencyByTurn,
+        public array $redundancyThresholds,
+        public array $comboProbabilities,
+        public array $floodRisk,
+        public array $screwRisk,
+        public array $roleDensity,
+        public array $maxUses,
+        public array $parameters,
+    ) {
+    }
+}

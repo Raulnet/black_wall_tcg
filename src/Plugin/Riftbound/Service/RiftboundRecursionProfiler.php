@@ -1,0 +1,218 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service;
+
+use App\Core\Game\Entity\Classification;
+use App\Plugin\Riftbound\Entity\CardRiftbound;
+
+/**
+ * Builds a `RiftboundCardProfile` from a card row plus its generated AST, and answers the
+ * one question the usage bound needs: **can this recursion effect bring that card back?**
+ *
+ * Everything behavioural is read from the AST, never from the rules text. A trash-to-hand
+ * return is the node shape `effectId: return` + `fromZone.zoneId: trash` +
+ * `toZone.zoneId: hand`; the walk is recursive because such a node can sit anywhere —
+ * bare, inside a `sequence`, or wrapped in an optional ("you may") effect.
+ *
+ * Known limitation: a card whose AST still holds unresolved nodes may hide a recursion
+ * effect the walk cannot see. The bound is then under-counted for that card, never
+ * over-counted — see `docs/DECK_ANALYSE.md` §9.
+ */
+final class RiftboundRecursionProfiler
+{
+    private const TRASH = 'trash';
+    private const HAND = 'hand';
+
+    public function __construct(
+        private readonly RiftboundCardAstReader $reader,
+    ) {
+    }
+
+    public function profile(CardRiftbound $card): RiftboundCardProfile
+    {
+        $originId = $card->getOriginId() ?? '';
+        $ast = $originId === '' ? null : $this->reader->read($originId);
+        $abilities = $ast['abilities'] ?? null;
+
+        return new RiftboundCardProfile(
+            originId: $originId,
+            cardTypeIds: $this->classificationIds($card, Classification::CATEGORY_CARD_TYPE),
+            tagIds: $this->classificationIds($card, Classification::CATEGORY_TAG),
+            keywordIds: is_array($abilities) ? $this->collectKeywordIds($abilities) : [],
+            trashRecursions: is_array($abilities) ? $this->collectRecursions($abilities) : [],
+            astAvailable: $ast !== null,
+        );
+    }
+
+    /**
+     * A `self` recursion only ever brings back its own card. Otherwise every non-empty
+     * facet of the filter must be satisfied, and an empty facet means "no restriction on
+     * that axis" — the AST writes `[]`, not `null`, when a filter does not narrow.
+     */
+    public function matches(
+        RiftboundTrashRecursion $recursion,
+        RiftboundCardProfile $target,
+        string $enablerOriginId,
+    ): bool {
+        if ($recursion->self) {
+            return $target->originId === $enablerOriginId;
+        }
+
+        return $this->satisfies($recursion->cardTypeIds, $target->cardTypeIds)
+            && $this->satisfies($recursion->tagIds, $target->tagIds)
+            && $this->satisfies($recursion->keywordIds, $target->keywordIds);
+    }
+
+    /**
+     * @param list<string> $required
+     * @param list<string> $owned
+     */
+    private function satisfies(array $required, array $owned): bool
+    {
+        return $required === [] || array_intersect($required, $owned) !== [];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function classificationIds(CardRiftbound $card, string $category): array
+    {
+        $ids = [];
+        foreach ($card->getClassifications() as $classification) {
+            if ($classification->getCategory() !== $category) {
+                continue;
+            }
+
+            $originId = $classification->getOriginId();
+            if ($originId !== null) {
+                $ids[] = $this->slug($originId);
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @param array<array-key, mixed> $node
+     *
+     * @return list<string>
+     */
+    private function collectKeywordIds(array $node): array
+    {
+        $ids = [];
+        array_walk_recursive($node, static function ($value, $key) use (&$ids): void {
+            if ($key === 'keywordId' && is_string($value)) {
+                $ids[] = $value;
+            }
+        });
+
+        // `permissiveKeywordIds` holds lists, which `array_walk_recursive` flattens into
+        // values with a numeric key, so they are collected in a second, explicit pass.
+        foreach ($this->findNodes($node, static fn (array $n): bool => isset($n['permissiveKeywordIds'])) as $found) {
+            foreach ((array) $found['permissiveKeywordIds'] as $keywordId) {
+                if (is_string($keywordId)) {
+                    $ids[] = $keywordId;
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * @param array<array-key, mixed> $node
+     *
+     * @return list<RiftboundTrashRecursion>
+     */
+    private function collectRecursions(array $node): array
+    {
+        $recursions = [];
+        foreach ($this->findNodes($node, $this->isTrashToHandReturn(...)) as $effect) {
+            $target = is_array($effect['target'] ?? null) ? $effect['target'] : [];
+            $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+            $recursions[] = new RiftboundTrashRecursion(
+                self: ($target['determiner'] ?? null) === 'self',
+                cardTypeIds: $this->stringList($filter['cardTypeIds'] ?? []),
+                tagIds: array_map($this->slug(...), $this->stringList($filter['tags'] ?? [])),
+                keywordIds: $this->stringList($filter['hasKeywordIds'] ?? []),
+                returnsPerPlay: $this->returnsPerPlay($target),
+            );
+        }
+
+        return $recursions;
+    }
+
+    /**
+     * @param array<array-key, mixed> $node
+     */
+    private function isTrashToHandReturn(array $node): bool
+    {
+        $from = $node['fromZone'] ?? null;
+        $to = $node['toZone'] ?? null;
+
+        return ($node['effectId'] ?? null) === 'return'
+            && is_array($from) && ($from['zoneId'] ?? null) === self::TRASH
+            && is_array($to) && ($to['zoneId'] ?? null) === self::HAND;
+    }
+
+    /**
+     * "Return up to two cards" brings back two of them; the bound assumes both are the
+     * card being measured, which is what makes it an upper bound.
+     *
+     * @param array<array-key, mixed> $target
+     */
+    private function returnsPerPlay(array $target): int
+    {
+        $quantity = $target['quantity'] ?? null;
+        if (is_array($quantity) && ($quantity['kind'] ?? null) === 'constant' && isset($quantity['amount'])) {
+            return max(1, (int) $quantity['amount']);
+        }
+
+        return 1;
+    }
+
+    /**
+     * Depth-first walk yielding every associative node matching the predicate.
+     *
+     * @param array<array-key, mixed>          $node
+     * @param callable(array<array-key, mixed>): bool $predicate
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private function findNodes(array $node, callable $predicate): array
+    {
+        $found = [];
+        if ($predicate($node)) {
+            $found[] = $node;
+        }
+
+        foreach ($node as $child) {
+            if (is_array($child)) {
+                $found = array_merge($found, $this->findNodes($child, $predicate));
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param mixed $values
+     *
+     * @return list<string>
+     */
+    private function stringList($values): array
+    {
+        return is_array($values) ? array_values(array_filter($values, 'is_string')) : [];
+    }
+
+    /** Same rule as `RiftboundCardImporter`: the AST writes tag labels, the base slugs. */
+    private function slug(string $value): string
+    {
+        $slug = strtolower(trim($value));
+
+        return trim(preg_replace('/[^a-z0-9]+/', '_', $slug) ?? $slug, '_');
+    }
+}

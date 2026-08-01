@@ -1,0 +1,410 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Deck\Entity;
+
+use App\Repository\DeckAnalyseRepository;
+use Doctrine\ORM\Mapping as ORM;
+
+/**
+ * The current hypergeometric analysis of one deck: nine KPI payloads, the parameters they
+ * were computed with, and when.
+ *
+ * One row per deck, overwritten at each recomputation — no history in this batch, hence
+ * the `OneToOne`. The KPI live in JSON columns because their shape is owned by the game
+ * plugin that produced them (`.agent/database.md`: JSON only when the format is too
+ * variable for fixed columns); the Core stores and returns them without interpreting.
+ *
+ * Probabilities are always fractions in `[0, 1]`, never percentages. Cards are keyed by
+ * `Card::getOriginId()` rather than by database id, so a payload stays readable and
+ * survives a reimport of the corpus.
+ */
+#[ORM\Entity(repositoryClass: DeckAnalyseRepository::class)]
+class DeckAnalyse
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\OneToOne(inversedBy: 'analyse')]
+    #[ORM\JoinColumn(nullable: false, unique: true, onDelete: 'CASCADE')]
+    private ?Deck $deck = null;
+
+    /** When the analysis was produced — rewritten at every recomputation. */
+    #[ORM\Column]
+    private ?\DateTimeImmutable $computedAt = null;
+
+    /**
+     * The merged parameter set the KPI were computed with: opening hand size, mulligan
+     * size, analysed turns, play/draw, main deck size, rune split, thresholds. Stored so
+     * a payload can always be read back with the assumptions that produced it.
+     *
+     * @var array<string, mixed>
+     */
+    #[ORM\Column]
+    private array $parameters = [];
+
+    /**
+     * Probability of holding at least one copy in the opening hand.
+     *
+     * @var array<string, array{name: string, copies: int, probability: float}> keyed by card origin id
+     */
+    #[ORM\Column]
+    private array $openingHandProbabilities = [];
+
+    /**
+     * Same probability, cumulated turn by turn (opening hand plus the draws so far).
+     *
+     * @var array<string, array{name: string, copies: int, byTurn: array<int, float>}> keyed by card origin id
+     */
+    #[ORM\Column]
+    private array $cumulativeDrawProbabilityByTurn = [];
+
+    /**
+     * Probability before and after a mulligan of 0, 1 or 2 cards, and the delta between
+     * them (in fractions, so `0.07` means +7 points).
+     *
+     * @var array<string, array{
+     *     name: string,
+     *     copies: int,
+     *     probability: float,
+     *     after: array<int, float>,
+     *     gain: array<int, float>
+     * }> keyed by card origin id
+     */
+    #[ORM\Column]
+    private array $mulliganGain = [];
+
+    /**
+     * Per rune colour: how many runes of it the rune deck holds, the highest demand the
+     * main deck places on that colour, and the probability of having channelled at least
+     * `k` of them on each turn.
+     *
+     * @var array<string, array{
+     *     runes: int,
+     *     maxDemand: int,
+     *     byTurn: array<int, array{channelled: int, atLeast: array<int, float>}>
+     * }> keyed by domain origin id
+     */
+    #[ORM\Column]
+    private array $runeConsistencyByTurn = [];
+
+    /**
+     * Inverse calculation: the minimum number of copies needed to reach the consistency
+     * threshold on each turn, and how many copies each analysed card is missing.
+     *
+     * @var array{
+     *     threshold: float,
+     *     maxCopies: int,
+     *     byTurn: array<int, array{cardsSeen: int, requiredCopies: int|null, probability: float|null}>,
+     *     byCard: array<string, array{name: string, copies: int, missingCopies: array<int, int|null>}>
+     * }
+     */
+    #[ORM\Column]
+    private array $redundancyThresholds = [];
+
+    /**
+     * Probability of holding at least one card of each group of a pair simultaneously,
+     * turn by turn (inclusion-exclusion). A `guaranteed` group is one the game hands the
+     * player for free — it is never drawn for.
+     *
+     * @var list<array{
+     *     name: string,
+     *     groupA: array{cards: list<string>, copies: int, guaranteed: bool},
+     *     groupB: array{cards: list<string>, copies: int, guaranteed: bool},
+     *     byTurn: array<int, float>
+     * }>
+     */
+    #[ORM\Column]
+    private array $comboProbabilities = [];
+
+    /**
+     * Probability of holding strictly more than `threshold` copies of the same card —
+     * the copies past that point being dead cards.
+     *
+     * @var array<string, array{
+     *     name: string,
+     *     copies: int,
+     *     threshold: int,
+     *     byTurn: array<int, float>
+     * }> keyed by card origin id
+     */
+    #[ORM\Column]
+    private array $floodRisk = [];
+
+    /**
+     * Per turn: the resources available, and the probability of holding no card at all
+     * that they can pay for — once counting the hand alone, once counting the plays the
+     * game guarantees outside the hand.
+     *
+     * @var array<int, array{
+     *     resources: int,
+     *     cardsSeen: int,
+     *     playableCopies: int,
+     *     championPlayable: bool,
+     *     probability: float,
+     *     probabilityWithChampion: float
+     * }> keyed by turn number
+     */
+    #[ORM\Column]
+    private array $screwRisk = [];
+
+    /**
+     * Per functional role: how many copies carry it, and the probability of holding at
+     * least one of them on each turn.
+     *
+     * @var array<string, array{copies: int, byTurn: array<int, float>}> keyed by role id
+     */
+    #[ORM\Column]
+    private array $roleDensity = [];
+
+    /**
+     * How many times a card can be *executed*, as opposed to how likely it is to be
+     * *drawn* — a card returned from the trash is played again without being drawn again.
+     *
+     * **This is a bound, not a probability**, and an optimistic one: it assumes every
+     * enabler is drawn, paid and resolved. It lives on its own column, away from the nine
+     * hypergeometric payloads, so the two are never averaged or compared by mistake.
+     *
+     * @var array<string, array{
+     *     name: string,
+     *     copies: int,
+     *     selfReplayable: bool,
+     *     astAvailable: bool,
+     *     recursionUses: int,
+     *     maxUses: int,
+     *     enablers: list<array{card: string, name: string, copies: int, returns: int, guaranteed: bool}>
+     * }> keyed by card origin id
+     */
+    #[ORM\Column]
+    private array $maxUses = [];
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getDeck(): ?Deck
+    {
+        return $this->deck;
+    }
+
+    public function setDeck(Deck $deck): static
+    {
+        $this->deck = $deck;
+
+        return $this;
+    }
+
+    public function getComputedAt(): ?\DateTimeImmutable
+    {
+        return $this->computedAt;
+    }
+
+    public function setComputedAt(\DateTimeImmutable $computedAt): static
+    {
+        $this->computedAt = $computedAt;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getParameters(): array
+    {
+        return $this->parameters;
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    public function setParameters(array $parameters): static
+    {
+        $this->parameters = $parameters;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getOpeningHandProbabilities(): array
+    {
+        return $this->openingHandProbabilities;
+    }
+
+    /**
+     * @param array<string, mixed> $openingHandProbabilities
+     */
+    public function setOpeningHandProbabilities(array $openingHandProbabilities): static
+    {
+        $this->openingHandProbabilities = $openingHandProbabilities;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getCumulativeDrawProbabilityByTurn(): array
+    {
+        return $this->cumulativeDrawProbabilityByTurn;
+    }
+
+    /**
+     * @param array<string, mixed> $cumulativeDrawProbabilityByTurn
+     */
+    public function setCumulativeDrawProbabilityByTurn(array $cumulativeDrawProbabilityByTurn): static
+    {
+        $this->cumulativeDrawProbabilityByTurn = $cumulativeDrawProbabilityByTurn;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getMulliganGain(): array
+    {
+        return $this->mulliganGain;
+    }
+
+    /**
+     * @param array<string, mixed> $mulliganGain
+     */
+    public function setMulliganGain(array $mulliganGain): static
+    {
+        $this->mulliganGain = $mulliganGain;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getRuneConsistencyByTurn(): array
+    {
+        return $this->runeConsistencyByTurn;
+    }
+
+    /**
+     * @param array<string, mixed> $runeConsistencyByTurn
+     */
+    public function setRuneConsistencyByTurn(array $runeConsistencyByTurn): static
+    {
+        $this->runeConsistencyByTurn = $runeConsistencyByTurn;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getRedundancyThresholds(): array
+    {
+        return $this->redundancyThresholds;
+    }
+
+    /**
+     * @param array<string, mixed> $redundancyThresholds
+     */
+    public function setRedundancyThresholds(array $redundancyThresholds): static
+    {
+        $this->redundancyThresholds = $redundancyThresholds;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getComboProbabilities(): array
+    {
+        return $this->comboProbabilities;
+    }
+
+    /**
+     * @param array<string, mixed> $comboProbabilities
+     */
+    public function setComboProbabilities(array $comboProbabilities): static
+    {
+        $this->comboProbabilities = $comboProbabilities;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getFloodRisk(): array
+    {
+        return $this->floodRisk;
+    }
+
+    /**
+     * @param array<string, mixed> $floodRisk
+     */
+    public function setFloodRisk(array $floodRisk): static
+    {
+        $this->floodRisk = $floodRisk;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getScrewRisk(): array
+    {
+        return $this->screwRisk;
+    }
+
+    /**
+     * @param array<string, mixed> $screwRisk
+     */
+    public function setScrewRisk(array $screwRisk): static
+    {
+        $this->screwRisk = $screwRisk;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getRoleDensity(): array
+    {
+        return $this->roleDensity;
+    }
+
+    /**
+     * @param array<string, mixed> $roleDensity
+     */
+    public function setRoleDensity(array $roleDensity): static
+    {
+        $this->roleDensity = $roleDensity;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getMaxUses(): array
+    {
+        return $this->maxUses;
+    }
+
+    /**
+     * @param array<string, mixed> $maxUses
+     */
+    public function setMaxUses(array $maxUses): static
+    {
+        $this->maxUses = $maxUses;
+
+        return $this;
+    }
+}

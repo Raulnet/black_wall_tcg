@@ -1,0 +1,76 @@
+{
+    "schemaVersion": "2.127",
+    "cardId": "ogn-004-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "conquer"
+                ],
+                "logic": null,
+                "reference": null,
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "discard",
+                        "amount": 1
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "return",
+                        "amount": null,
+                        "target": {
+                            "bindingId": "binding_1",
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": {
+                            "zoneId": "trash",
+                            "owner": {
+                                "role": "controller"
+                            }
+                        },
+                        "toZone": {
+                            "zoneId": "hand",
+                            "owner": {
+                                "role": "controller"
+                            }
+                        },
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    }
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}

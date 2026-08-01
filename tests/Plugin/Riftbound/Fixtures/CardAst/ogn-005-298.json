@@ -1,0 +1,27 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-005-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "alternate_play_cost",
+            "keywordId": "flow",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 2,
+                    "domain": null
+                }
+            ],
+            "fromZone": {
+                "zoneId": "trash",
+                "owner": {
+                    "role": "controller"
+                }
+            },
+            "thenBanish": true
+        }
+    ],
+    "diagnostics": []
+}

@@ -1,0 +1,40 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-010-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "conquered"
+                ]
+            },
+            "effect": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "grant_keyword",
+                "grantedKeywordId": "flow",
+                "target": {
+                    "determiner": "a",
+                    "filter": {
+                        "cardTypeIds": [
+                            "spell"
+                        ]
+                    },
+                    "zone": {
+                        "zoneId": "trash",
+                        "owner": {
+                            "role": "controller"
+                        }
+                    }
+                },
+                "duration": {
+                    "kind": "this_turn"
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}
