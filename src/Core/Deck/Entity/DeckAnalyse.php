@@ -205,6 +205,57 @@ class DeckAnalyse
     private array $playability = [];
 
     /**
+     * The mulligan decision (rule 117), on the half of it that is derivable: does the
+     * four-card opening hand hold at least one card its turn-1 runes can pay for, and what
+     * does swapping 1 or 2 cards buy.
+     *
+     * `criterion` names what was measured on purpose. A hand can satisfy it and still be
+     * unkeepable in practice — "is there a threat" needs a notion of functional role the
+     * printed classifications do not carry — so the field says which question was answered
+     * rather than letting the number pass for a verdict on the hand.
+     *
+     * @var array{
+     *     criterion: string,
+     *     openingHandSize: int,
+     *     mulliganSize: int,
+     *     resources: int,
+     *     playableCopies: float,
+     *     keepable: float,
+     *     championProbability: float,
+     *     keepableWithChampion: float,
+     *     afterMulligan: array<int, float>,
+     *     gain: array<int, float>
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $openingHandKeep = [];
+
+    /**
+     * How much of the drawable pile is left turn by turn, and **the turn past which the other
+     * payloads stop describing this deck**.
+     *
+     * Every other KPI here samples a population of `mainDeckSize` that is assumed to still
+     * exist. Once `cardsSeen` reaches it the pile is gone, rule 431.2 recycles the trash into
+     * it — a different, randomised population — and hands an opponent a point (431.2.c). Past
+     * that turn the other numbers are not approximate, they are about a pile that no longer
+     * exists, and nothing else in this entity says so: the maths quietly saturate at 1.0 and
+     * read like a very consistent deck.
+     *
+     * `validThroughTurn` is therefore the bound to trust the rest of this row through.
+     * `exhaustionTurn` is `null` when the analysed window never gets there — the ordinary
+     * case, since the default parameters see 10 cards out of 39.
+     *
+     * @var array{
+     *     mainDeckSize: int,
+     *     exhaustionTurn: int|null,
+     *     validThroughTurn: int,
+     *     byTurn: array<int, array{cardsSeen: int, remaining: int, exhausted: bool}>
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $deckExhaustion = [];
+
+    /**
      * How many times a card can be *executed*, as opposed to how likely it is to be
      * *drawn* — a card returned from the trash is played again without being drawn again.
      *
@@ -462,6 +513,42 @@ class DeckAnalyse
     public function setPlayability(array $playability): static
     {
         $this->playability = $playability;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getOpeningHandKeep(): array
+    {
+        return $this->openingHandKeep;
+    }
+
+    /**
+     * @param array<string, mixed> $openingHandKeep
+     */
+    public function setOpeningHandKeep(array $openingHandKeep): static
+    {
+        $this->openingHandKeep = $openingHandKeep;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getDeckExhaustion(): array
+    {
+        return $this->deckExhaustion;
+    }
+
+    /**
+     * @param array<string, mixed> $deckExhaustion
+     */
+    public function setDeckExhaustion(array $deckExhaustion): static
+    {
+        $this->deckExhaustion = $deckExhaustion;
 
         return $this;
     }

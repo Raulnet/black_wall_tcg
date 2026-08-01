@@ -1,0 +1,287 @@
+# Ce que l'analyse ne sait pas faire
+
+> Volet de l'analyse de deck Riftbound. Voir [`README.md`](README.md) pour le modèle de jeu,
+> [`../../../../../docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md) pour la couche générique.
+
+Les limites *de réglage* sont ici. Les limites *structurelles* liées au trash sont dans
+[`usage-bound.md`](usage-bound.md) — ce ne sont pas des paramètres mais des mécaniques que la
+loi hypergéométrique n'exprime pas telle quelle.
+
+<a id="decisions"></a>
+## Décisions de conception
+
+**Cartes ciblées = toutes les cartes distinctes de la section `main`.** Les cartes hors
+main deck (legend, chosen champion, battlefields) sont exclues : elles démarrent hors de la
+pile piochable, une probabilité de pioche sur elles n'aurait pas de sens.
+
+**Le plugin ne persiste rien.** Il retourne un `DeckAnalyseResult`, le Core écrit. C'est ce
+qui permet de tester les 10 KPI sans base de données.
+
+**Colonnes `json` plutôt qu'une table normalisée.** La forme d'un payload appartient au
+plugin qui l'a produit (`.agent/database.md`) ; le Core la stocke et la rend telle quelle.
+
+**Le calcul est découpé par famille, pas par KPI.** `RiftboundDeckAnalyse` a longtemps porté
+les 10 KPI dans une seule classe, avec un dépassement assumé du seuil de 10 méthodes
+publiques de `.agent/conventions.md`. À 1 381 lignes et 12 méthodes publiques la marge était
+consommée, et le découpage annoncé a été fait (2026-08-02) :
+
+| Classe | Lignes | Méthodes publiques |
+|---|---|---|
+| `RiftboundDeckAnalyse` | 148 | 2 |
+| `RiftboundAnalysisWindow` | 211 | 9 |
+| `RiftboundResourceKpi` | 478 | 4 |
+| `RiftboundDrawKpi` | 474 | 7 |
+| `RiftboundUsageBound` | 258 | 1 |
+| `RiftboundComboKpi` | 163 | 1 |
+
+**Une classe par KPI a été écartée** : 11 fichiers dont plusieurs de 40 lignes, et tous les
+helpers partagés auraient dû transiter par un collaborateur commun de toute façon — plus de
+fichiers que de sens. Le découpage par population donne des frontières qui veulent dire
+quelque chose, et c'est celle qui manquait quand le bug de [les limites de ressources](kpi-resources.md#couleur-et-reductions) est passé.
+
+`RiftboundAnalysisWindow` existe pour qu'il n'y ait **qu'une** définition de « combien de
+cartes vues au tour T ». C'était implicite tant que tout vivait dans une classe ; quatre
+copies qui divergent est exactement le risque qu'un découpage introduit, et cet objet est ce
+qui l'empêche.
+
+**Pas de commande console, pas de contrôleur, pas d'API** dans ce lot — délibéré.
+
+<a id="seuil-de-consistance"></a>
+## Le seuil de consistance par défaut — **tranché : 0,85 → 0,5** (2026-08-02)
+
+Le défaut est passé à **0,5**, le point où une carte est plus probable qu'improbable.
+
+**L'argument n'est pas « le KPI était muet ».** Régler un seuil pour qu'il cesse de répondre
+`null` serait de l'ajustement de courbe, et un `null` vrai est une information — la première
+version de cette section le disait, et c'était la bonne objection.
+
+L'argument est que 0,85 est **hors d'atteinte d'une partie de Riftbound, pas seulement de la
+fenêtre d'analyse**. Avec 3 copies (maximum légal de la 103.2.b) dans 39 cartes, il faut voir
+**18 cartes** pour le franchir, soit le tour 14. Or le Victory Score est de **8 points**
+(règle 194.3), gagnés 1 par Conquer ou par Hold et par tour : une partie se joue en une
+poignée de tours, largement avant le 14ᵉ. Un seuil qu'aucune partie réelle ne peut atteindre
+ne décrit pas une exigence stricte — il affirme qu'une notion de consistance importée des
+formats à main de 7 cartes **n'existe pas dans ce jeu**, et la faire porter par le défaut
+rendait deux KPI constants sur 100 % du corpus.
+
+Élargir la fenêtre ne le sauve pas : même à T10, on est à 14 cartes vues sur les 18
+nécessaires.
+
+Mesuré après le changement :
+
+| | avant (0,85) | après (0,5) |
+|---|---|---|
+| `requiredCopies` | `null` sur T1–T6 | `null` T1–T3, **3 copies** T4–T6 |
+| `thresholdTurn` renseigné | 0 / 237 cartes | **85 / 237** |
+
+`requiredCopies` ne dépend que de la taille du deck, donc il vaut la même chose sur les 13
+decks — c'est `missingCopies`, dérivé par carte, qui discrimine : au T4 un 1-of est à deux
+copies du seuil, un 2-of à une, un 3-of y est. C'est cette colonne-là qui était morte.
+
+**Ce qui n'a pas changé** : 0,5 n'est pas plus « vrai » que 0,85, c'est une hypothèse
+d'appelant comme les autres, réécrite dans `DeckAnalyse::$parameters` à chaque analyse. Un
+appelant qui veut la lecture stricte passe `['consistencyThreshold' => 0.85]` et retrouve les
+`null` — un test le fige explicitement, pour qu'un seuil qu'aucun deck légal ne peut
+atteindre continue de répondre `null` plutôt que le dernier tour analysé.
+
+Effet de bord voulu : au défaut, `thresholdTurn` **coïncide avec `medianTurn`**, puisque 0,5
+est la définition d'une médiane. Les deux restent distincts parce que l'un suit le paramètre
+et l'autre non ; un test asserte leur égalité au défaut, ce qui les épingle sur le même
+parcours.
+
+<a id="champion-permanent"></a>
+## Le champion garanti est modélisé comme disponible en permanence
+
+Il ne peut pas revenir en Champion Zone (108.3.c) : le coup n'est garanti qu'**au plus une
+fois**. Savoir s'il a déjà été joué au T4 demande de simuler des décisions, ce que cette
+analyse statique ne fait pas. Hypothèse documentée en tête de `calculateScrewRisk`. Une
+couche de simulation (`GameSimulator`) pourrait un jour la remplacer par une vraie mesure.
+
+<a id="pistes"></a>
+## Pistes d'extension
+
+- **Dériver le profil de pioche depuis les `CardAst`.** Les AST générés contiennent déjà les
+  effets de pioche typés avec leur déclencheur : un futur `CardKnowledge` pourrait produire
+  une estimation *dérivée et explicable* d'`extraDrawsByTurn` plutôt qu'un nombre saisi à
+  la main. C'est du ressort de la couche au-dessus, et c'est la première étape de [« État des données »](usage-bound.md#flow).
+- **Historiser les analyses — et le sideboard en fait une nécessité, pas un confort.**
+  Aujourd'hui `OneToOne` : une seule analyse courante par deck. Or une partie se joue en
+  **Best of 3** (règle 486 : premier à deux Game Wins) et le sideboard sert à adapter le deck
+  **entre les manches**. Une analyse stockée décrit donc la **manche 1** ; les manches 2 et 3
+  portent sur un deck différent, que rien ne mesure. Il faudrait un `OneToMany` + une clé de
+  configuration (« pré-side » / « post-side vs archétype X »), et un moyen d'exprimer une
+  substitution — les paramètres actuels savent rejouer une analyse sur une taille de deck
+  hypothétique, pas échanger deux cartes.
+  Ça touche aussi les hypothèses par défaut : `onThePlay` est fixé alors qu'en Bo3 le
+  perdant choisit généralement de commencer la manche suivante, et les Battlefields tournent
+  d'une manche à l'autre (486.5) — sans effet ici, l'analyse ne les modélise pas.
+  C'est la porte d'entrée de la couche 4 « Matchup & meta » de `PROJECT_GUIDELINES.md`, qui
+  nomme explicitement le sideboard.
+- **Extraire les KPI en classes dédiées** (`App\Plugin\Riftbound\Kpi\*`) si l'un d'eux
+  grossit — les signatures ont été pensées pour que ce soit un déplacement, pas une
+  réécriture.
+- **Exposer les KPI** (commande console, API `GET /api/deck/{id}/analyse`, vue Twig) :
+  hors périmètre de ce lot, rien ne consomme encore l'entité.
+- **Modes de jeu autres que le Duel** : les paramètres existent déjà (`drawsPerTurn`,
+  `onThePlay`), mais la suppression de la première pioche des modes FFA n'est pas modélisée.
+
+<a id="boucles-de-ressources"></a>
+## Les boucles de **ressources** — hors de portée, et c'est structurel
+
+Les decks `Lux Infinite 1` et `Lux Infinite Combo` (importés le 2026-08-02 ; le second est la liste de tournoi, 19ᵉ sur 640 à Tanzhin) bouclent réellement. **Toutes les mesures de
+cette couche l'ignorent** : `maxUses` renvoie `∞ = 0`, sa seule entrée non triviale est le
+Flow de `Dredge Up`, et les 11 KPI n'y voient qu'un deck rapide et bon marché — le meilleur
+`keepable` du corpus (0,9665) et 21,55 copies payables au T1, ce qui décrit un deck qui
+s'assemble tôt sans rien dire de ce qu'il assemble. Ce n'est pas un défaut de détection,
+c'est la mauvaise couche.
+
+Le moteur est `Ekko, Recurrent` — « [Deathknell] — **Recycle me to ready your runes** ». Ce
+que la boucle produit, ce sont des **ressources** : des runes redressées, donc du budget pour
+rejouer. Elle ne rend aucune carte donnée exécutable plus souvent.
+
+**Le bilan d'une itération**, d'après la description du pilote de la liste (19ᵉ sur 640 à
+Tanzhin ; transcription dans `.local/transcript_youtube.txt`) :
+
+1. On a 12 runes prêtes. On joue `Ekko` + `Shadow's Call` + `Sacrifice` : **10 Energy et
+   1 Power** dépensés — il reste **2 Energy flottantes**.
+2. `Sacrifice` tue `Ekko` (coût additionnel : une unité amie `Mighty` — Ekko a Might 5).
+3. Le [Deathknell] d'Ekko **redresse les 12 runes**. On repart donc à 12 + les 2 flottantes
+   = **14**.
+
+| Ressource | Delta par itération |
+|---|---|
+| Energy | **+2** — l'énergie non dépensée est *flottée*, puis les runes sont redressées |
+| Power | **+2** — 1 de `Sacrifice` (channel 1 rune exhausted), 1 de `Retreat` (exhaust 1 rune de plus) |
+| Cartes en main | **+4** — `Shadow's Call` 2 + `Sacrifice` 2 (+1 avec `Lecturing Yordle`) |
+
+**Le flottement est ce qui rend le bilan positif, et il tient à la règle 167** : le Rune Pool
+se vide au *début* de la Main Phase et en *fin de tour*, jamais entre deux sorts. Ce qui n'a
+pas été dépensé survit donc au redressement d'Ekko et s'y ajoute. Retirer cette ligne du
+règlement et la boucle devient neutre.
+
+Le bilan est positif sur chaque axe qui pourrait borner la répétition — exactement le test que
+`PROJECT_GUIDELINES.md` §5.5 prescrit pour déclarer une boucle non bornée.
+
+Le reste de la liste convertit ces ressources infinies en victoire, en un seul tour :
+`The Ruination` ou `Sprite Burst` vident le battlefield, puis `Fiora, Worthy` redresse
+`Renata Glasc, Mastermind` (buffée par `Rally the Troops`), Renata **marque 1 point**, et
+`Retreat`/`Sacrifice` la renvoie au trash pour recommencer. Points infinis dans le tour.
+
+**Le vrai goulot est de retrouver Ekko**, recyclé en *fond* de deck : la ressource décisive
+est la disponibilité des runes, pas celle d'une carte. C'est précisément pour ça que
+`maxUses` ne voit rien — aucune carte n'est ici exécutée plus souvent *via le trash* ; Ekko
+est recyclé vers le **deck**, pas rendu à la main.
+
+#### La mise en place, elle, est hypergéométrique — et elle casse une hypothèse du modèle
+
+Amorcer la boucle demande d'**arriver au fond de son deck le plus vite possible**, vers le
+tour 4 ou 5. Le mot du pilote : « what is really important is that you are getting to the
+bottom of your deck as quickly as you can ».
+
+**Et le mécanisme n'est pas le Burn Out — c'est le contraire.** Un premier jet de cette
+section prêtait à la règle 431.2 le rôle d'outil (deck vide ⇒ le trash revient en deck) :
+c'est faux. Le vrai levier est `Forge of the Future` — « **Recycle up to 4 cards from
+trashes** » — joué sur un deck presque vide :
+
+| Condition | Conséquence |
+|---|---|
+| Le deck est réduit à ~0 carte | Le « fond du deck » **est** le dessus |
+| `Forge` y recycle **4 cartes choisies** (`Shadow's Call`, `Forge`, `Sacrifice`, `Retreat`) | Le deck **est** exactement ces 4 cartes |
+| On les repioche | La boucle se referme, **sans aléa** |
+
+C'est le « up to 4 » et le « **choisies** » qui font tout : sur un deck plein, recycler en
+fond de deck est hors de portée ; sur un deck vide, c'est de la **mise en place
+déterministe**. Le pilote insiste là-dessus — « you can now play this without any RNG ».
+
+Le Burn Out reste dans le tableau, mais comme **écueil à éviter** : piocher sur un deck vide
+le déclenche, et la 431.2.c **donne un point à l'adversaire**. La séquence doit donc replacer
+les cartes avec `Forge` *avant* de piocher à sec. D'où « trash minimal » — on veut contrôler
+exactement ce que `Forge` peut ramener — et non « faire exprès de brûler ».
+
+**Ça falsifie quand même ce que ce document affirmait deux fois.** [les deux familles](usage-bound.md#deux-familles) classait le Burn Out
+« hors fenêtre » et [Burn](usage-bound.md#burn) disait qu'aucune construction du corpus n'approchait le fond du
+deck : ce deck s'y colle **volontairement au T4–T5**, en plein dans la fenêtre T1–T6. Que le
+Burn Out soit l'écueil et non l'outil ne change rien au fait que la limite est atteinte.
+
+La conséquence est sérieuse pour le modèle : `mainDeckSize` est une **constante** dans les
+11 KPI, et la population piochable est supposée ne jamais s'épuiser. Ici elle tend vers zéro
+puis est **reconstituée à 4 cartes choisies**. Passé ce point, les KPI ne sous-décrivent pas
+ce deck — ils décrivent un autre deck, sur une population qui n'existe plus. Et aucun ne le
+signale.
+
+Le morceau mesurable est déjà outillé : **le tour où `cardsSeen` atteint `mainDeckSize`**,
+que `extraDrawsByTurn` permet d'exprimer. C'est à la fois le seuil du Burn Out et le tour où
+la mise en place déterministe devient possible — donc le tour où les autres KPI cessent de
+dire vrai. Le premier deck du corpus où `extraDrawsByTurn` n'est plus une hypothèse
+d'appelant mais une **propriété du deck** : entre `Progress Day` (Draw 4, et « essentially
+drawing five at a time » avec Lux), `Shadow's Call`, `Sacrifice` et `Lecturing Yordle`, le
+pilote annonce « presque 50 % du deck » sur trois `Progress Day`.
+
+**C'est ce seuil qui a été construit** (KPI 12, [les KPI](README.md#les-documents)), plutôt qu'une modélisation du Burn Out
+lui-même : savoir à quel tour l'analyse cesse d'être valide est plus utile, et plus honnête,
+que de prolonger des probabilités sur une population périmée.
+
+Mesuré sur `Lux Infinite Combo` avec son propre profil de pioche — `Progress Day` ×3
+(« essentially drawing five at a time » avec Lux), `Shadow's Call` ×3, `Sacrifice` ×3,
+`Lecturing Yordle` ×3 :
+
+| Hypothèse `extraDrawsByTurn` | Pile vide à | Analyse valide jusqu'à |
+|---|---|---|
+| `[4 => 12, 5 => 20, 6 => 30]` | **T6** | T5 |
+| `[4 => 20, 5 => 30, 6 => 30]` | **T5** | T4 |
+
+Soit exactement le « tour 4 ou 5 » que décrit le pilote, encadré par les deux lectures de son
+moteur de pioche. Aux paramètres par défaut, aucun des 16 decks ne s'épuise — le KPI reste
+muet tant qu'on ne lui donne pas le profil de pioche réel, ce qui est le comportement voulu.
+
+#### Et pourquoi « tour 4 ou 5 » : l'horloge est celle de l'adversaire
+
+Le délai n'est pas un confort, c'est une contrainte de course. Pendant que le Lux creuse, **le
+joueur d'en face occupe les battlefields et marque à chaque tour** : la 469.2 (Hold) donne un
+point par battlefield contrôlé pendant sa Beginning Phase, la 470 en limite un par battlefield
+et par tour, et en Duel il y a **2 battlefields en jeu** (485.4.a). Soit 1 à 2 points par tour
+face à un Victory Score de 8 (194.3) — et le Burn Out en **offre un de plus** (431.2.c).
+
+La combo doit donc partir avant que l'accumulation adverse n'arrive à 8, ce qui place la
+fenêtre utile au T4–T5 et pas au T8.
+
+**Rien de tout ça n'est mesurable ici, et c'est le point.** Les 11 KPI sont **solitaires** :
+pas d'adversaire, pas de score, pas d'horloge. Ils répondent « qu'est-ce que mon deck
+produit », jamais « est-ce assez rapide ». Pour un deck combo, la seule question qui décide
+est justement la seconde. C'est la couche 3 (moteur de décision) et la couche 4 (matchup) de
+`PROJECT_GUIDELINES.md`.
+
+Effet de bord utile : cette horloge **justifie la fenêtre T1–T6** que ce document traitait
+comme un choix. À 1–2 points par tour pour un Victory Score de 8, une partie se décide dans
+cet intervalle — ce qui est aussi, exactement, l'argument de [le seuil de consistance](limits.md#seuil-de-consistance) contre un seuil de
+consistance qui demanderait le tour 14.
+
+Or `maxUses` mesure exactement ça : l'accès au trash (retour en main, jeu depuis le trash,
+Flow). Une boucle qui n'y touche pas lui est invisible **par construction**, et lui faire
+détecter celle-ci reviendrait à lui faire mesurer une deuxième chose sous le même nom — la
+confusion que [le piège des copies virtuelles](usage-bound.md#copies-virtuelles) et [`maxUses`](usage-bound.md#max-uses) s'emploient à éviter.
+
+`docs/PROJECT_GUIDELINES.md` §5.5 dit déjà à qui ça appartient, et comment : détecter un
+**cycle** dans le graphe d'interaction (DFS/Tarjan), puis en faire le **bilan de flux de
+ressource net sur une itération** — bilan positif ou nul sur toutes les ressources qui
+borneraient la répétition ⇒ boucle non bornée. C'est `CardKnowledge` (couche 1), qui n'existe
+pas encore. Le deck Lux en est le **premier cas concret du corpus**, ce qui en fait un bon
+banc d'essai le jour où cette couche sera construite.
+
+Deux conséquences à ne pas confondre :
+
+- **`maxUses = null` ([« play depuis le trash »](usage-bound.md#play-depuis-le-trash))** — la carte elle-même est réexécutable sans borne, faute de
+  banish. Question d'accès au trash.
+- **Boucle de ressources (ici)** — le deck génère de quoi rejouer sans borne. Question de
+  flux, à une couche au-dessus.
+
+Un deck peut avoir l'une sans l'autre, et le Lux a la seconde sans la première.
+
+**Une nuance à rapporter en [les deux familles](usage-bound.md#deux-familles) au passage.** Le `recycle` (416.1) y est classé « sans effet
+sur T1–T6 », ce qui reste vrai de la *probabilité de pioche* : les cartes reviennent en fond
+de deck, hors d'atteinte des 10 cartes vues. Mais cette boucle montre qu'il peut être
+**porteur** : c'est lui qui empêche le moteur de se décker (burn out, 431.2) et qui remet
+Ekko dans le deck. « Sans effet » vaut pour la question que les KPI posent, pas pour
+l'importance de la mécanique — la distinction méritait d'être écrite avant qu'on la lise à
+l'envers.
+

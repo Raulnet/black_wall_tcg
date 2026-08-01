@@ -2,7 +2,7 @@
 
 Riftbound est actuellement le seul plugin avec du contenu réel (voir `CLAUDE.md` racine,
 section "What this is"). Sa structure actuelle (`Ast/`, `Game/`, `Analyzer/`, `Command/`,
-`Entity/`, `Exception/`, `Resources/`, `Service/`, `document/`) ne suit pas encore la
+`Entity/`, `Exception/`, `Kpi/`, `Resources/`, `Service/`, `document/`) ne suit pas encore la
 structure cible générique décrite dans `.agent/plugin.md` (`Entity/`, `Rules/`, `AI/`,
 `Analyzer/`, `GameNamePlugin.php` + interfaces `Core/Contract/*`) — ces interfaces
 n'existent pas encore dans `src/Core`. Ne pas supposer qu'elles existent pour Riftbound.
@@ -14,10 +14,19 @@ suit le chemin (`App\Plugin\Riftbound\Service\{Domaine}`) :
 |---|---|
 | `Service/CardImport/` | Import du corpus de cartes et miroir des images (`riftbound:game:create`) |
 | `Service/DeckImport/` | Lecture des listes de decks `Resources/Decks/*.txt` et résolution en `Deck`/`DeckCard` (`riftbound:decks:import`) |
-| `Service/DeckAnalyse/` | KPI hypergéométriques, borne d'usage et lecture des artefacts CardAst (`docs/DECK_ANALYSE.md`) |
+| `Service/DeckAnalyse/` | KPI hypergéométriques, borne d'usage et lecture des artefacts CardAst (`document/deck-analyse/`) |
 
 Un nouveau service va dans le domaine qu'il sert, pas à la racine de `Service/`. Les tests
 miroitent ce découpage sous `tests/Plugin/Riftbound/Service/{Domaine}/`.
+
+`Kpi/` est à part et volontairement hors de `Service/` : ce ne sont pas les services d'un
+domaine métier mais les **familles de calcul** de l'analyse de deck, découpées par la
+population qu'elles tirent (`DrawKpi` = main deck seul, `ResourceKpi` = main deck × rune
+deck, `ComboKpi` = groupes de cartes, `UsageBound` = pas une probabilité), avec un
+`RiftboundAnalysisWindow` partagé qui porte l'unique définition de « cartes vues au tour T ».
+`Service/DeckAnalyse/RiftboundDeckAnalyse` est le seul point qui les connaît toutes. Détail
+et justification du découpage : `document/deck-analyse/README.md`, et `docs/DECK_ANALYSE.md`
+pour la couche générique du Core.
 
 Pour le travail sur le pipeline CardAst (l'essentiel de l'activité actuelle sur ce
 plugin), les références faisant autorité sont :

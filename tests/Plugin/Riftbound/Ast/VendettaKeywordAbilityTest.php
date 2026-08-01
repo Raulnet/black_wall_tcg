@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  *     regression to any keywordId-less representation (e.g. a bare play-from-
  *     trash effect, which encodes the same rules semantics) would silently zero
  *     out the selfReplayable branch of the deck usage bound - the exact failure
- *     mode docs/DECK_ANALYSE.md 9.5 was blocked on for the whole life of that
+ *     mode src/Plugin/Riftbound/document/deck-analyse/usage-bound.md#flow was blocked on for the whole life of that
  *     document. The corpus-wide count assertion below is the real guard.
  *
  * The AST is (re)generated from each card's real corpus rules text through the
@@ -260,7 +260,7 @@ final class VendettaKeywordAbilityTest extends TestCase
     }
 
     /**
-     * The guard that actually protects docs/DECK_ANALYSE.md 9.3's usage bound:
+     * The guard that actually protects src/Plugin/Riftbound/document/deck-analyse/usage-bound.md#max-uses's usage bound:
      * every corpus card printing "[Flow]" as its own ability line must expose a
      * reachable keywordId='flow', because RiftboundCardProfile::hasFlow() finds
      * Flow cards by walking for that key and nothing else.

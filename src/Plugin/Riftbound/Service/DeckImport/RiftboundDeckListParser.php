@@ -29,7 +29,27 @@ final class RiftboundDeckListParser
         'maindeck' => 'main',
         'battlefields' => 'battlefield',
         'runes' => 'rune',
+        'sideboard' => 'sideboard',
     ];
+
+    /**
+     * `sideboard` is the one section id the Core Rules do not name (verified twice). It is
+     * not an export artefact though: it is how a player adapts the deck **between the games
+     * of a match** — rule 486 defines 1v1 (Match) as a Best of 3, first to two Game Wins,
+     * and 486.5-6 already has the game state reset and the Battlefields rotated between
+     * games. The main-deck half of that adaptation simply lives in the tournament rules
+     * rather than in this document.
+     *
+     * That is why the cards are imported rather than dropped — and also why they can never
+     * enter a population here: `RiftboundDeckCompositionBuilder` reads only `maindeck`,
+     * `runes`, `legend` and `champion`, so a sideboard card is never drawn, never channelled
+     * and never counted by a KPI.
+     *
+     * The consequence for the analysis is stated once, in `src/Plugin/Riftbound/document/deck-analyse/limits.md#pistes`: a
+     * stored `DeckAnalyse` describes the **game 1** configuration. Games 2 and 3 are a
+     * different deck, so one analysis per deck cannot describe a match.
+     */
+    public const UNGROUNDED_SECTIONS = ['sideboard'];
 
     /**
      * @return list<array{quantity: int, name: string, section: string}> in file order

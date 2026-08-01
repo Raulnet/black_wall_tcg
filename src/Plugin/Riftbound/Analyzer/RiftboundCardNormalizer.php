@@ -67,7 +67,7 @@ final class RiftboundCardNormalizer
      * The excluded prefix used to be "ven-", which was wrong: "ven" is the Vendetta SET
      * code (228 real, printed cards), not a placeholder marker. Excluding it kept the
      * whole set out of the corpus, and with it rules 827-829's Empower/Empowered/Flow -
-     * including every Flow card the usage bound in docs/DECK_ANALYSE.md 9.3 was designed
+     * including every Flow card the usage bound in src/Plugin/Riftbound/document/deck-analyse/usage-bound.md#max-uses was designed
      * around and had never once seen real data for.
      */
     public function isCorpusCard(mixed $card): bool

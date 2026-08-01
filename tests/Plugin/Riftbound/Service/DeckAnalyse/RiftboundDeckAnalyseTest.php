@@ -11,6 +11,10 @@ use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
 use App\Core\Math\Hypergeometric;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Kpi\RiftboundComboKpi;
+use App\Plugin\Riftbound\Kpi\RiftboundDrawKpi;
+use App\Plugin\Riftbound\Kpi\RiftboundResourceKpi;
+use App\Plugin\Riftbound\Kpi\RiftboundUsageBound;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckAnalyse;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
@@ -49,12 +53,20 @@ final class RiftboundDeckAnalyseTest extends TestCase
     {
         // Fixture ASTs rather than the real corpus: the usage bound must be asserted on
         // card behaviour we control, not on whatever the generated artifacts hold today.
+        $hypergeometric = new Hypergeometric();
+        $profiler = new RiftboundRecursionProfiler(
+            new RiftboundCardAstReader(\dirname(__DIR__, 2) . '/Fixtures/CardAst'),
+        );
+
+        // Wired by hand rather than through the container: these tests assert numbers, and a
+        // number that depends on the DI configuration is a number that can change without
+        // any of the maths changing.
         $this->analyser = new RiftboundDeckAnalyse(
-            new Hypergeometric(),
             new RiftboundDeckCompositionBuilder(),
-            new RiftboundRecursionProfiler(
-                new RiftboundCardAstReader(\dirname(__DIR__, 2) . '/Fixtures/CardAst'),
-            ),
+            new RiftboundDrawKpi($hypergeometric),
+            new RiftboundResourceKpi($hypergeometric, $profiler),
+            new RiftboundComboKpi($hypergeometric),
+            new RiftboundUsageBound($profiler),
         );
         $this->deck = $this->buildDeck();
     }
@@ -163,21 +175,32 @@ final class RiftboundDeckAnalyseTest extends TestCase
 
     /**
      * KPI 2 — `thresholdTurn` reuses `consistencyThreshold` rather than inventing a second
-     * knob, which also makes §8.1 visible per card: at the 0.85 default nothing in the
-     * window qualifies, and lowering the threshold moves the answer instead of unlocking it.
+     * knob, so moving the threshold moves the answer instead of unlocking it.
      *
-     * Asserting `thresholdTurn(0.5) === medianTurn` pins the two readings to the same walk:
-     * a median is a threshold turn, and the day they disagree one of them is lying.
+     * The default sits at 0.5, which makes it coincide with `medianTurn` — and asserting
+     * that equality pins the two readings to the same walk: a median *is* a threshold turn,
+     * and the day they disagree one of them is lying. The old 0.85 default is kept as the
+     * out-of-reach case, because a threshold no legal deck can meet must still answer `null`
+     * rather than the last turn analysed.
      */
     public function test_the_threshold_turn_follows_the_consistency_threshold(): void
     {
-        $strict = $this->analyser->analyse($this->deck)->cumulativeDrawProbabilityByTurn;
-        self::assertNull($strict[self::FIRESTORM]['thresholdTurn'], 'The 0.85 default is out of reach.');
+        $default = $this->analyser->analyse($this->deck)->cumulativeDrawProbabilityByTurn;
+        self::assertSame(
+            $default[self::FIRESTORM]['medianTurn'],
+            $default[self::FIRESTORM]['thresholdTurn'],
+            'The 0.5 default is the median by definition.',
+        );
 
         // Turn 1 already sees 5 cards: 1 − C(37,5)/C(40,5) = 0.337551 ≥ 0.3.
         $loose = $this->analyser->analyse($this->deck, ['consistencyThreshold' => 0.3])
             ->cumulativeDrawProbabilityByTurn;
         self::assertSame(1, $loose[self::FIRESTORM]['thresholdTurn']);
+
+        // 3 copies in 40 reach 0.589069 by turn 6 — 0.85 stays out of reach all window.
+        $strict = $this->analyser->analyse($this->deck, ['consistencyThreshold' => 0.85])
+            ->cumulativeDrawProbabilityByTurn;
+        self::assertNull($strict[self::FIRESTORM]['thresholdTurn']);
 
         $median = $this->analyser->analyse($this->deck, ['consistencyThreshold' => 0.5])
             ->cumulativeDrawProbabilityByTurn;
@@ -245,16 +268,24 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * KPI 5 — the deck's own draw is what makes a high threshold reachable at all: in a
-     * 40-card deck, 3 copies need 19 cards seen to cross 85 %, i.e. 9 more than the 10
-     * turn 6 hands out on its own.
+     * KPI 5 — the deck's own draw is what moves every turn-based answer. With 9 extra cards
+     * seen by turn 6, a 40-card deck reaches the 0.5 default with **2** copies instead of 3:
+     *   2 copies, 19 cards seen: 1 − C(38,19)/C(40,19) = 0.730769
+     *   1 copy,   19 cards seen: 19/40                 = 0.475000
+     * so the answer lands between them. Without the extra draws, turn 6 sees 10 cards and
+     * 2 copies only reach 0.442308 — the same deck, the same threshold, one copy more.
      */
     public function test_extra_draws_move_every_turn_based_kpi(): void
     {
         $result = $this->analyser->analyse($this->deck, ['extraDrawsByTurn' => [6 => 9]]);
 
         self::assertSame(19, $result->redundancyThresholds['byTurn'][6]['cardsSeen']);
-        self::assertSame(3, $result->redundancyThresholds['byTurn'][6]['requiredCopies']);
+        self::assertSame(2, $result->redundancyThresholds['byTurn'][6]['requiredCopies']);
+        self::assertSame(
+            3,
+            $this->analyser->analyse($this->deck)->redundancyThresholds['byTurn'][6]['requiredCopies'],
+            'Without the extra draws the same threshold costs one more copy.',
+        );
         // Turn 5 is untouched: the parameter is cumulative per turn, not a rate.
         self::assertSame(9, $result->redundancyThresholds['byTurn'][5]['cardsSeen']);
 
@@ -575,6 +606,128 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
+     * KPI 11 — the mulligan decision, on the four cards of rule 116 and not on the five
+     * `cardsSeen(1)` the screw risk counts: the keep is decided before the first draw.
+     *
+     * At 2 runes only the 34 copies costing 2 or less are payable (Sai Scout, the blade, the
+     * filler), and none of them prints a Power cost, so no rune split can take them away:
+     *   keepable = 1 − C(6,4)/C(40,4) = 1 − 15/91390 = 0.999836
+     *
+     * The mulligan buys almost nothing here, and that is the point of reporting the gain: a
+     * curve this low is a deck you essentially never mulligan, which is a fact about the deck
+     * rather than about the mulligan rule.
+     */
+    public function test_it_measures_whether_the_opening_hand_is_keepable(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->openingHandKeep;
+
+        self::assertSame('at_least_one_playable_card', $result['criterion']);
+        self::assertSame(4, $result['openingHandSize']);
+        self::assertSame(2, $result['resources']);
+        self::assertEqualsWithDelta(1 - 15 / 91390, $result['keepable'], 1e-6);
+        self::assertSame(0.0, $result['gain'][0], 'Swapping nothing buys nothing.');
+        self::assertLessThan(0.001, $result['gain'][2]);
+    }
+
+    /**
+     * KPI 11 — the criterion is a **joint** one, not a card count: whether a hand is keepable
+     * depends on the Domains channelled, and both are drawn from their own pile.
+     *
+     * Every card of this deck costs 1 Energy + 1 Fury Power, so a hand is keepable exactly
+     * when at least one of the 2 runes channelled is a Fury one:
+     *   1 − C(6,2)/C(12,2) = 1 − 15/66 = 0.772727
+     *
+     * A colour-blind count would answer 1.0 — the hand always holds a card of the right cost.
+     * That gap is the whole reason this KPI runs inside the rune enumeration.
+     */
+    public function test_a_hand_is_only_keepable_when_the_colour_follows(): void
+    {
+        $deck = (new Deck())->setName('Mono demand')->setGame((new Game())->setSlug('riftbound'));
+        $fury = $this->domain('fury');
+        $chaos = $this->domain('chaos');
+        $this->addCard($deck, 'main', 40, 'ogn-902-298', 'Fury Adept', 1, 1, [$fury], ['unit']);
+        $this->addCard($deck, 'rune', 6, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
+        $this->addCard($deck, 'rune', 6, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
+
+        $result = $this->analyser->analyse($deck)->openingHandKeep;
+
+        self::assertEqualsWithDelta(1 - 15 / 66, $result['keepable'], 1e-6);
+    }
+
+    /**
+     * KPI 11 — the Champion Zone play is reported beside the hand, never folded into it
+     * (rules 108.3.d, 419.1.a). A deck whose whole main deck is out of reach on turn 1 has an
+     * unkeepable hand by the criterion, and yet a guaranteed play — two different facts, and
+     * flattening them would hide the one a player acts on.
+     */
+    public function test_the_champion_zone_play_is_reported_beside_the_hand(): void
+    {
+        $deck = (new Deck())->setName('Top heavy')->setGame((new Game())->setSlug('riftbound'));
+        $fury = $this->domain('fury');
+        $this->addCard($deck, 'main', 40, 'ogn-903-298', 'Colossus', 5, 2, [$fury], ['unit']);
+        $this->addCard($deck, 'champion', 1, self::ANNIE, 'Annie, Fiery', 1, 1, [$fury], ['unit', 'champion']);
+        $this->addCard($deck, 'rune', 12, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
+
+        $result = $this->analyser->analyse($deck)->openingHandKeep;
+
+        self::assertSame(0.0, $result['keepable'], 'Nothing in the main deck is payable at 2 runes.');
+        self::assertSame(0.0, $result['playableCopies']);
+        self::assertSame(1.0, $result['championProbability'], 'A mono-fury rune deck makes it certain.');
+        self::assertSame(1.0, $result['keepableWithChampion']);
+        // A mulligan cannot find what the deck does not hold.
+        self::assertSame([0.0, 0.0, 0.0], array_values($result['afterMulligan']));
+    }
+
+    /**
+     * KPI 12 — on the default parameters the pile is never in danger: turn 6 sees 10 cards of
+     * 40, so 30 remain and the whole window is valid. `exhaustionTurn` is `null`, which is the
+     * ordinary answer and must not be confused with turn 0.
+     */
+    public function test_the_drawable_pile_survives_the_default_window(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->deckExhaustion;
+
+        self::assertSame(40, $result['mainDeckSize']);
+        self::assertNull($result['exhaustionTurn']);
+        self::assertSame(6, $result['validThroughTurn']);
+        self::assertSame(10, $result['byTurn'][6]['cardsSeen']);
+        self::assertSame(30, $result['byTurn'][6]['remaining']);
+        self::assertFalse($result['byTurn'][6]['exhausted']);
+    }
+
+    /**
+     * KPI 12 — a deck that digs its whole pile out. Turn 4 sees 4 + 4 + 32 = 40 cards of 40,
+     * so the pile is gone from there: `exhaustionTurn` is 4 and the analysis is only valid
+     * **through turn 3**.
+     *
+     * The second half of the test is the reason this KPI exists. Nothing breaks at turn 4 —
+     * `Hypergeometric::clampDrawn()` caps the draw at the population, so Firestorm's draw
+     * probability reads a perfect 1.0 and the row looks like an extraordinarily consistent
+     * deck. It is not: rule 431.2 has recycled the trash into the Main Deck by then and the
+     * population being described no longer exists.
+     */
+    public function test_it_reports_the_turn_past_which_the_analysis_stops_holding(): void
+    {
+        $parameters = ['extraDrawsByTurn' => [4 => 32, 5 => 32, 6 => 32]];
+
+        $result = $this->analyser->analyse($this->deck, $parameters);
+        $exhaustion = $result->deckExhaustion;
+
+        self::assertSame(4, $exhaustion['exhaustionTurn']);
+        self::assertSame(3, $exhaustion['validThroughTurn']);
+        self::assertSame(40, $exhaustion['byTurn'][4]['cardsSeen']);
+        self::assertSame(0, $exhaustion['byTurn'][4]['remaining']);
+        self::assertTrue($exhaustion['byTurn'][4]['exhausted']);
+        self::assertFalse($exhaustion['byTurn'][3]['exhausted']);
+
+        // Silently certain, and silently wrong — hence `validThroughTurn`.
+        self::assertSame(
+            1.0,
+            $result->cumulativeDrawProbabilityByTurn[self::FIRESTORM]['byTurn'][4],
+        );
+    }
+
+    /**
      * KPI 9 — roles come from the printed classifications: 34 units, 3 spells, 3 gear,
      * 2 champions, 1 signature. Holding at least one unit on turn 1 is
      * 1 − C(6,5)/C(40,5).
@@ -719,7 +872,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
     /**
      * Usage bound — Flow adds one terminal play from the trash per copy (rule 829.1.b),
      * on top of whatever recursion offers. The fixture AST is deliberate even though the
-     * Vendetta set now prints Flow on 15 real cards (`docs/DECK_ANALYSE.md` §9.5): the
+     * Vendetta set now prints Flow on 15 real cards (`src/Plugin/Riftbound/document/deck-analyse/usage-bound.md#flow`): the
      * expected numbers here must not move when the corpus is regenerated. It carries the
      * real `alternate_play_cost` shape, so it stays a controlled copy of production data
      * rather than an invented one.

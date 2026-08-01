@@ -8,7 +8,7 @@ namespace App\Plugin\Riftbound\Service\DeckAnalyse;
  * Reads the generated `Resources/Knowledge/CardAst/{cardId}.json` artifacts.
  *
  * The AST is the only deterministic source for what a card *does* — the rules text is
- * prose, and matching it with a regex is exactly what `docs/DECK_ANALYSE.md` §9.4 warns
+ * prose, and matching it with a regex is exactly what `src/Plugin/Riftbound/document/deck-analyse/usage-bound.md#corpus` warns
  * against (that approach missed two recursion cards out of eight).
  *
  * The directory is injected rather than derived so tests can point at a fixture tree; the

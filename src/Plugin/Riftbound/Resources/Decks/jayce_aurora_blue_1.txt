@@ -1,0 +1,40 @@
+Legend:
+1 Jayce, Defender of Tomorrow
+
+Champion:
+1 Jayce, Brilliant Inventor
+
+MainDeck:
+3 Promising Future
+3 Flurry of Blades
+3 Mobilize
+3 Catalyst of Aeons
+3 Dazzling Aurora
+3 Elder Dragon
+3 Dredge Up
+2 Challenge
+2 Sabotage
+2 Bellows Breath
+2 Downstage Dramatics
+2 Sprite Burst
+2 Questionable Tome
+2 Hextech Disc
+1 Garbage Grabber
+1 Sprite Queen
+1 Temporal Breach
+1 Dr. Mundo, Expert
+
+Battlefields:
+1 Forgotten Monument
+1 Heisho, Shell of the World
+1 Threshold of the Gray
+
+Runes:
+6 Mind Rune
+6 Body Rune
+
+Sideboard:
+3 Turn to Dust
+1 Sabotage
+1 Bellows Breath
+1 Repulse

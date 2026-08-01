@@ -99,6 +99,8 @@ final class DeckAnalyseService
             ->setScrewRisk($result->screwRisk)
             ->setRoleDensity($result->roleDensity)
             ->setPlayability($result->playability)
+            ->setOpeningHandKeep($result->openingHandKeep)
+            ->setDeckExhaustion($result->deckExhaustion)
             ->setMaxUses($result->maxUses)
             ->setParameters($result->parameters)
             ->setComputedAt(new \DateTimeImmutable())

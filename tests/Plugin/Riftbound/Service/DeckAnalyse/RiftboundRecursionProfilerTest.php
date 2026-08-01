@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The profiler is what makes the usage bound trustworthy: it decides, per card, whether a
  * recursion effect can actually bring it back. Reading the rules text with a regex missed
- * two of the nine recursion cards of the corpus (`docs/DECK_ANALYSE.md` §9.4), so the
+ * two of the nine recursion cards of the corpus (`src/Plugin/Riftbound/document/deck-analyse/usage-bound.md#corpus`), so the
  * assertions below cover the shapes that broke it — a nested effect, a `self` determiner,
  * a tag filter and a quantity.
  *
@@ -64,7 +64,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
      * Only the `alternate_play_cost` ability of the card itself is one extra execution of
      * that card — the fixture here is the grant shape, which writes `grantedKeywordId`
      * and must stay invisible to `hasFlow()`. Confusing the two would add a phantom use
-     * to every copy of the granting card (`docs/DECK_ANALYSE.md` §9.5).
+     * to every copy of the granting card (`src/Plugin/Riftbound/document/deck-analyse/usage-bound.md#flow`).
      */
     public function test_granting_a_keyword_to_another_card_is_not_having_it(): void
     {
@@ -119,7 +119,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
      * The enumeration alone is a one-way guard — it catches a recursion card that
      * disappears, never one that appears. A new set is exactly when that matters: the
      * Vendetta corpus added a ninth card (`ven-103-166`) that no assertion here would have
-     * noticed, while `docs/DECK_ANALYSE.md` §9.5 kept claiming eight. Hence the corpus-wide
+     * noticed, while `src/Plugin/Riftbound/document/deck-analyse/usage-bound.md#flow` kept claiming eight. Hence the corpus-wide
      * sweep below: any card the profiler starts or stops seeing as an enabler fails here.
      */
     public function test_the_real_corpus_still_exposes_its_recursion_cards(): void
@@ -184,7 +184,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
         self::assertSame(
             $all,
             $this->allRecursionCards($profiler, $corpusDir),
-            'The corpus recursion cards changed — update this list and docs/DECK_ANALYSE.md §9.5.',
+            'The corpus recursion cards changed — update this list and src/Plugin/Riftbound/document/deck-analyse/usage-bound.md#flow.',
         );
     }
 
@@ -248,7 +248,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
         self::assertSame(
             $all,
             $this->allTrashPlayCards($profiler, $corpusDir),
-            'The corpus play-from-trash cards changed — update this list and docs/DECK_ANALYSE.md §9.5.',
+            'The corpus play-from-trash cards changed — update this list and src/Plugin/Riftbound/document/deck-analyse/usage-bound.md#flow.',
         );
     }
 

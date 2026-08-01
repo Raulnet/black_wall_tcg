@@ -18,7 +18,7 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
  *
  * Known limitation: a card whose AST still holds unresolved nodes may hide a recursion
  * effect the walk cannot see. The bound is then under-counted for that card, never
- * over-counted — see `docs/DECK_ANALYSE.md` §9.
+ * over-counted — see `src/Plugin/Riftbound/document/deck-analyse/usage-bound.md`.
  */
 final class RiftboundRecursionProfiler
 {

@@ -1,0 +1,166 @@
+# Analyse de deck Riftbound
+
+> État : **implémenté et vérifié sur le corpus** (16 decks : 13 préconstruits, dont les 2
+> Vendetta Shen et Zed, plus 3 listes de joueur — 2 Lux combo et 1 Jayce Aurora).
+> Dernière mise à jour : 2026-08-02.
+>
+> La couche **générique** (contrat Core ↔ plugin, entité, primitives mathématiques) est
+> décrite dans [`docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md). Ce dossier-ci
+> ne contient que ce qui est propre à Riftbound — et il est voisin de
+> [`../RiftboundCoreRules_en_EN.md`](../RiftboundCoreRules_en_EN.md), la source de tous les
+> numéros de règle cités.
+>
+> Lire d'abord `docs/PROJECT_GUIDELINES.md` (déterminisme, vocabulaires fermés, changements
+> ancrés dans les règles, séparation offline/runtime).
+
+<a id="les-documents"></a>
+## Les documents
+
+| Fichier | Contenu | Classe |
+|---|---|---|
+| [`kpi-draw.md`](kpi-draw.md) | KPI 1, 2, 3, 5, 7, 9, 12 — main deck seul | `RiftboundDrawKpi` |
+| [`kpi-resources.md`](kpi-resources.md) | KPI 4, 8, 10, 11 — main deck × rune deck | `RiftboundResourceKpi` |
+| [`kpi-combo.md`](kpi-combo.md) | KPI 6 — le seul qui raisonne sur des *groupes* | `RiftboundComboKpi` |
+| [`usage-bound.md`](usage-bound.md) | `maxUses` : trash, récursion, Flow, Burn — **pas une probabilité** | `RiftboundUsageBound` |
+| [`limits.md`](limits.md) | Décisions de conception, points ouverts, boucles de ressources | — |
+| [`verification.md`](verification.md) | Comment c'est vérifié, et ce que ça a trouvé | — |
+
+**Le découpage suit la population tirée, pas le sens des KPI**, exactement comme le code.
+Ce n'est pas cosmétique : mélanger la famille « pioche » et la famille « ressources » dans
+une seule classe est *comment* un screw risk daltonien a survécu longtemps — le KPI 4
+mesurait les couleurs d'un côté, le KPI 8 les ignorait de l'autre, et rien ne rendait la
+couture visible ([`kpi-resources.md`](kpi-resources.md#couleur-et-reductions)).
+
+## Le modèle de jeu, et d'où il vient
+
+Tout défaut ci-dessous est tiré de `src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md`,
+jamais choisi à l'estime. Les numéros de règle sont dans les docblocks du code.
+
+| Fait | Règle | Conséquence dans le code |
+|---|---|---|
+| Main Deck ≥ 40 cartes, **Chosen Champion inclus** | 103.2 | — |
+| Le Chosen Champion démarre en Champion Zone | 103.2.a.1, 133.4 | **La population piochable est 39**, pas 40 |
+| Le champion est jouable depuis cette zone | 108.3.d, 419.1.a | Coup garanti, hors probabilité (KPI 6 et 8) |
+| Il ne peut pas revenir en Champion Zone | 108.3.c | Le coup garanti est en réalité « au plus une fois » |
+| Rune Deck = exactement 12 cartes | 103.3.a | Population séparée pour le KPI 4 |
+| Chaque joueur pioche 4 | 116 | `openingHandSize = 4` |
+| Mulligan : jusqu'à 2 cartes mises de côté, repiochées, puis recyclées en fond de deck | 117.1–117.3 | `mulliganSize = 2` |
+| 1 pioche par tour | 413.2.a | `drawsPerTurn = 1` |
+| 2 runes channelées par tour | 315.3.b | `runesPerTurn = 2` |
+| En Duel, le joueur second channel 1 rune en plus au T1 ; **les deux piochent** | 485.7 | `extraRuneOnTheDraw = 1` ; `cardsSeen` ne dépend pas de qui commence |
+| Maximum 3 copies d'un même nom | 103.2.b | `maxCopies = 3` (borne du KPI 5) |
+
+**Seul le mode Duel (1v1, règle 485 — Best of 1) est modélisé**, et l'analyse porte donc sur
+**une manche**. Deux voisins sont hors périmètre pour des raisons différentes :
+
+- les modes **FFA** (487.7, 488.7, 489.7) suppriment la première pioche du joueur qui
+  commence, ce qui décalerait tous les `cardsSeen` — c'est un changement de formule ;
+- le mode **1v1 (Match)** de la règle 486 est un Best of 3 : la formule ne bouge pas, mais le
+  **deck** change entre les manches via le sideboard, et une analyse par deck ne peut pas
+  décrire ça. Voir [les pistes](limits.md#pistes).
+
+Cartes vues à la fin du tour T : `4 + T × 1 (+ extraDrawsByTurn[T])`.
+Runes disponibles au tour T : `min(12, 2 × T (+1 si on est second))`.
+
+**Pourquoi la fenêtre s'arrête au T6.** Ce n'est pas un chiffre rond : c'est l'horloge du
+jeu. Le Victory Score est de 8 points (194.3), un joueur marque 1 point par battlefield tenu
+et par tour (469.2, plafonné par la 470), et le Duel met **2 battlefields en jeu** (485.4.a).
+À 1–2 points par tour, une partie se décide dans cet intervalle — un KPI qui ne répond qu'au
+tour 14 ne répond donc jamais ([le seuil de consistance](limits.md#seuil-de-consistance)).
+
+
+<a id="parametres"></a>
+## Paramètres
+
+Tous surchargeables à l'appel, tous réécrits dans `DeckAnalyse::$parameters` avec leur
+valeur effective — une analyse se relit toujours avec les hypothèses qui l'ont produite.
+
+| Paramètre | Défaut | Note |
+|---|---|---|
+| `openingHandSize` | `4` | Règle 116 |
+| `mulliganSize` | `2` | Règle 117.1 |
+| `turns` | `[1..6]` | Tours analysés |
+| `onThePlay` | `true` | `false` ⇒ +1 rune au T1 (485.7) |
+| `drawsPerTurn` | `1` | Règle 413.2.a |
+| `extraDrawsByTurn` | `[]` | Cumulatif : `[3 => 2, 6 => 5]` |
+| `burnByTurn` | `[]` | Cumulatif, cartes brûlées (règle 440) — **voir [Burn](usage-bound.md#burn)** |
+| `runesPerTurn` | `2` | Règle 315.3.b |
+| `extraRuneOnTheDraw` | `1` | Règle 485.7 |
+| `maxCopies` | `3` | Règle 103.2.b |
+| `consistencyThreshold` | `0.5` | Seul défaut qu'aucune règle ne dicte — [le seuil de consistance](limits.md#seuil-de-consistance) |
+| `floodThreshold` / `floodThresholds` | `2` / `[]` | Seuil global, puis surcharges par carte |
+| `targetCards` | `[]` | Vide ⇒ toutes les cartes distinctes du main deck |
+| `combos` | `[]` | Vide ⇒ paire champion × gear dérivée |
+| `roles` | `[]` | Vide ⇒ dérivé des classifications |
+| `mainDeckSize` / `runeDeckSize` / `runeSplit` | dérivés du deck | Surchargeables pour tester un build hypothétique |
+
+`extraDrawsByTurn` et `burnByTurn` sont des **entrées de l'appelant, pas des dérivations**.
+Les effets de pioche du corpus sont massivement conditionnels (« when I win a combat,
+draw 1 », « spend 3 XP, exhaust: Draw 1 ») et ceux de burn tout autant (« when I move, you
+may… », « when you hold here ») : estimer combien se déclenchent au tour 3 est une hypothèse
+stratégique, et la coder en dur serait exactement l'heuristique inventée que
+`PROJECT_GUIDELINES.md` interdit. Laissés vides, ils veulent dire « aucune pioche
+supplémentaire » et « aucun burn », jamais « une valeur par défaut raisonnable ».
+
+<a id="utilisation"></a>
+## Utilisation
+
+```php
+// Le service est autowiré ; l'analyseur du jeu est résolu depuis $deck->getGame().
+$analyse = $deckAnalyseService->analyse($deck);
+
+// Avec des hypothèses explicites.
+$analyse = $deckAnalyseService->analyse($deck, [
+    'onThePlay' => false,              // on joue second
+    'consistencyThreshold' => 0.5,
+    'extraDrawsByTurn' => [3 => 2, 6 => 5],
+    'burnByTurn' => [3 => 4, 6 => 9],  // auto-meule assumée ([Burn](usage-bound.md#burn))
+]);
+
+// Clefé par Card::getOriginId(). Valeur réelle mesurée sur « Annie Proving Grounds » :
+// ['<originId>' => ['name' => 'Disintegrate', 'copies' => 3, 'probability' => 0.2838], …]
+$analyse->getOpeningHandProbabilities();
+$analyse->getParameters();                // les hypothèses effectives du calcul
+$analyse->getComputedAt();
+
+// KPI 2 : trois lectures. Valeur réelle mesurée sur « Annie Proving Grounds » :
+// ['ogn-170-298' => ['name' => 'Morbid Return', 'copies' => 3,
+//                    'byTurn' => [1 => 0.345224, …, 4 => 0.508152, 6 => 0.600175],
+//                    'atLeastByTurn' => [1 => [2 => 0.038297, 3 => 0.001094], …],
+//                    'medianTurn' => 4, 'thresholdTurn' => null], …]
+$analyse->getCumulativeDrawProbabilityByTurn();
+
+// KPI 12 : jusqu'où le reste de cette analyse est vrai. `exhaustionTurn` à null = la
+// fenêtre n'épuise jamais la pile, le cas ordinaire.
+// ['mainDeckSize' => 39, 'exhaustionTurn' => null, 'validThroughTurn' => 6,
+//  'byTurn' => [6 => ['cardsSeen' => 10, 'remaining' => 29, 'exhausted' => false], …]]
+$analyse->getDeckExhaustion();
+
+// KPI 11 : la décision de mulligan. Valeur réelle mesurée sur « Garen Proving Grounds » :
+// ['criterion' => 'at_least_one_playable_card', 'openingHandSize' => 4, 'resources' => 2,
+//  'playableCopies' => 6.0, 'keepable' => 0.5025, 'championProbability' => 0.0,
+//  'keepableWithChampion' => 0.5025,
+//  'afterMulligan' => [0 => 0.5025, 1 => 0.5878, 2 => 0.6605],
+//  'gain' => [0 => 0.0, 1 => 0.0853, 2 => 0.1580]]
+$analyse->getOpeningHandKeep();
+
+// KPI 10 : « en main » et « payable » réunis. Valeur réelle mesurée sur « Shen » :
+// ['ogn-043-298' => ['name' => 'Charm', 'copies' => 2, 'energy' => 1, 'power' => 1,
+//                    'domains' => ['calm'], 'runesInDomain' => 6,
+//                    'byTurn' => [1 => ['runesChannelled' => 2, 'affordable' => true,
+//                                       'inHand' => 0.242915, 'colour' => 0.772727,
+//                                       'probability' => 0.187707], …]], …]
+$analyse->getPlayability();
+
+// Axe séparé : une borne d'usage, pas une probabilité ([la borne d'usage](usage-bound.md)). `maxUses` à null = non bornée.
+// ['<originId>' => ['name' => 'Sai Scout', 'copies' => 3, 'recursionUses' => 3,
+//                   'trashPlayUses' => 0, 'maxUses' => 6, 'selfReplayable' => false,
+//                   'selfLooping' => false, 'astAvailable' => true,
+//                   'enablers' => [['name' => 'Morbid Return', 'copies' => 3,
+//                                   'kind' => 'return', …]]], …]
+$analyse->getMaxUses();
+```
+
+`UnsupportedDeckAnalyseException` est levée si aucun plugin ne réclame le jeu du deck :
+c'est une erreur de configuration (plugin incomplet), pas une erreur utilisateur — elle
+doit être bruyante plutôt que produire une analyse vide.

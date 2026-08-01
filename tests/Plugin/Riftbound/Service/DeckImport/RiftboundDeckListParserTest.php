@@ -56,12 +56,18 @@ final class RiftboundDeckListParserTest extends TestCase
         ], $lines);
     }
 
+    /**
+     * The vocabulary stays closed: an unknown header is an error, not a silently ignored
+     * block, because it means the corpus grew a concept we do not model yet. `Sideboard` used
+     * to be this test's example and is now a known section — which is exactly the event this
+     * guard exists to force us to notice rather than to absorb.
+     */
     public function test_it_rejects_an_unknown_section_header(): void
     {
         $this->expectException(InvalidDeckListException::class);
-        $this->expectExceptionMessage('Unknown deck section "Sideboard"');
+        $this->expectExceptionMessage('Unknown deck section "Maybeboard"');
 
-        $this->parser->parse("Sideboard:\n1 Gust\n");
+        $this->parser->parse("Maybeboard:\n1 Gust\n");
     }
 
     public function test_it_rejects_a_line_without_a_quantity(): void
@@ -78,6 +84,40 @@ final class RiftboundDeckListParserTest extends TestCase
         $this->expectExceptionMessage('appears before any section header');
 
         $this->parser->parse("3 Gust\n");
+    }
+
+    /**
+     * `Sideboard` is the one section header the Core Rules do not name — it is how a player
+     * adapts between the games of a Best of 3 match (rule 486), and that half of the rules
+     * lives in the tournament document rather than in this one. Parsed rather than rejected
+     * so the cards survive the import; kept out of every population because the composition
+     * only reads the four sections the rules do define. The assertion below is what pins that
+     * separation, so a future section cannot drift into the drawable pile by being added to
+     * the map alone.
+     */
+    public function test_it_parses_a_sideboard_without_letting_it_reach_a_population(): void
+    {
+        $lines = $this->parser->parse("MainDeck:\n3 Gust\n\nSideboard:\n2 Turn to Dust\n");
+
+        self::assertSame(
+            [
+                ['quantity' => 3, 'name' => 'Gust', 'section' => 'main'],
+                ['quantity' => 2, 'name' => 'Turn to Dust', 'section' => 'sideboard'],
+            ],
+            $lines,
+        );
+
+        self::assertContains('sideboard', RiftboundDeckListParser::UNGROUNDED_SECTIONS);
+        self::assertNotContains(
+            'sideboard',
+            [
+                RiftboundDeckListParser::SECTIONS['maindeck'],
+                RiftboundDeckListParser::SECTIONS['runes'],
+                RiftboundDeckListParser::SECTIONS['legend'],
+                RiftboundDeckListParser::SECTIONS['champion'],
+            ],
+            'A section the rules do not define must never be one the composition reads.',
+        );
     }
 
     public function test_it_derives_the_deck_name_from_the_file_name(): void

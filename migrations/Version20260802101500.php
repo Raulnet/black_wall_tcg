@@ -13,7 +13,7 @@ use Doctrine\Migrations\AbstractMigration;
  *
  * It is the join the other payloads left open — the cumulative draw KPI answers "is it in
  * my hand", the rune consistency KPI answers "do I have that Domain", and nothing
- * multiplied them (see `docs/DECK_ANALYSE.md` §4, KPI 10). A separate column rather than a
+ * multiplied them (see `src/Plugin/Riftbound/document/deck-analyse/kpi-resources.md#kpi-10`). A separate column rather than a
  * field folded into an existing payload: it is keyed by card like the draw KPI but carries
  * the rune deck's contribution too, and merging it would make either payload lie about
  * which population it was drawn from.

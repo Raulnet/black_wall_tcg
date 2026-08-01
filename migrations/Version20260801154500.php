@@ -13,7 +13,7 @@ use Doctrine\Migrations\AbstractMigration;
  *
  * It gets its own column rather than joining the nine hypergeometric payloads because it
  * is not a probability — a card returned from the trash is played again without being
- * drawn again (see `docs/DECK_ANALYSE.md` §9). Existing rows are backfilled with an empty
+ * drawn again (see `src/Plugin/Riftbound/document/deck-analyse/usage-bound.md`). Existing rows are backfilled with an empty
  * object; the next `DeckAnalyseService::analyse()` fills them.
  */
 final class Version20260801154500 extends AbstractMigration
