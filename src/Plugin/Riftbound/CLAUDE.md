@@ -58,7 +58,12 @@ to keep them in sync, or existing outputs silently become schema-invalid.
 `Resources/Knowledge/*.json` (`Lexicon`, `KeywordDictionary`, `TagDictionary`,
 `EffectDictionary`, `EventDictionary`) are the closed vocabularies — a new game concept
 must extend a dictionary, never be absorbed as a parser special-case.
-`Resources/Knowledge/CardAst/*.json` is generated output, not hand-edited.
+`Resources/Knowledge/CardAst/*.json` is generated output, not hand-edited — and **not
+tracked in git** (gitignored since the corpus reached 100% resolution). A fresh clone has
+none of it: run `php bin/console riftbound:ast:generate` before anything that reads those
+artifacts. The two tests that do (`CardAstSchemaContractTest`,
+`RiftboundRecursionProfilerTest`) skip explicitly rather than fail when the directory is
+empty, so a green test run on a fresh clone does **not** mean those guards ran.
 
 ### Debugging discipline for this pipeline (see handoff doc §4-§5 for full detail)
 

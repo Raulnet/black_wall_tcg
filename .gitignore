@@ -13,4 +13,10 @@ locale/
 # and far too heavy to track.
 /public/images/game/*/cards/
 
+# CardAst artifacts, regenerated in full by `php bin/console riftbound:ast:generate`
+# from cards.normalized.json + the closed dictionaries. Deterministic and now 100%
+# resolved, so tracking ~1180 generated files only produced review noise.
+# The command recreates the directory itself — no .gitkeep needed.
+/src/Plugin/Riftbound/Resources/Knowledge/CardAst/
+
 *.local
