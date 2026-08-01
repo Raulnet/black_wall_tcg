@@ -38,6 +38,9 @@ final class TargetPhraseParser
     /** Generic terms consumed like a type word but NOT a real CardTypeId - "a card"/"a permanent" means no type restriction at all, not a 7th enum value. */
     private const GENERIC_OBJECT_WORDS = ['card', 'permanent'];
     private const CONTROLLER_WORDS = ['you' => 'friendly', 'opponent' => 'enemy'];
+
+    /** Same closed DomainId vocabulary as CardAst.schema.json/SymbolDictionary rune ids, minus 'colorless' (never written as a target qualifier). */
+    private const DOMAIN_WORDS = ['order', 'mind', 'body', 'calm', 'chaos', 'fury'];
     // 'facedown zone' is the ZONE canonical the Lexer produces for the raw
     // word "facedown" (Lexicon.json ZONE entry, shared with "in its Facedown
     // Zone" phrasing) - but "a facedown card"/"a facedown unit" uses it
@@ -46,7 +49,7 @@ final class TargetPhraseParser
     // CardAst.schema.json, just never wired to this adjective position
     // before (found via "you control a facedown card at a battlefield"
     // falling through to UnresolvedConditionNode in InEffectConditionParser).
-    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token', 'stun' => 'is_stunned', 'mighty' => 'is_mighty', 'facedown zone' => 'is_hidden_facedown'];
+    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token', 'stun' => 'is_stunned', 'mighty' => 'is_mighty', 'facedown zone' => 'is_hidden_facedown', 'empowered' => 'is_empowered'];
     private const PRONOUNS = ['it' => 'target_binding', 'them' => 'target_binding', 'me' => 'self', 'this' => 'self', 'i' => 'self'];
     private const NUMBER_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
     private const EXCLUDING_DETERMINERS = ['another', 'other'];
@@ -156,6 +159,20 @@ final class TargetPhraseParser
             $quantity = ['kind' => 'constant', 'amount' => ctype_digit($canonicalWords[0]) ? (int) $canonicalWords[0] : self::NUMBER_WORDS[$canonicalWords[0]]];
             $determinerWord = 'at_least';
             $pos = 3;
+        } elseif ((ctype_digit($canonicalWords[0]) || isset(self::NUMBER_WORDS[$canonicalWords[0]]))
+            && ($canonicalWords[1] ?? null) === 'or' && ($canonicalWords[2] ?? null) === 'fewer'
+        ) {
+            // "if you control 4 OR FEWER runes" (Eclipse Dragon ven-016-166,
+            // Renekton ven-019-166/ven-019a-166, and the tail condition of
+            // Baccai Sandspinner ven-001-166) - the exact mirror of the "N or
+            // more" branch just above, token for token: the tokenizer emits
+            // [Number][Connector:or][Word] for both, only the final word
+            // differs ("fewer" vs "more", verified by running the Lexer on the
+            // real card text). 'fewer' is the only spelling evidenced; "or
+            // less" would be a separate word and is not added on speculation.
+            $quantity = ['kind' => 'constant', 'amount' => ctype_digit($canonicalWords[0]) ? (int) $canonicalWords[0] : self::NUMBER_WORDS[$canonicalWords[0]]];
+            $determinerWord = 'at_most';
+            $pos = 3;
         } elseif (preg_match('/^([0-9]+)\+$/', $canonicalWords[0], $atLeastMatch) === 1) {
             // "7+ units here" (The Grand Plaza) / "8+ runes" (ogs-004-024) /
             // "4+ units at that battlefield" (ogs-023-024) - an at-least
@@ -173,15 +190,24 @@ final class TargetPhraseParser
             $determinerWord = 'exactly';
             $pos = 1;
         } elseif (
-            isset(self::CONTROLLER_WORDS[$canonicalWords[0]])
+            (isset(self::CONTROLLER_WORDS[$canonicalWords[0]]) || $canonicalWords[0] === "opponents'")
             && isset($canonicalWords[1])
             && (in_array(rtrim($canonicalWords[1], 's'), self::OBJECT_TYPE_WORDS, true) || isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[1]]))
         ) {
+            // "OPPONENTS' SPELLS cost [E]1 more." (Helm of Suppression,
+            // ven-045-166) - the possessive-plural spelling of the same
+            // controller prefix, accepted only HERE (leading position,
+            // immediately followed by a type/adjective word) rather than
+            // added to CONTROLLER_WORDS: that constant is also consulted
+            // mid-phrase (the "X you control" positions below), where
+            // "opponents'" instead introduces a ZONE owner ("up to 3 cards
+            // FROM OPPONENTS' TRASHES", Disposal Order unl-103-219) and
+            // already has its own handling.
             // "enemy unit" / "friendly unit" - bare CONTROLLER-word prefix, no
             // article at all (not even "your"/"each") - e.g. Against the Odds:
             // "for each enemy unit there". Distinct from "your X" only in
             // using the plain controller word instead of the possessive.
-            $impliedController = self::CONTROLLER_WORDS[$canonicalWords[0]];
+            $impliedController = self::CONTROLLER_WORDS[$canonicalWords[0]] ?? 'enemy';
             $determinerWord = 'each';
             $pos = 1;
             $viaControllerPrefix = true;
@@ -219,6 +245,24 @@ final class TargetPhraseParser
             // lookup) does the actual matching.
             $determinerWord = 'each';
             $pos = 0;
+        } elseif ($canonicalWords[0] === 'the' && isset($canonicalWords[1])
+            && (isset(self::CONTROLLER_WORDS[$canonicalWords[1]])
+                || in_array(rtrim($canonicalWords[1], 's'), self::OBJECT_TYPE_WORDS, true))
+        ) {
+            // "Choose a friendly unit and an enemy unit. ... give THE
+            // FRIENDLY UNIT +2 [Might] this turn." (Rampage, ven-083-166) -
+            // the definite article referring back to something already
+            // chosen in the same ability. 'the' was missing from the
+            // determiner list entirely, so any such phrase failed the whole
+            // parse and vanished into _unparsedContext.
+            //
+            // Admitted only when the very next word is a controller word or
+            // an object type: "the" opens far too many ordinary sentences
+            // ("The first time...", "the rest", "the top card") for a bare
+            // article to be safe on its own, and every one of those keeps
+            // failing here exactly as before.
+            $determinerWord = 'the';
+            $pos = 1;
         } elseif (!in_array($canonicalWords[0], ['a', 'one', 'each', 'every', 'all', 'target', 'another', 'other'], true)) {
             return null;
         } else {
@@ -318,6 +362,8 @@ final class TargetPhraseParser
         }
 
         $namedConditions = [];
+        $domainIds = [];
+        $includesAbilities = false;
         $bareTokenAsNoun = false;
         if ($pos < $count && isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]])) {
             // "Your tokens enter ready." (Renata Glasc, Industrialist) -
@@ -382,6 +428,24 @@ final class TargetPhraseParser
         if ($pos < $count && isset(self::CONTROLLER_WORDS[$canonicalWords[$pos]])) {
             $controller = self::CONTROLLER_WORDS[$canonicalWords[$pos]];
             $pos++;
+        }
+
+        // "Give an enemy BODY (:rb_rune_body:) unit -5 [Might] this turn."
+        // (Decree of Insight ven-061-166 and its 5 cycle siblings - Decrees
+        // of Discord/Focus/Rage/Strength/Unity) - the object's DOMAIN as a
+        // filter qualifier, written as the domain's name immediately
+        // followed by its own rune symbol in parentheses. The parentheses
+        // are already stripped by the caller's punctuation filter, so the
+        // shape reaching here is exactly <domain word> <rune_DOMAIN symbol>.
+        // Requiring BOTH halves, and requiring them to name the SAME domain,
+        // is what keeps this away from ordinary capitalized words: "Body"
+        // and "Order" are also everyday English, but never followed by their
+        // matching rune symbol unless this construction is meant.
+        if ($pos + 1 < $count && in_array($canonicalWords[$pos], self::DOMAIN_WORDS, true)
+            && $canonicalWords[$pos + 1] === 'rune_' . $canonicalWords[$pos]
+        ) {
+            $domainIds[] = $canonicalWords[$pos];
+            $pos += 2;
         }
 
         // "a friendly Mighty unit" (Sacrifice, unl-173-219) - a predicate
@@ -628,7 +692,11 @@ final class TargetPhraseParser
         // (targetBindingId: null), the same "leave it dangling, a LATER
         // antecedent-fill pass resolves it" convention already used
         // everywhere else a bare pronoun possessive appears mid-target.
-        if ($pos + 2 < $count && $canonicalWords[$pos] === 'from'
+        // "Choose a unit IN THEIR TRASH and play it..." (Kharox ven-114-166)
+        // uses "in" where Insightful Investigator uses "from"; both name the
+        // zone the object is selected from, and the preposition carries no
+        // distinction the schema records (ZoneRefNode has no direction).
+        if ($pos + 2 < $count && in_array($canonicalWords[$pos], ['from', 'in'], true)
             && $canonicalWords[$pos + 1] === 'their'
             && in_array($canonicalWords[$pos + 2], $zoneWords, true)
         ) {
@@ -731,6 +799,17 @@ final class TargetPhraseParser
                 $cardTypeIds[] = $afterConnectorWord;
                 $pos = $afterConnectorPos + 1;
             }
+            // "YOUR SPELLS AND ABILITIES can't be countered." / "if A SPELL
+            // OR ABILITY YOU CONTROL would give..." (Mel, Newly Awakened
+            // ven-069-166/ven-069a-166) - an Ability is NOT a card (it has no
+            // CardTypeId and never will), so it cannot join cardTypeIds; the
+            // separate includesAbilities flag (schema 2.130) records that the
+            // selection spans both. Same connector position as the second
+            // type word just above, checked only if that did not match.
+            if ($afterConnectorWord === 'ability') {
+                $includesAbilities = true;
+                $pos = $afterConnectorPos + 1;
+            }
         }
 
         // "at MY battlefield" (Lee Sin, Centered: "Other buffed friendly
@@ -778,6 +857,48 @@ final class TargetPhraseParser
         ) {
             $namedConditions[] = 'targets_me';
             $pos += 3;
+        }
+
+        // "Each spell THAT CHOOSES ONE OR MORE UNITS HERE THAT ARE FRIENDLY
+        // TO IT costs [Rainbow] less." (Sandswept Tomb, ven-164-166, the only
+        // corpus card with this shape) - the same rule 355.10 "chooses"
+        // relative clause as targets_me just above, but describing a CLASS of
+        // chosen object rather than self, so it needs a nested filter
+        // (targetsFilter, schema 2.131) instead of a fixed predicate.
+        //
+        // Matched as one exact skeleton, like targets_me, rather than by
+        // recursing into a nested target-phrase parse: nothing else in the
+        // corpus nests a relative clause inside a relative clause, and the
+        // two halves here each mean something this scan cannot express
+        // generically anyway -
+        //  - "here" is load-bearing (this is a Battlefield: without it the
+        //    discount would apply to friendly units anywhere), so it becomes
+        //    is_at_my_battlefield rather than being consumed and dropped the
+        //    way a bare "here" is elsewhere in this method.
+        //  - "friendly TO IT" is friendly to the SPELL's controller, who need
+        //    not be this battlefield's controller - so controller='friendly'
+        //    (which is always relative to the ability's own controller) would
+        //    be wrong, and controllerRef points at the spell being filtered.
+        // "one or more" adds nothing to encode: a nested filter is satisfied
+        // by at least one match by construction.
+        //
+        // NOTE the canonical is 'choose', NOT the 'chosen' targets_me matches
+        // on: the third-person "chooses" is an Action token canonicalizing to
+        // 'choose', while the bare "choose" Irelia prints is a Target token
+        // canonicalizing to 'chosen'. Verified against real tokenizer output,
+        // not assumed - the two forms of the same English verb land on two
+        // different canonicals.
+        $targetsFilter = null;
+        if (array_slice($canonicalWords, $pos, 12) === [
+            'that', 'choose', 'one', 'or', 'more', 'unit', 'here', 'that', 'are', 'you', 'to', 'it',
+        ]) {
+            $targetsFilter = [
+                'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                'controller' => null, 'namedConditions' => ['is_at_my_battlefield'], 'lacksNamedConditions' => [],
+                'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [], 'hasNamedTag' => null,
+                'controllerRef' => ['role' => 'controller_of_filtered_object'],
+            ];
+            $pos += 12;
         }
 
         // "a unit WITH LESS MIGHT THAN ME" (Alpha Wildclaw unl-057-219,
@@ -855,8 +976,58 @@ final class TargetPhraseParser
             }
         }
 
+        // "Spells with [Flow] YOU PLAY FROM YOUR TRASH cost [E]2 less..."
+        // (Stargazer, ven-098-166) - a relative clause naming both WHO plays
+        // the object and the zone it is played from. Without it the subject
+        // parse stopped at "[Flow]", leaving "you play from your trash" where
+        // StaticAbilityParser expected the verb, so the whole ability failed.
+        // The object is in that zone at the moment it is played, so this is
+        // the ordinary TargetNode.zone, not a separate origin concept.
+        if ($pos + 4 < $count && $canonicalWords[$pos] === 'you' && $canonicalWords[$pos + 1] === 'play'
+            && $canonicalWords[$pos + 2] === 'from' && $canonicalWords[$pos + 3] === 'your'
+            && in_array($canonicalWords[$pos + 4], $zoneWords, true)
+        ) {
+            $controller ??= 'friendly';
+            $zone = ['zoneId' => str_replace(' ', '_', $canonicalWords[$pos + 4]), 'owner' => ['role' => 'controller']];
+            $pos += 5;
+        }
+
+        // "YOUR UNITS THAT ARE [EMPOWERED] have +2 [Might] (including me)."
+        // (Aurok General, ven-130-166, the only corpus card with this shape)
+        // - a relative clause instead of the usual attributive adjective
+        // ("your Empowered units"). Same NamedConditionId either way, so this
+        // just consumes the extra "that are"/"that is" wrapper.
+        //
+        // "(including me)" is consumed by the caller's punctuation handling
+        // and carries no meaning of its own: "your units" already includes
+        // this card, so the parenthetical only forestalls a misreading.
+        if ($pos + 2 < $count && $canonicalWords[$pos] === 'that'
+            && in_array($canonicalWords[$pos + 1], ['are', 'is'], true)
+            && isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos + 2]])
+        ) {
+            $namedConditions[] = self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos + 2]];
+            $pos += 3;
+        }
+
+        // "choose a card FROM AMONG THEM and draw it." (Lightning Rush
+        // ven-156-166 + 11 other printings) - the candidate pool is the set
+        // established by an earlier step ("Look at the top 3 cards..."), not
+        // a whole zone. Every one of those cards silently dropped the phrase
+        // before: 'zone' says WHERE to look and 'filter' says WHAT qualifies,
+        // and neither can say "only these ones". Left as a dangling
+        // target_binding for the usual antecedent pass, like any other
+        // plural pronoun.
+        $fromAmong = null;
+        if ($pos + 2 < $count && $canonicalWords[$pos] === 'from'
+            && $canonicalWords[$pos + 1] === 'among'
+            && in_array($canonicalWords[$pos + 2], ['them', 'these'], true)
+        ) {
+            $fromAmong = ['role' => 'target_binding', 'targetBindingId' => null];
+            $pos += 3;
+        }
+
         $determiner = in_array($determinerWord, ['each', 'every', 'all', 'other'], true) ? 'each'
-            : (in_array($determinerWord, ['target', 'any', 'exactly', 'at_least'], true) ? $determinerWord
+            : (in_array($determinerWord, ['target', 'any', 'exactly', 'at_least', 'at_most', 'the'], true) ? $determinerWord
                 : ($quantity !== null ? 'up_to' : 'a'));
 
         $filter = [
@@ -871,6 +1042,16 @@ final class TargetPhraseParser
             'statComparisons' => $statComparisons,
             'hasNamedTag' => $hasNamedTag,
         ];
+        // Same "only when actually matched" convention as controllerRef
+        // below - a domain qualifier appears on 6 corpus cards, so an
+        // unconditional empty array here would churn every other target
+        // node in the corpus for nothing.
+        if ($domainIds !== []) {
+            $filter['domainIds'] = $domainIds;
+        }
+        if ($includesAbilities) {
+            $filter['includesAbilities'] = true;
+        }
         // Added only when actually matched ("they control"/"they play",
         // Abandoned Hall unl-205-219) - omitted otherwise rather than
         // carrying an unconditional null, per this project's established
@@ -879,16 +1060,26 @@ final class TargetPhraseParser
         if ($controllerRef !== null) {
             $filter['controllerRef'] = $controllerRef;
         }
+        // Same conditional-key convention as controllerRef above: one corpus
+        // card sets it (Sandswept Tomb, ven-164-166).
+        if ($targetsFilter !== null) {
+            $filter['targetsFilter'] = $targetsFilter;
+        }
+
+        $target = [
+            'bindingId' => null,
+            'determiner' => $determiner,
+            'quantity' => $quantity,
+            'filter' => $filter,
+            'zone' => $zone,
+            'reference' => $boundReference,
+        ];
+        if ($fromAmong !== null) {
+            $target['fromAmong'] = $fromAmong;
+        }
 
         return [
-            'target' => [
-                'bindingId' => null,
-                'determiner' => $determiner,
-                'quantity' => $quantity,
-                'filter' => $filter,
-                'zone' => $zone,
-                'reference' => $boundReference,
-            ],
+            'target' => $target,
             'consumed' => $pos,
         ];
     }

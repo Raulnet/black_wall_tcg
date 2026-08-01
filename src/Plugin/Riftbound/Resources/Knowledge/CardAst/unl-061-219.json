@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-061-219",
     "computedFromRulesTextHash": "7694b906857ab78d7017000707db84df7ee8aa204675a4deb680c0fe08214e2a",
     "abilities": [
@@ -20,7 +20,8 @@
                     "amount": 2,
                     "domain": null
                 }
-            ]
+            ],
+            "consequence": null
         },
         {
             "kind": "spell_effect",

@@ -11,6 +11,13 @@ services:
     App\:
         resource: '../src/'
 
+    # Generated CardAst artifacts: the deterministic source of what a card does, read by
+    # the deck usage bound (`docs/DECK_ANALYSE.md` §9). Injected as a directory so tests
+    # can point at a fixture tree.
+    App\Plugin\Riftbound\Service\RiftboundCardAstReader:
+        arguments:
+            $cardAstDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Knowledge/CardAst'
+
     App\Core\Llm\OpenAiClient:
         arguments:
             $apiKey: '%env(OPENAI_API_KEY)%'

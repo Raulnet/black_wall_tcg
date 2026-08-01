@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "sfd-136-221",
     "computedFromRulesTextHash": "1261585e1123b3987fcac0e5c1a79043925bfb6d583f21e2046e706b44751a28",
     "abilities": [
@@ -20,7 +20,8 @@
                     "amount": 2,
                     "domain": null
                 }
-            ]
+            ],
+            "consequence": null
         },
         {
             "kind": "spell_effect",
@@ -30,7 +31,7 @@
                 "effectId": "counter",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_92",
+                    "bindingId": "binding_114",
                     "determiner": "a",
                     "quantity": null,
                     "filter": {

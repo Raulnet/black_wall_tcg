@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-084-219",
     "computedFromRulesTextHash": "d2698a5f09b54fdbbb54a6657abbb26541ec8956a5c5486e5dfb1315415e925e",
     "abilities": [
@@ -8,9 +8,10 @@
             "permissiveKeywordIds": [],
             "trigger": {
                 "events": [
-                    "card_played"
+                    "card_played",
+                    "beginning_phase_started"
                 ],
-                "logic": null,
+                "logic": "or",
                 "reference": {
                     "role": "controller"
                 },

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "sfd-151-221",
     "computedFromRulesTextHash": "82dc6f80668b3539c581ab988649395ed9ab7402f5d1c6c14498d177526a2189",
     "abilities": [
@@ -20,7 +20,8 @@
                     "amount": 2,
                     "domain": null
                 }
-            ]
+            ],
+            "consequence": null
         },
         {
             "kind": "spell_effect",

@@ -1,16 +1,8 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-t01",
     "computedFromRulesTextHash": "21ea53c01a9d040691193a5c7773aa88681b5aa2a68dd1f8062eb61d2722a8ce",
     "abilities": [
-        {
-            "kind": "static",
-            "condition": null,
-            "modifier": {
-                "kind": "sequence",
-                "steps": []
-            }
-        },
         {
             "kind": "static",
             "condition": null,

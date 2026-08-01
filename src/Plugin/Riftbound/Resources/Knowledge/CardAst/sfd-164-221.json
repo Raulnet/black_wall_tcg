@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "sfd-164-221",
     "computedFromRulesTextHash": "95181faf64f30e52c91e22b71605c0e076147bd60763dac4c0ff08e01e9480ed",
     "abilities": [
@@ -16,43 +16,20 @@
                 "kind": "sequence",
                 "steps": [
                     {
-                        "kind": "conditional",
-                        "condition": {
-                            "kind": "logical",
-                            "op": "not",
-                            "conditions": [
-                                {
-                                    "kind": "named",
-                                    "conditionId": "was_played_from_hand",
-                                    "of": {
-                                        "bindingId": null,
-                                        "determiner": "self",
-                                        "quantity": null,
-                                        "filter": {},
-                                        "zone": null,
-                                        "reference": {
-                                            "role": "self"
-                                        }
-                                    }
-                                }
-                            ]
+                        "kind": "cost_modifier",
+                        "appliesTo": "own_play_cost",
+                        "appliesToFilter": null,
+                        "reductionPerMatch": {
+                            "kind": "resource",
+                            "resource": "energy",
+                            "amount": 2,
+                            "domain": null
                         },
-                        "then": {
-                            "kind": "cost_modifier",
-                            "appliesTo": "own_play_cost",
-                            "reductionPerMatch": {
-                                "kind": "resource",
-                                "resource": "energy",
-                                "amount": 2,
-                                "domain": null
-                            },
-                            "reductionIsChoice": false,
-                            "countedBy": null,
-                            "minimumCost": null,
-                            "linkedCostBinding": null,
-                            "direction": "decrease"
-                        },
-                        "else": null
+                        "reductionIsChoice": false,
+                        "countedBy": null,
+                        "minimumCost": null,
+                        "linkedCostBinding": null,
+                        "direction": "decrease"
                     },
                     {
                         "kind": "action",

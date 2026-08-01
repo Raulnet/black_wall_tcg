@@ -62,7 +62,13 @@ final class RiftboundCardNormalizer
     /**
      * Single definition of what belongs to the Riftbound corpus, shared by every consumer
      * of cards.json: a valid entry that is not one of the vendor/internal placeholder
-     * cards whose id starts with "ven-".
+     * cards whose id starts with "xxx-".
+     *
+     * The excluded prefix used to be "ven-", which was wrong: "ven" is the Vendetta SET
+     * code (228 real, printed cards), not a placeholder marker. Excluding it kept the
+     * whole set out of the corpus, and with it rules 827-829's Empower/Empowered/Flow -
+     * including every Flow card the usage bound in docs/DECK_ANALYSE.md 9.3 was designed
+     * around and had never once seen real data for.
      */
     public function isCorpusCard(mixed $card): bool
     {
@@ -72,7 +78,7 @@ final class RiftboundCardNormalizer
 
         $rawId = $card['id'] ?? null;
 
-        return is_string($rawId) && $rawId !== '' && !str_starts_with($rawId, 'ven-');
+        return is_string($rawId) && $rawId !== '' && !str_starts_with($rawId, 'xxx-');
     }
 
     /**

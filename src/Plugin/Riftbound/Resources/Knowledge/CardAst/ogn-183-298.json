@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "ogn-183-298",
     "computedFromRulesTextHash": "9c75eeacb79c412bd893a6ee22d43038ae4236ae358d8e97988df665e61f295d",
     "abilities": [
@@ -78,9 +78,25 @@
                         "_unparsedContext": [
                             "into",
                             "your",
-                            "hand",
-                            "and",
-                            "recycle",
+                            "hand"
+                        ]
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "recycle",
+                        "amount": null,
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
                             "the",
                             "rest"
                         ]

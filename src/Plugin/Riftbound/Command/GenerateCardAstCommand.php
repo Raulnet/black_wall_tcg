@@ -192,6 +192,16 @@ final class GenerateCardAstCommand extends Command
             }
 
             $rulesText = $card['rules']['text'] ?? '';
+            // The six Vendetta basic Rune cards (ven-r01..ven-r06) carry the
+            // literal placeholder "[NO TEXT]" in the source data rather than
+            // an empty string. It is not rules text and must not be parsed as
+            // any: treated as absent, which yields the empty abilities array
+            // the schema already prescribes for a vanilla card. Normalised
+            // here, at the single point the corpus text enters the pipeline,
+            // rather than teaching a parser to recognise a data artifact.
+            if (trim($rulesText) === '[NO TEXT]') {
+                $rulesText = '';
+            }
             $cardTypeIds = array_column($card['classification']['cardTypes'] ?? [], 'id');
             $isSpell = in_array('spell', $cardTypeIds, true);
 

@@ -71,6 +71,7 @@ final class AbilityShapeClassifier
         }
 
         return $this->matchOnceEachTurnPrefix($nonPunctuation)
+            ?? $this->matchSkipReplacement($nonPunctuation)
             ?? $this->matchWouldInsteadReplacement($tokens, $nonPunctuation)
             ?? $this->matchWouldRevealFromDeckReplacement($nonPunctuation)
             ?? $this->matchWhenTrigger($nonPunctuation)
@@ -135,6 +136,31 @@ final class AbilityShapeClassifier
             && $afterOnceEachTurn[0]->canonical === 'when'
         ) {
             return AbilityShape::Triggered;
+        }
+
+        return null;
+    }
+
+    // "Skip your Draw Phase." (Endless Riches, ven-022-166, the only
+    // corpus card with this shape) - rule 443.4 states outright that
+    // Skip IS a Replacement Effect, and rule 443.1.a uses THIS EXACT
+    // sentence as its own worked example ("This is a replacement effect
+    // that replaces a player's Draw Phase with nothing"). Without this
+    // entry the sentence falls through to the Static fallback, where the
+    // subject grammar has nothing to bind "Skip" to. Keyed on the ACTION
+    // token 'skip' in leading position only - "skip" never appears
+    // mid-sentence anywhere in the corpus, and a leading imperative is
+    // the format rule 443.1.b prescribes ("Skip [event or procedure of
+    // the turn]").
+    /**
+     * @param list<LexicalToken> $nonPunctuation the group's tokens with punctuation stripped
+     */
+    private function matchSkipReplacement(array $nonPunctuation): ?AbilityShape
+    {
+        $first = $nonPunctuation[0];
+
+        if ($first->type === LexicalTokenType::Action && $first->canonical === 'skip') {
+            return AbilityShape::Replacement;
         }
 
         return null;

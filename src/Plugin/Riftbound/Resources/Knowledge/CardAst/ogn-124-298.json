@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "ogn-124-298",
     "computedFromRulesTextHash": "f7164f004000cbea5bf183eebaeb8a04ef5f0fe19432a1795c14ae71ff5377c5",
     "abilities": [
@@ -24,7 +24,7 @@
                 "effectId": "buff",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_8",
+                    "bindingId": "binding_12",
                     "determiner": "a",
                     "quantity": null,
                     "filter": {

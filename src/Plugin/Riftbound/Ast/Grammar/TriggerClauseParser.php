@@ -54,6 +54,14 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  */
 final class TriggerClauseParser
 {
+    /** Same phase->start-event pairing as PhaseTriggerParser::PHASE_EVENT_MAP, duplicated (that map is private and this class must not depend on it). */
+    private const PHASE_START_EVENTS = [
+        'beginning phase' => 'beginning_phase_started',
+        'awaken phase' => 'awaken_phase_started',
+        'draw phase' => 'draw_phase_started',
+        'main phase' => 'main_phase_started',
+    ];
+
     public function __construct(
         private readonly TriggerSubjectParser $subjectParser,
         private readonly TriggerVerbMap $verbMap,
@@ -85,6 +93,26 @@ final class TriggerClauseParser
         $showdownBegins = $this->tryParseShowdownBeginsTrigger($tokens);
         if ($showdownBegins !== null) {
             return $showdownBegins;
+        }
+
+        $combatEnds = $this->tryParseCombatIWasInEndsTrigger($tokens);
+        if ($combatEnds !== null) {
+            return $combatEnds;
+        }
+
+        $mightThreshold = $this->tryParseOwnMightThresholdTrigger($tokens);
+        if ($mightThreshold !== null) {
+            return $mightThreshold;
+        }
+
+        $combatStarts = $this->tryParseCombatStartsHereTrigger($tokens);
+        if ($combatStarts !== null) {
+            return $combatStarts;
+        }
+
+        $expensivePlay = $this->tryParseExpensiveCardOrAbilityTrigger($tokens);
+        if ($expensivePlay !== null) {
+            return $expensivePlay;
         }
 
         $passiveMultiVerb = $this->tryParsePassiveMultiVerb($tokens);
@@ -137,6 +165,35 @@ final class TriggerClauseParser
             $pos += 1 + $moreConsumed;
         }
 
+        // "When you play this OR AT THE START OF YOUR BEGINNING PHASE, [Burn
+        // 1]." (Forgotten Relic ven-108-166, Sprite Queen unl-084-219) - a
+        // second alternative that is a PHASE clause, not a verb, so the
+        // verb-only loop above cannot reach it: the verb's own object ("this"
+        // / "me") sits between the verb and the "or", which stops that loop
+        // on its first iteration. Both cards were left reading "only when you
+        // play me", silently, with zero diagnostics. Scanned for separately
+        // over whatever the verb left behind, and the matched words are
+        // removed from the unparsed context so nothing is reported twice.
+        $unparsedFrom = $pos;
+        $skipSpan = null;
+        for ($i = $pos; $i + 3 < count($canonicalWords); $i++) {
+            if ($canonicalWords[$i] === 'or' && $canonicalWords[$i + 1] === 'at the start of'
+                && in_array($canonicalWords[$i + 2], ['your', 'their', 'the'], true)
+                && isset(self::PHASE_START_EVENTS[$canonicalWords[$i + 3]])
+            ) {
+                $eventIds[] = self::PHASE_START_EVENTS[$canonicalWords[$i + 3]];
+                $skipSpan = [$i, $i + 4];
+                break;
+            }
+        }
+        $unparsedWords = array_slice($rawWords, $unparsedFrom);
+        if ($skipSpan !== null) {
+            $unparsedWords = [
+                ...array_slice($rawWords, $unparsedFrom, $skipSpan[0] - $unparsedFrom),
+                ...array_slice($rawWords, $skipSpan[1]),
+            ];
+        }
+
         $triggerNode = [
             'events' => $eventIds,
             'logic' => count($eventIds) > 1 ? 'or' : null,
@@ -145,7 +202,7 @@ final class TriggerClauseParser
             // Extra context words not yet consumed (e.g. "here", "with a spell")
             // are intentionally NOT discarded - surfaced for the next stage
             // (ConditionNode-building) to turn into TriggerNode.filters.
-            '_unparsedContext' => array_slice($rawWords, $pos),
+            '_unparsedContext' => $unparsedWords,
         ];
 
         return ['triggerNode' => $triggerNode, 'remainderTokens' => $remainderTokens];
@@ -411,6 +468,274 @@ final class TriggerClauseParser
      * @param list<LexicalToken> $tokens
      * @return array{triggerNode: array, remainderTokens: list<LexicalToken>}|null
      */
+    /**
+     * "When a combat that I was in ends, ..." (Affectionate Poro ven-024-166
+     * and Mournful Witness ven-028-166, the only corpus cards with this
+     * shape) - the same "abstract event noun as subject" gap this class's
+     * docblock flags and tryParseShowdownBeginsTrigger above already handles
+     * for Showdowns: "a combat" names the EVENT, and the relative clause
+     * "that I was in" qualifies the event rather than the subject, so
+     * TriggerSubjectParser has nothing to bind (it reported unknown_subject).
+     *
+     * Rule 466.7 names the event outright ("1. Combat ends.") and 466.7.b
+     * confirms it is the moment abilities key off ("At the end of Combat or
+     * Combat ends effects take place") - hence the new EventId
+     * 'combat_ended' (schema 2.130), the natural sibling of the already
+     * present 'combat_opened'/'combat_won'/'combat_lost'.
+     *
+     * "a combat THAT I WAS IN" becomes reference=self with no extra filter,
+     * exactly as the existing 'combat_won'/'combat_lost' verbs already
+     * encode "When I win/lose a combat": the participation clause is what
+     * ties the event to this card, which is precisely what a self reference
+     * means on those siblings. Adding an is_in_combat filter on top would
+     * also be wrong at this instant - rule 466.7.a strips the attacker and
+     * defender designations as the combat ends, so the predicate rule 741.3
+     * defines is already false by then.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array{triggerNode: array, remainderTokens: list<LexicalToken>}|null
+     */
+    /**
+     * "When MY MIGHT BECOMES 10 OR MORE, empower me." (Renekton, Brute
+     * ven-092-166/ven-092a-166, the only corpus card with this shape).
+     *
+     * The subject is a STAT of the source, not an object or a player, so
+     * TriggerSubjectParser reported unknown_subject. Built as the new
+     * 'might_changed' EventId (schema 2.130) plus the threshold as a
+     * ComparisonConditionNode in TriggerNode.filters - the same decomposition
+     * rule 709 gives for the fixed-threshold 'became_mighty' ("at the moment
+     * its Might changes from being less than 5 to being 5 or greater"). The
+     * threshold stays data because, unlike Mighty, no rule names "Might 10".
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array{triggerNode: array, remainderTokens: list<LexicalToken>}|null
+     */
+    private function tryParseOwnMightThresholdTrigger(array $tokens): ?array
+    {
+        if ($tokens === [] || mb_strtolower($tokens[0]->canonical ?? $tokens[0]->raw) !== 'when') {
+            return null;
+        }
+
+        $words = [];
+        $indexes = [];
+        foreach ($tokens as $i => $token) {
+            if ($i === 0 || $token->type === LexicalTokenType::Punctuation) {
+                continue;
+            }
+            $words[] = $token;
+            $indexes[] = $i;
+        }
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (array_slice($canon, 0, 3) !== ['my', 'might', 'become']
+            || ($words[3] ?? null)?->type !== LexicalTokenType::Number
+            || array_slice($canon, 4, 2) !== ['or', 'more']
+        ) {
+            return null;
+        }
+
+        $commaIndex = null;
+        for ($i = $indexes[5] + 1, $count = count($tokens); $i < $count; $i++) {
+            if ($tokens[$i]->type === LexicalTokenType::Punctuation && $tokens[$i]->raw === ',') {
+                $commaIndex = $i;
+                break;
+            }
+        }
+
+        return [
+            'triggerNode' => [
+                'events' => ['might_changed'],
+                'logic' => null,
+                'reference' => ['role' => 'self'],
+                'filters' => [[
+                    'kind' => 'comparison',
+                    'operator' => 'greater_than_or_equal',
+                    'left' => [
+                        'kind' => 'stat_ref', 'stat' => 'might',
+                        'of' => TargetNodeFactory::forReference(['role' => 'self']),
+                        'aggregation' => null,
+                    ],
+                    'right' => ['kind' => 'constant', 'amount' => (int) $words[3]->raw],
+                ]],
+                '_unparsedContext' => [],
+            ],
+            'remainderTokens' => $commaIndex !== null ? array_slice($tokens, $commaIndex + 1) : [],
+        ];
+    }
+
+    private function tryParseCombatIWasInEndsTrigger(array $tokens): ?array
+    {
+        if ($tokens === [] || mb_strtolower($tokens[0]->canonical ?? $tokens[0]->raw) !== 'when') {
+            return null;
+        }
+
+        $nonPunctWords = [];
+        $nonPunctIndexes = [];
+        foreach ($tokens as $i => $token) {
+            if ($i === 0 || $token->type === LexicalTokenType::Punctuation) {
+                continue;
+            }
+            $nonPunctWords[] = mb_strtolower($token->canonical ?? $token->raw);
+            $nonPunctIndexes[] = $i;
+        }
+
+        if (array_slice($nonPunctWords, 0, 7) !== ['a', 'combat', 'that', 'i', 'was', 'in', 'ends']) {
+            return null;
+        }
+
+        $commaIndex = null;
+        for ($i = $nonPunctIndexes[6] + 1, $count = count($tokens); $i < $count; $i++) {
+            if ($tokens[$i]->type === LexicalTokenType::Punctuation && $tokens[$i]->raw === ',') {
+                $commaIndex = $i;
+                break;
+            }
+        }
+
+        return [
+            'triggerNode' => [
+                'events' => ['combat_ended'],
+                'logic' => null,
+                'reference' => ['role' => 'self'],
+                'filters' => [],
+                '_unparsedContext' => [],
+            ],
+            'remainderTokens' => $commaIndex !== null ? array_slice($tokens, $commaIndex + 1) : [],
+        ];
+    }
+
+    /**
+     * "When COMBAT STARTS HERE, the attacker and defender each [Add] [E]1."
+     * (Threshold of the Gray ven-166-166, the only corpus card with this
+     * shape) - the same "abstract event noun as subject" family as
+     * tryParseShowdownBeginsTrigger just below, on the already-existing
+     * 'combat_opened' EventId. "here" is dropped without a field of its own,
+     * the same convention that method uses: the source IS the battlefield.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array{triggerNode: array, remainderTokens: list<LexicalToken>}|null
+     */
+    /**
+     * "When you play A UNIT, GEAR, OR ACTIVATED ABILITY WITH ENERGY COST
+     * [E]7 OR MORE, you may exhaust me to ready up to 2 runes." (Curator of
+     * the Sands ven-145-166/ven-192-166).
+     *
+     * Two things the ordinary grammar cannot express together: an object
+     * list that mixes CARD TYPES with ACTIVATED ABILITIES (an ability is not
+     * a card - rule 417.6.b.2.a - so it cannot join cardTypeIds), and a cost
+     * threshold on the thing played. "Playing" an activated ability is loose
+     * printed wording for Using one (rule 377), which is a different event,
+     * hence the two EventIds joined by 'or'.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array{triggerNode: array, remainderTokens: list<LexicalToken>}|null
+     */
+    private function tryParseExpensiveCardOrAbilityTrigger(array $tokens): ?array
+    {
+        if ($tokens === [] || mb_strtolower($tokens[0]->canonical ?? $tokens[0]->raw) !== 'when') {
+            return null;
+        }
+
+        $words = [];
+        foreach ($tokens as $i => $token) {
+            if ($i === 0 || $token->type === LexicalTokenType::Punctuation) {
+                continue;
+            }
+            $words[] = $token;
+        }
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (array_slice($canon, 0, 11) !== [
+            'you', 'play', 'a', 'unit', 'gear', 'or', 'activate', 'ability',
+            'with', 'energy', 'cost',
+        ] || ($words[11] ?? null)?->type !== LexicalTokenType::Symbol
+            || array_slice($canon, 12, 2) !== ['or', 'more']
+        ) {
+            return null;
+        }
+
+        $threshold = (int) (preg_replace('/\D/', '', $words[11]->raw) ?: '0');
+
+        // The trigger clause runs to the comma AFTER "or more", not the first
+        // comma in the sentence: the object list has its own commas.
+        $commaIndex = null;
+        $seen = 0;
+        foreach ($tokens as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                $seen++;
+                if ($seen === 3) {
+                    $commaIndex = $i;
+                    break;
+                }
+            }
+        }
+
+        return [
+            'triggerNode' => [
+                'events' => ['card_played', 'ability_activated'],
+                'logic' => 'or',
+                'reference' => ['role' => 'controller'],
+                'filters' => [[
+                    'kind' => 'matches_filter',
+                    'of' => ['role' => 'event_param', 'eventParam' => 'card'],
+                    'filter' => [
+                        'cardTypeIds' => ['unit', 'gear'], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+                        'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [],
+                        'excludes' => null, 'includesAbilities' => true,
+                        'statComparisons' => [[
+                            'kind' => 'comparison',
+                            'operator' => 'greater_than_or_equal',
+                            'left' => [
+                                'kind' => 'stat_ref', 'stat' => 'energy_cost',
+                                'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
+                                'aggregation' => null,
+                            ],
+                            'right' => ['kind' => 'constant', 'amount' => $threshold],
+                        ]],
+                    ],
+                ]],
+                '_unparsedContext' => [],
+            ],
+            'remainderTokens' => $commaIndex !== null ? array_slice($tokens, $commaIndex + 1) : [],
+        ];
+    }
+
+    private function tryParseCombatStartsHereTrigger(array $tokens): ?array
+    {
+        if ($tokens === [] || mb_strtolower($tokens[0]->canonical ?? $tokens[0]->raw) !== 'when') {
+            return null;
+        }
+
+        $indexes = [];
+        $canon = [];
+        foreach ($tokens as $i => $token) {
+            if ($i === 0 || $token->type === LexicalTokenType::Punctuation) {
+                continue;
+            }
+            $canon[] = mb_strtolower($token->canonical ?? $token->raw);
+            $indexes[] = $i;
+        }
+        if (array_slice($canon, 0, 3) !== ['combat', 'starts', 'here']) {
+            return null;
+        }
+
+        $commaIndex = null;
+        for ($i = $indexes[2] + 1, $count = count($tokens); $i < $count; $i++) {
+            if ($tokens[$i]->type === LexicalTokenType::Punctuation && $tokens[$i]->raw === ',') {
+                $commaIndex = $i;
+                break;
+            }
+        }
+
+        return [
+            'triggerNode' => [
+                'events' => ['combat_opened'],
+                'logic' => null,
+                'reference' => ['role' => 'self'],
+                'filters' => [],
+                '_unparsedContext' => [],
+            ],
+            'remainderTokens' => $commaIndex !== null ? array_slice($tokens, $commaIndex + 1) : [],
+        ];
+    }
+
     private function tryParseShowdownBeginsTrigger(array $tokens): ?array
     {
         if ($tokens === [] || mb_strtolower($tokens[0]->canonical ?? $tokens[0]->raw) !== 'when') {

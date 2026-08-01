@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "sfd-012-221",
     "computedFromRulesTextHash": "f821c5d87d256556657938d6dfd6df4593b02495dba538577867ad88e440f013",
     "abilities": [
@@ -9,6 +9,7 @@
             "modifier": {
                 "kind": "cost_modifier",
                 "appliesTo": "own_play_cost",
+                "appliesToFilter": null,
                 "reductionPerMatch": {
                     "kind": "resource",
                     "resource": "energy",

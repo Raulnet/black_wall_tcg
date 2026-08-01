@@ -34,6 +34,29 @@ final class StatRefValueParser
     public function parse(array $words): ?array
     {
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        // "Increase my Might to ITS MIGHT this turn" (Dame the Despoiler,
+        // ven-079-166) - a POSSESSIVE stat reference, the short form of "the
+        // Might of <that object>" this class already reads. "its"/"their"
+        // point at an object bound earlier in the same ability (left dangling
+        // for the standard antecedent pass, as everywhere else a bare
+        // possessive appears), "my" at the ability's own source.
+        $possessives = ['its' => null, 'their' => null, 'my' => 'self'];
+        if (count($canon) === 2 && array_key_exists($canon[0], $possessives)
+            && in_array($canon[1], self::STATS, true)
+        ) {
+            $reference = $possessives[$canon[0]] === 'self'
+                ? ['role' => 'self']
+                : ['role' => 'target_binding', 'targetBindingId' => null];
+
+            return [
+                'kind' => 'stat_ref',
+                'stat' => $canon[1],
+                'of' => TargetNodeFactory::forReference($reference),
+                'aggregation' => null,
+            ];
+        }
+
         if (($canon[0] ?? null) !== 'the') {
             return null;
         }

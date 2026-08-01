@@ -23,6 +23,11 @@ known gaps, next card to fix). Read it before starting any CardAst/parser work â
 updated at the end of every session on that pipeline and is more current than this file
 for that specific area.
 
+`docs/DECK_ANALYSE.md` documents the other built offline layer: the hypergeometric deck
+KPI (`DeckAnalyseService` + `RiftboundDeckAnalyse`), the rules each default is grounded
+in, and the open questions on it. Read it before touching anything under
+`src/Core/Deck/`, `src/Core/Math/` or `RiftboundDeckAnalyse`.
+
 Only the Riftbound plugin has real content; `src/Plugin/CyberpunkTCG` is an empty
 placeholder for a future second game, and the "Core" (`src/Core`) is intentionally
 minimal/generic (LLM client interface, JSON schema validator interface) â€” game logic must

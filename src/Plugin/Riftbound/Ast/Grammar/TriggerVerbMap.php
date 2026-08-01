@@ -36,6 +36,23 @@ final class TriggerVerbMap
         // 'become' (a MODIFIER-type token, the same layer-identifying verb
         // family as give/have/lose); "Mighty" carries no canonical form of
         // its own here (bare WORD, matched lowercased).
+        'become ready' => ['unit_readied'],
+        // ^ "When I become ready, ..." (Fretful Feline ven-071-166, Jayce
+        // Hammer in Hand ven-088-166/ven-088a-166) - the SAME 'unit_readied'
+        // event the single verb "ready" already maps to (rule 419's Ready
+        // action), just written as a become-a-state transition rather than
+        // as the action done TO the unit. Needed as a phrase because
+        // "become" is its own MODIFIER token, so the bare-verb table below
+        // never sees "ready" at the subject-adjacent position.
+        'become empowered' => ['became_empowered'],
+        // ^ "When I become [Empowered], ..." - 13 Vendetta cards. Rule
+        // 441.2.a states outright that this transition IS a referenceable
+        // event ("When a Game Object becomes Empowered as a result of the
+        // Empower game action, that is an event that can similarly be
+        // referenced by game effects and abilities"), so it belongs here as
+        // the exact sibling of 'become mighty' above rather than being read
+        // as a state check. "Empowered" has no Lexicon entry and stays a
+        // bare WORD token (verified against real tokenizer output).
     ];
 
     /** @var array<string, list<string>> */
@@ -71,6 +88,19 @@ final class TriggerVerbMap
         'banish' => ['banish'],
         'channel' => ['channel'],
         'recycle' => ['recycle'],
+        // "When you BURN a unit this way, ..." (Forgotten Relic ven-108-166)
+        // - the Vendetta Burn action watched as an event. The EffectId of the
+        // same name already existed for the performing side; this is the
+        // trigger-side counterpart, the same both-sides pairing
+        // channel/recycle/banish already have.
+        'burn' => ['burn'],
+        // "When you EMPOWER something else, empower me." (Soul's Reflection
+        // ven-151-166/ven-195-166, Matriarch of War ven-153-166/ven-196-166)
+        // - the Empower ACTION performed by the controller, which produces
+        // exactly the transition rule 441.2.a names, so it maps to the same
+        // 'became_empowered' EventId the "become Empowered" phrase already
+        // uses; only the voice differs (who did it vs what happened).
+        'empower' => ['became_empowered'],
         'use' => ['ability_activated'],
         'buff' => ['unit_buffed'],
         'ready' => ['unit_readied'],

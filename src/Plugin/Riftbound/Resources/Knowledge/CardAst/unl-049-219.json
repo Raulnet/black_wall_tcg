@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-049-219",
     "computedFromRulesTextHash": "7f5306a2f1364f657a2a9036c7d2a2d670eff38dd28080a0294e5521c0d24493",
     "abilities": [
@@ -82,90 +82,88 @@
             }
         },
         {
-            "kind": "activated",
-            "costs": [
-                {
-                    "kind": "exhaust",
-                    "target": {
+            "kind": "static",
+            "condition": {
+                "kind": "comparison",
+                "operator": "greater_than_or_equal",
+                "left": {
+                    "kind": "stat_ref",
+                    "stat": "xp",
+                    "of": {
                         "bindingId": null,
                         "determiner": "self",
                         "quantity": null,
                         "filter": {},
                         "zone": null
                     }
+                },
+                "right": {
+                    "kind": "constant",
+                    "amount": 6
                 }
-            ],
-            "costModifiers": [],
-            "permissiveKeywordIds": [
-                "reaction"
-            ],
-            "effect": {
-                "kind": "sequence",
-                "steps": [
-                    {
-                        "kind": "action",
-                        "effectId": "add_resource",
-                        "amount": {
-                            "kind": "constant",
-                            "amount": 1
-                        },
-                        "target": null,
-                        "source": null,
-                        "fromZone": null,
-                        "toZone": null,
-                        "resource": "energy",
-                        "domain": null,
-                        "attribute": null,
-                        "attributeB": null,
-                        "enterExhausted": null,
-                        "ignoresCost": null,
-                        "costReduction": null,
-                        "_unparsedContext": []
-                    },
-                    {
-                        "kind": "action",
-                        "effectId": "add_resource",
-                        "amount": {
-                            "kind": "constant",
-                            "amount": 1
-                        },
-                        "target": null,
-                        "source": null,
-                        "fromZone": null,
-                        "toZone": null,
-                        "resource": "power",
-                        "domain": null,
-                        "attribute": null,
-                        "attributeB": null,
-                        "enterExhausted": null,
-                        "ignoresCost": null,
-                        "costReduction": null,
-                        "_unparsedContext": []
-                    }
-                ]
             },
-            "useRestriction": {
-                "kind": "use_restriction",
-                "purposes": null,
-                "frequency": null,
-                "condition": {
-                    "kind": "comparison",
-                    "operator": "greater_than_or_equal",
-                    "left": {
-                        "kind": "stat_ref",
-                        "stat": "xp",
-                        "of": {
+            "modifier": {
+                "kind": "activated",
+                "costs": [
+                    {
+                        "kind": "exhaust",
+                        "target": {
                             "bindingId": null,
                             "determiner": "self",
                             "quantity": null,
                             "filter": {},
                             "zone": null
                         }
-                    },
-                    "right": {
-                        "kind": "constant",
-                        "amount": 6
                     }
+                ],
+                "costModifiers": [],
+                "permissiveKeywordIds": [
+                    "reaction"
+                ],
+                "effect": {
+                    "kind": "sequence",
+                    "steps": [
+                        {
+                            "kind": "action",
+                            "effectId": "add_resource",
+                            "amount": {
+                                "kind": "constant",
+                                "amount": 1
+                            },
+                            "target": null,
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": "energy",
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        },
+                        {
+                            "kind": "action",
+                            "effectId": "add_resource",
+                            "amount": {
+                                "kind": "constant",
+                                "amount": 1
+                            },
+                            "target": null,
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": "power",
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        }
+                    ]
                 }
             }
         }

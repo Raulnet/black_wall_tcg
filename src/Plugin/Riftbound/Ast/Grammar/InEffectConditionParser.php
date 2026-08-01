@@ -60,6 +60,17 @@ final class InEffectConditionParser
         // does; that would need real disambiguation by the bound target's
         // own card type, not just the word.
         'attach' => 'is_equipped',
+        // "When you play me, ... choose an enemy gear. IF IT'S [EMPOWERED],
+        // disempower it. Otherwise, kill it." (Tomb-Raider Barbara
+        // ven-037-166, plus ven-127-166 with the same sentence) - rule 828's
+        // Empowered STATUS on a BOUND reference. The self-position reading
+        // ("If I'm [Empowered]") already existed in tryParseSelfStateClause,
+        // whose own comment named this exact table as the place to extend
+        // once a card checked the status on another object; these cards are
+        // that card. "Empowered" has no Lexicon entry and stays a plain Word
+        // token (verified against real tokenizer output), so the lower-cased
+        // raw word IS the key here.
+        'empowered' => 'is_empowered',
     ];
 
     /** Same duplicated-constant pattern as TargetPhraseParser/ActionEffectParser's own NUMBER_WORDS. */
@@ -101,6 +112,12 @@ final class InEffectConditionParser
             ?? $this->tryParseCurrentPhase($canon, $words)
             ?? $this->tryParseBoundStatComparison($canon, $words)
             ?? $this->tryParseEnemyUnitAloneHere($canon, $words)
+            ?? $this->tryParseThereIsExactCount($canon, $words)
+            ?? $this->tryParseIsYourTurn($canon)
+            ?? $this->tryParseDuringShowdownsHere($canon)
+            ?? $this->tryParseChosenObjectThisTurn($canon)
+            ?? $this->tryParseThereIsObject($canon)
+            ?? $this->tryParseYouHaveExactCount($canon)
             ?? $this->tryParseRevealedObject($canon, $words)
             ?? $this->tryParsePlayedCardThisTurn($canon, $words)
             ?? $this->tryParseDiscardedThisTurn($canon, $words)
@@ -113,6 +130,7 @@ final class InEffectConditionParser
             ?? $this->tryParseDiedAlone($canon, $words)
             ?? $this->tryParseDidNotDieAlone($canon, $words)
             ?? $this->tryParseCombatWhereAttackerAndTied($canon, $words)
+            ?? $this->tryParseNotDealtDamageThisTurn($canon, $words)
             ?? $this->tryParseSelfStateClause($canon, $words)
             ?? $this->tryParseMovedNTimesThisTurn($canon, $words)
             ?? $this->tryParseScoreWithinVictoryRange($canon, $words)
@@ -120,6 +138,7 @@ final class InEffectConditionParser
             ?? $this->tryParseExactHandAndUnitCounts($canon, $words)
             ?? $this->tryParseAssignedDamageThisTurn($canon, $words)
             ?? $this->tryParseSubjectAdjectiveState($canon, $words)
+            ?? $this->tryParseControlCountComparison($canon)
             ?? $this->tryParseSubjectExistenceOrEvent($canon, $words);
 
         if ($matched !== null) {
@@ -262,7 +281,12 @@ final class InEffectConditionParser
      */
     private function tryParseBoundStatComparison(array $canon, array $words): ?array
     {
-        if (($canon[0] ?? null) === 'it' && in_array($canon[1] ?? null, ['had', 'has'], true)
+        // "has" canonicalizes to the MODIFIER token 'have' (verified against
+        // real tokenizer output), which is why the original 'has' entry here
+        // never actually matched anything - Death from Below (unl-186-219)
+        // reached this branch through "had", which stays a raw word. Found on
+        // Wind and Ghosts (ven-106-166): "If it HAS 3 [Might] or less...".
+        if (($canon[0] ?? null) === 'it' && in_array($canon[1] ?? null, ['had', 'has', 'have'], true)
             && isset($words[2]) && $words[2]->type === LexicalTokenType::Number
             && isset($words[3]) && $words[3]->type === LexicalTokenType::Symbol && $words[3]->canonical === 'might'
             && ($canon[4] ?? null) === 'or' && in_array($canon[5] ?? null, ['less', 'more'], true)
@@ -295,6 +319,227 @@ final class InEffectConditionParser
      * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
      * @return array|null a ConditionNode-shaped array, or null if this shape did not match
      */
+    /**
+     * "if THERE IS EXACTLY ONE other unit you control here" (Shen, Scourge
+     * of Shadows ven-042-166/ven-042a-166/ven-170-166 and Shen, Leader of
+     * the Kinkou Order ven-138-166/ven-138a-166 - 5 corpus printings, one
+     * sentence).
+     *
+     * The existential-there phrasing with an EXACT count: the same
+     * ExistenceConditionNode the "alone here" shape just above already
+     * builds by hand, but with the object description delegated to
+     * TargetPhraseParser instead of hard-coded, since here it carries a real
+     * "other" exclusion and a controller qualifier.
+     *
+     * Gated on the OPERATOR token "exactly" (canonical 'equal'), which is
+     * what keeps this away from the other existential-there sentences in the
+     * corpus - "if there is A READY ENEMY UNIT here" (Dune Drake) and "if
+     * there are NO OTHER friendly units here" (the alone reminders) both
+     * lack it and keep their existing handling.
+     *
+     * A trailing "here" is turned into a real battlefield zone reference
+     * (same shape as the alone-here branch), rather than left to
+     * TargetPhraseParser's generic silent "here" skip - the count is only
+     * meaningful relative to a location.
+     *
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    /**
+     * "IF IT'S YOUR TURN, move a friendly unit in a showdown to base..."
+     * (Rogue Assassin, ven-139-166, the only corpus card with this shape).
+     *
+     * Rule 313: each turn has exactly one Turn Player. The check only means
+     * anything on an ability usable during an opponent's turn ([Action]/
+     * [Reaction]), which is exactly what this card is.
+     *
+     * @param list<string> $canon
+     * @return array|null a ConditionNode-shaped array, or null
+     */
+    /**
+     * "Use only if YOU'VE CHOSEN AN ENEMY UNIT THIS TURN..." (Hungry Wolf,
+     * ven-125-166).
+     *
+     * The same EventOccurredConditionNode shape as the "you've played a spell
+     * this turn" branch, on rule 355.10's Choose (targeting) action instead -
+     * the 'chosen' EventId already existed for triggers ("When an opponent
+     * chooses me"), just never as an embedded history check.
+     *
+     * @param list<string> $canon
+     * @return array|null a ConditionNode-shaped array, or null
+     */
+    private function tryParseChosenObjectThisTurn(array $canon): ?array
+    {
+        if (($canon[0] ?? null) !== "you've" || ($canon[1] ?? null) !== 'chosen'
+            || end($canon) !== 'this turn'
+        ) {
+            return null;
+        }
+
+        $objectWords = array_slice($canon, 2, -1);
+        $match = $this->targetParser->parse($objectWords);
+        if ($match === null || $match['consumed'] !== count($objectWords)
+            || !is_array($match['target']['filter'] ?? null)
+        ) {
+            return null;
+        }
+
+        return [
+            'kind' => 'event_occurred', 'eventId' => 'chosen', 'filter' => $match['target']['filter'],
+            'scope' => 'this_turn', 'count' => null, 'sourceCardTypeIds' => null, 'phase' => null,
+        ];
+    }
+
+    /**
+     * "DURING SHOWDOWNS HERE, cards with [Reaction] cost [Rainbow] more to
+     * play." (Mystic Vortex, ven-160-166, the only corpus card with this
+     * shape) - the leading clause StaticAbilityParser::splitLeadingCondition
+     * now hands over. Reuses the existing 'is_in_showdown' NamedConditionId
+     * (rules 144.1.c/154/806) on self: the card is the battlefield, so "here"
+     * and "this object is in a showdown" are the same statement.
+     *
+     * @param list<string> $canon
+     * @return array|null a ConditionNode-shaped array, or null
+     */
+    private function tryParseDuringShowdownsHere(array $canon): ?array
+    {
+        // The caller strips the leading While/As/If/During word before
+        // handing the condition over, so what arrives is just its content.
+        if ($canon !== ['showdowns', 'here'] && $canon !== ['a', 'showdown', 'here']) {
+            return null;
+        }
+
+        return ['kind' => 'named', 'conditionId' => 'is_in_showdown', 'of' => $this->asTargetNode(['role' => 'self'])];
+    }
+
+    private function tryParseIsYourTurn(array $canon): ?array
+    {
+        if ($canon !== ["it's", 'your', 'turn']) {
+            return null;
+        }
+
+        return ['kind' => 'named', 'conditionId' => 'is_your_turn', 'of' => $this->asTargetNode(['role' => 'controller'])];
+    }
+
+    /**
+     * "While THERE'S A STUNNED ENEMY UNIT HERE, I have +2 [Might]." (Kennen,
+     * Keeper of Balance ven-135-166/ven-135a-166).
+     *
+     * The plain existential-there with no count at all - the general case of
+     * tryParseThereIsExactCount just below, which requires the OPERATOR
+     * "exactly". Checked AFTER every other shape in the chain so it can only
+     * ever rescue a condition that would otherwise be unresolved.
+     *
+     * A trailing "here" becomes a real battlefield reference (same as the
+     * exact-count branch and the "alone here" one) rather than
+     * TargetPhraseParser's generic silent skip: an existence check is only
+     * meaningful relative to where it looks.
+     *
+     * @param list<string> $canon
+     * @return array|null a ConditionNode-shaped array, or null
+     */
+    /**
+     * "If YOU HAVE EXACTLY TWO UNITS THERE, they each get +1 [Might] this
+     * turn." (Shadow Dash, ven-148-166, the only corpus card with this
+     * shape) - the possessive phrasing of the exact-count existence check
+     * tryParseThereIsExactCount already builds for "there is exactly one
+     * other unit you control here". "you have" supplies the controller,
+     * which the object words then do not repeat.
+     *
+     * @param list<string> $canon
+     * @return array|null a ConditionNode-shaped array, or null
+     */
+    private function tryParseYouHaveExactCount(array $canon): ?array
+    {
+        if (array_slice($canon, 0, 3) !== ['you', 'have', 'equal']) {
+            return null;
+        }
+
+        $countWord = $canon[3] ?? '';
+        $count = $countWord === 'one' ? 1 : (self::NUMBER_WORDS[$countWord] ?? (ctype_digit($countWord) ? (int) $countWord : null));
+        $rest = array_slice($canon, 4);
+        if ($count === null || $rest === []) {
+            return null;
+        }
+
+        $match = $this->targetParser->parse($rest);
+        if ($match === null || $match['consumed'] !== count($rest)
+            || !is_array($match['target']['filter'] ?? null)
+            || ($match['target']['filter']['cardTypeIds'] ?? []) === []
+        ) {
+            return null;
+        }
+
+        $target = $match['target'];
+        $target['determiner'] = 'exactly';
+        $target['quantity'] = ['kind' => 'constant', 'amount' => $count];
+        $target['filter']['controller'] ??= 'friendly';
+
+        return ['kind' => 'existence', 'negated' => false, 'target' => $target];
+    }
+
+    private function tryParseThereIsObject(array $canon): ?array
+    {
+        $lead = $canon[0] ?? null;
+        $rest = $lead === "there's" ? array_slice($canon, 1)
+            : (($lead === 'there' && in_array($canon[1] ?? null, ['is', 'are'], true)) ? array_slice($canon, 2) : null);
+        if ($rest === null || $rest === []) {
+            return null;
+        }
+
+        $match = $this->targetParser->parse($rest);
+        if ($match === null || $match['consumed'] !== count($rest)
+            || !is_array($match['target']['filter'] ?? null)
+            || ($match['target']['filter']['cardTypeIds'] ?? []) === []
+        ) {
+            return null;
+        }
+
+        $target = $match['target'];
+        if (end($rest) === 'here') {
+            $target['zone'] = [
+                'zoneId' => 'battlefield', 'owner' => null,
+                'location' => TargetNodeFactory::forReference(['role' => 'self']),
+            ];
+        }
+
+        return ['kind' => 'existence', 'negated' => false, 'target' => $target];
+    }
+
+    private function tryParseThereIsExactCount(array $canon, array $words): ?array
+    {
+        if (($canon[0] ?? null) !== 'there' || !in_array($canon[1] ?? null, ['is', 'are'], true)
+            || ($canon[2] ?? null) !== 'equal'
+        ) {
+            return null;
+        }
+
+        $countWord = $canon[3] ?? '';
+        $count = $countWord === 'one' ? 1 : (self::NUMBER_WORDS[$countWord] ?? (ctype_digit($countWord) ? (int) $countWord : null));
+        if ($count === null) {
+            return null;
+        }
+
+        $rest = array_slice($canon, 4);
+        $match = $this->targetParser->parse($rest);
+        if ($match === null || $match['consumed'] !== count($rest)) {
+            return null;
+        }
+
+        $target = $match['target'];
+        $target['determiner'] = 'exactly';
+        $target['quantity'] = ['kind' => 'constant', 'amount' => $count];
+        if (end($rest) === 'here') {
+            $target['zone'] = [
+                'zoneId' => 'battlefield', 'owner' => null,
+                'location' => TargetNodeFactory::forReference(['role' => 'self']),
+            ];
+        }
+
+        return ['kind' => 'existence', 'negated' => false, 'target' => $target];
+    }
+
     private function tryParseEnemyUnitAloneHere(array $canon, array $words): ?array
     {
         if ($canon === ['a', 'opponent', 'unit', 'is', 'alone', 'here']) {
@@ -762,6 +1007,24 @@ final class InEffectConditionParser
             return ['kind' => 'named', 'conditionId' => 'is_mighty', 'of' => $this->asTargetNode(['role' => 'self'])];
         }
 
+        if ($afterIAm !== null && array_slice($afterIAm, 0, 1) === ['empowered']) {
+            // "When I move, you may deal 1 to a unit at a battlefield I moved
+            // to or from. If I'm [Empowered], deal 2 instead." (Akali, Deadly
+            // Weapon ven-021-166/ven-021a-166) - rule 828's Empowered STATUS
+            // checked on self, the same is_empowered NamedConditionId the
+            // Empowered keyword's own dependent ability is gated on
+            // (KeywordAbilityResolver::empoweredCondition). Sits beside
+            // 'mighty' above rather than in ADJECTIVE_STATE_WORDS because that
+            // table serves the BOUND-reference position ("if it's stunned"),
+            // and no corpus card yet writes "if it's Empowered" about another
+            // object - ven-127-166's "If it's [Empowered], disempower it" does,
+            // so this is the next place to extend when that card is reached.
+            // "Empowered" has no Lexicon entry and stays a plain Word token
+            // (verified by running the Lexer on the real card text), so the
+            // lower-cased canonical IS the raw word here.
+            return ['kind' => 'named', 'conditionId' => 'is_empowered', 'of' => $this->asTargetNode(['role' => 'self'])];
+        }
+
         if ($afterIAm !== null && array_slice($afterIAm, 0, 2) === ['in', 'combat']) {
             // "While I'm in combat, friendly spells cost..." (Vex, Cheerless
             // sfd-146-221, the only corpus card with this exact self-condition
@@ -841,16 +1104,28 @@ final class InEffectConditionParser
             $who = ['role' => 'controller'];
             $rest = array_slice($canon, 1);
         }
+        // "If your score is NOT within 3 points of the Victory Score, I enter
+        // ready." (Corrupted Dragon, ven-091-166) - the negated reading of
+        // the same proximity check, wrapped in the existing 'not'
+        // LogicalConditionNode rather than given a flag of its own, matching
+        // how every other negation in this class is expressed.
+        $negated = false;
+        if ($who !== null && $rest !== null && array_slice($rest, 0, 3) === ['score', 'is', 'not']) {
+            $negated = true;
+            $rest = [...array_slice($rest, 0, 2), ...array_slice($rest, 3)];
+        }
         if ($who !== null && $rest !== null && array_slice($rest, 0, 3) === ['score', 'is', 'within']
             && ctype_digit($rest[3] ?? '') && array_slice($rest, 4, 2) === ['points', 'of']
             && array_slice($rest, 6, 3) === ['the', 'victory', 'score']
         ) {
-            return [
+            $within = [
                 'kind' => 'within_range',
                 'value' => ['kind' => 'stat_ref', 'stat' => 'points', 'of' => TargetNodeFactory::forReference($who), 'aggregation' => null],
                 'of' => ['kind' => 'victory_score'],
                 'range' => ['kind' => 'constant', 'amount' => (int) $rest[3]],
             ];
+
+            return $negated ? ['kind' => 'logical', 'op' => 'not', 'conditions' => [$within]] : $within;
         }
 
         return null;
@@ -952,6 +1227,38 @@ final class InEffectConditionParser
      * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
      * @return array|null a ConditionNode-shaped array, or null if this shape did not match
      */
+    // "if I haven't been dealt damage this turn" (Affectionate Poro,
+    // ven-024-166, the only corpus card with this shape) - a per-OBJECT
+    // per-turn history predicate about self, so it joins the
+    // NamedConditionId family rather than becoming an
+    // EventOccurredConditionNode: that node constrains the affected object
+    // through a SelectorFilterNode, which has no way to say "and that object
+    // is this very card" (its controller/type/tag vocabulary describes
+    // CATEGORIES of object, never identity). Same shape as the existing
+    // per-player history predicates has_played_card_this_turn /
+    // has_discarded_card_this_turn / has_gained_xp_this_turn, just with
+    // of=self instead of of=controller. Negation via the existing 'not'
+    // LogicalConditionNode, exactly as the Empower keyword's own "Use only
+    // if not Empowered" restriction already negates is_empowered - the enum
+    // stays positive-only, as everywhere else here.
+    /**
+     * @param list<string> $canon lower-cased canonical form of $words, same positions
+     * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseNotDealtDamageThisTurn(array $canon, array $words): ?array
+    {
+        if ($canon !== ['i', "haven't", 'been', 'deal', 'damage', 'this turn']) {
+            return null;
+        }
+
+        return ['kind' => 'logical', 'op' => 'not', 'conditions' => [[
+            'kind' => 'named',
+            'conditionId' => 'has_been_dealt_damage_this_turn',
+            'of' => $this->asTargetNode(['role' => 'self']),
+        ]]];
+    }
+
     private function tryParseAssignedDamageThisTurn(array $canon, array $words): ?array
     {
         if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'assigned'
@@ -1051,6 +1358,15 @@ final class InEffectConditionParser
             // pronoun for the same not-yet-generally-solved antecedent
             // problem "it"/"its" already hit, not a new grammar shape.
             $pos = 4;
+        } elseif (($canon[0] ?? null) === 'this' && in_array($canon[1] ?? null, ['is', 'was'], true)) {
+            // "Opponents' spells cost [E]1 more. IF THIS IS [EMPOWERED], they
+            // cost [E]1[Rainbow] more instead." (Helm of Suppression,
+            // ven-045-166) - "this" is the SOURCE CARD, exactly like "I"/"I'm"
+            // just below, not a bound reference: a Gear says "this" where a
+            // Unit says "I" (the same split already visible in the Empower
+            // reminder texts, "Empower this" vs "Empower me").
+            $pos = 2;
+            $selfLead = true;
         } elseif (($canon[0] ?? null) === "i'm" || (($canon[0] ?? null) === 'i' && ($canon[1] ?? null) === 'am')) {
             // "While I'm buffed", "While I'm Mighty" - the source card's own
             // state, same adjective/type-check machinery as "it's X", just
@@ -1080,6 +1396,71 @@ final class InEffectConditionParser
         }
 
         return null;
+    }
+
+    /**
+     * "If you control FEWER RUNES THAN AN OPPONENT at the start of your
+     * Beginning Phase, ..." (Forsaken Baccai ven-005-166, Oasis Raider
+     * ven-006-166) - a comparison between TWO COUNTS, not an existence check.
+     *
+     * Checked immediately before tryParseSubjectExistenceOrEvent because both
+     * open on "you control": that method would otherwise match first and read
+     * the whole thing as "there exists a rune you control", silently dropping
+     * the entire "fewer ... than an opponent" comparison while still resolving.
+     *
+     * Both sides count the SAME object phrase, differing only in controller
+     * (rule 355.4's own reading of "than an opponent": the opponent's count of
+     * that same thing). ComparisonConditionNode + CountValueNode both already
+     * existed; nothing new was needed in the schema. "fewer" is the only
+     * spelling evidenced - "more" is accepted here because it is the same
+     * grammar with the operator flipped, not a guess about a different shape.
+     *
+     * The trailing phase clause is NOT this method's concern: it is split off
+     * upstream by StaticAbilityParser::tryParsePhaseTriggerInsideCondition,
+     * which turns it into the ability's trigger. This method only ever sees
+     * "you control fewer runes than a opponent" ("an" canonicalizes to "a").
+     *
+     * @param list<string> $canon lower-cased canonical form, punctuation stripped
+     * @return array|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseControlCountComparison(array $canon): ?array
+    {
+        if (($canon[0] ?? null) !== 'you'
+            || !in_array($canon[1] ?? null, ['control', 'controller', 'have'], true)
+            || !in_array($canon[2] ?? null, ['fewer', 'more'], true)
+        ) {
+            return null;
+        }
+
+        $objectMatch = $this->targetParser->parse(array_slice($canon, 3));
+        if ($objectMatch === null) {
+            return null;
+        }
+
+        $rest = array_slice($canon, 3 + $objectMatch['consumed']);
+        // Only the "an opponent" comparand is evidenced; anything else (a
+        // named player, a number, another object phrase) is a different
+        // comparison that must not be force-fitted into this one.
+        if ($rest !== ['than', 'a', 'opponent'] && $rest !== ['than', 'opponent']) {
+            return null;
+        }
+
+        // The controller lives on the FILTER, never on the TargetNode itself
+        // (TargetNode has no such property - setting one there produces a node
+        // that resolves fine but is invalid against the schema, which
+        // CardAstSchemaContractTest catches).
+        $countOf = static function (array $target, string $controller): array {
+            $target['filter']['controller'] = $controller;
+
+            return ['kind' => 'count', 'of' => $target];
+        };
+
+        return [
+            'kind' => 'comparison',
+            'operator' => $canon[2] === 'fewer' ? 'less_than' : 'greater_than',
+            'left' => $countOf($objectMatch['target'], 'friendly'),
+            'right' => $countOf($objectMatch['target'], 'enemy'),
+        ];
     }
 
     // "you control/have X", "an opponent controls X", "a player has X" -

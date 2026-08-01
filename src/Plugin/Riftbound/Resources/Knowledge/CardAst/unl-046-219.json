@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-046-219",
     "computedFromRulesTextHash": "27c2a960e3166158f2110ec7d5319c261a70d9e5109179cebfe298f27272870b",
     "abilities": [
@@ -18,7 +18,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_85",
+                            "bindingId": "binding_105",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -51,7 +51,7 @@
                             "zone": null,
                             "reference": {
                                 "role": "target_binding",
-                                "targetBindingId": "binding_85"
+                                "targetBindingId": "binding_105"
                             }
                         },
                         "attribute": "might",

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "sfd-202-221",
     "computedFromRulesTextHash": "7a0876c57ffce1032f7543b900f95ddc65a9f2c0f647537025d2224815c7a08a",
     "abilities": [
@@ -20,7 +20,7 @@
                         "effectId": "gain_control",
                         "amount": null,
                         "target": {
-                            "bindingId": "binding_98",
+                            "bindingId": "binding_121",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -64,7 +64,7 @@
                             "zone": null,
                             "reference": {
                                 "role": "target_binding",
-                                "targetBindingId": "binding_98"
+                                "targetBindingId": "binding_121"
                             }
                         },
                         "source": null,
@@ -80,78 +80,73 @@
                         "_unparsedContext": []
                     },
                     {
-                        "kind": "sequence",
-                        "steps": [
-                            {
-                                "kind": "action",
-                                "effectId": "lose_control",
-                                "amount": null,
-                                "target": {
-                                    "bindingId": null,
-                                    "determiner": "a",
-                                    "quantity": null,
-                                    "filter": {
-                                        "cardTypeIds": [
-                                            "unit"
-                                        ],
-                                        "tags": [],
-                                        "lacksTags": [],
-                                        "controller": null,
-                                        "namedConditions": [],
-                                        "lacksNamedConditions": [],
-                                        "hasKeywordIds": [],
-                                        "excludes": null,
-                                        "statComparisons": [],
-                                        "hasNamedTag": null
-                                    },
-                                    "zone": null,
-                                    "reference": {
-                                        "role": "target_binding",
-                                        "targetBindingId": "binding_98"
-                                    }
-                                },
-                                "source": null,
-                                "fromZone": null,
-                                "toZone": null,
-                                "resource": null,
-                                "domain": null,
-                                "attribute": null,
-                                "attributeB": null,
-                                "enterExhausted": null,
-                                "ignoresCost": null,
-                                "costReduction": null,
-                                "_unparsedContext": []
+                        "kind": "action",
+                        "effectId": "lose_control",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
                             },
-                            {
-                                "kind": "action",
-                                "effectId": "recall",
-                                "amount": null,
-                                "target": {
-                                    "bindingId": null,
-                                    "determiner": "self",
-                                    "quantity": null,
-                                    "filter": {},
-                                    "zone": null,
-                                    "reference": {
-                                        "role": "target_binding",
-                                        "targetBindingId": "binding_98"
-                                    }
-                                },
-                                "source": null,
-                                "fromZone": null,
-                                "toZone": null,
-                                "resource": null,
-                                "domain": null,
-                                "attribute": null,
-                                "attributeB": null,
-                                "enterExhausted": null,
-                                "ignoresCost": null,
-                                "costReduction": null,
-                                "_unparsedContext": [
-                                    "at end of",
-                                    "turn"
-                                ]
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "binding_121"
                             }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "recall",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "binding_121"
+                            }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "at end of",
+                            "turn"
                         ]
                     }
                 ]

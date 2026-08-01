@@ -50,6 +50,13 @@ class Deck
     )]
     private Collection $deckCards;
 
+    /**
+     * The current hypergeometric analysis, or null while it has never been computed.
+     * Owning side is `DeckAnalyse::$deck`; the analysis dies with the deck.
+     */
+    #[ORM\OneToOne(mappedBy: 'deck', cascade: ['persist', 'remove'])]
+    private ?DeckAnalyse $analyse = null;
+
     public function __construct()
     {
         $this->deckCards = new ArrayCollection();
@@ -121,6 +128,21 @@ class Deck
             if ($deckCard->getDeck() === $this) {
                 $deckCard->setDeck(null);
             }
+        }
+
+        return $this;
+    }
+
+    public function getAnalyse(): ?DeckAnalyse
+    {
+        return $this->analyse;
+    }
+
+    public function setAnalyse(DeckAnalyse $analyse): static
+    {
+        $this->analyse = $analyse;
+        if ($analyse->getDeck() !== $this) {
+            $analyse->setDeck($this);
         }
 
         return $this;

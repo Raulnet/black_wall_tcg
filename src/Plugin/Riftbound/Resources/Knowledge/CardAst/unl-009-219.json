@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-009-219",
     "computedFromRulesTextHash": "3c83425f9ef39869c70c3551f350171841563632c1dc3cdbda51557f2a33ee10",
     "abilities": [
@@ -14,7 +14,8 @@
                     "amount": 2,
                     "domain": null
                 }
-            ]
+            ],
+            "consequence": null
         },
         {
             "kind": "spell_effect",
@@ -24,7 +25,7 @@
                 "effectId": "ready",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_200",
+                    "bindingId": "binding_255",
                     "determiner": "a",
                     "quantity": null,
                     "filter": {

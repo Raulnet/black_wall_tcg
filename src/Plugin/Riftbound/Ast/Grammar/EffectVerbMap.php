@@ -100,6 +100,27 @@ final class EffectVerbMap
         // rather than needing a matchLose() disambiguator the way 'gain'
         // does for XP vs other objects.
         'lose' => 'spend_buff',
+        // The three Vendetta action verbs (rules 440/441/442). All three were
+        // ALREADY Lexicon ACTION canonicals and already EffectDictionary
+        // entries (burn since v1.x, with its own "Distinct from Burn Out"
+        // note) - only this map and the EffectId enum were missing, which is
+        // why every one of them surfaced as "unrecognized leaf effect" rather
+        // than as a dictionary gap.
+        //
+        // 'burn' takes an amount and no target ("[Burn 3]." - move 3 cards
+        // from the top of a Main Deck to its trash), the same generic shape as
+        // 'draw'/'discard'. 'empower'/'disempower' take a target and no amount
+        // ("Disempower it.", "Empower another gear."), the same generic shape
+        // as 'stun'/'ready'. Both fall out of the parser's existing
+        // number-then-target-phrase path with no special-casing here.
+        //
+        // 'burn' must NOT be aliased to the pre-existing 'burn_out': rule 431's
+        // Burn Out is the REPLACEMENT effect for drawing from an empty deck,
+        // rule 440's Burn is a deliberate mill. EffectDictionary.json keeps
+        // them as two entries for exactly that reason.
+        'burn' => 'burn',
+        'empower' => 'empower',
+        'disempower' => 'disempower',
     ];
 
     public function match(string $canonicalVerb): ?string

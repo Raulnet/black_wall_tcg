@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "ogn-195-298",
     "computedFromRulesTextHash": "ab86f6ae4ed395ecb59b5209a13dc079896f472eea366f40d6030c1f9945fc7f",
     "abilities": [
@@ -9,6 +9,7 @@
             "modifier": {
                 "kind": "cost_modifier",
                 "appliesTo": "own_play_cost",
+                "appliesToFilter": null,
                 "reductionPerMatch": {
                     "kind": "resource",
                     "resource": "energy",

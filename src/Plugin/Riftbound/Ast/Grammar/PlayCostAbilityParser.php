@@ -41,6 +41,15 @@ final class PlayCostAbilityParser
 {
     private int $nextBindingId = 1;
 
+    /**
+     * Deliberately NOT the same counter as $nextBindingId: both are global to
+     * a whole corpus run (bindings only need to be unique within one card),
+     * so drawing appliesTo names from the shared sequence would renumber the
+     * cost_binding_N of every card parsed after Dragon Roost - a corpus-wide
+     * artifact diff saying nothing at all.
+     */
+    private int $nextAppliesToBindingId = 1;
+
     public function __construct(
         private readonly CostClauseParser $costParser,
         private readonly TargetPhraseParser $targetParser,
@@ -211,12 +220,25 @@ final class PlayCostAbilityParser
             $canon = array_slice($canon, 4);
         }
 
-        if (($canon[0] ?? null) !== 'you' || ($canon[1] ?? null) !== 'may') {
+        // "ANY PLAYER may pay [Rainbow][Rainbow] as an additional cost to play
+        // a Dragon." (Dragon Roost, ven-157-166, the only corpus card with a
+        // subject other than "you" here) - a BATTLEFIELD offering the cost to
+        // everyone, so the payer is not this parser's usual implicit default
+        // (the ability's own controller) and has to be stated. Same field
+        // name and same null-means-controller convention as
+        // CostGatedEffectNode.payer, which solved the identical problem for
+        // "its controller may pay X to Y" (Altar of Blood, unl-206-219).
+        $subjectLength = 2;
+        $payer = null;
+        if (($canon[0] ?? null) === 'any' && ($canon[1] ?? null) === 'player' && ($canon[2] ?? null) === 'may') {
+            $subjectLength = 3;
+            $payer = ['role' => 'any_player'];
+        } elseif (($canon[0] ?? null) !== 'you' || ($canon[1] ?? null) !== 'may') {
             return null;
         }
 
         $asIndex = null;
-        for ($i = 2, $n = count($canon); $i + 3 < $n; $i++) {
+        for ($i = $subjectLength, $n = count($canon); $i + 3 < $n; $i++) {
             if ($canon[$i] === 'as' && in_array($canon[$i + 1], ['a', 'an'], true)
                 && $canon[$i + 2] === 'additional' && $canon[$i + 3] === 'cost'
             ) {
@@ -228,12 +250,39 @@ final class PlayCostAbilityParser
             return null;
         }
 
-        $costTokens = array_slice($first, 2, $asIndex - 2);
+        $costTokens = array_slice($first, $subjectLength, $asIndex - $subjectLength);
         $costResult = $this->costParser->parseSegment($costTokens);
         if ($costResult === [] || $costResult[0]['kind'] === 'unresolved') {
             return null;
         }
         $costChoice = $this->bindCostChoiceTarget($costResult[0]);
+
+        // A symbol run like "[E]1[Fury]" or "[Rainbow][Rainbow]" parses to
+        // SEVERAL CostNodes, all of which must be paid (an AND). Only
+        // $costResult[0] was ever kept here, which silently DISCARDED the
+        // rest - Blast Corps Cadet (sfd-013-221) recorded "[E]1" alone for
+        // "[E]1[Fury]", Akshan (sfd-109-221) one Body rune for two, and
+        // Dragon Roost (ven-157-166) one Rainbow for two. Kept as ONE
+        // alternative holding a CostNode LIST, since costChoices is an OR of
+        // alternatives (see its own $comment) - flattening them into separate
+        // entries would have said "pay any ONE of these" instead.
+        $andJoinedCost = null;
+        if (count($costResult) > 1) {
+            $rest = array_slice($costResult, 1);
+            foreach ($rest as $node) {
+                if (($node['kind'] ?? null) === 'unresolved') {
+                    return null;
+                }
+            }
+            $andJoinedCost = array_merge([$costChoice], array_map($this->bindCostChoiceTarget(...), $rest));
+        }
+
+        // "...as an additional cost TO PLAY A DRAGON." - every other corpus
+        // card ends this trailer with "me"/"this" (the ability's own source),
+        // which is the implicit default and stays unrepresented; Dragon Roost
+        // taxes a DIFFERENT card instead, so the trailer has to be parsed and
+        // carried. Bound so the consequence's "it" has something to point at.
+        $appliesTo = $this->parseAppliesToTrailer(array_slice($first, $asIndex + 4));
 
         // "You may spend 5 XP as an additional cost to play this. Choose an
         // enemy unit at a battlefield with 3 Might or less. ..." (Conscription,
@@ -253,25 +302,65 @@ final class PlayCostAbilityParser
         $consumedSentences = 1;
         $consequence = null;
         if (count($sentences) > 1) {
-            $candidateConsequence = $this->parseConsequence($sentences[1], $costChoice);
+            $candidateConsequence = $this->parseConsequence($sentences[1], $costChoice, $appliesTo);
             if (($candidateConsequence['kind'] ?? null) !== 'unresolved') {
                 $consequence = $candidateConsequence;
                 $consumedSentences = 2;
             }
         }
 
+        $ability = [
+            'kind' => 'additional_cost',
+            // "You may <cost> as an additional cost" is rule 356's OPTIONAL
+            // additional cost by construction (the "you may").
+            'optional' => true,
+            'keywordId' => null,
+            'costChoices' => [$andJoinedCost ?? $costChoice],
+            'consequence' => $consequence,
+        ];
+        // Both keys added CONDITIONALLY: this node is built for 20+ corpus
+        // cards, and an unconditional null default would rewrite every one of
+        // their artifacts to say nothing new.
+        if ($payer !== null) {
+            $ability['payer'] = $payer;
+        }
+        if ($appliesTo !== null) {
+            $ability['appliesTo'] = $appliesTo;
+        }
+
         return [
-            'ability' => [
-                'kind' => 'additional_cost',
-                // "You may <cost> as an additional cost" is rule 356's OPTIONAL
-                // additional cost by construction (the "you may").
-                'optional' => true,
-                'keywordId' => null,
-                'costChoices' => [$costChoice],
-                'consequence' => $consequence,
-            ],
+            'ability' => $ability,
             'remainder' => $this->remainderAfterSentences($tokens, $consumedSentences),
         ];
+    }
+
+    /**
+     * "...as an additional cost TO PLAY A DRAGON." -> the TargetNode for the
+     * card being taxed. Returns null both when the trailer is absent and when
+     * it names the ability's own source ("to play me"/"to play this"), which
+     * is the implicit default AdditionalCostAbilityNode has always assumed -
+     * keeping every existing corpus artifact byte-identical.
+     *
+     * @param list<LexicalToken> $afterMarker tokens following "as an additional cost"
+     */
+    private function parseAppliesToTrailer(array $afterMarker): ?array
+    {
+        $words = array_values(array_filter($afterMarker, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        if (array_slice($canon, 0, 2) !== ['to', 'play'] || in_array($canon[2] ?? null, ['me', 'this', null], true)) {
+            return null;
+        }
+
+        $match = $this->targetParser->parse(array_slice($canon, 2));
+        if ($match === null || $match['consumed'] !== count($canon) - 2) {
+            return null;
+        }
+
+        $target = $match['target'];
+        $target['bindingId'] ??= 'additional_cost_card_' . $this->nextAppliesToBindingId++;
+
+        return $target;
     }
 
     /**
@@ -302,11 +391,43 @@ final class PlayCostAbilityParser
      * @param array $costChoice the additional cost this consequence follows -
      *     needed so "for each killed this way" (Commander Ledros) can
      *     reference back to the cost's own (now-bound) target.
+     * @param array|null $appliesTo the bound TargetNode for the taxed card,
+     *     when the cost applies to something other than the ability's own
+     *     source - so "they play IT" has a referent (Dragon Roost).
      */
-    private function parseConsequence(array $sentence, array $costChoice): array
+    private function parseConsequence(array $sentence, array $costChoice, ?array $appliesTo = null): array
     {
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        // "If they do, they play it to this battlefield." (Dragon Roost,
+        // ven-157-166, the only corpus card with this shape) - the
+        // any_player twin of "If you do, ...": "they" is whoever took the
+        // pay/don't-pay decision, and "it" is the taxed card the trailer
+        // above already bound. Hand-built rather than routed through
+        // SequenceEffectParser, which has no visibility into this parser's
+        // appliesTo binding and resolves both pronouns to a null
+        // targetBindingId - schema-valid but pointing at nothing.
+        if (array_slice($canon, 0, 3) === ['if', 'they', 'do']
+            && array_slice($canon, 3) === ['they', 'play', 'it', 'to', 'this', 'battlefield zone']
+            && isset($appliesTo['bindingId'])
+        ) {
+            return [
+                'kind' => 'action', 'effectId' => 'play', 'amount' => null,
+                'target' => TargetNodeFactory::forReference(
+                    ['role' => 'target_binding', 'targetBindingId' => $appliesTo['bindingId']],
+                ),
+                'source' => null, 'fromZone' => null,
+                'toZone' => [
+                    'zoneId' => 'battlefield',
+                    'owner' => null,
+                    'location' => TargetNodeFactory::forReference(['role' => 'self']),
+                ],
+                'resource' => null, 'domain' => null,
+                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+                '_unparsedContext' => [],
+            ];
+        }
 
         if (array_slice($canon, 0, 3) === ['if', 'you', 'do']) {
             $thenWords = array_values(array_filter(
@@ -484,6 +605,7 @@ final class PlayCostAbilityParser
         return [
             'kind' => 'cost_modifier',
             'appliesTo' => 'own_play_cost',
+            'appliesToFilter' => null,
             'reductionPerMatch' => $reduction,
             'reductionIsChoice' => null,
             'countedBy' => $countedBy,

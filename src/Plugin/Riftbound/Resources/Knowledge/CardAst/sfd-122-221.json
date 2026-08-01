@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "sfd-122-221",
     "computedFromRulesTextHash": "fd3b898067c13ea0dde4e7fd2bbe345dbf8b2bef85af0e2ca71ad4fa516b122b",
     "abilities": [
@@ -20,7 +20,8 @@
                     "amount": 1,
                     "domain": "chaos"
                 }
-            ]
+            ],
+            "consequence": null
         },
         {
             "kind": "spell_effect",
@@ -86,9 +87,25 @@
                         "ignoresCost": null,
                         "costReduction": null,
                         "_unparsedContext": [
-                            "one",
-                            "and",
-                            "recycle",
+                            "one"
+                        ]
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "recycle",
+                        "amount": null,
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
                             "the",
                             "other"
                         ]

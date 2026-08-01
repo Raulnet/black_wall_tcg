@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "ogn-242-298",
     "computedFromRulesTextHash": "1a9a4d0b856cdbb076c6bdad11ee29c36a11e2d658fc77762eb26604f9080159",
     "abilities": [
@@ -39,7 +39,7 @@
                         "effectId": "kill",
                         "amount": null,
                         "target": {
-                            "bindingId": "binding_14",
+                            "bindingId": "binding_19",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -138,7 +138,11 @@
                                     "hasNamedTag": null
                                 },
                                 "zone": null,
-                                "reference": null
+                                "reference": null,
+                                "fromAmong": {
+                                    "role": "target_binding",
+                                    "targetBindingId": "binding_19"
+                                }
                             },
                             "source": null,
                             "fromZone": null,
@@ -151,9 +155,6 @@
                             "ignoresCost": null,
                             "costReduction": null,
                             "_unparsedContext": [
-                                "from",
-                                "among",
-                                "them",
                                 "that",
                                 "has",
                                 "Might",
@@ -163,15 +164,36 @@
                                 "than",
                                 "the",
                                 "killed",
-                                "unit",
-                                "and",
-                                "play",
-                                "it",
-                                "ignoring",
-                                "its",
-                                "cost"
+                                "unit"
                             ]
                         }
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "play",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "binding_19"
+                            }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": "all",
+                        "costReduction": null,
+                        "_unparsedContext": []
                     },
                     {
                         "kind": "action",

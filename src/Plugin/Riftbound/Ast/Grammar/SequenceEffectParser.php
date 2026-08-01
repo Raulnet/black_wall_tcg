@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Ast\Grammar;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
+use App\Plugin\Riftbound\Ast\Segmentation\TermNormalizer;
 
 /**
  * Stage 3f of the CardAst generation pipeline: splits a full effect clause
@@ -86,6 +87,13 @@ final class SequenceEffectParser
     public function parse(array $tokens): array
     {
         $sentences = SentenceSplitter::split($tokens);
+
+        if (count($sentences) === 1) {
+            $chooseKeyword = $this->tryParseChooseOneKeywordToGrant($sentences[0]);
+            if ($chooseKeyword !== null) {
+                return $chooseKeyword;
+            }
+        }
 
         $special = $this->tryParseChoiceAndForEach($sentences);
         if ($special !== null) {
@@ -196,6 +204,12 @@ final class SequenceEffectParser
             if ($multiChoose !== null) {
                 $steps[] = $multiChoose;
                 $i++;
+                continue;
+            }
+
+            $duelConsumed = $this->tryParseEachPlayerKeepsOneUnitKillRest($sentences, $i, $steps);
+            if ($duelConsumed > 0) {
+                $i += $duelConsumed;
                 continue;
             }
 
@@ -360,6 +374,20 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $ignoreWhilePaying = $this->tryParseIgnoreKeywordWhilePayingOwnCost($sentence);
+            if ($ignoreWhilePaying !== null) {
+                $steps[] = $ignoreWhilePaying;
+                $i++;
+                continue;
+            }
+
+            $banishOwnZones = $this->tryParseBanishOwnZonesThenBurn($sentence);
+            if ($banishOwnZones !== null) {
+                $steps = [...$steps, ...$banishOwnZones];
+                $i++;
+                continue;
+            }
+
             $banishedWithMeThenClear = $this->tryParseIfBanishedWithMeThenClear($sentence);
             if ($banishedWithMeThenClear !== null) {
                 $steps[] = $banishedWithMeThenClear;
@@ -367,10 +395,47 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $combatants = $this->tryParseAttackerAndDefenderEach($sentence);
+            if ($combatants !== null) {
+                $steps[] = $combatants;
+                $i++;
+                continue;
+            }
+
+            $optionalDoThis = $this->tryParseOptionalDoThis($sentence);
+            if ($optionalDoThis !== null) {
+                $steps[] = $optionalDoThis;
+                $i++;
+                continue;
+            }
+
+            $chooseThenAction = $this->tryParseTwoClausesJoinedByAnd($sentence);
+            if ($chooseThenAction !== null) {
+                $steps = [...$steps, ...$chooseThenAction];
+                $i++;
+                continue;
+            }
+
+            $statGrantAmplifier = $this->tryParseStatGrantAmplifier($sentence);
+            if ($statGrantAmplifier !== null) {
+                $steps[] = $statGrantAmplifier;
+                $i++;
+                continue;
+            }
+
+            $playedListCondition = $this->tryParseIfPlayedCardListThisTurn($sentence);
+            if ($playedListCondition !== null) {
+                $steps[] = $playedListCondition;
+                $i++;
+                continue;
+            }
+
             if ($this->isEmbeddedIf($sentence)) {
                 [$conditionTokens, $thenTokens] = $this->splitAtDoThisOrFirstComma($sentence);
                 $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
-                $thenEffect = $this->parseWithPossiblePronounSubject($thenTokens);
+                $thenEffect = $this->tryParseCostOverrideOfPreviousModifier($thenTokens, $steps)
+                    ?? $this->tryParseGrantOverrideOfPreviousModifier($thenTokens, $steps)
+                    ?? $this->parseWithPossiblePronounSubject($thenTokens);
                 $elseEffect = null;
 
                 if ($i + 1 < $count && $this->isOtherwise($this->stripLeadingThen($sentences[$i + 1]))) {
@@ -499,10 +564,7 @@ final class SequenceEffectParser
         // more (the mutual-damage shape already has its own dedicated
         // resolution above), which "it" means is genuinely ambiguous without
         // more grammar than corpus evidence currently justifies building.
-        $chooseBindingIds = array_values(array_unique(array_filter(array_map(
-            static fn (array $step): ?string => ($step['kind'] ?? null) === 'choose' ? ($step['target']['bindingId'] ?? null) : null,
-            $steps,
-        ))));
+        $chooseBindingIds = $this->collectChooseBindingIds($steps);
         $antecedentBindingId = count($chooseBindingIds) === 1 ? $chooseBindingIds[0] : null;
 
         // "Take control of an enemy unit at a battlefield. Ready it. ...
@@ -575,6 +637,51 @@ final class SequenceEffectParser
         }
 
         return ['kind' => 'sequence', 'steps' => $steps];
+    }
+
+    /**
+     * Collects every Choose step's bindingId in a built sequence, descending
+     * through 'conditional' (then/else) and nested 'sequence' wrappers.
+     *
+     * Descending was added for Tomb-Raider Barbara (ven-037-166): "When you
+     * play me, IF YOU CONTROL 7 OR MORE RUNES, choose an enemy gear. If it's
+     * [Empowered], disempower it. Otherwise, kill it." - the intervening
+     * condition puts the Choose inside a conditional's 'then', so the flat
+     * top-level scan this used to be found no antecedent at all and both
+     * "it"s stayed dangling, silently, with zero diagnostics. Nothing about
+     * being conditional makes a Choose a worse antecedent: if the branch did
+     * not run there is no "it" to resolve either.
+     *
+     * The caller's "exactly one Choose in the whole sequence" guard is
+     * unchanged and now covers the nested ones too, so an ambiguous
+     * two-Choose effect still resolves to no antecedent rather than a guess.
+     *
+     * @param list<array<string, mixed>> $steps
+     * @return list<string>
+     */
+    private function collectChooseBindingIds(array $steps): array
+    {
+        $found = [];
+        foreach ($steps as $step) {
+            $kind = $step['kind'] ?? null;
+            if ($kind === 'choose' && ($step['target']['bindingId'] ?? null) !== null) {
+                $found[] = $step['target']['bindingId'];
+                continue;
+            }
+            if ($kind === 'conditional') {
+                foreach (['then', 'else'] as $branch) {
+                    if (is_array($step[$branch] ?? null)) {
+                        $found = [...$found, ...$this->collectChooseBindingIds([$step[$branch]])];
+                    }
+                }
+                continue;
+            }
+            if ($kind === 'sequence' && is_array($step['steps'] ?? null)) {
+                $found = [...$found, ...$this->collectChooseBindingIds($step['steps'])];
+            }
+        }
+
+        return array_values(array_unique($found));
     }
 
     /**
@@ -1278,7 +1385,7 @@ final class SequenceEffectParser
             $modes = [$this->parse($merged)];
             $consumed = 2;
         } else {
-            $modes = [$this->wrapperParser->parse($firstOptionTokens)];
+            $modes = [$this->parseWithPossiblePronounSubject($firstOptionTokens)];
             $consumed = 1;
         }
 
@@ -1292,7 +1399,7 @@ final class SequenceEffectParser
                 $j++;
                 continue;
             }
-            $modes[] = $this->wrapperParser->parse($modeSentence);
+            $modes[] = $this->parseWithPossiblePronounSubject($modeSentence);
             $consumed++;
         }
 
@@ -1635,6 +1742,27 @@ final class SequenceEffectParser
             }
 
             return null;
+        }
+
+        // "Choose a friendly unit and an enemy unit. If you paid the
+        // additional cost, give the friendly unit +2 [Might] this turn. They
+        // deal damage equal to their Mights to each other." (Rampage,
+        // ven-083-166) - the two Choose steps are no longer the LAST thing
+        // before the mutual sentence; a conditional sits between them. When
+        // the sequence contains exactly two Choose steps in total there is
+        // still no ambiguity about who "each other" means, so intervening
+        // steps are skipped rather than treated as a dead end.
+        $chooseIndexes = [];
+        foreach ($steps as $index => $step) {
+            if (($step['kind'] ?? null) === 'choose' && ($step['target']['bindingId'] ?? null) !== null) {
+                $chooseIndexes[] = $index;
+            }
+        }
+        if (count($chooseIndexes) === 2 && $chooseIndexes[1] !== count($steps) - 1) {
+            return [
+                ['role' => 'target_binding', 'targetBindingId' => $steps[$chooseIndexes[0]]['target']['bindingId']],
+                ['role' => 'target_binding', 'targetBindingId' => $steps[$chooseIndexes[1]]['target']['bindingId']],
+            ];
         }
 
         $lastIndex = count($steps) - 1;
@@ -2527,6 +2655,73 @@ final class SequenceEffectParser
      *
      * @param list<LexicalToken> $sentence
      */
+    /**
+     * "Each player chooses a unit they control. Kill the rest." (Cataclysmic
+     * Duel, ven-090-166, the only corpus card with this shape).
+     *
+     * Handled as ONE two-sentence skeleton because the sentences are coupled
+     * through a binding that neither can express alone: "the rest" means
+     * "every unit EXCEPT the ones just chosen", and only a rule that has
+     * seen the Choose can say which binding to exclude.
+     *
+     * The Choose is distributive (each player picks their own, "they
+     * control"), so it is a for_each over each_player with
+     * SelectorFilterNode.controllerRef scoping ownership to the player being
+     * iterated - the same pair unl-164-219's "each player must kill one of
+     * their units" already established. The kill then targets every unit
+     * with excludes pointing at the Choose's bindingId, which is precisely
+     * what that field's own $comment describes ("role='target_binding'
+     * excludes a target already chosen earlier in the same ability").
+     *
+     * @param list<list<LexicalToken>> $sentences
+     * @param list<array<string, mixed>> $steps
+     */
+    private function tryParseEachPlayerKeepsOneUnitKillRest(array $sentences, int $i, array &$steps): int
+    {
+        if (!isset($sentences[$i + 1])
+            || $this->canonicalWords($sentences[$i]) !== ['each', 'player', 'choose', 'a', 'unit', 'they', 'control']
+            || $this->canonicalWords($sentences[$i + 1]) !== ['kill', 'the', 'rest']
+        ) {
+            return 0;
+        }
+
+        $bindingId = 'spared_unit';
+        $ownUnitFilter = [
+            'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+            'controller' => null, 'controllerRef' => ['role' => 'each_player'],
+            'namedConditions' => [], 'lacksNamedConditions' => [],
+            'hasKeywordIds' => [], 'excludes' => null,
+            'statComparisons' => [], 'hasNamedTag' => null,
+        ];
+
+        $steps[] = [
+            'kind' => 'for_each',
+            'each' => ['bindingId' => null, 'determiner' => 'each', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'each_player']],
+            'effect' => ['kind' => 'choose', 'target' => [
+                'bindingId' => $bindingId, 'determiner' => 'a', 'quantity' => null,
+                'filter' => $ownUnitFilter, 'zone' => null,
+            ]],
+        ];
+        $steps[] = [
+            'kind' => 'action', 'effectId' => 'kill', 'amount' => null,
+            'target' => [
+                'bindingId' => null, 'determiner' => 'all', 'quantity' => null,
+                'filter' => [
+                    'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                    'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [],
+                    'hasKeywordIds' => [], 'excludes' => ['role' => 'target_binding', 'targetBindingId' => $bindingId],
+                    'statComparisons' => [], 'hasNamedTag' => null,
+                ],
+                'zone' => null, 'reference' => null,
+            ],
+            'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+            'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+            'costReduction' => null,
+        ];
+
+        return 2;
+    }
+
     private function tryParseEachPlayerMustKillOwnUnit(array $sentence): ?array
     {
         if ($this->canonicalWords($sentence) !== ['each', 'player', 'must', 'kill', 'one', 'of', 'their', 'unit']) {
@@ -2747,6 +2942,645 @@ final class SequenceEffectParser
      *
      * @param list<LexicalToken> $sentence
      */
+    /**
+     * "banish your hand and trash, then [Burn 7]" (Endless Riches,
+     * ven-022-166, the only corpus card with this shape).
+     *
+     * Two things ActionEffectParser cannot do, which is why this is its own
+     * skeleton rather than a widening there:
+     *
+     *   - The banish OBJECT is a pair of ZONES, not a target phrase. Rule
+     *     427.5 only ever formats Banish over cards ("Banish 2 cards from
+     *     your trash"), so "banish your hand" is shorthand for "banish every
+     *     card in it" - expanded here into one determiner='all' banish per
+     *     named zone, since ActionEffectNode.fromZone holds a single
+     *     ZoneRefNode and the two zones are otherwise independent.
+     *   - The ", then <second action>" continuation is not a sentence
+     *     boundary (SentenceSplitter only breaks on '.'), so the whole tail
+     *     was landing in the first action's _unparsedContext - silently,
+     *     with zero diagnostics, which is exactly the class of bug §8 of the
+     *     handoff keeps warning about.
+     *
+     * @param list<LexicalToken> $sentence
+     * @return list<array<string, mixed>>|null the expanded steps, or null
+     */
+    /**
+     * "Opponents' spells cost [E]1 more. If this is [Empowered], THEY COST
+     * [E]1[Rainbow] MORE INSTEAD." (Helm of Suppression, ven-045-166, the
+     * only corpus card with this shape).
+     *
+     * The second sentence's subject is the bare pronoun "they", pointing at
+     * the class of objects the PRECEDING step's CostModifierNode already
+     * describes. No leaf parser can see that far - a cost modifier needs an
+     * appliesToFilter, and "they" carries none - so the filter is taken from
+     * the immediately preceding step, the same "nearest antecedent" idea the
+     * Choose/binding pass at the end of parse() applies to object pronouns.
+     *
+     * Only the reduction amount and direction are re-read; everything else is
+     * copied, so the two nodes can only ever differ in what the printed text
+     * actually restates. "instead" itself is consumed without a node of its
+     * own, matching the convention already established for the "X. If C, Y
+     * instead." family (LeBlanc, Fragmented unl-172-219, where the word lands
+     * in _unparsedContext): the conditional branch structure already carries
+     * the override.
+     *
+     * @param list<LexicalToken> $thenTokens
+     * @param list<array<string, mixed>> $steps steps built so far in this sequence
+     * @return array<string, mixed>|null
+     */
+    private function tryParseCostOverrideOfPreviousModifier(array $thenTokens, array $steps): ?array
+    {
+        $previous = $steps === [] ? null : $steps[array_key_last($steps)];
+        if (($previous['kind'] ?? null) !== 'cost_modifier') {
+            return null;
+        }
+
+        $words = array_values(array_filter($thenTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (($canon[0] ?? null) !== 'they' || !in_array($canon[1] ?? null, ['cost', 'costs'], true)) {
+            return null;
+        }
+
+        $i = 2;
+        $symbolTokens = [];
+        while (isset($words[$i]) && $words[$i]->type === LexicalTokenType::Symbol) {
+            $symbolTokens[] = $words[$i];
+            $i++;
+        }
+        // CostClauseParser owns the symbol -> ResourceCostNode reading
+        // (energy vs power, domain) for the whole pipeline; reused here
+        // rather than adding a second copy or a new constructor dependency.
+        $symbols = $symbolTokens === [] ? [] : $this->costParser->parse($symbolTokens);
+        if ($symbols === [] || !in_array($canon[$i] ?? null, ['more', 'less'], true)) {
+            return null;
+        }
+        $direction = $canon[$i] === 'more' ? 'increase' : 'decrease';
+        $i++;
+        if (($canon[$i] ?? null) === 'instead') {
+            $i++;
+        }
+        if (isset($canon[$i])) {
+            return null;
+        }
+
+        $override = $previous;
+        $override['reductionPerMatch'] = count($symbols) === 1 ? $symbols[0] : $symbols;
+        $override['direction'] = $direction;
+
+        return $override;
+    }
+
+    /**
+     * "IGNORE [DEFLECT] WHILE PAYING THIS SPELL'S COST." (Decree of Insight,
+     * ven-061-166, the only corpus card with this shape).
+     *
+     * The same ignore_keyword modifier StaticAbilityParser builds for Dune
+     * Surfer (ven-004-166) and Heisho (ven-158-166), reached from a SPELL's
+     * effect sequence instead of a Static ability's body - a spell's whole
+     * rules text executes as one resolution (rule 351.2), so this passive
+     * clause arrives as a step rather than as its own ability. It also has
+     * no subject at all, where both of those name one ("You"/"Players"), so
+     * neither StaticAbilityParser's shape nor EffectSubjectParser's pronoun
+     * handling ever saw it.
+     *
+     * Unlike those two, the trailing "while ..." clause is NOT dropped here.
+     * On them it merely restates the domain rule 809/815 already gives the
+     * keyword (Deflect only ever applies when paying to choose something),
+     * so encoding it would duplicate the rulebook. On this card it NARROWS
+     * that domain to a single payment - this spell's own - which is real
+     * information, and is what DurationNode.kind='while_paying' (schema
+     * 2.130) records.
+     *
+     * @param list<LexicalToken> $sentence
+     * @return array<string, mixed>|null
+     */
+    /**
+     * "if you've played A NON-TOKEN UNIT, A NON-TOKEN GEAR, AND A SPELL this
+     * turn, you score 1 point." (Swain, Visionary ven-065-166, the only
+     * corpus card with this shape).
+     *
+     * The condition is a LIST, and its internal commas defeat the generic
+     * embedded-if path: splitAtDoThisOrFirstComma() cuts at the first comma,
+     * so the condition ended up as just "you've played a non-token unit" and
+     * the rest of the list was swallowed into the effect. Checked before
+     * that path rather than making the comma split smarter, since only this
+     * sentence shape has a comma-separated list inside its if-clause.
+     *
+     * Each item becomes its own EventOccurredConditionNode (eventId
+     * 'card_played', scope 'this_turn'), joined by a 'and' LogicalCondition
+     * Node - the same node InEffectConditionParser's single-item
+     * "you've played a spell this turn" branch already builds, once per
+     * item. controller is forced to 'friendly' for the same reason that
+     * branch does: "YOU'VE played" names who did it, which the item's own
+     * words ("a non-token unit") never state.
+     *
+     * @param list<LexicalToken> $sentence
+     * @return array<string, mixed>|null
+     */
+    /**
+     * "If a spell or ability you control would give -[Might] to a unit it
+     * chooses, it gives an additional -1 [Might]." (Mel, Newly Awakened
+     * ven-069-166/ven-069a-166, the only corpus card with this shape).
+     *
+     * Not a conditional effect despite the "If ..." opening: nothing is
+     * executed when the condition holds, the SIZE of somebody else's effect
+     * changes. That is what StatGrantAmplifierNode (schema 2.130) records -
+     * the structural sibling of BonusDamageModifierNode, which does the same
+     * for Deal actions. Routed here, before the generic embedded-if path,
+     * because that path would otherwise build a conditional whose branches
+     * are both unresolvable (there is no "effect" to put in 'then').
+     *
+     * Matched on the punctuated token run, not the usual stripped one: the
+     * '-' before each [Might] symbol is a Punctuation token and carries the
+     * whole direction of the ability.
+     *
+     * @param list<LexicalToken> $sentence
+     * @return array<string, mixed>|null
+     */
+    /**
+     * "choose one to give me this turn — [Assault 2] [Deflect 2] [Ganking]"
+     * (Jayce, Hammer in Hand ven-088-166/ven-088a-166, the only corpus card
+     * with this shape).
+     *
+     * A "Choose one —" bulleted list whose options are bare KEYWORDS rather
+     * than sentences. tryParseChooseOneOption above splits its options on
+     * sentence boundaries, and there are none here - the three options are
+     * consecutive word/number tokens on one line - so it cannot be reused.
+     *
+     * Each option becomes the same grant_keyword ModifierEffectNode any
+     * "give me [Keyword] this turn" already produces, with the keyword's
+     * value (Assault 2) in 'amount', following the convention already
+     * established corpus-wide. AbilityGrouper had to be taught to keep these
+     * keyword lines inside the choice list first - left alone they became
+     * three top-level KeywordAbilityNodes, i.e. "this card permanently has
+     * all three", the opposite of what it says.
+     *
+     * @param list<LexicalToken> $sentence
+     * @return array<string, mixed>|null
+     */
+    private function tryParseChooseOneKeywordToGrant(array $sentence): ?array
+    {
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $sentence);
+        if (array_slice($canon, 0, 7) !== ['chosen', 'one', 'to', 'give', 'me', 'this turn', '—']) {
+            return null;
+        }
+
+        $modes = [];
+        $pos = 7;
+        while (isset($sentence[$pos])) {
+            $keywordId = TermNormalizer::normalize($canon[$pos]);
+            if ($this->keywordLookup?->isKnownKeywordId($keywordId) !== true) {
+                return null;
+            }
+            $pos++;
+            $amount = null;
+            if (isset($sentence[$pos]) && $sentence[$pos]->type === LexicalTokenType::Number) {
+                $amount = ['kind' => 'constant', 'amount' => (int) $sentence[$pos]->raw];
+                $pos++;
+            }
+            $modes[] = [
+                'kind' => 'modifier',
+                'layer' => 'ability',
+                'operation' => 'grant_keyword',
+                'target' => TargetNodeFactory::forReference(['role' => 'self']),
+                'attribute' => null,
+                'amount' => $amount,
+                'grantedKeywordId' => $keywordId,
+                'grantedCost' => null,
+                'duration' => ['kind' => 'this_turn', 'condition' => null],
+            ];
+        }
+
+        return count($modes) >= 2 ? ['kind' => 'choice', 'modes' => $modes] : null;
+    }
+
+    /**
+     * "Then YOU MAY DO THIS: Empower it." (Wild Claw ven-089-166) / "Then
+     * you may do this: Choose a unit in their trash and play it, ignoring
+     * its cost." (Kharox ven-114-166).
+     *
+     * "do this:" already appears in the corpus as the explicit body marker
+     * after a condition ("if you revealed X, do this: ...") or a for-each
+     * ("for each unit this kills, do this: ..."), and splitAtDoThisOrFirstComma
+     * handles both. This third form has neither - just an optional wrapper -
+     * so nothing split it and the whole sentence fell through as one
+     * unrecognised leaf. Produces the ordinary OptionalEffectNode any other
+     * "you may <effect>" produces; "do this:" itself carries no meaning
+     * beyond announcing where the effect starts.
+     *
+     * @param list<LexicalToken> $sentence
+     * @return array<string, mixed>|null
+     */
+    /**
+     * Two independent clauses joined by "and" inside ONE sentence:
+     *
+     *   "Choose a unit in their trash AND PLAY IT, ignoring its cost."
+     *     (Kharox ven-114-166)
+     *   "Ready me AND GIVE ME +1 [Might] this turn."
+     *     (Hungry Wolf ven-125-166)
+     *   "kill this AND DEAL 5 to all units you control."
+     *     (Glowstone ven-133-166)
+     *
+     * SentenceSplitter only breaks on '.', and the "and" handling that does
+     * exist at this position means something else entirely - a SECOND TARGET
+     * ("Choose a friendly unit and an enemy unit" - Rampage) or a second
+     * KEYWORD on the same grant ("give me [Shield 3] and [Tank]"). A verb
+     * after "and" had no route at all, so the tail was either swallowed into
+     * the first action's _unparsedContext (silently, no diagnostic) or took
+     * the whole sentence down with it.
+     *
+     * Kept narrow by three guards, all of which must hold: the word after
+     * "and" is a VERB (an ACTION token, or the MODIFIER "give" that starts
+     * every grant sentence), and BOTH halves parse to something other than
+     * unresolved. The second-target and second-keyword readings above are
+     * excluded by the first guard alone - those are followed by a determiner
+     * or a keyword name, never a verb.
+     *
+     * Split into two ordinary steps rather than a new node kind, so a
+     * pronoun in the second half ("it") is left dangling for the antecedent
+     * pass at the end of parse(), exactly like a cross-sentence one.
+     *
+     * @param list<LexicalToken> $sentence
+     * @return list<array<string, mixed>>|null
+     */
+    private function tryParseTwoClausesJoinedByAnd(array $sentence): ?array
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+
+        // "you may PAY [Body] AND EXHAUST THIS to ready it." (Mistfall
+        // ogn-152-298, Spirit Wheel sfd-144-221) - here "and" joins two parts
+        // of ONE COMPOUND COST, not two clauses, and CostClauseParser already
+        // has its own branch for exactly that shape. Splitting it produced a
+        // bare "pay [Body]" step and a cost-gate that had lost its cost.
+        // Found as a real regression on those two cards while widening this
+        // method; a leading cost verb is the reliable tell.
+        $andIndex = null;
+        foreach ($words as $index => $token) {
+            if ($index > 0 && $token->type === LexicalTokenType::Connector && mb_strtolower($token->raw) === 'and') {
+                $andIndex = $index;
+                break;
+            }
+        }
+        if ($andIndex === null) {
+            return null;
+        }
+
+        // "you may PAY [Body] AND EXHAUST THIS to ready it." (Mistfall
+        // ogn-152-298, Spirit Wheel sfd-144-221) - here "and" joins two parts
+        // of ONE COMPOUND COST, not two clauses, and CostClauseParser already
+        // has its own branch for exactly that shape. Splitting it produced a
+        // bare "pay [Body]" step and a cost-gate that had lost its cost.
+        // Found as a real regression on those two cards while widening this
+        // method; a cost verb anywhere before the "and" is the reliable tell
+        // (the sentence still carries its "you may" prefix here, so checking
+        // only the first word would miss it).
+        foreach (array_slice($words, 0, $andIndex) as $token) {
+            if (in_array(mb_strtolower($token->canonical ?? $token->raw), ['pay', 'spend'], true)) {
+                return null;
+            }
+        }
+
+        $next = $words[$andIndex + 1] ?? null;
+        $nextIsVerb = $next !== null && ($next->type === LexicalTokenType::Action
+            || ($next->type === LexicalTokenType::Modifier && mb_strtolower($next->canonical ?? $next->raw) === 'give'));
+        if (!$nextIsVerb) {
+            return null;
+        }
+
+        $first = $this->wrapperParser->parse(array_slice($words, 0, $andIndex));
+        $second = $this->wrapperParser->parse(array_slice($words, $andIndex + 1));
+        if (($first['kind'] ?? null) === 'unresolved' || ($second['kind'] ?? null) === 'unresolved') {
+            return null;
+        }
+
+        return [$first, $second];
+    }
+
+    /**
+     * "When combat starts here, THE ATTACKER AND DEFENDER EACH [Add] [E]1."
+     * (Threshold of the Gray, ven-166-166, the only corpus card with this
+     * shape).
+     *
+     * A coordinated subject naming the two combat DESIGNATIONS (rule 464.2)
+     * rather than objects or a fixed player role, so EffectSubjectParser has
+     * nothing to bind. Resolved to 'each_player': at this project's declared
+     * 1v1 Duel scope (CLAUDE.md), a combat has exactly one attacker and one
+     * defender and they are the two players - the same simplification
+     * already applied and documented for Atakhan's "the defender" and for
+     * "each opponent".
+     *
+     * @param list<LexicalToken> $sentence
+     * @return array<string, mixed>|null
+     */
+    private function tryParseAttackerAndDefenderEach(array $sentence): ?array
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (array_slice($canon, 0, 5) !== ['the', 'attacker', 'and', 'defender', 'each']) {
+            return null;
+        }
+
+        $effect = $this->wrapperParser->parse(array_slice($words, 5));
+        if (($effect['kind'] ?? null) !== 'action') {
+            return null;
+        }
+        $effect['source'] = ['role' => 'each_player'];
+
+        return $effect;
+    }
+
+    private function tryParseOptionalDoThis(array $sentence): ?array
+    {
+        $colonIndex = null;
+        foreach ($sentence as $index => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ':') {
+                $colonIndex = $index;
+                break;
+            }
+        }
+        if ($colonIndex === null || !isset($sentence[$colonIndex + 1])) {
+            return null;
+        }
+        if ($this->canonicalWords(array_slice($sentence, 0, $colonIndex)) !== ['you', 'may', 'do', 'this']) {
+            return null;
+        }
+
+        // The body may itself be a "Choose X and <verb> it" sentence (Kharox
+        // ven-114-166), which only the split helper handles - the ordinary
+        // leaf path would see one unrecognisable sentence.
+        $body = array_slice($sentence, $colonIndex + 1);
+        $chooseThenAction = $this->tryParseTwoClausesJoinedByAnd($body);
+        $effect = $chooseThenAction !== null
+            ? ['kind' => 'sequence', 'steps' => $chooseThenAction]
+            : $this->parseWithPossiblePronounSubject($body);
+
+        return ['kind' => 'optional', 'effect' => $effect];
+    }
+
+    private function tryParseStatGrantAmplifier(array $sentence): ?array
+    {
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $sentence);
+        if (array_slice($canon, 0, 1) !== ['if']) {
+            return null;
+        }
+
+        $wouldIndex = array_search('would', $canon, true);
+        if ($wouldIndex === false || $wouldIndex < 2) {
+            return null;
+        }
+        $sourceWords = array_slice($canon, 1, $wouldIndex - 1);
+        $sourcesMatch = $this->targetParser->parse($sourceWords);
+        $sourceFilter = $sourcesMatch['target']['filter'] ?? null;
+        if ($sourcesMatch === null || !is_array($sourceFilter)
+            || ($sourceFilter['includesAbilities'] ?? false) !== true
+        ) {
+            return null;
+        }
+        // TargetPhraseParser stops at the "or ability" continuation and never
+        // reaches the "you control" suffix behind it (that suffix is read
+        // earlier in its own flow, before the type-word connector), so the
+        // controller is read here instead of being silently lost.
+        $sourceTrailer = array_slice($sourceWords, $sourcesMatch['consumed']);
+        if ($sourceTrailer === ['you', 'control']) {
+            $sourceFilter['controller'] = 'friendly';
+        } elseif ($sourceTrailer !== []) {
+            return null;
+        }
+
+        $tail = array_slice($canon, $wouldIndex + 1);
+        if (array_slice($tail, 0, 3) !== ['give', '-', 'might']) {
+            return null;
+        }
+        $affectingEnd = array_search(',', $tail, true);
+        if ($affectingEnd === false || array_slice($tail, 3, 1) !== ['to']) {
+            return null;
+        }
+        // "a unit IT CHOOSES" - the relative clause only restates that the
+        // grant has a target, which giving already implies; the object
+        // description in front of it is the restriction worth keeping.
+        $affectingWords = array_slice($tail, 4, $affectingEnd - 4);
+        if (array_slice($affectingWords, -2) === ['it', 'choose']) {
+            $affectingWords = array_slice($affectingWords, 0, -2);
+        }
+        $affectingMatch = $this->targetParser->parse($affectingWords);
+        if ($affectingMatch === null || $affectingMatch['consumed'] !== count($affectingWords)) {
+            return null;
+        }
+
+        $after = array_slice($tail, $affectingEnd + 1);
+        if (array_slice($after, 0, 4) !== ['it', 'give', 'a', 'additional']
+            || ($after[4] ?? null) !== '-' || !ctype_digit($after[5] ?? '')
+            || ($after[6] ?? null) !== 'might' || isset($after[7])
+        ) {
+            return null;
+        }
+
+        return [
+            'kind' => 'stat_grant_amplifier',
+            'sources' => $sourceFilter,
+            'attribute' => 'might',
+            'direction' => 'decrease',
+            'additionalAmount' => ['kind' => 'constant', 'amount' => (int) $after[5]],
+            'affecting' => $affectingMatch['target'],
+        ];
+    }
+
+    private function tryParseIfPlayedCardListThisTurn(array $sentence): ?array
+    {
+        // Worked on the PUNCTUATED tokens on purpose: the commas and the
+        // final "and" are the item boundaries. Handing the whole run to
+        // TargetPhraseParser instead lets it read "a non-token gear and a
+        // spell" as ONE target with cardTypeIds=['gear','spell'] - an OR
+        // over types, the exact opposite of the AND this sentence states.
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $sentence);
+        $lead = array_values(array_filter($canon, static fn (string $w): bool => !in_array($w, [',', '.', '-'], true)));
+        if (array_slice($lead, 0, 3) !== ['if', "you've", 'play']) {
+            return null;
+        }
+
+        $playIndex = array_search('play', $canon, true);
+        $thisTurnIndex = array_search('this turn', $canon, true);
+        if ($playIndex === false || $thisTurnIndex === false || $thisTurnIndex <= $playIndex) {
+            return null;
+        }
+
+        $segments = [[]];
+        foreach (array_slice($sentence, $playIndex + 1, $thisTurnIndex - $playIndex - 1) as $token) {
+            $word = mb_strtolower($token->canonical ?? $token->raw);
+            if ($word === ',' || ($token->type === LexicalTokenType::Connector && $word === 'and')) {
+                $segments[] = [];
+                continue;
+            }
+            $segments[array_key_last($segments)][] = $word;
+        }
+
+        $conditions = [];
+        foreach ($segments as $segment) {
+            $segment = array_values(array_filter($segment, static fn (string $w): bool => $w !== '-'));
+            if ($segment === []) {
+                continue;
+            }
+            $itemMatch = $this->targetParser->parse($segment);
+            $filter = $itemMatch['target']['filter'] ?? null;
+            // A pronoun/self target carries filter as an empty stdClass, not
+            // an array (TargetNodeFactory) - is_array() is the guard the rest
+            // of this pipeline uses for that, and it also rejects the
+            // filter-less shapes this method has no use for.
+            if ($itemMatch === null || !is_array($filter)
+                || $itemMatch['consumed'] !== count($segment)
+                || ($filter['cardTypeIds'] ?? []) === []
+            ) {
+                return null;
+            }
+            $filter['controller'] = 'friendly';
+            $conditions[] = [
+                'kind' => 'event_occurred', 'eventId' => 'card_played', 'filter' => $filter,
+                'scope' => 'this_turn', 'count' => null, 'sourceCardTypeIds' => null, 'phase' => null,
+            ];
+        }
+
+        // Two or more items is the whole point of this method - a single one
+        // is already handled, and better, by InEffectConditionParser.
+        $effectTokens = array_slice($sentence, $thisTurnIndex + 1);
+        if (count($conditions) < 2 || $effectTokens === []) {
+            return null;
+        }
+
+        return [
+            'kind' => 'conditional',
+            'condition' => ['kind' => 'logical', 'op' => 'and', 'conditions' => $conditions],
+            'then' => $this->parseWithPossiblePronounSubject($effectTokens),
+            'else' => null,
+        ];
+    }
+
+    private function tryParseIgnoreKeywordWhilePayingOwnCost(array $sentence): ?array
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (($canon[0] ?? null) !== 'ignore' || array_slice($canon, 2) !== ['while', 'paying', 'this', "spell's", 'cost']) {
+            return null;
+        }
+
+        $keywordId = TermNormalizer::normalize($canon[1] ?? '');
+        if ($keywordId === '' || $this->keywordLookup?->isKnownKeywordId($keywordId) !== true) {
+            return null;
+        }
+
+        return [
+            'kind' => 'modifier',
+            'layer' => 'ability',
+            'operation' => 'ignore_keyword',
+            'target' => TargetNodeFactory::forReference(['role' => 'controller']),
+            'attribute' => null,
+            'amount' => null,
+            'grantedKeywordId' => $keywordId,
+            'duration' => ['kind' => 'while_paying', 'condition' => null],
+        ];
+    }
+
+    /**
+     * "Your units have +1 [Might]. If I'm [Empowered], THEY HAVE +2 [MIGHT]
+     * INSTEAD." (Rage Amplifier, ven-018-166, the only corpus card with this
+     * shape).
+     *
+     * The grant twin of tryParseCostOverrideOfPreviousModifier above, and
+     * for the same reason: "they" points at the class of objects the
+     * PRECEDING step's ModifierEffectNode already describes, and no leaf
+     * parser can see that far. Only the amount and the direction are re-read
+     * from this sentence; the target, attribute and duration are copied, so
+     * the two nodes differ exactly where the printed text differs.
+     *
+     * "instead" gets no node of its own, matching the convention already
+     * established for the "X. If C, Y instead." family (LeBlanc, Fragmented
+     * unl-172-219): the conditional branch structure carries the override.
+     *
+     * @param list<LexicalToken> $thenTokens
+     * @param list<array<string, mixed>> $steps steps built so far in this sequence
+     * @return array<string, mixed>|null
+     */
+    private function tryParseGrantOverrideOfPreviousModifier(array $thenTokens, array $steps): ?array
+    {
+        $previous = $steps === [] ? null : $steps[array_key_last($steps)];
+        if (($previous['kind'] ?? null) !== 'modifier' || ($previous['layer'] ?? null) !== 'arithmetic') {
+            return null;
+        }
+
+        // Read with punctuation KEPT, like ModifierGrantParser itself: the
+        // Lexer drops a '+' entirely but keeps '-' as a Punctuation token, so
+        // the sign is the only thing distinguishing a buff from a debuff and
+        // stripping it here would silently turn one into the other.
+        $words = ModifierGrantParser::stripPunctuationKeepSigns($thenTokens);
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (($canon[0] ?? null) !== 'they' || !in_array($canon[1] ?? null, ['have', 'has'], true)) {
+            return null;
+        }
+
+        $pos = 2;
+        $operation = 'increase';
+        if (($canon[$pos] ?? null) === '-') {
+            $operation = 'decrease';
+            $pos++;
+        }
+        if (!ctype_digit($canon[$pos] ?? '') || ($canon[$pos + 1] ?? null) !== ($previous['attribute'] ?? null)) {
+            return null;
+        }
+        $amount = (int) $canon[$pos];
+        $pos += 2;
+        if (($canon[$pos] ?? null) === 'instead') {
+            $pos++;
+        }
+        if (isset($canon[$pos])) {
+            return null;
+        }
+
+        $override = $previous;
+        $override['operation'] = $operation;
+        $override['amount'] = ['kind' => 'constant', 'amount' => $amount];
+
+        return $override;
+    }
+
+    private function tryParseBanishOwnZonesThenBurn(array $sentence): ?array
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        if (count($words) !== 8
+            || array_slice($canon, 0, 7) !== ['banish', 'your', 'hand', 'and', 'trash', 'then', 'burn']
+            || $words[7]->type !== LexicalTokenType::Number
+        ) {
+            return null;
+        }
+
+        $allCardsInZone = static fn (string $zoneId): array => [
+            'kind' => 'action', 'effectId' => 'banish', 'amount' => null,
+            'target' => [
+                'bindingId' => null, 'determiner' => 'all', 'quantity' => null,
+                'filter' => ['cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+                    'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [],
+                    'excludes' => null, 'statComparisons' => []],
+                'zone' => null, 'reference' => null,
+            ],
+            'source' => null,
+            'fromZone' => ['zoneId' => $zoneId, 'owner' => ['role' => 'controller']],
+            'toZone' => null, 'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
+            'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+        ];
+
+        return [
+            $allCardsInZone('hand'),
+            $allCardsInZone('trash'),
+            [
+                'kind' => 'action', 'effectId' => 'burn',
+                'amount' => ['kind' => 'constant', 'amount' => (int) $words[7]->raw],
+                'target' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
+                'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
+                'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+            ],
+        ];
+    }
+
     private function tryParseIfBanishedWithMeThenClear(array $sentence): ?array
     {
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-059-219",
     "computedFromRulesTextHash": "47ef8c93a53f360a86ffd467dba7f9672cd71e9782ad758b7a4404eae1e8e7b1",
     "abilities": [
@@ -27,6 +27,7 @@
             "modifier": {
                 "kind": "cost_modifier",
                 "appliesTo": "own_play_cost",
+                "appliesToFilter": null,
                 "reductionPerMatch": [
                     {
                         "kind": "resource",
@@ -72,6 +73,7 @@
             "modifier": {
                 "kind": "cost_modifier",
                 "appliesTo": "own_play_cost",
+                "appliesToFilter": null,
                 "reductionPerMatch": [
                     {
                         "kind": "resource",
@@ -123,6 +125,7 @@
             "modifier": {
                 "kind": "cost_modifier",
                 "appliesTo": "own_play_cost",
+                "appliesToFilter": null,
                 "reductionPerMatch": [
                     {
                         "kind": "resource",

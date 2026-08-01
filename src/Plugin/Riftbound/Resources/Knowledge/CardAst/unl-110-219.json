@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-110-219",
     "computedFromRulesTextHash": "71322a3c2450f9344235e5c450e8b0c897c44259140fb9cab44b2cd85cfd7b14",
     "abilities": [
@@ -12,7 +12,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_39",
+                            "bindingId": "binding_46",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -36,7 +36,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_40",
+                            "bindingId": "binding_47",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -51,7 +51,7 @@
                                 "hasKeywordIds": [],
                                 "excludes": {
                                     "role": "target_binding",
-                                    "targetBindingId": "binding_39"
+                                    "targetBindingId": "binding_46"
                                 },
                                 "statComparisons": [],
                                 "hasNamedTag": null
@@ -77,7 +77,7 @@
                                         "zone": null,
                                         "reference": {
                                             "role": "target_binding",
-                                            "targetBindingId": "binding_39"
+                                            "targetBindingId": "binding_46"
                                         }
                                     },
                                     "aggregation": null
@@ -90,12 +90,12 @@
                                     "zone": null,
                                     "reference": {
                                         "role": "target_binding",
-                                        "targetBindingId": "binding_40"
+                                        "targetBindingId": "binding_47"
                                     }
                                 },
                                 "source": {
                                     "role": "target_binding",
-                                    "targetBindingId": "binding_39"
+                                    "targetBindingId": "binding_46"
                                 },
                                 "fromZone": null,
                                 "toZone": null,
@@ -122,7 +122,7 @@
                                         "zone": null,
                                         "reference": {
                                             "role": "target_binding",
-                                            "targetBindingId": "binding_40"
+                                            "targetBindingId": "binding_47"
                                         }
                                     },
                                     "aggregation": null
@@ -135,12 +135,12 @@
                                     "zone": null,
                                     "reference": {
                                         "role": "target_binding",
-                                        "targetBindingId": "binding_39"
+                                        "targetBindingId": "binding_46"
                                     }
                                 },
                                 "source": {
                                     "role": "target_binding",
-                                    "targetBindingId": "binding_40"
+                                    "targetBindingId": "binding_47"
                                 },
                                 "fromZone": null,
                                 "toZone": null,

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "sfd-149a-221",
     "computedFromRulesTextHash": "671e075296dd4ec95ac3d5a0a5f82a84f2b6a13612f366e242ec6efcd2e422e7",
     "abilities": [
@@ -54,6 +54,7 @@
             "modifier": {
                 "kind": "cost_modifier",
                 "appliesTo": "optional_additional_costs_paid",
+                "appliesToFilter": null,
                 "reductionPerMatch": [
                     {
                         "kind": "resource",

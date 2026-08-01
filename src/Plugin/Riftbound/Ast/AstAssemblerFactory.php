@@ -80,6 +80,11 @@ final class AstAssemblerFactory
         $statRefValueParser = new StatRefValueParser($targetPhraseParser);
         $conditionParser = new InEffectConditionParser($targetPhraseParser);
         $effectSubjectParser = new EffectSubjectParser();
+        // Constructed before EffectWrapperParser, which now takes it (see that
+        // class's tryObjectSubjectPermission). It has no dependencies of its
+        // own, so ordering it earlier is free and creates no cycle.
+        $permissionParser = new PermissionModifierParser();
+
         $effectWrapperParser = new EffectWrapperParser(
             $actionEffectParser,
             $costParser,
@@ -90,9 +95,8 @@ final class AstAssemblerFactory
             $conditionParser,
             $effectSubjectParser,
             $triggerParser,
+            $permissionParser,
         );
-
-        $permissionParser = new PermissionModifierParser();
 
         $sequenceParser = new SequenceEffectParser(
             $effectWrapperParser,
@@ -134,6 +138,8 @@ final class AstAssemblerFactory
             $phaseTriggerParser,
             $replacementParser,
             $staticParser,
+            $costReductionParser,
+            $conditionParser,
         );
 
         return new AstAssembler(

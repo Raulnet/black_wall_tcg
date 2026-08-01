@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-190-219",
     "computedFromRulesTextHash": "2ee88cb0792c8c60ed1054a9d06513b9ffc538c5376237a8aa2dd43272bfe957",
     "abilities": [
@@ -20,7 +20,7 @@
                         "effectId": "counter",
                         "amount": null,
                         "target": {
-                            "bindingId": "binding_114",
+                            "bindingId": "binding_141",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -64,7 +64,7 @@
                             "zone": null,
                             "reference": {
                                 "role": "controller_of_binding",
-                                "targetBindingId": "binding_114"
+                                "targetBindingId": "binding_141"
                             }
                         },
                         "attribute": null,

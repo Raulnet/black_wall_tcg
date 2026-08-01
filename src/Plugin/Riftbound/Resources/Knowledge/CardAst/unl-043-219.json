@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-043-219",
     "computedFromRulesTextHash": "ec99ba72569e26df0bbf5ff00a90a9d3f6aae3a2c19df2d929bb272e5adc2642",
     "abilities": [
@@ -35,7 +35,7 @@
                 "effectId": "buff",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_69",
+                    "bindingId": "binding_89",
                     "determiner": "each",
                     "quantity": null,
                     "filter": {

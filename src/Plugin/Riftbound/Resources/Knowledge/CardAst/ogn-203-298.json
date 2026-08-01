@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "ogn-203-298",
     "computedFromRulesTextHash": "bee22840417621b8e2e28fa67243fa039d8cea03bb628129c2083c616e72cf75",
     "abilities": [
@@ -18,7 +18,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_133",
+                            "bindingId": "binding_171",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -40,63 +40,58 @@
                         }
                     },
                     {
-                        "kind": "sequence",
-                        "steps": [
-                            {
-                                "kind": "action",
-                                "effectId": "gain_control",
-                                "amount": null,
-                                "target": {
-                                    "bindingId": null,
-                                    "determiner": "self",
-                                    "quantity": null,
-                                    "filter": {},
-                                    "zone": null,
-                                    "reference": {
-                                        "role": "target_binding",
-                                        "targetBindingId": "binding_133"
-                                    }
-                                },
-                                "source": null,
-                                "fromZone": null,
-                                "toZone": null,
-                                "resource": null,
-                                "domain": null,
-                                "attribute": null,
-                                "attributeB": null,
-                                "enterExhausted": null,
-                                "ignoresCost": null,
-                                "costReduction": null,
-                                "_unparsedContext": []
-                            },
-                            {
-                                "kind": "action",
-                                "effectId": "recall",
-                                "amount": null,
-                                "target": {
-                                    "bindingId": null,
-                                    "determiner": "self",
-                                    "quantity": null,
-                                    "filter": {},
-                                    "zone": null,
-                                    "reference": {
-                                        "role": "target_binding",
-                                        "targetBindingId": "binding_133"
-                                    }
-                                },
-                                "source": null,
-                                "fromZone": null,
-                                "toZone": null,
-                                "resource": null,
-                                "domain": null,
-                                "attribute": null,
-                                "attributeB": null,
-                                "enterExhausted": null,
-                                "ignoresCost": null,
-                                "costReduction": null,
-                                "_unparsedContext": []
+                        "kind": "action",
+                        "effectId": "gain_control",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "binding_171"
                             }
-                        ]
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "recall",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "binding_171"
+                            }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
                     }
                 ]
             },

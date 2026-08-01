@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-179-219",
     "computedFromRulesTextHash": "452f5cc3a414b6075973d32537b9ecd7cf9cc3b12b6fd7a29a700d7c002c5219",
     "abilities": [
@@ -94,7 +94,11 @@
                                     "hasNamedTag": null
                                 },
                                 "zone": null,
-                                "reference": null
+                                "reference": null,
+                                "fromAmong": {
+                                    "role": "target_binding",
+                                    "targetBindingId": "reveal_target_1"
+                                }
                             },
                             "source": null,
                             "fromZone": null,
@@ -106,15 +110,35 @@
                             "enterExhausted": null,
                             "ignoresCost": null,
                             "costReduction": null,
-                            "_unparsedContext": [
-                                "from",
-                                "among",
-                                "them",
-                                "and",
-                                "draw",
-                                "it"
-                            ]
+                            "_unparsedContext": []
                         }
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "draw",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "reveal_target_1"
+                            }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
                     },
                     {
                         "kind": "action",
@@ -158,7 +182,7 @@
                 "effectId": "play",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_142",
+                    "bindingId": "binding_185",
                     "determiner": "a",
                     "quantity": null,
                     "filter": {

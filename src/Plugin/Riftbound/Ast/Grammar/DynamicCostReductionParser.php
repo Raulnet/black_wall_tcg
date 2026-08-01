@@ -101,10 +101,26 @@ final class DynamicCostReductionParser
         }
         $reduction = count($symbolCosts) === 1 ? $symbolCosts[0] : $symbolCosts;
 
-        if ($i >= $count || mb_strtolower($words[$i]->canonical ?? $words[$i]->raw) !== 'less') {
+        // "cards with [Reaction] cost [Rainbow] MORE to play." (Mystic Vortex
+        // ven-160-166) - this class only ever read 'less' because every
+        // pre-Vendetta card it served was a reduction; CostModifierNode has
+        // carried 'direction' since schema 2.82 for exactly the increase
+        // case, it just had no way in from this grammar. Purely additive: a
+        // 'more' sentence returned null here before.
+        $directionWord = $i < $count ? mb_strtolower($words[$i]->canonical ?? $words[$i]->raw) : null;
+        if (!in_array($directionWord, ['less', 'more'], true)) {
             return null;
         }
+        $direction = $directionWord === 'more' ? 'increase' : 'decrease';
         $i++;
+        // "to play" spells out which cost is meant; rule 356 gives a card
+        // only one that a bare "costs X more/less" could refer to, so the two
+        // phrasings say the same thing and the words are simply consumed.
+        if (mb_strtolower($words[$i]->canonical ?? $words[$i]->raw ?? '') === 'to'
+            && mb_strtolower($words[$i + 1]->canonical ?? $words[$i + 1]->raw ?? '') === 'play'
+        ) {
+            $i += 2;
+        }
 
         $countedBy = null;
         $linkedCostBinding = null;
@@ -180,12 +196,13 @@ final class DynamicCostReductionParser
                         [
                             'kind' => 'cost_modifier',
                             'appliesTo' => 'own_play_cost',
+                            'appliesToFilter' => null,
                             'reductionPerMatch' => $reduction,
                             'reductionIsChoice' => $isChoice,
                             'countedBy' => null,
                             'minimumCost' => null,
                             'linkedCostBinding' => $linkedCostBinding,
-                            'direction' => 'decrease',
+                            'direction' => $direction,
                         ],
                         $second,
                     ];
@@ -209,12 +226,13 @@ final class DynamicCostReductionParser
         $modifier = [
             'kind' => 'cost_modifier',
             'appliesTo' => 'own_play_cost',
+            'appliesToFilter' => null,
             'reductionPerMatch' => $reduction,
             'reductionIsChoice' => $isChoice,
             'countedBy' => $countedBy,
             'minimumCost' => $minimumCost,
             'linkedCostBinding' => $linkedCostBinding,
-            'direction' => 'decrease',
+            'direction' => $direction,
         ];
 
         // "I cost [Energy]2 less to play from anywhere other than your

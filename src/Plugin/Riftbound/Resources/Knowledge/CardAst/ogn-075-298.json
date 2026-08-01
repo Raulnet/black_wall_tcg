@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "ogn-075-298",
     "computedFromRulesTextHash": "590363ad150e3b2f3cbe53c0bf7c7aae2f9507149bb4642309b4a8249d049d90",
     "abilities": [
@@ -34,7 +34,7 @@
                             "amount": 2
                         },
                         "target": {
-                            "bindingId": null,
+                            "bindingId": "binding_236",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -64,49 +64,29 @@
                         "enterExhausted": null,
                         "ignoresCost": null,
                         "costReduction": null,
-                        "_unparsedContext": []
+                        "_unparsedContext": [
+                            "exhausted"
+                        ]
                     },
                     {
-                        "kind": "sequence",
-                        "steps": [
-                            {
-                                "kind": "action",
-                                "effectId": "exhaust",
-                                "amount": null,
-                                "target": null,
-                                "source": null,
-                                "fromZone": null,
-                                "toZone": null,
-                                "resource": null,
-                                "domain": null,
-                                "attribute": null,
-                                "attributeB": null,
-                                "enterExhausted": null,
-                                "ignoresCost": null,
-                                "costReduction": null,
-                                "_unparsedContext": []
-                            },
-                            {
-                                "kind": "action",
-                                "effectId": "draw",
-                                "amount": {
-                                    "kind": "constant",
-                                    "amount": 1
-                                },
-                                "target": null,
-                                "source": null,
-                                "fromZone": null,
-                                "toZone": null,
-                                "resource": null,
-                                "domain": null,
-                                "attribute": null,
-                                "attributeB": null,
-                                "enterExhausted": null,
-                                "ignoresCost": null,
-                                "costReduction": null,
-                                "_unparsedContext": []
-                            }
-                        ]
+                        "kind": "action",
+                        "effectId": "draw",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 1
+                        },
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
                     }
                 ]
             }

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "ogn-047-298",
     "computedFromRulesTextHash": "073a393b5291203f3a03f5ebf246d174f9fafe98b51c1b7bf3c3ec7b6204ba2d",
     "abilities": [
@@ -45,6 +45,7 @@
                         "then": {
                             "kind": "cost_modifier",
                             "appliesTo": "own_play_cost",
+                            "appliesToFilter": null,
                             "reductionPerMatch": {
                                 "kind": "resource",
                                 "resource": "energy",
@@ -60,70 +61,65 @@
                         "else": null
                     },
                     {
-                        "kind": "sequence",
-                        "steps": [
-                            {
-                                "kind": "action",
-                                "effectId": "draw",
-                                "amount": {
-                                    "kind": "constant",
-                                    "amount": 1
-                                },
-                                "target": null,
-                                "source": null,
-                                "fromZone": null,
-                                "toZone": null,
-                                "resource": null,
-                                "domain": null,
-                                "attribute": null,
-                                "attributeB": null,
-                                "enterExhausted": null,
-                                "ignoresCost": null,
-                                "costReduction": null,
-                                "_unparsedContext": []
+                        "kind": "action",
+                        "effectId": "draw",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 1
+                        },
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "channel",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 1
+                        },
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "rune"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
                             },
-                            {
-                                "kind": "action",
-                                "effectId": "channel",
-                                "amount": {
-                                    "kind": "constant",
-                                    "amount": 1
-                                },
-                                "target": {
-                                    "bindingId": null,
-                                    "determiner": "a",
-                                    "quantity": null,
-                                    "filter": {
-                                        "cardTypeIds": [
-                                            "rune"
-                                        ],
-                                        "tags": [],
-                                        "lacksTags": [],
-                                        "controller": null,
-                                        "namedConditions": [],
-                                        "lacksNamedConditions": [],
-                                        "hasKeywordIds": [],
-                                        "excludes": null,
-                                        "statComparisons": [],
-                                        "hasNamedTag": null
-                                    },
-                                    "zone": null,
-                                    "reference": null
-                                },
-                                "source": null,
-                                "fromZone": null,
-                                "toZone": null,
-                                "resource": null,
-                                "domain": null,
-                                "attribute": null,
-                                "attributeB": null,
-                                "enterExhausted": null,
-                                "ignoresCost": null,
-                                "costReduction": null,
-                                "_unparsedContext": [
-                                    "exhausted"
-                                ]
-                            }
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "exhausted"
                         ]
                     }
                 ]

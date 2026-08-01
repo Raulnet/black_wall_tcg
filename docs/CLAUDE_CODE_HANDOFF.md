@@ -782,8 +782,18 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   `src/Core/Validation/NoopJsonSchemaValidator.php` ne valide rien réellement.
   Resynchronisé, mais **aucune validation JSON Schema réelle n'est câblée dans le
   pipeline** — reste un vrai trou de robustesse, pas corrigé cette session.
-- **952/952 (100%) — le corpus entier est désormais résolu (0 diagnostic
-  `UNRESOLVED_NODE` partout).** `report-unresolved` ne liste plus AUCUNE carte.
+- **1086/1180 (92.0%) résolues, et 1180/1180 CONFORMES au schéma** — chiffres COURANTS,
+  après l'entrée du set Vendetta (`ven-*`, 228 cartes) le 2026-08-01, la passe
+  `unrecognized leaf effect`, la passe de conformité, puis la passe sur les 10 premières
+  de `report-unresolved`. Les 952 cartes pré-Vendetta restent à 100% de résolution ; les
+  117 diagnostics restants sont tous `ven-*`, sur 94 cartes. Le corpus compte 1180 cartes (l'artefact orphelin `sfd-245-221` a été supprimé).
+  Résolution et conformité sont deux axes DIFFÉRENTS : `report-unresolved` ne voit pas la
+  conformité, la validation de schéma ne voit pas la sémantique. Voir le journal de
+  session en fin de §7 et le backlog chiffré en §9. Les lignes ci-dessous restent la
+  progression historique sur le corpus de 952.
+- **952/952 (100%) — le corpus d'alors (952 cartes, hors Vendetta) était entièrement
+  résolu (0 diagnostic `UNRESOLVED_NODE` partout).** `report-unresolved` ne listait plus
+  AUCUNE carte.
   Trois entrées traitées, STRICTEMENT dans l'ordre `report-unresolved` : `unl-219-219`
   (Vaults of Helia), `unl-t04` (Buff, token), `unl-t08` (XP Tracker, token). **AUCUN
   bump de schéma** (`schemaVersion` reste `2.127`) :
@@ -825,6 +835,262 @@ des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
   majorité = bruit `schemaVersion`/renumérotation déjà présent avant cette session
   depuis les sessions précédentes non regénérées) ; `bin/phpunit` : 6/6 tests, 1 seul
   échec **pré-existant sans rapport avec ce travail** (voir §8).
+- **1103/1181 (93.4%) résolues ; 1180/1180 conformes au schéma ; schéma 2.129 → 2.130.**
+  Session « 10 premières cartes `ven-*` de `report-unresolved` », traitées STRICTEMENT dans
+  l'ordre du rapport, sur demande explicite de l'utilisateur. Le compteur passe de 1087 à
+  1103 (10 cartes visées + 6 cartes bonus partageant le même correctif) et le rapport tombe
+  de 94 à 78 cartes / 117 à 100 diagnostics. Les **2 cartes qui plantaient** le pipeline
+  (`EXCEPTION`) sont réparées, donc `Cards skipped (exceptions)` retombe à 0.
+  1. **`ven-004-166` (Dune Surfer)** — `StaticAbilityParser::tryParseIgnoreKeyword` (écrit à
+     une session précédente en même temps que `operation='ignore_keyword'`, schéma 2.129)
+     appelait `KeywordIdLookupInterface::idForTerm()`, une méthode **qui n'existe pas** :
+     `Call to undefined method` → carte non générée du tout. Corrigé en réutilisant
+     `isKnownKeywordId()` + `TermNormalizer::normalize()` (le terme normalisé EST l'id, comme
+     dans `AbilitySegmenter`). Deuxième bug dans la même méthode : elle retournait un
+     `ModifierEffectNode` NU en tête d'`abilities`, ce que `AbilityNode` n'autorise pas —
+     enveloppé dans un `StaticAbilityNode`. Corrige aussi `ven-158-166` (Heisho).
+  2. **`ven-022-166` (Endless Riches)** — 3 sous-problèmes, dont un silencieux :
+     `AbilityShapeClassifier` route désormais un « Skip … » en tête vers Replacement
+     (**rule 443.4** : « Skip is a Replacement Effect », et la **rule 443.1.a** prend
+     littéralement « Skip your Draw phase » comme exemple) ; nouveau
+     `ReplacementAbilityParser::tryParseSkipOwnPhase` (watchedEvent = `draw_phase_started`,
+     replacement = nouveau **`NoEffectNode`**) ; nouveau
+     `tryParseWouldEnterTrashBanishInstead` (nouveaux **`EventId 'entered_trash'`** et
+     **`NamedConditionId 'is_coming_from_main_deck'`**, ce dernier utilisé NÉGATIVEMENT via
+     `lacksNamedConditions`, exactement comme `was_played_from_hand` chez Rek'Sai) ; et
+     `SequenceEffectParser::tryParseBanishOwnZonesThenBurn` pour « banish your hand and
+     trash, then [Burn 7] » qui partait ENTIÈREMENT en `_unparsedContext` sans lever le
+     moindre diagnostic (bug silencieux classique §8).
+  3. **`ven-024-166` (Affectionate Poro)** + **`ven-028-166` (Mournful Witness)** — nouveau
+     `TriggerClauseParser::tryParseCombatIWasInEndsTrigger` (« a combat » est un NOM
+     D'ÉVÉNEMENT, pas un sujet que `TriggerSubjectParser` peut lier — même famille que le
+     `tryParseShowdownBeginsTrigger` existant), nouvel **`EventId 'combat_ended'`**
+     (**rule 466.7** « 1. Combat ends. » / 466.7.b) avec `reference='self'` pour « that I was
+     in », exactement comme `combat_won`/`combat_lost` encodent déjà « When I win a combat ».
+     Nouveau **`NamedConditionId 'has_been_dealt_damage_this_turn'`** pour « if I haven't
+     been dealt damage this turn » (négation via `LogicalConditionNode 'not'`) : un
+     `EventOccurredConditionNode` était impossible ici, son `filter` décrit des CATÉGORIES
+     d'objets et ne sait pas dire « et cet objet est cette carte-ci ».
+  4. **`ven-025-166` (Esteemed Hierophant)** — nouveau
+     `StaticAbilityParser::tryParsePreventCategorisedDamageToSelf` (impératif sans sujet) +
+     nouveau nœud **`DamageSourceFilterNode`** (`ActionEffectNode.damageSource`, clé ajoutée
+     CONDITIONNELLEMENT — cf. l'incident `alternateCost` à 541 fichiers) : la **rule
+     417.6.b** énumère unit/spell/ability comme l'ENSEMBLE COMPLET des sources de dégâts, et
+     une Ability n'étant pas une carte, `SelectorFilterNode` ne peut pas la décrire.
+  5. **`ven-029-166` (Ol' Poro)** — nouveau `PermissionId 'be_played'` (être joué TOUT COURT,
+     distinct des `play_to_*`/`played_here` qui ne restreignent que la DESTINATION, et de
+     `play_cards`/`play_spells` dont la cible est le JOUEUR), placé en DERNIER dans
+     `PermissionModifierParser::PHRASES` car `matchPhrase()` fait un match par PRÉFIXE.
+     « on your first, second, or third turns » converti en `DurationNode
+     kind='until_turn', ordinal=4` : les ordinaux listés forment nécessairement une suite
+     contiguë depuis 1, donc « tours 1..N » et « jusqu'au tour N+1 » disent la même chose.
+  6. **`ven-036-166` (Sandstone Chimera)** — nouvel **`EventId 'channel_phase_started'`**
+     (complète la famille beginning/awaken/draw/main avec la dernière phase de la rule
+     315.3) ; « players only channel 1 rune » est une RÉGLE REMPLACÉE, pas un modificateur :
+     la **rule 430.4.a** fixe le défaut (« A player Channels two Runes during the Channel
+     Phase »), donc `StaticAbilityNode.modifier` = `ReplacementAbilityNode` (même forme que
+     le Skip du point 2, avec un channel réduit au lieu de rien).
+  7. **`ven-037-166` (Tomb-Raider Barbara)** — `'empowered' => 'is_empowered'` ajouté à
+     `InEffectConditionParser::ADJECTIVE_STATE_WORDS` (extension explicitement annoncée par
+     le commentaire préexistant de `tryParseSelfStateClause`, qui désignait déjà cette table
+     comme le bon endroit dès qu'une carte écrirait « if IT's [Empowered] ») — corrige aussi
+     `ven-072-166` et `ven-127-166`. **Bug silencieux corrigé au passage** :
+     `SequenceEffectParser` ne cherchait l'antécédent (le step `choose`) qu'au PREMIER
+     NIVEAU de la séquence, donc un Choose placé sous une condition intervenante (« if you
+     control 7 or more runes, choose an enemy gear ») ne servait d'antécédent à personne et
+     les « it » suivants restaient `targetBindingId: null`, sans diagnostic. Nouvelle méthode
+     `collectChooseBindingIds()` qui descend dans `conditional.then`/`else` et les `sequence`
+     imbriquées ; le garde-fou « exactement UN Choose dans toute la séquence » est inchangé
+     et couvre maintenant aussi les Choose imbriqués.
+  8. **`ven-042-166`/`ven-042a-166` (Shen, Scourge of Shadows)** — nouveau
+     `InEffectConditionParser::tryParseThereIsExactCount` pour la tournure existentielle avec
+     compte EXACT (« there is exactly one other unit you control here »), gardé par le token
+     OPERATOR « exactly » (canonical `equal`) pour ne pas toucher les autres phrases en
+     « there is/are » du corpus (Dune Drake, les rappels « alone »). Corrige en bonus
+     `ven-138-166`/`ven-138a-166`/`ven-170-166`.
+  Vérification zéro-régression : snapshot complet du corpus avant/après + diff normalisé
+  (`binding_N` canonicalisés, `schemaVersion` neutralisé) → **seules les cartes visées et
+  les 6 cartes bonus changent**, toutes en amélioration. `php bin/phpunit` : 68/69, l'unique
+  échec (`OpenAiSchemaCompatibilityTest`, « Schema must not contain const ») est le bug
+  PRÉ-EXISTANT documenté en §8. Validation JSON Schema hors PHP (`python3` + `jsonschema`) :
+  **1180/1180 conformes**.
+- **1136/1181 (96.2%) résolues ; 1180/1180 conformes au schéma ; schéma toujours 2.130.**
+  Deux lots supplémentaires de 10 cartes `ven-*`, toujours en ordre STRICT de
+  `report-unresolved`. Le rapport tombe de 78 à **45 cartes / 49 diagnostics**.
+  **Lot 2** (`ven-044` → `ven-069a`) :
+  1. **`ven-044-166` (Astral Heron)** — nouveau branchement `AstAssembler` pour
+     « your first card each turn » (filtre `ordinal_occurrence` sur le trigger, perdu
+     en silence auparavant : le trigger se lisait « à CHAQUE carte jouée ») + nouvelle
+     méthode `EffectWrapperParser::tryNextOwnCardCostReduction`. **Premier encodage
+     abandonné** : « your next card » avait été rendu par `CostModifierNode
+     .appliesToOrdinal` ordinal 2 (déduit du fait que le trigger ne part que sur la 1ʳᵉ
+     carte du tour) — une inférence, et surtout un modificateur CONTINU là où la carte
+     décrit un effet à usage unique. Réencodé sur le précédent corpus exact, Raging
+     Firebrand `ogn-031-298` (« the next spell you play this turn costs [E]5 less ») :
+     un `DelayedEffectNode` (`quantifier='first'`, `eventId='card_played'`,
+     `appliedEffect` = `CostModifierNode` en `own_play_cost`). La **rule 391** justifie
+     la forme mot pour mot dans son propre exemple Ravenborn Tome : « The next spell is
+     a specific time » — c'est le quantificateur qui définit la fenêtre. `scope` élargi
+     à `null` (schéma 2.130) car cette carte, seule de la famille, n'imprime PAS
+     « this turn » : écrire `this_turn` aurait ajouté une restriction absente du texte.
+  2. **`ven-045-166` (Helm of Suppression)** — `TargetPhraseParser` accepte le possessif
+     `Opponents'` en tête ; `tryParseMatchingPlayCostModifier` élargi (« to play »
+     optionnel, série de symboles) ; « this is [Empowered] » ajouté à
+     `tryParseSubjectAdjectiveState` ; nouveau
+     `SequenceEffectParser::tryParseCostOverrideOfPreviousModifier` (« they cost X more
+     instead » reprend le filtre du modificateur précédent).
+  3. **`ven-047-166`** + 12 cartes — nouvel **`EventId 'became_empowered'`**
+     (**rule 441.2.a**, qui qualifie explicitement la transition d'ÉVÉNEMENT
+     référençable) via `TriggerVerbMap`.
+  4. **`ven-053-166` (Otterpus)** — nouveau `ReplacementAbilityParser::
+     tryParseWouldScoreEarlyTurnsDrawInstead` + nouveau champ optionnel
+     **`ReplacementAbilityNode.duration`** (`until_turn` ordinal 3).
+  5. **`ven-054-166`/`ven-060-166`** — nouveau **`DisempowerCostNode`** (rule 442.1,
+     8 cartes) + **`DiscardCostNode.target`** (« Discard a gear/spell »).
+  6. **`ven-061-166` (Decree of Insight)** — nouveau **`SelectorFilterNode.domainIds`**
+     (cycle des 6 « Decree », domaine écrit « Body (:rb_rune_body:) ») + nouvelle
+     `DurationNode.kind='while_paying'` pour « Ignore [Deflect] while paying this
+     spell's cost ».
+  7. **`ven-065-166` (Swain, Visionary)** — nouveau
+     `SequenceEffectParser::tryParseIfPlayedCardListThisTurn` : la LISTE à virgules dans
+     la clause `if` cassait `splitAtDoThisOrFirstComma` (la condition s'arrêtait au
+     premier élément, le reste partait dans l'effet).
+  8. **`ven-069-166`/`ven-069a-166` (Mel, Newly Awakened)** — nouveau
+     **`SelectorFilterNode.includesAbilities`** (une Ability n'est pas une carte, rule
+     417.6.b.2.a) + nouveau nœud **`StatGrantAmplifierNode`** (jumeau structurel de
+     `BonusDamageModifierNode` pour les grants de Might). **`DamageSourceFilterNode`
+     créé plus tôt dans la session a été SUPPRIMÉ et remplacé** par
+     `ActionEffectNode.damageSource: SelectorFilterNode` + `includesAbilities` — deux
+     mécanismes concurrents pour « spells and abilities » auraient été une dette inutile.
+     **Garde-fou ajouté à `StaticAbilityParser`** : ce parseur lit un corps comme UNE
+     seule phrase sans jamais vérifier qu'il l'a consommé en entier, donc un corps
+     multi-phrases résolvait en décrivant seulement la première (bug silencieux). Il
+     rend maintenant `unresolved` dans ce cas, ce qui route vers `SequenceEffectParser`
+     (les deux appelants ont déjà ce repli). **Le garde-fou ignore le texte de rappel
+     entre parenthèses ET les fragments d'un seul mot** — sans quoi il régressait
+     `unl-094-219` (dont le texte source est défectueux : `ambush` traîne hors de la
+     parenthèse fermante) ; régression détectée et corrigée en cours de session.
+  **Lot 3** (`ven-071` → `ven-090`) :
+  9. **`ven-071-166`/`ven-088-166`/`ven-088a-166`** — `TriggerVerbMap` : phrase
+     `'become ready' => ['unit_readied']`. Sur Jayce, **bug silencieux majeur corrigé** :
+     « choose one to give me this turn — [Assault 2] / [Deflect 2] / [Ganking] » voyait
+     ses 3 options devenir 3 `KeywordAbilityNode` de premier niveau (« cette carte A les
+     trois en permanence ») — `AbilityGrouper` garde désormais les lignes-mots-clés
+     DANS la liste d'options ouverte par le tiret, et
+     `SequenceEffectParser::tryParseChooseOneKeywordToGrant` produit un `choice` de 3
+     grants `this_turn`.
+  10. **`ven-074-166` (Legion Marauder)** — nouveau **`CostChoiceNode`** («  [Empower] —
+     [E]1 or [Body] », dont le rappel dit « Pay EITHER cost »), le trou explicitement
+     documenté depuis l'arrivée de Vendetta.
+  11. **`ven-078-166`** + `ven-128-166` + `unl-049-219` — support du marqueur `[>>]`
+     (mot-clé imbriqué dans le trailer d'un mot-clé dépendant) :
+     `KeywordAbilityResolver::tryResolveNestedKeyword` reconstruit un segment
+     `KeywordWithTrailer` et se rappelle lui-même, donc le mot-clé interne hérite de
+     TOUTE la table de mappage. Corrige aussi silencieusement `unl-049-219`, qui perdait
+     entièrement sa condition `[Level 6]`. **`StaticAbilityNode.modifier` élargi à
+     `ActivatedAbilityNode`** (12e révision) pour accueillir cette forme.
+  12. **`ven-079-166` (Dame the Despoiler)** — `StatRefValueParser` accepte la référence
+     POSSESSIVE (« its Might », forme courte de « the Might of X ») ; la branche
+     `set_trait` d'`EffectWrapperParser` accepte une durée en fin de phrase et une
+     continuation « , then <effet> ».
+  13. **`ven-083-166` (Rampage)** — `TargetPhraseParser` accepte enfin le déterminant
+     **« the »** (admis uniquement devant un mot de contrôleur ou de type, « The first
+     time… »/« the rest »/« the top card » continuent d'échouer comme avant) ;
+     `resolveMutualParticipants` sait sauter les étapes intercalées quand la séquence ne
+     contient QUE deux `choose`.
+  14. **`ven-086-166` (Gangplank, Naval)** — nouvel **`EventId 'might_reduced'`** (le
+     seul des trois événements surveillés qui n'avait pas d'id ; l'omettre aurait
+     silencieusement réduit un remplacement à 3 branches à 2) + filtre
+     `matches_filter` sur `event_param='source'` réutilisant `targets_me`
+     (rule 355.10 : un effet peut affecter sans choisir).
+  15. **`ven-089-166` (Wild Claw)** + `ven-114-166` partiellement —
+     `tryParseOptionalDoThis` pour la 3e forme de « do this: » (« you may do this: »,
+     sans condition ni for-each devant).
+  16. **`ven-090-166` (Cataclysmic Duel)** — squelette à DEUX phrases
+     `tryParseEachPlayerKeepsOneUnitKillRest` (« the rest » ne peut se dire qu'en
+     excluant le binding du Choose, donc les deux phrases se traitent ensemble).
+  Vérification anti-régression (les deux lots) : scan du corpus entier comparant le
+  NOMBRE de diagnostics par carte à l'état de début de session → **zéro carte en
+  régression, 41 cartes améliorées**. Diff normalisé hors `ven-*` : seules
+  `unl-049-219`, `unl-106-219`, `ogn-145-298`, `sfd-045-221` changent, toutes en
+  amélioration additive. `php bin/phpunit` : 68/69 (l'échec `OpenAiSchemaCompatibilityTest`
+  reste le bug PRÉ-EXISTANT de §8). Validation JSON Schema hors PHP : **1180/1180**.
+- **1147/1181 (97.1%) résolues ; 1180/1180 conformes au schéma ; schéma toujours 2.130.**
+  Lot 4 (`ven-091` → `ven-114`), toujours en ordre STRICT de `report-unresolved`. Le
+  rapport tombe de 45 à **34 cartes / 37 diagnostics**.
+  1. **`ven-091-166`** — `tryParseScoreWithinVictoryRange` accepte la forme NIÉE
+     (« is NOT within 3 points of the Victory Score »), enveloppée dans le `not`
+     `LogicalConditionNode` existant.
+  2. **`ven-106-166`** — **entrée morte corrigée** : `tryParseBoundStatComparison`
+     testait `'has'`, or « has » se canonicalise en `'have'` (token MODIFIER) — la
+     branche n'avait donc jamais pu matcher cette forme (Death from Below l'atteignait
+     via « had », qui reste un mot brut).
+  3. **`ven-111-166`** — les options d'un « Choose one — » étaient parsées par
+     `wrapperParser->parse()` SANS reconnaissance de sujet, donc « Each player
+     discards 1 » échouait. Elles passent maintenant par
+     `parseWithPossiblePronounSubject` (sur-ensemble strict). Les 8 autres cartes
+     « Choose one » du corpus vérifiées une à une : inchangées.
+  4. **`ven-114-166`** — `TargetPhraseParser` accepte « **in** their ZONE » à côté de
+     « from their ZONE » ; nouveau `SequenceEffectParser::tryParseChooseThenActionOnIt`
+     (« Choose X **and** <verbe> it » — le « and » de cette position ne savait produire
+     qu'une SECONDE CIBLE, jamais une continuation verbale), branché aussi dans
+     `tryParseOptionalDoThis`.
+  5. **`ven-104-166`** — nouveau `EffectWrapperParser::tryParseChooseWithCostLimits` :
+     « with Energy cost no more than [E]3 and Power cost no more than [Rainbow] » →
+     `SelectorFilterNode.statComparisons`. Ce champ existait depuis le schéma 2.97 mais
+     n'avait JAMAIS été construit pour un coût : `TargetPhraseParser` ne reçoit que des
+     chaînes canoniques, et le montant d'un symbole ([E]3 → 3) n'existe que sur le
+     token — d'où la construction ici, où les tokens sont encore disponibles. **Trou
+     connexe laissé ouvert et documenté** : la formulation « a unit costing no more than
+     [E]3 and no more than [Rainbow] » (Spectral Matron `ogn-226-298` + ~8 autres) perd
+     toujours la clause en `_unparsedContext`, silencieusement.
+  6. **`ven-092-166`/`ven-092a-166`** — nouvel **`EventId 'might_changed'`** +
+     `TriggerClauseParser::tryParseOwnMightThresholdTrigger` : « When my Might becomes 10
+     or more » = l'événement de changement + le seuil en `ComparisonConditionNode` dans
+     `TriggerNode.filters`. C'est exactement la décomposition que la **rule 709** donne
+     déjà pour `became_mighty` (« at the moment its Might changes from being less than 5
+     to being 5 or greater ») ; `became_mighty` garde son id parce que la rule NOMME ce
+     seuil, un seuil arbitraire de carte doit rester une donnée.
+  7. **`ven-097-166` (Spiderling)** — nouveau `PermissionId
+     'any_number_of_copies_in_deck'` : lève la limite de la **rule 103.2.b** (« up to 3
+     copies of the same named card »), l'exact opposé du rappel du mot-clé `[Unique]`.
+     Seule permission de CONSTRUCTION DE DECK du catalogue ; `target` = le JOUEUR, un
+     deck n'étant pas un objet adressable.
+  8. **`ven-098-166` (Stargazer)** — `TargetPhraseParser` consomme le trailer « you play
+     from your ZONE » (contrôleur + zone). Toute la machinerie `matching_play_cost` +
+     `minimumCost` existait déjà : le sujet s'arrêtait simplement à « [Flow] », laissant
+     « you play from your trash » là où `StaticAbilityParser` attendait le verbe.
+     **Piège** : la branche a dû être placée APRÈS la consommation de « with <mot-clé> »,
+     sinon `$pos` pointait encore sur « with ».
+  9. **`ven-108-166` (Forgotten Relic)** — trois pièces : nouvel **`EventId 'burn'`**
+     (l'`EffectId` du même nom existait déjà côté exécution ; même appairage des deux
+     côtés que channel/recycle/banish) ; nouveau
+     `EffectWrapperParser::tryParseReflexiveTriggerDoThis` — « When you burn a unit THIS
+     WAY, do this: … » est un déclencheur RÉFLEXIF (rule 390.2), enveloppé dans le
+     `DelayedAbilityEffectNode` existant, avec « a unit » converti en `matches_filter`
+     sur l'objet de l'événement (sinon « quand tu burn N'IMPORTE QUOI ») ; et
+     `tryParseGrantEqualToBurnedCardStat` pour « +[Might] equal to the burned card's
+     Might » (ni `ModifierGrantParser` ni `StatRefValueParser` ne savent lire un
+     possessif sur un groupe nominal anaphorique).
+  10. **Bug silencieux corrigé au passage** (2 cartes, 0 diagnostic) : « When you play
+     this **or at the start of your Beginning Phase** » ne gardait que `card_played` —
+     la boucle de continuation « or <verbe> » s'arrête dès le premier tour, l'objet du
+     verbe (« this »/« me ») s'intercalant entre le verbe et le « or ». Les deux cartes
+     (`ven-108-166`, `unl-084-219`) se lisaient « uniquement quand tu me joues ».
+     Nouveau balayage dédié après la boucle, avec retrait des mots consommés de
+     `_unparsedContext`.
+  Vérification anti-régression : **zéro carte en régression, 52 améliorées** (comptage
+  des diagnostics par carte vs début de session). Diff normalisé hors `ven-*` :
+  `unl-049-219`, `unl-084-219`, `unl-106-219`, `ogn-145-298`, `sfd-045-221` — toutes en
+  amélioration. `1180/1180` conformes au schéma ; `php bin/phpunit` 68/69 (échec
+  `OpenAiSchemaCompatibilityTest` PRÉ-EXISTANT, §8).
+- **1181/1181 cartes résolues (100%)** — session du 2026-08-01, schéma **2.130 → 2.131**.
+  Les 4 dernières cartes `ven-*` de `report-unresolved` (`ven-132-166` Fallen Feline,
+  `ven-137-166` Shady Spectacles, `ven-157-166` Dragon Roost, `ven-164-166` Sandswept
+  Tomb) sont traitées ; **`report-unresolved` est vide**. Détail en fin de §7. Un bug
+  silencieux de troncature de coût trouvé au passage (2 cartes non-`ven` corrigées).
+  Diff normalisé sur tout le corpus : **6 fichiers**, tous voulus, aucune régression.
+  `1180/1180` conformes au schéma ; `php bin/phpunit` 68/69 (même échec pré-existant).
 
 ## 3. Architecture rapide
 
@@ -2434,7 +2700,419 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   complet a 2 échecs **pré-existants** sans rapport (prouvés en rejouant sur le code
   stashé), détaillés en §8.
 
+### Session 2026-08-01 — arrivée du set Vendetta (`ven-*`) et mots-clés 827-829
+
+**Déclencheur** : `RiftboundCardNormalizer::isCorpusCard()` excluait le préfixe `ven-`,
+pris pour un marqueur de carte placeholder. C'est en fait le code du **set Vendetta** —
+228 vraies cartes imprimées. Le filtre est passé à `xxx-`, le corpus de 953 à 1181 cartes.
+
+**Impact mesuré immédiatement après** (`report-unresolved --limit=1000`) : 239
+diagnostics sur 145 cartes, **toutes `ven-`** — les 953 cartes pré-existantes restent à
+zéro. Résolution globale 1036/1181 (87.7%).
+
+**Traité cette session : les 3 mots-clés Vendetta** (108 des 239 diagnostics, tous du
+même message « keyword 'X' with trailer has no KeywordAbilityResolver mapping ») :
+`empower` (51), `empowered` (42), `flow` (15). Les trois étaient **déjà** dans
+`KeywordDictionary.json` (le dictionnaire suit le rulebook, qui documente 827-829 depuis
+toujours) — c'est l'enum `KeywordId` du schéma qui était en retard, pas le dictionnaire.
+
+Schéma **2.127 → 2.128** :
+- `KeywordId` += `empower`/`empowered`/`flow` (règles 827/828/829).
+- `NamedConditionId` += `is_empowered` — un prédicat de STATUT (famille
+  `is_exhausted`/`is_ready`/`is_stunned`), distinct du mot-clé homonyme qui, lui, nomme
+  l'habileté dépendante `[Empowered][>] <texte>`. Même distinction état/mot-clé que
+  `is_mighty` documente déjà.
+- `EffectId` += `empower` (règle 441) — canonique du Lexicon depuis toujours, jamais
+  câblé faute de carte l'imprimant. Son inverse `disempower` n'est **pas** ajouté : aucun
+  parseur ne le construit, et un `EffectId` que rien n'émet serait une affirmation
+  invérifiable sur le corpus.
+- Nouveau nœud `AlternatePlayCostAbilityNode` (`kind: alternate_play_cost`) dans l'union
+  `AbilityNode`, pour Flow. **Pourquoi un nœud et pas la forme existante** : la sémantique
+  brute (`effectId: play` + `fromZone: trash` + `alternateCost`) existe déjà et sert la
+  forme NON mot-clée de `unl-186-219`/`unl-025-219` — chemin inchangé. Mais elle ne peut
+  pas porter QUEL mot-clé accorde la permission, et tout consommateur demandant « cette
+  carte a-t-elle Flow ? » devrait pattern-matcher un effet play-depuis-trash et deviner.
+  Même précédent que `AdditionalCostAbilityNode.keywordId` pour repeat/accelerate.
+  Champ `costs` en ET implicite (un coût Flow est un RUN de symboles), pas `costChoices`
+  en OU — la règle 829.2 fait choisir entre INSTANCES du mot-clé, pas à l'intérieur d'une.
+
+`KeywordAbilityResolver` : 3 branches. `empowered` n'a demandé **aucune machinerie
+nouvelle** — c'est grammaticalement la même forme dépendante que legion/level, donc
+`buildDependentAbility()` avec la condition `is_empowered` suffit et hérite de tout le
+dispatch de forme existant. `empower` construit un Activated (coût = trailer, effet fixé
+par le mot-clé, `useRestriction` = `not is_empowered`). `flow` construit le nouveau nœud.
+
+**Piège évité (règle 827 vs texte de carte)** : Kayle, Justified (`ven-134-166`/
+`ven-185-166`) abrège son reminder text en « ([E]3: Empower me.) », sans le « Use only if
+not Empowered » des 49 autres. Ce n'est PAS un contre-exemple à traiter en lisant le
+reminder (`KeywordAbilityNode.reminderText` : *never parsed for meaning*) : la carte porte
+une ligne d'habileté séparée « I can be [Empowered] up to three times » qui relaxe le
+défaut au niveau règles. La restriction est donc appliquée inconditionnellement depuis 827,
+et réconcilier les deux est le travail du `LayersResolver`, pas de cette étape.
+
+**Résultat mesuré** : 239 → **153 diagnostics**, 145 → **117 cartes**. Les 108
+« no mapping » tombent à 0. **Zéro régression hors `ven-`** (les 153 restants sont tous
+`ven-`). 46/51 Empower, 15/15 Flow, ~37/42 Empowered construits ; `flow` est émis comme
+`keywordId` sur exactement 15 cartes, ce qui débloque `RiftboundCardProfile::hasFlow()`.
+
+**+17 diagnostics apparus dans d'autres catégories** : ce n'est pas une régression mais
+l'effet attendu du dispatch — un trailer `[Empowered][>] …` auparavant opaque (un seul
+« no mapping ») est désormais parsé, et seule sa partie interne échoue, avec un message
+précis. 5 résidus délibérés portent leur propre raison plutôt que la générique, pour
+rester comptables :
+- 2 cartes « coût Empower en alternatives » (`[Empower] — [E]1 or [Body]`, `ven-074-166`) :
+  `ActivatedAbilityNode.costs` est un ET implicite sans niveau OU. Décision de schéma.
+- 3 cartes « phrase de modificateur de coût après le coût » (`ven-032-166`/`ven-050-166`/
+  `ven-001-166`) : demande `DynamicCostReductionParser` avec `appliesTo` forcé à
+  `ability_activation_cost`, que cette classe exclut explicitement aujourd'hui.
+
+**Validation JSON Schema réelle effectuée à la main** (le pipeline ne valide rien, cf.
+`NoopJsonSchemaValidator`), via `python3 + jsonschema` :
+- 46/46 nœuds Empower, 15/15 Flow, 31/37 Empowered valides contre leur `$def`.
+- Les 6 Empowered invalides le sont sur un `TriggeredAbilityNode` IMBRIQUÉ, pas sur la
+  partie construite ici.
+- **Constat majeur, préexistant** : au commit HEAD, **617/952 artefacts déjà committés
+  échouaient la validation** (aujourd'hui 723/1181, même proportion). La cause dominante
+  (693 occurrences) est `ActivatedAbilityNode/TriggeredAbilityNode.effect` qui ne valide
+  sous aucun membre de l'union `EffectNode`. C'est exactement ce que `NoopJsonSchemaValidator`
+  laisse s'accumuler depuis le début — **le plus gros trou du pipeline aujourd'hui**, et
+  un chantier à part entière (voir §8).
+- `bin/phpunit` : 58/59. L'échec `OpenAiSchemaCompatibilityTest` (« Schema must not contain
+  const » / « oneOf ») est **préexistant et prouvé** en rejouant le test sur le schéma de
+  HEAD — le schéma utilise `const`/`oneOf` partout depuis longtemps, ce test est périmé.
+
+**Effet de bord à connaître** : les compteurs `nextBindingId` de `SequenceEffectParser` et
+`PlayCostAbilityParser` sont **globaux au run**, jamais remis à zéro entre deux cartes.
+Insérer `ven-*` (qui précède `ogn-*` dans `cards.json`) a donc renuméroté les `binding_N`
+de 205 artefacts non-`ven`, sans aucun changement sémantique. Toute future extension
+réécrira de même l'intégralité du corpus. Non corrigé cette session (hors périmètre
+demandé) — c'est un candidat évident : remettre le compteur à zéro par carte rendrait les
+artefacts stables et les diffs futurs lisibles.
+
+### Session 2026-08-01 (suite) — `unrecognized leaf effect` sur `ven-*`
+
+Suite directe de l'entrée précédente, sur demande explicite (« continue sur les
+`unrecognized leaf effect` »). **52 → 30**, total corpus **153 → 131 diagnostics**,
+1075/1181 résolues (91.0%). Toujours **zéro régression hors `ven-`** — vérifié en
+comparant les artefacts non-`ven` : 0 ligne sémantique changée (uniquement
+`schemaVersion` et renumérotation `bindingId`).
+
+**Schéma 2.128 → 2.129.**
+
+**1. Les trois verbes d'action Vendetta (21 des 52).** `burn` (règle 440), `empower`
+(441), `disempower` (442). Tous les trois étaient **déjà** des canoniques Lexicon de type
+ACTION **et** déjà des entrées `EffectDictionary.json` — seuls `EffectVerbMap` et l'enum
+`EffectId` manquaient. C'est exactement pour ça qu'ils sortaient en « unrecognized leaf
+effect » plutôt qu'en trou de dictionnaire : le tokeniseur les reconnaissait, la
+grammaire ne savait pas quoi en faire.
+
+- `burn` prend un montant sans cible (forme générique de `draw`/`discard`),
+  `empower`/`disempower` une cible sans montant (forme de `stun`/`ready`). Les deux
+  tombent du chemin générique nombre-puis-syntagme-cible sans aucun cas particulier.
+- `burn` n'est **surtout pas** aliasé sur `burn_out` : la règle 431 (Burn Out) est
+  l'effet de remplacement quand on pioche dans un deck vide, la règle 440 (Burn) est un
+  mill délibéré. `EffectDictionary.json` les garde séparés depuis toujours pour ça.
+- `disempower` et `burn` avaient été volontairement écartés de l'enum `EffectId` en 2.128
+  (« un EffectId que rien ne construit est une affirmation invérifiable ») — ils y entrent
+  maintenant que `EffectVerbMap` les construit réellement. L'ordre était le bon.
+
+Vérifié sémantiquement, pas seulement « 0 diagnostic » : `Burn 3` produit
+`amount: {constant, 3}` + `target: null`, `empower me` une cible `role: self`.
+`disempower it` (`ven-037-166`/`ven-127-166`) sort avec `targetBindingId: null` — c'est le
+trou pronom→binding Choose déjà documenté en §8, **pas** une régression : le même
+`targetBindingId: null` existe 62 fois dans 42 fichiers non-`ven` antérieurs.
+
+**2. Permission à sujet-objet en position d'effet (1 des 52).** « This can't be
+countered. » (`ven-015-166`). Nouvelle valeur `permissionId: be_countered` +
+`['be','counter']` dans la table de `PermissionModifierParser` (tokenisation vérifiée en
+exécutant le Lexer sur le texte réel : « countered » → canonique ACTION `counter`, donc
+la phrase est exactement `['be','counter']` — cette table a déjà été buguée pour avoir été
+écrite depuis l'anglais de surface).
+
+Le vrai blocage n'était pas le catalogue mais **l'atteignabilité** : la famille permission
+avait deux routes, `StaticAbilityParser` (habileté Static entière) et `SequenceEffectParser`
+(étape de séquence dont `EffectSubjectParser` a résolu le sujet en **joueur** — « They
+can't move it », « opponents can't play cards »). Un sujet **objet** en position d'effet
+n'avait aucune route. D'où `EffectWrapperParser::tryObjectSubjectPermission()`, placé
+**après** `ActionEffectParser` et non avant : il ne peut donc que convertir un nœud qui
+allait être `unresolved`, jamais changer la sortie d'une carte qui résolvait déjà. C'est
+cette propriété qui rend sûr un ajout sur le chemin feuille le plus partagé du pipeline.
+`PermissionModifierParser` est passé en 10ᵉ dépendance de `EffectWrapperParser` (limite de
+`.agent/conventions.md` atteinte, pas dépassée) et sa construction remontée dans
+`AstAssemblerFactory` — il n'a aucune dépendance propre, donc aucun cycle.
+
+`ven-069-166`/`ven-069a-166` (« Your spells and abilities can't be countered ») ne sont
+**pas** réglées par là : le sujet est une paire coordonnée de classes d'objets que
+`TargetPhraseParser` ne parse pas d'un bloc. C'est le trou « sujet coordonné », distinct,
+qui alimente aussi les 12 « static ability subject did not match ».
+
+**3. Découverte majeure — la cause racine de l'invalidité de schéma corpus-wide.**
+En validant les nouveaux nœuds un par un contre leur `$def`, la seule erreur restante
+était `Additional properties are not allowed ('_unparsedContext' was unexpected)`.
+Mesuré ensuite sur tout le corpus : **`_unparsedContext` n'apparaît que sur UN seul kind
+de nœud, `action` (978 occurrences), et n'est déclaré nulle part dans le schéma.**
+Déclarer cette seule propriété sur `ActionEffectNode` ferait passer le corpus de
+**445 valides sur 1181 à 1118 sur 1181**. Les 63 fichiers restants relèvent de vraies
+dérives à traiter séparément (28 `modifier` hors union, 20 `consequence` manquant,
+12 `effect` hors union, 3 `appliesToFilter` manquant).
+
+**Appliqué, sur décision explicite de l'utilisateur** (l'alternative écartée était de
+retirer `_unparsedContext` de la sortie et de le garder comme diagnostic hors artefact —
+défendable, mais elle perdrait la seule trace en-artefact du texte silencieusement absorbé,
+c'est-à-dire ce qui rend trouvable la classe de bug « 0 diagnostic mais faux »). Le champ
+est donc déclaré sur `ActionEffectNode` avec un `$comment` disant explicitement aux
+consommateurs qu'un tableau non vide signale un nœud **incomplet**, jamais de la donnée à
+interpréter.
+
+Aucune régénération nécessaire : la déclaration ne change pas la sortie du pipeline. Le
+changement est plié dans 2.129 plutôt que de bumper une 2.130, parce que 2.129 n'a jamais
+été committé — bumper aurait réécrit les 1181 artefacts pour rien.
+
+**4. Un test de non-régression, et une deuxième dérive trouvée dans la foulée.**
+`tests/Plugin/Riftbound/Ast/CardAstUndeclaredPropertyTest.php` vérifie que tout nœud
+généré n'émet que des propriétés déclarées pour son `kind`. Ce n'est délibérément **pas**
+un validateur complet (types, `required`, enums restent hors périmètre — les couvrir
+demande une vraie dépendance de validation JSON Schema, que le projet n'a pas) : il cible
+exactement la dérive qui s'est produite et exactement ce que réintroduirait un champ
+ajouté à un parseur sans entrée de schéma correspondante.
+
+Il a immédiatement trouvé un second cas : `CostModifierNode.duration` sur `unl-219-219`
+(Vaults of Helia, « your non-token units cost [E]1 more to play **this turn** »). Vraie
+donnée, correctement produite par le parseur depuis toujours — le schéma ne déclarait
+simplement pas qu'un modificateur de coût pouvait être temporaire. Ajouté (absent =
+permanent).
+
+**Résultat de la validation JSON Schema réelle : 445 → 1119 fichiers valides sur 1181.**
+Les 62 restants sont de vraies dérives réparties sur tous les sets (`unl` 25, `sfd` 23,
+`ogn` 9, `ven` 5) et sur 5 causes distinctes : 28 `modifier` hors union, 20 `consequence`
+manquant sur un `additional_cost`, 11 `effect` hors union, 5+1 `consequence` hors union,
+3 `appliesToFilter` manquant. C'est le prochain chantier de conformité, distinct du
+backlog `report-unresolved`.
+
+### Session 2026-08-01 (fin) — conformité au schéma : 445 → **1180/1180**
+
+Sur demande explicite (« les 62 fichiers non conformes »). **Le corpus entier valide
+contre son propre schéma pour la première fois de la vie du pipeline.** Aucune régression
+de résolution (131 diagnostics, inchangé) ; `bin/phpunit` 69 tests, seul l'échec
+préexistant `OpenAiSchemaCompatibilityTest` subsiste.
+
+Le diagnostic a réduit les 62 fichiers à **4 causes seulement**, plus un orphelin. Trois
+des quatre sont le **même bug** : une propriété `required` mais *nullable* que certains
+sites de construction **omettent** au lieu d'émettre `null`. C'est invisible autrement —
+le nœud résout avec zéro diagnostic, et `NoopJsonSchemaValidator` ne valide rien.
+
+| Cause | Nœuds | Nature | Correctif |
+|---|---|---|---|
+| `cost_modifier.appliesToFilter` absent | 34 | bug de parseur | `'appliesToFilter' => null` sur les 4 sites `own_play_cost` (`PlayCostAbilityParser`, `EffectWrapperParser`, `DynamicCostReductionParser` ×2) |
+| `additional_cost.consequence` absent | 20 | bug de parseur | `'consequence' => null` dans `KeywordAbilityResolver::buildAdditionalCost()` (Repeat/Accelerate) |
+| `sequence.steps` vide vs `minItems: 1` | 7 | nœud sans contenu | l'assembleur ne produit plus d'habileté « vide » |
+| `triggered` imbriqué en position d'`effect` | 3 | trou de modélisation | nouveau `DelayedAbilityEffectNode` |
+
+**Les 4 sites `appliesToFilter`** avaient tous `appliesTo => 'own_play_cost'`, et le
+`$comment` du champ dit lui-même « Null for own_play_cost » — l'intention était claire,
+seule l'écriture manquait. Trouvés en grepant TOUS les sites `'kind' => 'cost_modifier'`
+comme l'impose le CLAUDE.md racine ; les 9 autres sites l'émettaient correctement.
+
+**Les habiletés sans contenu** venaient de lignes entièrement constituées de texte de
+rappel entre parenthèses : « (I enter exhausted.) » (`ven-058-166`), « (Units with 0
+[Might] can conquer and hold.) » (`unl-053-219`), « (I become a copy of something when
+played…) » (`unl-t06`), plus les 3 lignes de flavour de XP Tracker (`unl-t08`). Le rappel
+est strippé en amont, ce qui laissait un `StaticAbilityNode` avec une séquence VIDE — un
+nœud qui affirme quelque chose de faux (« il y a une habileté statique ici, et elle ne
+fait rien ») et qu'on ne peut pas distinguer d'un parse qui n'a rien produit.
+`AstAssembler::isContentFree()` le supprime désormais, volontairement étroit (Static, sans
+condition, modificateur = séquence vide ; rien d'autre n'est jamais supprimé). Cohérent
+avec l'intention affichée du schéma lui-même (« CardAst encodes ONLY the semantics of
+rules.text ») : le texte de rappel est non contraignant par les règles. Rien n'est perdu
+qui ne l'était déjà — le nœud vide ne portait pas non plus le texte de rappel. **Trou
+séparé qui reste ouvert** : le texte de rappel des lignes NON mot-clées n'est conservé
+nulle part (`KeywordAbilityNode.reminderText` ne couvre que les segments mot-clés).
+3 cartes passent à `abilities: []` (`unl-t06`, `unl-t08`, `ven-t04`) — état déjà établi et
+accepté, 20 artefacts étaient dans ce cas avant.
+
+**`DelayedAbilityEffectNode`** (nouveau, dans l'union `EffectNode`) : `AstAssembler`
+construisait déjà un `TriggeredAbilityNode` en position d'`effect` pour la règle 390.2
+(Delayed Trigger — « When I hold, **at the start of your next Main Phase**, you may
+move… », Iascylla `unl-050-219` ; Blue Sentinel `unl-087-219`/`unl-087a-219`), les deux
+sites étant explicitement commentés et rule-cités. Mais `TriggeredAbilityNode` n'est pas
+membre de `EffectNode`, donc les 3 artefacts étaient invalides. Une **enveloppe** à un
+champ plutôt que d'ajouter `TriggeredAbilityNode` dans l'union : l'union reste fermée aux
+habiletés nues (sinon n'importe quel trigger pourrait s'imbriquer n'importe où en silence),
+et le nœud nomme explicitement le concept de la règle 390.2. Distinct de `DelayedEffectNode`,
+dont la chose surveillée est un OBJET futur (filtre/binding) — ici c'est une PHASE, qui
+n'a aucun objet sur quoi filtrer.
+
+**Orphelin supprimé** : `sfd-245-221.json`, artefact généré dont la carte n'existe plus
+dans `cards.normalized.json` (seul fichier resté en `schemaVersion` 2.127, jamais
+régénéré). Le corpus passe à 1180 cartes / 1180 artefacts, sans orphelin ni manquant.
+
+**Garde-fou** : `tests/Plugin/Riftbound/Ast/CardAstSchemaContractTest.php` vérifie
+désormais les deux sens — aucune propriété non déclarée, **et** aucune propriété `required`
+manquante. Il aurait attrapé 3 des 4 causes ci-dessus. Il reste volontairement un
+contrôle de NOMS de propriétés : types, enums et résolution des unions `oneOf` demandent
+une vraie dépendance de validation JSON Schema, que le projet n'a toujours pas.
+
+**Tout est plié dans `schemaVersion` 2.129** (une seule régénération pour l'ensemble de la
+session, 2.129 n'ayant jamais été committé).
+
+### Session 2026-08-01 (suite) — les 10 premières cartes de `report-unresolved`
+
+Sur demande explicite : générer, lire les 10 premières non résolues, les corriger une par
+une dans l'ordre. **9 sur 10 faites.** 131 → **117 diagnostics**, 106 → **94 cartes**,
+**1086/1180 (92.0%)**. Corpus toujours **1180/1180 conforme** au schéma, zéro régression
+hors `ven-`, `bin/phpunit` 69 tests (seul l'échec préexistant `OpenAiSchemaCompatibility`).
+
+Les 10 se regroupaient en 4 familles, pas 10 problèmes distincts :
+
+**1. `ven-016`/`ven-019`/`ven-019a` (+ la condition de `ven-001`) — « 4 or fewer ».**
+Le tokeniseur émet `[Number][Connector:or][Word]` pour « 4 or fewer runes » ET pour « 3 or
+more other gear », qui résolvait déjà : seul le dernier mot diffère. Il manquait donc un
+déterminant `at_most`, miroir exact de `at_least`. **Pas** replié sur `up_to` bien que les
+deux se lisent comme un plafond : `up_to` est une permission de SÉLECTION (« choose up to
+two units », le joueur peut en prendre moins), `at_most` ici est une BORNE DE COMPTE dans
+une `ExistenceConditionNode`. Même mot en anglais, deux concepts de jeu — les confondre
+rendrait une condition indistinguable d'un choix.
+
+**2. `ven-001` — modificateur de coût sur le coût d'activation, avec condition.**
+« [Empower] [E]5. This ability costs [E]3 less if you control 4 or fewer runes. »
+`buildEmpower` découpe désormais à la première fin de phrase (même split que `buildEquip`
+pour Equip) et parse la seconde phrase. Deux adaptations de `DynamicCostReductionParser`,
+toutes deux documentées par cette classe comme des limites volontaires : `appliesTo` forcé
+à `ability_activation_cost` (le sujet est littéralement « This ability »), et le « if »
+FINAL découpé avant l'appel — laissé en place, toute la clause « if you control 4 or fewer
+runes » serait silencieusement perdue, le nœud résolvant quand même mais faux. D'où le
+nouveau champ `CostModifierNode.condition` : ce modificateur vit dans
+`ActivatedAbilityNode.costModifiers`, qui — contrairement à une réduction portée par une
+habileté Static — n'a aucun nœud englobant avec un emplacement de condition.
+Débloque aussi `ven-032`/`ven-050` (« for each rune you control »), soit 3 cartes de plus
+que la seule `ven-001`.
+
+**3. `ven-005`/`ven-006` — marqueur de phase caché DANS la condition.**
+« If you control fewer runes than an opponent **at the start of your Beginning Phase**,
+give me +1 [Might] this turn. » Lue comme Static, la clause de phase finit à l'intérieur
+de la condition, où `InEffectConditionParser` n'en fait rien — et l'habileté se
+prétendrait permanente au lieu de se déclencher une fois par Beginning Phase. Nouveau
+`StaticAbilityParser::tryParsePhaseTriggerInsideCondition()`, frère de
+`tryParseTrailingPhaseTrigger` (qui traite le même marqueur quand il traîne le CORPS) :
+même réordonnancement « marqueur, virgule, corps », seule la provenance des morceaux
+change. Le reste de la clause devient la condition du trigger.
+Plus `InEffectConditionParser::tryParseControlCountComparison()` pour « you control fewer
+X than an opponent » — une comparaison de DEUX COMPTES, placée juste avant
+`tryParseSubjectExistenceOrEvent` qui, ouvrant sur les mêmes mots « you control »,
+l'aurait sinon lue comme « il existe une rune que tu contrôles » en jetant silencieusement
+toute la comparaison. `ComparisonConditionNode` + `CountValueNode` existaient déjà : aucun
+ajout de schéma.
+
+**4. `ven-021`/`ven-021a` — « If I'm [Empowered] ».** Une branche dans
+`tryParseSelfStateClause`, à côté de `mighty`. `is_empowered` existait déjà (ajouté avec
+les mots-clés Vendetta). « Empowered » n'a aucune entrée Lexicon et reste un `Word` brut —
+vérifié en exécutant le Lexer sur le texte réel, pas supposé.
+
+**5. `ven-010` — Bonus Damage + « card with this name ».** Les deux concepts existaient :
+`ModifierEffectNode.attribute='bonus_damage'` (rule 712-715) est exactement ce que
+`unl-020-219` produit déjà. Nouvelle méthode SŒUR plutôt qu'une généralisation de celle
+d'`unl-020` : les deux diffèrent sur ce qui compte — événements là-bas
+(`EventCountValueNode`), objets ici (`CountValueNode`). Garder la carte qui marche
+intouchée. Nouveau champ `SelectorFilterNode.sharesNameWithSource` (rule 132 Name, rule
+103.2.b « same named card ») ; à noter que « with this name » apparaît aussi sur
+`sfd-190/191/192-221` mais **uniquement dans le reminder text** du mot-clé Unique, jamais
+parsé — `ven-010` est donc son premier usage contraignant.
+
+**Erreur attrapée en cours de route par le garde-fou** : ma première version de la
+comparaison de comptes posait une clé `controller` sur le `TargetNode` lui-même. Le nœud
+résolvait parfaitement, mais `TargetNode` n'a pas cette propriété — le contrôleur vit sur
+le FILTRE. `CardAstSchemaContractTest` l'aurait attrapée ; c'est exactement la classe de
+bug qu'il a été écrit pour voir.
+
+**Non faite : `ven-004`** — « You ignore [Tank] while assigning combat damage here. »
+Voir §8 : c'est un vrai concept nouveau (3 cartes Vendetta), pas un trou de câblage, et le
+vocabulaire de portée reste à trancher.
+
+### Session du 2026-08-01 — les 4 dernières cartes (100%), schéma 2.130 → 2.131
+
+Point de départ : `report-unresolved` listait 6 diagnostics sur 4 cartes, toutes `ven-*`.
+
+- **`ven-132-166` (Fallen Feline)** — « When you play me, name a spell. / While I'm at a
+  battlefield, opponents can't play spells with that name. » Le schéma 2.130 avait DÉJÀ
+  préparé les trois pièces (`NameTagEffectNode.names='card_name'`,
+  `SelectorFilterNode.hasNamedCard`, `ModifierEffectNode.permissionFilter`) sans que le
+  code parseur ne soit écrit — vérifier ce point avant de re-concevoir quoi que ce soit.
+  Ajouté : le littéral `['name','a','spell']` dans `EffectWrapperParser` (jumeau de
+  `['name','a','tag']` de The List), et le trailer `['with','that','name']` dans
+  `PermissionModifierParser`. Ce trailer était **silencieusement jeté** : sans lui la
+  carte interdisait TOUS les sorts adverses, pas seulement celui nommé.
+- **`ven-137-166` (Shady Spectacles)** — squelette exact
+  `tryParseAttachedCopyOfChosenUnit`, posé juste à côté de `tryParseAttachedTextCopy`
+  (Svellsongur `sfd-059-221`, la carte sœur : même clause « As this is attached to a
+  unit, », même trailer « for as long as this is attached to it »). Trois différences que
+  le chemin générique rate silencieusement, toutes documentées dans le code : c'est
+  l'unité ÉQUIPÉE (`role='attached_to'`) qui devient la copie (donc copie COMPLÈTE, pas
+  de `copyScope` — le `text_only` de Svellsongur n'existe que parce que LUI copie sur un
+  Gear) ; la SOURCE est une unité réellement choisie (donc étape `choose` + binding) ;
+  et « another » exclut l'unité équipée, pas ce Gear (un Gear n'est pas une unité, donc
+  `excludes: role='self'` serait une exclusion vide qui laisserait la carte copier une
+  unité sur elle-même).
+- **`ven-157-166` (Dragon Roost)** — « Any player may pay [Rainbow][Rainbow] as an
+  additional cost to play a Dragon. If they do, they play it to this battlefield. »
+  Deux champs neufs sur `AdditionalCostAbilityNode` (schéma 2.131) : `payer`
+  (même nom et même convention null-veut-dire-le-contrôleur que `CostGatedEffectNode.payer`,
+  ajouté pour Altar of Blood) et `appliesTo` (la carte TAXÉE, ici un Dragon quelconque —
+  partout ailleurs c'est « me »/« this », donc implicite et laissé non représenté).
+  `PlayCostAbilityParser` accepte désormais le sujet `any player may` en plus de
+  `you may`. La conséquence « If they do, … » est construite à la main : passer par
+  `SequenceEffectParser` donnait deux pronoms pointant sur un `targetBindingId` null —
+  valide au schéma, mais désignant le vide.
+- **`ven-164-166` (Sandswept Tomb)** — « Each spell that chooses one or more units here
+  that are friendly to it costs [Rainbow] less. » Nouveau `SelectorFilterNode.targetsFilter`
+  (schéma 2.131) : la généralisation à valeur de CLASSE du prédicat `targets_me` existant,
+  qui ne sait dire que « choisit cette carte-ci » (tout ce dont Irelia avait besoin).
+  Nouveau rôle `controller_of_filtered_object` pour « friendly TO IT » : ami du contrôleur
+  du SORT, qui n'est pas forcément celui du champ de bataille — `controller: 'friendly'`
+  (toujours relatif au contrôleur de la capacité) aurait été faux. Le « here » est ici
+  porteur de sens et devient `is_at_my_battlefield`, contrairement au « here » nu jeté
+  ailleurs. **Piège vérifié au tokenizer** : « chooses » canonicalise en `choose` (token
+  Action) alors que « choose » nu canonicalise en `chosen` (token Target) — deux formes
+  du même verbe anglais, deux canoniques différentes ; la première version du squelette
+  ne matchait rien à cause de ça.
+
+**Bug silencieux trouvé au passage (hors périmètre initial, corrigé).**
+`PlayCostAbilityParser` ne gardait que `$costResult[0]` : une suite de symboles comme
+`[E]1[Fury]` parse en PLUSIEURS `CostNode`, et tous les suivants étaient jetés. Trois
+cartes concernées, dont Dragon Roost lui-même (1 Rainbow enregistré au lieu de 2) —
+c'est-à-dire un coût strictement moins cher qu'imprimé. `costChoices` accepte désormais
+un tableau de 2+ `CostNode` comme UNE alternative (les entrées de `costChoices` sont un
+OU ; à l'intérieur d'une entrée c'est un ET), même motif simple-ou-tableau que
+`consequence`. Corrige `sfd-013-221` (Blast Corps Cadet) et `sfd-109-221` (Akshan).
+
+**Piège de compteur partagé** : `appliesTo` tirait d'abord son binding du même compteur
+que les `cost_binding_N`. Comme ces compteurs sont globaux à un run de corpus entier, ça
+renumérotait le `cost_binding_N` de toutes les cartes parsées APRÈS Dragon Roost — 7
+fichiers de diff ne disant strictement rien. Compteur séparé.
+
+Vérification : `1181/1181` résolues, `report-unresolved` vide, diff normalisé =
+**6 fichiers** (les 4 cartes visées + les 2 coûts tronqués), `1180/1180` conformes au
+schéma (`python3` + `jsonschema`), `php bin/phpunit` 68/69 (échec
+`OpenAiSchemaCompatibilityTest` PRÉ-EXISTANT — vérifié en re-testant le schéma committé).
+
 ## 8. Trous connus, documentés et volontairement laissés ouverts
+
+- **« Ignorer un mot-clé » (`ven-004-166`, `ven-061-166`, `ven-158-166`)** — non
+  construit, en attente d'une décision de modélisation. Les trois cartes : « You ignore
+  [Tank] while assigning combat damage here », « Ignore [Deflect] while paying this
+  spell's cost », « Players ignore [Deflect] while paying for spells and abilities
+  choosing something here ». Ce n'est pas `remove_keyword` : retirer Tank d'une unité
+  l'enlèverait pour tout le monde, alors qu'ignorer ne vaut que pour un joueur donné dans
+  un contexte donné. Ancrage règles solide et net — la clause « while … » de chaque carte
+  ne fait que redire le domaine que la règle donne déjà au mot-clé : rule 815.1.c (« Tank
+  alters how players can elect to assign combat damage during combat ») et rule 809.1.c
+  (Deflect fait payer du Power **en payant** pour choisir). Ce qui reste ouvert : (a)
+  `ignore` n'a **aucun canonique Lexicon** (reste un `Word` brut, vérifié), (b) faut-il
+  une opération `ignore_keyword` sur `ModifierEffectNode` avec un vocabulaire de portée
+  fermé (`assigning_combat_damage` / `paying_to_choose`), ou la portée est-elle redondante
+  puisqu'impliquée par le mot-clé ? (c) le « here » de `ven-004`/`ven-158` a besoin d'une
+  portée de lieu que `ModifierEffectNode` n'a pas. Ne pas construire avant d'avoir tranché
+  (b) et (c) — inventer le vocabulaire au jugé est précisément ce que
+  `docs/PROJECT_GUIDELINES.md` interdit.
 
 - **Résolution générale pronom→binding Choose** — "its"/"it" dans une phrase
   référençant un objet choisi dans une phrase PRÉCÉDENTE reste NON câblée de façon
@@ -2660,10 +3338,57 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
 
 ## 9. Prochaine étape
 
-**952/952 (100%) — le corpus entier est résolu.** `php bin/console
-app:riftbound:cards:report-unresolved` ne retourne plus AUCUNE carte (voir §2 pour le
-détail des 3 dernières cartes traitées cette session : `unl-219-219`, `unl-t04`,
-`unl-t08`). Il n'y a donc **plus de "prochaine carte" au sens `report-unresolved`** —
+**1181/1181 (100%) résolues ; 1180/1180 conformes au schéma ; schéma 2.131.**
+`report-unresolved` ne retourne **plus aucune carte** : le corpus Vendetta inclus est
+intégralement résolu pour la première fois. `Cards skipped (exceptions)` est à **0**.
+
+**Il n'y a donc plus de « prochaine carte » au sens `report-unresolved`.** Comme la
+dernière fois que ce cas s'est produit (à 952/952, avant Vendetta), la suite du travail
+sur ce pipeline consiste à reprendre les trous « 0 diagnostic mais silencieusement
+faux » documentés en §8, que `report-unresolved` ne peut pas voir par construction — il
+ne détecte que les diagnostics levés.
+
+Les 4 dernières cartes (toutes `ven-*`) ont été traitées lors de la session du
+2026-08-01 ; voir la fin du §7 pour le détail. Rappel : **`NoopJsonSchemaValidator`
+reste actif** — « 100% résolu » veut dire « aucun nœud `unresolved` restant », pas
+« toute la sémantique est prouvée correcte ».
+
+Backlog historique (avant cette session, conservé pour mémoire — tout est traité) :
+
+| Diagnostic restant | Occ. |
+|---|---|
+| `unrecognized leaf effect` | 11 |
+| sujet de static ability non reconnu | 8 |
+| condition `if` embarquée non reconnue | 6 |
+| `trigger clause: unknown_verb` | 4 |
+| trailer de mot-clé dépendant non résolu | 3 |
+| verbe de static ability non reconnu | 3 |
+| coût Empower en alternatives (`ven-163-166`, un modificateur de coût mal aiguillé) | 1 |
+| `trigger clause: unknown_subject` | 1 |
+
+Deux chantiers restants, à arbitrer avec l'utilisateur plutôt qu'à présumer :
+
+1. **La conformité au schéma est FAITE : 1180/1180.** Le corpus valide intégralement
+   contre `CardAst.schema.json` (vérifié hors PHP avec `python3` + `jsonschema`), pour la
+   première fois. Voir le détail des 4 causes en fin de §7.
+   `CardAstSchemaContractTest` garde les deux sens (propriété non déclarée, propriété
+   `required` manquante). **Ce n'est pas une preuve de justesse sémantique** : « conforme »
+   veut dire « la forme respecte le contrat », pas « le sens est bon » — les cas de §8
+   restent invisibles à cette validation comme à `report-unresolved`.
+2. **Ajouter une vraie dépendance de validation JSON Schema** (aucune n'est installée ;
+   `NoopJsonSchemaValidator` est là faute de mieux). Tant qu'il n'y en a pas, la
+   validation complète se fait à la main hors PHP, et `CardAstSchemaContractTest` ne
+   couvre que les NOMS de propriétés — ni les types, ni les enums, ni la résolution des
+   unions `oneOf`. C'est maintenant le maillon faible du garde-fou.
+
+Rappel de méthode inchangé : les cas « 0 diagnostic mais silencieusement faux » de §8 ne
+sont visibles NI par `report-unresolved` NI par la validation de schéma — seule
+l'inspection du JSON généré les attrape.
+
+Historique (avant Vendetta) : **952/952 (100%)** — le corpus d'alors était entièrement
+résolu, `report-unresolved` ne retournait plus AUCUNE carte (voir §2 pour le détail des 3
+dernières cartes traitées : `unl-219-219`, `unl-t04`, `unl-t08`). Il n'y avait donc
+**plus de "prochaine carte" au sens `report-unresolved`** —
 la suite du travail sur ce pipeline, si l'utilisateur souhaite continuer, consiste à
 reprendre un des trous "0 diagnostic mais silencieusement faux" documentés en §8
 (ex. `unl-148-219`/`sfd-090-221`/`unl-218-219` ci-dessous, ou tout autre trou listé en

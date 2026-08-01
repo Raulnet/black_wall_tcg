@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "sfd-045-221",
     "computedFromRulesTextHash": "ae5585c9bcec151a89830b00ad47864f88aac44af06432e12ae854cb3654fa40",
     "abilities": [
@@ -17,7 +17,7 @@
                 "effectId": "counter",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_127",
+                    "bindingId": "binding_164",
                     "determiner": "a",
                     "quantity": null,
                     "filter": {
@@ -32,7 +32,8 @@
                         "hasKeywordIds": [],
                         "excludes": null,
                         "statComparisons": [],
-                        "hasNamedTag": null
+                        "hasNamedTag": null,
+                        "includesAbilities": true
                     },
                     "zone": null,
                     "reference": null
@@ -48,8 +49,6 @@
                 "ignoresCost": null,
                 "costReduction": null,
                 "_unparsedContext": [
-                    "or",
-                    "ability",
                     "that",
                     "chooses",
                     "a",

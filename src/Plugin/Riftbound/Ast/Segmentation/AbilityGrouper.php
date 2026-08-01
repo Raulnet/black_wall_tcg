@@ -56,6 +56,23 @@ final class AbilityGrouper
         $expectingChoiceContinuation = false;
 
         foreach ($segments as $segment) {
+            // "When I become ready, choose one to give me this turn —
+            // [Assault 2] / [Deflect 2] / [Ganking]" (Jayce, Hammer in Hand
+            // ven-088-166/ven-088a-166) - the bulleted OPTIONS are bare
+            // keywords here, not sentences. Without this, each one is flushed
+            // as its own top-level KeywordAbilityNode by the branch below,
+            // which reads as "this card permanently HAS Assault 2, Deflect 2
+            // and Ganking" - schema-valid, silently wrong, and the exact
+            // opposite of "choose ONE of them this turn". Scoped strictly to
+            // the inside of an already-open choice list, so a keyword
+            // paragraph anywhere else is untouched; this replaces the
+            // assumption stated below that only a keyword segment ends such
+            // a list early.
+            if ($expectingChoiceContinuation && $this->isRealKeyword($segment)) {
+                $pendingContent[] = $segment;
+                continue;
+            }
+
             if ($this->isRealKeyword($segment)) {
                 if (!$isSpell && $pendingContent !== []) {
                     $groups[] = AbilityGroup::content($groupIndex++, $pendingContent);

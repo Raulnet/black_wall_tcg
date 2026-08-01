@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "ogn-022-298",
     "computedFromRulesTextHash": "adb2d03f59bc6aebc9731ccdc4a542214af9cf1b677002b0ee4d222435b04a67",
     "abilities": [
@@ -17,7 +17,7 @@
                 "effectId": "kill",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_191",
+                    "bindingId": "binding_242",
                     "determiner": "each",
                     "quantity": null,
                     "filter": {

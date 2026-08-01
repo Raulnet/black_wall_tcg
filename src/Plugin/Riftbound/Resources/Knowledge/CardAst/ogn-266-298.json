@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "ogn-266-298",
     "computedFromRulesTextHash": "06f9e7abbbaae477fff6f33ab503f9f569f907478146900c06a304fff2858f82",
     "abilities": [
@@ -18,7 +18,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_159",
+                            "bindingId": "binding_207",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -68,7 +68,7 @@
                                     "zone": null,
                                     "reference": {
                                         "role": "target_binding",
-                                        "targetBindingId": "binding_159"
+                                        "targetBindingId": "binding_207"
                                     }
                                 }
                             },
@@ -116,7 +116,7 @@
                                     "zone": null,
                                     "reference": {
                                         "role": "target_binding",
-                                        "targetBindingId": "binding_159"
+                                        "targetBindingId": "binding_207"
                                     }
                                 }
                             },

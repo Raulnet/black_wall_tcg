@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.127';
+    private const SCHEMA_VERSION = '2.131';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -79,6 +79,44 @@ final class AstAssembler
         private readonly InEffectConditionParser $conditionParser,
         private readonly DynamicCostReductionParser $costReductionParser,
     ) {
+    }
+
+    /**
+     * A whole ability line whose printed content is nothing but parenthetical
+     * REMINDER text - "(I enter exhausted.)" (Patched Porobot, ven-058-166),
+     * "(Units with 0 [Might] can conquer and hold.)" (Scuttle Crab,
+     * unl-053-219), "(I become a copy of something when played...)"
+     * (Reflection, unl-t06), plus XP Tracker's three flavour lines (unl-t08).
+     *
+     * The reminder is stripped upstream, which used to leave a
+     * StaticAbilityNode with an EMPTY sequence as its modifier. That node
+     * asserts something false to every consumer - "there is a static ability
+     * here, and it does nothing" - and it is indistinguishable from a genuine
+     * parse that produced no steps. It was also the last structural reason
+     * SequenceEffectNode.steps could be empty at all, against its own
+     * "minItems": 1.
+     *
+     * Dropping the node is consistent with this schema's stated design intent
+     * (its own header $comment: "CardAst encodes ONLY the semantics of
+     * rules.text"): reminder text is non-binding by rule, so a line made
+     * entirely of it carries no card-specific semantics to encode. Nothing is
+     * lost that was not already lost - the empty node never held the reminder
+     * text either. Preserving reminder text for NON-keyword lines is a real,
+     * separate gap (KeywordAbilityNode.reminderText covers only keyword
+     * segments); see the handoff doc.
+     *
+     * Deliberately narrow: only an ability that is a Static with an empty
+     * sequence modifier and no condition qualifies. A Static with a condition,
+     * or any other kind, is never dropped even if it looks thin.
+     *
+     * @param array<string, mixed> $ability
+     */
+    private function isContentFree(array $ability): bool
+    {
+        return ($ability['kind'] ?? null) === 'static'
+            && ($ability['condition'] ?? null) === null
+            && ($ability['modifier']['kind'] ?? null) === 'sequence'
+            && ($ability['modifier']['steps'] ?? null) === [];
     }
 
     public function assemble(string $cardId, string $rulesText, bool $isSpell): array
@@ -113,6 +151,9 @@ final class AstAssembler
                 // no further expansion needed here beyond appending it.
                 $companionTriggered = $built['_companionTriggered'] ?? null;
                 unset($built['_companionTriggered']);
+                if ($this->isContentFree($built)) {
+                    continue;
+                }
                 $abilities[] = $built;
                 if ($companion !== null) {
                     $abilities[] = $this->buildEntryStateReplacement($built['condition'] ?? null, $companion['target'], $companion['effectId']);
@@ -407,11 +448,29 @@ final class AstAssembler
         // _unparsedContext conventions (e.g. "with a spell" source-type
         // filtering, a different existing mechanism).
         $eventParamFilter = null;
+        $ordinalFilter = null;
         if ($result['triggerNode']['events'] === ['card_played']) {
             $unparsedCanon = array_map(
                 static fn (string $w): string => mb_strtolower($w),
                 $result['triggerNode']['_unparsedContext'] ?? [],
             );
+            // "When you play YOUR FIRST CARD EACH TURN, ..." (Astral Heron,
+            // ven-044-166, the only corpus card with this wording) - the
+            // same per-turn ordinal restriction FirstTimeTriggerParser
+            // builds for the "The first time <subject> <verb> each turn"
+            // grammar, here expressed as an ordinal ADJECTIVE on the verb's
+            // object instead of a leading "The first time" clause, so that
+            // parser is never reached and the whole restriction was landing
+            // in _unparsedContext silently (the trigger read as "whenever
+            // you play any card"). No card type is named ("card"), so this
+            // produces the ordinal filter alone, with no companion
+            // matches_filter.
+            if ($unparsedCanon === ['your', 'first', 'card', 'each', 'turn']) {
+                $ordinalFilter = [
+                    'kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn',
+                    'eventId' => 'card_played', 'phase' => null,
+                ];
+            }
             if (in_array($unparsedCanon[0] ?? null, ['a', 'an'], true)
                 && in_array($unparsedCanon[1] ?? null, ['spell', 'unit', 'gear', 'rune'], true)
                 && !isset($unparsedCanon[2])
@@ -469,7 +528,10 @@ final class AstAssembler
                         'filters' => [],
                     ],
                     'condition' => null,
-                    'effect' => $nestedTrigger,
+                    // Wrapped, not inlined: TriggeredAbilityNode is not a
+                    // member of the EffectNode union, and deliberately stays
+                    // out of it (see DelayedAbilityEffectNode's own $comment).
+                    'effect' => ['kind' => 'delayed_ability', 'ability' => $nestedTrigger],
                 ];
             }
         }
@@ -513,7 +575,10 @@ final class AstAssembler
                         'filters' => [],
                     ],
                     'condition' => null,
-                    'effect' => $nestedTrigger,
+                    // Wrapped, not inlined: TriggeredAbilityNode is not a
+                    // member of the EffectNode union, and deliberately stays
+                    // out of it (see DelayedAbilityEffectNode's own $comment).
+                    'effect' => ['kind' => 'delayed_ability', 'ability' => $nestedTrigger],
                 ];
             }
         }
@@ -577,7 +642,7 @@ final class AstAssembler
                 'events' => $result['triggerNode']['events'],
                 'logic' => $result['triggerNode']['logic'],
                 'reference' => $triggerReference,
-                'filters' => $eventParamFilter !== null ? [$eventParamFilter] : [],
+                'filters' => array_values(array_filter([$eventParamFilter, $ordinalFilter])),
             ],
             'condition' => $condition,
             'effect' => $effect,

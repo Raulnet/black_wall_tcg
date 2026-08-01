@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "sfd-141-221",
     "computedFromRulesTextHash": "de2305ed7fc78e85b2f5157a0fc5d49c8d984df8bfaff0485c390a959253c18c",
     "abilities": [
@@ -9,6 +9,22 @@
             "modifier": {
                 "kind": "cost_modifier",
                 "appliesTo": "matching_play_cost",
+                "appliesToFilter": {
+                    "cardTypeIds": [
+                        "spell"
+                    ],
+                    "tags": [],
+                    "lacksTags": [],
+                    "controller": "friendly",
+                    "namedConditions": [
+                        "targets_me"
+                    ],
+                    "lacksNamedConditions": [],
+                    "hasKeywordIds": [],
+                    "excludes": null,
+                    "statComparisons": [],
+                    "hasNamedTag": null
+                },
                 "reductionPerMatch": [
                     {
                         "kind": "resource",
@@ -27,23 +43,7 @@
                 "countedBy": null,
                 "minimumCost": null,
                 "linkedCostBinding": null,
-                "direction": "decrease",
-                "appliesToFilter": {
-                    "cardTypeIds": [
-                        "spell"
-                    ],
-                    "tags": [],
-                    "lacksTags": [],
-                    "controller": "friendly",
-                    "namedConditions": [
-                        "targets_me"
-                    ],
-                    "lacksNamedConditions": [],
-                    "hasKeywordIds": [],
-                    "excludes": null,
-                    "statComparisons": [],
-                    "hasNamedTag": null
-                }
+                "direction": "decrease"
             }
         }
     ],

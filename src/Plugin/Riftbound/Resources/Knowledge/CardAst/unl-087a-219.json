@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-087a-219",
     "computedFromRulesTextHash": "0be01409594731185575517b920e72d72a9d7f2b6b6bfdbf8fe9d09406ef2a69",
     "abilities": [
@@ -41,38 +41,41 @@
             },
             "condition": null,
             "effect": {
-                "kind": "triggered",
-                "permissiveKeywordIds": [],
-                "trigger": {
-                    "events": [
-                        "main_phase_started"
-                    ],
-                    "logic": null,
-                    "reference": {
-                        "role": "controller"
+                "kind": "delayed_ability",
+                "ability": {
+                    "kind": "triggered",
+                    "permissiveKeywordIds": [],
+                    "trigger": {
+                        "events": [
+                            "main_phase_started"
+                        ],
+                        "logic": null,
+                        "reference": {
+                            "role": "controller"
+                        },
+                        "filters": []
                     },
-                    "filters": []
-                },
-                "condition": null,
-                "effect": {
-                    "kind": "action",
-                    "effectId": "add_resource",
-                    "amount": {
-                        "kind": "constant",
-                        "amount": 1
-                    },
-                    "target": null,
-                    "source": null,
-                    "fromZone": null,
-                    "toZone": null,
-                    "resource": "power",
-                    "domain": null,
-                    "attribute": null,
-                    "attributeB": null,
-                    "enterExhausted": null,
-                    "ignoresCost": null,
-                    "costReduction": null,
-                    "_unparsedContext": []
+                    "condition": null,
+                    "effect": {
+                        "kind": "action",
+                        "effectId": "add_resource",
+                        "amount": {
+                            "kind": "constant",
+                            "amount": 1
+                        },
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": "power",
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    }
                 }
             }
         }

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-170-219",
     "computedFromRulesTextHash": "373b9a1b86c99ca45e9e24360ba397e0a4f4290fefe4d6adfed0dcf07f8b531e",
     "abilities": [
@@ -37,6 +37,7 @@
                 {
                     "kind": "cost_modifier",
                     "appliesTo": "own_play_cost",
+                    "appliesToFilter": null,
                     "reductionPerMatch": {
                         "kind": "resource",
                         "resource": "energy",
@@ -52,6 +53,7 @@
                 {
                     "kind": "cost_modifier",
                     "appliesTo": "own_play_cost",
+                    "appliesToFilter": null,
                     "reductionPerMatch": {
                         "kind": "resource",
                         "resource": "power",
@@ -98,7 +100,7 @@
                 "effectId": "kill",
                 "amount": null,
                 "target": {
-                    "bindingId": "binding_10",
+                    "bindingId": "binding_14",
                     "determiner": "a",
                     "quantity": null,
                     "filter": {

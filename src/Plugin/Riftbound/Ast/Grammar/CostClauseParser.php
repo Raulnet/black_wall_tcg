@@ -224,6 +224,13 @@ final class CostClauseParser
             // parseSymbolGroup. Found via corpus validation ("exhaust me to
             // draw 1", "exhaust this to channel 1 rune exhausted").
             'exhaust' => $this->parseExhaustWord($rest),
+            // "Disempower this, [E]1, [Exhaust]: Draw 1." (Questionable Tome
+            // ven-054-166 and 7 other Vendetta cards) - rule 442.1:
+            // "Disempowering is the act of removing the Empowered status from
+            // one or more Game Objects", here spent as a cost rather than
+            // performed as an effect. Its own CostNode kind (schema 2.130),
+            // exactly like the exhaust/kill/banish action-costs beside it.
+            'disempower' => $this->parseDisempower($rest),
             default => null,
         };
 
@@ -313,7 +320,32 @@ final class CostClauseParser
             return ['kind' => 'discard', 'amount' => ['kind' => 'constant', 'amount' => (int) $words[0]]];
         }
 
+        // "Discard A GEAR, [E]1, [Exhaust]: ..." (Sky Cruiser ven-060-166) /
+        // "[Empower] - Discard A SPELL" (Mel, Defiant Soul ven-110-166/
+        // ven-110a-166/ven-188-166) - a discard cost constrained by WHAT
+        // must be discarded, not just how many. Rule 422.1's Discard is
+        // per-card either way, so the count is 1 and the target carries the
+        // restriction, the same split kill/banish already use.
+        $targetMatch = $this->targetParser->parse($words);
+        if ($targetMatch !== null && $targetMatch['consumed'] === count($words)
+            && ($targetMatch['target']['filter']['cardTypeIds'] ?? []) !== []
+        ) {
+            return [
+                'kind' => 'discard',
+                'amount' => ['kind' => 'constant', 'amount' => 1],
+                'target' => $targetMatch['target'],
+            ];
+        }
+
         return null;
+    }
+
+    /** @param list<string> $words words after "disempower" */
+    private function parseDisempower(array $words): ?array
+    {
+        $targetMatch = $this->targetParser->parse($words);
+
+        return $targetMatch !== null ? ['kind' => 'disempower', 'target' => $targetMatch['target']] : null;
     }
 
     /** @param list<string> $words words after "kill" */

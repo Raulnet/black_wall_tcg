@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "sfd-011-221",
     "computedFromRulesTextHash": "3485d2d67537f762cba64c4caa0946ccd61d17b6d0acf0ba306701a0b19342b8",
     "abilities": [
@@ -18,7 +18,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_5",
+                            "bindingId": "binding_9",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -64,7 +64,7 @@
                             "zone": null,
                             "reference": {
                                 "role": "target_binding",
-                                "targetBindingId": "binding_5"
+                                "targetBindingId": "binding_9"
                             }
                         },
                         "source": null,

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-189-219",
     "computedFromRulesTextHash": "f003a268c1a1126bb4fcd7de826342ae43738a02f345991efd5910b46f6384fa",
     "abilities": [
@@ -27,6 +27,7 @@
                 {
                     "kind": "cost_modifier",
                     "appliesTo": "ability_activation_cost",
+                    "appliesToFilter": null,
                     "reductionPerMatch": {
                         "kind": "resource",
                         "resource": "energy",

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-052-219",
     "computedFromRulesTextHash": "b727fd09c620c3782b74c12633a8285a5e70cae53a2c5d6477a206f80ea962b5",
     "abilities": [
@@ -106,27 +106,27 @@
             },
             "condition": null,
             "effect": {
-                "kind": "delayed",
-                "filter": {
-                    "cardTypeIds": [
-                        "unit"
-                    ],
-                    "tags": [],
-                    "lacksTags": [],
-                    "controller": "friendly",
-                    "namedConditions": [],
-                    "lacksNamedConditions": [],
-                    "hasKeywordIds": [],
-                    "excludes": null
-                },
-                "boundTo": null,
-                "scope": "this_turn",
-                "quantifier": "first",
-                "eventId": "card_played",
-                "appliedEffect": {
-                    "kind": "sequence",
-                    "steps": [
-                        {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "delayed",
+                        "filter": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "lacksTags": [],
+                            "controller": "friendly",
+                            "namedConditions": [],
+                            "lacksNamedConditions": [],
+                            "hasKeywordIds": [],
+                            "excludes": null
+                        },
+                        "boundTo": null,
+                        "scope": "this_turn",
+                        "quantifier": "first",
+                        "eventId": "card_played",
+                        "appliedEffect": {
                             "kind": "action",
                             "effectId": "ready",
                             "amount": null,
@@ -151,35 +151,36 @@
                             "ignoresCost": null,
                             "costReduction": null,
                             "_unparsedContext": []
-                        },
-                        {
-                            "kind": "action",
-                            "effectId": "buff",
-                            "amount": null,
-                            "target": {
-                                "bindingId": null,
-                                "determiner": "self",
-                                "quantity": null,
-                                "filter": {},
-                                "zone": null,
-                                "reference": {
-                                    "role": "event_param"
-                                }
-                            },
-                            "source": null,
-                            "fromZone": null,
-                            "toZone": null,
-                            "resource": null,
-                            "domain": null,
-                            "attribute": null,
-                            "attributeB": null,
-                            "enterExhausted": null,
-                            "ignoresCost": null,
-                            "costReduction": null,
-                            "_unparsedContext": []
                         }
-                    ]
-                }
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "buff",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": null
+                            }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    }
+                ]
             }
         }
     ],

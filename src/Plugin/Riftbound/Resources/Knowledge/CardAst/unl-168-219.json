@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-168-219",
     "computedFromRulesTextHash": "3ac3c6abbdd8e7b11734e795582419f4b740767f1bd833edbf6d100215d32348",
     "abilities": [
@@ -12,6 +12,7 @@
                     {
                         "kind": "cost_modifier",
                         "appliesTo": "own_play_cost",
+                        "appliesToFilter": null,
                         "reductionPerMatch": {
                             "kind": "resource",
                             "resource": "energy",

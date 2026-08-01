@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "ogn-160-298",
     "computedFromRulesTextHash": "89d3ed489dd766ef9b46a81fb55a58a27435a2f2b1c7ed688924d9df7ccc4143",
     "abilities": [
@@ -25,7 +25,7 @@
                         "effectId": "reveal",
                         "amount": null,
                         "target": {
-                            "bindingId": "binding_52",
+                            "bindingId": "binding_62",
                             "determiner": "each",
                             "quantity": null,
                             "filter": {
@@ -68,55 +68,50 @@
                         ]
                     },
                     {
-                        "kind": "sequence",
-                        "steps": [
-                            {
-                                "kind": "action",
-                                "effectId": "play",
-                                "amount": null,
-                                "target": {
-                                    "bindingId": null,
-                                    "determiner": "self",
-                                    "quantity": null,
-                                    "filter": {},
-                                    "zone": null,
-                                    "reference": {
-                                        "role": "target_binding",
-                                        "targetBindingId": "binding_52"
-                                    }
-                                },
-                                "source": null,
-                                "fromZone": null,
-                                "toZone": null,
-                                "resource": null,
-                                "domain": null,
-                                "attribute": null,
-                                "attributeB": null,
-                                "enterExhausted": null,
-                                "ignoresCost": "all",
-                                "costReduction": null,
-                                "_unparsedContext": []
-                            },
-                            {
-                                "kind": "action",
-                                "effectId": "recycle",
-                                "amount": null,
-                                "target": null,
-                                "source": null,
-                                "fromZone": null,
-                                "toZone": null,
-                                "resource": null,
-                                "domain": null,
-                                "attribute": null,
-                                "attributeB": null,
-                                "enterExhausted": null,
-                                "ignoresCost": null,
-                                "costReduction": null,
-                                "_unparsedContext": [
-                                    "the",
-                                    "rest"
-                                ]
+                        "kind": "action",
+                        "effectId": "play",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "binding_62"
                             }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": "all",
+                        "costReduction": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "recycle",
+                        "amount": null,
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "the",
+                            "rest"
                         ]
                     }
                 ]

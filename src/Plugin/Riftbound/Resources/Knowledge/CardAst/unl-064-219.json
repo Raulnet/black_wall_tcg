@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-064-219",
     "computedFromRulesTextHash": "93868061eea6f18410068914695ff75277d08ea79045440f143fe27c5e225816",
     "abilities": [
@@ -108,12 +108,36 @@
                                 "more",
                                 "from",
                                 "among",
-                                "them",
-                                "and",
-                                "draw",
-                                "it"
+                                "them"
                             ]
                         }
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "draw",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "reveal_target_1"
+                            }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": []
                     },
                     {
                         "kind": "action",

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-026-219",
     "computedFromRulesTextHash": "f0bade1db628bc3ba0724488923429158ac3d9b3bef2273a913d2c1da2b03cfb",
     "abilities": [
@@ -36,7 +36,7 @@
                             "amount": 3
                         },
                         "target": {
-                            "bindingId": "binding_213",
+                            "bindingId": "binding_269",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {

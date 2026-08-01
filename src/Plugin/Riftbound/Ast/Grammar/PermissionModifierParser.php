@@ -48,6 +48,13 @@ final class PermissionModifierParser
         // canonicalizes to 'battlefield zone' (not only after "at a"),
         // "you're" stays ONE token (not split), "readied"->"ready".
         ['words' => ['be', 'ready'], 'permissionId' => 'be_readied'],
+        // "Your spells and abilities can't be countered." (Mel, Newly Awakened
+        // ven-069-166/ven-069a-166) and "This can't be countered." (Decree of
+        // Rage ven-015-166) - "countered" canonicalizes to the ACTION token
+        // 'counter' (verified by running the tokenizer on both card texts, per
+        // this table's own history of surface-English bugs), so the phrase is
+        // exactly ['be','counter'] with no separate past-participle form.
+        ['words' => ['be', 'counter'], 'permissionId' => 'be_countered'],
         ['words' => ['any', 'number', 'of', 'buff'], 'permissionId' => 'multiple_buffs'],
         // All 5 below re-verified word-by-word against real tokenizer output
         // before being added, learning from the earlier permission-table bugs.
@@ -100,6 +107,21 @@ final class PermissionModifierParser
         // 'battlefield zone' singular "battlefield" produces - a real
         // Lexer distinction this table never hit before.
         ['words' => ['be', 'play', 'to', 'open', 'battlefield'], 'permissionId' => 'play_to_open_battlefield'],
+        // "I can't be played on your first, second, or third turns." (Ol'
+        // Poro, ven-029-166, the only corpus card with this shape) - being
+        // played AT ALL, with no destination qualifier, unlike every other
+        // 'be play ...' phrase above which restricts only WHERE. Kept LAST
+        // in the table on purpose: matchPhrase() does a PREFIX match in
+        // table order, so this two-word phrase would otherwise shadow every
+        // longer 'be play to ...'/'be play here' entry above it.
+        ['words' => ['be', 'play'], 'permissionId' => 'be_played'],
+        // "I can be [Empowered] up to three times." (Kayle, Justified
+        // ven-134-166) - rule 441.1.b forbids re-Empowering by default and
+        // rule 441.1.c.1 names this exact exception. "Empowered" has no
+        // Lexicon entry and stays a bare WORD (verified against real
+        // tokenizer output), so the phrase is ['be','empowered'] with the
+        // count read from the trailer below.
+        ['words' => ['be', 'empowered'], 'permissionId' => 'be_empowered_again'],
     ];
 
     private const GRANT_VERBS = ['can', 'may'];
@@ -172,23 +194,110 @@ final class PermissionModifierParser
         if ($trailing !== [] && $trailing[0] === 'here') {
             $trailing = array_slice($trailing, 1);
         }
+
+        // "opponents can't play spells WITH THAT NAME." (Fallen Feline,
+        // ven-132-166, the only corpus card with this trailer) - the same
+        // class of trailer as the durations below, and treated the same
+        // way for the same reason: silently dropping it would state a
+        // strictly stronger restriction than the card does (banning EVERY
+        // spell instead of one named card). "that name" refers back to
+        // this same card's own first ability, so the filter is the
+        // runtime-resolved SelectorFilterNode.hasNamedCard rather than any
+        // literal value - see that field's own $comment.
+        $permissionFilter = null;
+        if ($trailing === ['with', 'that', 'name']) {
+            $permissionFilter = ['hasNamedCard' => true];
+            $trailing = [];
+        }
         if (count($trailing) === 4 && $trailing[0] === 'until' && in_array($trailing[1], ['their', 'your'], true)
             && isset($ordinals[$trailing[2]]) && $trailing[3] === 'turn'
         ) {
             $duration = ['kind' => 'until_turn', 'condition' => null, 'ordinal' => $ordinals[$trailing[2]]];
         }
 
-        return [
+        // "I can't be played ON YOUR FIRST, SECOND, OR THIRD TURNS." (Ol'
+        // Poro, ven-029-166, the only corpus card with this trailer) - the
+        // SAME temporal expiry Forgotten Monument's "until their third turn"
+        // above expresses, just enumerated from the other end: listing the
+        // turns the restriction COVERS instead of naming the turn it lifts
+        // on. Converted to the existing 'until_turn' duration rather than
+        // given a parallel "list of turns" vocabulary, since the listed
+        // ordinals are always a contiguous run starting at 1 (they have to
+        // be - a card cannot be unplayable, playable, then unplayable again
+        // by turn count alone), which makes "turns 1..N" and "until turn
+        // N+1" the same statement. The +1 is the whole content of the
+        // conversion and is deliberately explicit here rather than hidden.
+        $listedTurns = $this->matchListedTurnOrdinals($trailing, $ordinals);
+        if ($listedTurns !== null) {
+            $duration = ['kind' => 'until_turn', 'condition' => null, 'ordinal' => $listedTurns + 1];
+        }
+
+        // "...UP TO THREE TIMES." (Kayle, Justified ven-134-166) - a cap on
+        // how often the permission may be used. Carried in 'amount', which no
+        // other permission modifier populates, rather than in a duration:
+        // this is a count, not a window.
+        // CARDINALS here, not the ordinals used for turn numbers above:
+        // "up to THREE times", not "up to third times".
+        $counts = ['once' => 1, 'twice' => 2, 'one' => 1, 'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5];
+        $amount = null;
+        if (count($trailing) === 3 && $trailing[0] === 'up to'
+            && isset($counts[$trailing[1]]) && $trailing[2] === 'times'
+        ) {
+            $amount = ['kind' => 'constant', 'amount' => $counts[$trailing[1]]];
+        }
+
+        $modifier = [
             'kind' => 'modifier',
             'layer' => 'ability',
             'operation' => $isRestrict ? 'restrict_permission' : 'grant_permission',
             'target' => $target,
             'attribute' => null,
-            'amount' => null,
+            'amount' => $amount,
             'grantedKeywordId' => null,
             'permissionId' => $match['permissionId'],
             'duration' => $duration,
         ];
+        // Added conditionally, never as an unconditional null default: this
+        // node is built for every permission ability in the corpus, and an
+        // always-present key would rewrite all of them for no reason.
+        if ($permissionFilter !== null) {
+            $modifier['permissionFilter'] = $permissionFilter;
+        }
+
+        return $modifier;
+    }
+
+    /**
+     * "on your first, second, or third turns" -> 3 (the LAST turn covered).
+     * Returns null unless the trailer is exactly that shape: "on your",
+     * then a run of ordinal words optionally joined by "or", then "turns".
+     * The ordinals must form the contiguous run 1..N - anything else is a
+     * shape this conversion has no evidence for and is left unmatched
+     * rather than guessed at.
+     *
+     * @param list<string> $trailing
+     * @param array<string, int> $ordinals
+     */
+    private function matchListedTurnOrdinals(array $trailing, array $ordinals): ?int
+    {
+        if (count($trailing) < 4 || $trailing[0] !== 'on' || !in_array($trailing[1], ['their', 'your'], true)
+            || end($trailing) !== 'turns'
+        ) {
+            return null;
+        }
+
+        $listed = [];
+        foreach (array_slice($trailing, 2, -1) as $word) {
+            if ($word === 'or') {
+                continue;
+            }
+            if (!isset($ordinals[$word])) {
+                return null;
+            }
+            $listed[] = $ordinals[$word];
+        }
+
+        return $listed !== [] && $listed === range(1, count($listed)) ? count($listed) : null;
     }
 
     /**

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "sfd-079-221",
     "computedFromRulesTextHash": "82ba37f71073e55834f961579f6f92615fea1e095a33077cd63e809c54c1d02d",
     "abilities": [
@@ -11,7 +11,7 @@
                 {
                     "kind": "exhaust",
                     "target": {
-                        "bindingId": "cost_binding_3",
+                        "bindingId": "cost_binding_4",
                         "determiner": "each",
                         "quantity": null,
                         "filter": {

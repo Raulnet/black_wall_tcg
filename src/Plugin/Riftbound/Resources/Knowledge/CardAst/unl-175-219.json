@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-175-219",
     "computedFromRulesTextHash": "14434c996ad27f8078d739b777f8105e193567e3583efcb11acfbde15192ff3a",
     "abilities": [
@@ -18,7 +18,7 @@
                     {
                         "kind": "choose",
                         "target": {
-                            "bindingId": "binding_184",
+                            "bindingId": "binding_234",
                             "determiner": "a",
                             "quantity": null,
                             "filter": {
@@ -54,7 +54,7 @@
                                     "zone": null,
                                     "reference": {
                                         "role": "target_binding",
-                                        "targetBindingId": "binding_184"
+                                        "targetBindingId": "binding_234"
                                     }
                                 },
                                 "source": null,
@@ -70,66 +70,61 @@
                                 "_unparsedContext": []
                             },
                             {
-                                "kind": "sequence",
-                                "steps": [
-                                    {
-                                        "kind": "action",
-                                        "effectId": "exhaust",
-                                        "amount": null,
-                                        "target": {
-                                            "bindingId": null,
-                                            "determiner": "self",
-                                            "quantity": null,
-                                            "filter": {},
-                                            "zone": null,
-                                            "reference": {
-                                                "role": "target_binding",
-                                                "targetBindingId": "binding_184"
-                                            }
-                                        },
-                                        "source": null,
-                                        "fromZone": null,
-                                        "toZone": null,
-                                        "resource": null,
-                                        "domain": null,
-                                        "attribute": null,
-                                        "attributeB": null,
-                                        "enterExhausted": null,
-                                        "ignoresCost": null,
-                                        "costReduction": null,
-                                        "_unparsedContext": []
-                                    },
-                                    {
-                                        "kind": "action",
-                                        "effectId": "recall",
-                                        "amount": null,
-                                        "target": {
-                                            "bindingId": null,
-                                            "determiner": "self",
-                                            "quantity": null,
-                                            "filter": {},
-                                            "zone": null,
-                                            "reference": {
-                                                "role": "target_binding",
-                                                "targetBindingId": "binding_184"
-                                            }
-                                        },
-                                        "source": null,
-                                        "fromZone": null,
-                                        "toZone": null,
-                                        "resource": null,
-                                        "domain": null,
-                                        "attribute": null,
-                                        "attributeB": null,
-                                        "enterExhausted": null,
-                                        "ignoresCost": null,
-                                        "costReduction": null,
-                                        "_unparsedContext": [
-                                            "instead"
-                                        ]
+                                "kind": "action",
+                                "effectId": "exhaust",
+                                "amount": null,
+                                "target": {
+                                    "bindingId": null,
+                                    "determiner": "self",
+                                    "quantity": null,
+                                    "filter": {},
+                                    "zone": null,
+                                    "reference": {
+                                        "role": "target_binding",
+                                        "targetBindingId": "binding_234"
                                     }
-                                ]
+                                },
+                                "source": null,
+                                "fromZone": null,
+                                "toZone": null,
+                                "resource": null,
+                                "domain": null,
+                                "attribute": null,
+                                "attributeB": null,
+                                "enterExhausted": null,
+                                "ignoresCost": null,
+                                "costReduction": null,
+                                "_unparsedContext": []
                             }
+                        ]
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "recall",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "self",
+                            "quantity": null,
+                            "filter": {},
+                            "zone": null,
+                            "reference": {
+                                "role": "target_binding",
+                                "targetBindingId": "binding_234"
+                            }
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "resource": null,
+                        "domain": null,
+                        "attribute": null,
+                        "attributeB": null,
+                        "enterExhausted": null,
+                        "ignoresCost": null,
+                        "costReduction": null,
+                        "_unparsedContext": [
+                            "instead"
                         ]
                     }
                 ]

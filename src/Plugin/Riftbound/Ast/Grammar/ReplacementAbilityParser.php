@@ -43,6 +43,18 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  */
 final class ReplacementAbilityParser
 {
+    /**
+     * Phases nameable in a "Skip your <phase>." instruction, mapped to the
+     * EventId marking their start - the same pairing PhaseTriggerParser's
+     * PHASE_EVENT_MAP already uses for "At the start of your <phase>".
+     */
+    private const SKIPPABLE_PHASE_EVENTS = [
+        'beginning phase' => 'beginning_phase_started',
+        'awaken phase' => 'awaken_phase_started',
+        'draw phase' => 'draw_phase_started',
+        'main phase' => 'main_phase_started',
+    ];
+
     public function __construct(
         private readonly TargetPhraseParser      $targetParser,
         private readonly InEffectConditionParser $conditionParser,
@@ -55,6 +67,26 @@ final class ReplacementAbilityParser
         $wouldDieSwap = $this->tryParseBuffedWouldDieCostGatedRecall($tokens);
         if ($wouldDieSwap !== null) {
             return $wouldDieSwap;
+        }
+
+        $skipPhase = $this->tryParseSkipOwnPhase($tokens);
+        if ($skipPhase !== null) {
+            return $skipPhase;
+        }
+
+        $wouldEnterTrash = $this->tryParseWouldEnterTrashBanishInstead($tokens);
+        if ($wouldEnterTrash !== null) {
+            return $wouldEnterTrash;
+        }
+
+        $wouldScoreEarly = $this->tryParseWouldScoreEarlyTurnsDrawInstead($tokens);
+        if ($wouldScoreEarly !== null) {
+            return $wouldScoreEarly;
+        }
+
+        $wouldDisruptSelf = $this->tryParseWouldDisruptSelfBuffInstead($tokens);
+        if ($wouldDisruptSelf !== null) {
+            return $wouldDisruptSelf;
         }
 
         $wouldRevealPredict = $this->tryParseWouldRevealFromDeck($tokens);
@@ -436,6 +468,246 @@ final class ReplacementAbilityParser
      *
      * @param list<LexicalToken> $tokens
      */
+    /**
+     * "Skip your Draw Phase." (Endless Riches, ven-022-166, the only corpus
+     * card with this shape).
+     *
+     * Rule 443.1.a uses this exact sentence as its own worked example, and
+     * rule 443.4 states Skip IS a Replacement Effect - so this is modelled
+     * with the machinery the rulebook itself names, not as a Static ability
+     * with a bespoke "skipped phase" flag. Rule 443.2: "When an event or
+     * procedure of the turn is Skipped, it is replaced with NOTHING" - hence
+     * the new NoEffectNode (schema 2.130) rather than an empty
+     * SequenceEffectNode, whose steps keep minItems 1 so that "the parser
+     * built nothing" can never masquerade as "nothing happens".
+     *
+     * The phase becomes the watched event through PhaseTriggerParser's own
+     * phase->event vocabulary rather than a second, parallel one; only
+     * 'draw phase' is corpus-evidenced, but restricting the map here to a
+     * single phase would just move the same hard-coding one level down.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array<string, mixed>|null
+     */
+    private function tryParseSkipOwnPhase(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (count($canon) !== 3 || $canon[0] !== 'skip' || $canon[1] !== 'your') {
+            return null;
+        }
+
+        $eventId = self::SKIPPABLE_PHASE_EVENTS[$canon[2]] ?? null;
+        if ($eventId === null) {
+            return null;
+        }
+
+        return [
+            'kind' => 'replacement',
+            'watchedEvent' => ['events' => [$eventId], 'logic' => null, 'reference' => ['role' => 'controller'], 'filters' => []],
+            'replacement' => ['kind' => 'no_effect'],
+            'useRestriction' => null,
+        ];
+    }
+
+    /**
+     * "If a card would go to your trash from anywhere other than your Main
+     * Deck, banish it instead." (Endless Riches, ven-022-166, the only
+     * corpus card with this shape).
+     *
+     * Exact literal skeleton, same discipline as the other tryParseWould*
+     * methods here. Two pieces of new vocabulary, both schema 2.130:
+     *
+     *   - EventId 'entered_trash'. Rule 108.2.b defines the Trash as "where
+     *     cards are placed when they are killed or discarded, when they
+     *     finish being executed as spells, when they are moved to the trash
+     *     as an effect, etc." - a card ARRIVING in a trash is a single
+     *     event this card watches regardless of WHICH of those routes
+     *     produced it, so none of the existing route-specific ids
+     *     ('permanent_killed', 'card_discarded', 'recycle', 'banish') can
+     *     stand in for it. Named after 'entered_board'/'left_board'.
+     *   - NamedConditionId 'is_coming_from_main_deck', used NEGATED via
+     *     lacksNamedConditions to carry "from anywhere other than your Main
+     *     Deck". That exception is not decorative: this same card burns 7
+     *     off its own Main Deck one paragraph earlier, and those cards must
+     *     still reach the trash. Origin-of-the-object-at-event-time is the
+     *     same flavour of fact 'was_played_from_hand' already encodes.
+     *
+     * "your trash" is carried as controller='friendly' on the watched
+     * object rather than a zone reference: a card always goes to its
+     * OWNER's trash (rule 428.2 / 108.2.a), so "goes to YOUR trash" and
+     * "is a card of yours" are the same constraint stated from two ends,
+     * and TriggerNode has no destination-zone slot to state it the other
+     * way round.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array<string, mixed>|null
+     */
+    private function tryParseWouldEnterTrashBanishInstead(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if ($canon !== [
+            'if', 'a', 'card', 'would', 'go', 'to', 'your', 'trash',
+            'from', 'anywhere', 'other', 'than', 'your', 'main deck',
+            'banish', 'it', 'instead',
+        ]) {
+            return null;
+        }
+
+        return [
+            'kind' => 'replacement',
+            'watchedEvent' => [
+                'events' => ['entered_trash'],
+                'logic' => null,
+                'reference' => [
+                    'bindingId' => null,
+                    'determiner' => 'a',
+                    'quantity' => null,
+                    'filter' => [
+                        'cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly',
+                        'namedConditions' => [], 'lacksNamedConditions' => ['is_coming_from_main_deck'],
+                        'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [],
+                    ],
+                    'zone' => null,
+                    'reference' => null,
+                ],
+                'filters' => [],
+            ],
+            'replacement' => [
+                'kind' => 'action', 'effectId' => 'banish', 'amount' => null,
+                'target' => TargetNodeFactory::forReference(['role' => 'event_param', 'eventParam' => 'card']),
+                'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+                'costReduction' => null,
+            ],
+            'useRestriction' => null,
+        ];
+    }
+
+    /**
+     * "If a player would score 1 point from conquering or holding during
+     * their first or second turn, they draw 1 instead." (Otterpus,
+     * ven-053-166, the only corpus card with this shape).
+     *
+     * Exact literal skeleton, with only the two numbers read from the
+     * tokens. Three modelling decisions worth stating:
+     *
+     *   - "score ... from conquering or holding" becomes the two existing
+     *     EventIds 'conquered'/'held' with logic='or', rather than a Score
+     *     event of its own: rule 469 defines those as the only two ways a
+     *     player scores, and TriggerVerbMap already maps the word "score"
+     *     onto exactly that pair.
+     *   - "during their first or second turn" reuses DurationNode's
+     *     'until_turn' (ordinal 3) on the new optional
+     *     ReplacementAbilityNode.duration (schema 2.130) - the same
+     *     enumerate-the-covered-turns to name-the-turn-it-lifts-on
+     *     conversion already applied to Ol' Poro (ven-029-166), and the same
+     *     duration Forgotten Monument (sfd-209-221) already carries for
+     *     "until their third turn".
+     *   - "they" in both the trigger and the replacement is the same
+     *     'any_player' role, so no binding is involved: the player who would
+     *     have scored is the one who draws.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array<string, mixed>|null
+     */
+    private function tryParseWouldScoreEarlyTurnsDrawInstead(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if ($canon !== [
+            'if', 'a', 'player', 'would', 'score', '1', 'point', 'from', 'conquering', 'or', 'holding',
+            'during', 'their', 'first', 'or', 'second', 'turn', 'they', 'draw', '1', 'instead',
+        ]) {
+            return null;
+        }
+
+        return [
+            'kind' => 'replacement',
+            'watchedEvent' => [
+                'events' => ['conquered', 'held'],
+                'logic' => 'or',
+                'reference' => ['role' => 'any_player'],
+                'filters' => [],
+            ],
+            'replacement' => [
+                'kind' => 'action', 'effectId' => 'draw',
+                'amount' => ['kind' => 'constant', 'amount' => 1],
+                'target' => null, 'source' => ['role' => 'any_player'],
+                'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+                'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
+                'ignoresCost' => null, 'costReduction' => null,
+            ],
+            'useRestriction' => null,
+            'duration' => ['kind' => 'until_turn', 'condition' => null, 'ordinal' => 3],
+        ];
+    }
+
+    /**
+     * "If a spell or ability that chooses me would stun me, give me
+     * -[Might], or return me to hand, give me +3 [Might] instead."
+     * (Gangplank, Naval ven-086-166, the only corpus card with this shape).
+     *
+     * Three heterogeneous watched events joined by "or", all aimed at self,
+     * all replaced by one buff. Encoded as a single TriggerNode with
+     * logic='or' over the three EventIds - 'unit_stunned' (rule 423) and
+     * 'returned' already existed; 'might_reduced' is new (schema 2.130),
+     * because dropping the "-[Might]" leg would have silently narrowed a
+     * three-way replacement to a two-way one.
+     *
+     * "a spell or ability THAT CHOOSES ME" is load-bearing, not decoration:
+     * rule 355.10 lets an effect affect an object without choosing it (a
+     * board-wide "give enemy units -2 [Might]" would not be replaced here),
+     * so it becomes a MatchesFilterConditionNode on the event's source using
+     * the existing 'targets_me' NamedConditionId and the includesAbilities
+     * flag (schema 2.130) for the half of "spell or ability" that is not a
+     * card type.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array<string, mixed>|null
+     */
+    private function tryParseWouldDisruptSelfBuffInstead(array $tokens): ?array
+    {
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $tokens);
+        if ($canon !== [
+            'if', 'a', 'spell', 'or', 'ability', 'that', 'choose', 'me', 'would', 'stun', 'me', ',',
+            'give', 'me', '-', 'might', ',', 'or', 'return', 'me', 'to', 'hand', ',',
+            'give', 'me', '3', 'might', 'instead', '.',
+        ]) {
+            return null;
+        }
+
+        return [
+            'kind' => 'replacement',
+            'watchedEvent' => [
+                'events' => ['unit_stunned', 'might_reduced', 'returned'],
+                'logic' => 'or',
+                'reference' => ['role' => 'self'],
+                'filters' => [[
+                    'kind' => 'matches_filter',
+                    'of' => ['role' => 'event_param', 'eventParam' => 'source'],
+                    'filter' => [
+                        'cardTypeIds' => ['spell'], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+                        'namedConditions' => ['targets_me'], 'lacksNamedConditions' => [], 'hasKeywordIds' => [],
+                        'excludes' => null, 'statComparisons' => [], 'includesAbilities' => true,
+                    ],
+                ]],
+            ],
+            'replacement' => [
+                'kind' => 'modifier',
+                'layer' => 'arithmetic',
+                'operation' => 'increase',
+                'target' => TargetNodeFactory::forReference(['role' => 'self']),
+                'attribute' => 'might',
+                'amount' => ['kind' => 'constant', 'amount' => 3],
+                'grantedKeywordId' => null,
+                'duration' => ['kind' => 'permanent', 'condition' => null],
+            ],
+            'useRestriction' => null,
+        ];
+    }
+
     private function tryParseWouldRevealFromDeck(array $tokens): ?array
     {
         $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));

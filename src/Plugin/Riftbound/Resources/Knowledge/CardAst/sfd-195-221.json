@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "sfd-195-221",
     "computedFromRulesTextHash": "11aee8d6f404c90ff60cc2d37e20fb5f8bcbedd142185da7c34d96fcadb529a5",
     "abilities": [
@@ -18,47 +18,74 @@
             },
             "condition": null,
             "effect": {
-                "kind": "cost_gated",
-                "cost": {
-                    "kind": "exhaust",
-                    "target": {
-                        "bindingId": null,
-                        "determiner": "self",
-                        "quantity": null,
-                        "filter": {},
-                        "zone": null,
-                        "reference": {
-                            "role": "self"
-                        }
-                    }
-                },
-                "then": {
-                    "kind": "action",
-                    "effectId": "ready",
-                    "amount": null,
-                    "target": {
-                        "bindingId": null,
-                        "determiner": "self",
-                        "quantity": null,
-                        "filter": {},
-                        "zone": null,
-                        "reference": {
-                            "role": "target_binding",
-                            "targetBindingId": null
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "optional",
+                        "effect": {
+                            "kind": "action",
+                            "effectId": "exhaust",
+                            "amount": null,
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "self"
+                                }
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
                         }
                     },
-                    "source": null,
-                    "fromZone": null,
-                    "toZone": null,
-                    "resource": null,
-                    "domain": null,
-                    "attribute": null,
-                    "attributeB": null,
-                    "enterExhausted": null,
-                    "ignoresCost": null,
-                    "costReduction": null,
-                    "_unparsedContext": []
-                }
+                    {
+                        "kind": "cost_gated",
+                        "cost": {
+                            "kind": "resource",
+                            "resource": "power",
+                            "amount": 1,
+                            "domain": null
+                        },
+                        "then": {
+                            "kind": "action",
+                            "effectId": "ready",
+                            "amount": null,
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "target_binding",
+                                    "targetBindingId": null
+                                }
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        }
+                    }
+                ]
             }
         },
         {

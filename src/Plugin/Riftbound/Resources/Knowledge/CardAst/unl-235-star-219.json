@@ -1,5 +1,5 @@
 {
-    "schemaVersion": "2.127",
+    "schemaVersion": "2.131",
     "cardId": "unl-235-star-219",
     "computedFromRulesTextHash": "14f7d01aeb32f228dfeb1659f1d467c5b8d7e74b89e8784af19b31ec747737dd",
     "abilities": [
@@ -22,12 +22,60 @@
                 "kind": "sequence",
                 "steps": [
                     {
-                        "kind": "cost_gated",
-                        "cost": {
-                            "kind": "discard",
+                        "kind": "optional",
+                        "effect": {
+                            "kind": "action",
+                            "effectId": "discard",
                             "amount": {
                                 "kind": "constant",
                                 "amount": 1
+                            },
+                            "target": {
+                                "bindingId": "discarded_card_1",
+                                "determiner": "exactly",
+                                "quantity": {
+                                    "kind": "constant",
+                                    "amount": 1
+                                },
+                                "filter": {
+                                    "cardTypeIds": [],
+                                    "tags": [],
+                                    "lacksTags": [],
+                                    "controller": null,
+                                    "namedConditions": [],
+                                    "lacksNamedConditions": [],
+                                    "hasKeywordIds": [],
+                                    "excludes": null
+                                },
+                                "zone": null,
+                                "reference": null
+                            },
+                            "source": null,
+                            "fromZone": null,
+                            "toZone": null,
+                            "resource": null,
+                            "domain": null,
+                            "attribute": null,
+                            "attributeB": null,
+                            "enterExhausted": null,
+                            "ignoresCost": null,
+                            "costReduction": null,
+                            "_unparsedContext": []
+                        }
+                    },
+                    {
+                        "kind": "cost_gated",
+                        "cost": {
+                            "kind": "exhaust",
+                            "target": {
+                                "bindingId": null,
+                                "determiner": "self",
+                                "quantity": null,
+                                "filter": {},
+                                "zone": null,
+                                "reference": {
+                                    "role": "self"
+                                }
                             }
                         },
                         "then": {
