@@ -105,6 +105,100 @@ final class Hypergeometric
     }
 
     /**
+     * Every way `drawn` items can split across mutually exclusive groups, with the
+     * probability of each split — the multivariate hypergeometric law.
+     *
+     * `atLeast()` answers "how many of *this* group did I draw" one group at a time, which
+     * is enough while a question concerns a single group. It stops being enough as soon as
+     * one outcome has to be scored against several groups at once: the groups are not
+     * independent (drawing one of A is one fewer slot for B), so multiplying separate
+     * marginals is wrong. Enumerating the joint outcomes is exact and cheap here — the
+     * populations this is called on are decks, not urns of thousands.
+     *
+     * @param list<int> $groups sizes of the disjoint groups the population is made of
+     *
+     * @return list<array{counts: list<int>, probability: float}> one entry per reachable
+     *                                                           split, probabilities summing to 1
+     */
+    public function multivariateOutcomes(array $groups, int $drawn): array
+    {
+        $population = array_sum($groups);
+        $drawn = $this->clampDrawn($population, $drawn);
+
+        $total = $this->binomial($population, $drawn);
+        if ($total <= 0.0 || $groups === []) {
+            return [];
+        }
+
+        $outcomes = [];
+        $this->walkGroups($groups, $this->remainingCapacity($groups), $drawn, 0, [], 1.0, $outcomes);
+
+        return array_map(
+            static fn (array $outcome): array => [
+                'counts' => $outcome['counts'],
+                'probability' => $outcome['ways'] / $total,
+            ],
+            $outcomes,
+        );
+    }
+
+    /**
+     * Depth-first walk over the count vectors. `$capacity[$index]` is how many items the
+     * groups from `$index` on can still absorb, which prunes the branches that could never
+     * place the remaining draws instead of exploring them to a dead end.
+     *
+     * @param list<int>                                          $groups
+     * @param list<int>                                          $capacity
+     * @param list<int>                                          $counts
+     * @param list<array{counts: list<int>, ways: float}> $outcomes
+     */
+    private function walkGroups(
+        array $groups,
+        array $capacity,
+        int $remaining,
+        int $index,
+        array $counts,
+        float $ways,
+        array &$outcomes,
+    ): void {
+        if ($index === count($groups)) {
+            if ($remaining === 0) {
+                $outcomes[] = ['counts' => $counts, 'ways' => $ways];
+            }
+
+            return;
+        }
+
+        $lowest = max(0, $remaining - $capacity[$index + 1]);
+        for ($taken = $lowest; $taken <= min($groups[$index], $remaining); ++$taken) {
+            $this->walkGroups(
+                $groups,
+                $capacity,
+                $remaining - $taken,
+                $index + 1,
+                [...$counts, $taken],
+                $ways * $this->binomial($groups[$index], $taken),
+                $outcomes,
+            );
+        }
+    }
+
+    /**
+     * @param list<int> $groups
+     *
+     * @return list<int> suffix sums: how much the groups from each index on can hold
+     */
+    private function remainingCapacity(array $groups): array
+    {
+        $capacity = array_fill(0, count($groups) + 1, 0);
+        for ($index = count($groups) - 1; $index >= 0; --$index) {
+            $capacity[$index] = $capacity[$index + 1] + $groups[$index];
+        }
+
+        return $capacity;
+    }
+
+    /**
      * A deck cannot be dug deeper than its own size: turn 6 of a 40-card deck is a
      * legal question, turn 6 of a 3-card rune deck is not, and the caller should not
      * have to guard every call.

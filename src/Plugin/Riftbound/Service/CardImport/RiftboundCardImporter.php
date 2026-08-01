@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Service;
+namespace App\Plugin\Riftbound\Service\CardImport;
 
 use App\Core\Card\Entity\Card;
 use App\Core\Game\Entity\CardSet;

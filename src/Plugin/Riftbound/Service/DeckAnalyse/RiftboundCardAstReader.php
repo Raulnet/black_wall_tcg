@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Service;
+namespace App\Plugin\Riftbound\Service\DeckAnalyse;
 
 /**
  * Reads the generated `Resources/Knowledge/CardAst/{cardId}.json` artifacts.

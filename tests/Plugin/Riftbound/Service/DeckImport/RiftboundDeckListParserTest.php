@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Plugin\Riftbound\Service;
+namespace App\Tests\Plugin\Riftbound\Service\DeckImport;
 
 use App\Plugin\Riftbound\Exception\InvalidDeckListException;
-use App\Plugin\Riftbound\Service\RiftboundDeckListParser;
+use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -26,7 +26,7 @@ final class RiftboundDeckListParserTest extends TestCase
 
     public function test_it_parses_every_section_of_a_real_deck_list(): void
     {
-        $path = \dirname(__DIR__, 4) . '/src/Plugin/Riftbound/Resources/Decks/jinx_champion_deck_origin.txt';
+        $path = \dirname(__DIR__, 5) . '/src/Plugin/Riftbound/Resources/Decks/jinx_champion_deck_origin.txt';
         $lines = $this->parser->parse((string) file_get_contents($path));
 
         $copies = [];

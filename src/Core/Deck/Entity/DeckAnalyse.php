@@ -57,7 +57,19 @@ class DeckAnalyse
     /**
      * Same probability, cumulated turn by turn (opening hand plus the draws so far).
      *
-     * @var array<string, array{name: string, copies: int, byTurn: array<int, float>}> keyed by card origin id
+     * `byTurn` is the `≥1` reading, `atLeastByTurn` the deeper tail (`≥2`, `≥3`… up to the
+     * copies run, empty for a singleton), and `medianTurn` / `thresholdTurn` the same curve
+     * read in turns instead of probabilities — `null` when the analysed window never gets
+     * there.
+     *
+     * @var array<string, array{
+     *     name: string,
+     *     copies: int,
+     *     byTurn: array<int, float>,
+     *     atLeastByTurn: array<int, array<int, float>>,
+     *     medianTurn: int|null,
+     *     thresholdTurn: int|null
+     * }> keyed by card origin id
      */
     #[ORM\Column]
     private array $cumulativeDrawProbabilityByTurn = [];
@@ -139,11 +151,15 @@ class DeckAnalyse
      * that they can pay for — once counting the hand alone, once counting the plays the
      * game guarantees outside the hand.
      *
+     * `playableCopies` is an expectation rather than a count, and `championProbability` a
+     * probability rather than a flag: which cards are payable depends on the Domains
+     * actually channelled, so both are averaged over the rune splits that turn can produce.
+     *
      * @var array<int, array{
      *     resources: int,
      *     cardsSeen: int,
-     *     playableCopies: int,
-     *     championPlayable: bool,
+     *     playableCopies: float,
+     *     championProbability: float,
      *     probability: float,
      *     probabilityWithChampion: float
      * }> keyed by turn number
@@ -161,21 +177,63 @@ class DeckAnalyse
     private array $roleDensity = [];
 
     /**
+     * The join of "do I hold it" and "can I pay for it": per card and per turn, the
+     * probability that both are true.
+     *
+     * `inHand` is drawn from the main deck and `colour` from the rune deck — two separate
+     * piles (rule 103.3), so their product is exact rather than an approximation.
+     * `affordable` is not a probability at all: the number of runes channelled is fixed by
+     * the rules, so a card below its total cost is simply out of reach that turn.
+     *
+     * @var array<string, array{
+     *     name: string,
+     *     copies: int,
+     *     energy: int,
+     *     power: int,
+     *     domains: list<string>,
+     *     runesInDomain: int,
+     *     byTurn: array<int, array{
+     *         runesChannelled: int,
+     *         affordable: bool,
+     *         inHand: float,
+     *         colour: float,
+     *         probability: float
+     *     }>
+     * }> keyed by card origin id
+     */
+    #[ORM\Column]
+    private array $playability = [];
+
+    /**
      * How many times a card can be *executed*, as opposed to how likely it is to be
      * *drawn* — a card returned from the trash is played again without being drawn again.
      *
      * **This is a bound, not a probability**, and an optimistic one: it assumes every
-     * enabler is drawn, paid and resolved. It lives on its own column, away from the nine
+     * enabler is drawn, paid and resolved. It lives on its own column, away from the ten
      * hypergeometric payloads, so the two are never averaged or compared by mistake.
+     *
+     * `maxUses` is **`null` when there is no bound at all** — a card that brings itself back
+     * from the trash with nothing to banish it (`selfLooping`), or any card in a deck
+     * holding a blanket "play cards from your trash" permission. Null means unbounded, not
+     * "not computed": the alternative would be a made-up ceiling.
      *
      * @var array<string, array{
      *     name: string,
      *     copies: int,
      *     selfReplayable: bool,
+     *     selfLooping: bool,
      *     astAvailable: bool,
      *     recursionUses: int,
-     *     maxUses: int,
-     *     enablers: list<array{card: string, name: string, copies: int, returns: int, guaranteed: bool}>
+     *     trashPlayUses: int,
+     *     maxUses: int|null,
+     *     enablers: list<array{
+     *         card: string,
+     *         name: string,
+     *         copies: int,
+     *         returns: int,
+     *         kind: string,
+     *         guaranteed: bool
+     *     }>
      * }> keyed by card origin id
      */
     #[ORM\Column]
@@ -386,6 +444,24 @@ class DeckAnalyse
     public function setRoleDensity(array $roleDensity): static
     {
         $this->roleDensity = $roleDensity;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getPlayability(): array
+    {
+        return $this->playability;
+    }
+
+    /**
+     * @param array<string, mixed> $playability
+     */
+    public function setPlayability(array $playability): static
+    {
+        $this->playability = $playability;
 
         return $this;
     }

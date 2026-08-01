@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Service;
+namespace App\Plugin\Riftbound\Service\CardImport;
 
 /**
  * Counters returned by `RiftboundCardImporter::import()`, so the command can report what

@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Service;
+namespace App\Plugin\Riftbound\Service\DeckAnalyse;
 
 use App\Core\Deck\Entity\Deck;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
 
 /**
  * Turns the flat `DeckCard` lines of a deck into a `RiftboundDeckComposition`.

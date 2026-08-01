@@ -1,0 +1,58 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-011-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "card_played"
+                ],
+                "reference": {
+                    "role": "controller"
+                },
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "play",
+                "amount": null,
+                "target": {
+                    "bindingId": "binding_1",
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "gear"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": null,
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": {
+                    "zoneId": "trash",
+                    "owner": {
+                        "role": "controller"
+                    }
+                },
+                "toZone": null,
+                "ignoresCost": true,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}

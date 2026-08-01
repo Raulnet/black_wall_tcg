@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Plugin\Riftbound\Service;
+namespace App\Tests\Plugin\Riftbound\Service\DeckAnalyse;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
@@ -11,10 +11,10 @@ use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
 use App\Core\Math\Hypergeometric;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
-use App\Plugin\Riftbound\Service\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\RiftboundDeckAnalyse;
-use App\Plugin\Riftbound\Service\RiftboundDeckCompositionBuilder;
-use App\Plugin\Riftbound\Service\RiftboundRecursionProfiler;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckAnalyse;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -37,6 +37,10 @@ final class RiftboundDeckAnalyseTest extends TestCase
     private const TIBBERS = 'ogn-004-298';
     private const BLADE = 'ogn-005-298';
     private const FILLER = 'ogn-006-298';
+    /** Plays a gear from the trash — the `a` determiner of the play-from-trash shape. */
+    private const PHOENIX = 'ogn-011-298';
+    /** "You may play cards from your trash" — the `each` determiner, unfiltered. */
+    private const RICHES = 'ogn-012-298';
 
     private RiftboundDeckAnalyse $analyser;
     private Deck $deck;
@@ -49,7 +53,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
             new Hypergeometric(),
             new RiftboundDeckCompositionBuilder(),
             new RiftboundRecursionProfiler(
-                new RiftboundCardAstReader(\dirname(__DIR__) . '/Fixtures/CardAst'),
+                new RiftboundCardAstReader(\dirname(__DIR__, 2) . '/Fixtures/CardAst'),
             ),
         );
         $this->deck = $this->buildDeck();
@@ -93,6 +97,94 @@ final class RiftboundDeckAnalyseTest extends TestCase
         self::assertSame([1, 2, 3, 4, 5, 6], array_keys($byTurn));
         self::assertEqualsWithDelta(1 - 435897 / 658008, $byTurn[1], 1e-6);
         self::assertGreaterThan($byTurn[1], $byTurn[6]);
+    }
+
+    /**
+     * KPI 2 — the deeper tail. Firestorm runs 3 copies, so `≥2` and `≥3` are both askable
+     * and both invisible to the `≥1` reading a combo needing two of the same name depends
+     * on. Turn 1 sees 5 cards of 40:
+     *   P(≥3) = C(3,3)·C(37,2)/C(40,5) = 666/658008
+     *   P(≥2) = P(exactly 2) + P(≥3) = C(3,2)·C(37,3)/C(40,5) + 666/658008
+     */
+    public function test_it_reports_the_probability_of_holding_several_copies(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->cumulativeDrawProbabilityByTurn;
+
+        $atLeast = $result[self::FIRESTORM]['atLeastByTurn'];
+        self::assertSame([2, 3], array_keys($atLeast[1]), 'A 3-of is asked about ≥2 and ≥3, no further.');
+
+        $three = 666 / 658008;
+        $two = (3 * 7770) / 658008 + $three;
+        self::assertEqualsWithDelta($two, $atLeast[1][2], 1e-6);
+        self::assertEqualsWithDelta($three, $atLeast[1][3], 1e-6);
+
+        // The tail must stay under the ≥1 reading it refines, on every turn.
+        foreach ([1, 2, 3, 4, 5, 6] as $turn) {
+            self::assertLessThan($result[self::FIRESTORM]['byTurn'][$turn], $atLeast[$turn][2]);
+        }
+    }
+
+    /**
+     * KPI 2 — asking a singleton for a second copy is not a small probability, it is a
+     * meaningless one: the deck holds a single Tibbers. An empty map says so; a map of
+     * zeroes would suggest the question had been asked and answered.
+     */
+    public function test_a_singleton_has_no_deeper_tail_to_report(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->cumulativeDrawProbabilityByTurn;
+
+        self::assertSame(1, $result[self::TIBBERS]['copies']);
+        self::assertSame([], $result[self::TIBBERS]['atLeastByTurn']);
+    }
+
+    /**
+     * KPI 2 — the curve read in turns rather than in probabilities. Firestorm's 3 copies in
+     * 40 cards cross the even odds between turn 4 and turn 5:
+     *   turn 4, 8 cards seen: 1 − C(37,8)/C(40,8) = 1 − 38608020/76904685 = 0.497976
+     *   turn 5, 9 cards seen: 1 − C(37,9)/C(40,9) = 1 − 124403620/273438880 = 0.545040
+     * so the median turn is 5 — and it took a hand computation to see that turn 4 misses it
+     * by two thousandths, which is exactly the kind of edge a "roughly half way" reading
+     * gets wrong.
+     *
+     * A singleton never gets there: Tibbers is one card of 40, so turn 6 sees it with
+     * probability 10/40 = 0.25 and its median turn is `null`.
+     */
+    public function test_it_reports_the_turn_a_card_becomes_more_likely_than_not(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->cumulativeDrawProbabilityByTurn;
+
+        self::assertSame(5, $result[self::FIRESTORM]['medianTurn']);
+        self::assertLessThan(0.5, $result[self::FIRESTORM]['byTurn'][4]);
+        self::assertGreaterThanOrEqual(0.5, $result[self::FIRESTORM]['byTurn'][5]);
+
+        self::assertNull($result[self::TIBBERS]['medianTurn']);
+        self::assertSame(0.25, $result[self::TIBBERS]['byTurn'][6]);
+    }
+
+    /**
+     * KPI 2 — `thresholdTurn` reuses `consistencyThreshold` rather than inventing a second
+     * knob, which also makes §8.1 visible per card: at the 0.85 default nothing in the
+     * window qualifies, and lowering the threshold moves the answer instead of unlocking it.
+     *
+     * Asserting `thresholdTurn(0.5) === medianTurn` pins the two readings to the same walk:
+     * a median is a threshold turn, and the day they disagree one of them is lying.
+     */
+    public function test_the_threshold_turn_follows_the_consistency_threshold(): void
+    {
+        $strict = $this->analyser->analyse($this->deck)->cumulativeDrawProbabilityByTurn;
+        self::assertNull($strict[self::FIRESTORM]['thresholdTurn'], 'The 0.85 default is out of reach.');
+
+        // Turn 1 already sees 5 cards: 1 − C(37,5)/C(40,5) = 0.337551 ≥ 0.3.
+        $loose = $this->analyser->analyse($this->deck, ['consistencyThreshold' => 0.3])
+            ->cumulativeDrawProbabilityByTurn;
+        self::assertSame(1, $loose[self::FIRESTORM]['thresholdTurn']);
+
+        $median = $this->analyser->analyse($this->deck, ['consistencyThreshold' => 0.5])
+            ->cumulativeDrawProbabilityByTurn;
+        self::assertSame(
+            $median[self::FIRESTORM]['medianTurn'],
+            $median[self::FIRESTORM]['thresholdTurn'],
+        );
     }
 
     /**
@@ -254,6 +346,10 @@ final class RiftboundDeckAnalyseTest extends TestCase
      * KPI 8 — turn 1 channels 2 runes, which pays for the 34 copies costing 2 or less
      * (Sai Scout, the blade, the filler). Holding none of them among 5 cards seen is
      * C(6,5)/C(40,5) = 6/658008.
+     *
+     * None of those three prints a Power cost, so no rune split can take them away and the
+     * expectation collapses back to a plain count — the turn where the colour-aware
+     * computation must give exactly the colour-blind answer.
      */
     public function test_it_calculates_the_screw_risk(): void
     {
@@ -261,24 +357,28 @@ final class RiftboundDeckAnalyseTest extends TestCase
 
         self::assertSame(2, $result[1]['resources']);
         self::assertSame(5, $result[1]['cardsSeen']);
-        self::assertSame(34, $result[1]['playableCopies']);
+        self::assertSame(34.0, $result[1]['playableCopies']);
         self::assertEqualsWithDelta(6 / 658008, $result[1]['probability'], 1e-6);
     }
 
     /**
      * KPI 8 — the Chosen Champion is a play the hand does not have to provide (rules
-     * 108.3.d, 419.1.a). Annie costs 3 energy + 1 power, so she is out of reach on turn 1
-     * (2 runes) and affordable from turn 2 (4 runes).
+     * 108.3.d, 419.1.a). Annie costs 3 energy + 1 fury power, so she is out of reach on
+     * turn 1 (2 runes) and affordable from turn 2 (4 runes) — but only when at least one
+     * of those 4 runes is a Fury one: 1 − C(6,4)/C(12,4) = 1 − 15/495 = 32/33.
+     *
+     * That gap is the whole point of the KPI 4 × KPI 2 join: before it, "affordable" and
+     * "payable" were the same word.
      */
     public function test_the_chosen_champion_is_out_of_reach_until_its_cost_is_covered(): void
     {
         $result = $this->analyser->analyse($this->deck)->screwRisk;
 
-        self::assertFalse($result[1]['championPlayable']);
+        self::assertSame(0.0, $result[1]['championProbability']);
         self::assertSame($result[1]['probability'], $result[1]['probabilityWithChampion']);
 
         self::assertSame(4, $result[2]['resources']);
-        self::assertTrue($result[2]['championPlayable']);
+        self::assertEqualsWithDelta(32 / 33, $result[2]['championProbability'], 1e-6);
     }
 
     /**
@@ -299,20 +399,179 @@ final class RiftboundDeckAnalyseTest extends TestCase
         $result = $this->analyser->analyse($deck)->screwRisk;
 
         self::assertSame(4, $result[2]['resources']);
-        self::assertSame(0, $result[2]['playableCopies']);
-        self::assertTrue($result[2]['championPlayable']);
+        self::assertSame(0.0, $result[2]['playableCopies']);
+        // A mono-fury rune deck makes her Power cost certain, so the rescue is total.
+        self::assertSame(1.0, $result[2]['championProbability']);
         self::assertSame(1.0, $result[2]['probability']);
         self::assertSame(0.0, $result[2]['probabilityWithChampion']);
     }
 
-    /** KPI 8 — the player on the draw channels one extra rune on turn 1 (rule 485.7). */
+    /**
+     * KPI 8 — the player on the draw channels one extra rune on turn 1 (rule 485.7), and
+     * the third rune brings Firestorm's total cost of 3 within reach. Its 3 copies are not
+     * added outright though: Firestorm also asks for 1 Fury Power, which the 3 channelled
+     * runes miss with probability C(6,3)/C(12,3) = 20/220 = 1/11.
+     *
+     * Expected playable copies = 34 + 3 × 10/11 = 36.727273. The old colour-blind model
+     * said a flat 37 — the difference *is* the defect this KPI was added to close.
+     */
     public function test_the_player_on_the_draw_channels_an_extra_rune_on_turn_one(): void
     {
         $result = $this->analyser->analyse($this->deck, ['onThePlay' => false])->screwRisk;
 
         self::assertSame(3, $result[1]['resources']);
-        // Firestorm (2 energy + 1 power) becomes payable, adding its 3 copies.
-        self::assertSame(37, $result[1]['playableCopies']);
+        self::assertEqualsWithDelta(34 + 3 * (10 / 11), $result[1]['playableCopies'], 1e-6);
+    }
+
+    /**
+     * KPI 10 — the join. Firestorm costs 2 Energy + 1 Fury Power, so it needs 3 runes in
+     * total (rule 164.2: one rune pays one Energy *or* one Power) of which at least 1 Fury.
+     *
+     * Turn 1 channels 2 runes: below the total cost, so a flat 0 — affordability is not a
+     * probability, the rules fix how many runes are on the board.
+     *
+     * Turn 2 channels 4 runes and sees 6 cards:
+     *   inHand = 1 − C(37,6)/C(40,6) = 1 − 2324784/3838380
+     *   colour = 1 − C(6,4)/C(12,4) = 1 − 15/495 = 32/33
+     * and the two multiply because the main deck and the rune deck are separate piles.
+     */
+    public function test_it_calculates_the_playability(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->playability;
+
+        $firestorm = $result[self::FIRESTORM];
+        self::assertSame(2, $firestorm['energy']);
+        self::assertSame(1, $firestorm['power']);
+        self::assertSame(['fury'], $firestorm['domains']);
+        self::assertSame(6, $firestorm['runesInDomain']);
+
+        self::assertFalse($firestorm['byTurn'][1]['affordable']);
+        self::assertSame(0.0, $firestorm['byTurn'][1]['probability']);
+
+        $inHand = 1 - 2324784 / 3838380;
+        self::assertTrue($firestorm['byTurn'][2]['affordable']);
+        self::assertEqualsWithDelta($inHand, $firestorm['byTurn'][2]['inHand'], 1e-6);
+        self::assertEqualsWithDelta(32 / 33, $firestorm['byTurn'][2]['colour'], 1e-6);
+        self::assertEqualsWithDelta($inHand * (32 / 33), $firestorm['byTurn'][2]['probability'], 1e-6);
+    }
+
+    /**
+     * KPI 10 — a card with no Power cost has no colour to miss, whatever Domain is printed
+     * on it. Sai Scout is a Body card in a deck running no Body rune at all: reading its
+     * Domain as a requirement would report it unplayable for the whole game, when rule
+     * 164.2.a pays its single Energy with any rune on the board.
+     */
+    public function test_a_card_without_a_power_cost_never_depends_on_the_rune_split(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->playability;
+
+        $scout = $result[self::SAI_SCOUT];
+        self::assertSame(0, $scout['power']);
+        self::assertSame(0, $scout['runesInDomain'], 'The deck runs no Body rune.');
+
+        foreach ([1, 2, 3, 4, 5, 6] as $turn) {
+            self::assertSame(1.0, $scout['byTurn'][$turn]['colour']);
+            self::assertSame(
+                $scout['byTurn'][$turn]['inHand'],
+                $scout['byTurn'][$turn]['probability'],
+                "Turn {$turn} must reduce to the draw probability alone.",
+            );
+        }
+    }
+
+    /**
+     * KPI 10 — a card asking for more of a Domain than the deck can channel that turn is
+     * unplayable however good the draw is. Tibbers needs 2 Fury Power on top of 5 Energy:
+     * 7 runes in total, i.e. turn 4 at the earliest, and 2 of the 8 channelled must be
+     * Fury — 1 − [C(6,8−0)·0 … ] which the tail of the law gives as 1 − P(0 fury) − P(1 fury).
+     */
+    public function test_a_card_can_be_affordable_and_still_miss_its_colour(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->playability;
+
+        $tibbers = $result[self::TIBBERS];
+        self::assertSame(2, $tibbers['power']);
+        self::assertFalse($tibbers['byTurn'][3]['affordable'], '6 runes on turn 3, cost is 7.');
+        self::assertTrue($tibbers['byTurn'][4]['affordable']);
+
+        // 8 runes of 12 drawn, 6 fury: missing both would need 7+ of the 6 chaos runes,
+        // so the colour is certain from that turn on — the honest answer, not a rounding.
+        self::assertSame(1.0, $tibbers['byTurn'][4]['colour']);
+        self::assertSame(
+            $tibbers['byTurn'][4]['inHand'],
+            $tibbers['byTurn'][4]['probability'],
+        );
+    }
+
+    /**
+     * KPI 10 — Burn (rule 440) puts cards in the trash without showing them, and for a Flow
+     * card the trash is a *second door out of the deck*, not a graveyard: rule 829.1 lets it
+     * be played from there. So a burned copy is as reachable as a drawn one, and
+     * `accessible` counts both.
+     *
+     * The blade prints Flow. On turn 1 it sees 5 cards of 40; burning 6 more brings the
+     * reachable population to 11:
+     *   inHand     = 1 − C(37,5)/C(40,5)  = 0.337551
+     *   accessible = 1 − C(37,11)/C(40,11) = 1 − 854992152/2311801440 = 0.630162
+     *
+     * Burning changes nothing for a card the trash does buy: Sai Scout has no Flow, so its
+     * `accessible` stays equal to `inHand` however much the deck mills itself.
+     */
+    public function test_burning_opens_a_second_door_for_a_flow_card_only(): void
+    {
+        $result = $this->analyser->analyse($this->deck, ['burnByTurn' => [1 => 6]])->playability;
+
+        $blade = $result[self::BLADE];
+        self::assertTrue($blade['flow']);
+        self::assertSame(6, $blade['byTurn'][1]['burned']);
+        self::assertEqualsWithDelta(1 - 435897 / 658008, $blade['byTurn'][1]['inHand'], 1e-6);
+        self::assertEqualsWithDelta(0.630162, $blade["byTurn"][1]["accessible"], 1e-6);
+
+        $scout = $result[self::SAI_SCOUT];
+        self::assertFalse($scout['flow']);
+        self::assertSame(6, $scout['byTurn'][1]['burned']);
+        self::assertSame($scout['byTurn'][1]['inHand'], $scout['byTurn'][1]['accessible']);
+    }
+
+    /**
+     * KPI 10 — with no burn declared, `accessible` must collapse onto `inHand` for every
+     * card including the Flow ones: the parameter is a caller hypothesis, and its absence
+     * has to mean "no burn", never "some default amount of burn".
+     */
+    public function test_without_a_declared_burn_nothing_moves(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->playability;
+
+        foreach ($result as $originId => $entry) {
+            foreach ($entry['byTurn'] as $turn => $cell) {
+                self::assertSame(0, $cell['burned'], "{$originId} T{$turn}");
+                self::assertSame($cell['inHand'], $cell['accessible'], "{$originId} T{$turn}");
+            }
+        }
+    }
+
+    /**
+     * KPI 10 — the join must be visible in the payload, not folded away. A card whose
+     * Domain the deck does not run is the sharpest case: it can sit in the deck, be drawn,
+     * be affordable, and still never be payable.
+     */
+    public function test_a_card_whose_domain_the_deck_does_not_run_is_never_playable(): void
+    {
+        $deck = (new Deck())->setName('Off colour')->setGame((new Game())->setSlug('riftbound'));
+        $mind = $this->domain('mind');
+        $fury = $this->domain('fury');
+        $this->addCard($deck, 'main', 40, 'ogn-901-298', 'Mind Splinter', 1, 1, [$mind], ['spell']);
+        $this->addCard($deck, 'rune', 12, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
+
+        $entry = $this->analyser->analyse($deck)->playability['ogn-901-298'];
+
+        self::assertSame(0, $entry['runesInDomain']);
+        foreach ([1, 2, 3, 4, 5, 6] as $turn) {
+            self::assertTrue($entry['byTurn'][$turn]['affordable']);
+            self::assertGreaterThan(0.0, $entry['byTurn'][$turn]['inHand']);
+            self::assertSame(0.0, $entry['byTurn'][$turn]['colour']);
+            self::assertSame(0.0, $entry['byTurn'][$turn]['probability']);
+        }
     }
 
     /**
@@ -356,11 +615,17 @@ final class RiftboundDeckAnalyseTest extends TestCase
         self::assertSame(6, $firestorm['maxUses']);
         self::assertFalse($firestorm['selfReplayable']);
 
-        // Explainability: which cards grant the extra uses, and which one is the free one.
+        // Explainability: which cards grant the extra uses, how, and which one is free.
         self::assertSame(
             [
-                ['card' => self::ANNIE, 'name' => 'Annie, Fiery', 'copies' => 2, 'returns' => 1, 'guaranteed' => false],
-                ['card' => self::ANNIE, 'name' => 'Annie, Fiery', 'copies' => 1, 'returns' => 1, 'guaranteed' => true],
+                [
+                    'card' => self::ANNIE, 'name' => 'Annie, Fiery', 'copies' => 2,
+                    'returns' => 1, 'kind' => 'return', 'guaranteed' => false,
+                ],
+                [
+                    'card' => self::ANNIE, 'name' => 'Annie, Fiery', 'copies' => 1,
+                    'returns' => 1, 'kind' => 'return', 'guaranteed' => true,
+                ],
             ],
             $firestorm['enablers'],
         );
@@ -377,23 +642,77 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * Usage bound — a card that returns *itself* (AST determiner `self`, the
-     * `Super Mega Death Rocket!` shape) is its own enabler, and reaches nothing else.
+     * Usage bound — a card that brings *itself* back from the trash (AST determiner `self`,
+     * the `Super Mega Death Rocket!` shape) has **no bound at all**, and `maxUses` is
+     * `null` to say so.
+     *
+     * Nothing banishes it: the copy goes trash → hand → played → trash and the trigger can
+     * fire again. What stops the loop is the cost paid each time and how often the trigger
+     * fires — resources and play decisions, neither of which a card-availability count can
+     * measure. Reporting `copies + 1` here, as an earlier version did, was the same error
+     * as the "virtual copies" §9.2 warns against: a made-up constant standing in for a
+     * quantity the model cannot see.
+     *
+     * The contrast with Flow is the point, and it is written in the rules: 829.1.b banishes
+     * the copy played for its Flow cost, so Flow *does* have a terminator and stays finite.
      */
-    public function test_a_card_that_returns_itself_is_its_own_enabler(): void
+    public function test_a_card_that_brings_itself_back_has_no_bound(): void
     {
         $result = $this->analyser->analyse($this->deck)->maxUses;
 
-        self::assertSame(1, $result[self::TIBBERS]['copies']);
-        self::assertSame(1, $result[self::TIBBERS]['recursionUses']);
-        self::assertSame(2, $result[self::TIBBERS]['maxUses']);
-        self::assertSame(self::TIBBERS, $result[self::TIBBERS]['enablers'][0]['card']);
+        self::assertTrue($result[self::TIBBERS]['selfLooping']);
+        self::assertNull($result[self::TIBBERS]['maxUses']);
 
-        // It brings back itself, so no other card lists it as an enabler.
+        // It brings back only itself, so it is nobody else's enabler.
         foreach ($result as $originId => $entry) {
             if ($originId !== self::TIBBERS) {
                 self::assertNotContains(self::TIBBERS, array_column($entry['enablers'], 'card'));
             }
+        }
+    }
+
+    /**
+     * Usage bound — "play a card from your trash" is the same extra execution as a
+     * trash-to-hand return, reached without passing through the hand, and the AST
+     * determiner is what says who gains it: a targeted effect feeds its targets.
+     *
+     * The fixture enabler plays a **gear** from the trash, so the blade gains its 2 enabler
+     * copies × 1 play, and the unit line gains nothing from it.
+     *
+     * The blade also carries Flow, which makes this the one case where all three
+     * contributions stack and must stay separable:
+     *   3 copies drawn + 0 returns + 2 trash plays + 3 terminal Flow plays = 8.
+     */
+    public function test_a_play_from_trash_effect_grants_uses_to_its_targets(): void
+    {
+        $deck = $this->deckWithTrashPlayEnabler();
+
+        $result = $this->analyser->analyse($deck)->maxUses;
+
+        $blade = $result[self::BLADE];
+        self::assertSame(3, $blade['copies']);
+        self::assertSame(0, $blade['recursionUses']);
+        self::assertSame(2, $blade['trashPlayUses'], '2 enabler copies, one play each.');
+        self::assertTrue($blade['selfReplayable'], 'The blade fixture prints Flow.');
+        self::assertFalse($blade['selfLooping'], 'Flow banishes (829.1.b) — it is not a loop.');
+        self::assertSame(8, $blade['maxUses']);
+        self::assertSame('play', $blade['enablers'][0]['kind']);
+        self::assertSame(self::PHOENIX, $blade['enablers'][0]['card']);
+
+        self::assertSame(0, $result[self::SAI_SCOUT]['trashPlayUses'], 'A unit is not a gear.');
+    }
+
+    /**
+     * Usage bound — a standing "you may play cards from your trash" permission
+     * (`Endless Riches`, AST determiner `each`) has no filter and no count, so it lifts the
+     * ceiling off **every** card of the deck at once, not just off itself.
+     */
+    public function test_a_blanket_trash_permission_unbounds_the_whole_deck(): void
+    {
+        $deck = $this->deckWithBlanketTrashAccess();
+
+        foreach ($this->analyser->analyse($deck)->maxUses as $originId => $entry) {
+            self::assertNull($entry['maxUses'], "{$originId} must be unbounded.");
         }
     }
 
@@ -465,6 +784,37 @@ final class RiftboundDeckAnalyseTest extends TestCase
      * @param list<Domain> $domains
      * @param list<string> $classifications card type first, then the super types
      */
+    /**
+     * The base deck with the spell-return enabler swapped for a play-from-trash one, so the
+     * two shapes are measured on the same composition and only the effect differs.
+     */
+    private function deckWithTrashPlayEnabler(): Deck
+    {
+        $deck = (new Deck())->setName('Trash play')->setGame((new Game())->setSlug('riftbound'));
+        $fury = $this->domain('fury');
+        $chaos = $this->domain('chaos');
+
+        $this->addCard($deck, 'main', 2, self::PHOENIX, 'Phoenix', 2, 1, [$fury], ['unit']);
+        $this->addCard($deck, 'main', 3, self::BLADE, 'Ionian Blade', 2, null, [$chaos], ['gear']);
+        $this->addCard($deck, 'main', 3, self::SAI_SCOUT, 'Sai Scout', 1, null, [$chaos], ['unit']);
+        $this->addCard($deck, 'main', 32, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit']);
+        $this->addCard($deck, 'rune', 12, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
+
+        return $deck;
+    }
+
+    private function deckWithBlanketTrashAccess(): Deck
+    {
+        $deck = (new Deck())->setName('Endless')->setGame((new Game())->setSlug('riftbound'));
+        $chaos = $this->domain('chaos');
+
+        $this->addCard($deck, 'main', 1, self::RICHES, 'Endless Riches', 3, null, [$chaos], ['spell']);
+        $this->addCard($deck, 'main', 39, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit']);
+        $this->addCard($deck, 'rune', 12, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
+
+        return $deck;
+    }
+
     private function addCard(
         Deck $deck,
         string $section,

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Command;
 
 use App\Core\Game\Entity\Game;
-use App\Plugin\Riftbound\Service\RiftboundDeckImporter;
-use App\Plugin\Riftbound\Service\RiftboundDeckImportReport;
+use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckImporter;
+use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckImportReport;
 use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;

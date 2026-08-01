@@ -3096,6 +3096,20 @@ schéma (`python3` + `jsonschema`), `php bin/phpunit` 68/69 (échec
 
 ## 8. Trous connus, documentés et volontairement laissés ouverts
 
+- **`OpenAiSchemaCompatibilityTest` a été SUPPRIMÉ (2026-08-02).** Les entrées de journal
+  ci-dessus parlent d'un « échec pré-existant » et de suites `68/69` ou `69/70` : c'était
+  lui, et il n'existe plus. **La suite est verte, 86/86.** Ne pas le chercher, ne pas le
+  recréer. Il vérifiait que `CardAst.schema.json` respecte les contraintes des Structured
+  Outputs d'OpenAI — pas de `const`, pas de `oneOf`, `additionalProperties: false` partout.
+  Deux raisons de le retirer plutôt que de le réparer : (a) plus rien n'envoie ce schéma à
+  un LLM, `OpenAiClient` n'a aucun appelant, et le runtime est explicitement non-LLM
+  (`PROJECT_GUIDELINES.md`) ; (b) le `const` qu'il refusait est **délibéré** — c'est ainsi
+  que chaque nœud épingle son `kind`, et le schéma le documente. Un test qui contraint la
+  conception au nom d'un consommateur disparu produit exactement le bruit qu'il a produit :
+  un échec permanent que chaque session devait ré-expliquer. Si un jour le schéma doit
+  repasser dans un LLM, la contrainte se pose sur une **projection** du schéma, pas sur le
+  schéma lui-même.
+
 - **« Ignorer un mot-clé » (`ven-004-166`, `ven-061-166`, `ven-158-166`)** — non
   construit, en attente d'une décision de modélisation. Les trois cartes : « You ignore
   [Tank] while assigning combat damage here », « Ignore [Deflect] while paying this

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Service;
+namespace App\Plugin\Riftbound\Service\DeckImport;
 
 /**
  * Counters returned by `RiftboundDeckImporter::import()`, so the command can report what

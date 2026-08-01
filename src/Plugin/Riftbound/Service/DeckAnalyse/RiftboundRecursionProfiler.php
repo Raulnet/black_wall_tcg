@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Service;
+namespace App\Plugin\Riftbound\Service\DeckAnalyse;
 
 use App\Core\Game\Entity\Classification;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
@@ -42,6 +42,7 @@ final class RiftboundRecursionProfiler
             tagIds: $this->classificationIds($card, Classification::CATEGORY_TAG),
             keywordIds: is_array($abilities) ? $this->collectKeywordIds($abilities) : [],
             trashRecursions: is_array($abilities) ? $this->collectRecursions($abilities) : [],
+            trashPlays: is_array($abilities) ? $this->collectTrashPlays($abilities) : [],
             astAvailable: $ast !== null,
         );
     }
@@ -128,21 +129,48 @@ final class RiftboundRecursionProfiler
      */
     private function collectRecursions(array $node): array
     {
-        $recursions = [];
-        foreach ($this->findNodes($node, $this->isTrashToHandReturn(...)) as $effect) {
+        return $this->collect($node, $this->isTrashToHandReturn(...), RiftboundTrashRecursion::KIND_RETURN);
+    }
+
+    /**
+     * "Play a card from your trash" — the same extra execution as a trash-to-hand return,
+     * reached without passing through the hand.
+     *
+     * @param array<array-key, mixed> $node
+     *
+     * @return list<RiftboundTrashRecursion>
+     */
+    private function collectTrashPlays(array $node): array
+    {
+        return $this->collect($node, $this->isTrashPlay(...), RiftboundTrashRecursion::KIND_PLAY);
+    }
+
+    /**
+     * @param array<array-key, mixed>                 $node
+     * @param callable(array<array-key, mixed>): bool $predicate
+     *
+     * @return list<RiftboundTrashRecursion>
+     */
+    private function collect(array $node, callable $predicate, string $kind): array
+    {
+        $found = [];
+        foreach ($this->findNodes($node, $predicate) as $effect) {
             $target = is_array($effect['target'] ?? null) ? $effect['target'] : [];
             $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+            $determiner = $target['determiner'] ?? null;
 
-            $recursions[] = new RiftboundTrashRecursion(
-                self: ($target['determiner'] ?? null) === 'self',
+            $found[] = new RiftboundTrashRecursion(
+                self: $determiner === 'self',
                 cardTypeIds: $this->stringList($filter['cardTypeIds'] ?? []),
                 tagIds: array_map($this->slug(...), $this->stringList($filter['tags'] ?? [])),
                 keywordIds: $this->stringList($filter['hasKeywordIds'] ?? []),
                 returnsPerPlay: $this->returnsPerPlay($target),
+                kind: $kind,
+                blanket: $determiner === 'each',
             );
         }
 
-        return $recursions;
+        return $found;
     }
 
     /**
@@ -156,6 +184,20 @@ final class RiftboundRecursionProfiler
         return ($node['effectId'] ?? null) === 'return'
             && is_array($from) && ($from['zoneId'] ?? null) === self::TRASH
             && is_array($to) && ($to['zoneId'] ?? null) === self::HAND;
+    }
+
+    /**
+     * No `toZone` to check: playing a card takes it out of the trash by definition, and the
+     * zone it ends up in depends on its type (rule 108.2) rather than on the effect.
+     *
+     * @param array<array-key, mixed> $node
+     */
+    private function isTrashPlay(array $node): bool
+    {
+        $from = $node['fromZone'] ?? null;
+
+        return ($node['effectId'] ?? null) === 'play'
+            && is_array($from) && ($from['zoneId'] ?? null) === self::TRASH;
     }
 
     /**

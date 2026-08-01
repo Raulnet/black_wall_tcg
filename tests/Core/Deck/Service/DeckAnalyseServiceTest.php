@@ -139,6 +139,7 @@ final class DeckAnalyseServiceTest extends TestCase
                     floodRisk: [],
                     screwRisk: [],
                     roleDensity: [],
+                    playability: [],
                     maxUses: [],
                     parameters: $parameters,
                 );

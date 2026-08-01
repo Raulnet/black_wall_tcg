@@ -2,10 +2,22 @@
 
 Riftbound est actuellement le seul plugin avec du contenu réel (voir `CLAUDE.md` racine,
 section "What this is"). Sa structure actuelle (`Ast/`, `Game/`, `Analyzer/`, `Command/`,
-`Parser/`, `Resources/`, `Services/`, `document/`) ne suit pas encore la structure cible
-générique décrite dans `.agent/plugin.md` (`Entity/`, `Rules/`, `AI/`, `Analyzer/`,
-`GameNamePlugin.php` + interfaces `Core/Contract/*`) — ces interfaces n'existent pas
-encore dans `src/Core`. Ne pas supposer qu'elles existent pour Riftbound.
+`Entity/`, `Exception/`, `Resources/`, `Service/`, `document/`) ne suit pas encore la
+structure cible générique décrite dans `.agent/plugin.md` (`Entity/`, `Rules/`, `AI/`,
+`Analyzer/`, `GameNamePlugin.php` + interfaces `Core/Contract/*`) — ces interfaces
+n'existent pas encore dans `src/Core`. Ne pas supposer qu'elles existent pour Riftbound.
+
+`Service/` est découpé **par domaine**, un sous-dossier par domaine et le namespace qui
+suit le chemin (`App\Plugin\Riftbound\Service\{Domaine}`) :
+
+| Sous-dossier | Contenu |
+|---|---|
+| `Service/CardImport/` | Import du corpus de cartes et miroir des images (`riftbound:game:create`) |
+| `Service/DeckImport/` | Lecture des listes de decks `Resources/Decks/*.txt` et résolution en `Deck`/`DeckCard` (`riftbound:decks:import`) |
+| `Service/DeckAnalyse/` | KPI hypergéométriques, borne d'usage et lecture des artefacts CardAst (`docs/DECK_ANALYSE.md`) |
+
+Un nouveau service va dans le domaine qu'il sert, pas à la racine de `Service/`. Les tests
+miroitent ce découpage sous `tests/Plugin/Riftbound/Service/{Domaine}/`.
 
 Pour le travail sur le pipeline CardAst (l'essentiel de l'activité actuelle sur ce
 plugin), les références faisant autorité sont :

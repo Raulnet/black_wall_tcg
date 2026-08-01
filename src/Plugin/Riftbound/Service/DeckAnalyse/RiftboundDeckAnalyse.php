@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Service;
+namespace App\Plugin\Riftbound\Service\DeckAnalyse;
 
 use App\Core\Contract\DeckAnalyseInterface;
 use App\Core\Deck\Analysis\DeckAnalyseResult;
@@ -13,7 +13,7 @@ use App\Core\Math\Hypergeometric;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 
 /**
- * The Riftbound implementation of the deck analysis: nine hypergeometric KPI computed on
+ * The Riftbound implementation of the deck analysis: ten hypergeometric KPI computed on
  * a deck, each by its own method.
  *
  * Every default below is grounded in `document/RiftboundCoreRules_en_EN.md` rather than
@@ -24,18 +24,26 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
  * players still draw normally (485.7). Only Duel is modelled — the FFA modes skip the
  * first player's first draw (487.7), which would change every `cardsSeen` below.
  *
+ * Paying for a card follows rule 164.2: each rune does exactly one of two jobs, exhaust to
+ * Add 1 Energy or recycle to Add 1 Power of its own Domain. A card therefore needs
+ * `energy + power` runes in total, of which at least `power` carry one of its Domains —
+ * both halves are checked, by `calculatePlayability` per card and by `calculateScrewRisk`
+ * over the whole hand.
+ *
  * Two model assumptions are made where the rules do not decide for us, and both are
  * visible in the stored parameters:
- * - resources available on turn T are the runes channelled by then, so a card is deemed
- *   playable when `getConvertedCost()` fits in that number (`calculateScrewRisk`);
+ * - the resources of turn T are the runes channelled by then, with no cost reduction ever
+ *   applied (`calculateScrewRisk`, `calculatePlayability`);
  * - a mulligan is assumed to set aside cards that are *not* the wanted one, which is what
  *   makes it a dig at all (`calculateMulliganGain`).
  *
  * The class deliberately exceeds the 10-method guideline of `.agent/conventions.md`: the
- * nine `calculate*` methods are public so each KPI can be evolved and unit-tested on its
+ * ten `calculate*` methods are public so each KPI can be evolved and unit-tested on its
  * own, which is the whole point of the split. They all take the parsed composition rather
- * than the `Deck` so the deck is walked once instead of nine times, and any of them can
- * later move to its own class without changing its body.
+ * than the `Deck` so the deck is walked once instead of ten times, and any of them can
+ * later move to its own class without changing its body. That headroom is now spent — the
+ * next KPI should land in `App\Plugin\Riftbound\Kpi\*` rather than here
+ * (`docs/DECK_ANALYSE.md` §8.6).
  */
 final class RiftboundDeckAnalyse implements DeckAnalyseInterface
 {
@@ -53,6 +61,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         'onThePlay' => true,
         'drawsPerTurn' => 1,
         'extraDrawsByTurn' => [],
+        'burnByTurn' => [],
         'runesPerTurn' => 2,
         'extraRuneOnTheDraw' => 1,
         'maxCopies' => 3,
@@ -91,6 +100,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
             floodRisk: $this->calculateFloodRisk($composition, $parameters),
             screwRisk: $this->calculateScrewRisk($composition, $parameters),
             roleDensity: $this->calculateRoleDensity($composition, $parameters),
+            playability: $this->calculatePlayability($composition, $parameters),
             maxUses: $this->calculateMaxUses($composition, $parameters),
             parameters: $parameters,
         );
@@ -141,6 +151,13 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
 
         $enablers = $this->recursionEnablers($composition, $profiles);
 
+        // One blanket permission anywhere in the deck lifts the ceiling off every card, so
+        // it is resolved once for the whole deck rather than per target.
+        $blanketAccess = false;
+        foreach ($profiles as $profile) {
+            $blanketAccess = $blanketAccess || $profile->grantsBlanketTrashAccess();
+        }
+
         $bounds = [];
         foreach ($this->targetCards($composition, $parameters) as $originId => $entry) {
             $bounds[$originId] = $this->usageBound(
@@ -148,6 +165,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
                 $profiles[$originId],
                 $enablers,
                 (string) $originId,
+                $blanketAccess,
             );
         }
 
@@ -186,31 +204,50 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
      * KPI 2 — same probability cumulated over the opening hand plus the draws of each
      * analysed turn.
      *
+     * Three readings of the same distribution, because "will I see it" is not one question:
+     *
+     * - `byTurn` — P(at least one copy), the common case;
+     * - `atLeastByTurn` — P(at least `k` copies) for `k` from 2 up to the copies actually
+     *   run. A combo needing two of the same name, or a card wanted twice in a turn, is
+     *   invisible to the `≥1` reading, and the deck cannot supply more copies than it
+     *   holds, so the tail stops there rather than at `maxCopies`. Empty for a singleton:
+     *   `P(≥2)` of a one-of is zero, and reporting a map of zeroes would be noise;
+     * - `medianTurn` / `thresholdTurn` — the same curve read the other way round, in turns
+     *   instead of probabilities. KPI 5 already inverts on *copies* ("how many do I need"),
+     *   never on time, and "turn 3" is what a game plan can act on where "0.41" is not.
+     *
+     * The 0.5 of `medianTurn` is the definition of a median, not a tuning knob — the turn
+     * the card is more likely held than not. The configurable cut is `thresholdTurn`, which
+     * reuses `consistencyThreshold` rather than inventing a second parameter; both are
+     * `null` when the analysed window never gets there, which is information, not a gap
+     * (see §8.1 — with the 0.85 default, `thresholdTurn` is null on the whole corpus).
+     *
      * @param array<string, mixed> $parameters
      *
-     * @return array<string, array{name: string, copies: int, byTurn: array<int, float>}>
+     * @return array<string, array{
+     *     name: string,
+     *     copies: int,
+     *     byTurn: array<int, float>,
+     *     atLeastByTurn: array<int, array<int, float>>,
+     *     medianTurn: int|null,
+     *     thresholdTurn: int|null
+     * }>
      */
     public function calculateCumulativeDrawProbabilityByTurn(
         RiftboundDeckComposition $composition,
         array $parameters,
     ): array {
-        $deckSize = $parameters['mainDeckSize'];
-
         $probabilities = [];
         foreach ($this->targetCards($composition, $parameters) as $originId => $entry) {
-            $byTurn = [];
-            foreach ($parameters['turns'] as $turn) {
-                $byTurn[$turn] = $this->round($this->hypergeometric->atLeastOne(
-                    $deckSize,
-                    $entry['quantity'],
-                    $this->cardsSeen($turn, $parameters),
-                ));
-            }
+            $byTurn = $this->drawProbabilityByTurn($entry['quantity'], $parameters);
 
             $probabilities[$originId] = [
                 'name' => $this->cardName($entry['card'], $originId),
                 'copies' => $entry['quantity'],
                 'byTurn' => $byTurn,
+                'atLeastByTurn' => $this->extraCopiesByTurn($entry['quantity'], $parameters),
+                'medianTurn' => $this->firstTurnReaching($byTurn, 0.5),
+                'thresholdTurn' => $this->firstTurnReaching($byTurn, $parameters['consistencyThreshold']),
             ];
         }
 
@@ -478,35 +515,393 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
      */
     public function calculateScrewRisk(RiftboundDeckComposition $composition, array $parameters): array
     {
-        $deckSize = $parameters['mainDeckSize'];
-        $championCost = $composition->chosenChampion?->getConvertedCost();
-
         $risks = [];
         foreach ($parameters['turns'] as $turn) {
-            $resources = $this->runesChannelled($turn, $parameters);
-            $seen = $this->cardsSeen($turn, $parameters);
-
-            $playable = 0;
-            foreach ($composition->mainCards as $entry) {
-                if ($entry['card']->getConvertedCost() <= $resources) {
-                    $playable += $entry['quantity'];
-                }
-            }
-
-            $championPlayable = $championCost !== null && $championCost <= $resources;
-            $probability = $this->round($this->hypergeometric->none($deckSize, $playable, $seen));
-
-            $risks[$turn] = [
-                'resources' => $resources,
-                'cardsSeen' => $seen,
-                'playableCopies' => $playable,
-                'championPlayable' => $championPlayable,
-                'probability' => $probability,
-                'probabilityWithChampion' => $championPlayable ? 0.0 : $probability,
-            ];
+            $risks[$turn] = $this->screwRiskForTurn($composition, $parameters, $turn);
         }
 
         return $risks;
+    }
+
+    /**
+     * KPI 10 — probability of both holding the card and being able to pay for it, turn by
+     * turn. It is the join the other KPI leave open: KPI 2 answers "is it in my hand",
+     * KPI 4 answers "do I have that colour", and until this one existed nothing multiplied
+     * them — so a card asking for 2 Fury Power was counted playable by KPI 8 on a board of
+     * six Order runes.
+     *
+     * Riftbound pays a card with runes on the board, and rule 164.2 makes each rune do
+     * exactly one of two jobs: exhaust it to Add 1 Energy (164.2.a, no Domain) or recycle
+     * it to Add 1 Power of its own Domain (164.2.b). So a card costing `E` Energy and `P`
+     * Power needs `E + P` runes in total — `getConvertedCost()`, which KPI 8 already
+     * checked — of which at least `P` must carry one of the card's Domains, which nothing
+     * checked. Both halves must hold:
+     *
+     *     P(playable) = P(≥1 copy among the cards seen) × P(≥P runes of its Domain)
+     *
+     * The product is exact rather than an approximation: the main deck and the rune deck
+     * are two separate piles (rule 103.3), so the two draws are independent by
+     * construction — the very split `RiftboundDeckComposition` is built around.
+     *
+     * The number of runes channelled is not random (2 per turn, rule 315.3.b), so
+     * affordability is a fact, not a probability: below the total cost the answer is a
+     * flat 0, and `affordable` says which of the two walls the card is behind.
+     *
+     * Known limitation, measured on the corpus: a card printing several Domains carries a
+     * single `power` count (the source data has no per-Domain breakdown), so its
+     * requirement is read as "P runes among *any* of its Domains". That is exact for the
+     * hybrid cost it usually is, and optimistic for the 15 dual-Domain cards asking for 2
+     * or more Power, where the true cost may be one of each. See `docs/DECK_ANALYSE.md`
+     * §8.5.
+     *
+     * @param array<string, mixed> $parameters
+     *
+     * `accessible` is the second half of the answer, and it only differs from `inHand` for a
+     * card the trash does not bury. A Flow card is playable straight from there (rule 829.1),
+     * so a copy that was **burned** (rule 440: the top N cards of the Main Deck go to the
+     * trash) is just as reachable as one that was drawn — it left the deck through a
+     * different door. `accessible` is therefore P(≥1 copy among the drawn *plus* burned
+     * cards) for a Flow card, and plain `inHand` for every other card, which the trash
+     * really does bury.
+     *
+     * `probability` deliberately stays on the printed cost and the hand. The Flow play has
+     * its **own** cost (rule 829.1.a), which lives in the AST rather than on the card row,
+     * so folding it in would mean comparing two different costs under one number.
+     *
+     * @return array<string, array{
+     *     name: string,
+     *     copies: int,
+     *     energy: int,
+     *     power: int,
+     *     domains: list<string>,
+     *     runesInDomain: int,
+     *     flow: bool,
+     *     byTurn: array<int, array{
+     *         runesChannelled: int,
+     *         affordable: bool,
+     *         inHand: float,
+     *         colour: float,
+     *         probability: float,
+     *         burned: int,
+     *         accessible: float
+     *     }>
+     * }>
+     */
+    public function calculatePlayability(RiftboundDeckComposition $composition, array $parameters): array
+    {
+        $playability = [];
+        foreach ($this->targetCards($composition, $parameters) as $originId => $entry) {
+            $card = $entry['card'];
+            $domains = $this->domainIds($card);
+            $flow = $this->recursionProfiler->profile($card)->hasFlow();
+
+            $playability[$originId] = [
+                'name' => $this->cardName($card, (string) $originId),
+                'copies' => $entry['quantity'],
+                'energy' => $card->getEnergy() ?? 0,
+                'power' => $card->getPower() ?? 0,
+                'domains' => $domains,
+                'runesInDomain' => $this->runesInDomains($domains, $parameters),
+                'flow' => $flow,
+                'byTurn' => $this->playabilityByTurn($entry, $parameters, $flow),
+            ];
+        }
+
+        return $playability;
+    }
+
+    /**
+     * One turn of KPI 8, computed over the joint rune outcomes rather than over a single
+     * assumed board.
+     *
+     * Which cards are payable is not a fixed set: it depends on the Domains actually
+     * channelled, and those are drawn without replacement from the same 12-card pile — so
+     * the Domains compete for the same slots and cannot be treated one at a time. Every
+     * reachable split of the channelled runes is enumerated, the playable copies are
+     * counted under that split, and the results are weighted by the split's probability.
+     * `playableCopies` is therefore an expectation, not a count.
+     *
+     * @param array<string, mixed> $parameters
+     *
+     * @return array{
+     *     resources: int,
+     *     cardsSeen: int,
+     *     playableCopies: float,
+     *     championProbability: float,
+     *     probability: float,
+     *     probabilityWithChampion: float
+     * }
+     */
+    private function screwRiskForTurn(
+        RiftboundDeckComposition $composition,
+        array $parameters,
+        int $turn,
+    ): array {
+        $resources = $this->runesChannelled($turn, $parameters);
+        $seen = $this->cardsSeen($turn, $parameters);
+        $domains = array_keys($parameters['runeSplit']);
+
+        $blank = 0.0;
+        $blankWithChampion = 0.0;
+        $championProbability = 0.0;
+        $expectedPlayable = 0.0;
+
+        $outcomes = $this->hypergeometric->multivariateOutcomes(
+            array_values(array_map('intval', $parameters['runeSplit'])),
+            $resources,
+        );
+
+        foreach ($outcomes as $outcome) {
+            /** @var array<string, int> $board */
+            $board = array_combine($domains, $outcome['counts']);
+            $weight = $outcome['probability'];
+
+            $playable = $this->playableCopies($composition, $resources, $board);
+            $none = $this->hypergeometric->none($parameters['mainDeckSize'], $playable, $seen);
+            $champion = $this->isPayable($composition->chosenChampion, $resources, $board);
+
+            $expectedPlayable += $weight * $playable;
+            $blank += $weight * $none;
+            $championProbability += $champion ? $weight : 0.0;
+            $blankWithChampion += $champion ? 0.0 : $weight * $none;
+        }
+
+        return [
+            'resources' => $resources,
+            'cardsSeen' => $seen,
+            'playableCopies' => $this->round($expectedPlayable),
+            'championProbability' => $this->round($championProbability),
+            'probability' => $this->round($blank),
+            'probabilityWithChampion' => $this->round($blankWithChampion),
+        ];
+    }
+
+    /**
+     * @param array{card: CardRiftbound, quantity: int} $entry
+     * @param array<string, mixed>                      $parameters
+     *
+     * @return array<int, array{
+     *     runesChannelled: int,
+     *     affordable: bool,
+     *     inHand: float,
+     *     colour: float,
+     *     probability: float,
+     *     burned: int,
+     *     accessible: float
+     * }>
+     */
+    private function playabilityByTurn(array $entry, array $parameters, bool $flow): array
+    {
+        $card = $entry['card'];
+        $power = $card->getPower() ?? 0;
+        $runes = $this->runesInDomains($this->domainIds($card), $parameters);
+
+        $byTurn = [];
+        foreach ($parameters['turns'] as $turn) {
+            $channelled = $this->runesChannelled($turn, $parameters);
+            $affordable = $card->getConvertedCost() <= $channelled;
+            $seen = $this->cardsSeen($turn, $parameters);
+            $burned = $this->cardsBurned($turn, $parameters);
+
+            $inHand = $this->hypergeometric->atLeastOne(
+                $parameters['mainDeckSize'],
+                $entry['quantity'],
+                $seen,
+            );
+            $colour = $this->hypergeometric->atLeast(
+                $parameters['runeDeckSize'],
+                $runes,
+                $channelled,
+                $power,
+            );
+            $accessible = $flow
+                ? $this->hypergeometric->atLeastOne(
+                    $parameters['mainDeckSize'],
+                    $entry['quantity'],
+                    $seen + $burned,
+                )
+                : $inHand;
+
+            $byTurn[$turn] = [
+                'runesChannelled' => $channelled,
+                'affordable' => $affordable,
+                'inHand' => $this->round($inHand),
+                'colour' => $this->round($colour),
+                'probability' => $this->round($affordable ? $inHand * $colour : 0.0),
+                'burned' => $burned,
+                'accessible' => $this->round($accessible),
+            ];
+        }
+
+        return $byTurn;
+    }
+
+    /**
+     * Cards burned off the top of the Main Deck by the end of turn T (rule 440).
+     *
+     * A caller input, exactly like `extraDrawsByTurn` and for the same reason: most Burn
+     * effects of the corpus are conditional or optional ("when I move, you may…", "when you
+     * hold here"), so how many fire by turn 3 is a strategic assumption, not something the
+     * deck list determines. Deriving a number here would be the invented heuristic
+     * `PROJECT_GUIDELINES.md` forbids.
+     *
+     * @param array<string, mixed> $parameters
+     */
+    private function cardsBurned(int $turn, array $parameters): int
+    {
+        return max(0, (int) ($parameters['burnByTurn'][$turn] ?? 0));
+    }
+
+    /**
+     * Copies of the main deck payable on a board holding exactly `$board` runes per
+     * Domain.
+     *
+     * @param array<string, int> $board
+     */
+    private function playableCopies(
+        RiftboundDeckComposition $composition,
+        int $resources,
+        array $board,
+    ): int {
+        $playable = 0;
+        foreach ($composition->mainCards as $entry) {
+            if ($this->isPayable($entry['card'], $resources, $board)) {
+                $playable += $entry['quantity'];
+            }
+        }
+
+        return $playable;
+    }
+
+    /**
+     * Enough runes in total for the converted cost (rule 164.2.a pays the Energy half),
+     * and enough of them in one of the card's Domains for the Power half (164.2.b). A card
+     * with no Power requirement only has to clear the first test.
+     *
+     * @param array<string, int> $board
+     */
+    private function isPayable(?CardRiftbound $card, int $resources, array $board): bool
+    {
+        if ($card === null || $card->getConvertedCost() > $resources) {
+            return false;
+        }
+
+        $power = $card->getPower() ?? 0;
+        if ($power <= 0) {
+            return true;
+        }
+
+        $available = 0;
+        foreach ($this->domainIds($card) as $domain) {
+            $available += $board[$domain] ?? 0;
+        }
+
+        return $available >= $power;
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     *
+     * @return array<int, float> P(≥1 copy) by turn
+     */
+    private function drawProbabilityByTurn(int $copies, array $parameters): array
+    {
+        $byTurn = [];
+        foreach ($parameters['turns'] as $turn) {
+            $byTurn[$turn] = $this->round($this->hypergeometric->atLeastOne(
+                $parameters['mainDeckSize'],
+                $copies,
+                $this->cardsSeen($turn, $parameters),
+            ));
+        }
+
+        return $byTurn;
+    }
+
+    /**
+     * P(≥k copies) for k from 2 to the copies the deck runs — the `≥1` case already has its
+     * own key, and a deck cannot hand out more copies than it holds.
+     *
+     * @param array<string, mixed> $parameters
+     *
+     * @return array<int, array<int, float>> keyed by turn, then by k
+     */
+    private function extraCopiesByTurn(int $copies, array $parameters): array
+    {
+        if ($copies < 2) {
+            return [];
+        }
+
+        $byTurn = [];
+        foreach ($parameters['turns'] as $turn) {
+            $seen = $this->cardsSeen($turn, $parameters);
+
+            $atLeast = [];
+            for ($wanted = 2; $wanted <= $copies; ++$wanted) {
+                $atLeast[$wanted] = $this->round($this->hypergeometric->atLeast(
+                    $parameters['mainDeckSize'],
+                    $copies,
+                    $seen,
+                    $wanted,
+                ));
+            }
+
+            $byTurn[$turn] = $atLeast;
+        }
+
+        return $byTurn;
+    }
+
+    /**
+     * The first analysed turn whose probability reaches `$threshold`, or `null` when the
+     * window never does. `resolveParameters()` sorts the turns, so the first hit is the
+     * earliest one.
+     *
+     * @param array<int, float> $byTurn
+     */
+    private function firstTurnReaching(array $byTurn, float $threshold): ?int
+    {
+        foreach ($byTurn as $turn => $probability) {
+            if ($probability >= $threshold) {
+                return $turn;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Runes of the rune deck carrying any of those Domains. A card whose Domain the deck
+     * does not run gets 0, and every colour probability on it collapses to 0 — which is
+     * the honest answer, not a gap.
+     *
+     * @param list<string>         $domains
+     * @param array<string, mixed> $parameters
+     */
+    private function runesInDomains(array $domains, array $parameters): int
+    {
+        $runes = 0;
+        foreach ($domains as $domain) {
+            $runes += (int) ($parameters['runeSplit'][$domain] ?? 0);
+        }
+
+        return $runes;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function domainIds(CardRiftbound $card): array
+    {
+        $domains = [];
+        foreach ($card->getDomains() as $domain) {
+            $originId = $domain->getOriginId();
+            if ($originId !== null) {
+                $domains[] = $originId;
+            }
+        }
+
+        return $domains;
     }
 
     /**
@@ -836,7 +1231,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
     {
         $enablers = [];
         foreach ($composition->mainCards as $originId => $entry) {
-            if ($profiles[$originId]->trashRecursions !== []) {
+            if ($this->enablesTrashAccess($profiles[$originId])) {
                 $enablers[] = [
                     'originId' => (string) $originId,
                     'name' => $this->cardName($entry['card'], (string) $originId),
@@ -851,7 +1246,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         $championOriginId = $champion?->getOriginId();
         if ($champion !== null && $championOriginId !== null) {
             $profile = $this->recursionProfiler->profile($champion);
-            if ($profile->trashRecursions !== []) {
+            if ($this->enablesTrashAccess($profile)) {
                 $enablers[] = [
                     'originId' => $championOriginId,
                     'name' => $this->cardName($champion, $championOriginId),
@@ -884,44 +1279,93 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         RiftboundCardProfile $target,
         array $enablers,
         string $originId,
+        bool $blanketAccess,
     ): array {
         $copies = $entry['quantity'];
         $recursionUses = 0;
+        $trashPlayUses = 0;
         $matched = [];
 
         foreach ($enablers as $enabler) {
-            $returns = 0;
-            foreach ($enabler['profile']->trashRecursions as $recursion) {
-                if ($this->recursionProfiler->matches($recursion, $target, $enabler['originId'])) {
-                    $returns += $recursion->returnsPerPlay;
-                }
-            }
+            $returns = $this->matchedReturns($enabler, $target, RiftboundTrashRecursion::KIND_RETURN);
+            $plays = $this->matchedReturns($enabler, $target, RiftboundTrashRecursion::KIND_PLAY);
 
-            if ($returns === 0) {
+            if ($returns + $plays === 0) {
                 continue;
             }
 
             $recursionUses += $enabler['copies'] * $returns;
+            $trashPlayUses += $enabler['copies'] * $plays;
             $matched[] = [
                 'card' => $enabler['originId'],
                 'name' => $enabler['name'],
                 'copies' => $enabler['copies'],
-                'returns' => $returns,
+                'returns' => $returns + $plays,
+                'kind' => $returns > 0
+                    ? RiftboundTrashRecursion::KIND_RETURN
+                    : RiftboundTrashRecursion::KIND_PLAY,
                 'guaranteed' => $enabler['guaranteed'],
             ];
         }
 
+        $selfLoop = $target->replaysItselfFromTrash();
         $flowUses = $target->hasFlow() ? $copies : 0;
+        $unbounded = $selfLoop || $blanketAccess;
 
         return [
             'name' => $this->cardName($entry['card'], $originId),
             'copies' => $copies,
             'selfReplayable' => $target->hasFlow(),
+            'selfLooping' => $selfLoop,
             'astAvailable' => $target->astAvailable,
             'recursionUses' => $recursionUses,
-            'maxUses' => $copies + $recursionUses + $flowUses,
+            'trashPlayUses' => $trashPlayUses,
+            'maxUses' => $unbounded ? null : $copies + $recursionUses + $trashPlayUses + $flowUses,
             'enablers' => $matched,
         ];
+    }
+
+    /**
+     * A card is an enabler when it can hand *another* card a second execution. A card that
+     * only brings itself back is not one: it is its own unbounded loop, handled on the
+     * target side.
+     */
+    private function enablesTrashAccess(RiftboundCardProfile $profile): bool
+    {
+        foreach ([...$profile->trashRecursions, ...$profile->trashPlays] as $effect) {
+            if (!$effect->self && !$effect->blanket) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Uses one enabler grants this target through effects of that kind. A `self` effect is
+     * excluded upstream (it never reaches the enabler list), so anything matching here is a
+     * genuine second card doing the work.
+     *
+     * @param array{originId: string, profile: RiftboundCardProfile, ...} $enabler
+     */
+    private function matchedReturns(array $enabler, RiftboundCardProfile $target, string $kind): int
+    {
+        $effects = $kind === RiftboundTrashRecursion::KIND_RETURN
+            ? $enabler['profile']->trashRecursions
+            : $enabler['profile']->trashPlays;
+
+        $returns = 0;
+        foreach ($effects as $effect) {
+            if ($effect->blanket || $effect->self) {
+                continue;
+            }
+
+            if ($this->recursionProfiler->matches($effect, $target, $enabler['originId'])) {
+                $returns += $effect->returnsPerPlay;
+            }
+        }
+
+        return $returns;
     }
 
     private function cardName(CardRiftbound $card, string $originId): string

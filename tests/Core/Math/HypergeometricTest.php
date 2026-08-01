@@ -91,4 +91,78 @@ final class HypergeometricTest extends TestCase
         self::assertEqualsWithDelta($tail, $this->hypergeometric->atLeast(40, 3, 4, 2), 1e-9);
         self::assertSame(1.0, $this->hypergeometric->atLeast(40, 3, 4, 0));
     }
+
+    /**
+     * The reference rune case: a 12-card rune deck split 6 fury / 6 chaos, 2 runes
+     * channelled on turn 1 (rule 315.3.b). Three splits are reachable, and each is a
+     * product of binomials over C(12, 2) = 66:
+     *   (2, 0) → C(6,2)·C(6,0)/66 = 15/66
+     *   (1, 1) → C(6,1)·C(6,1)/66 = 36/66
+     *   (0, 2) → C(6,0)·C(6,2)/66 = 15/66
+     */
+    public function test_it_enumerates_the_joint_splits_of_a_two_group_population(): void
+    {
+        $outcomes = $this->hypergeometric->multivariateOutcomes([6, 6], 2);
+
+        self::assertCount(3, $outcomes);
+        self::assertSame([0, 2], $outcomes[0]['counts']);
+        self::assertEqualsWithDelta(15 / 66, $outcomes[0]['probability'], 1e-9);
+        self::assertSame([1, 1], $outcomes[1]['counts']);
+        self::assertEqualsWithDelta(36 / 66, $outcomes[1]['probability'], 1e-9);
+        self::assertSame([2, 0], $outcomes[2]['counts']);
+        self::assertEqualsWithDelta(15 / 66, $outcomes[2]['probability'], 1e-9);
+    }
+
+    /**
+     * The joint law must agree with the one-group law it generalises: summing the splits
+     * where the first group contributes at least one is `atLeast(..., 1)` on that group.
+     * If these ever disagree, the joint enumeration is what the playability KPI is wrong
+     * about, not the marginal.
+     */
+    public function test_the_joint_law_agrees_with_the_marginal_it_generalises(): void
+    {
+        $total = 0.0;
+        $withFury = 0.0;
+        foreach ($this->hypergeometric->multivariateOutcomes([6, 6], 4) as $outcome) {
+            $total += $outcome['probability'];
+            if ($outcome['counts'][0] >= 1) {
+                $withFury += $outcome['probability'];
+            }
+        }
+
+        self::assertEqualsWithDelta(1.0, $total, 1e-9);
+        self::assertEqualsWithDelta($this->hypergeometric->atLeast(12, 6, 4, 1), $withFury, 1e-9);
+    }
+
+    /**
+     * Three groups, and a draw that cannot be absorbed by the last one alone: the walk
+     * must not emit a split asking a group for more than it holds, nor miss one.
+     */
+    public function test_it_enumerates_three_groups_without_exceeding_their_sizes(): void
+    {
+        $outcomes = $this->hypergeometric->multivariateOutcomes([2, 2, 2], 5);
+
+        self::assertCount(3, $outcomes, 'Only the splits with one group short of a full pair fit.');
+
+        $total = 0.0;
+        foreach ($outcomes as $outcome) {
+            self::assertSame(5, array_sum($outcome['counts']));
+            foreach ($outcome['counts'] as $index => $count) {
+                self::assertLessThanOrEqual([2, 2, 2][$index], $count);
+            }
+            $total += $outcome['probability'];
+        }
+
+        self::assertEqualsWithDelta(1.0, $total, 1e-9);
+    }
+
+    /** Drawing the whole population leaves exactly one split: every group, entirely. */
+    public function test_drawing_everything_leaves_a_single_split(): void
+    {
+        $outcomes = $this->hypergeometric->multivariateOutcomes([6, 6], 12);
+
+        self::assertCount(1, $outcomes);
+        self::assertSame([6, 6], $outcomes[0]['counts']);
+        self::assertEqualsWithDelta(1.0, $outcomes[0]['probability'], 1e-9);
+    }
 }

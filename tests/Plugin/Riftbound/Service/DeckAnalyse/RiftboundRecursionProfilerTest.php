@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Plugin\Riftbound\Service;
+namespace App\Tests\Plugin\Riftbound\Service\DeckAnalyse;
 
 use App\Core\Game\Entity\Classification;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
-use App\Plugin\Riftbound\Service\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\RiftboundCardProfile;
-use App\Plugin\Riftbound\Service\RiftboundRecursionProfiler;
-use App\Plugin\Riftbound\Service\RiftboundTrashRecursion;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardProfile;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundTrashRecursion;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,7 +29,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
     protected function setUp(): void
     {
         $this->profiler = new RiftboundRecursionProfiler(
-            new RiftboundCardAstReader(\dirname(__DIR__) . '/Fixtures/CardAst'),
+            new RiftboundCardAstReader(\dirname(__DIR__, 2) . '/Fixtures/CardAst'),
         );
     }
 
@@ -98,7 +98,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
     {
         $recursion = new RiftboundTrashRecursion(true, [], [], [], 1);
 
-        $itself = new RiftboundCardProfile('enabler', ['spell'], [], [], [], true);
+        $itself = new RiftboundCardProfile('enabler', ['spell'], [], [], [], [], true);
         self::assertTrue($this->profiler->matches($recursion, $itself, 'enabler'));
         self::assertFalse($this->profiler->matches($recursion, $this->profile(['spell']), 'enabler'));
     }
@@ -124,7 +124,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
      */
     public function test_the_real_corpus_still_exposes_its_recursion_cards(): void
     {
-        $corpusDir = \dirname(__DIR__, 4) . '/src/Plugin/Riftbound/Resources/Knowledge/CardAst';
+        $corpusDir = \dirname(__DIR__, 5) . '/src/Plugin/Riftbound/Resources/Knowledge/CardAst';
 
         // The CardAst artifacts are gitignored (regenerated in full by
         // `riftbound:ast:generate`), so a fresh clone has none until that
@@ -189,6 +189,87 @@ final class RiftboundRecursionProfilerTest extends TestCase
     }
 
     /**
+     * The twelve "play a card from your trash" cards of the real corpus, split by the AST
+     * determiner that decides *who* gains the extra use — the question `docs/DECK_ANALYSE.md`
+     * §9.6 left open until the data answered it.
+     *
+     * The three groups behave differently enough that lumping them together would be wrong:
+     * a targeted effect feeds its targets, a `self` one is an unbounded loop on its own
+     * card, and the blanket permission lifts the ceiling off a whole deck.
+     */
+    public function test_the_real_corpus_still_exposes_its_play_from_trash_cards(): void
+    {
+        $corpusDir = \dirname(__DIR__, 5) . '/src/Plugin/Riftbound/Resources/Knowledge/CardAst';
+
+        if (glob($corpusDir . '/*.json') === []) {
+            self::markTestSkipped(
+                'No generated CardAst artifacts - run `php bin/console riftbound:ast:generate` first.',
+            );
+        }
+
+        $profiler = new RiftboundRecursionProfiler(new RiftboundCardAstReader($corpusDir));
+
+        $targeted = [
+            'ogn-112-298' => ['spell'],  // Kai'Sa, Evolutionary
+            'ogn-112a-298' => ['spell'], // Kai'Sa, alternate art
+            'ogn-196-298' => ['unit'],   // Soulgorger
+            'ogn-198-298' => ['unit'],   // The Harrowing
+            'sfd-026-221' => [],         // Rumble, Hotheaded — filters on the Mech tag
+            'sfd-026a-221' => [],        // Rumble, alternate art
+            'sfd-140-221' => ['spell'],  // Fizz, Trickster
+            'unl-142-219' => ['unit'],   // Heedless Resurrection
+        ];
+        $selfPlaying = ['ogn-037-298', 'unl-025-219', 'unl-186-219'];
+        $blanket = ['ven-022-166'];      // Endless Riches
+
+        foreach ($targeted as $originId => $cardTypeIds) {
+            $plays = $profiler->profile($this->card($originId, []))->trashPlays;
+
+            self::assertCount(1, $plays, $originId);
+            self::assertFalse($plays[0]->self, $originId);
+            self::assertFalse($plays[0]->blanket, $originId);
+            self::assertSame($cardTypeIds, $plays[0]->cardTypeIds, $originId);
+        }
+
+        foreach ($selfPlaying as $originId) {
+            $profile = $profiler->profile($this->card($originId, []));
+            self::assertTrue($profile->trashPlays[0]->self, $originId);
+            self::assertTrue($profile->replaysItselfFromTrash(), $originId);
+        }
+
+        foreach ($blanket as $originId) {
+            $profile = $profiler->profile($this->card($originId, []));
+            self::assertTrue($profile->trashPlays[0]->blanket, $originId);
+            self::assertTrue($profile->grantsBlanketTrashAccess(), $originId);
+        }
+
+        $all = array_merge(array_keys($targeted), $selfPlaying, $blanket);
+        sort($all);
+        self::assertSame(
+            $all,
+            $this->allTrashPlayCards($profiler, $corpusDir),
+            'The corpus play-from-trash cards changed — update this list and docs/DECK_ANALYSE.md §9.5.',
+        );
+    }
+
+    /**
+     * @return list<string> sorted origin ids of every card playing something from the trash
+     */
+    private function allTrashPlayCards(RiftboundRecursionProfiler $profiler, string $corpusDir): array
+    {
+        $found = [];
+        foreach (glob($corpusDir . '/*.json') ?: [] as $path) {
+            $originId = basename($path, '.json');
+            if ($profiler->profile($this->card($originId, []))->trashPlays !== []) {
+                $found[] = $originId;
+            }
+        }
+        sort($found);
+
+        return $found;
+    }
+
+    /**
      * Sweeps every generated artifact through the profiler itself rather than through a
      * parallel reimplementation, so the list and the bound can never disagree.
      *
@@ -214,7 +295,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
      */
     private function profile(array $cardTypeIds, array $tagIds = []): RiftboundCardProfile
     {
-        return new RiftboundCardProfile('target', $cardTypeIds, $tagIds, [], [], true);
+        return new RiftboundCardProfile('target', $cardTypeIds, $tagIds, [], [], [], true);
     }
 
     /**

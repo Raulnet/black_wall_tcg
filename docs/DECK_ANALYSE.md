@@ -2,7 +2,7 @@
 
 > État : **implémenté et vérifié sur le corpus** (13 decks préconstruits Riftbound, dont
 > les 2 decks Vendetta Shen et Zed).
-> Dernière mise à jour : 2026-08-01.
+> Dernière mise à jour : 2026-08-02.
 >
 > Lire d'abord `docs/PROJECT_GUIDELINES.md` (principes non négociables : déterminisme,
 > vocabulaires fermés, changements de schéma ancrés dans les règles, séparation
@@ -29,7 +29,7 @@ DeckAnalyseService (Core)                     RiftboundDeckAnalyse (Plugin)
   │                                             │
   ├─ résout l'analyseur via Game::getSlug()  ───┤ supports(Game)
   ├─ appelle analyse(Deck, parameters)       ───┤ analyse() → DeckAnalyseResult
-  ├─ upsert DeckAnalyse (create ou update)      │   (9 méthodes calculate*, pures)
+  ├─ upsert DeckAnalyse (create ou update)      │   (10 méthodes calculate*, pures)
   ├─ setComputedAt(now)                         │
   └─ persist + flush                            └─ aucune persistance
 ```
@@ -38,20 +38,28 @@ DeckAnalyseService (Core)                     RiftboundDeckAnalyse (Plugin)
 |---|---|
 | `src/Core/Deck/Service/DeckAnalyseService.php` | Point d'entrée global : dispatch + upsert + flush |
 | `src/Core/Contract/DeckAnalyseInterface.php` | Contrat par jeu, taggé `app.deck_analyse` via `#[AutoconfigureTag]` |
-| `src/Core/Deck/Analysis/DeckAnalyseResult.php` | DTO de retour (9 payloads + paramètres) |
-| `src/Core/Deck/Entity/DeckAnalyse.php` | Entité, `OneToOne` vers `Deck`, 9 colonnes `json` |
+| `src/Core/Deck/Analysis/DeckAnalyseResult.php` | DTO de retour (10 payloads + paramètres) |
+| `src/Core/Deck/Entity/DeckAnalyse.php` | Entité, `OneToOne` vers `Deck`, 11 colonnes `json` |
 | `src/Core/Deck/Exception/UnsupportedDeckAnalyseException.php` | Aucun plugin ne réclame le jeu |
 | `src/Core/Math/Hypergeometric.php` | Primitives mathématiques, sans état, sans vocabulaire de jeu |
 | `src/Repository/DeckAnalyseRepository.php` | `findOneByDeck()` — toute la surface de requête |
-| `src/Plugin/Riftbound/Service/RiftboundDeckAnalyse.php` | Les 9 KPI + la borne d'usage |
-| `src/Plugin/Riftbound/Service/RiftboundDeckComposition.php` | Le deck lu une fois, forme exploitable |
-| `src/Plugin/Riftbound/Service/RiftboundDeckCompositionBuilder.php` | Construit la composition depuis les `DeckCard` |
-| `src/Plugin/Riftbound/Service/RiftboundCardAstReader.php` | Lit les artefacts `Resources/Knowledge/CardAst/{cardId}.json` |
-| `src/Plugin/Riftbound/Service/RiftboundRecursionProfiler.php` | Extrait mots-clés et récursion typée depuis l'AST, et fait le matching |
-| `src/Plugin/Riftbound/Service/RiftboundCardProfile.php` | DTO : ce qu'est et fait une carte |
-| `src/Plugin/Riftbound/Service/RiftboundTrashRecursion.php` | DTO : un effet « retour trash → main » et son filtre |
+| `src/Plugin/Riftbound/Service/DeckAnalyse/RiftboundDeckAnalyse.php` | Les 10 KPI + la borne d'usage |
+| `src/Plugin/Riftbound/Service/DeckAnalyse/RiftboundDeckComposition.php` | Le deck lu une fois, forme exploitable |
+| `src/Plugin/Riftbound/Service/DeckAnalyse/RiftboundDeckCompositionBuilder.php` | Construit la composition depuis les `DeckCard` |
+| `src/Plugin/Riftbound/Service/DeckAnalyse/RiftboundCardAstReader.php` | Lit les artefacts `Resources/Knowledge/CardAst/{cardId}.json` |
+| `src/Plugin/Riftbound/Service/DeckAnalyse/RiftboundRecursionProfiler.php` | Extrait mots-clés et récursion typée depuis l'AST, et fait le matching |
+| `src/Plugin/Riftbound/Service/DeckAnalyse/RiftboundCardProfile.php` | DTO : ce qu'est et fait une carte |
+| `src/Plugin/Riftbound/Service/DeckAnalyse/RiftboundTrashRecursion.php` | DTO : un accès au trash (`return` ou `play`) et son filtre |
 | `migrations/Version20260801093000.php` | Table `deck_analyse` |
 | `migrations/Version20260801154500.php` | Colonne `deck_analyse.max_uses` |
+| `migrations/Version20260802101500.php` | Colonne `deck_analyse.playability` |
+
+Les 7 classes du plugin vivent dans `Service/DeckAnalyse/` — un sous-dossier par domaine
+(`DeckAnalyse`, `DeckImport`, `CardImport`), le namespace suivant le chemin. La seule
+dépendance qui traverse une frontière est
+`RiftboundDeckCompositionBuilder` → `RiftboundDeckListParser::SECTIONS` (`DeckImport`) :
+les ids de section sont un vocabulaire fermé écrit à l'import et relu à l'analyse, et
+c'est le parser qui en est propriétaire.
 
 Ajouter un jeu = ajouter une implémentation de `DeckAnalyseInterface`. `DeckAnalyseService`
 ne change jamais.
@@ -65,7 +73,7 @@ Faire remonter « rune » dans le Core violerait `.agent/architecture.md`.
 
 ### Pourquoi `RiftboundDeckComposition`
 
-Les 9 KPI ont besoin du même découpage (main deck piochable / rune deck / legend /
+Les 10 KPI ont besoin du même découpage (main deck piochable / rune deck / legend /
 champion). Le deck est parcouru **une fois** et chaque méthode reçoit la composition, pas
 le `Deck`. Effet de bord voulu : chaque `calculate*` est extractible telle quelle dans sa
 propre classe (`App\Plugin\Riftbound\Kpi\...`) sans changer sa signature.
@@ -95,7 +103,7 @@ première pioche du joueur qui commence, ce qui décalerait tous les `cardsSeen`
 Cartes vues à la fin du tour T : `4 + T × 1 (+ extraDrawsByTurn[T])`.
 Runes disponibles au tour T : `min(12, 2 × T (+1 si on est second))`.
 
-## 4. Les 9 KPI
+## 4. Les 10 KPI
 
 Chaque KPI a sa méthode publique, testable et modifiable isolément. Les probabilités sont
 toujours des fractions de `[0, 1]`, arrondies à 6 décimales, et les cartes sont clefées par
@@ -104,7 +112,7 @@ toujours des fractions de `[0, 1]`, arrondies à 6 décimales, et les cartes son
 | # | Méthode | Ce qu'elle répond |
 |---|---|---|
 | 1 | `calculateOpeningHandProbabilities` | P(≥1 copie dans la main d'ouverture) |
-| 2 | `calculateCumulativeDrawProbabilityByTurn` | Même chose, cumulée du T1 au T6 |
+| 2 | `calculateCumulativeDrawProbabilityByTurn` | Même chose cumulée du T1 au T6, plus **P(≥k copies)** et le **tour** où la carte franchit un seuil |
 | 3 | `calculateMulliganGain` | Ce que rapporte un mulligan de 0, 1 ou 2 cartes |
 | 4 | `calculateRuneConsistencyByTurn` | P(assez de runes d'une couleur) par tour |
 | 5 | `calculateRedundancyThresholds` | Calcul inverse : combien de copies pour atteindre un seuil |
@@ -112,11 +120,45 @@ toujours des fractions de `[0, 1]`, arrondies à 6 décimales, et les cartes son
 | 7 | `calculateFloodRisk` | P(plus de copies utiles que nécessaire → cartes mortes) |
 | 8 | `calculateScrewRisk` | P(aucun coup jouable) par tour |
 | 9 | `calculateRoleDensity` | P(≥1 carte de chaque rôle fonctionnel) par tour |
+| 10 | `calculatePlayability` | **P(l'avoir en main ET pouvoir la payer)** par tour |
 
-À côté de ces 9, et **jamais mélangée avec elles**, une dixième méthode `calculateMaxUses`
+À côté de ces 10, et **jamais mélangée avec elles**, une onzième méthode `calculateMaxUses`
 produit une borne d'usage — pas une probabilité. Voir §9.
 
 ### Détails non évidents
+
+**KPI 2 — trois lectures de la même distribution**, parce que « vais-je la voir » n'est pas
+une seule question :
+
+- `byTurn` — P(≥1 copie), le cas courant, inchangé ;
+- `atLeastByTurn` — P(≥k copies) pour k de 2 jusqu'aux copies réellement jouées. Une combo
+  qui demande **deux exemplaires du même nom** est invisible à la lecture `≥1`, et la
+  primitive `Hypergeometric::atLeast()` existait depuis le début sans qu'aucun KPI carte ne
+  s'en serve. La queue s'arrête aux copies du deck, pas à `maxCopies` : un deck ne distribue
+  pas ce qu'il ne contient pas. Vide pour un singleton — `P(≥2)` d'un 1-of vaut zéro, et
+  publier une table de zéros laisserait croire que la question a été posée ;
+- `medianTurn` / `thresholdTurn` — la même courbe lue **en tours** au lieu d'en
+  probabilités. Le KPI 5 inverse déjà sur les *copies* (« combien m'en faut-il »), jamais
+  sur le temps, et « tour 4 » est actionnable là où « 0,41 » ne l'est pas.
+
+Le 0,5 de `medianTurn` est la **définition d'une médiane**, pas un réglage : le tour où la
+carte est plus probable qu'improbable. Le seuil configurable est `thresholdTurn`, qui
+réutilise `consistencyThreshold` plutôt que d'inventer un second paramètre.
+
+**Mesuré sur les 13 decks : la lecture en tours est correcte mais dégénérée dans la fenêtre
+T1–T6.** Sur 237 cartes, 85 ont une médiane et elle vaut **T4 pour toutes**, 152 n'en ont
+pas. Ce n'est pas un défaut de calcul, c'est la population de 39 cartes qui l'impose :
+
+| Copies | T1 | T4 | T6 |
+|---|---|---|---|
+| 1 | 0,1282 | 0,2051 | 0,2564 |
+| 2 | 0,2429 | 0,3725 | 0,4521 |
+| 3 | 0,3452 | **0,5082** | 0,6002 |
+
+Seul un 3-of franchit les 50 %, et il les franchit au T4. `medianTurn` se réduit donc
+aujourd'hui à « T4 si 3 copies, jamais sinon » — la même stérilité que le seuil de §8.1, et
+la même issue : elle ne devient discriminante qu'en élargissant la fenêtre ou en
+renseignant `extraDrawsByTurn`, où chaque pioche supplémentaire déplace réellement le tour.
 
 **KPI 3 — mulligan.** Modèle : `P_après = P₀ + (1 − P₀) × P(trouver dans les m cartes
 repiochées)`. Il suppose que les cartes mises de côté **ne sont pas** celle qu'on cherche —
@@ -142,16 +184,47 @@ même sans copie supplémentaire en main deck.
 
 **KPI 8 — screw risk.** Deux nombres, volontairement :
 - `probability` — la main seule est bloquée ;
-- `championPlayable` + `probabilityWithChampion` — ce qui décide vraiment si le tour est
+- `championProbability` + `probabilityWithChampion` — ce qui décide vraiment si le tour est
   blanc.
 
 Écraser le premier avec le second perdrait de l'information ; ne garder que le premier
 serait faux.
 
+Depuis l'ajout du KPI 10, il est calculé **sur les répartitions de runes**, pas sur un
+plateau supposé : quelles cartes sont payables dépend des domaines réellement channelés,
+et ceux-ci sont tirés sans remise dans la même pile de 12 — les domaines se disputent donc
+les mêmes emplacements et ne peuvent pas être traités un par un. Chaque répartition
+atteignable est énumérée, les copies payables comptées sous cette répartition, puis
+pondérées. Conséquence sur la charge utile : `playableCopies` est une **espérance** et non
+un compte, et `championPlayable` (booléen) est devenu `championProbability`.
+
 **KPI 9 — densité de rôles.** Les rôles sont les **classifications réellement imprimées**
 (`unit`, `spell`, `gear`, `champion`, `signature`), pas une nomenclature
 starter/extender/finisher inventée : ce sont les seuls labels de rôle que le projet stocke.
 Le paramètre `roles` (rôle ⇒ liste d'`originId`) remplace intégralement cette dérivation.
+
+**KPI 10 — jouabilité.** La jointure que les autres KPI laissaient ouverte. Le KPI 2 répond
+« est-elle en main », le KPI 4 répond « ai-je cette couleur », et **rien ne les multipliait** :
+une carte réclamant 2 power Fury était comptée jouable par le KPI 8 sur un plateau de six
+runes Order.
+
+L'ancrage règle est la 164.2 : une rune de base fait **exactement un des deux métiers**,
+l'exhauster pour ajouter 1 Energy (164.2.a, sans domaine) ou la recycler pour ajouter
+1 Power de son propre domaine (164.2.b). Une carte à `E` energy et `P` power demande donc
+`E + P` runes au total — c'est `getConvertedCost()`, que le KPI 8 vérifiait déjà — dont au
+moins `P` portant l'un de ses domaines, ce que rien ne vérifiait.
+
+```
+P(jouable) = P(≥1 copie parmi les cartes vues) × P(≥P runes de son domaine)
+```
+
+**Le produit est exact, pas une approximation** : main deck et rune deck sont deux piles
+séparées (103.3), donc les deux tirages sont indépendants par construction — exactement le
+découpage autour duquel `RiftboundDeckComposition` est bâti.
+
+Le nombre de runes channelées n'est pas aléatoire (2 par tour, 315.3.b) : la solvabilité est
+un fait, pas une probabilité. Sous le coût total la réponse est un 0 franc, et `affordable`
+dit derrière lequel des deux murs la carte se trouve.
 
 ## 5. Paramètres
 
@@ -166,6 +239,7 @@ valeur effective — une analyse se relit toujours avec les hypothèses qui l'on
 | `onThePlay` | `true` | `false` ⇒ +1 rune au T1 (485.7) |
 | `drawsPerTurn` | `1` | Règle 413.2.a |
 | `extraDrawsByTurn` | `[]` | Cumulatif : `[3 => 2, 6 => 5]` |
+| `burnByTurn` | `[]` | Cumulatif, cartes brûlées (règle 440) — **voir §9.7** |
 | `runesPerTurn` | `2` | Règle 315.3.b |
 | `extraRuneOnTheDraw` | `1` | Règle 485.7 |
 | `maxCopies` | `3` | Règle 103.2.b |
@@ -176,11 +250,13 @@ valeur effective — une analyse se relit toujours avec les hypothèses qui l'on
 | `roles` | `[]` | Vide ⇒ dérivé des classifications |
 | `mainDeckSize` / `runeDeckSize` / `runeSplit` | dérivés du deck | Surchargeables pour tester un build hypothétique |
 
-`extraDrawsByTurn` est une **entrée de l'appelant, pas une dérivation**. Les effets de
-pioche du corpus sont massivement conditionnels (« when I win a combat, draw 1 », « spend
-3 XP, exhaust: Draw 1 ») : estimer combien se déclenchent au tour 3 est une hypothèse
+`extraDrawsByTurn` et `burnByTurn` sont des **entrées de l'appelant, pas des dérivations**.
+Les effets de pioche du corpus sont massivement conditionnels (« when I win a combat,
+draw 1 », « spend 3 XP, exhaust: Draw 1 ») et ceux de burn tout autant (« when I move, you
+may… », « when you hold here ») : estimer combien se déclenchent au tour 3 est une hypothèse
 stratégique, et la coder en dur serait exactement l'heuristique inventée que
-`PROJECT_GUIDELINES.md` interdit.
+`PROJECT_GUIDELINES.md` interdit. Laissés vides, ils veulent dire « aucune pioche
+supplémentaire » et « aucun burn », jamais « une valeur par défaut raisonnable ».
 
 ## 6. Décisions de conception
 
@@ -189,28 +265,33 @@ main deck (legend, chosen champion, battlefields) sont exclues : elles démarren
 pile piochable, une probabilité de pioche sur elles n'aurait pas de sens.
 
 **Le plugin ne persiste rien.** Il retourne un `DeckAnalyseResult`, le Core écrit. C'est ce
-qui permet de tester les 9 KPI sans base de données.
+qui permet de tester les 10 KPI sans base de données.
 
 **Colonnes `json` plutôt qu'une table normalisée.** La forme d'un payload appartient au
 plugin qui l'a produit (`.agent/database.md`) ; le Core la stocke et la rend telle quelle.
 
-**11 méthodes publiques sur `RiftboundDeckAnalyse`**, au-dessus du seuil de 10 de
-`.agent/conventions.md`. Dépassement assumé et justifié en tête de classe : les 9
+**12 méthodes publiques sur `RiftboundDeckAnalyse`**, au-dessus du seuil de 10 de
+`.agent/conventions.md`. Dépassement assumé et justifié en tête de classe : les 10
 `calculate*` sont publiques précisément pour être testables une par une, ce qui est tout
 l'intérêt du découpage.
+
+**Cette marge est maintenant consommée.** La classe dépasse 1 100 lignes ; le prochain KPI
+doit atterrir dans `App\Plugin\Riftbound\Kpi\*` (§8.6) plutôt qu'ici. Les signatures ont
+été pensées pour que ce soit un déplacement, pas une réécriture — mais repousser encore
+transformerait un déplacement en refonte.
 
 **Pas de commande console, pas de contrôleur, pas d'API** dans ce lot — délibéré.
 
 ## 7. Vérifications effectuées
 
 ```bash
-php bin/phpunit                                    # 70 tests
+php bin/phpunit                                    # 86 tests, tous verts
 php bin/console lint:container                     # OK
 php bin/console debug:container --tag=app.deck_analyse
 make db && docker compose exec php php bin/console doctrine:schema:validate
 ```
 
-- **48 tests dédiés** (9 + 4 + 25 + 10) : `HypergeometricTest` (dont le cas de référence
+- **65 tests dédiés** (13 + 4 + 37 + 11) : `HypergeometricTest` (dont le cas de référence
   40 cartes / 3 copies / main de 4 ≈ 27,73 %), `DeckAnalyseServiceTest` (dispatch, upsert,
   échec bruyant), `RiftboundDeckAnalyseTest` (un test par KPI + la borne d'usage),
   `RiftboundRecursionProfilerTest` (lecture d'AST et matching). **Chaque valeur attendue
@@ -234,10 +315,18 @@ make db && docker compose exec php php bin/console doctrine:schema:validate
 - `doctrine:schema:validate` : base en phase avec le mapping ⇒ la migration écrite à la
   main est correcte, `make db-diff` ne produirait rien.
 - Les 13 decks préconstruits ont été analysés sans erreur.
+- **La loi multivariée est vérifiée contre la loi marginale qu'elle généralise** : la somme
+  des répartitions où un groupe donné apporte au moins 1 doit égaler `atLeast(..., 1)` sur
+  ce groupe. Si les deux divergent un jour, c'est l'énumération jointe qui est fausse, pas
+  la marginale — et c'est elle que le KPI 8 utilise.
 
-**Un échec préexistant et sans rapport** dans la suite :
-`OpenAiSchemaCompatibilityTest` (le `CardAst.schema.json` contient un `const`). Vérifié en
-stashant les modifications — il échouait déjà avant ce lot.
+**La suite est entièrement verte.** L'échec préexistant `OpenAiSchemaCompatibilityTest`,
+signalé par ce document depuis sa création, a été **supprimé** (2026-08-02) : il vérifiait
+que `CardAst.schema.json` respecte les contraintes des Structured Outputs d'OpenAI (ni
+`const`, ni `oneOf`, `additionalProperties: false` partout). Plus rien n'envoie ce schéma à
+un LLM — `OpenAiClient` n'a aucun appelant — et le `const` qu'il refusait est délibéré :
+c'est ainsi que le schéma épingle le `kind` de chaque nœud. Le test contraignait donc la
+conception du schéma au nom d'un consommateur qui n'existe plus.
 
 ### Deux bugs trouvés par la vérification sur données réelles
 
@@ -269,6 +358,10 @@ Ce 0,85 vient de formats à main de 7 cartes. Deux options, non tranchées :
 
 Le paramètre `extraDrawsByTurn` permet déjà d'explorer la question sans toucher au code.
 
+**Le `thresholdTurn` du KPI 2 rend la décision visible carte par carte** : au défaut de
+0,85 il vaut `null` partout, exactement comme `requiredCopies`. Deux KPI muets pour la même
+raison, ce qui renforce l'argument de baisser le défaut plutôt que d'assumer le `null`.
+
 ### 8.2 Le champion garanti est modélisé comme disponible en permanence
 
 Il ne peut pas revenir en Champion Zone (108.3.c) : le coup n'est garanti qu'**au plus une
@@ -287,14 +380,50 @@ Le deck Shen, lui, produit bien la paire (4 copies champion `guaranteed` × 2 co
 0,2429 au T1 → 0,4521 au T6. Que le second deck Vendetta soit muet et le premier non
 montre que la fréquence du cas ne baisse pas avec les nouveaux sets.
 
-### 8.4 Modèle de ressources simplifié pour le KPI 8
+### 8.4 Modèle de ressources du KPI 8 — **la couleur est traitée, les réductions non**
 
-« Ressources du tour T = runes channelées » et « carte jouable si `getConvertedCost() ≤`
-ressources ». Ça ignore la distinction énergie / power coloré (une carte peut être
-inabordable faute de la bonne couleur, ce que le KPI 4 mesure séparément) et les
-réductions de coût. Hypothèse documentée, à raffiner en croisant KPI 4 et KPI 8.
+**Résolu (2026-08-02).** La version initiale posait « carte jouable si
+`getConvertedCost() ≤` runes channelées » et ignorait la distinction énergie / power
+coloré. C'était un défaut, pas une simplification : le KPI 4 mesurait la couleur dans son
+coin et rien ne joignait les deux. Le KPI 10 (§4) fait la jointure, ancrée sur la règle
+164.2, et le KPI 8 énumère désormais les répartitions de runes au lieu de supposer un
+plateau.
 
-### 8.5 Pistes d'extension
+Mesuré sur les 13 decks : **53 cartes** ont une exigence de couleur qui mord réellement
+(elles sont solvables mais pas certaines d'être payables), et **0 carte** est injouable
+faute de couleur — aucun deck préconstruit ne joue hors de ses domaines, ce qui est le
+contrôle de vraisemblance du modèle. Les cas les plus francs :
+
+| Deck | Carte | Exigence | Tour | P(couleur) |
+|---|---|---|---|---|
+| Shen | Charm | 1 power Calm | T1 | 0,7727 |
+| Fiora | Punch First | 2 power Body | T2 | 0,7273 |
+| Fiora | Vengeance | 2 power Order | T3 | 0,9600 |
+
+Effet sur le screw risk du deck Shen au T1 : `playableCopies` passe de 16 (compte) à 15,55
+(espérance), et P(tour blanc) de 0,058443 à 0,066133 — le modèle daltonien sous-estimait le
+risque de 13 %.
+
+**Ce qui reste hors modèle** : les réductions de coût (« costs 1 less for each… ») et le
+power universel de la règle 163.2.b, qu'aucune rune du corpus ne produit — les 18 runes
+sont toutes des runes de base mono-domaine, donc le `colorless` du
+`RiftboundDeckCompositionBuilder` est aujourd'hui du code mort. Un power universel
+n'arriverait que par effet de carte, ce que ce calcul statique ne voit pas.
+
+### 8.5 Les cartes bi-domaines ne disent pas comment leur power se répartit
+
+La donnée source ne porte qu'**un seul compteur `power` et une liste de domaines** — aucune
+ventilation par domaine. Pour une carte `[mind][body]` à power 1, c'est sans ambiguïté : un
+symbole hybride payable par l'un ou l'autre. Pour power ≥ 2, ça devient ambigu : « 2 power
+parmi {mind, body} » et « 1 mind ET 1 body » ne se distinguent pas dans les données.
+
+Le modèle retient l'union des domaines — exact pour le coût hybride, **optimiste** pour les
+**15 cartes** bi-domaines réclamant 2 power ou plus (14 à power 2, 1 à power 3) si leur coût
+réel est un de chaque. Inventer une répartition serait exactement l'heuristique que
+`PROJECT_GUIDELINES.md` interdit ; lever l'ambiguïté demande une source qui distingue les
+symboles imprimés, pas un choix de modélisation.
+
+### 8.6 Pistes d'extension
 
 - **Dériver le profil de pioche depuis les `CardAst`.** Les AST générés contiennent déjà les
   effets de pioche typés avec leur déclencheur : un futur `CardKnowledge` pourrait produire
@@ -312,9 +441,12 @@ réductions de coût. Hypothèse documentée, à raffiner en croisant KPI 4 et K
 
 ## 9. Mécaniques qui sortent du modèle hypergéométrique
 
-Les 9 KPI répondent tous à **une seule question** : « vais-je *voir* cette carte ? ».
-Population finie, tirage sans remise. Trois mécaniques du jeu échappent à ce cadre, et
-elles ne s'y échappent pas de la même façon — les confondre produirait des nombres faux.
+Neuf des dix KPI répondent à **une seule question** : « vais-je *voir* cette carte ? ».
+Population finie, tirage sans remise. Le KPI 10 en pose une seconde — « et puis-je la
+payer » — mais reste dans le même cadre : deux tirages indépendants qu'on multiplie.
+
+Des mécaniques du jeu échappent à ce cadre, et elles ne s'y échappent pas de la même
+façon — les confondre produirait des nombres faux.
 
 ### 9.1 Deux familles, pas une
 
@@ -323,7 +455,7 @@ elles ne s'y échappent pas de la même façon — les confondre produirait des 
 | Mécanique | Règle | Effet | État |
 |---|---|---|---|
 | Pioche (`Draw N`) | 413.2.a et effets de cartes | `cardsSeen` augmente | **Modélisé** via `extraDrawsByTurn` (§5) |
-| **Burn N** : les N cartes du dessus du Main Deck partent au trash | 440 | Retire des cartes de la population **sans les voir** | Non modélisé — **et sans effet sur les 9 KPI**, voir §9.7 |
+| **Burn N** : les N cartes du dessus du Main Deck partent au trash | 440 | Retire des cartes de la population **sans les voir** | **Modélisé** (`burnByTurn`) — et sans effet sur les autres KPI, §9.7 |
 | Recycle : trash → **fond** du Main Deck | 416.1.a | Remet des cartes dans la population piochable | Non modélisé — **et sans effet sur T1–T6** |
 | Burn out : deck vide ⇒ le trash est recyclé et randomisé | 431.2 | Reconstitue une population piochable | Non modélisé — hors fenêtre |
 
@@ -367,7 +499,7 @@ La tentation évidente est d'ajouter des « copies virtuelles » : une carte ave
 compterait double. **C'est faux et ça contaminerait tous les autres KPI.** La loi
 hypergéométrique tire dans une population finie sans remise ; un second usage de la même
 copie physique n'est pas une seconde copie dans le deck. L'ajouter fausserait à la fois
-`K` (copies) et `N` (taille du deck) — or `mainDeckSize` est partagé par les 9 KPI, donc
+`K` (copies) et `N` (taille du deck) — or `mainDeckSize` est partagé par les 10 KPI, donc
 l'erreur se propagerait à la consistance des runes, au flood, au screw risk et au reste.
 
 Et il n'existe pas de constante à mettre à la place : on pourrait croire qu'une carte Flow
@@ -383,7 +515,12 @@ Un axe séparé et explicitement non probabiliste, stocké dans sa propre colonn
 ```
 maxUses(X) = copies(X)                                  un coup par copie piochée
            + Σ (copies(enabler) × retours par résolution) chaque retour trash → main qui matche X
+           + Σ (copies(enabler) × coups par résolution)   chaque « play » depuis le trash qui matche X
            + copies(X) si X a Flow                       le coup terminal (829.1.b)
+
+maxUses(X) = null                                       si X se rejoue elle-même depuis le
+                                                        trash, ou si le deck accorde une
+                                                        permission générale
 ```
 
 Payload par carte ciblée :
@@ -392,13 +529,19 @@ Payload par carte ciblée :
 |---|---|
 | `copies` | copies piochables dans le main deck |
 | `selfReplayable` | la carte porte Flow |
+| `selfLooping` | la carte se ramène **elle-même** depuis le trash, sans banish |
 | `astAvailable` | un artefact CardAst existe pour cette carte |
-| `recursionUses` | usages apportés par la récursion |
-| `maxUses` | la borne |
-| `enablers` | quelles cartes l'apportent : `card`, `name`, `copies`, `returns`, `guaranteed` |
+| `recursionUses` | usages apportés par les retours trash → main |
+| `trashPlayUses` | usages apportés par les « play » depuis le trash |
+| `maxUses` | la borne — **`null` = non bornée** |
+| `enablers` | quelles cartes l'apportent : `card`, `name`, `copies`, `returns`, `kind`, `guaranteed` |
 
 `enablers` existe pour l'explicabilité : une borne sans la liste des cartes qui la
-produisent est un nombre qu'on ne peut ni vérifier ni contester.
+produisent est un nombre qu'on ne peut ni vérifier ni contester. `kind` (`return` ou `play`)
+permet de remonter au texte de la carte qui a produit le chiffre.
+
+**`null` veut dire « pas de borne », pas « pas calculé ».** C'est la conséquence directe de
+§9.2 : il n'existe pas de constante honnête à mettre à la place. Voir §9.6.
 
 **La récursion est typée.** `Annie, Stubborn` ramène un **sort**, `Cemetery Attendant` une
 **unité**, `Aspiring Engineer` un **gear**. Le matching lit le filtre du nœud AST
@@ -446,13 +589,31 @@ Les deux axes de la borne sont donc désormais observés séparément sur le cor
 récursion sur Annie/Jinx, Flow sur Shen/Zed — ce qui est plus lisible qu'un deck qui
 cumulerait les deux.
 
-Sur les 13 decks préconstruits, 4 ont une borne non triviale : Annie Proving Grounds
-(15 cartes sur 15, récursion), Jinx Champion Deck Origin (11 sur 17, récursion), Shen
-Champion Deck (4 sur 23, Flow), Zed Champion Deck (3 sur 19, Flow). Les 9 autres ont
-`maxUses == copies` partout — la borne est neutre quand le deck n'a ni enabler ni Flow, ce
-qui est le comportement attendu.
+**Le « play » depuis le trash débloque un cinquième deck** (mesuré le 2026-08-02). Rumble,
+Hotheaded — « you may recycle another friendly unit to play a Mech from your trash » — filtre
+sur le **tag** `Mech`, pas sur un type, et alimente tout le sous-thème du deck :
 
-### 9.5 État des données (mesuré, 2026-08-01)
+| Carte (Rumble Champion Deck) | Copies | `trashPlayUses` | `maxUses` |
+|---|---|---|---|
+| Dangerous Duo / Gem Jammer / Bubble Bot / Forecaster | 3 chacune | +2 | 5 |
+| Ferrous Forerunner / Breakneck Mech | 2 chacune | +2 | 4 |
+| Rumble, Hotheaded / Rumble, Scrapper | 1 chacune | +2 | 3 |
+
+Ce deck ressortait auparavant avec `maxUses == copies` partout — pas parce qu'il n'a pas de
+récursion, mais parce que la moitié « play » de la famille B n'était pas modélisée.
+
+Sur les 13 decks préconstruits, **5** ont désormais une borne non triviale : Annie Proving
+Grounds (15 cartes sur 15, récursion), Jinx Champion Deck Origin (11 sur 17, récursion),
+Rumble Champion Deck (8 sur 19, play depuis le trash), Shen Champion Deck (4 sur 23, Flow),
+Zed Champion Deck (3 sur 19, Flow). Les 8 autres ont `maxUses == copies` partout — la borne
+est neutre quand le deck n'a ni enabler ni Flow, ce qui est le comportement attendu.
+
+**Aucun deck du corpus n'est non borné** : les 3 cartes qui se rejouent elles-mêmes et
+`Endless Riches` ne sont dans aucune liste préconstruite. Le chemin `maxUses => null` est
+donc couvert par des fixtures, pas encore observé en vrai — exactement la situation où était
+Flow avant l'arrivée des decks Vendetta.
+
+### 9.5 État des données (mesuré, 2026-08-02)
 
 **Flow : 15 cartes réelles depuis l'arrivée du set Vendetta (mesuré le 2026-08-01).**
 Le mot-clé est défini en règles (829) et présent dans
@@ -541,30 +702,61 @@ les 1 180 artefacts en schéma 2.131, le 2026-08-01) :
 | Occurrences AST | Forme | Famille | État |
 |---|---|---|---|
 | 9 | `return` trash → main | B | **modélisé** |
-| 12 | `play` depuis le trash | B | non modélisé (`ven-022-166` est la nouvelle) |
+| 12 | `play` depuis le trash | B | **modélisé** — voir §9.6 |
 | 15 | Flow (`alternate_play_cost`) | B | **modélisé**, et désormais mesuré (§9.4) |
 | 33 | `recycle` (trash → fond du deck) | A | non modélisé, sans effet sur T1–T6 |
-| 9 | `burn` (deck → trash) | A | non modélisé, sans effet sur les 9 KPI — §9.7 |
+| 9 | `burn` (deck → trash) | A | **modélisé** via `burnByTurn` — sans effet sur les autres KPI, §9.7 |
 
-### 9.6 Ce qui reste
+### 9.6 `play` depuis le trash — **implémenté**, et c'est le déterminant qui tranche
 
-1. **`play` depuis le trash (12 occurrences AST).** Même famille B que la récursion, même
-   effet sur la borne, mais sémantique différente : la carte est jouée *depuis* le trash au
-   lieu de revenir en main. Deux formes cohabitent — la carte joue *une autre* carte du
-   trash (`ogn-037-298`) ou elle-même. Il faut décider si l'enabler apporte un usage à sa
-   cible ou à lui-même avant de coder.
-2. **L'accès par le trash pour les cartes Flow** — le vrai prochain pas, décrit en §9.7.
-3. **Recycle / burn out** seulement si la fenêtre d'analyse dépasse un jour le T6.
-4. **Croiser `maxUses` avec la probabilité de réunir la boucle.** La borne suppose les
+Ce point est resté ouvert avec la formulation « il faut décider si l'enabler apporte un
+usage à sa cible ou à lui-même ». **La donnée avait déjà la réponse** : le déterminant du
+nœud AST distingue trois cas, et c'est lui qui dit à qui va l'usage. Les 12 occurrences se
+répartissent exactement ainsi :
+
+| Déterminant | Cartes | Qui gagne l'usage | Traitement |
+|---|---|---|---|
+| ciblé (`a`) | 8 — Kai'Sa ×2, Soulgorger, The Harrowing, Rumble ×2, Fizz, Heedless Resurrection | les cibles du filtre | `copies(enabler) × 1`, comme un retour |
+| `self` | 3 — Immortal Phoenix, Undying Legion, Death from Below | elle-même | **borne nulle** |
+| `each` | 1 — Endless Riches | tout le trash | **borne nulle**, pour tout le deck |
+
+**Le cas `self` a forcé une correction sur le `return` aussi.** Une carte qui se ramène
+elle-même depuis le trash n'a **pas de borne** : rien ne la bannit, donc le cycle
+trash → jouée → trash se répète tant que le déclencheur se déclenche et que les ressources
+suivent. La version précédente comptait `copies + 1` pour `Super Mega Death Rocket!` — un
+chiffre inventé, exactement l'erreur contre laquelle §9.2 met en garde. `maxUses` vaut
+désormais `null`, et `selfLooping` dit pourquoi.
+
+**Le contraste avec Flow est écrit dans les règles, pas choisi** : la 829.1.b **bannit** la
+copie jouée pour son coût Flow. C'est ce banish qui fait de Flow un usage supplémentaire
+fini plutôt qu'une boucle. Retirer cette ligne des règles rendrait Flow non borné lui aussi
+— la distinction tient à un mot du règlement, pas à une convention de ce document.
+
+`Endless Riches` (« You may play cards from your trash », sans filtre ni compte) lève le
+plafond du **deck entier** : la permission est résolue une fois pour toute l'analyse, pas
+par carte.
+
+Les 12 cartes sont figées dans `RiftboundRecursionProfilerTest` avec le même balayage
+corpus complet que les 9 de récursion — l'apparition d'une 13ᵉ casse le test au lieu de
+changer une borne en silence.
+
+### 9.6 bis Ce qui reste
+
+1. **Recycle / burn out** seulement si la fenêtre d'analyse dépasse un jour le T6. Le burn
+   rapproche cette échéance (§9.7) sans encore la franchir.
+2. **Croiser `maxUses` avec la probabilité de réunir la boucle.** La borne suppose les
    enablers en main ; savoir *quand* ils y arrivent est une question hypergéométrique déjà
    outillée (KPI 6 : deux groupes simultanément). Les deux axes se rejoindraient là, mais
    il faudrait le dire explicitement dans le payload pour ne pas rendre la borne
    probabiliste par accident.
+3. **Observer une borne nulle sur un vrai deck.** Aucune liste préconstruite ne contient de
+   carte auto-rejouable ni `Endless Riches` : ce chemin n'est couvert que par des fixtures,
+   comme Flow avant l'arrivée des decks Vendetta.
 
-*(Le point « vérifier Flow sur un vrai deck », ouvert depuis la création de ce document,
-est clos : voir §9.4 et §9.5.)*
+*(Les points « vérifier Flow sur un vrai deck » et « `play` depuis le trash », ouverts
+depuis la création de ce document, sont clos : voir §9.4, §9.5 et §9.6.)*
 
-### 9.7 Burn : le trash comme seconde zone d'accès — **identifié, non modélisé**
+### 9.7 Burn : le trash comme seconde zone d'accès — **modélisé**
 
 Vendetta n'a pas seulement apporté Flow, il a apporté de quoi l'alimenter. `Burn N`
 (règle 440) met les N cartes du dessus du Main Deck au trash — une auto-meule
@@ -582,7 +774,7 @@ Zed en fait un axe de construction assumé :
 Le couplage est le point : brûler remplit son propre trash, et Flow rend jouable ce qui
 s'y trouve. Death Mark fait les deux sur la même carte.
 
-**Ça ne change aucun des 9 KPI, et c'est démontrable.** L'ordre du deck est une
+**Ça ne change aucun des 10 KPI, et c'est démontrable.** L'ordre du deck est une
 permutation uniforme ; à séquence d'actions fixée jusqu'au tour T, `D` positions du dessus
 partent en main et `B` en trash. Par échangeabilité, la probabilité qu'une copie donnée
 soit dans les `D` cartes piochées vaut `D / 39` — **indépendante de `B`**. Brûler ne rend
@@ -590,28 +782,38 @@ pas une carte plus ni moins probable à piocher ; ça ne fait que consommer du d
 parallèle. Ajouter un `burnByTurn` qui rognerait `mainDeckSize` serait donc faux, et de la
 même famille d'erreur que les « copies virtuelles » de §9.2.
 
-Ce que ça change est ailleurs, et n'a pas de place dans le modèle actuel :
+Ce que ça change est ailleurs, et c'est **implémenté** dans le KPI 10 :
 
 - **Pour une carte Flow, le trash est une zone d'accès, pas un cimetière.** Sa
   disponibilité réelle au tour T est `P(piochée OU brûlée)`, soit un tirage sur `D + B`
-  cartes au lieu de `D`. C'est une probabilité hypergéométrique parfaitement ordinaire —
-  seule la population « vue » change de définition — mais elle ne vaut que pour les cartes
-  Flow, ce qui en fait un payload distinct, pas une correction des KPI 1 et 2.
+  cartes au lieu de `D` — une hypergéométrique parfaitement ordinaire, seule la population
+  « sortie du deck » change de définition. C'est le champ `accessible` du KPI 10, égal à
+  `inHand` pour toute carte que le trash enterre vraiment, et strictement supérieur pour
+  une carte Flow dès que `B > 0`.
+- **`probability` ne bouge pas.** Le coup Flow a son **propre** coût (829.1.a), qui vit dans
+  l'AST et non sur la ligne de carte : le replier dans `probability` reviendrait à comparer
+  deux coûts différents sous un même nombre. Deux champs, deux questions.
 - **La borne `maxUses` n'en bouge pas non plus.** Elle est déjà optimiste : elle suppose la
   cible présente dans le trash quand l'enabler se résout (§9.3). Le burn ne relève pas la
   borne, il rend cette hypothèse plus réaliste — c'est précisément la distinction que
-  §9.6-4 propose d'expliciter un jour, jamais de fondre dans le même nombre.
+  §9.6 bis-3 propose d'expliciter un jour, jamais de fondre dans le même nombre.
 - **`B` est une entrée de l'appelant, pas une dérivation.** Comme `extraDrawsByTurn` (§5) :
   la plupart des burns du corpus sont conditionnels ou optionnels (« quand je me déplace,
   vous pouvez… », « en tenant ce lieu »). Estimer combien se déclenchent au tour 3 est une
   hypothèse stratégique, et la coder en dur serait l'heuristique inventée que
-  `PROJECT_GUIDELINES.md` interdit.
+  `PROJECT_GUIDELINES.md` interdit. `burnByTurn` vide ⇒ `accessible == inHand` partout : son
+  absence veut dire « pas de burn », jamais « un peu de burn par défaut ».
 
-Une réserve à lever avant d'implémenter : la fenêtre T1–T6 encaisse jusqu'à 10 pioches, et
-un deck Zed qui brûle agressivement y ajoute une dizaine de cartes. On reste sous les 39,
-donc hors burn out (431.2) — mais c'est la première construction du corpus qui approche
-cette limite, et l'hypothèse « la fenêtre d'analyse ne rencontre jamais le fond du deck »
-cesserait d'être gratuite si la fenêtre s'étendait.
+Ordre de grandeur, sur un 3-of au T1 (5 cartes vues sur 40) : `inHand` vaut 0,3376 et
+`accessible` monte à 0,6302 si 6 cartes ont été brûlées. Pour une carte Flow, brûler
+**double presque** l'accès — ce qui explique que le deck Zed traite l'auto-meule comme une
+ressource et non comme un coût.
+
+Une réserve qui reste : la fenêtre T1–T6 encaisse jusqu'à 10 pioches, et un deck Zed qui
+brûle agressivement y ajoute une dizaine de cartes. On reste sous les 39, donc hors burn out
+(431.2) — mais c'est la première construction du corpus qui approche cette limite, et
+l'hypothèse « la fenêtre d'analyse ne rencontre jamais le fond du deck » cesserait d'être
+gratuite si la fenêtre s'étendait. Rien ne garde ce plafond aujourd'hui.
 
 ## 10. Utilisation
 
@@ -624,6 +826,7 @@ $analyse = $deckAnalyseService->analyse($deck, [
     'onThePlay' => false,              // on joue second
     'consistencyThreshold' => 0.5,
     'extraDrawsByTurn' => [3 => 2, 6 => 5],
+    'burnByTurn' => [3 => 4, 6 => 9],  // auto-meule assumée (§9.7)
 ]);
 
 // Clefé par Card::getOriginId(). Valeur réelle mesurée sur « Annie Proving Grounds » :
@@ -632,10 +835,27 @@ $analyse->getOpeningHandProbabilities();
 $analyse->getParameters();                // les hypothèses effectives du calcul
 $analyse->getComputedAt();
 
-// Axe séparé : une borne d'usage, pas une probabilité (§9).
+// KPI 2 : trois lectures. Valeur réelle mesurée sur « Annie Proving Grounds » :
+// ['ogn-170-298' => ['name' => 'Morbid Return', 'copies' => 3,
+//                    'byTurn' => [1 => 0.345224, …, 4 => 0.508152, 6 => 0.600175],
+//                    'atLeastByTurn' => [1 => [2 => 0.038297, 3 => 0.001094], …],
+//                    'medianTurn' => 4, 'thresholdTurn' => null], …]
+$analyse->getCumulativeDrawProbabilityByTurn();
+
+// KPI 10 : « en main » et « payable » réunis. Valeur réelle mesurée sur « Shen » :
+// ['ogn-043-298' => ['name' => 'Charm', 'copies' => 2, 'energy' => 1, 'power' => 1,
+//                    'domains' => ['calm'], 'runesInDomain' => 6,
+//                    'byTurn' => [1 => ['runesChannelled' => 2, 'affordable' => true,
+//                                       'inHand' => 0.242915, 'colour' => 0.772727,
+//                                       'probability' => 0.187707], …]], …]
+$analyse->getPlayability();
+
+// Axe séparé : une borne d'usage, pas une probabilité (§9). `maxUses` à null = non bornée.
 // ['<originId>' => ['name' => 'Sai Scout', 'copies' => 3, 'recursionUses' => 3,
-//                   'maxUses' => 6, 'selfReplayable' => false, 'astAvailable' => true,
-//                   'enablers' => [['name' => 'Morbid Return', 'copies' => 3, …]]], …]
+//                   'trashPlayUses' => 0, 'maxUses' => 6, 'selfReplayable' => false,
+//                   'selfLooping' => false, 'astAvailable' => true,
+//                   'enablers' => [['name' => 'Morbid Return', 'copies' => 3,
+//                                   'kind' => 'return', …]]], …]
 $analyse->getMaxUses();
 ```
 

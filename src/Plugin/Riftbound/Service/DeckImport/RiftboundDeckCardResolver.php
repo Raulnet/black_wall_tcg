@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Service;
+namespace App\Plugin\Riftbound\Service\DeckImport;
 
 use App\Core\Game\Entity\Classification;
 use App\Core\Game\Entity\Game;
