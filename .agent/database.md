@@ -8,6 +8,19 @@ Doctrine gère le JOIN automatiquement via le discriminateur `game_type`.
 
 Champs communs dans `cards` :
 - `id`, `card_set_id`, `game_id`, `name`, `type`, `image_url`, `text`, `game_type`
+- `banned` (booléen, défaut `false`) — la carte est interdite en jeu sanctionné, jouable en
+  privé. Sa place est ici parce que **tout TCG a une banlist**, pas parce qu'un jeu donné en
+  a une.
+
+**`banned` est le seul champ de `cards` qu'aucun importeur n'écrit.** Il est saisi à la
+main — la donnée source des cartes ne porte aucune information de légalité — alors que les
+imports sont idempotents et rejoués régulièrement. Un importeur qui se mettrait à écrire cette
+colonne réinitialiserait silencieusement toutes les interdictions au prochain passage ; un
+test le verrouille.
+
+À savoir avant de s'en servir : la légalité est définie **par format** et non par carte. Un
+booléen dit donc « interdite dans le format qui nous intéresse », rien de plus. Passer au
+multi-format demanderait une table `card_legality` clefée par (carte, format).
 
 ## Champs JSON
 

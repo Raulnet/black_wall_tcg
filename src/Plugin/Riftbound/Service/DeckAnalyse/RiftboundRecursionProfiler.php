@@ -43,8 +43,87 @@ final class RiftboundRecursionProfiler
             keywordIds: is_array($abilities) ? $this->collectKeywordIds($abilities) : [],
             trashRecursions: is_array($abilities) ? $this->collectRecursions($abilities) : [],
             trashPlays: is_array($abilities) ? $this->collectTrashPlays($abilities) : [],
+            unconditionalDraw: is_array($abilities) ? $this->collectUnconditionalDraw($abilities) : 0,
+            conditionalDraw: is_array($abilities) && $this->hasConditionalDraw($abilities),
             astAvailable: $ast !== null,
         );
+    }
+
+    /**
+     * Cards this card draws **unconditionally** when played — the only draw a static analysis
+     * can count.
+     *
+     * The discriminator is the ability kind, not the effect: a `spell_effect` with no
+     * `condition` resolves its draw as soon as the card is played, so `Progress Day`'s
+     * "Draw 4" is a fact about the deck. A `triggered` ability ("when I win a combat, draw 1")
+     * or an `activated` one ("spend 3 XP, exhaust: draw 1") only draws if something happens
+     * or if the player pays and chooses to — how many of those resolve by turn 3 is a
+     * strategic assumption, and guessing one here would be the invented heuristic
+     * `docs/PROJECT_GUIDELINES.md` forbids.
+     *
+     * Measured on the corpus: 40 of the 149 draw effects are unconditional in this sense.
+     * The other 109 are reported as `conditionalDraw` so the caller sees what was *not*
+     * counted rather than reading the ceiling as the whole story.
+     *
+     * @param array<array-key, mixed> $abilities
+     */
+    private function collectUnconditionalDraw(array $abilities): int
+    {
+        $total = 0;
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'spell_effect') {
+                continue;
+            }
+
+            if (!empty($ability['condition'])) {
+                continue;
+            }
+
+            $total += $this->drawAmount($ability);
+        }
+
+        return $total;
+    }
+
+    /**
+     * Whether the card holds a draw this analysis deliberately does not count — anything
+     * behind a trigger, an activation cost or a condition.
+     *
+     * @param array<array-key, mixed> $abilities
+     */
+    private function hasConditionalDraw(array $abilities): bool
+    {
+        foreach ($abilities as $ability) {
+            if (!is_array($ability)) {
+                continue;
+            }
+
+            $unconditional = ($ability['kind'] ?? null) === 'spell_effect' && empty($ability['condition']);
+            if (!$unconditional && $this->drawAmount($ability) > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Cards drawn by one resolution of this ability. A `draw` node with no explicit amount
+     * means one card, which is how the corpus writes the bare "Draw." form.
+     *
+     * @param array<array-key, mixed> $node
+     */
+    private function drawAmount(array $node): int
+    {
+        $total = 0;
+        foreach ($this->findNodes($node, static fn (array $n): bool => ($n['effectId'] ?? null) === 'draw') as $draw) {
+            $amount = $draw['amount'] ?? null;
+            $total += is_array($amount) && ($amount['kind'] ?? null) === 'constant'
+                ? max(1, (int) ($amount['amount'] ?? 1))
+                : 1;
+        }
+
+        return $total;
     }
 
     /**

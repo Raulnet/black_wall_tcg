@@ -1,0 +1,30 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-014-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "combat_won"
+                ],
+                "reference": {
+                    "role": "self"
+                }
+            },
+            "effect": {
+                "kind": "action",
+                "effectId": "draw",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 3
+                },
+                "target": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}

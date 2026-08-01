@@ -24,7 +24,7 @@ use App\Plugin\Riftbound\Kpi\RiftboundUsageBound;
  * | Classe                  | KPI              | Population                      |
  * |-------------------------|------------------|---------------------------------|
  * | `RiftboundDrawKpi`      | 1,2,3,5,7,9,12   | main deck seul                  |
- * | `RiftboundResourceKpi`  | 4, 8, 10, 11     | main deck × rune deck           |
+ * | `RiftboundResourceKpi`  | 4,8,10,11,13     | main deck × rune deck           |
  * | `RiftboundComboKpi`     | 6                | main deck, par groupes de cartes|
  * | `RiftboundUsageBound`   | maxUses          | ni l'un ni l'autre — pas une probabilité |
  *
@@ -119,6 +119,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
             playability: $this->resourceKpi->playability($composition, $window),
             openingHandKeep: $this->resourceKpi->openingHandKeep($composition, $window),
             deckExhaustion: $this->drawKpi->deckExhaustion($window),
+            drawPotential: $this->resourceKpi->drawPotential($composition, $window),
             maxUses: $this->usageBound->maxUses($composition, $window),
             parameters: $parameters,
         );

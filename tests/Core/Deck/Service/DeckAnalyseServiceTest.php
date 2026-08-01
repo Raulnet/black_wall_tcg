@@ -142,6 +142,7 @@ final class DeckAnalyseServiceTest extends TestCase
                     playability: [],
                     openingHandKeep: [],
                     deckExhaustion: [],
+                    drawPotential: [],
                     maxUses: [],
                     parameters: $parameters,
                 );

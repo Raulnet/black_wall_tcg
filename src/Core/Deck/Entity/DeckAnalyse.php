@@ -256,6 +256,32 @@ class DeckAnalyse
     private array $deckExhaustion = [];
 
     /**
+     * How much extra draw the deck supplies on its own, **derived** from the generated AST
+     * rather than assumed — the part of `extraDrawsByTurn` that is not a caller hypothesis.
+     *
+     * `ceiling` counts only draw that resolves on play with no trigger and no cost.
+     * `conditionalCards` counts the cards whose draw was deliberately *not* counted, so the
+     * ceiling is never read as the deck's whole draw. It is a ceiling, not a schedule: it does
+     * not feed `parameters.extraDrawsByTurn`, because spreading it over turns would assume
+     * each spell is played the moment it is affordable — a play decision.
+     *
+     * @var array{
+     *     ceiling: int,
+     *     derivedFrom: string,
+     *     conditionalCards: int,
+     *     byCard: array<string, array{
+     *         name: string,
+     *         copies: int,
+     *         drawPerCopy: int,
+     *         total: int,
+     *         affordableFromTurn: int|null
+     *     }>
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $drawPotential = [];
+
+    /**
      * How many times a card can be *executed*, as opposed to how likely it is to be
      * *drawn* — a card returned from the trash is played again without being drawn again.
      *
@@ -549,6 +575,24 @@ class DeckAnalyse
     public function setDeckExhaustion(array $deckExhaustion): static
     {
         $this->deckExhaustion = $deckExhaustion;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getDrawPotential(): array
+    {
+        return $this->drawPotential;
+    }
+
+    /**
+     * @param array<string, mixed> $drawPotential
+     */
+    public function setDrawPotential(array $drawPotential): static
+    {
+        $this->drawPotential = $drawPotential;
 
         return $this;
     }

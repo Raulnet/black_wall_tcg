@@ -4,7 +4,7 @@
 > [`README.md`](README.md) pour le modèle de jeu et les paramètres,
 > [`../../../../../docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md) pour la couche générique.
 
-Les quatre KPI qui font intervenir le **rune deck**. Ils sont ensemble parce que la règle
+Les cinq KPI qui font intervenir le **rune deck**. Ils sont ensemble parce que la règle
 164.2 les lie : une rune de base fait **exactement un des deux métiers** — l'exhauster pour
 ajouter 1 Energy (164.2.a, sans domaine) ou la recycler pour ajouter 1 Power de son propre
 domaine (164.2.b). Une carte à `E` energy et `P` power demande donc `E + P` runes au total,
@@ -20,6 +20,7 @@ approchée.
 | 8 | `screwRisk` | P(aucun coup jouable) par tour |
 | 10 | `playability` | **P(l'avoir en main ET pouvoir la payer)** par tour |
 | 11 | `openingHandKeep` | **P(la main d'ouverture soit gardable)** + ce que le mulligan rapporte |
+| 13 | `drawPotential` | **Ce que le deck pioche par lui-même**, dérivé de l'AST et non supposé |
 
 <a id="kpi-4"></a>
 ## KPI 4 — consistance des runes
@@ -139,3 +140,61 @@ réel est un de chaque. Inventer une répartition serait exactement l'heuristiqu
 `PROJECT_GUIDELINES.md` interdit ; lever l'ambiguïté demande une source qui distingue les
 symboles imprimés, pas un choix de modélisation.
 
+
+<a id="kpi-13"></a>
+## KPI 13 — le potentiel de pioche, dérivé
+
+Tous les KPI par tour reposent sur `cardsSeen`, donc sur `extraDrawsByTurn` — **une hypothèse
+d'appelant**. Ce KPI mesure la part qui n'en est pas une.
+
+Le discriminant est le **type de capacité**, pas l'effet : un `spell_effect` sans `condition`
+résout sa pioche dès que la carte est jouée, donc le « Draw 4 » de `Progress Day` est un fait
+sur le deck. Derrière un déclencheur (« when I win a combat, draw 1 ») ou un coût d'activation
+(« spend 3 XP, exhaust: draw 1 »), non : combien s'en résolvent au tour 3 est une hypothèse
+stratégique, et en inventer une est précisément ce que `PROJECT_GUIDELINES.md` interdit.
+
+Mesuré sur le corpus : **40 des 149 effets `draw` sont inconditionnels** en ce sens. Les 109
+autres sont comptés dans `conditionalCards` — le refus est **visible dans la charge utile**,
+pas silencieux.
+
+### C'est un plafond, pas un calendrier
+
+`drawPotential` **n'alimente pas** `extraDrawsByTurn`, et c'est délibéré. Le répartir sur les
+tours supposerait qu'on joue chaque sort de pioche dès qu'il est payable — une décision de
+jeu. `affordableFromTurn` donne le tour où chaque sort *pourrait* être payé (déterministe :
+les runes channelées par tour sont fixées par la 315.3.b) ; ce qu'on en fait reste
+l'hypothèse de l'appelant, à énoncer.
+
+La couleur n'est pas reprise ici : savoir si les domaines suivent est la réponse du
+[KPI 10](#kpi-10) pour cette même carte, et la dupliquer laisserait les deux diverger.
+
+### Ce que ça donne sur le corpus
+
+| Deck | Plafond | Cartes | % du deck |
+|---|---|---|---|
+| Lux Infinite 1 | **+30** | 5 | 77 % |
+| Lux Infinite Combo | **+28** | 5 | 72 % |
+| Yi Proving Grounds | +14 | 3 | 36 % |
+| Rumble | +12 | 4 | 31 % |
+| Jayce Aurora | +11 | 4 | 28 % |
+| *médiane du corpus* | **+3** | 1 | 8 % |
+| Zed Champion Deck | **+0** | 0 | — |
+
+**Le KPI discrimine par un facteur 10.** Il confirme quantitativement ce que
+[les boucles de ressources](limits.md#boucles-de-ressources) affirmait sans pouvoir le
+prouver : sur les decks Lux, `extraDrawsByTurn` cesse d'être une hypothèse pour devenir une
+propriété du deck. Contrôle de vraisemblance : l'estimation faite **à la main** pour le Lux
+donnait +27, la dérivation dit **+28** — et corrige le comptage manuel.
+
+Détail du Lux Infinite Combo, où l'on voit pourquoi le plafond n'est pas un calendrier :
+
+| Carte | | Payable dès |
+|---|---|---|
+| `Stupefy` | 3 × Draw 1 = 3 | T1 |
+| `Shadow's Call` | 3 × Draw 2 = 6 | T1 |
+| `Sacrifice` | 3 × Draw 2 = 6 | T1 |
+| `Rally the Troops` | 1 × Draw 1 = 1 | T1 |
+| **`Progress Day`** | **3 × Draw 4 = 12** | **T4** |
+
+Près de la moitié du plafond est derrière `Progress Day`, payable seulement au T4 — d'où
+l'écart entre « ce deck peut piocher 28 cartes » et « ce deck a pioché 28 cartes au T3 ».

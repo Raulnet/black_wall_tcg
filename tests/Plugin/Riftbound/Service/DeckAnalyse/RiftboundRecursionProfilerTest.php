@@ -98,7 +98,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
     {
         $recursion = new RiftboundTrashRecursion(true, [], [], [], 1);
 
-        $itself = new RiftboundCardProfile('enabler', ['spell'], [], [], [], [], true);
+        $itself = new RiftboundCardProfile('enabler', ['spell'], [], [], [], [], 0, false, true);
         self::assertTrue($this->profiler->matches($recursion, $itself, 'enabler'));
         self::assertFalse($this->profiler->matches($recursion, $this->profile(['spell']), 'enabler'));
     }
@@ -295,7 +295,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
      */
     private function profile(array $cardTypeIds, array $tagIds = []): RiftboundCardProfile
     {
-        return new RiftboundCardProfile('target', $cardTypeIds, $tagIds, [], [], [], true);
+        return new RiftboundCardProfile('target', $cardTypeIds, $tagIds, [], [], [], 0, false, true);
     }
 
     /**

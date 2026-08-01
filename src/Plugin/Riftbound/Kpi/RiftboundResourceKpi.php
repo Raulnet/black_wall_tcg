@@ -182,6 +182,95 @@ final class RiftboundResourceKpi
     }
 
     /**
+     * KPI 13 — how much extra draw the deck can supply **on its own**, derived from the AST
+     * instead of assumed.
+     *
+     * Every turn-based KPI runs on `cardsSeen`, and that number leans on `extraDrawsByTurn` —
+     * a caller hypothesis. This KPI measures the part of it that is not a hypothesis: a
+     * `spell_effect` with no condition draws as soon as the card is played, so `Progress Day`'s
+     * "Draw 4" is a property of the deck. Behind a trigger or an activation cost it is not,
+     * and `conditionalCards` counts what was deliberately left out (109 of the corpus's 149
+     * draw effects) so the ceiling is never read as the whole story.
+     *
+     * **It is a ceiling, not a schedule**, and it deliberately does not feed
+     * `extraDrawsByTurn`. Spreading it over turns would require assuming each draw spell is
+     * played the moment it becomes affordable — a play decision, i.e. exactly the invented
+     * heuristic `docs/PROJECT_GUIDELINES.md` forbids. `affordableFromTurn` gives the caller
+     * the earliest turn each spell *could* be paid for; what they do with it is their
+     * hypothesis to state.
+     *
+     * Affordability alone is reported here, not the colour: whether the Domains follow is
+     * `playability()`'s answer for that same card, and duplicating it would let the two drift.
+     *
+     * @return array{
+     *     ceiling: int,
+     *     derivedFrom: string,
+     *     conditionalCards: int,
+     *     byCard: array<string, array{
+     *         name: string,
+     *         copies: int,
+     *         drawPerCopy: int,
+     *         total: int,
+     *         affordableFromTurn: int|null
+     *     }>
+     * }
+     */
+    public function drawPotential(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $ceiling = 0;
+        $conditional = 0;
+        $byCard = [];
+
+        foreach ($window->targetCards($composition) as $originId => $entry) {
+            $profile = $this->recursionProfiler->profile($entry['card']);
+
+            if ($profile->conditionalDraw) {
+                ++$conditional;
+            }
+
+            if ($profile->unconditionalDraw <= 0) {
+                continue;
+            }
+
+            $total = $profile->unconditionalDraw * $entry['quantity'];
+            $ceiling += $total;
+
+            $byCard[$originId] = [
+                'name' => $window->cardName($entry['card'], (string) $originId),
+                'copies' => $entry['quantity'],
+                'drawPerCopy' => $profile->unconditionalDraw,
+                'total' => $total,
+                'affordableFromTurn' => $this->affordableFromTurn($entry['card'], $window),
+            ];
+        }
+
+        return [
+            'ceiling' => $ceiling,
+            'derivedFrom' => 'unconditional_spell_effects',
+            'conditionalCards' => $conditional,
+            'byCard' => $byCard,
+        ];
+    }
+
+    /**
+     * Earliest analysed turn whose channelled runes cover the card's total cost, or `null`
+     * when the window never does. Deterministic — the number of runes channelled is fixed by
+     * the rules (315.3.b), so this is a fact rather than a probability.
+     */
+    private function affordableFromTurn(CardRiftbound $card, RiftboundAnalysisWindow $window): ?int
+    {
+        foreach ($window->turns as $turn) {
+            if ($card->getConvertedCost() <= $window->runesChannelled($turn)) {
+                return $turn;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * KPI 11 — the mulligan decision, on the half of it that is measurable.
      *
      * Every other KPI digs for a *named* card. The question actually asked at rule 117 is

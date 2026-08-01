@@ -45,6 +45,10 @@ final class RiftboundDeckAnalyseTest extends TestCase
     private const PHOENIX = 'ogn-011-298';
     /** "You may play cards from your trash" — the `each` determiner, unfiltered. */
     private const RICHES = 'ogn-012-298';
+    /** Draw 4 on resolution, no condition — the derivable shape. */
+    private const PROGRESS = 'ogn-013-298';
+    /** Draw 3 behind a combat trigger — deliberately not counted. */
+    private const TRIGGERED_DRAW = 'ogn-014-298';
 
     private RiftboundDeckAnalyse $analyser;
     private Deck $deck;
@@ -728,6 +732,61 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
+     * KPI 13 — the deck's own draw, **derived** and not assumed. A `spell_effect` with no
+     * condition resolves its draw as soon as the card is played, so 3 copies of a "Draw 4"
+     * spell are a fact about the deck: a ceiling of 12.
+     *
+     * `affordableFromTurn` is deterministic — the runes channelled per turn are fixed by rule
+     * 315.3.b — so a 2-cost spell is payable from turn 1 with its two runes.
+     */
+    public function test_it_derives_the_draw_the_deck_supplies_on_its_own(): void
+    {
+        $deck = $this->deckWithDrawSpells();
+
+        $result = $this->analyser->analyse($deck)->drawPotential;
+
+        self::assertSame(12, $result['ceiling'], '3 copies × Draw 4.');
+        self::assertSame('unconditional_spell_effects', $result['derivedFrom']);
+
+        $entry = $result['byCard'][self::PROGRESS];
+        self::assertSame(4, $entry['drawPerCopy']);
+        self::assertSame(3, $entry['copies']);
+        self::assertSame(12, $entry['total']);
+        self::assertSame(1, $entry['affordableFromTurn'], '2 runes channelled on turn 1.');
+    }
+
+    /**
+     * KPI 13 — and the half it refuses to count. A draw behind a trigger ("when I win a
+     * combat, draw 3") only resolves if something happens, so it is **not** in the ceiling —
+     * it is a strategic assumption, and inventing one is what `PROJECT_GUIDELINES.md` forbids.
+     *
+     * `conditionalCards` exists so that refusal is visible in the payload rather than silent:
+     * a reader sees the ceiling *and* that one card's draw was left out of it.
+     */
+    public function test_a_conditional_draw_is_counted_nowhere_but_reported(): void
+    {
+        $deck = $this->deckWithDrawSpells();
+
+        $result = $this->analyser->analyse($deck)->drawPotential;
+
+        self::assertSame(1, $result['conditionalCards'], 'The triggered drawer is flagged…');
+        self::assertArrayNotHasKey(self::TRIGGERED_DRAW, $result['byCard'], '…and not counted.');
+        self::assertSame(12, $result['ceiling'], 'Its Draw 3 × 2 copies stays out of the ceiling.');
+    }
+
+    /**
+     * KPI 13 — a deck with no unconditional draw answers zero, not `null` or an empty payload:
+     * "this deck draws nothing on its own" is an answer, and it is the corpus's common case.
+     */
+    public function test_a_deck_without_its_own_draw_reports_a_zero_ceiling(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->drawPotential;
+
+        self::assertSame(0, $result['ceiling']);
+        self::assertSame([], $result['byCard']);
+    }
+
+    /**
      * KPI 9 — roles come from the printed classifications: 34 units, 3 spells, 3 gear,
      * 2 champions, 1 signature. Holding at least one unit on turn 1 is
      * 1 − C(6,5)/C(40,5).
@@ -952,6 +1011,25 @@ final class RiftboundDeckAnalyseTest extends TestCase
         $this->addCard($deck, 'main', 3, self::SAI_SCOUT, 'Sai Scout', 1, null, [$chaos], ['unit']);
         $this->addCard($deck, 'main', 32, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit']);
         $this->addCard($deck, 'rune', 12, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
+
+        return $deck;
+    }
+
+    /**
+     * Un deck qui pioche : 3 copies d'un « Draw 4 » inconditionnel, et 2 copies d'un
+     * « Draw 3 » derrière un déclencheur de combat — seules les premières comptent.
+     */
+    private function deckWithDrawSpells(): Deck
+    {
+        $deck = (new Deck())->setName('Draw engine')->setGame((new Game())->setSlug('riftbound'));
+        $chaos = $this->domain('chaos');
+        $fury = $this->domain('fury');
+
+        $this->addCard($deck, 'main', 3, self::PROGRESS, 'Progress Day', 2, null, [$chaos], ['spell']);
+        $this->addCard($deck, 'main', 2, self::TRIGGERED_DRAW, 'Battle Scholar', 2, null, [$chaos], ['unit']);
+        $this->addCard($deck, 'main', 35, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit']);
+        $this->addCard($deck, 'rune', 6, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
+        $this->addCard($deck, 'rune', 6, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
 
         return $deck;
     }

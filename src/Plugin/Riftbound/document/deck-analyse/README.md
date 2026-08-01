@@ -19,7 +19,7 @@
 | Fichier | Contenu | Classe |
 |---|---|---|
 | [`kpi-draw.md`](kpi-draw.md) | KPI 1, 2, 3, 5, 7, 9, 12 — main deck seul | `RiftboundDrawKpi` |
-| [`kpi-resources.md`](kpi-resources.md) | KPI 4, 8, 10, 11 — main deck × rune deck | `RiftboundResourceKpi` |
+| [`kpi-resources.md`](kpi-resources.md) | KPI 4, 8, 10, 11, 13 — main deck × rune deck | `RiftboundResourceKpi` |
 | [`kpi-combo.md`](kpi-combo.md) | KPI 6 — le seul qui raisonne sur des *groupes* | `RiftboundComboKpi` |
 | [`usage-bound.md`](usage-bound.md) | `maxUses` : trash, récursion, Flow, Burn — **pas une probabilité** | `RiftboundUsageBound` |
 | [`limits.md`](limits.md) | Décisions de conception, points ouverts, boucles de ressources | — |

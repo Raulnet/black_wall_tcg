@@ -40,6 +40,26 @@ abstract class Card
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $imgUrl = null;
 
+    /**
+     * The card is banned: unusable in sanctioned play, still playable privately.
+     *
+     * Lives on the CTI root because every TCG has a banlist — it is not a Riftbound concept
+     * (`.agent/database.md`: only what all games share belongs here).
+     *
+     * **A boolean is a deliberate simplification.** Legality is defined *per format* — the
+     * Riftbound rules say so outright, and a card banned in one format is routinely legal in
+     * another. This flag therefore means "banned in the format this project cares about", and
+     * nothing else. Going per-format later means a `card_legality` table keyed by
+     * (card, format); the flag is the 90 % case, not the model.
+     *
+     * **It is curated by hand and no importer touches it.** The source card data carries no
+     * legality field at all (verified: 0 of 1181 cards), and `RiftboundCardImporter` writes a
+     * closed list of fields that does not include this one — so the flag survives a re-import.
+     * A test pins that, because the importer is idempotent and re-run routinely.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $banned = false;
+
     #[ORM\ManyToOne(inversedBy: 'cards')]
     #[ORM\JoinColumn(nullable: false)]
     private ?Game $game = null;
@@ -111,6 +131,18 @@ abstract class Card
     public function setImgUrl(?string $imgUrl): static
     {
         $this->imgUrl = $imgUrl;
+
+        return $this;
+    }
+
+    public function isBanned(): bool
+    {
+        return $this->banned;
+    }
+
+    public function setBanned(bool $banned): static
+    {
+        $this->banned = $banned;
 
         return $this;
     }

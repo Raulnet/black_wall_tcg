@@ -101,6 +101,7 @@ final class DeckAnalyseService
             ->setPlayability($result->playability)
             ->setOpeningHandKeep($result->openingHandKeep)
             ->setDeckExhaustion($result->deckExhaustion)
+            ->setDrawPotential($result->drawPotential)
             ->setMaxUses($result->maxUses)
             ->setParameters($result->parameters)
             ->setComputedAt(new \DateTimeImmutable())

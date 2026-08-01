@@ -5,13 +5,13 @@
 
 
 ```bash
-php bin/phpunit                                    # 92 tests, tous verts
+php bin/phpunit                                    # 95 tests, tous verts
 php bin/console lint:container                     # OK
 php bin/console debug:container --tag=app.deck_analyse
 make db && docker compose exec php php bin/console doctrine:schema:validate
 ```
 
-- **70 tests dédiés** (13 + 4 + 42 + 11) : `HypergeometricTest` (dont le cas de référence
+- **73 tests dédiés** (13 + 4 + 45 + 11) : `HypergeometricTest` (dont le cas de référence
   40 cartes / 3 copies / main de 4 ≈ 27,73 %), `DeckAnalyseServiceTest` (dispatch, upsert,
   échec bruyant), `RiftboundDeckAnalyseTest` (un test par KPI + la borne d'usage),
   `RiftboundRecursionProfilerTest` (lecture d'AST et matching). **Chaque valeur attendue

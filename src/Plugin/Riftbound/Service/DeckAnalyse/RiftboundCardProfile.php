@@ -21,6 +21,8 @@ final readonly class RiftboundCardProfile
      * @param list<string>                  $keywordIds      keywords found in the card's own AST
      * @param list<RiftboundTrashRecursion> $trashRecursions trash-to-hand returns this card enables
      * @param list<RiftboundTrashRecursion> $trashPlays      plays straight from the trash this card enables
+     * @param int                           $unconditionalDraw cards drawn on resolution, no trigger, no cost
+     * @param bool                          $conditionalDraw   the card also draws behind a trigger or a cost
      */
     public function __construct(
         public string $originId,
@@ -29,6 +31,8 @@ final readonly class RiftboundCardProfile
         public array $keywordIds,
         public array $trashRecursions,
         public array $trashPlays,
+        public int $unconditionalDraw,
+        public bool $conditionalDraw,
         public bool $astAvailable,
     ) {
     }

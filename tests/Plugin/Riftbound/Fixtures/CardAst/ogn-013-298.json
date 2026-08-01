@@ -1,0 +1,23 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-013-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "draw",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 4
+                },
+                "target": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}

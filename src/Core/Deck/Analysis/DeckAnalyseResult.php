@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Deck\Analysis;
 
 /**
- * What a game-specific analyser returns: the twelve KPI payloads plus the parameters they
+ * What a game-specific analyser returns: the thirteen KPI payloads plus the parameters they
  * were computed with.
  *
  * It exists so the plugins never touch Doctrine — they compute, the Core persists (see
@@ -32,6 +32,7 @@ final readonly class DeckAnalyseResult
      * @param array<string, mixed> $playability
      * @param array<string, mixed> $openingHandKeep
      * @param array<string, mixed> $deckExhaustion
+     * @param array<string, mixed> $drawPotential
      * @param array<string, mixed> $maxUses
      * @param array<string, mixed> $parameters
      */
@@ -48,6 +49,7 @@ final readonly class DeckAnalyseResult
         public array $playability,
         public array $openingHandKeep,
         public array $deckExhaustion,
+        public array $drawPotential,
         public array $maxUses,
         public array $parameters,
     ) {
