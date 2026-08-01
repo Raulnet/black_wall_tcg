@@ -78,11 +78,18 @@ Ce document détaille chaque couche dans les sections suivantes.
 - `Lexicon.json` — tokens canoniques + alias, purgé des termes étrangers au jeu
   (`cast`, `block`, `search`, `bounce` supprimés/renommés).
 - `SymbolDictionary.json` — mapping token → rendu visuel.
-- `EffectDictionary.json` — vocabulaire fermé des effets de carte (27 entrées).
-- `EventDictionary.json` — vocabulaire fermé des triggers (25 entrées, incluant
+- `EffectDictionary.json` — vocabulaire fermé des effets de carte (**40 entrées**). Croisé
+  avec les actions de jeu 408-444 : concordance complète à deux exceptions documentées,
+  `444. Pay` sans `effectId` et `return`/`place_in_zone` sans action nommée.
+- `EventDictionary.json` — vocabulaire fermé des triggers (**48 entrées**, incluant
   `conquered`/`held`, absents du premier jet malgré leur rôle central dans le scoring).
-- `KeywordDictionary.json` — 22 mots-clés, vérifiés un à un contre la section 800 des
-  règles. Aucune correction nécessaire — à garder comme référence de rigueur.
+  **L'autorité est l'enum `$defs.EventId` de `CardAst.schema.json`** ; ce fichier la décrit
+  en prose et lui est identique, dans le même ordre. Il a été écrasé une fois par le contenu
+  de l'`EffectDictionary` sans que rien ne le signale — voir `CLAUDE_CODE_HANDOFF.md` §8.
+- `KeywordDictionary.json` — **26 entrées pour 25 mots-clés** de la section 800 (`mighty` s'y
+  ajoute légitimement : la règle 707 en fait une *description*, pas un mot-clé du glossaire).
+  Le croisement dictionnaire ↔ règlement est ce qui a révélé l'absence de `Quick-Draw` de
+  l'index des règles — à garder comme référence de rigueur.
 - `GrammarDefinition.json` — patrons de composition texte → AST (29 règles, incluant les
   coûts composés, absents du premier jet malgré leur prévalence dans les cartes réelles).
 - `GameStructure.json` — structure de partie, zones, phases, scoring.

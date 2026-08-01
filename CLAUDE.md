@@ -37,10 +37,42 @@ Read the relevant one before touching anything under `src/Core/Deck/`, `src/Core
 `src/Plugin/Riftbound/Kpi/`. Cross-references between them use **named anchors**
 (`usage-bound.md#flow`), not section numbers — numbers have drifted twice.
 
-Only the Riftbound plugin has real content; `src/Plugin/CyberpunkTCG` is an empty
-placeholder for a future second game, and the "Core" (`src/Core`) is intentionally
-minimal/generic (LLM client interface, JSON schema validator interface) — game logic must
-never leak into it.
+Only the Riftbound plugin exists today (`src/Plugin/` holds nothing else), and the "Core"
+(`src/Core`) is intentionally minimal/generic — game logic must never leak into it. Its
+contracts are `DeckAnalyseInterface`, `JsonSchemaValidatorInterface` and the stateless
+`Hypergeometric`.
+
+**There is no LLM anywhere in the running code** (removed 2026-08-02). `OpenAiClient`,
+`LlmClientInterface`, `CardAstGenerator` and `CardAstConsistencyChecker` were the remains of
+the era when card text was parsed by a model; the deterministic `Ast/` pipeline replaced them
+and none had a caller left. Do not reintroduce that path — `PROJECT_GUIDELINES.md` makes the
+runtime explicitly non-LLM, and CardAst generation is a pure function of the rules text plus
+the closed dictionaries.
+
+## A game's rulebook is loaded only inside that game
+
+**Never read a rulebook from here.** Each plugin owns its own rules document, its own index,
+and its own `CLAUDE.md` explaining how to search them — and a directory-scoped `CLAUDE.md` is
+loaded **only when working inside that directory**. That is the whole mechanism: working on
+Riftbound loads Riftbound's rules guidance; a second game would load its own instead, never
+both.
+
+| Plugin | Règlement | Index | Guide de recherche |
+|---|---|---|---|
+| Riftbound | `document/RiftboundCoreRules_en_EN.md` (2 484 l.) | `document/RULES_INDEX.md` | `src/Plugin/Riftbound/CLAUDE.md` |
+
+Two consequences worth stating, because both have been got wrong before:
+
+- **No rulebook is auto-loaded.** Only the nine `.agent/*.md` below are. A 2 484-line
+  rulebook is consulted by slices (`grep`/`sed`), never read whole — its index exists to make
+  that one jump instead of an exploratory search.
+- **This file must not cite a rule number.** The moment the root explains what some numbered
+  rule does, a second game inherits a claim that is false for it. Rule numbers belong in the
+  plugin that owns them, or in code docblocks under that plugin — and the check is a grep, so
+  this bullet deliberately names none.
+
+Adding a game means adding the same three files under its own `src/Plugin/{Game}/`, not
+extending this section.
 
 ## Documentation projet (.agent/)
 

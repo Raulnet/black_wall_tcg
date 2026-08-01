@@ -18,11 +18,6 @@ services:
         arguments:
             $cardAstDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Knowledge/CardAst'
 
-    App\Core\Llm\OpenAiClient:
-        arguments:
-            $apiKey: '%env(OPENAI_API_KEY)%'
-            $model: '%env(OPENAI_CARD_PARSER_MODEL)%'
-
     # Exposes <hashedPassword('...')> to the Alice fixtures (fixtures/user.yaml).
     App\User\Fixtures\PasswordFakerProvider:
         tags: ['nelmio_alice.faker.provider']

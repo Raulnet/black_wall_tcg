@@ -3096,6 +3096,71 @@ schéma (`python3` + `jsonschema`), `php bin/phpunit` 68/69 (échec
 
 ## 8. Trous connus, documentés et volontairement laissés ouverts
 
+- **`EventDictionary.json` avait été écrasé par `EffectDictionary.json` — RÉPARÉ le
+  2026-08-02.** Symptôme : contenu strictement identique à l'EffectDictionary (même clé
+  `effects` au lieu de `events`, mêmes 40 entrées, seul un octet final différent), et **33 des
+  39 événements réellement émis par les AST** sans aucune entrée (`conquered`, `held`,
+  `became_mighty`, `entered_board`, `card_played`…). Rien ne l'a signalé : le schéma continuait
+  de valider, puisque l'autorité réelle est `$defs.EventId` de `CardAst.schema.json`.
+  La règle **370.1.a** nomme le vice de forme : « An event is the singular moment that results
+  from a **Game Action** being performed **or from a Game Object changing state** ». Le fichier
+  écrasé ne contenait que la première moitié — les actions — pas la seconde, qui est
+  précisément ce que les déclencheurs observent.
+  **Origine, trouvée par `git log`** : le commit `baffc1b` (« Refactor EventDictionary
+  structure… Remove deprecated events, add refined actions ») a substitué les actions aux
+  événements, et **la version a reculé de 1.8 à 1.6** — le signe qu'on mélangeait deux
+  lignées. Le bon contenu vivait encore en `d4b089f` (v1.8, clé `events`, 36 événements).
+  **Réparation** : restauration de la v1.8 puis complétion des 12 événements ajoutés depuis
+  par le schéma (`became_empowered`, `entered_trash`, `combat_ended`, `burn`, `might_changed`…),
+  chacun décrit à partir de l'ancrage règle que le `$comment` de `$defs.EventId` documente
+  déjà — aucune formulation inventée. Résultat en **v2.0, 48 événements, identiques à l'enum
+  et dans le même ordre**, et **0 événement orphelin** sur les 1 180 AST.
+  **Règle de préséance, désormais écrite dans le docblock de `TriggerVerbMap`** : en cas de
+  désaccord, le schéma gagne et c'est le dictionnaire qu'on corrige. Le dictionnaire apporte
+  ce que l'enum n'a pas — ancrage règle, alias, paramètres de déclencheur — mais ne fait
+  jamais autorité.
+  *Suite donnée le 2026-08-02* : `PROJECT_GUIDELINES.md` corrigé (les trois compteurs étaient
+  faux : 27→40 effets, 25→48 événements, 22→26 mots-clés) et `Schema/README.md` réécrit.
+  Restent les mentions dans `Resources/Prompt/**` et le `README.md` racine, qui décrivent le
+  pipeline de génération par LLM — supprimé le même jour, voir l'entrée suivante.
+
+- **La chaîne LLM a été supprimée (2026-08-02).** `Core/Llm/OpenAiClient`,
+  `Core/Llm/LlmClientInterface`, `Analyzer/CardAstGenerator` et
+  `Analyzer/CardAstConsistencyChecker` : aucun appelant, vestiges de l'époque où le texte des
+  cartes était analysé par un modèle. Le pipeline déterministe `Ast/` les avait remplacés.
+  Retirer `OpenAiClient` seul était impossible — `CardAstGenerator` déclare
+  `LlmClientInterface` au constructeur, donc l'autowiring cassait ; les quatre partent
+  ensemble. `JsonDecoder` est conservé (utilisé par `RiftboundReportUnresolvedNodesCommand`).
+  Nettoyés aussi : le service dans `config/services.yaml` et les trois `OPENAI_*` de `.env`.
+  **Ne pas réintroduire ce chemin** — `PROJECT_GUIDELINES.md` pose le runtime comme
+  explicitement non-LLM, et la génération CardAst est une fonction pure du texte des règles
+  et des dictionnaires fermés.
+
+- **Deux schémas vides supprimés (2026-08-02).** `CardKnowledge.schema.json` et
+  `DeckKnowledge.schema.json` faisaient **3 octets** (`{}`) avec zéro consommateur. Un
+  contrat vide est pire que pas de contrat : il se lit comme une garantie qui n'existe pas —
+  constaté en cherchant ce que la couche `DeckKnowledge` attendait de l'analyse de deck, pour
+  ne trouver qu'un `{}`. L'intention des couches 1 et 2 reste écrite là où elle a sa place,
+  dans `PROJECT_GUIDELINES.md` §3. **`CardAst.schema.json` est désormais le seul schéma du
+  projet**, et le seul réellement consommé (11 fichiers).
+
+- **Deux `effectId` sans ancrage dans une action nommée (constaté 2026-08-02).** Le contrôle
+  croisé `EffectDictionary` ↔ actions 408-444 est propre à deux exceptions près, dans les
+  deux sens :
+  - `444. **Pay**` est une action des règles **sans `effectId`**. Probablement volontaire —
+    payer est une mécanique de coût, modélisée par `CostNode` plutôt que par un effet — mais
+    ce n'est écrit nulle part.
+  - `return` et `place_in_zone` sont des `effectId` **qui ne correspondent à aucune action
+    nommée**. `return` n'apparaît jamais sous la forme `NNN. **Return**` ; il n'existe qu'en
+    prose (« return it to your hand »). C'est gênant parce que `return` est l'`effectId`
+    central de la borne d'usage (`usage-bound.md`) : toute la récursion trash → main repose
+    dessus. Les 7 autres `effectId` hors 408-444 sont bien ancrés ailleurs (`recall` → 454,
+    `gain_xp` → 728, `take_additional_turn` → 734, `gain_control` → 188, `win_game` → 194,
+    `gain_point` → 471, `spend_buff` → 745).
+  À trancher : soit documenter que `return`/`place_in_zone` sont des primitives de zone
+  dérivées de la 108 (mouvements entre zones) plutôt que des actions de la 407, soit les
+  renommer. Ne rien changer avant d'avoir tranché — `return` est utilisé par tout le corpus.
+
 - **`OpenAiSchemaCompatibilityTest` a été SUPPRIMÉ (2026-08-02).** Les entrées de journal
   ci-dessus parlent d'un « échec pré-existant » et de suites `68/69` ou `69/70` : c'était
   lui, et il n'existe plus. **La suite est verte, 86/86.** Ne pas le chercher, ne pas le

@@ -25,7 +25,11 @@ namespace App\Plugin\Riftbound\Ast\Lexing;
  *
  *   - Mechanical gaps (an id that already existed in EffectDictionary/
  *     EventDictionary but had no Lexicon alias yet): add, counter, ready,
- *     exhaust, buff, conquer, hold.
+ *     exhaust, buff, conquer, hold. Note that EventDictionary.json was itself
+ *     overwritten by EffectDictionary's contents at some point after this pass
+ *     and restored on 2026-08-02; the ids named here were real then and are
+ *     real again now, but the enum of `$defs.EventId` in CardAst.schema.json is
+ *     what actually gates generation - see TriggerVerbMap's docblock.
  *   - "friendly" (17% of cards) added as an alias of the PLAYER "you" entry,
  *     symmetric to how "enemy" already aliases "opponent".
  *   - A new DETERMINER type for basic quantifiers absent until now: a/an, the,

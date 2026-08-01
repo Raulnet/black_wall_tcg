@@ -1,419 +1,74 @@
-# Schema Validation
-
-## Overview
-
-The Schema directory contains the JSON Schema definitions used to validate generated knowledge files.
-
-These schemas are not game data.
-
-They are technical contracts between:
-
-- LLM generated knowledge;
-- the TCG Engine;
-- the Plugin implementation.
-
-The purpose is to guarantee that generated data remains:
-
-- structured;
-- deterministic;
-- compatible with the engine.
-
----
-
-# Architecture
-
-The validation pipeline is:
-
-```
-
-Official Rules
-|
-v
-RuleAnalyzer
-|
-v
-Knowledge JSON
-|
-v
-JSON Schema Validation
-|
-v
-Validated Knowledge
-|
-v
-Card Analyzer
-|
-v
-Game Engine
-
-````
-
----
-
-# Why JSON Schema?
-
-Large Language Models can produce valid JSON but still generate invalid structures.
-
-Example:
-
-Expected:
-
-```json
-{
-  "name": "Assault",
-  "parameters": [
-    {
-      "name": "value",
-      "type": "number"
-    }
-  ]
-}
-````
-
-Invalid:
-
-```json
-{
-  "name": "Assault",
-  "parameters": "value"
-}
-```
-
-Both are valid JSON.
-
-Only the schema can detect that the structure is incorrect.
-
----
-
-# Schema Files
-
-Each Knowledge file has its own validation schema.
-
-```
-Schema/
-
-├── GameStructure.schema.json
-
-├── Lexicon.schema.json
-
-├── EventDictionary.schema.json
-
-├── KeywordDictionary.schema.json
-
-├── EffectDictionary.schema.json
-
-└── GrammarDefinition.schema.json
-```
-
----
-
-# Schema Responsibilities
-
-## GameStructure.schema.json
-
-Validates the fundamental game definition.
-
-Checks:
-
-* players;
-* deck rules;
-* resources;
-* zones;
-* card types;
-* turn structure.
-
-Input:
-
-```
-Knowledge/GameStructure.json
-```
-
----
-
-## Lexicon.schema.json
-
-Validates the game vocabulary.
-
-Checks:
-
-* tokens;
-* aliases;
-* categories;
-* references.
-
-Input:
-
-```
-Knowledge/Lexicon.json
-```
-
----
-
-## EventDictionary.schema.json
-
-Validates possible game events.
-
-Checks:
-
-* event identifiers;
-* triggers;
-* event categories;
-* parameters.
-
-Input:
-
-```
-Knowledge/EventDictionary.json
-```
-
----
-
-## KeywordDictionary.schema.json
-
-Validates game-specific keywords.
-
-Checks:
-
-* keyword names;
-* parameters;
-* categories;
-* restrictions;
-* duration.
-
-Input:
-
-```
-Knowledge/KeywordDictionary.json
-```
-
----
-
-## EffectDictionary.schema.json
-
-Validates game effects.
-
-Checks:
-
-* effect identifiers;
-* effect types;
-* parameters;
-* targets;
-* durations.
-
-Input:
-
-```
-Knowledge/EffectDictionary.json
-```
-
----
-
-## GrammarDefinition.schema.json
-
-Validates the parser grammar.
-
-Checks:
-
-* grammar rules;
-* syntax patterns;
-* AST nodes;
-* components.
-
-Input:
-
-```
-Knowledge/GrammarDefinition.json
-```
-
----
-
-# Relationship With Prompts
-
-The generation chain is:
-
-```
-Prompt
-  |
-  v
-LLM
-  |
-  v
-Knowledge JSON
-  |
-  v
-Schema Validation
-```
-
-Example:
-
-```
-Prompt/RuleAnalyzer/keywords.md
-
-        |
-        v
-
-Knowledge/KeywordDictionary.json
-
-        |
-        v
-
-Schema/KeywordDictionary.schema.json
-```
-
-The prompt defines:
-
-> How to extract information.
-
-The schema defines:
-
-> What a valid result looks like.
-
----
-
-# Relationship With Core Engine
-
-The Core engine should never directly trust LLM output.
-
-The correct flow is:
-
-```
-LLM Output
-
-      |
-      v
-
-Schema Validator
-
-      |
-      +---- Invalid
-      |
-      v
-
-Validated Knowledge
-
-      |
-      v
-
-Plugin Services
-```
-
----
-
-# Versioning
-
-Schemas must evolve with the game.
-
-Example:
-
-```
-Schema/
-
-├── v1/
-
-│   └── KeywordDictionary.schema.json
-
-
-└── v2/
-
-    └── KeywordDictionary.schema.json
-```
-
-A change in the rules may require:
-
-* new fields;
-* removed fields;
-* new structures.
-
-Never silently modify a schema used in production.
-
----
-
-# Design Rules
-
-## Schemas contain no game logic
-
-Wrong:
-
-```json
-{
-  "keyword": "Assault"
-}
-```
-
-The schema should not know Riftbound mechanics.
-
-Correct:
-
-```json
-{
-  "keyword": {
-    "type": "string"
-  }
-}
-```
-
----
-
-## Schemas must remain deterministic
-
-Avoid:
-
-* free-form objects;
-* unknown fields;
-* ambiguous types.
-
-Prefer:
-
-* explicit properties;
-* required fields;
-* controlled structures.
-
----
-
-# Future Usage
-
-Schemas will also validate:
-
-* CardKnowledge.json;
-* DeckKnowledge.json;
-* AI analysis results;
-* Simulation snapshots.
-
-Example future pipeline:
-
-```
-Card Text
-
-    |
-    v
-
-CardAnalyzer
-
-    |
-    v
-
-CardKnowledge.json
-
-    |
-    v
-
-CardKnowledge.schema.json
-
-    |
-    v
-
-AI / Deck Analysis
-```
-
----
-
-# Goal
-
-The Schema layer is the safety boundary between probabilistic AI generation and deterministic game software.
-
-The LLM can interpret.
-
-The schema guarantees.
-
-The engine executes.
-
+# Schémas Riftbound
+
+> État vérifié le 2026-08-02. Ce dossier ne contient **qu'un seul schéma**, et il est réel.
+>
+> Une version précédente de ce fichier faisait 419 lignes et décrivait **7 schémas dont 6
+> n'ont jamais été écrits**, sans mentionner le seul qui tourne. Deux fichiers `{}` de
+> 3 octets (`CardKnowledge.schema.json`, `DeckKnowledge.schema.json`) entretenaient
+> l'illusion : ils ont été supprimés, parce qu'un contrat vide est pire que pas de contrat —
+> il se lit comme une garantie qui n'existe pas.
+
+## Ce qui existe
+
+| Fichier | Rôle |
+|---|---|
+| `CardAst.schema.json` | Le contrat de sortie versionné du pipeline CardAst. 273 Ko, 11 consommateurs dans le code. |
+
+`schemaVersion` y est un `enum` à une seule valeur, qui **doit rester synchronisé** avec
+`AstAssembler::SCHEMA_VERSION` — les deux ont divergé par le passé, toujours les bumper
+ensemble.
+
+Ce schéma fait plus que décrire une forme : ses `$comment` portent la **justification par les
+règles** de chaque nœud, avec les numéros de règle. C'est là qu'on lit pourquoi
+`AlternatePlayCostAbilityNode` existe séparément d'un simple `play` depuis le trash, ou
+pourquoi `became_mighty` est un id distinct de la condition `is_mighty`. Ne pas les traiter
+comme du bruit : c'est la mémoire des décisions de modélisation.
+
+`$defs.EventId` en particulier fait **autorité** sur le vocabulaire des événements ;
+`Knowledge/EventDictionary.json` le décrit en prose et lui est aligné, jamais l'inverse.
+
+## Ce qui n'existe pas, et le vide que ça laisse
+
+**Rien ne valide les `CardAst` générés.** `Core/Validation/JsonSchemaValidatorInterface` n'a
+qu'une implémentation, `NoopJsonSchemaValidator`, qui ne fait rien. Le seul filet est le diff
+de diagnostics sur tout le corpus avant/après un changement de grammaire, plus une validation
+JSON Schema lancée à la main hors PHP (`python3` + `jsonschema`).
+
+**Rien ne valide les dictionnaires de `Knowledge/`.** Aucun `EffectDictionary.schema.json`,
+`EventDictionary.schema.json`, etc. — ils étaient décrits dans l'ancienne version de ce
+fichier, ils n'ont jamais été écrits.
+
+Ce n'est pas théorique. `EventDictionary.json` a été **entièrement écrasé** par le contenu de
+`EffectDictionary.json` lors d'un refactor, laissant 33 des 39 événements du corpus sans
+entrée — et rien ne l'a signalé pendant des mois, parce que la seule autorité effective est
+l'enum du schéma CardAst, qui continuait de fonctionner. Détail dans
+`docs/CLAUDE_CODE_HANDOFF.md` §8.
+
+Ce qui a fini par le détecter n'est pas un schéma mais un **croisement manuel** :
+dictionnaires ↔ règlement (`document/RULES_INDEX.md`) et dictionnaires ↔ enum du schéma.
+
+## La question ouverte
+
+Écrire les schémas de dictionnaires, ou assumer le croisement manuel ?
+
+L'argument n'est pas tranché d'avance. Un schéma JSON aurait attrapé la clé racine passée de
+`events` à `effects`, mais **pas** le fait que les 40 entrées soient sémantiquement les
+mauvaises — la structure était valide, seul le contenu était faux. Inversement le croisement
+manuel a trouvé les deux, et il a aussi trouvé `Quick-Draw` manquant dans l'index des règles.
+
+Une piste plus rentable qu'un schéma de forme : un **test** qui asserte que
+`EventDictionary.json` et `$defs.EventId` portent les mêmes ids dans le même ordre, sur le
+modèle des tests de corpus qui figent déjà les cartes de récursion. Ça mécanise le contrôle
+qui a fonctionné, plutôt que d'en ajouter un qui aurait échoué.
+
+## Règles de conception (valables si ces schémas sont écrits un jour)
+
+**Un schéma ne contient pas de logique de jeu.** Pas d'`enum` de mots-clés Riftbound dans un
+schéma générique : le schéma décrit une *forme*, le vocabulaire fermé vit dans les
+dictionnaires. Exception assumée et documentée : `CardAst.schema.json` épingle bien ses
+vocabulaires en `enum`, parce que c'est précisément son rôle de contrat de sortie — et chaque
+`enum` y porte son ancrage règle en `$comment`.
+
+**Un schéma reste déterministe.** Pas de champ libre, pas de mécanisme de « candidats »
+repoussant la résolution du sens à une seconde passe : le brouillon v1.6 du CardAst a été
+rejeté pour ça, et le `$comment` de tête du schéma en garde la trace.

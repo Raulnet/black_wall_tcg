@@ -7,7 +7,20 @@ namespace App\Plugin\Riftbound\Ast\Grammar;
 /**
  * Maps a trigger clause's verb (already in CANONICAL form, i.e. the Lexer's
  * resolved form - "plays"/"played"/"playing" all arrive here as "play") to one
- * or more EventDictionary ids. Deliberately independent of LexicalTokenType:
+ * or more event ids.
+ *
+ * The authority for that vocabulary is `Resources/Schema/CardAst.schema.json`,
+ * `$defs.EventId` - the enum every generated artifact is validated against.
+ * `Resources/Knowledge/EventDictionary.json` describes those same 48 ids in
+ * prose (rule anchor, aliases, trigger parameters) and is kept identical to the
+ * enum, in the same order, so the two read side by side. It drifted badly once:
+ * a refactor overwrote its contents with EffectDictionary's, leaving 33 of the
+ * 39 event ids the corpus actually emits with no entry at all, and nothing
+ * caught it because the schema enum kept working. Restored and realigned
+ * 2026-08-02 - if the two ever disagree again, the schema wins and the
+ * dictionary is the thing to fix.
+ *
+ * Deliberately independent of LexicalTokenType:
  * some verbs the Lexer tags as ACTION (e.g. "move", "kill") are trigger events
  * here, and vice versa - this table is the single place that resolves that
  * polysemy for trigger-clause parsing specifically.

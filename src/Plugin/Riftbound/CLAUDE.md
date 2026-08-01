@@ -28,6 +28,23 @@ deck, `ComboKpi` = groupes de cartes, `UsageBound` = pas une probabilité), avec
 et justification du découpage : `document/deck-analyse/README.md`, et `docs/DECK_ANALYSE.md`
 pour la couche générique du Core.
 
+## Chercher une règle
+
+`document/RiftboundCoreRules_en_EN.md` fait 2 484 lignes et **n'est pas auto-chargé** (seuls
+les 9 `.agent/*.md` le sont) : le lire en entier n'a aucune raison d'être. `document/RULES_INDEX.md`
+donne les plages par sujet, les 45 sections et les **25 mots-clés (800–829)** avec leur ligne
+— cette dernière table est la plus utile, les mots-clés vivant tous sous un unique titre
+`#### 800. Keywords` invisible à la navigation.
+
+Deux accès, selon ce qu'on sait :
+
+- **numéro connu** → `grep -nE "^431\.2" document/RiftboundCoreRules_en_EN.md`. L'ancrage `^`
+  compte : sans lui, `431.` remonte 23 lignes dont les renvois « _See_ rule 431 » ;
+- **sujet ou mot-clé** → la ligne dans `RULES_INDEX.md`, puis `sed -n 'DÉBUT,FINp'`.
+
+L'index est **dérivé mécaniquement** — le régénérer (one-liner en fin de fichier) après toute
+mise à jour du règlement plutôt que corriger les numéros de ligne à la main.
+
 Pour le travail sur le pipeline CardAst (l'essentiel de l'activité actuelle sur ce
 plugin), les références faisant autorité sont :
 - la section "CardAst pipeline architecture" du `CLAUDE.md` racine
