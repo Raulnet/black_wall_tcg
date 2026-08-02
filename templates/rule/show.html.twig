@@ -1,0 +1,68 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rule {{ point.rule.ruleIndex }}{% endblock %}
+
+{#
+    Fiche d'une règle — `docs/getdesign.md` §12.6, maquette `/design/rules.html` vue B.
+
+    La page n'est qu'un conteneur : tout le contenu est dans `rule/_ruleview.html.twig`, qui
+    sert **à l'identique** ici et dans un `offcanvas` de 480 px ouvert depuis un écran de
+    travail. C'est le point de §12.6 : depuis une fiche de deck, on ne quitte pas le deck
+    pour lire pourquoi il est illégal — la règle vient à l'écran de travail. Le jour où ce
+    panneau est câblé, il inclut ce même fichier et rien d'autre ne bouge.
+
+    Le sommaire reste à gauche, comme dans le navigateur : arriver ici par un lien `§ 103.2.b`
+    posé dans un diagnostic ne doit pas faire perdre le règlement de vue.
+#}
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'rule', currentGame: game }) }}
+
+    <main class="container-fluid px-4 py-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ path('app_game_index') }}">Games</a></li>
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_game_show', { id: game.id }) }}">{{ game.name }}</a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_rule_index', { game: game.id }) }}">Rules</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">{{ point.rule.ruleIndex }}</li>
+            </ol>
+        </nav>
+
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">{{ point.rule.ruleIndex }}</h1>
+            <div class="rb-pagehead__meta">
+                <span class="rb-label">{{ game.name }}</span>
+                <span class="rb-label">{{ locale }}</span>
+            </div>
+            <div class="rb-pagehead__actions">
+                <a class="btn btn-secondary btn-sm"
+                   href="{{ path('app_rule_index', { game: game.id, section: point.rule.sectionIndex }) }}">
+                    Lire la section
+                </a>
+            </div>
+        </div>
+
+        <div class="rb-rulebrowser">
+            <nav class="rb-rulebrowser__toc" aria-label="Sommaire du règlement">
+                {{ include('rule/_toc.html.twig', {
+                    contents: contents,
+                    locale: locale,
+                    current: point.rule.sectionIndex,
+                    game: game,
+                }) }}
+            </nav>
+
+            <div>
+                <div class="rb-frame"><div class="rb-frame__body">
+                    {{ include('rule/_ruleview.html.twig') }}
+                </div></div>
+            </div>
+
+            {# Le mini-plan n'a rien à dire ici : la fiche EST le plan de ce qu'elle montre. #}
+            <div></div>
+        </div>
+    </main>
+{% endblock %}

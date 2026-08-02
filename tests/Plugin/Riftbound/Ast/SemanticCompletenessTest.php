@@ -450,6 +450,267 @@ final class SemanticCompletenessTest extends TestCase
     }
 
     /**
+     * `Rebuttal` — "gain control of it AND YOU MAY MAKE NEW CHOICES FOR IT."
+     *
+     * `make_new_choices` was built and reachable all along; the "and"-split simply refused a
+     * second conjunct that opened with "you may" instead of a verb, so the clause that is the
+     * whole reason to play the card sat in the gain_control node's `_unparsedContext`.
+     */
+    public function test_a_second_conjunct_may_open_with_its_own_you_may(): void
+    {
+        $abilities = $this->assemble('ven-152-166')['abilities'];
+        $node = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'make_new_choices')[0] ?? null;
+        $chosen = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'choose')[0] ?? null;
+
+        // The binding's NAME comes from a counter that advances with every assembly, so it
+        // differs between the corpus run and this per-card one - and between two assemblies of
+        // the same card. What matters, and what is asserted here and below, is that the two
+        // nodes name the SAME object.
+        self::assertNotNull($node);
+        self::assertSame($chosen['target']['bindingId'], $node['of']['reference']['targetBindingId'] ?? null);
+    }
+
+    /**
+     * `Crescent Strike` — "Deal 4 to that unit AND 1 TO each other enemy unit there."
+     *
+     * Verb elision: the second conjunct repeats the argument frame and leaves the verb to be
+     * understood. The whole area-damage half was dropped, and "each OTHER" excludes the unit
+     * the sentence just named — not the spell, which is what `{role: self}` would have said.
+     */
+    public function test_an_elided_verb_is_recovered_from_the_first_conjunct(): void
+    {
+        $abilities = $this->assemble('unl-072-219')['abilities'];
+        $nodes = $this->collect($abilities, static fn (array $n): bool => ($n['effectId'] ?? null) === 'deal_damage');
+        $chosen = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'choose');
+
+        self::assertCount(2, $nodes);
+        self::assertSame(1, $nodes[1]['amount']['amount'] ?? null);
+        self::assertSame(
+            $chosen[1]['target']['bindingId'],
+            $nodes[1]['target']['filter']['excludes']['targetBindingId'] ?? null,
+        );
+        self::assertSame([], $nodes[1]['_unparsedContext']);
+    }
+
+    /**
+     * `Unyielding Spirit` — "Prevent all spell and ability DAMAGE this turn."
+     *
+     * "damage" is the head noun of the phrase the target already carries, but it lexes as the
+     * Action `damage`, so it sat between the target and the window and stranded both.
+     */
+    public function test_prevent_reads_its_head_noun_and_its_window(): void
+    {
+        $node = $this->firstActionWithId('ogn-145-298', 'prevent_damage');
+
+        self::assertSame(['kind' => 'this_turn', 'condition' => null], $node['duration'] ?? null);
+        self::assertSame([], $node['_unparsedContext']);
+    }
+
+    /**
+     * `Against the Odds` — "Give a friendly unit AT A BATTLEFIELD +2 [M] this turn for each
+     * enemy unit THERE."
+     *
+     * An unqualified "at a battlefield" produces a zone KIND and no node, so "there" had
+     * nothing to point at even though the sentence named the place. Compare "a battlefield you
+     * control", which builds a node because the qualifier forces one.
+     */
+    public function test_an_unqualified_battlefield_can_still_answer_a_place_pronoun(): void
+    {
+        $abilities = $this->assemble('sfd-001-221')['abilities'];
+        $node = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'count')[0] ?? null;
+        $named = $this->collect(
+            $abilities,
+            // is_array first: an empty filter is emitted as a stdClass so that it survives
+            // json_encode as `{}` rather than `[]`, and indexing one as an array is fatal.
+            static fn (array $n): bool => is_array($n['filter'] ?? null)
+                && ($n['filter']['cardTypeIds'] ?? null) === ['battlefield'],
+        )[0] ?? null;
+
+        self::assertNotNull($node);
+        self::assertNotNull($named['bindingId'] ?? null);
+        self::assertSame(
+            $named['bindingId'],
+            $node['of']['zone']['location']['reference']['targetBindingId'] ?? null,
+        );
+    }
+
+    /**
+     * `Peak Guardian` — "Then, IF I AM AT A BATTLEFIELD, buff all other friendly units THERE."
+     *
+     * The place is named by the condition, so "there" means the source's own battlefield —
+     * the same referent the bare word "here" has, and the same predicate it maps to. A minted
+     * indefinite battlefield here would let the buff land where the source is not.
+     */
+    public function test_a_place_pronoun_under_an_at_battlefield_condition_means_here(): void
+    {
+        $node = $this->collect(
+            $this->assemble('ogn-223-298')['abilities'],
+            static fn (array $n): bool => ($n['effectId'] ?? null) === 'buff'
+                && is_array($n['target']['filter'] ?? null),
+        )[0] ?? null;
+
+        self::assertNotNull($node);
+        self::assertContains('is_at_my_battlefield', $node['target']['filter']['namedConditions'] ?? []);
+        self::assertNull($node['target']['zone']['location'] ?? null);
+    }
+
+    /**
+     * `Overt Operation` — "FOR EACH FRIENDLY UNIT, you may spend its buff to ready IT."
+     *
+     * A pronoun inside a loop body means the item being iterated; nothing else can, because
+     * the loop rebinds it every pass.
+     */
+    public function test_a_pronoun_in_a_for_each_body_means_the_iterated_item(): void
+    {
+        $node = $this->firstActionWithId('ogn-153-298', 'ready');
+
+        self::assertSame('each_item', $node['target']['reference']['targetBindingId'] ?? null);
+    }
+
+    /**
+     * `Decree of Strength` — "THEY reveal their hand and YOU choose a Mind card FROM IT. They
+     * recycle that card."
+     *
+     * Two clauses, two subjects, and a zone the second names only by pronoun. All three
+     * sentences depend on the split working: without it the choice vanished and the recycle
+     * pointed at nothing.
+     */
+    public function test_coordinated_clauses_may_each_carry_their_own_subject(): void
+    {
+        $abilities = $this->assemble('ven-085-166')['abilities'];
+        $choose = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'choose');
+        $recycle = $this->collect($abilities, static fn (array $n): bool => ($n['effectId'] ?? null) === 'recycle')[0];
+
+        self::assertCount(2, $choose);
+        self::assertSame(['mind'], $choose[1]['target']['filter']['domainIds'] ?? null);
+        self::assertSame('hand', $choose[1]['target']['zone']['zoneId'] ?? null);
+        self::assertSame(
+            $choose[1]['target']['bindingId'],
+            $recycle['target']['reference']['targetBindingId'] ?? null,
+        );
+    }
+
+    /**
+     * `Zhonya's Hourglass` — "The next time A FRIENDLY UNIT would die, kill this instead.
+     * Recall THAT UNIT exhausted."
+     *
+     * The antecedent is a replacement's subject, not a Choose or a target, so every antecedent
+     * search walked past it and the recall named nothing.
+     */
+    public function test_a_replacement_subject_can_be_an_antecedent(): void
+    {
+        $abilities = $this->assemble('ogn-077-298')['abilities'];
+        $replacement = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'would_instead')[0];
+        $recall = $this->collect($abilities, static fn (array $n): bool => ($n['effectId'] ?? null) === 'recall')[0];
+
+        self::assertNotNull($replacement['subject']['bindingId'] ?? null);
+        self::assertSame(
+            $replacement['subject']['bindingId'],
+            $recall['target']['reference']['targetBindingId'] ?? null,
+        );
+    }
+
+    /**
+     * `Temporal Breach` — "Banish a unit, then its owner plays it TO THE SAME LOCATION."
+     *
+     * The place is named by an object rather than by a battlefield. The role has to change,
+     * not just the id: `target_binding` at the unit's binding would say the destination IS
+     * the unit.
+     */
+    public function test_the_same_location_means_the_bound_objects_location(): void
+    {
+        $node = $this->firstActionWithId('ven-066-166', 'play');
+
+        self::assertSame(
+            'location_of_binding',
+            $node['toZone']['location']['reference']['role'] ?? null,
+        );
+    }
+
+    /**
+     * `Vex, Mocking` — "When you [Stun] an enemy unit AT A BATTLEFIELD, you may move me to
+     * THAT BATTLEFIELD."
+     *
+     * `unit_stunned` declares no location parameter, correctly — a Stun happens to a unit.
+     * The battlefield the card means is that unit's own location, which is what
+     * `location_of_event_param` states without making the dictionary lie about the event.
+     */
+    public function test_a_place_pronoun_can_mean_an_event_participants_location(): void
+    {
+        $node = $this->firstActionWithId('unl-055-219', 'move');
+
+        self::assertSame(
+            ['role' => 'location_of_event_param', 'eventParam' => 'unit'],
+            $node['toZone']['location']['reference'] ?? null,
+        );
+    }
+
+    /**
+     * `Nami, Headstrong` — "the next time you play a unit this turn, ready it AND [BUFF] IT."
+     *
+     * The delay is stated once and covers both clauses. Split as siblings, the buff happened
+     * immediately and to nothing in particular while the ready waited.
+     */
+    public function test_a_delay_covers_both_clauses_it_joins(): void
+    {
+        $delayed = $this->firstNodeMatching(
+            'unl-052-219',
+            static fn (array $n): bool => ($n['kind'] ?? null) === 'delayed',
+        );
+
+        self::assertSame('sequence', $delayed['appliedEffect']['kind'] ?? null);
+        self::assertSame(
+            ['role' => 'event_param'],
+            $delayed['appliedEffect']['steps'][1]['target']['reference'] ?? null,
+        );
+    }
+
+    /**
+     * `Noxian Guillotine` — "Choose a unit. Kill it the next time it takes damage this turn. /
+     * [Legion] — Kill IT NOW INSTEAD."
+     *
+     * The referent is in a different AbilityNode, which every antecedent pass is scoped away
+     * from, and "instead" is rule 158.2: the bonus clause replaces the base effect rather
+     * than adding to it. Without both, the card kills the unit twice and names it never.
+     */
+    public function test_a_bonus_clause_points_at_the_base_effect_and_replaces_it(): void
+    {
+        $abilities = $this->assemble('ogn-254-298')['abilities'];
+        $bonus = null;
+        foreach ($abilities as $ability) {
+            if (($ability['kind'] ?? null) === 'static' && ($ability['condition'] ?? null) !== null) {
+                $bonus = $ability['modifier'];
+                break;
+            }
+        }
+
+        self::assertNotNull($bonus);
+        self::assertTrue($bonus['replacesPrevious'] ?? false);
+        $chosen = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'choose')[0];
+        self::assertSame(
+            $chosen['target']['bindingId'],
+            $bonus['target']['reference']['targetBindingId'] ?? null,
+        );
+        self::assertSame([], $bonus['_unparsedContext']);
+    }
+
+    /**
+     * `Jagged Cutlass` — "Equip :rb_rune_body: (…)".
+     *
+     * The source data is missing the brackets every other Equip card has. Read as content,
+     * "Equip" lexes as the Action `attach` and the card became a static attach with its cost
+     * in `_unparsedContext`: Equipment that equips for free.
+     */
+    public function test_an_unbracketed_keyword_with_a_cost_is_still_that_keyword(): void
+    {
+        $abilities = $this->assemble('ven-073-166')['abilities'];
+
+        self::assertSame('activated', $abilities[0]['kind'] ?? null);
+        self::assertSame('attach', $abilities[0]['effect']['effectId'] ?? null);
+        self::assertSame('body', $abilities[0]['costs'][0]['domain'] ?? null);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function firstActionWithId(string $cardId, string $effectId): array
@@ -517,6 +778,40 @@ final class SemanticCompletenessTest extends TestCase
         };
 
         $walk($this->assemble($cardId)['abilities'] ?? []);
+
+        return $found;
+    }
+
+    /**
+     * Collects every node of an ALREADY-ASSEMBLED ability tree that matches a predicate.
+     *
+     * The companion to nodesMatching(), and the difference matters: that one assembles the
+     * card afresh on each call, and the binding counter it draws from advances with every
+     * assembly, so two calls for the same card produce two DIFFERENT sets of binding names.
+     * Any test that compares a reference against the binding it should point at has to look
+     * at one tree, not two.
+     *
+     * @param array<int, mixed> $abilities
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function collect(array $abilities, callable $predicate): array
+    {
+        $found = [];
+        $walk = static function ($node) use (&$walk, $predicate, &$found): void {
+            if (!is_array($node)) {
+                return;
+            }
+
+            if ($predicate($node)) {
+                $found[] = $node;
+            }
+
+            foreach ($node as $child) {
+                $walk($child);
+            }
+        };
+        $walk($abilities);
 
         return $found;
     }

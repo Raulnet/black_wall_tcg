@@ -124,6 +124,13 @@ make ast-report                # all three at once, inside the container
 make ast-gaps                  # full gap report written to var/cardast-gaps.md
 # all support: --format --output=FILE --fail-on-find
 
+# Load a game's rulebook into the database — one row per numbered entry, so that every rule
+# the project cites by number is something the UI and the API can link to.
+# Wired into `make db` after `riftbound:game:create`. Idempotent.
+php bin/console riftbound:rules:import
+php bin/console riftbound:rules:import --locale=fr_FR --dry-run   # translation only, not wired in
+make rules-import
+
 # Normalize raw cards.json into cards.normalized.json (does not overwrite cards.json)
 php bin/console app:riftbound:cards:normalize
 

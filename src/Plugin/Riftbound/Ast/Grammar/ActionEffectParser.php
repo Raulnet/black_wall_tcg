@@ -347,6 +347,27 @@ final class ActionEffectParser
                 $pos = $possessed['pos'];
             }
         }
+
+        // "SWAP THE MIGHT OF two units at the same battlefield this turn." (Switcheroo
+        // sfd-145-221, the only swap node in the corpus) - the OF-genitive spelling of the
+        // same shape the double branch above reads as a possessive: the head noun handed to
+        // the generic target parse is the STAT, so it failed outright and the node published
+        // target=null, attribute=null - a swap that swaps nothing, with zero diagnostics.
+        //
+        // `attributeB` stays null on purpose: it exists for swapping two DIFFERENT attributes
+        // of one object, and this card swaps ONE attribute between two objects. The pair is
+        // carried by the target's own count, which is where the sentence puts it.
+        if ($effectId === 'swap_values' && ($canonicalWords[$pos] ?? null) === 'the'
+            && ($words[$pos + 1] ?? null)?->type === LexicalTokenType::Stat
+            && ($canonicalWords[$pos + 2] ?? null) === 'of'
+        ) {
+            $swapMatch = $this->targetParser->parse(array_slice($canonicalWords, $pos + 3));
+            if ($swapMatch !== null) {
+                $attribute = $canonicalWords[$pos + 1];
+                $target = $swapMatch['target'];
+                $pos += 3 + $swapMatch['consumed'];
+            }
+        }
         // 'place_in_zone' added to the two look-at verbs: "put THE TOP 2 CARDS OF YOUR MAIN
         // DECK into your trash" (Minefield sfd-212-221) names its source exactly the way
         // reveal and predict name theirs - a positional slice of an ordered zone, which the
@@ -1396,6 +1417,31 @@ final class ActionEffectParser
             $pos += 5;
         }
 
+        // "you may replace this WITH THE BATTLEFIELD IT REPLACED." (Brush unl-t03) - the other
+        // half of rule 187.8: the token goes on over a battlefield, and this ability puts that
+        // battlefield back. The replacement is a specific pre-existing object rather than a
+        // token, which is why the token-spec branch above cannot take it.
+        //
+        // Which battlefield the token displaced is state the game must already track - the
+        // swap is unplayable otherwise - so `replaced_by_self` (schema 2.139) names a relation
+        // that exists rather than inventing one. Both "replace" and "replaced" canonicalise to
+        // the same Action token, so the tail is matched on canonicals; written against the
+        // surface spelling this branch would match nothing, the trap this file records for
+        // "exhausted"/'exhaust' and "board"/'play area'.
+        if ($effectId === 'replace' && $replacement === null
+            && array_slice($canonicalWords, $pos) === ['with', 'the', 'battlefield zone', 'it', 'replace']
+        ) {
+            $replacement = [
+                'bindingId' => null,
+                'determiner' => 'self',
+                'quantity' => null,
+                'filter' => (object) [],
+                'zone' => null,
+                'reference' => ['role' => 'replaced_by_self'],
+            ];
+            $pos += 5;
+        }
+
         // "...this turn." / "...this combat." - the window the action's own
         // modulation stays applied for (rule 432.1.a for Double, and the same
         // wording for Swap and Prevent). Read at the very end, once every
@@ -1452,6 +1498,25 @@ final class ActionEffectParser
             $pos++;
         }
 
+        // "[Legion] - Kill it NOW INSTEAD." (Noxian Guillotine ogn-254-298) - a bonus clause
+        // restating the card's base effect under a condition. "Instead" is rule 158.2: this
+        // instruction REPLACES the earlier one, it does not add to it, and without it the two
+        // abilities read as both applying - the card would kill the unit twice, once on the
+        // delay and once now.
+        //
+        // "now" is consumed with it and nothing is lost: it says the kill is immediate, which
+        // is what an action carrying no delay already says. The word only exists on the card
+        // to contrast with the base effect's "the next time it takes damage".
+        //
+        // Claimed only as the whole remaining tail, for the reason the duration trailer is:
+        // "instead" mid-clause belongs to a replacement construct that has its own parsers,
+        // and taking it here would quietly gut them.
+        $replacesPrevious = false;
+        if (in_array(array_slice($canonicalWords, $pos), [['now', 'instead'], ['instead']], true)) {
+            $replacesPrevious = true;
+            $pos = count($canonicalWords);
+        }
+
         if (array_slice($canonicalWords, $pos) === ['until', 'i', 'leave', 'the', 'play area']) {
             $pendingDuration ??= ['kind' => 'while_source_on_board', 'condition' => null];
             $pos += 5;
@@ -1496,6 +1561,10 @@ final class ActionEffectParser
         // nodes that state none keep their exact existing shape.
         if ($duration !== null) {
             $firstAction['duration'] = $duration;
+        }
+        // Same optional-key discipline again: only a clause that says "instead" carries it.
+        if ($replacesPrevious) {
+            $firstAction['replacesPrevious'] = true;
         }
         // Same optional-key discipline: only a replace that names its replacement carries it.
         if ($replacement !== null) {

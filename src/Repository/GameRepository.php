@@ -3,7 +3,9 @@
 namespace App\Repository;
 
 use App\Core\Game\Entity\Game;
+use App\Core\Rule\Entity\GameRule;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -48,6 +50,26 @@ class GameRepository extends ServiceEntityRepository
     public function countCardsGroupedByGame(): array
     {
         return $this->countGrouped('cards');
+    }
+
+    /**
+     * The first game whose rulebook has been imported — what `/rules` shows when the URL
+     * names no game.
+     *
+     * Deliberately not "the first game": a game with no rules would render an empty browser
+     * with a working table of contents holding nothing, which reads as a bug rather than as
+     * the missing import it is. The rules live in their own tables, so this is a join and
+     * not a collection count.
+     */
+    public function findFirstWithRules(): ?Game
+    {
+        return $this->createQueryBuilder('g')
+            ->innerJoin(GameRule::class, 'r', Join::WITH, 'r.game = g')
+            ->orderBy('g.name', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult()
+        ;
     }
 
     /**

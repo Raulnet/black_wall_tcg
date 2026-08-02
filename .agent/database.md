@@ -22,6 +22,28 @@ test le verrouille.
 booléen dit donc « interdite dans le format qui nous intéresse », rien de plus. Passer au
 multi-format demanderait une table `card_legality` clefée par (carte, format).
 
+## Le règlement : structure et traduction sont deux tables
+
+Comme la banlist, **tout TCG a un règlement numéroté** — `game_rules` vit donc dans
+`src/Core/Rule/`, et le parsing du document d'un jeu donné reste dans son plugin
+(`Plugin/Riftbound/Service/RuleImport/`).
+
+Deux tables et non une, parce que structure et traduction n'ont pas la même durée de vie :
+le document français de Riftbound traduit une révision plus ancienne (2 045 lignes de règle
+contre 2 332, 346 numéros qu'il est seul à porter). Une colonne `locale` sur une table
+unique dupliquerait la hiérarchie par langue et laisserait les deux copies se contredire
+sur la question qu'un numéro ne doit jamais rendre ambiguë : qui est le parent de qui.
+
+- `game_rules` — le numéro, le type (partie / section / règle), la profondeur, le parent, la
+  section, la partie, et les renvois résolus dans les deux sens. **`position` porte l'ordre,
+  pas le numéro** : `103.2.b` se lit entre `103.2.a.3` et `103.2.b.1`, la numérotation mêle
+  chiffres et lettres au même niveau et ne trie donc pas — l'ordre du document, si.
+- `game_rule_texts` — un texte par langue, avec les marques markdown du document intactes.
+
+Les deux sont **entièrement dérivées** : `riftbound:rules:import` les reconstruit depuis le
+document, aucune donnée n'y est saisie à la main. C'est ce qui rend les rétroliens sûrs à
+dénormaliser en JSON — rien d'autre que l'import ne les écrit.
+
 ## Champs JSON
 
 Les champs JSON sont utilisés uniquement quand le format est trop variable pour des colonnes fixes.
@@ -38,6 +60,8 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `cards`                | `game_id`       | Table parente CTI                        |
 | `cards_magic`          | `card.id`       | Attributs Magic                          |
 | `cards_riftbound`      | `card.id`       | Attributs Riftbound                      |
+| `game_rules`           | `game_id`       | Règlement : une ligne par numéro          |
+| `game_rule_texts`      | `game_rules.id` | Le texte d'une règle dans une langue      |
 | `card_effects`         | `card_id`       | Effets déclarés (complète les scripts Lua)|
 | `card_combos`          | `game_id`       | Combos définies                          |
 | `decks`                | `game_id`       | Decks joueurs et IA                      |

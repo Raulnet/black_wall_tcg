@@ -1039,6 +1039,19 @@ final class SequenceEffectParser
             );
         }
 
+        // A "the place is an OBJECT's location" fallback belongs here by shape - "Banish a
+        // unit, then its owner plays it TO THE SAME LOCATION" (Temporal Breach ven-066-166)
+        // means where the banished unit was - but NOT by timing, and it was written here and
+        // moved for that reason.
+        //
+        // This parser runs before AstAssembler's event-parameter pass, so a fallback at this
+        // point pre-empts it: "When I move to a battlefield, you may move an enemy unit to
+        // THAT BATTLEFIELD" (Irresistible Faefolk unl-112-219) became the enemy unit's
+        // location instead of `move_completed.to_location`, which is the exact reading the
+        // refusal documented above exists to prevent. SemanticCompletenessTest failed on it,
+        // which is what it is for - the same lesson, and the same landing place, as the
+        // `self` fallback recorded below.
+
         if ($antecedentBindingId !== null) {
             $antecedentIsPlace = $this->bindingNamesBattlefield($steps, $antecedentBindingId);
             $steps = array_map(
@@ -1315,6 +1328,110 @@ final class SequenceEffectParser
     }
 
     /**
+     * Parses one half of an "and"-joined pair, allowing that half to carry its own subject.
+     *
+     * "THEY REVEAL their hand and YOU CHOOSE a Mind card from it." (Decree of Strength
+     * ven-085-166) - both clauses open with a pronoun subject, and the wrapper parser has no
+     * notion of one, so BOTH halves came back unresolved and the split refused a sentence it
+     * was otherwise right about. The subject is stripped and re-attached exactly as
+     * parseWithPossiblePronounSubject does it for a whole sentence; that method runs the
+     * split BEFORE it reaches its own subject handling, so the two could never cooperate
+     * without this.
+     *
+     * The plain wrapper is still tried first, so every clause that already parsed keeps
+     * parsing the same way - this only adds a second attempt where there used to be a
+     * refusal.
+     *
+     * @param list<LexicalToken>        $clause  punctuation already filtered out
+     * @param array<string, mixed>|null $subject set to the clause's own subject, if it had one
+     *
+     * @return array<string, mixed>
+     */
+    private function parseCoordinatedClause(array $clause, ?array &$subject = null): array
+    {
+        $effect = $this->wrapperParser->parse($clause);
+        if (($effect['kind'] ?? null) !== 'unresolved') {
+            return $effect;
+        }
+
+        $subjectMatch = $this->subjectParser->parse($clause);
+        if ($subjectMatch === null) {
+            return $effect;
+        }
+
+        $withSubject = $this->wrapperParser->parse(array_slice($clause, $subjectMatch['consumed']));
+        if (($withSubject['kind'] ?? null) === 'unresolved') {
+            return $withSubject;
+        }
+
+        $subject = $subjectMatch['reference'];
+        if (($withSubject['kind'] ?? null) === 'action') {
+            $withSubject['source'] = $subject;
+            $withSubject = $this->pointOwnZoneAtSubject($withSubject, $subject);
+        }
+
+        return $withSubject;
+    }
+
+    /**
+     * Replaces every dangling reference with a given one, whatever its role.
+     *
+     * @param array<string, mixed>|mixed $node
+     * @param array<string, mixed>       $reference
+     *
+     * @return array<string, mixed>|mixed
+     */
+    private function repointDanglingReferences($node, array $reference)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+
+        if (($node['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
+            return $reference;
+        }
+
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->repointDanglingReferences($value, $reference);
+        }
+
+        return $node;
+    }
+
+    /**
+     * "…and you choose a Mind card FROM IT" - a Choose whose zone the sibling conjunct named.
+     *
+     * @param list<LexicalToken>   $clause     punctuation already filtered out
+     * @param array<string, mixed> $siblingZone the zone the first conjunct read from
+     *
+     * @return array<string, mixed>|null
+     */
+    private function parseChooseFromSiblingZone(array $clause, array $siblingZone): ?array
+    {
+        $subjectMatch = $this->subjectParser->parse($clause);
+        $body = $subjectMatch !== null ? array_slice($clause, $subjectMatch['consumed']) : $clause;
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $body);
+
+        if (($canon[0] ?? null) !== 'chosen' || array_slice($canon, -2) !== ['from', 'it']) {
+            return null;
+        }
+
+        $phrase = array_slice($canon, 1, count($canon) - 3);
+        $match = $this->targetParser->parse($phrase);
+        if ($match === null || $match['consumed'] !== count($phrase)) {
+            return null;
+        }
+
+        $target = $match['target'];
+        $target['bindingId'] ??= 'binding_' . $this->nextBindingId++;
+        $target['zone'] = $siblingZone;
+
+        return ['kind' => 'choose', 'target' => $target];
+    }
+
+    /**
      * Points every dangling pronoun inside a `for_each` body at the item being iterated.
      *
      * Recursive, because a for_each can sit at any depth (inside a conditional's branch, a
@@ -1549,6 +1666,25 @@ final class SequenceEffectParser
         // arrives with none - and collectChooseBindingIds, which does descend into optionals,
         // skips it for exactly that reason. Nothing could point at the chosen unit, so "it"
         // stayed null on a card whose whole second sentence is about it.
+        // "The next time A FRIENDLY UNIT would die, kill this instead. Recall THAT UNIT
+        // exhausted." (Zhonya's Hourglass ogn-077-298) - the object the second sentence is
+        // about is the replacement's SUBJECT, which is a full selection sitting in `subject`
+        // rather than in `target`, so the shape test below never saw it and the recall named
+        // nothing. A would_instead subject is as good an antecedent as a Choose: the
+        // replacement only ever fires for one object, and that object is what "that unit"
+        // means.
+        if ($kind === 'would_instead') {
+            $subject = $step['subject'] ?? null;
+            if (!is_array($subject) || ($subject['reference'] ?? null) !== null
+                || ($subject['filter'] ?? []) === [] || ($subject['bindingId'] ?? null) !== null
+            ) {
+                return null;
+            }
+            $step['subject']['bindingId'] = 'binding_' . $this->nextBindingId++;
+
+            return $step['subject']['bindingId'];
+        }
+
         if ($kind === 'action' || $kind === 'modifier' || $kind === 'choose') {
             $target = $step['target'] ?? null;
             $shapeOk = is_array($target)
@@ -5208,14 +5344,73 @@ final class SequenceEffectParser
             $delayUntilEndOfTurn = true;
         }
 
-        $first = $this->wrapperParser->parse(array_slice($words, 0, $andIndex));
-        $second = $this->wrapperParser->parse(array_slice($words, $andIndex + 1));
+        $firstSubject = null;
+        $secondSubject = null;
+        $first = $this->parseCoordinatedClause(array_slice($words, 0, $andIndex), $firstSubject);
+        $second = $this->parseCoordinatedClause(array_slice($words, $andIndex + 1), $secondSubject);
+
+        // "THEY discard that card AND DRAW 1." (Insightful Investigator unl-135-219), "THEY
+        // gain control of this AND RECALL IT." (Glowstone ven-133-166) - subject ellipsis:
+        // the second conjunct has no subject of its own because it shares the first's. Both
+        // cards used to reach this method with an unresolvable first half, fall through, and
+        // get their shared subject from parseWithPossiblePronounSubject instead; once that
+        // half became parseable the split started winning the race and dropped the subject
+        // from the second action - a silent change of who does the drawing.
+        //
+        // Only filled when the second clause named nobody: an explicit subject there ("They
+        // reveal their hand AND YOU choose…") is a change of subject, not an ellipsis.
+        if ($firstSubject !== null && $secondSubject === null
+            && ($second['kind'] ?? null) === 'action' && ($second['source'] ?? null) === null
+        ) {
+            $second['source'] = $firstSubject;
+            $second = $this->pointOwnZoneAtSubject($second, $firstSubject);
+        }
+        // "They reveal THEIR HAND and you choose a Mind card FROM IT." (Decree of Strength
+        // ven-085-166) - zone ellipsis, the counterpart of the subject ellipsis just above:
+        // "it" is the zone the FIRST conjunct named, and no parser that sees only the second
+        // clause can know which zone that is. The wrapper's own "choose" branch requires the
+        // target phrase to be fully consumed, so the trailing "from it" made it refuse, the
+        // split refused with it, and the card lost both the choice and the "that card" the
+        // next sentence refers to.
+        //
+        // Reads the zone off the sibling rather than guessing a default: if the first clause
+        // named none, nothing happens here.
+        if (($second['kind'] ?? null) === 'unresolved' && is_array($first['fromZone'] ?? null)) {
+            $second = $this->parseChooseFromSiblingZone(
+                array_slice($words, $andIndex + 1),
+                $first['fromZone'],
+            ) ?? $second;
+        }
+
         if (($first['kind'] ?? null) === 'unresolved' || ($second['kind'] ?? null) === 'unresolved') {
             return null;
         }
 
         if ($delayUntilEndOfTurn) {
             return [$this->delayedUntilCleanup(['kind' => 'sequence', 'steps' => [$first, $second]])];
+        }
+
+        // "THE NEXT TIME YOU PLAY A UNIT THIS TURN, ready it AND [Buff] it." (Nami,
+        // Headstrong unl-052-219) - the delay is stated once and covers both clauses, so the
+        // second belongs INSIDE it. Split as siblings, the buff happened immediately and to
+        // nothing in particular, while the ready waited for the unit.
+        //
+        // The same reading the caller at the top of parse() already applies when it holds the
+        // delayed wrapper itself; here the wrapper is what the first half PARSED TO, which
+        // that branch cannot see. The second clause's pronoun is repointed at the same
+        // referent the first one uses - it means the same object, and inside the delay the
+        // event parameter is the only thing it can be.
+        if (($first['kind'] ?? null) === 'delayed' && is_array($first['appliedEffect'] ?? null)
+            && ($second['kind'] ?? null) !== 'delayed'
+        ) {
+            $inner = $first['appliedEffect'];
+            $reference = $inner['target']['reference'] ?? null;
+            if (is_array($reference)) {
+                $second = $this->repointDanglingReferences($second, $reference);
+            }
+            $first['appliedEffect'] = ['kind' => 'sequence', 'steps' => [$inner, $second]];
+
+            return [$first];
         }
 
         return [$first, $second];

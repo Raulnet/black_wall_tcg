@@ -1,0 +1,25 @@
+{#
+    Sommaire du règlement — `docs/getdesign.md` §12.5.
+
+    Les 45 sections groupées par les 4 parties. Il est **permanent** et non repliable : à
+    2 332 règles, l'écran ne peut pas être la page, donc la section est l'unité de page — et
+    une unité de page a besoin d'un index qui ne disparaît pas quand on lit.
+
+    `contents` arrive plat, parties et sections mélangées dans l'ordre du document : c'est
+    une liste de 49 lignes dont 4 ouvrent un groupe, et la reconstruire en arbre côté PHP
+    coûterait une passe pour n'économiser aucune ici.
+
+    Paramètres : `contents`, `locale`, `current` (index de la section active), `game`.
+#}
+{% for entry in contents %}
+    {% set text = entry.getText(locale) %}
+    {% if entry.kind.value == 'part' %}
+        <div class="rb-toc__part">{{ entry.ruleIndex }} — {{ text ? text.label : entry.ruleIndex }}</div>
+    {% else %}
+        <a class="rb-toc__link {{ entry.ruleIndex == current ? 'active' : '' }}"
+           {{ entry.ruleIndex == current ? 'aria-current="true"' : '' }}
+           href="{{ path('app_rule_index', { game: game.id, section: entry.ruleIndex }) }}">
+            <span class="rb-toc__num">{{ entry.ruleIndex }}</span> {{ text ? text.label : '' }}
+        </a>
+    {% endif %}
+{% endfor %}

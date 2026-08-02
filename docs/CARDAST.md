@@ -163,6 +163,14 @@ d'abord qu'on vérifie que le schéma ne sait vraiment pas le dire.
 - `NoopJsonSchemaValidator` est toujours actif : **il n'y a pas de validation JSON Schema
   réelle branchée dans le pipeline**. « 100 % résolu » veut dire « aucun nœud `unresolved` »,
   pas « la sémantique est prouvée ».
+- Le diff de corpus est donc le seul filet, et il ne sert à rien s'il est bruyant : **ne
+  jamais tirer un identifiant de binding du compteur partagé** pour un nœud minté à la marge.
+  Ce compteur court sur toute la génération, si bien qu'un identifiant consommé renumérote
+  toutes les cartes suivantes — des centaines d'artefacts réécrits autour d'un changement à
+  deux cartes. Les identifiants littéraux fixes existent pour ça (`reveal_target_1`,
+  `cost_gated_choice_1`, `base_effect_target_1`). Corollaire pour les **tests** : ne jamais
+  affirmer un nom de binding, toujours comparer une référence au `bindingId` du nœud qu'elle
+  doit désigner, **dans un seul assemblage** — le compteur avance à chaque appel.
 
 <a id="aval"></a>
 ## 5. Ce que le pipeline alimente
@@ -187,13 +195,15 @@ sont là pour crier quand la liste bouge — deux fois ils ont fait leur travail
 Le tableau ci-dessous n'est **pas** l'état courant — demandez-le à `make ast-report`. C'est la
 trajectoire, pour savoir si l'effort paie encore :
 
-| | départ | après la 1re série | après la 2e série (2026-08-02) |
-|---|---|---|---|
-| Cartes perdant du texte | 252 / 1 180 (21,4 %) | 179 (15,2 %) | **97 (8,2 %)** |
-| Nœuds | 290 | 196 | **106** |
-| Références pendantes | 49 | 37 | **21** |
-| Sites de rejet volontaire | — | 3 | **0** |
-| Nœuds non résolus | 0 | 0 | 0 |
+| | départ | après la 1re série | après la 2e série | après la 3e série (2026-08-03) |
+|---|---|---|---|---|
+| Cartes perdant du texte | 252 / 1 180 (21,4 %) | 179 (15,2 %) | 97 (8,2 %) | **17 (1,4 %)** |
+| Nœuds | 290 | 196 | 106 | **18** |
+| Références pendantes | 49 | 37 | 21 | **3** |
+| Sites de rejet volontaire | — | 3 | 0 | 0 |
+| Nœuds non résolus | 0 | 0 | 0 | 0 |
+
+`report-gaps` compte donc **20 lignes** au total, contre 217 au début de la 2e série.
 
 ### Ce que la 2e série a coûté à ce tableau lui-même
 
@@ -229,6 +239,44 @@ Ce qui reste n'est toujours pas une liste de trous mais **des chantiers de modé
 **`gain_point` a disparu du rapport** (20 nœuds) : le mot « point » n'était pas du bruit à
 ignorer mais un nom de mesure que seule l'orthographe « gain » consommait ; « score » passait
 par la table de verbes générique et le laissait tomber.
+
+### Ce que la 3e série a appris (2026-08-03)
+
+Elle n'a presque pas ajouté de vocabulaire — deux entrées, `location_of_event_param` et
+`ActionEffectNode.replacesPrevious` (schéma 2.137). L'essentiel du gain est venu de **coder
+des règles de grammaire déjà connues à un endroit qu'elles n'atteignaient pas** :
+
+- **La coordination était le trou principal.** `tryParseTwoClausesJoinedByAnd` exigeait un
+  verbe juste après « and ». Or une seconde proposition peut ouvrir sur « you may » (Rebuttal),
+  sur **son propre sujet** (« They reveal their hand and **you** choose… », Decree of
+  Strength), ou **omettre le verbe** en n'en répétant que le cadre d'arguments (« Deal 4 to
+  that unit and **1 to** each other enemy unit there », Crescent Strike). Chaque refus
+  emportait toute la seconde moitié dans `_unparsedContext`. Corollaire immédiat : dès que
+  la moitié gauche est devenue analysable, la **coupure a gagné des courses qu'elle perdait**
+  et a fait tomber le sujet partagé de la moitié droite — deux cartes silencieusement
+  changées, rattrapées par le diff de corpus. Élargir un split oblige à traiter l'ellipse
+  qu'il rend visible.
+- **La portée d'un antécédent est une propriété du nœud, pas de la phrase.** Trois passes
+  ajoutées, chacune à une portée différente : le corps d'un `for_each` (l'itérateur lie ses
+  propres pronoms), le `subject` d'un `would_instead`, et — seul cas inter-**abilities** — la
+  clause bonus « [Legion] — Kill it now instead », dont le référent est dans un autre
+  `AbilityNode`. Aucune passe existante ne pouvait les voir : toutes travaillent dans une
+  ability, à raison.
+- **« at a battlefield » ne construit rien.** Sans qualificatif, la phrase produit un
+  `zone.zoneId = 'battlefield'` et `location: null` — un *genre* de zone, pas un nœud. Le
+  commentaire de `mintZoneLocationBinding` affirmait couvrir Stormbringer et Against the Odds ;
+  il ne les couvrait pas, parce que « a battlefield **you control** » construit un nœud et « a
+  battlefield » tout court n'en construit pas. Deux formulations identiques à la lecture,
+  deux arbres différents.
+- **Le placement d'un repli reste le sujet principal.** Un repli « le lieu = la position de
+  l'objet lié », écrit dans `SequenceEffectParser`, a préempté les paramètres d'événement et
+  cassé Irresistible Faefolk — exactement la leçon déjà consignée pour `resolveSelfPronouns`,
+  redécouverte parce qu'elle n'avait pas été *appliquée*, seulement écrite. `SemanticCompletenessTest`
+  l'a arrêté. Il vit maintenant dans `AstAssembler`, restreint aux **sorts** : un sort n'a pas
+  de déclencheur, donc aucun paramètre d'événement ne pouvait répondre à sa place.
+- **`?? null === null` ne peut pas détecter un null.** Une référence pendante *est* un null ;
+  la forme coalescente ne distingue pas « la clef vaut null » de « la clef est absente » et la
+  branche ne s'allume jamais. `array_key_exists`, partout où l'on cherche un pendant.
 
 <a id="antecedents"></a>
 ## 7. Les antécédents de pronom — ce qui est câblé et ce qui ne l'est pas

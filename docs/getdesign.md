@@ -1,10 +1,18 @@
 # Guide de design — thème *Neon Rift* (Bootstrap 5.3)
 
-> État : **socle implémenté** — étapes 1–8, 8bis, 11–13 du plan §18. Restent ouverts : le rail
-> latéral (§9.2), les symboles de domaine (§20), les onglets secondaires de la fiche de deck
-> (§9.4, §12.3), la recherche par besoin (§11), les petits multiples par domaine (§12.4) et le
-> règlement (§12.5-12.6, étape 13ter — spécifié et maquetté, pas encore implémenté).
-> Dernière mise à jour : 2026-08-02.
+> État : **socle implémenté** — étapes 1–8, 8bis, 11–13 et 13ter du plan §18. Restent ouverts :
+> le rail latéral (§9.2), les symboles de domaine (§20), les onglets secondaires de la fiche de
+> deck (§9.4, §12.3), la recherche par besoin (§11) et les petits multiples par domaine (§12.4).
+> Dernière mise à jour : 2026-08-03.
+>
+> Le règlement (§12.5-12.6, étape 13ter) est en place — `/rules`, `/rules/{numéro}` et
+> `/api/rules/{jeu}/{numéro}`, sur 2 381 entrées chargées en base par `riftbound:rules:import`,
+> renvois résolus **dans les deux sens**. Trois éléments de §12.5-12.6 en sont absents, et
+> chacun parce qu'il demande une donnée que le dépôt n'a pas :
+> les **termes définis** ne sont pas liés (il manque l'index terme → règle de définition,
+> §20) ; le **titre court en français** de la fiche n'existe pas rule par rule, la section
+> faisant autorité tient ce rôle ; et **« Appliquée dans le produit »** demanderait une table
+> règle → code que rien ne porte — l'inventer donnerait une liste plausible et fausse.
 >
 > Ce document définit la couche de présentation. Il ne décrit ni le moteur, ni les KPI, ni le
 > pipeline CardAst — il décrit **comment leurs sorties s'affichent, et comment on navigue entre
@@ -1521,18 +1529,30 @@ templates/
 │  ├─ show.html.twig           → squelette §12.3 : deckhead, légalité, colonne collante
 │  ├─ _analysis.html.twig      → graphes §12.4 (courbe, barre empilée, jauge)
 │  └─ {_default,riftbound}/cards.html.twig → groupes en ordre de mise en place + 3 vues
-└─ card/
-   ├─ _grid.html.twig          → grille de vignettes .rb-card-tile (§15.10)
-   ├─ _domains.html.twig       → badges de domaine (§15.5), sans symbole — cf. §20
-   └─ {_default,riftbound}/detail.html.twig → panneaux de fiche (§12.1)
+├─ card/
+│  ├─ _grid.html.twig          → grille de vignettes .rb-card-tile (§15.10)
+│  ├─ _domains.html.twig       → badges de domaine (§15.5), sans symbole — cf. §20
+│  └─ {_default,riftbound}/detail.html.twig → panneaux de fiche (§12.1)
+└─ rule/
+   ├─ index.html.twig          → navigateur §12.5 : sommaire · section · mini-plan
+   ├─ show.html.twig           → page de la fiche — un conteneur, rien d'autre
+   ├─ _ruleview.html.twig      → LE composant §12.6, prévu aussi pour l'offcanvas
+   ├─ _rule.html.twig          → une règle : numéro en gouttière, data-depth
+   └─ _toc.html.twig           → les 45 sections groupées par les 4 parties
 
 src/
 ├─ Core/Card/Query/CardFilterChip.php        → critères actifs en puces (§10.2)
 ├─ Core/Deck/Query/DeckAnalysisSummary.php   → KPI persistés → formes de graphe (§12.4)
 ├─ Core/Deck/Legality/LegalityCheck.php      → une ligne de checklist (§12.3)
+├─ Core/Rule/Entity/{GameRule,GameRuleText,RuleKind}.php → le règlement en base (§12.5)
+├─ Core/Rule/Query/{RulePoint,RulePointFactory}.php      → le contexte d'une règle (§12.6)
 ├─ Core/Contract/{DeckLegalityInterface,PipelineHealthInterface}.php
+├─ Api/RuleController.php                    → GET /api/rules/{jeu}/{numéro}
+├─ Controller/RuleController.php             → /rules et /rules/{numéro}
 ├─ Plugin/Riftbound/Service/RiftboundDeckLegality.php  → les numéros de règle, côté plugin
+├─ Plugin/Riftbound/Service/RuleImport/      → lit le document, extrait les 201 renvois
 ├─ Plugin/Riftbound/Service/CardAstPipelineHealth.php  → lit var/cardast-run.json
+├─ Twig/RuleTextExtension.php                → markdown du règlement → HTML (§12.5)
 └─ Twig/NavigationExtension.php              → les jeux du sélecteur de contexte (§9.1)
 
 tools/design/
@@ -1546,6 +1566,16 @@ au jeu courant », et l'application n'a pas de jeu courant persisté), la pastil
 `.rb-nav-badge` et les onglets secondaires de §12.3 (leurs écrans n'existent pas — un onglet
 qui ne mène nulle part coûte plus cher qu'un onglet absent), les petits multiples par domaine
 (§12.4), et le rendu du texte de règles §12.2 (dépend des symboles).
+
+Trois manques propres au règlement, tous faute de donnée et non faute de temps : les **termes
+définis** ne sont pas liés (§20 — rien ne dit laquelle des 106 occurrences en gras de
+`**Battlefield**` le définit, et un terme sans définition connue doit rester en gras simple
+plutôt que devenir un lien mort) ; le **titre court en français** de la fiche §12.6 n'existe
+nulle part rule par rule, la section faisant autorité l'a remplacé ; et **« Appliquée dans le
+produit »** demande une table règle → code que le dépôt ne porte pas. La déduire d'un `grep`
+sur les numéros cités en commentaire produirait une liste plausible et fausse — précisément
+ce que §2.3 de `PROJECT_GUIDELINES.md` interdit. Ce dernier bloc est celui qui manque le
+plus : c'est lui qui ferme la boucle règle → contrainte du code.
 
 
 ---

@@ -95,6 +95,18 @@
                            {{ active == 'deck' ? 'aria-current="page"' : '' }}
                            href="{{ path('app_deck_index') }}">Decks</a>
                     </li>
+                    {#
+                        Cinquième et dernière entrée — §9.1 en autorise cinq au maximum, et
+                        celle-ci prend la place restante. Le règlement mérite le premier
+                        niveau : c'est ce que citent la checklist de légalité, les
+                        diagnostics et les infobulles de mot-clé (§12.6), donc l'écran vers
+                        lequel le reste de l'application pointe le plus souvent.
+                    #}
+                    <li class="nav-item">
+                        <a class="nav-link {{ active == 'rule' ? 'active' : '' }}"
+                           {{ active == 'rule' ? 'aria-current="page"' : '' }}
+                           href="{{ path('app_rule_index') }}">Rules</a>
+                    </li>
                 </ul>
 
                 {#

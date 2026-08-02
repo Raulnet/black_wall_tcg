@@ -15,6 +15,7 @@ suit le chemin (`App\Plugin\Riftbound\Service\{Domaine}`) :
 | `Service/CardImport/` | Import du corpus de cartes et miroir des images (`riftbound:game:create`) |
 | `Service/DeckImport/` | Lecture des listes de decks `Resources/Decks/*.txt` et résolution en `Deck`/`DeckCard` (`riftbound:decks:import`) |
 | `Service/DeckAnalyse/` | KPI hypergéométriques, borne d'usage et lecture des artefacts CardAst (`document/deck-analyse/`) |
+| `Service/RuleImport/` | Lecture de `document/RiftboundCoreRules_*.md` vers `game_rules`/`game_rule_texts` (`riftbound:rules:import`) |
 
 Un nouveau service va dans le domaine qu'il sert, pas à la racine de `Service/`. Les tests
 miroitent ce découpage sous `tests/Plugin/Riftbound/Service/{Domaine}/`.
@@ -46,6 +47,18 @@ Deux accès, selon ce qu'on sait :
 
 L'index est **dérivé mécaniquement** — le régénérer (one-liner en fin de fichier) après toute
 mise à jour du règlement plutôt que corriger les numéros de ligne à la main.
+
+Un troisième accès existe désormais, mais **pas pour cette session de travail** : le même
+document est chargé en base par `riftbound:rules:import` (2 381 entrées, 201 renvois résolus
+dans les deux sens) et servi par `/rules` et `/api/rules/riftbound/{index}`. C'est l'accès
+de l'application et de son lecteur, pas le tien : `grep` sur le fichier reste plus rapide
+qu'une requête, et surtout le document reste la source — la base en est une projection,
+reconstruite à chaque import. Ne jamais corriger une règle en base ; corriger le document.
+
+Ce que la base sait et que le document ne dit pas : **qui cite une règle donnée**. Les 201
+renvois `_See_ **_rule NNN_**` sont extraits dans les deux sens, donc
+`/api/rules/riftbound/349` répond aussi « ces 20 règles dépendent de celle-ci » — la question
+qu'un PDF de règlement ne sait pas poser.
 
 Pour le travail sur le pipeline CardAst (l'essentiel de l'activité actuelle sur ce
 plugin), les références faisant autorité sont :

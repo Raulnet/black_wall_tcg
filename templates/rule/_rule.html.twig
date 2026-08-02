@@ -1,0 +1,48 @@
+{#
+    Une règle — `docs/getdesign.md` §12.5, maquette `/design/rules.html`.
+
+    Le numéro vit dans une gouttière, à droite, en mono atténué. C'est la décision qui
+    change le plus la lisibilité : dans le document source il est en ligne
+    (`103.2.b. Your Main Deck can…`), donc **chaque phrase commence par un numéro** et l'œil
+    se hache sur 2 332 entrées. Sorti du flux, il devient une échelle qu'on balaie.
+
+    `data-depth` porte la profondeur réelle (1 à 5) ; c'est le thème qui plafonne
+    l'indentation à 4 crans — le numéro complet porte déjà toute la hiérarchie, cinq crans
+    mangeraient la largeur de lecture pour 51 règles.
+
+    Deux liens, deux rôles, et l'écart avec la maquette est assumé :
+    - `.rb-rule__id` → l'ancre dans la page (`#r-103-2-b`), comme en §12.5 ;
+    - `.rb-rule__anchor` (le `#` discret) → **la fiche de la règle**, pas le fragment. Le
+      lien permanent d'une règle, c'est sa page : un fragment ne survit pas à un changement
+      de section, `/rules/103.2.b` oui. Il est posé par le filtre `rule_text` et non ici,
+      parce qu'il doit tomber à la fin de la *phrase* — 231 règles portent un bloc d'exemple
+      après elle, et le `#` s'y retrouverait seul sur une ligne.
+
+    Paramètres : `rule`, `locale`, et `modifier` ('', 'rb-rule--context' ou 'rb-rule--focus').
+#}
+{% set modifier = modifier|default('') %}
+{% set text = rule.getText(locale) %}
+{% set anchor = 'r-' ~ rule.ruleIndex|replace({'.': '-'}) %}
+
+<div class="rb-rule {{ modifier }}" data-depth="{{ rule.depth }}" id="{{ anchor }}">
+    {% if modifier == 'rb-rule--focus' %}
+        {# La règle regardée ne se lie pas à elle-même. #}
+        <span class="rb-rule__id">{{ rule.ruleIndex }}</span>
+    {% else %}
+        <a class="rb-rule__id" href="#{{ anchor }}">{{ rule.ruleIndex }}</a>
+    {% endif %}
+
+    {#
+        `lang="en"` sur le corps seulement : le texte du règlement reste en anglais (§12.5 —
+        le projet s'y ancre par numéro exact, une traduction maison divergerait en silence),
+        alors que le chrome autour est en français. Sans cet attribut, un lecteur d'écran
+        lirait l'anglais avec la prosodie française.
+    #}
+    <div class="rb-rule__body" lang="en">
+        {%- if text -%}
+            {{ text.text|rule_text(rule, modifier == '') }}
+        {%- else -%}
+            <em class="text-muted">Pas de texte pour la locale {{ locale }}.</em>
+        {%- endif -%}
+    </div>
+</div>

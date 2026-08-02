@@ -1373,12 +1373,31 @@ final class TargetPhraseParser
             && ($canonicalWords[$pos + 2] ?? null) === 'same'
             && in_array($canonicalWords[$pos + 3] ?? null, ['battlefield zone', 'location'], true)
         ) {
-            $zone = [
-                'zoneId' => 'battlefield', 'owner' => null,
-                'location' => TargetNodeFactory::forReference(
-                    ['role' => 'location_of_binding', 'targetBindingId' => null],
-                ),
-            ];
+            // "Swap the Might of TWO UNITS AT THE SAME BATTLEFIELD this turn." (Switcheroo
+            // sfd-145-221) - when the phrase selects a GROUP, "the same battlefield" is not a
+            // place named elsewhere in the sentence: it is a constraint the members place on
+            // EACH OTHER, and there is no antecedent to point at because none is meant. Left
+            // as the dangling `location_of_binding` below it stayed unresolved forever, on a
+            // card where nothing was missing from the text at all.
+            //
+            // The group is what licenses the reading, so the count is the test: a singular
+            // "at the same battlefield" does mean somewhere already named, and keeps pointing
+            // there.
+            $isGroup = ($quantity['amount'] ?? 0) >= 2
+                || in_array($determinerWord, ['each', 'every', 'all'], true);
+            if ($isGroup) {
+                if (!in_array('is_at_same_location', $namedConditions, true)) {
+                    $namedConditions[] = 'is_at_same_location';
+                }
+                $zone = ['zoneId' => 'battlefield', 'owner' => null, 'location' => null];
+            } else {
+                $zone = [
+                    'zoneId' => 'battlefield', 'owner' => null,
+                    'location' => TargetNodeFactory::forReference(
+                        ['role' => 'location_of_binding', 'targetBindingId' => null],
+                    ),
+                ];
+            }
             $pos += 4;
         }
 

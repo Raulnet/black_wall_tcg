@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\RuleImport;
+
+/**
+ * What one import wrote, and what it could not.
+ *
+ * Mutable and public — this is a tally filled in as the importer walks the document, the
+ * same shape `RiftboundDeckImportReport` uses for the deck lists.
+ */
+final class RulebookImportReport
+{
+    public int $rulesCreated = 0;
+
+    public int $rulesUpdated = 0;
+
+    public int $textsCreated = 0;
+
+    public int $textsUpdated = 0;
+
+    /** Rows dropped because they left the source document. */
+    public int $removed = 0;
+
+    /** Cross-references that resolved to a rule of this game. */
+    public int $referencesResolved = 0;
+
+    /**
+     * Cited numbers matching no rule in the corpus.
+     *
+     * Not an error to abort on: the document does cite loosely in places, and a missing
+     * target costs one dead link, not a broken import. It is reported because a number that
+     * resolves to nothing is precisely what §12.6 refuses to render — a rule reference must
+     * lead somewhere or not be shown.
+     *
+     * @var list<array{from: string, to: string}>
+     */
+    public array $danglingReferences = [];
+
+    /**
+     * Indexes present in a translation but absent from the structure.
+     *
+     * Only a non-reference locale can produce these, and they are the expected symptom of
+     * translating an older revision: the French document numbers rules the English one has
+     * since renumbered or dropped. Listed rather than created, because inventing a rule the
+     * authoritative document does not have is the one thing the numbering must never do.
+     *
+     * @var list<string>
+     */
+    public array $unmatchedIndexes = [];
+
+    /**
+     * @var list<array{line: int, content: string}>
+     */
+    public array $unrecognisedLines = [];
+}

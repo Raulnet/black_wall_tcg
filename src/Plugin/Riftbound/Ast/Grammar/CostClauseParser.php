@@ -213,6 +213,11 @@ final class CostClauseParser
         $cost = match ($canonicalWords[0] ?? null) {
             'recycle' => $this->parseRecycle($rest),
             'discard' => $this->parseDiscard($rest),
+            // "you may [BURN 1] TO give me +1 [M] this turn." (Shadow Order Disciple
+            // ven-095-166) - rule 431's Burn action paid as a cost. Every other cost verb in
+            // this table was already here; this one was only ever an EFFECT, so the clause
+            // parsed as a bare burn and lost the purpose clause it exists for.
+            'burn' => $this->parseBurn($rest),
             'kill' => $this->parseKill($rest),
             'banish' => $this->parseBanish($rest),
             'channel' => $this->parseChannel($rest),
@@ -311,6 +316,23 @@ final class CostClauseParser
         }
 
         return null;
+    }
+
+    /**
+     * "[Burn 1]" - rule 431: put the top N cards of your Main Deck into your trash.
+     *
+     * Numeric only: the rule fixes WHICH cards are burnt (the top ones), so there is nothing
+     * for a target to say, and a "burn" followed by anything else is not this cost.
+     *
+     * @param list<string> $words words after "burn"
+     */
+    private function parseBurn(array $words): ?array
+    {
+        if (count($words) !== 1 || !ctype_digit($words[0])) {
+            return null;
+        }
+
+        return ['kind' => 'burn', 'amount' => ['kind' => 'constant', 'amount' => (int) $words[0]]];
     }
 
     /** @param list<string> $words words after "discard" */

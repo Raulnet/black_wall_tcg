@@ -1,0 +1,117 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rules{% endblock %}
+
+{#
+    Navigateur de règlement — archétype H, `docs/getdesign.md` §12.5, maquette
+    `/design/rules.html` vue A.
+
+    Pleine largeur comme la grille de cartes : trois colonnes (sommaire · texte · mini-plan)
+    n'entrent pas dans un `container` centré sans que la colonne de lecture ne tombe sous la
+    largeur confortable — or c'est la seule chose que cette page existe pour montrer.
+#}
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'rule', currentGame: game }) }}
+
+    <main class="container-fluid px-4 py-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ path('app_game_index') }}">Games</a></li>
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_game_show', { id: game.id }) }}">{{ game.name }}</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">Rules</li>
+            </ol>
+        </nav>
+
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">Rules</h1>
+            <span class="rb-pagehead__count">{{ total }}</span>
+            <div class="rb-pagehead__meta">
+                <span class="rb-label">{{ game.name }}</span>
+                <span class="rb-label">{{ locale }}</span>
+            </div>
+        </div>
+
+        <div class="rb-rulebrowser">
+
+            <nav class="rb-rulebrowser__toc" aria-label="Sommaire du règlement">
+                {#
+                    Un seul champ pour les deux accès que décrit déjà le `CLAUDE.md` du
+                    plugin : *numéro connu* → saut direct, *sujet* → recherche. C'est la
+                    forme de la saisie qui tranche, côté serveur, à la validation — deux
+                    champs obligeraient à choisir avant de savoir, et le projet n'a aucune
+                    chaîne d'assets pour le faire à la frappe (`.agent/frontend.md`).
+                #}
+                <form class="rb-rulesearch mb-3" method="get" action="{{ path('app_rule_index') }}" role="search">
+                    <input type="hidden" name="game" value="{{ game.id }}">
+                    <input class="form-control form-control-sm" type="search" name="q"
+                           value="{{ query }}" placeholder="Numéro ou sujet…"
+                           aria-label="Rechercher une règle">
+                </form>
+
+                {{ include('rule/_toc.html.twig', {
+                    contents: contents,
+                    locale: locale,
+                    current: section ? section.ruleIndex : null,
+                    game: game,
+                }) }}
+            </nav>
+
+            <div>
+                {% if results is not null %}
+                    <h2 class="rb-hud-title">Résultats pour « {{ query }} »</h2>
+                    <p class="rb-label mb-4">{{ results|length }} règle(s)</p>
+
+                    {% for rule in results %}
+                        {{ include('rule/_rule.html.twig', { rule: rule, locale: locale, game: game }) }}
+                    {% else %}
+                        {#
+                            Aucun résultat n'est pas une erreur : le règlement fait 2 332
+                            lignes en anglais, et la moitié des questions qu'on lui pose
+                            utilisent le vocabulaire des cartes, pas le sien (règle 051).
+                        #}
+                        <p class="text-muted">
+                            Aucune règle ne contient « {{ query }} ». Le texte du règlement est en
+                            anglais et emploie un vocabulaire distinct de celui des cartes —
+                            <a href="{{ path('app_rule_show', { index: '051', game: game.id }) }}">la règle 051
+                            le dit elle-même</a>.
+                        </p>
+                    {% endfor %}
+
+                {% elseif section %}
+                    {% set sectionText = section.getText(locale) %}
+                    <h2 class="rb-hud-title">{{ section.ruleIndex }}. {{ sectionText ? sectionText.label : '' }}</h2>
+                    <p class="rb-label mb-4">{{ rules|length }} règles</p>
+
+                    {% for rule in rules %}
+                        {{ include('rule/_rule.html.twig', { rule: rule, locale: locale, game: game }) }}
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            {#
+                Mini-plan de la section : ses règles de premier niveau, pas toutes. Une
+                section compte jusqu'à deux cents entrées ; un plan qui les reprend n'est
+                plus un plan, c'est la section une seconde fois.
+            #}
+            <nav class="rb-rulebrowser__mini" aria-label="Plan de la section">
+                {% if results is null and rules is not empty %}
+                    <div class="rb-hud-title">Dans cette section</div>
+                    {% for rule in rules|filter(r => r.depth == 1) %}
+                        {% set body = rule.getText(locale) %}
+                        <a class="rb-toc__link" href="#r-{{ rule.ruleIndex|replace({'.': '-'}) }}">
+                            <span class="rb-toc__num">{{ rule.ruleIndex }}</span>
+                            {#
+                                Marques markdown retirées et rien d'autre : le plan est une
+                                liste de repères, pas un second rendu du texte — le gras y
+                                attirerait l'œil hors de la colonne de lecture.
+                            #}
+                            {{ body ? body.text|replace({'**': '', '_': '', '*': ''})|slice(0, 44) : '' }}
+                        </a>
+                    {% endfor %}
+                {% endif %}
+            </nav>
+        </div>
+    </main>
+{% endblock %}

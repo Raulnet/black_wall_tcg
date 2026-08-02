@@ -53,6 +53,15 @@ final class AbilitySegmenter
     private const BARE_STANDALONE_PATTERN =
         '/^(?P<term>\p{L}[\p{L}\-]*(?:\s+\d+)?)$/u';
 
+    /** A line that is a bare (unbracketed) word followed by NOTHING BUT cost symbols -
+     *  "Equip :rb_rune_body:" (Jagged Cutlass ven-073-166). The same source-data defect
+     *  BARE_STANDALONE_PATTERN exists for, in the one shape that carries a trailer: every
+     *  other corpus Equip is written "[Equip] <cost>". The trailer is restricted to symbols
+     *  precisely so this cannot swallow an ordinary sentence that happens to open with a word
+     *  the dictionary also knows as a keyword - a cost run is not a sentence. */
+    private const BARE_LEAD_COST_PATTERN =
+        '/^(?P<term>\p{L}[\p{L}\-]*)\s+(?P<trailer>(?::rb_[a-z0-9_]+:\s*)+)\.?$/u';
+
     public function __construct(
         private readonly KeywordIdLookupInterface $keywordLookup,
     ) {
@@ -127,6 +136,23 @@ final class AbilitySegmenter
             return [[
                 'kind' => AbilitySegmentKind::StandaloneReference,
                 'term' => trim($bareMatch['term']),
+                'reminder' => $reminder,
+            ]];
+        }
+
+        // "Equip :rb_rune_body: (:rb_rune_body:: Attach this to a unit you control.)" (Jagged
+        // Cutlass ven-073-166) - the trailer form of the missing-brackets defect just above.
+        // Left as content, "Equip" lexed as the Action 'attach' and the card became a static
+        // attach with the cost in _unparsedContext: a piece of Equipment that equips for
+        // free. KeywordAbilityResolver::buildEquip has built this correctly all along - it
+        // was simply never reached, because nothing recognised the line as a keyword ability.
+        if (preg_match(self::BARE_LEAD_COST_PATTERN, $head, $bareLeadMatch) === 1
+            && $this->keywordLookup->isKnownKeywordId(TermNormalizer::normalize($bareLeadMatch['term']))
+        ) {
+            return [[
+                'kind' => AbilitySegmentKind::KeywordWithTrailer,
+                'term' => trim($bareLeadMatch['term']),
+                'trailer' => trim($bareLeadMatch['trailer']),
                 'reminder' => $reminder,
             ]];
         }

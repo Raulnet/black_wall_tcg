@@ -20,6 +20,8 @@ Le HTML rendu utilise Bootstrap 5.3 comme unique librairie de design — voir
 | `GET /`            | HomeController     | Page d'accueil                 |
 | `GET /cards`       | CardController     | Grille de cartes paginée       |
 | `GET /cards/{id}`  | CardController     | Fiche d'une carte              |
+| `GET /rules`       | RuleController     | Navigateur de règlement        |
+| `GET /rules/{index}` | RuleController   | Fiche d'une règle (`103.2.b`)  |
 | `GET /deck`        | DeckController     | Shell du deck builder          |
 | `GET /game/{id}`   | GameController     | Shell de la partie             |
 | `GET /replay/{id}` | ReplayController   | Shell d'analyse de partie      |
@@ -30,6 +32,12 @@ Le HTML rendu utilise Bootstrap 5.3 comme unique librairie de design — voir
 dédié (`CardListFilter`, `DeckListFilter`) qui **valide contre ses propres listes
 blanches** — c'est ce même objet qui fournit les `<option>` du formulaire, donc une clé de
 tri inconnue ne peut jamais atteindre le query builder.
+
+**Le règlement fait exception, et c'est délibéré.** `/rules` porte bien un `?game=`, mais le
+jeu n'y est pas un critère : c'est l'identité du document. Le paramètre est optionnel et se
+résout au seul jeu dont le règlement est chargé, pour que `/rules/103.2.b` reste l'URL
+courte et citable que décrit `docs/getdesign.md` §12.6 — une règle se cite par son numéro,
+jamais par un identifiant de ligne.
 
 Conséquence recherchée : une liste filtrée est une URL partageable, et une page peut en
 pré-sélectionner une autre par un simple lien — la fiche d'un jeu envoie vers
@@ -47,6 +55,7 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/session/{id}/state`              | GET     | État courant de la partie          |
 | `/api/session/{id}/action`             | POST    | Soumettre une action joueur        |
 | `/api/session/{id}/decisions`          | GET     | Logs décisionnels IA               |
+| `/api/rules/{gameSlug}/{index}`       | GET     | Une règle depuis son numéro        |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
 | `/api/replay/{snapshotId}`            | GET     | Charger un snapshot                |
 | `/api/replay/{snapshotId}/what-if`    | POST    | Simuler une décision alternative   |

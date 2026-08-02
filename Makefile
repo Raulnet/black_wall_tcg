@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create decks-import vendor-install load-fixtures ast-report ast-gaps ast-generate
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create rules-import decks-import vendor-install load-fixtures ast-report ast-gaps ast-generate
 
 GAME ?= riftbound
 # Rows listed by `make ast-report`; the aggregates above them are never truncated.
@@ -32,6 +32,7 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	docker compose exec php php bin/console doctrine:migrations:migrate --no-interaction
 	$(MAKE) load-fixtures
 	$(MAKE) game-create GAME=$(GAME)
+	$(MAKE) rules-import GAME=$(GAME)
 	$(MAKE) decks-import GAME=$(GAME)
 
 ## db-reset: Reset the database (schema + fixtures + cards + decks)
@@ -54,6 +55,15 @@ docker-logs: ## Follow logs of all running Docker containers
 ## game-create: Create a game, its CardSets and import its cards (usage: make game-create GAME=riftbound)
 game-create: ## Create a game, its CardSets and import its cards (usage: make game-create GAME=riftbound)
 	docker compose exec php php bin/console $(GAME):game:create
+
+## rules-import: Import a game's rulebook as GameRule/GameRuleText rows (usage: make rules-import GAME=riftbound)
+# Requires `game-create` first: the rules hang off a game. Runs before `decks-import` only
+# because the deck import is the long one — neither depends on the other.
+# Idempotent, and English only: `--locale=fr_FR` imports the French document as a
+# translation, but it trails the English one by 346 numbers, so wiring it here would ship a
+# rules browser silently mixing two revisions of the game.
+rules-import: ## Import a game's rulebook as GameRule/GameRuleText rows (usage: make rules-import GAME=riftbound)
+	docker compose exec php php bin/console $(GAME):rules:import
 
 ## decks-import: Import a game's deck lists as Deck/DeckCard rows (usage: make decks-import GAME=riftbound)
 # Requires `game-create` first: deck lines are matched against the imported cards by name.

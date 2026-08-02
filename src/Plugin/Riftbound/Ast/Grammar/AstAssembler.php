@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.135';
+    private const SCHEMA_VERSION = '2.140';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -164,6 +164,8 @@ final class AstAssembler
             }
         }
 
+        $abilities = $this->linkBonusAbilityPronouns($abilities);
+
         return [
             'schemaVersion' => self::SCHEMA_VERSION,
             'cardId' => $cardId,
@@ -171,6 +173,156 @@ final class AstAssembler
             'abilities' => $abilities,
             'diagnostics' => $this->collectDiagnostics($abilities),
         ];
+    }
+
+    /**
+     * Points a bonus ability's pronoun at the object the card's main effect acts on.
+     *
+     * "Choose a unit. Kill it the next time it takes damage this turn. / [Legion] — Kill IT
+     * now instead." (Noxian Guillotine ogn-254-298), "Give a unit +1 [M] this turn. /
+     * [Level 6][>] Give IT +3 [M] this turn instead." (Combat Experience unl-031-219).
+     *
+     * The referent is in a DIFFERENT AbilityNode, which is why every antecedent pass in the
+     * pipeline missed it: each of them works inside one ability, and rightly so. A bonus
+     * clause of this shape is not a second, independent ability though - it restates the
+     * card's one effect under a condition ("instead"), so its "it" is necessarily the object
+     * the base effect names. Both cards read as killing/buffing nothing at all.
+     *
+     * The mint on the base effect's target is what makes the reference expressible: neither
+     * card refers to the object twice within one ability, so nothing had bound it. Restricted
+     * to a conditional STATIC ability doing the pointing and a single spell effect being
+     * pointed at - with two candidate effects, "it" would not say which, and with no
+     * condition the ability is not a bonus clause at all.
+     *
+     * @param list<array<string, mixed>> $abilities
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function linkBonusAbilityPronouns(array $abilities): array
+    {
+        $bonusIndexes = [];
+        foreach ($abilities as $index => $ability) {
+            if (($ability['kind'] ?? null) === 'static' && ($ability['condition'] ?? null) !== null
+                && $this->hasDanglingTargetReference($ability['modifier'] ?? null)
+            ) {
+                $bonusIndexes[] = $index;
+            }
+        }
+        if ($bonusIndexes === []) {
+            return $abilities;
+        }
+
+        $spellIndexes = [];
+        foreach ($abilities as $index => $ability) {
+            if (($ability['kind'] ?? null) === 'spell_effect') {
+                $spellIndexes[] = $index;
+            }
+        }
+        if (count($spellIndexes) !== 1) {
+            return $abilities;
+        }
+
+        $spellIndex = $spellIndexes[0];
+        $bindingId = $this->bindBaseEffectTarget($abilities[$spellIndex]['effect']);
+        if ($bindingId === null) {
+            return $abilities;
+        }
+
+        $reference = ['role' => 'target_binding', 'targetBindingId' => $bindingId];
+        foreach ($bonusIndexes as $index) {
+            $abilities[$index]['modifier'] = $this->repointDanglingTargetReferences(
+                $abilities[$index]['modifier'],
+                $reference,
+            );
+        }
+
+        return $abilities;
+    }
+
+    /**
+     * Finds the object a card's base effect acts on and gives it a binding, minting one only
+     * if it has none.
+     *
+     * Descends a `sequence` only to its FIRST step, the same one-clause-of-antecedent scope
+     * SequenceEffectParser's own search uses: what a bonus clause restates is the effect's
+     * opening instruction, not something buried later in it.
+     *
+     * @param array<string, mixed>|mixed $effect mutated in place
+     */
+    private function bindBaseEffectTarget(&$effect): ?string
+    {
+        if (!is_array($effect)) {
+            return null;
+        }
+
+        if (($effect['kind'] ?? null) === 'sequence' && isset($effect['steps'][0])) {
+            return $this->bindBaseEffectTarget($effect['steps'][0]);
+        }
+
+        $target = $effect['target'] ?? null;
+        if (!is_array($target) || ($target['reference'] ?? null) !== null
+            || ($target['filter'] ?? []) === []
+        ) {
+            return null;
+        }
+        if (is_string($target['bindingId'] ?? null)) {
+            return $target['bindingId'];
+        }
+
+        // A fixed literal, not a draw from SequenceEffectParser's counter: that counter runs
+        // across the whole corpus, so consuming one id here renumbers the bindings of every
+        // card generated afterwards - hundreds of rewritten artifacts around a two-card
+        // change, which is the diff-noise trap already recorded for `reveal_target_1` and
+        // POOL_SELECTION_BINDING_ID. One per card is enough; there is only ever one base
+        // effect.
+        $effect['target']['bindingId'] = 'base_effect_target_1';
+
+        return $effect['target']['bindingId'];
+    }
+
+    /**
+     * @param array<string, mixed>|mixed $node
+     */
+    private function hasDanglingTargetReference($node): bool
+    {
+        if (!is_array($node)) {
+            return false;
+        }
+        if (($node['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
+            return true;
+        }
+        foreach ($node as $value) {
+            if ($this->hasDanglingTargetReference($value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<string, mixed>|mixed $node
+     * @param array<string, mixed>       $reference
+     *
+     * @return array<string, mixed>|mixed
+     */
+    private function repointDanglingTargetReferences($node, array $reference)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+        if (($node['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
+            return $reference;
+        }
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->repointDanglingTargetReferences($value, $reference);
+        }
+
+        return $node;
     }
 
     /**
@@ -262,7 +414,9 @@ final class AstAssembler
             return [
                 'kind' => 'spell_effect',
                 'permissiveKeywordIds' => [],
-                'effect' => $this->sequenceParser->parse($withCost['remainder']),
+                'effect' => $this->resolveObjectLocationPronouns(
+                    $this->sequenceParser->parse($withCost['remainder']),
+                ),
                 'additionalCost' => $withCost['ability'],
             ];
         }
@@ -270,9 +424,121 @@ final class AstAssembler
         return [
             'kind' => 'spell_effect',
             'permissiveKeywordIds' => [],
-            'effect' => $this->sequenceParser->parse($tokens),
+            'effect' => $this->resolveObjectLocationPronouns($this->sequenceParser->parse($tokens)),
             'additionalCost' => null,
         ];
+    }
+
+    /**
+     * Reads a place pronoun the effect left dangling as "the location of the object it named".
+     *
+     * "Banish a unit, then its owner plays it TO THE SAME LOCATION, ignoring its cost."
+     * (Temporal Breach ven-066-166) — the place is named by an OBJECT, not by a battlefield:
+     * the effect selects no battlefield at all, so every place pass in SequenceEffectParser
+     * correctly finds nothing to point at, and the destination stayed null on a card whose
+     * whole point is that the unit comes back where it was.
+     *
+     * The ROLE changes, not just the id: `location_of_binding` is the schema's word for "the
+     * place this object occupies", where `target_binding` at the same id would say the
+     * destination IS the unit.
+     *
+     * **Restricted to SPELL effects, and that is the substance of it.** Written first as a
+     * general pass in SequenceEffectParser, it pre-empted the event-parameter fill and turned
+     * "When I move to a battlefield, you may move an enemy unit to THAT BATTLEFIELD"
+     * (Irresistible Faefolk unl-112-219) into the enemy unit's own location —
+     * SemanticCompletenessTest failed on it, the same lesson resolveSelfPronouns records. A
+     * spell has no trigger and therefore no event parameter that could answer instead, which
+     * is what makes the reading safe here and nowhere else.
+     *
+     * Requires exactly one bound object in the whole effect: with two, "the same location"
+     * does not say which, and a guess would be unfalsifiable once written.
+     *
+     * @param array<string, mixed> $effect
+     *
+     * @return array<string, mixed>
+     */
+    private function resolveObjectLocationPronouns(array $effect): array
+    {
+        $bindingIds = [];
+        $collect = static function ($node) use (&$collect, &$bindingIds): void {
+            if (!is_array($node)) {
+                return;
+            }
+            if (is_string($node['bindingId'] ?? null)) {
+                $bindingIds[$node['bindingId']] = true;
+            }
+            foreach ($node as $value) {
+                $collect($value);
+            }
+        };
+        $collect($effect);
+
+        if (count($bindingIds) !== 1) {
+            return $effect;
+        }
+
+        return $this->fillPlaceWithObjectLocation($effect, array_key_first($bindingIds), false);
+    }
+
+    /**
+     * Fills a still-dangling LOCATION slot with "the location of <event parameter>".
+     *
+     * Location slots only - an object slot is answered by the parameter itself, which
+     * fillDanglingReferencesWithEventParam has already done by the time this runs.
+     *
+     * @param array<string, mixed>|mixed $node
+     *
+     * @return array<string, mixed>|mixed
+     */
+    private function fillPlaceWithEventParamLocation($node, string $eventParam, bool $inLocationSlot)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+
+        if ($inLocationSlot && ($node['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
+            return ['role' => 'location_of_event_param', 'eventParam' => $eventParam];
+        }
+
+        $filter = $node['filter'] ?? null;
+        $here = $inLocationSlot
+            || (is_array($filter) && ($filter['cardTypeIds'] ?? null) === ['battlefield']);
+
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->fillPlaceWithEventParamLocation($value, $eventParam, $here || $key === 'location');
+        }
+
+        return $node;
+    }
+
+    /**
+     * @param array<string, mixed>|mixed $node
+     *
+     * @return array<string, mixed>|mixed
+     */
+    private function fillPlaceWithObjectLocation($node, string $bindingId, bool $inLocationSlot)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+
+        if ($inLocationSlot && ($node['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
+            return ['role' => 'location_of_binding', 'targetBindingId' => $bindingId];
+        }
+
+        $filter = $node['filter'] ?? null;
+        $here = $inLocationSlot
+            || (is_array($filter) && ($filter['cardTypeIds'] ?? null) === ['battlefield']);
+
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->fillPlaceWithObjectLocation($value, $bindingId, $here || $key === 'location');
+        }
+
+        return $node;
     }
 
     private function buildTriggeredAbility(array $tokens): array
@@ -746,6 +1012,26 @@ final class AstAssembler
                 $eventActorParam,
                 $eventLocationParam,
             );
+        }
+
+        // "When you [Stun] an enemy unit AT A BATTLEFIELD, you may move me to THAT
+        // BATTLEFIELD." (Vex, Mocking unl-055-219 and its variant) - the trigger names a
+        // place the EVENT does not carry: `unit_stunned` declares `unit` and `source` and no
+        // location, correctly, because a Stun happens to a unit rather than to a place. So
+        // the pass above has nothing to put in the destination and the card read as "move me
+        // to no battlefield in particular".
+        //
+        // The battlefield the card means is the stunned unit's own, which
+        // `location_of_event_param` (schema 2.136) states without inventing a parameter the
+        // dictionary does not declare - the alternative considered and rejected was adding a
+        // location parameter to `unit_stunned`, which would have made the dictionary lie
+        // about the event to make one card parse.
+        //
+        // Both guards matter: an event that DOES declare a location has already answered
+        // (that is the branch above, and it must win), and without an object parameter there
+        // is nothing whose location this could be.
+        if ($eventLocationParam === null && $objectParam !== null) {
+            $effect = $this->fillPlaceWithEventParamLocation($effect, $objectParam, false);
         }
 
         // AFTER the event parameters, never before: this is the last resort, and it is only

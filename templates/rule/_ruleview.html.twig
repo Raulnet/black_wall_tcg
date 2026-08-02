@@ -1,0 +1,125 @@
+{#
+    Point de règle — `docs/getdesign.md` §12.6, maquette `/design/rules.html` vue B.
+
+    **Un composant, deux conteneurs.** Ce fichier est prévu pour être inclus aussi bien dans
+    une page (`/rules/103.2.b`, arrivée par URL) que dans un `offcanvas` de 480 px ouvert
+    depuis un écran de travail — §12.6 insiste : deux rendus séparés divergeraient, c'est le
+    même composant qui change de boîte. Il n'ouvre donc aucun `<main>`, ne pose pas de titre
+    de page, et n'a besoin que de `point`, `trail`, `locale` et `game`.
+
+    L'ordre des blocs n'est pas décoratif. Une règle isolée ne veut rien dire — la médiane
+    est à 105 caractères, une phrase : « Your Main Deck can include up to 3 copies of the
+    same named card » ne se comprend qu'en sachant que `103.2` dit « A Main Deck of at least
+    40 cards ». Le contexte vient donc **avant** la règle, jamais en note de bas de page.
+
+    Deux blocs de §12.6 manquent, et leur absence est un choix :
+
+    - **le titre court en français** (« Copies par nom ») — c'est une donnée saisie à la
+      main, rule par rule, que rien dans le dépôt ne porte. La section faisant autorité
+      tient ce rôle en attendant ;
+    - **« Appliquée dans le produit »** — il demande une table règle → code
+      (`103.2.b` → `DeckLegalityChecker::copiesPerName()`) qui n'existe pas. L'inventer
+      depuis un `grep` sur les numéros cités en commentaire donnerait une liste plausible et
+      fausse, exactement ce que §2.3 de `PROJECT_GUIDELINES.md` interdit.
+#}
+{% set rule = point.rule %}
+
+<div class="rb-ruleview">
+
+    <div class="d-flex align-items-start gap-3">
+        <div class="flex-grow-1">
+            {#
+                Chemin de règle : chaque segment est cliquable. C'est ce qui rattrape une
+                arrivée par URL — le lecteur qui suit un lien `§ 103.2.b` depuis une
+                checklist de légalité n'a aucun contexte, et le fil le lui rend en une ligne.
+            #}
+            <div class="rb-rulepath">
+                {% for step in trail %}
+                    {% set stepText = step.getText(locale) %}
+                    <a href="{{ path('app_rule_show', { index: step.ruleIndex, game: game.id }) }}">
+                        {{ step.ruleIndex }}{{ stepText and stepText.title ? ' ' ~ stepText.title : '' }}</a><span class="rb-rulepath__sep">/</span>
+                {% endfor %}
+                <span class="rb-rulepath__current">{{ rule.ruleIndex }}</span>
+            </div>
+            <h3 class="mt-2 mb-0">
+                {%- set section = trail|filter(s => s.kind.value == 'section')|last -%}
+                {%- set sectionText = section ? section.getText(locale) : null -%}
+                {{ sectionText ? sectionText.label : rule.ruleIndex }}
+            </h3>
+        </div>
+    </div>
+
+    {% if point.ancestors is not empty %}
+        <div>
+            <div class="rb-label mb-1">Contexte</div>
+            {% for ancestor in point.ancestors %}
+                {{ include('rule/_rule.html.twig', {
+                    rule: ancestor, locale: locale, game: game, modifier: 'rb-rule--context',
+                }) }}
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {{ include('rule/_rule.html.twig', {
+        rule: rule, locale: locale, game: game, modifier: 'rb-rule--focus',
+    }) }}
+
+    {% if point.children is not empty %}
+        <div>
+            {# Les exceptions vivent là : `103.2.b.1` est ce qui inclut le Chosen Champion. #}
+            <div class="rb-label mb-1">Précisions</div>
+            {% for child in point.children %}
+                {{ include('rule/_rule.html.twig', { rule: child, locale: locale, game: game }) }}
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if point.hasReferences %}
+        <div>
+            <div class="rb-hud-title">Voir aussi</div>
+            <div class="rb-seealso">
+                {#
+                    Les renvois sortants sont dans le document ; les **rétroliens** ne le sont
+                    nulle part. Les 201 citations étant détectables mécaniquement, on connaît
+                    aussi les règles qui citent celle-ci — l'information qu'aucun PDF de
+                    règlement ne donne, et celle qui répond à la vraie question : qu'est-ce
+                    qui dépend de cette contrainte ? Ils sont marqués comme tels, jamais
+                    fondus dans les renvois sortants.
+                #}
+                {% for cited in point.cites %}
+                    <div class="rb-seealso__row">
+                        <a class="rb-ruleref" href="{{ path('app_rule_show', { index: cited.ruleIndex, game: game.id }) }}">{{ cited.ruleIndex }}</a>
+                        <span lang="en">{{ cited.getText(locale)
+                            ? cited.getText(locale).label|replace({'**': '', '_': ''})|slice(0, 90)
+                            : '' }}</span>
+                    </div>
+                {% endfor %}
+                {% for citing in point.citedBy %}
+                    <div class="rb-seealso__row">
+                        <a class="rb-ruleref" href="{{ path('app_rule_show', { index: citing.ruleIndex, game: game.id }) }}">{{ citing.ruleIndex }}</a>
+                        <span><span class="rb-label">cite cette règle —</span>
+                            <span lang="en">{{ citing.getText(locale)
+                                ? citing.getText(locale).label|replace({'**': '', '_': ''})|slice(0, 90)
+                                : '' }}</span></span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    {#
+        Lire la contrainte voisine sans repasser par l'index : `103.2.a` et `103.2.c` sont
+        les deux autres clauses de la même liste, et c'est en les comparant qu'on comprend
+        celle du milieu.
+    #}
+    {% if point.previous or point.next %}
+        <div class="rb-siblingnav">
+            {% if point.previous %}
+                <a href="{{ path('app_rule_show', { index: point.previous.ruleIndex, game: game.id }) }}">← {{ point.previous.ruleIndex }}</a>
+            {% else %}<span></span>{% endif %}
+            {% if point.next %}
+                <a href="{{ path('app_rule_show', { index: point.next.ruleIndex, game: game.id }) }}">{{ point.next.ruleIndex }} →</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>

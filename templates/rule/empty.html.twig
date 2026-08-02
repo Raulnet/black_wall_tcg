@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rules{% endblock %}
+
+{#
+    Aucun règlement en base — `docs/getdesign.md` §14 (états vides).
+
+    Ce n'est pas une erreur mais une étape d'installation manquante : les tables sont
+    remplies par une commande, jamais à la main. L'écran dit donc **laquelle**, plutôt que
+    « aucun résultat » — un état vide qui ne donne pas la sortie oblige à aller la chercher
+    dans le Makefile.
+#}
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'rule' }) }}
+
+    <main class="container py-5">
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">Rules</h1>
+        </div>
+
+        <div class="rb-frame"><div class="rb-frame__body">
+            <p>Aucun règlement n'est chargé en base.</p>
+            <p class="text-muted mb-0">
+                Le règlement est importé depuis son document source par
+                <code>php bin/console riftbound:rules:import</code>, que <code>make db</code>
+                enchaîne après la création du jeu. Sur une base déjà en place, la commande
+                seule suffit — elle est idempotente.
+            </p>
+        </div></div>
+    </main>
+{% endblock %}
