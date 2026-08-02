@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
+use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
+
 use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 
@@ -29,6 +31,12 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  */
 final class PermissionModifierParser
 {
+    /** Null in every unit test; only the generator passes one. */
+    public function __construct(
+        private readonly ?AstDiscardJournal $discardJournal = null,
+    ) {
+    }
+
     /** @var list<array{words: list<string>, permissionId: string}> checked longest-first */
     private const PHRASES = [
         ['words' => ['be', 'play', 'to', 'a', 'battlefield zone', "you're", 'attacking'], 'permissionId' => 'play_to_attacking_battlefield'],
@@ -192,6 +200,11 @@ final class PermissionModifierParser
         $duration = ['kind' => 'permanent', 'condition' => null];
         $ordinals = ['first' => 1, 'second' => 2, 'third' => 3, 'fourth' => 4, 'fifth' => 5];
         if ($trailing !== [] && $trailing[0] === 'here') {
+            $this->discardJournal?->record(
+                'PermissionModifierParser::hereTrailer',
+                'a permission restricted to the source\'s own battlefield is stored as unrestricted',
+                implode(' ', array_slice($trailing, 0, 3)),
+            );
             $trailing = array_slice($trailing, 1);
         }
 

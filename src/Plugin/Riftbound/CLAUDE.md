@@ -121,8 +121,15 @@ empty, so a green test run on a fresh clone does **not** mean those guards ran.
   shared canonical token have caused silent regressions on unrelated cards more than once.
   `report-unresolved` is at zero corpus-wide and stays there, so it only proves nothing
   broke; `report-unparsed` is the one that moves and shows whether the change gained
-  anything. Artifacts are gitignored, so take the baseline by copying the directory
-  before regenerating — there is no `git diff` to fall back on.
+  anything; `report-gaps` is the one that catches what leaves **no trace in the artifact** —
+  an antecedent nothing resolved, a corpus id generated twice, and every clause a parser
+  consumes on purpose without representing it. That last category only reports for the
+  branches wired to `AstDiscardJournal` (`Ast/Diagnostics/`): **if you add a branch that
+  consumes and stores nothing, record it there**, or the loss goes invisible again — the
+  bare `here` skip turned out to cost 77 cards once instrumented, and was fixed the same
+  day. Artifacts are gitignored, so
+  take the baseline by copying the directory before regenerating — there is no `git diff`
+  to fall back on.
 - `NoopJsonSchemaValidator` (`src/Core/Validation/`) means there is currently **no real
   JSON Schema validation wired into the pipeline** — the corpus-wide diagnostics diff is
   the only safety net.

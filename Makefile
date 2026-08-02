@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create decks-import vendor-install load-fixtures ast-report ast-generate
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create decks-import vendor-install load-fixtures ast-report ast-gaps ast-generate
 
 GAME ?= riftbound
 # Rows listed by `make ast-report`; the aggregates above them are never truncated.
@@ -85,11 +85,21 @@ ast-generate: ## Regenerate every CardAst artifact from the normalized cards
 #                        rate that still moves, and the one to watch before/after a grammar
 #                        change.
 # Neither uses --fail-on-find: this is a report, not a gate. Add it by hand in a CI job.
-ast-report: ## Run both CardAst reports (unresolved + unparsed) in one go
+ast-report: ## Run the three CardAst reports (unresolved + unparsed + gaps) in one go
 	@echo "=== Unresolved nodes (expected: none) ==="
 	@docker compose exec php php bin/console app:riftbound:cards:report-unresolved --limit=$(LIMIT)
 	@echo "=== Unparsed context (the rate to watch) ==="
 	@docker compose exec php php bin/console app:riftbound:cards:report-unparsed --limit=$(LIMIT)
+	@echo "=== Gaps (skipped / dropped / unresolved, incl. what leaves no trace) ==="
+	@docker compose exec php php bin/console app:riftbound:cards:report-gaps --limit=$(LIMIT)
+
+## ast-gaps: Write the full CardAst gap report to a file (default var/cardast-gaps.md)
+# The one report meant to be READ rather than watched: it lists every card behind every
+# category, so it is written to a file rather than printed. `var/` is gitignored, so the
+# file is a working artefact, never committed.
+GAPS_FILE ?= var/cardast-gaps.md
+ast-gaps: ## Write the full CardAst gap report to GAPS_FILE (default var/cardast-gaps.md)
+	@docker compose exec php php bin/console app:riftbound:cards:report-gaps --limit=1000 --output=$(GAPS_FILE)
 
 php-sh:
 	docker compose exec php bash

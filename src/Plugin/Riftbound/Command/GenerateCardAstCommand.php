@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Command;
 
 use App\Plugin\Riftbound\Ast\AstAssemblerFactory;
+use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
 use App\Plugin\Riftbound\Ast\Grammar\AbilityShapeClassifier;
 use App\Plugin\Riftbound\Ast\Grammar\ActionEffectParser;
 use App\Plugin\Riftbound\Ast\Grammar\AstAssembler;
@@ -119,6 +120,13 @@ final class GenerateCardAstCommand extends Command
                 InputOption::VALUE_NONE,
                 'Print every individual diagnostic message, not just aggregate counts per reason',
             )
+            ->addOption(
+                'journal',
+                null,
+                InputOption::VALUE_REQUIRED,
+                'Where to write the run journal (see the class docblock); empty string disables it',
+                $this->projectDir . '/var/cardast-run.json',
+            )
         ;
     }
 
@@ -132,6 +140,7 @@ final class GenerateCardAstCommand extends Command
         $limit = (int) $input->getOption('limit');
         $onlyCardId = $input->getOption('card-id');
         $showDiagnostics = (bool) $input->getOption('show-diagnostics');
+        $journalPath = (string) $input->getOption('journal');
 
         if (!is_file($inputPath)) {
             $io->error("Input file not found: {$inputPath}");
@@ -140,8 +149,13 @@ final class GenerateCardAstCommand extends Command
         }
 
         $io->section('Building the parser pipeline');
+        // Created here rather than inside the factory so this command can read it back after
+        // the run: it is the only channel by which a clause the grammar drops ON PURPOSE
+        // reaches anyone. Everything else in the journal is a fact about the loop; this is a
+        // fact about the parsers.
+        $discardJournal = new AstDiscardJournal();
         try {
-            $assembler = $this->buildAssembler($dictionariesDir);
+            $assembler = $this->buildAssembler($dictionariesDir, $discardJournal);
         } catch (\Throwable $e) {
             $io->error("Failed to build the parser pipeline from '{$dictionariesDir}': {$e->getMessage()}");
 
@@ -174,6 +188,19 @@ final class GenerateCardAstCommand extends Command
         $progressBar->start();
 
         $skipped = 0;
+        // What only this loop can know, and what `report-gaps` therefore cannot re-derive
+        // from the artifacts afterwards: a card that never produced a file, and why; an id
+        // the corpus lists twice, whose second pass overwrites the first without a word; a
+        // rules text this command deliberately blanked before any parser saw it.
+        /** @var list<array{cardId: string|null, name: string, reason: string}> $skippedCards */
+        $skippedCards = [];
+        /** @var array<string, int> $idOccurrences */
+        $idOccurrences = [];
+        /** @var list<array{cardId: string, name: string}> $duplicateIds */
+        $duplicateIds = [];
+        /** @var list<string> $placeholderTextCards */
+        $placeholderTextCards = [];
+        $written = 0;
         $totalAbilities = 0;
         $fullyResolvedAbilities = 0;
         $fullyResolvedCards = 0;
@@ -188,7 +215,16 @@ final class GenerateCardAstCommand extends Command
             $cardId = $card['id'] ?? null;
             if ($cardId === null) {
                 $skipped++;
+                $skippedCards[] = ['cardId' => null, 'name' => (string) ($card['name'] ?? ''), 'reason' => 'card has no id'];
                 continue;
+            }
+
+            $idOccurrences[$cardId] = ($idOccurrences[$cardId] ?? 0) + 1;
+            if ($idOccurrences[$cardId] === 2) {
+                // Recorded once, on the second sighting: the run writes the same file twice
+                // and the corpus count ends up above the artifact count with nothing saying
+                // why. `sfd-193-221` is the standing case.
+                $duplicateIds[] = ['cardId' => $cardId, 'name' => (string) ($card['name'] ?? '')];
             }
 
             $rulesText = $card['rules']['text'] ?? '';
@@ -201,15 +237,23 @@ final class GenerateCardAstCommand extends Command
             // rather than teaching a parser to recognise a data artifact.
             if (trim($rulesText) === '[NO TEXT]') {
                 $rulesText = '';
+                // Journalled so no reader has to know this literal twice. `report-gaps`
+                // used to carry its own copy of the string to avoid flagging these cards
+                // as "text present, nothing modelled" — a second source of truth for a
+                // corpus quirk normalised right here.
+                $placeholderTextCards[] = $cardId;
             }
             $cardTypeIds = array_column($card['classification']['cardTypes'] ?? [], 'id');
             $isSpell = in_array('spell', $cardTypeIds, true);
+
+            $discardJournal->startCard($cardId);
 
             try {
                 $ast = $assembler->assemble($cardId, $rulesText, $isSpell);
             } catch (\Throwable $e) {
                 $skipped++;
                 $reason = 'EXCEPTION: ' . $e->getMessage();
+                $skippedCards[] = ['cardId' => $cardId, 'name' => (string) ($card['name'] ?? ''), 'reason' => $reason];
                 $diagnosticReasonCounts[$reason] = ($diagnosticReasonCounts[$reason] ?? 0) + 1;
                 continue;
             }
@@ -218,6 +262,7 @@ final class GenerateCardAstCommand extends Command
                 $outputDir . '/' . $cardId . '.json',
                 json_encode($ast, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
             );
+            $written++;
 
             $abilityCount = count($ast['abilities']);
             $totalAbilities += $abilityCount;
@@ -272,9 +317,65 @@ final class GenerateCardAstCommand extends Command
             }
         }
 
+        $journalNote = $this->writeJournal($journalPath, [
+            'generatedAt' => (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM),
+            'cardsPath' => $inputPath,
+            'outputDir' => $outputDir,
+            // A partial run must never be mistaken for a full one: `report-gaps` reads this
+            // to decide whether the journal describes the whole corpus or one card.
+            'partial' => $onlyCardId !== null || $limit > 0,
+            'cardsRead' => count($cards),
+            // Write operations, not distinct files: a duplicated id writes twice to the
+            // same path, and the gap between this and the file count is the duplicate.
+            'artifactWrites' => $written,
+            'skipped' => $skippedCards,
+            'duplicateCardIds' => $duplicateIds,
+            'placeholderTextCards' => $placeholderTextCards,
+            'abilities' => ['total' => $totalAbilities, 'fullyResolved' => $fullyResolvedAbilities],
+            'diagnosticReasons' => $diagnosticReasonCounts,
+            'silentDiscards' => $discardJournal->toArray(),
+        ]);
+
         $io->success(sprintf('CardAst files written to %s', $outputDir));
+        if ($journalNote !== null) {
+            $io->writeln($journalNote);
+        }
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Writes the run journal: the facts only this loop witnessed.
+     *
+     * Written on **every** run rather than behind a flag. A journal you have to remember to
+     * switch on is a journal you do not have on the run that mattered — and its only reader,
+     * `app:riftbound:cards:report-gaps`, would otherwise have to guess whether its absence
+     * means "clean run" or "nobody asked for one".
+     *
+     * A failure to write is reported and never fatal: the artifacts are already on disk and
+     * are what the pipeline exists to produce. Pass `--journal=""` to skip it entirely.
+     *
+     * @param array<string, mixed> $journal
+     *
+     * @return string|null the line to print, or null when journalling is disabled
+     */
+    private function writeJournal(string $path, array $journal): ?string
+    {
+        if (trim($path) === '') {
+            return null;
+        }
+
+        $dir = \dirname($path);
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+            return sprintf('<comment>Could not create the journal directory: %s</comment>', $dir);
+        }
+
+        $encoded = json_encode($journal, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if ($encoded === false || @file_put_contents($path, $encoded . "\n") === false) {
+            return sprintf('<comment>Could not write the run journal to %s</comment>', $path);
+        }
+
+        return sprintf('Run journal written to %s', $path);
     }
 
     private function percentRow(int $count, int $total): string
@@ -289,11 +390,11 @@ final class GenerateCardAstCommand extends Command
      * See each class's own docblock for what it does; this method is pure
      * plumbing, not logic.
      */
-    private function buildAssembler(string $dictionariesDir): AstAssembler
+    private function buildAssembler(string $dictionariesDir, ?AstDiscardJournal $discardJournal = null): AstAssembler
     {
         // The single, authoritative hand-wiring of the pipeline now lives in
         // AstAssemblerFactory so tests can assemble a card's AST with the EXACT
         // same wiring (see AdditionalCostPhaseTest) rather than duplicating it.
-        return AstAssemblerFactory::create($dictionariesDir);
+        return AstAssemblerFactory::create($dictionariesDir, $discardJournal);
     }
 }

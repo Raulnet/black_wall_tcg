@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast;
 
+use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
+
 use App\Plugin\Riftbound\Ast\Grammar\AbilityShapeClassifier;
 use App\Plugin\Riftbound\Ast\Grammar\ActionEffectParser;
 use App\Plugin\Riftbound\Ast\Grammar\AstAssembler;
@@ -51,7 +53,14 @@ use App\Plugin\Riftbound\Ast\Segmentation\JsonKeywordDictionaryLookup;
  */
 final class AstAssemblerFactory
 {
-    public static function create(string $dictionariesDir): AstAssembler
+    public static function create(
+        string $dictionariesDir,
+        /**
+         * Threaded to the parsers that consume a clause on purpose without representing it.
+         * Null — every caller but the generator — records nothing and changes no output.
+         */
+        ?AstDiscardJournal $discardJournal = null,
+    ): AstAssembler
     {
         $keywordLookup = new JsonKeywordDictionaryLookup($dictionariesDir . '/KeywordDictionary.json');
 
@@ -67,6 +76,7 @@ final class AstAssemblerFactory
         $targetPhraseParser = new TargetPhraseParser(
             $keywordLookup,
             new JsonTagDictionaryLookup($dictionariesDir . '/TagDictionary.json'),
+            $discardJournal,
         );
         $triggerSubjectParser = new TriggerSubjectParser($targetPhraseParser);
         $triggerVerbMap = new TriggerVerbMap();
@@ -83,7 +93,7 @@ final class AstAssemblerFactory
         // Constructed before EffectWrapperParser, which now takes it (see that
         // class's tryObjectSubjectPermission). It has no dependencies of its
         // own, so ordering it earlier is free and creates no cycle.
-        $permissionParser = new PermissionModifierParser();
+        $permissionParser = new PermissionModifierParser($discardJournal);
 
         $effectWrapperParser = new EffectWrapperParser(
             $actionEffectParser,

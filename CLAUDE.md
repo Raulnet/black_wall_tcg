@@ -108,10 +108,20 @@ php bin/console riftbound:ast:generate --card-id ogn-XXX-298 --show-diagnostics
 #   report-unparsed:   nodes it did build while dropping part of their text into
 #                      `_unparsedContext`. This is the rate that still moves (16.8% of
 #                      cards) and the one that tells you whether a change helped.
+#   report-gaps:       everything the pipeline skipped, dropped, collapsed or left
+#                      unresolved, WITH the cards. Half of it is read from the run journal
+#                      `riftbound:ast:generate` writes on EVERY run (var/cardast-run.json):
+#                      a card the generator gave up on and why, an id the corpus lists
+#                      twice, and every clause a parser consumes ON PURPOSE without
+#                      representing it (SILENT_DISCARD — instrumenting it priced the bare
+#                      `here` skip at 77 cards and got it fixed). The other half is a scan — orphan
+#                      artifacts, and a pronoun whose antecedent was never resolved.
 php bin/console app:riftbound:cards:report-unresolved --limit=20
 php bin/console app:riftbound:cards:report-unparsed --limit=20 --effect=channel
-make ast-report                # both at once, inside the container
-# both support: --format=json|csv --output=FILE --fail-on-find
+php bin/console app:riftbound:cards:report-gaps --category=DANGLING_REFERENCE
+make ast-report                # all three at once, inside the container
+make ast-gaps                  # full gap report written to var/cardast-gaps.md
+# all support: --format --output=FILE --fail-on-find
 
 # Normalize raw cards.json into cards.normalized.json (does not overwrite cards.json)
 php bin/console app:riftbound:cards:normalize
@@ -131,7 +141,7 @@ docker compose up
 ```
 
 There is no separate lint/static-analysis tool configured (no PHPStan/Psalm config,
-no PHP-CS-Fixer config present) — rely on `php bin/phpunit` and the two `ast-report`
+no PHP-CS-Fixer config present) — rely on `php bin/phpunit` and the three `ast-report`
 commands above as the correctness signal for pipeline changes. Note that
 `report-unresolved` alone is **not** that signal any more: it has been at zero for a
 while, so a change that loses meaning without failing to parse is invisible to it.

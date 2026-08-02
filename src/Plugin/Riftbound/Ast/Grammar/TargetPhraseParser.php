@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
+use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
+
 /**
  * The single, shared target/subject-phrase parser for the whole pipeline:
  * effect targets, cost targets (CostClauseParser), and trigger subjects
@@ -31,6 +33,12 @@ final class TargetPhraseParser
     public function __construct(
         private readonly ?\App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface $keywordLookup = null,
         private readonly ?TagIdLookupInterface $tagLookup = null,
+        /**
+         * Optional and null by default so every unit test — and any caller building this
+         * parser by hand — keeps working and simply records nothing. Only the generator
+         * passes one, because only a full corpus run makes the counts mean anything.
+         */
+        private readonly ?AstDiscardJournal $discardJournal = null,
     ) {
     }
 
@@ -817,22 +825,34 @@ final class TargetPhraseParser
             $pos++;
         }
 
-        // "here" - a location qualifier, consumed but not yet represented as its
-        // own TargetNode field (see LocationQualifier gap noted while building
-        // AbilityShapeClassifier's trigger-subject work) - skipped rather than
-        // left dangling in the unparsed-context trailer.
+        // "here" - the ability source's own location (rule 462.2.b treats a
+        // reference to "here" as the place the object actually ended up), so
+        // it narrows WHICH candidates qualify: "an enemy unit here" is not
+        // "an enemy unit".
+        //
+        // **This used to be consumed and dropped**, described in this very
+        // spot as "a deliberate, long-standing simplification affecting many
+        // cards with no real cost". Instrumenting the branch
+        // (AstDiscardJournal, in the run journal) priced that claim: **77
+        // cards of 1 180**, every one of them silently widened from "at this
+        // battlefield" to "anywhere on the board" - more cards than any single
+        // effect group left in _unparsedContext.
+        //
+        // is_at_my_battlefield is not a new vocabulary entry, and this is not
+        // a new reading: "at my battlefield" below already maps to it with the
+        // comment "'my' narrows to the SAME location as the ability's own
+        // source specifically", the nested-filter branch further down says
+        // "'here' is load-bearing... so it becomes is_at_my_battlefield rather
+        // than being consumed and dropped the way a bare 'here' is elsewhere
+        // in this method", and StaticAbilityParser does the same for Void
+        // Gate. Three sites had already reached this conclusion and pointed at
+        // this one as the odd exception; this closes it.
+        //
+        // "attacking HERE" (Shadow, unl-194-219) went through the old
+        // load-bearing branch and lands on exactly the same condition, so that
+        // special case is gone rather than kept as a duplicate.
         if ($pos < $count && $canonicalWords[$pos] === 'here') {
-            // "attacking HERE" (Shadow, unl-194-219) - unlike the generic
-            // bare "here" skip just below (a deliberate, long-standing
-            // simplification affecting many cards with no real cost),
-            // immediately after a combat-designation adjective "here" IS
-            // load-bearing: it restricts the target to units attacking/
-            // defending AT THIS SPECIFIC battlefield (the ability source's
-            // own), not any attacking enemy unit anywhere on the board -
-            // losing it would silently widen the target. Reuses
-            // is_at_my_battlefield, the same NamedConditionId "at my
-            // battlefield" already uses elsewhere in this method.
-            if (array_intersect(['is_attacker', 'is_defender'], $namedConditions) !== []) {
+            if (!in_array('is_at_my_battlefield', $namedConditions, true)) {
                 $namedConditions[] = 'is_at_my_battlefield';
             }
             $pos++;
@@ -930,6 +950,11 @@ final class TargetPhraseParser
             }
             $afterConnectorWord = $afterConnectorPos < $count ? rtrim($canonicalWords[$afterConnectorPos], 's') : null;
             if ($afterConnectorWord !== null && in_array($afterConnectorWord, self::OBJECT_TYPE_WORDS, true)) {
+                $this->discardJournal?->record(
+                    'TargetPhraseParser::secondTypeAfterQualifier',
+                    'a second type alternative is recovered, but the location qualifier before it is not carried onto either type',
+                    implode(' ', array_slice($canonicalWords, $pos, 3)),
+                );
                 $cardTypeIds[] = $afterConnectorWord;
                 $pos = $afterConnectorPos + 1;
             }

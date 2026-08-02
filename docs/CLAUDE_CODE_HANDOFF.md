@@ -24,24 +24,165 @@ php bin/console riftbound:ast:generate --show-diagnostics
 # Lister les cartes non résolues (préférer à un script Python ad hoc)
 php bin/console app:riftbound:cards:report-unresolved --limit=20
 
-# Lister les noeuds qui ont resolu MAIS perdu du texte (voir §2bis)
+# Lister les noeuds qui ont resolu MAIS perdu du texte (voir §2ter)
 php bin/console app:riftbound:cards:report-unparsed --limit=20
 php bin/console app:riftbound:cards:report-unparsed --effect=channel
 
-# Les deux d'un coup, dans le conteneur
+# Tout ce qui a ete ignore / abandonne / non resolu, avec les cartes (voir §2bis).
+# Lit le journal ecrit par ast:generate ; tourne en mode degrade sans lui.
+php bin/console app:riftbound:cards:report-gaps
+php bin/console app:riftbound:cards:report-gaps --category=DANGLING_REFERENCE --limit=100
+
+# Les trois d'un coup, dans le conteneur
 make ast-report            # LIMIT=10 par defaut, surchargeable : make ast-report LIMIT=40
+make ast-gaps              # ecrit le rapport complet dans var/cardast-gaps.md (GAPS_FILE=...)
 ```
 
-Les deux commandes partagent la même surface d'options : `--dir`, `--limit`,
-`--format=text|json|csv`, `--output=FILE`, `--fail-on-find`. `report-unparsed` ajoute
-`--effect=<id>` pour ne travailler que sur un verbe à la fois.
+Les trois commandes partagent la même surface d'options : `--dir`, `--limit`,
+`--format`, `--output=FILE`, `--fail-on-find`. `report-unparsed` ajoute `--effect=<id>` pour
+ne travailler que sur un verbe à la fois ; `report-gaps` ajoute `--category=<CAT>` et sort
+en Markdown par défaut.
 
 `report-unresolved` trie par ordre alphabétique de fichier, ce qui correspond à l'ordre
 des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
 `ogn-XXXa-298`/`-star-` s'intercalent).
 
+<a id="gaps"></a>
+## 2bis. `report-gaps` — ce qui ne laisse aucune trace
+
+Les deux rapports ci-dessus ont un point commun qui les limite : **ils dépendent de
+l'artefact pour signaler lui-même son problème.** `report-unresolved` lit le tableau
+`diagnostics`, `report-unparsed` lit `_unparsedContext`. Un parseur qui jette une clause en
+silence, une passe d'antécédents qui ne trouve rien, une carte du corpus qui n'atteint jamais
+un fichier — aucun des deux ne peut le voir. Ce sont les cas les plus coûteux, précisément
+parce que rien ne dit qu'ils ont eu lieu.
+
+### Deux sources, parce qu'aucune ne sait tout
+
+**`riftbound:ast:generate` écrit un journal de run à chaque passage** —
+`var/cardast-run.json`, systématiquement, pas derrière une option : un journal qu'on doit
+penser à activer est un journal qu'on n'a pas le jour où il aurait servi. Une écriture qui
+échoue est signalée et jamais fatale ; `--journal=""` le désactive.
+
+Ce découpage **est** la conception, et la première version l'avait raté : elle re-déduisait
+tout en scannant les artefacts et le corpus, donc elle pouvait dire *qu'*une carte n'avait pas
+de fichier mais jamais *pourquoi*, et elle portait sa propre copie du placeholder `[NO TEXT]`
+que le générateur normalise déjà — **deuxième source de vérité** pour une bizarrerie de
+données, promise à se périmer en silence.
+
+| Catégorie | Source | Cartes (2026-08-02) | Ce que ça veut dire |
+|---|---|---|---|
+| `SILENT_DISCARD` | journal | **2 sites** (1 carte chacun) | Un parseur consomme une clause exprès sans la représenter — **une ligne par site**, avec ce qu'il coûte |
+| `SKIPPED_CARD` | journal | 0 | Le générateur a abandonné la carte, **avec la raison** |
+| `DUPLICATE_CARD_ID` | journal | **1** | Même id deux fois : la seconde génération écrase la première |
+| `MISSING_ARTIFACT` | les deux | 0 | Pas de fichier **et** rien dans le journal pour l'expliquer |
+| `ORPHAN_ARTIFACT` | scan | 0 | Fichier sans carte — seul un scan peut le voir, le générateur ne regarde jamais les fichiers qu'il n'écrit pas |
+| `NO_ABILITY_FROM_TEXT` | les deux | **2** | Texte présent, `abilities` vide — rien de modélisé |
+| `DIAGNOSTIC` | artefact | 0 | L'artefact signale lui-même son problème |
+| `UNPARSED_CONTEXT` | artefact | 198 | Résolu mais du texte jeté — détail via `report-unparsed` |
+| `DANGLING_REFERENCE` | artefact | **48** | Anaphore dont la passe d'antécédents n'a rien trouvé |
+
+Sans journal le rapport tourne quand même, en mode dégradé, et le dit en tête : il remonte
+alors **5 faux positifs de plus** (les runes dont le texte a été blanchi), ce qui est la
+démonstration la plus courte de ce que le journal apporte.
+
+Le journal signale aussi un run **partiel** (`--card-id`, `--limit`) : le rapport avertit que
+ses catégories par carte ne couvrent que ce que ce run a touché, au lieu de laisser lire un
+`SKIPPED_CARD: 0` comme un état du corpus.
+
+Trois trouvailles au premier passage, toutes invisibles jusque-là :
+
+- **`sfd-193-221` (Grandmaster at Arms) est deux fois dans `cards.normalized.json`.** Le
+  corpus annonce 1 181 cartes pour 1 180 artefacts, et l'écart n'était imputé à rien. La
+  seconde génération écrase la première sans un mot.
+- **48 cartes portent un pronom qui ne pointe nulle part.** « Double a friendly unit's Might.
+  Give **it** [Temporary] » (Last Stand), « Banish a friendly unit, then play **it** »
+  (Portal Rescue), « When you ready a friendly unit, give **it** +1 [M] » (Pirate's Haven) —
+  l'antécédent existe dans la même capacité et n'est pas relié. Le nœud est structurellement
+  valide et ne porte aucun texte résiduel : ni `report-unresolved` ni `report-unparsed` ne
+  pouvaient le voir.
+- **2 cartes ont du texte et zéro capacité modélisée** (`Reflection`, `XP Tracker`), toutes
+  deux des tokens dont le texte est explicatif — donc probablement correct, mais c'est au
+  lecteur d'en juger, pas au pipeline de le taire.
+
+<a id="discards"></a>
+### `SILENT_DISCARD` — la catégorie que les deux autres rapports ne peuvent pas avoir
+
+Une clause qu'un parseur consomme **volontairement** en ne stockant rien ne laisse ni
+diagnostic, ni texte résiduel, ni référence pendante : l'artefact est structurellement
+parfait et dit tranquillement autre chose que la carte. `AstDiscardJournal`
+(`Ast/Diagnostics/`) est le canal par lequel ces branches se signalent ; il est passé par
+`AstAssemblerFactory` aux parseurs concernés, **optionnel et `null` par défaut**, donc chaque
+test unitaire construit son parseur sans lui et n'enregistre rien.
+
+**Le premier passage a chiffré une affirmation qui traînait dans le code, et elle était
+fausse :**
+
+| Site | Cartes | Occ. | Statut |
+|---|---|---|---|
+| ~~`TargetPhraseParser::bareHere`~~ | ~~77~~ | ~~81~~ | **corrigé** — voir ci-dessous |
+| `TargetPhraseParser::secondTypeAfterQualifier` | 1 | 1 | Le second type est récupéré, le qualificatif de localisation n'est reporté sur aucun des deux |
+| `PermissionModifierParser::hereTrailer` | 1 | 1 | Une permission limitée au battlefield de la source est stockée comme illimitée |
+
+Le commentaire de `bareHere` disait « une simplification délibérée et de longue date affectant
+beaucoup de cartes **sans coût réel** » — une assertion que personne ne pouvait vérifier.
+Mesure : **77 cartes sur 1 180 (6,5 %)**, chacune **silencieusement élargie** de « à ce
+battlefield » à « n'importe où sur le plateau ». Plus de cartes que n'importe quel groupe
+d'effet d'`_unparsedContext` (le plus gros, `deal_damage`, en compte 27).
+
+<a id="barehere"></a>
+#### Le correctif : `here` → `is_at_my_battlefield`
+
+Ce n'était **ni un nouveau vocabulaire ni une nouvelle lecture** — c'était une incohérence,
+et trois autres endroits du code avaient déjà tranché dans l'autre sens :
+
+- « at my battlefield », dans la même méthode : « *'my' narrows to the SAME location as the
+  ability's own source specifically* » ;
+- le filtre imbriqué plus bas : « *'here' is load-bearing… so it becomes
+  is_at_my_battlefield rather than being consumed and dropped **the way a bare 'here' is
+  elsewhere in this method*** » — il pointait littéralement la branche fautive ;
+- `StaticAbilityParser` pour Void Gate : « *'here' becomes is_at_my_battlefield (the source
+  IS the battlefield)* ».
+
+Ancré dans la règle **462.2.b**, qui traite une référence à « here » comme l'endroit où
+l'objet a réellement atterri — donc une localisation, pas un ornement.
+
+Le cas spécial « attacking HERE » disparaît au passage : il aboutissait exactement à la même
+condition, il n'est plus un cas spécial.
+
+Diff mesuré : **80 fichiers**, et sur tout le corpus la **seule** valeur qui change est
+`null → 'is_at_my_battlefield'`, 82 fois, toujours dans `filter.namedConditions`. Rien
+d'autre ne bouge. 0 régression `report-unresolved`, 149 tests verts, `_unparsedContext`
+inchangé (le mot était déjà consommé), et le site a disparu du journal.
+
+Vérification sémantique sur le corpus : `Captain Farron` (« Other friendly units here »)
+sort `ctrl: friendly + is_at_my_battlefield`, `Yasuo, Remorseful` (« an enemy unit here »)
+sort `ctrl: enemy + is_at_my_battlefield` — ce qui confirme que « my » désigne la
+localisation de la **source**, pas un battlefield contrôlé.
+
+**La boucle complète en une session** : instrumenter → tarifer → corriger. Le journal n'a pas
+servi à constater un trou, il a servi à démontrer qu'un trou qu'on croyait gratuit ne l'était
+pas.
+
+**Un rejet n'est pas un bug.** L'intérêt du journal n'est pas de blâmer ces branches mais de
+les **tarifer** : un site qui couvre trois cartes peut rester ainsi indéfiniment, un site qui
+en couvre quatre-vingts est une décision de modélisation en attente.
+
+L'instrumentation **n'a modifié aucun artefact** (diff corpus : 0 fichier) — elle observe.
+
+**Ce n'est toujours pas une preuve de complétude** : seuls les sites instrumentés parlent. Un
+rejet non instrumenté reste exactement aussi invisible qu'avant, donc `SILENT_DISCARD: 3`
+veut dire « trois sites connus », jamais « trois sites ».
+
+**Discipline de signal.** Un rapport qui crie au loup finit ignoré : les cartes dont le
+générateur a blanchi le texte sont exclues de `NO_ABILITY_FROM_TEXT` — via la liste du
+journal, donc le littéral `[NO TEXT]` ne vit qu'à un seul endroit.
+
+`make ast-gaps` écrit le rapport complet dans `var/cardast-gaps.md` (gitignoré) : c'est celui
+qu'on **lit**, là où les deux autres sont ceux qu'on **surveille**.
+
 <a id="metrique"></a>
-## 2bis. La métrique a changé de nature (2026-08-02)
+## 2ter. La métrique a changé de nature (2026-08-02)
 
 **`report-unresolved` renvoie zéro sur tout le corpus** — 1 180 artefacts, 0 diagnostic.
 C'est un bon résultat, et ça rend la commande aveugle : elle ne peut plus ni détecter une
