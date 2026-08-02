@@ -1,84 +1,145 @@
 {#
-    Riftbound card list. This template — and only this one — knows the Riftbound section
-    vocabulary (`RiftboundDeckListParser::SECTIONS`) and the Riftbound card attributes
-    (energy/power cost, might, rarity, domains). Another game renders its own file, or the
-    generic `deck/_default/cards.html.twig`.
+    Composition d'un deck Riftbound — `getdesign.md` §12.3.
+
+    Ce template — et seulement lui — connaît le vocabulaire de sections de
+    `RiftboundDeckListParser::SECTIONS`, les attributs Riftbound (coût énergie/pouvoir,
+    might, rareté) **et les numéros de règle**. `CLAUDE.md` est explicite : un numéro de
+    règle écrit hors du plugin qui le possède devient faux au premier jeu suivant.
+
+    **L'ordre des groupes n'est pas graphique** : Legend → Chosen Champion → Battlefields →
+    Rune deck → Main deck → Sideboard est l'ordre de mise en place d'une partie (110. Setup
+    Process). C'est aussi celui dans lequel un joueur pense son deck en le sortant de sa
+    boîte.
+
+    Chaque numéro ci-dessous a été relu dans `document/RiftboundCoreRules_en_EN.md`, et deux
+    contredisent la maquette de référence, qui cite des règles inexistantes (`101.2`,
+    `101.4`) :
+
+    - le Main Deck est « **at least** 40 cards » (103.2), pas exactement 40 — et le Chosen
+      Champion en fait partie, ce que le corpus range dans une section séparée (39 + 1) ;
+    - les trois Battlefields viennent de **485.4.a**, la règle du mode Duel, et non de la
+      construction : 103.4.a renvoie explicitement au mode de jeu.
+
+    Le sideboard, lui, **n'apparaît nulle part dans le règlement** — zéro occurrence. Son
+    groupe s'affiche donc sans borne ni numéro : inventer un maximum ici écrirait une règle
+    de jeu dans un template.
 #}
-{% set labels = {
-    legend: 'Legend',
-    champion: 'Champion',
-    main: 'Main deck',
-    battlefield: 'Battlefields',
-    rune: 'Runes',
+{% set groups = {
+    legend:      { label: 'Champion Legend', max: 1,  rule: '103.1' },
+    champion:    { label: 'Chosen Champion', max: 1,  rule: '103.2.a' },
+    battlefield: { label: 'Battlefields',    max: 3,  rule: '485.4.a' },
+    rune:        { label: 'Rune deck',       max: 12, rule: '103.3.a' },
+    main:        { label: 'Main deck',       min: 40, rule: '103.2' },
+    sideboard:   { label: 'Sideboard' },
 } %}
 
-{# Play order first, then anything the corpus grew that this template does not know yet. #}
-{% set known = labels|keys|filter(section => section in sections|keys) %}
-{% set unknown = sections|keys|filter(section => section not in labels|keys) %}
+{# Ordre de mise en place d'abord, puis toute section que le corpus aurait fait apparaître
+   depuis — jamais masquée, seulement reléguée : une section inconnue est une information. #}
+{% set known = groups|keys|filter(section => section in sections|keys) %}
+{% set unknown = sections|keys|filter(section => section not in groups|keys) %}
 
 {% for section in known|merge(unknown) %}
     {% set lines = sections[section] %}
-    <div class="mb-4">
-        <div class="rb-hud-title">
-            <span>{{ labels[section]|default(section|capitalize) }}</span>
-            <span class="rb-num">
-                {{ lines|reduce((total, line) => total + line.quantity, 0) }}
+    {% set group = groups[section]|default({ label: section|capitalize }) %}
+    {% set copies = lines|reduce((total, line) => total + line.quantity, 0) %}
+
+    {#
+        Le main deck compte le Chosen Champion : c'est la 40ᵉ carte au sens de 103.2.
+        Afficher « 39 » ici contredirait la checklist de légalité juste au-dessus.
+    #}
+    {% if section == 'main' %}
+        {% set copies = copies + (sections.champion|default([])|reduce((t, l) => t + l.quantity, 0)) %}
+    {% endif %}
+
+    <section class="rb-deckgroup">
+        <div class="rb-deckgroup__head">
+            <span class="rb-deckgroup__name">{{ group.label }}</span>
+            <span class="rb-deckgroup__count {{ (group.max is defined and copies != group.max) or (group.min is defined and copies < group.min) ? 'rb-deckgroup__count--bad' }}">
+                {% if group.max is defined %}
+                    {{ copies }} / {{ group.max }}
+                {% elseif group.min is defined %}
+                    {{ copies }} ≥ {{ group.min }}
+                {% else %}
+                    {{ copies }}
+                {% endif %}
+            </span>
+            <span class="rb-deckgroup__rule">
+                {{ group.rule is defined ? 'rule ' ~ group.rule : 'no rule in the rulebook' }}
             </span>
         </div>
-        <div class="rb-table-wrap rb-table-wrap--auto">
-            <table class="table rb-table rb-table--comfy">
-                <caption class="visually-hidden">{{ labels[section]|default(section|capitalize) }} section of {{ deck.name }}</caption>
-                <thead>
-                    <tr>
-                        <th scope="col" class="rb-num">#</th>
-                        <th scope="col">Card</th>
-                        <th scope="col">Domains</th>
-                        <th scope="col" class="rb-num">Cost</th>
-                        <th scope="col" class="rb-num">Might</th>
-                        <th scope="col">Rules</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for line in lines %}
-                        {% set card = line.card %}
-                        <tr>
-                            <td class="rb-num fw-semibold">{{ line.quantity }}</td>
-                            <th scope="row" class="fw-normal">
-                                <div class="d-flex align-items-center gap-2">
-                                    {% if card.imgUrl %}
-                                        <img src="{{ card.imgUrl }}" alt=""
-                                             width="32" height="44" class="rounded object-fit-cover">
-                                    {% endif %}
-                                    <div>
-                                        <div>{{ card.name }}</div>
-                                        <div class="small text-body-secondary font-monospace">
-                                            {{ card.publicCode }} · {{ card.rarity }}
-                                        </div>
-                                    </div>
-                                </div>
-                            </th>
-                            <td>
-                                <div class="d-flex flex-wrap gap-1">
-                                    {{ include('card/_domains.html.twig', { domains: card.domains }) }}
-                                </div>
-                            </td>
-                            <td class="rb-num">
-                                {% if card.energy is not null or card.power is not null %}
-                                    {{ card.energy ?? 0 }}
-                                    {%- if card.power %} + {{ card.power }}<span
-                                        class="text-body-secondary">P</span>{% endif %}
-                                {% else %}
-                                    <span class="text-body-secondary">—</span>
-                                {% endif %}
-                            </td>
-                            <td class="rb-num">{{ card.might ?? '—' }}</td>
-                            <td class="small rb-rules">
-                                {{ card.rulesText|default('')|nl2br }}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
+
+        {% if section == 'legend' %}
+            {#
+                Le Legend a un traitement distinct : c'est la 41ᵉ carte, et surtout elle
+                dicte l'identité de domaine du deck (103.1.b) — donc ce que le deck a le
+                droit de contenir. La reléguer en ligne de liste ferait perdre l'information
+                la plus structurante du deck.
+            #}
+            {% for line in lines %}
+                <a class="rb-legend-card text-decoration-none"
+                   href="{{ path('app_card_show', { id: line.card.id }) }}">
+                    {% if line.card.imgUrl %}
+                        <img class="rb-legend-card__art" src="{{ line.card.imgUrl }}" alt="">
+                    {% else %}
+                        <span class="rb-legend-card__art"></span>
+                    {% endif %}
+                    <span>
+                        <span class="rb-legend-card__name d-block">{{ line.card.name }}</span>
+                        <span class="rb-deckhead__sub mt-1">
+                            {{ include('card/_domains.html.twig', { domains: line.card.domains }) }}
+                        </span>
+                        <span class="d-block small text-body-secondary mt-2">
+                            Dictates the deck's Domain Identity — rule 103.1.b.
+                        </span>
+                    </span>
+                </a>
+            {% endfor %}
+
+        {% elseif view == 'text' %}
+            {#
+                Vue Texte : exactement le format de `Resources/Decks/*.txt`, donc le seul
+                export qui revienne sans perte par l'importeur. Ce n'est pas un gadget de
+                partage, c'est l'aller-retour du projet.
+            #}
+            <pre class="rb-decktext">{% for line in lines %}{{ line.quantity }} {{ line.card.name }}
+{% endfor %}</pre>
+
+        {% elseif view == 'grid' %}
+            <div class="rb-cardgrid">
+                {% for line in lines %}
+                    <a class="rb-card-tile position-relative"
+                       href="{{ path('app_card_show', { id: line.card.id }) }}"
+                       title="{{ line.card.name }}">
+                        <img src="{{ line.card.imgUrl }}" alt="{{ line.card.name }}"
+                             class="d-block w-100" loading="lazy">
+                        <span class="rb-qty">{{ line.quantity }}×</span>
+                    </a>
+                {% endfor %}
+            </div>
+
+        {% else %}
+            {% for line in lines %}
+                {% set card = line.card %}
+                <a class="rb-cardline" href="{{ path('app_card_show', { id: card.id }) }}">
+                    <span class="rb-cardline__qty">{{ line.quantity }}×</span>
+                    {#
+                        Le coût affiché est le nombre de runes que la carte demande —
+                        `max(energy, power)`, jamais leur somme : les deux ne se paient pas
+                        dans la même monnaie (cf. `CardRiftbound::getConvertedCost()`).
+                    #}
+                    <span class="rb-cardline__cost">
+                        {{ card.energy is null and card.power is null ? '—' : card.convertedCost }}
+                    </span>
+                    <span class="rb-cardline__name">
+                        {{ card.name }}
+                        <span class="rb-cardline__id">{{ card.publicCode }}</span>
+                    </span>
+                    {{ include('card/_domains.html.twig', { domains: card.domains }) }}
+                    {% if card.banned %}
+                        <span class="rb-flag-check">Banned</span>
+                    {% endif %}
+                </a>
+            {% endfor %}
+        {% endif %}
+    </section>
 {% endfor %}

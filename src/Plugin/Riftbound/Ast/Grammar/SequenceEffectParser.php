@@ -689,6 +689,26 @@ final class SequenceEffectParser
         $objectChooseBindingIds = array_values(array_diff($chooseBindingIds, $playerChooseBindingIds));
 
         $actorAntecedentBindingId = count($playerChooseBindingIds) === 1 ? $playerChooseBindingIds[0] : null;
+
+        // "Choose A BATTLEFIELD AND AN ENEMY UNIT THERE. Deal 4 to THAT UNIT and 1 to each
+        // other enemy unit THERE." (Crescent Strike unl-072-219) - two Choose steps, which the
+        // count test below reads as ambiguous and refuses. They are not ambiguous: one picks a
+        // battlefield and the other a unit, and every pronoun in the sentence is grammatically
+        // one or the other.
+        //
+        // The same slot reasoning that separates WHO from WHAT and WHERE, applied one level
+        // up - to which ANTECEDENT answers rather than to which parameter. The place choose is
+        // pulled out first, so the object count that follows sees one candidate again and the
+        // refusal it exists for still fires whenever two objects really do compete.
+        $placeChooseBindingIds = array_values(array_filter(
+            $objectChooseBindingIds,
+            fn (string $id): bool => $this->bindingNamesBattlefield($steps, $id),
+        ));
+        $placeAntecedentBindingId = count($placeChooseBindingIds) === 1 ? $placeChooseBindingIds[0] : null;
+        if ($placeAntecedentBindingId !== null) {
+            $objectChooseBindingIds = array_values(array_diff($objectChooseBindingIds, $placeChooseBindingIds));
+        }
+
         $antecedentBindingId = count($objectChooseBindingIds) === 1 ? $objectChooseBindingIds[0] : null;
 
         // "Take control of an enemy unit at a battlefield. Ready it. ...
@@ -759,6 +779,24 @@ final class SequenceEffectParser
             && $this->hasDanglingTargetBinding($steps)
         ) {
             $antecedentBindingId = $this->mintAntecedentInsideWrapper($steps[0]);
+        }
+
+        // "you may discard 1 and exhaust me to PLAY A READY REFLECTION UNIT TOKEN there. IT
+        // becomes a copy of another unit there. Give IT [Temporary]." (Deceiver unl-199-219
+        // and two reprints) - the object both pronouns mean is one this ability MADE, and it
+        // is not in steps[0]: that slot holds the optional discard.
+        //
+        // Scanned across every step, unlike the antecedent search above, and safe to scan
+        // that widely for the reason the pool search already is - a created token is
+        // unmistakable. Nothing else in an effect brings a new object into existence, so
+        // there is no second candidate for the scan to pick wrongly between.
+        //
+        // Still gated on a dangling reference existing, so the ~30 corpus cards that create a
+        // token and never mention it again keep their bindingId null.
+        if ($antecedentBindingId === null && $chooseBindingIds === []
+            && $this->hasDanglingTargetBinding($steps)
+        ) {
+            $antecedentBindingId = $this->mintCreatedTokenBinding($steps);
         }
 
         // "reveal the top card of your Main Deck. If it's a spell, draw
@@ -930,6 +968,36 @@ final class SequenceEffectParser
         // The permission is real and not merely theoretical: "Choose a battlefield and an
         // enemy unit THERE" (Crescent Strike unl-072-219) binds its place pronoun to a chosen
         // battlefield, which this allows because that antecedent IS one.
+        // "Move a unit you control TO A BATTLEFIELD YOU CONTROL. … to THE SAME BATTLEFIELD."
+        // (Call to Battle unl-101-219), "…to all enemy units AT A BATTLEFIELD, then move your
+        // unit THERE." (Stormbringer ogn-250-298), "Give a friendly unit AT A BATTLEFIELD +2
+        // [M] for each enemy unit THERE." (Against the Odds sfd-001-221), "Move an enemy unit
+        // TO A BATTLEFIELD where you have units. If you have exactly two units THERE…" (Shadow
+        // Dash ven-148-166).
+        //
+        // The same place antecedent as the Choose case above, named by an earlier step's ZONE
+        // instead of by a Choose. Nothing minted a binding for it, so five cards' place
+        // pronouns had nowhere to point even though the battlefield they mean is right there
+        // in the sentence.
+        //
+        // Gated on a dangling reference actually sitting in a location slot - not merely on
+        // one existing somewhere - so a card that names a battlefield and then says nothing
+        // about it keeps its target unbound.
+        if ($placeAntecedentBindingId === null && $this->hasDanglingPlaceBinding($steps)) {
+            $placeAntecedentBindingId = $this->mintZoneLocationBinding($steps);
+        }
+
+        // The place antecedent runs FIRST, for the same reason the actor and pool passes do:
+        // whichever pass runs last takes every slot the earlier ones left, so the one with the
+        // narrower claim has to go first. `antecedentIsPlace: true` is what confines it to
+        // location slots - it cannot answer an object pronoun.
+        if ($placeAntecedentBindingId !== null) {
+            $steps = array_map(
+                fn (array $step): array => $this->fillDanglingPlaceBindings($step, $placeAntecedentBindingId),
+                $steps,
+            );
+        }
+
         if ($antecedentBindingId !== null) {
             $antecedentIsPlace = $this->bindingNamesBattlefield($steps, $antecedentBindingId);
             $steps = array_map(
@@ -1061,6 +1129,184 @@ final class SequenceEffectParser
      *
      * @param array<string, mixed>|mixed $step
      */
+    /**
+     * Whether some reference sitting in a LOCATION slot is still dangling.
+     *
+     * Distinct from hasDanglingTargetBinding, which asks whether any reference is: a place
+     * pronoun with nowhere to point is the only thing a place antecedent can help, and
+     * minting one for an object pronoun would put a battlefield where a unit belongs.
+     *
+     * @param array<string, mixed>|mixed $node
+     */
+    private function hasDanglingPlaceBinding($node, bool $inLocationSlot = false): bool
+    {
+        if (!is_array($node)) {
+            return false;
+        }
+
+        if ($inLocationSlot && ($node['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
+            return true;
+        }
+
+        $here = $inLocationSlot || $this->filtersOnlyBattlefields($node);
+        foreach ($node as $key => $value) {
+            if ($this->hasDanglingPlaceBinding($value, $here || $key === 'location')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Mints a binding on the first battlefield an earlier step's zone names.
+     *
+     * The candidate is a TargetNode that filters for battlefields, has no binding yet and is
+     * not itself a pronoun (`reference === null`) - the same shape test the object antecedent
+     * search uses, applied to places. Sitting inside a `zone`/`toZone`/`fromZone` is what
+     * makes it a location rather than a selection, and the search reaches it there.
+     *
+     * @param list<array<string, mixed>> $steps mutated in place
+     */
+    private function mintZoneLocationBinding(array &$steps): ?string
+    {
+        $minted = null;
+        $visit = function (&$node) use (&$visit, &$minted): void {
+            if (!is_array($node) || $minted !== null) {
+                return;
+            }
+            if ($this->filtersOnlyBattlefields($node)
+                && ($node['bindingId'] ?? null) === null
+                && ($node['reference'] ?? null) === null
+            ) {
+                $node['bindingId'] = 'binding_' . $this->nextBindingId++;
+                $minted = $node['bindingId'];
+
+                return;
+            }
+            foreach ($node as $key => $value) {
+                if (is_array($value)) {
+                    $visit($node[$key]);
+                }
+            }
+        };
+        foreach ($steps as $index => $step) {
+            $visit($steps[$index]);
+        }
+
+        return $minted;
+    }
+
+    /**
+     * Fills ONLY the location slots with a battlefield antecedent.
+     *
+     * Companion to fillDanglingTargetBindings, restricted the other way round: that one
+     * refuses location slots unless its antecedent is a place, this one fills nothing else.
+     * Together they let "Choose a battlefield and an enemy unit there. Deal 4 to that unit and
+     * 1 to each other enemy unit there" (Crescent Strike unl-072-219) send each pronoun to the
+     * Choose that matches its grammar.
+     *
+     * @param array<string, mixed>|mixed $node
+     *
+     * @return array<string, mixed>|mixed
+     */
+    private function fillDanglingPlaceBindings($node, string $bindingId, bool $inLocationSlot = false)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+
+        if ($inLocationSlot
+            && ($node['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
+            $node['targetBindingId'] = $bindingId;
+
+            return $node;
+        }
+
+        // The antecedent's own node is skipped: a battlefield Choose whose own zone reference
+        // is dangling is not pointing at itself.
+        if (($node['bindingId'] ?? null) === $bindingId) {
+            return $node;
+        }
+
+        $here = $inLocationSlot || $this->filtersOnlyBattlefields($node);
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->fillDanglingPlaceBindings($value, $bindingId, $here || $key === 'location');
+        }
+
+        return $node;
+    }
+
+    /**
+     * Points an action's own zone at the subject that performs it.
+     *
+     * "Each player DISCARDS THEIR HAND, then draws 4." (Invert Timelines ogn-201-298) - the
+     * whole-zone paths leave the owner a dangling `target_binding`, on the documented reading
+     * that "their" means whoever the sentence's own subject already named. When that subject
+     * IS known - it was just parsed and assigned to `source` a line earlier - there is nothing
+     * left to defer: the two are the same player by construction, and leaving it dangling
+     * makes the artifact report a gap the sentence does not have.
+     *
+     * Only a fixed-role subject is used. A subject that is itself a reference to something
+     * bound elsewhere would need the antecedent pass to have run first, and that pass is
+     * exactly what this is short-circuiting.
+     *
+     * @param array<string, mixed> $action
+     * @param array<string, mixed> $subject
+     *
+     * @return array<string, mixed>
+     */
+    private function pointOwnZoneAtSubject(array $action, array $subject): array
+    {
+        if (!isset($subject['role']) || isset($subject['targetBindingId'])) {
+            return $action;
+        }
+
+        foreach (['fromZone', 'toZone'] as $slot) {
+            $owner = $action[$slot]['owner'] ?? null;
+            if (($owner['role'] ?? null) === 'target_binding' && ($owner['targetBindingId'] ?? null) === null) {
+                $action[$slot]['owner'] = $subject;
+            }
+        }
+
+        return $action;
+    }
+
+    /**
+     * Mints a binding on the token this effect creates, wherever in the sequence it sits.
+     *
+     * @param list<array<string, mixed>> $steps mutated in place
+     */
+    private function mintCreatedTokenBinding(array &$steps): ?string
+    {
+        $minted = null;
+        $visit = function (&$node) use (&$visit, &$minted): void {
+            if (!is_array($node) || $minted !== null) {
+                return;
+            }
+            if (($node['kind'] ?? null) === 'create_token' && ($node['bindingId'] ?? null) === null) {
+                $node['bindingId'] = 'binding_' . $this->nextBindingId++;
+                $minted = $node['bindingId'];
+
+                return;
+            }
+            foreach ($node as $key => $value) {
+                if (is_array($value)) {
+                    $visit($node[$key]);
+                }
+            }
+        };
+        foreach ($steps as $index => $step) {
+            $visit($steps[$index]);
+        }
+
+        return $minted;
+    }
+
     private function mintAntecedentInsideWrapper(&$step): ?string
     {
         if (!is_array($step)) {
@@ -1115,6 +1361,18 @@ final class SequenceEffectParser
         //    repetition, and they are what "them" means.
         if (in_array($kind, ['optional', 'unless', 'repeat', 'for_each'], true) && isset($step['effect'])) {
             return $this->mintAntecedentInsideWrapper($step['effect']);
+        }
+
+        // 'conditional' descends through its `then`, the branch that runs: "If it's your turn,
+        // MOVE A FRIENDLY UNIT in a showdown to base and if I'm [Empowered], ready IT." (Rogue
+        // Assassin ven-139-166/ven-189-166) puts the whole effect - object and pronoun both -
+        // inside one, so nothing outside it can name the unit. collectChooseBindingIds already
+        // descends conditionals for the same reason.
+        //
+        // `else` is deliberately not descended: an antecedent minted on a branch that did not
+        // run would be pointed at by a pronoun in the branch that did.
+        if ($kind === 'conditional' && isset($step['then'])) {
+            return $this->mintAntecedentInsideWrapper($step['then']);
         }
 
         return null;
@@ -2573,6 +2831,62 @@ final class SequenceEffectParser
             return $ransom;
         }
 
+        // "move a friendly unit in a showdown to base AND IF I'M [EMPOWERED], READY IT."
+        // (Rogue Assassin ven-139-166/ven-189-166) - an unconditional effect followed by a
+        // conditional one, joined by "and". Neither existing branch sees it: the two-clause
+        // split needs a VERB after the connector and finds "if", and the trailing-if split
+        // would put the whole first clause under the condition, which is not what the card
+        // says - the move happens either way.
+        $andIfAt = null;
+        foreach ($canon = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            $words = array_values(array_filter(
+                $sentence,
+                static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+            )),
+        ) as $index => $word) {
+            if ($index > 0 && $word === 'and' && ($canon[$index + 1] ?? null) === 'if') {
+                $andIfAt = $index;
+                break;
+            }
+        }
+        if ($andIfAt !== null) {
+            // The conditional is built here rather than by re-entering this method on the
+            // tail: a LEADING "if" is handled by the top-level loop's own branch, which a
+            // nested clause like this one never reaches. The comma is what separates condition
+            // from effect, exactly as it does there.
+            $commaAt = null;
+            foreach (array_slice($sentence, 0) as $index => $token) {
+                if ($token->type === LexicalTokenType::Punctuation && $token->raw === ','
+                    && $index > $andIfAt
+                ) {
+                    $commaAt = $index;
+                    break;
+                }
+            }
+            $tail = array_slice($sentence, $commaAt === null ? 0 : $commaAt + 1);
+            $conditionTokens = $commaAt === null ? [] : array_slice($sentence, 0, $commaAt);
+            $conditionWords = array_values(array_filter(
+                $conditionTokens,
+                static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+            ));
+            $conditionWords = array_slice($conditionWords, $andIfAt + 2);
+
+            $first = $this->wrapperParser->parse(array_slice($words, 0, $andIfAt));
+            $condition = $conditionWords === [] ? null : $this->conditionParser->parse($conditionWords);
+            $thenEffect = $tail === [] ? null : $this->parseWithPossiblePronounSubject($tail);
+
+            if (($first['kind'] ?? null) !== 'unresolved' && ($first['_unparsedContext'] ?? []) === []
+                && $condition !== null && ($condition['kind'] ?? null) !== 'unresolved'
+                && $thenEffect !== null && ($thenEffect['kind'] ?? null) !== 'unresolved'
+            ) {
+                return ['kind' => 'sequence', 'steps' => [
+                    $first,
+                    ['kind' => 'conditional', 'condition' => $condition, 'then' => $thenEffect, 'else' => null],
+                ]];
+            }
+        }
+
         // "Recycle that spell AFTER YOU PLAY IT." (Fizz, Trickster sfd-140-221) - the effect
         // does not happen now, it happens once a specific later event occurs, which is a
         // Delayed Ability exactly like the "the next time it dies this turn" clause above and
@@ -2694,6 +3008,7 @@ final class SequenceEffectParser
         $effect = $this->wrapperParser->parse($rest);
         if (($effect['kind'] ?? null) === 'action') {
             $effect['source'] = $subjectMatch['reference'];
+            $effect = $this->pointOwnZoneAtSubject($effect, $subjectMatch['reference']);
         } elseif (($effect['kind'] ?? null) === 'sequence') {
             // "they discard that card and draw 1." (Insightful Investigator,
             // unl-135-219) - "and" joins TWO actions sharing the SAME
@@ -2706,9 +3021,10 @@ final class SequenceEffectParser
             // rather than only the first, the same source every prior
             // corpus card's ellipsis already implies.
             $effect['steps'] = array_map(
-                static function (array $step) use ($subjectMatch): array {
+                function (array $step) use ($subjectMatch): array {
                     if (($step['kind'] ?? null) === 'action') {
                         $step['source'] = $subjectMatch['reference'];
+                        $step = $this->pointOwnZoneAtSubject($step, $subjectMatch['reference']);
                     }
 
                     return $step;

@@ -3,6 +3,8 @@
     It only reads what the CTI root `Card` guarantees — name, image, classifications —
     never a plugin-specific attribute such as a cost or a might.
 #}
+{% set view = view|default('list') %}
+
 {% for section, lines in sections %}
     <div class="mb-4">
         <div class="rb-hud-title">

@@ -16,6 +16,33 @@ Chargement : via CDN jsDelivr dans `templates/base.html.twig`, avec les attribut
 Un changement de version de Bootstrap implique de mettre à jour **les deux** balises et
 leurs hashes `integrity` en même temps.
 
+## Le thème Neon Rift ne se modifie jamais
+
+`public/css/theme-neon-rift.css` est un **livrable de design, pas du code applicatif**. Il
+est produit hors du dépôt et resynchronisé tel quel (copie intégrale) à chaque mise à jour
+du design, avec sa spécification `docs/getdesign.md`. Sa version de référence vit hors du
+dépôt, dans un dossier gitignoré.
+
+**Ne jamais l'éditer, même d'une ligne.** Ce n'est pas une question de propreté : toute
+modification y est *silencieusement perdue* à la resynchronisation suivante, et elle
+disparaîtra sans conflit, sans trace dans le diff, au moment précis où on l'aura oubliée.
+Le symptôme est un correctif qui « revient tout seul » quelques jours plus tard.
+
+Toute surcharge va dans **`public/css/app.css`**, chargé après lui dans `base.html.twig` :
+
+- même spécificité que le thème + fichier postérieur = la surcharge gagne, sans `!important` ;
+- ne redéfinir que la **propriété** à changer (`flex-basis`), pas toute la règle — le reste
+  continue alors de suivre le thème quand celui-ci évolue ;
+- **aucune couleur littérale** : uniquement les tokens `--rb-*`. Le contrôle est
+  `git grep -nE "#[0-9A-Fa-f]{3,8}" -- templates public/css`, qui ne doit remonter que
+  `theme-neon-rift.css` lui-même ;
+- chaque règle porte en commentaire *pourquoi* le thème ne convenait pas — sinon la
+  surcharge devient indistinguable d'un oubli lors de la prochaine mise à jour du thème.
+
+Un besoin qui ne se règle pas par une surcharge (un composant manquant, une règle du thème
+franchement fausse) se remonte à la spécification pour être corrigé à la source, pas
+contourné dans `app.css`.
+
 ## Pas de chaîne d'assets
 
 Le projet n'a **aucun build front** : ni AssetMapper/`importmap.php`, ni Webpack Encore,

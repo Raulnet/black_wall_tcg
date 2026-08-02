@@ -150,6 +150,7 @@ final class InEffectConditionParser
             ?? $this->tryParseMovedNTimesThisTurn($canon, $words)
             ?? $this->tryParseScoreWithinVictoryRange($canon, $words)
             ?? $this->tryParseHandSizeComparison($canon, $words)
+            ?? $this->tryParseTotalMightComparison($canon)
             ?? $this->tryParseExactHandAndUnitCounts($canon, $words)
             ?? $this->tryParseAssignedDamageThisTurn($canon, $words)
             ?? $this->tryParseSubjectAdjectiveState($canon, $words)
@@ -1159,6 +1160,48 @@ final class InEffectConditionParser
      * @param list<LexicalToken> $words the condition's tokens, punctuation stripped
      * @return array|null a ConditionNode-shaped array, or null if this shape did not match
      */
+    /**
+     * "<target> HAVE TOTAL MIGHT <N> OR MORE/LESS" — a sum across a selection.
+     *
+     * "draw 1 if YOUR OTHER UNITS HAVE TOTAL MIGHT 5 OR MORE" (Kinkou Initiate unl-097-219).
+     * The word "total" is what makes it a sum rather than a per-unit threshold — five 1 [M]
+     * units satisfy it and none of them satisfies it alone — which is the same distinction
+     * `aggregation: 'sum'` records for the filter form of this phrase in TargetPhraseParser.
+     * Here it lands on a ComparisonConditionNode instead, since the clause is a gate on the
+     * effect rather than a narrowing of a selection.
+     *
+     * @param list<string> $canon
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseTotalMightComparison(array $canon): ?array
+    {
+        $haveAt = array_search('have', $canon, true);
+        if ($haveAt === false || $haveAt === 0
+            || array_slice($canon, $haveAt + 1, 2) !== ['total', 'might']
+            || !ctype_digit($canon[$haveAt + 3] ?? '')
+            || ($canon[$haveAt + 4] ?? null) !== 'or'
+            || !in_array($canon[$haveAt + 5] ?? null, ['more', 'less'], true)
+        ) {
+            return null;
+        }
+
+        $subject = $this->targetParser->parse(array_slice($canon, 0, $haveAt));
+        if ($subject === null || $subject['consumed'] !== $haveAt) {
+            return null;
+        }
+
+        return [
+            'kind' => 'comparison',
+            'operator' => $canon[$haveAt + 5] === 'more' ? 'greater_than_or_equal' : 'less_than_or_equal',
+            'left' => [
+                'kind' => 'stat_ref', 'stat' => 'might',
+                'of' => $subject['target'], 'aggregation' => 'sum',
+            ],
+            'right' => ['kind' => 'constant', 'amount' => (int) $canon[$haveAt + 3]],
+        ];
+    }
+
     private function tryParseHandSizeComparison(array $canon, array $words): ?array
     {
         if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'have'

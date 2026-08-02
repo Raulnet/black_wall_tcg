@@ -1,0 +1,76 @@
+/* ============================================================================
+ * Adaptations applicatives du thème Neon Rift.
+ *
+ * Ce fichier existe pour une seule raison : `theme-neon-rift.css` est un livrable
+ * de design, resynchronisé tel quel depuis `.local/design/` à chaque mise à jour.
+ * Tout ce qu'on y écrirait serait écrasé au prochain passage. Les rares règles
+ * que l'application doit ajouter vivent donc ici, chargées après lui.
+ *
+ * Règle du fichier : **aucune couleur littérale, aucune valeur inventée** — que
+ * des tokens `--rb-*` du thème (contrôle §18 : `git grep -nE "#[0-9A-Fa-f]{3,8}"`
+ * ne doit remonter que le thème lui-même).
+ * ========================================================================== */
+
+/* ----------------------------------------------------------------------------
+ * Vignette du Legend, fiche de deck (getdesign.md §12.3).
+ *
+ * Largeur alignée sur la vignette de la vue Grille : `.rb-cardgrid` est en
+ * `minmax(112px, 1fr)`, donc 112 px est **son plancher**, la seule valeur fixe du
+ * lot (la largeur rendue, elle, s'étire avec la colonne). Une même carte a ainsi
+ * la même taille qu'on bascule d'une vue à l'autre — c'est ce que la bascule
+ * Grille/Liste promet, et une taille qui saute la démentirait.
+ *
+ * Cette valeur dépasse les 96 px du thème : la surcharge ne réduit donc plus,
+ * elle **accorde** deux composants que le thème dimensionne séparément. Elle
+ * reste indispensable pour les trois raisons ci-dessous, qui n'ont rien à voir
+ * avec la taille.
+ *
+ * **`min-width: 0` est la ligne qui fait tout le travail.** Sans elle, une
+ * `flex-basis` réduite n'a aucun effet : la taille minimale automatique d'un
+ * élément flex (`min-width: auto`) vaut sa taille intrinsèque, et les
+ * illustrations font 488 px de large — l'image reste donc à 488 px en ignorant
+ * silencieusement la surcharge. Le piège ne se voit pas dans le thème parce que
+ * la règle y a été écrite pour un `<span>` de remplissage, dont la taille
+ * intrinsèque est nulle ; elle ne casse qu'au contact d'une vraie image.
+ *
+ * `width` double la `flex-basis` à dessein : la largeur utilisée ne dépend alors
+ * plus de la façon dont la base flex est résolue.
+ *
+ * **`align-self` et `height` protègent le ratio 5/7.** `.rb-legend-card` est un
+ * conteneur flex sans `align-items`, donc en `stretch` par défaut : l'image est
+ * étirée sur toute la hauteur du bloc, ce qui rend sa hauteur *définie* — et
+ * `aspect-ratio` est ignoré dès que largeur et hauteur le sont toutes les deux.
+ * L'étirement existait déjà à 96 px, il ne se voyait simplement pas ; dès que la
+ * largeur cesse de suivre la hauteur du bloc, il déforme la carte.
+ * `align-self: flex-start` rend la hauteur à `auto`, et le ratio du thème reprend
+ * la main.
+ * -------------------------------------------------------------------------- */
+.rb-legend-card__art {
+    flex-basis: 112px;
+    width: 112px;
+    min-width: 0;
+    height: auto;
+    align-self: flex-start;
+    object-fit: cover;
+}
+
+/* ----------------------------------------------------------------------------
+ * Segments de la barre empilée « équilibre de domaine » (getdesign.md §12.4).
+ *
+ * La maquette de référence les colore en `style="background:var(--rb-domain-…)"`.
+ * Une classe par domaine dit la même chose sans style en ligne — et surtout, elle
+ * la dit **une fois** : la même classe sert au segment et à sa pastille de légende.
+ * Le vocabulaire des clés est celui de `Domain::originId`, fermé et partagé avec
+ * les badges `.rb-domain--*` du thème.
+ * -------------------------------------------------------------------------- */
+.rb-stackbar__seg--fury  { background: var(--rb-domain-fury); }
+.rb-stackbar__seg--calm  { background: var(--rb-domain-calm); }
+.rb-stackbar__seg--mind  { background: var(--rb-domain-mind); }
+.rb-stackbar__seg--body  { background: var(--rb-domain-body); }
+.rb-stackbar__seg--order { background: var(--rb-domain-order); }
+.rb-stackbar__seg--chaos { background: var(--rb-domain-chaos); }
+
+/* Les cartes sans domaine ne sont pas un trou dans le graphe : elles sont jouables
+   sous n'importe quelle identité, ce qui est une information de construction. Elles
+   prennent le gris de trait — le seul « non-domaine » du vocabulaire de couleur. */
+.rb-stackbar__seg--colorless { background: var(--rb-line-strong); color: var(--rb-text); }

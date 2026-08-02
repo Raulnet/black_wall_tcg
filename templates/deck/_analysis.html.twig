@@ -1,0 +1,139 @@
+{#
+    Colonne d'analyse de la fiche de deck — `getdesign.md` §12.3 et §12.4.
+
+    Générique : elle ne lit que `DeckAnalysisSummary`, dérivé de l'entité `DeckAnalyse` du
+    Core. Aucun attribut de jeu, donc pas de variante par plugin.
+
+    **Sur les `style=""` de ce fichier.** `.agent/frontend.md` les interdit, et la règle
+    reste : aucune *apparence* n'est écrite ici — couleurs, formes et tailles viennent
+    toutes des classes du thème. Seules les **géométries portées par une donnée** (hauteur
+    d'une barre, part d'un segment) sont en ligne, parce que c'est la valeur mesurée : une
+    classe par pourcentage serait une feuille de style de 101 règles qui dirait la même
+    chose. La maquette de référence `/design/deck.html` fait le même choix.
+
+    Ce qui n'est **pas** ici et pourquoi :
+
+    - **Aucun camembert.** Comparer des angles est moins précis que comparer des longueurs
+      alignées, et ces KPI existent pour être comparés entre decks (§15.4).
+    - **Aucune courbe empilée par domaine**, alors que c'est le réflexe du genre : elle
+      force à identifier les domaines par la couleur seule, or la palette échoue au test
+      toutes-paires (`Chaos ↔ Mind` : ΔE 1,2 en deutéranopie, §12.4). D'où la barre empilée
+      **avec étiquette dans le segment**, et la teinte unique de la courbe de coût.
+    - **Aucune valeur colorée par habitude** : §15.3 réserve l'accent au franchissement d'un
+      seuil métier affiché, et §20 laisse ces seuils ouverts tant que le corpus de decks
+      n'existe pas.
+#}
+<div class="rb-frame">
+    <div class="rb-frame__body">
+        <div class="rb-hud-title">
+            Analysis · {{ analysis.computedAt|date('Y-m-d') }}
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-6">
+                <div class="rb-stat">
+                    <span class="rb-stat__label">Keepable hand</span>
+                    <span class="rb-stat__value">
+                        {% if analysis.keepableOpeningHand is not null %}
+                            {{ (analysis.keepableOpeningHand * 100)|number_format(1) }}<span class="rb-unit">%</span>
+                        {% else %}—{% endif %}
+                    </span>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="rb-stat">
+                    {# La PIRE des domaines, pas une moyenne : c'est le domaine qui manque
+                       qui fait perdre, et une moyenne le masque exactement. #}
+                    <span class="rb-stat__label">
+                        Rune consistency{% if analysis.runeConsistencyTurn %} T{{ analysis.runeConsistencyTurn }}{% endif %}
+                    </span>
+                    <span class="rb-stat__value">
+                        {% if analysis.runeConsistency is not null %}
+                            {{ (analysis.runeConsistency * 100)|number_format(1) }}<span class="rb-unit">%</span>
+                        {% else %}—{% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        {% if analysis.costCurve is not empty %}
+            <div class="rb-chart mb-4">
+                <div class="rb-chart__title">Cost curve — main deck</div>
+                <div class="rb-bars">
+                    {% for bar in analysis.costCurve %}
+                        <div class="rb-bar {{ bar.peak ? 'rb-bar--peak' }}" style="height:{{ bar.height }}%"
+                             title="{{ bar.copies }} card(s) at cost {{ bar.cost }}">
+                            {# Étiquetage direct SÉLECTIF : le pic seul, pas un nombre par barre. #}
+                            {% if bar.peak %}<span class="rb-bar__value">{{ bar.copies }}</span>{% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="rb-axis">
+                    {% for bar in analysis.costCurve %}<span>{{ bar.cost }}</span>{% endfor %}
+                </div>
+                {% if analysis.meanCost %}
+                    <div class="small text-body-secondary">
+                        Centre of gravity {{ analysis.meanCost|number_format(2) }} runes
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if analysis.domainBalance is not empty %}
+            <div class="rb-chart mb-4">
+                <div class="rb-chart__title">Domain balance</div>
+                {#
+                    L'étiquette est DANS le segment : c'est l'encodage secondaire qui rend le
+                    graphe lisible sans distinguer les teintes (§12.4).
+                #}
+                <div class="rb-stackbar">
+                    {% for segment in analysis.domainBalance %}
+                        <div class="rb-stackbar__seg rb-stackbar__seg--{{ segment.key }}"
+                             style="flex:0 0 {{ segment.share|number_format(2) }}%">
+                            {{ segment.share >= 12 ? segment.key|upper }}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="rb-stackbar__legend">
+                    {% for segment in analysis.domainBalance %}
+                        <span class="rb-stackbar__key">
+                            <span class="rb-stackbar__swatch rb-stackbar__seg--{{ segment.key }}"></span>
+                            {{ segment.key }} <span class="rb-num">{{ segment.copies }}</span>
+                        </span>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        {% if analysis.keepableOpeningHand is not null %}
+            <div class="rb-chart mb-4">
+                <div class="rb-chart__title">Keepable opening hand</div>
+                {# Un ratio contre une borne n'est pas un graphe : jauge + valeur (§15.4). #}
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rb-meter flex-grow-1" role="meter"
+                         aria-valuenow="{{ (analysis.keepableOpeningHand * 100)|round }}"
+                         aria-valuemin="0" aria-valuemax="100">
+                        <div class="rb-meter__fill"
+                             style="width:{{ (analysis.keepableOpeningHand * 100)|number_format(2) }}%"></div>
+                    </div>
+                    <span class="rb-num">
+                        {{ (analysis.keepableOpeningHand * 100)|number_format(1) }}<span class="rb-unit">%</span>
+                    </span>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="rb-health">
+            <span class="rb-health__dot"></span> Deck exhaustion
+            <span class="rb-health__value">
+                {% if analysis.exhaustionTurn %}
+                    turn {{ analysis.exhaustionTurn }}
+                {% else %}
+                    {# `null` ne veut pas dire « jamais » mais « pas avant la fin du calcul » :
+                       l'écrire autrement inventerait une garantie que le KPI ne donne pas. #}
+                    none through turn {{ analysis.validThroughTurn ?? '—' }}
+                {% endif %}
+            </span>
+        </div>
+    </div>
+</div>

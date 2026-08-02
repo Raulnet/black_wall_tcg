@@ -1720,3 +1720,149 @@ tr:focus-within .rb-rowactions .btn,
   font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label);
   color: var(--rb-text);
 }
+
+/* ============================================================================
+ * 23. FICHE DE DECK (§12.3) — architecture inspirée de Piltover Archive
+ * ========================================================================== */
+
+/* Deux colonnes : composition à gauche, analyse COLLANTE à droite.
+   L'analyse en onglets sous la liste (choix de Piltover Archive) empêche de
+   regarder un KPI et la carte qui le cause en même temps. */
+.rb-deck-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--rb-sp-6); }
+.rb-deck-aside { position: sticky; top: 72px; align-self: start; max-height: calc(100vh - 88px); overflow: auto; }
+@media (max-width: 1199.98px) {
+  .rb-deck-layout { grid-template-columns: 1fr; }
+  .rb-deck-aside { position: static; max-height: none; }
+}
+
+/* --- En-tête de deck ---------------------------------------------------- */
+.rb-deckhead { display: flex; flex-wrap: wrap; gap: var(--rb-sp-4); align-items: flex-start;
+  padding-bottom: var(--rb-sp-4); border-bottom: 1px solid var(--rb-line-strong);
+  margin-bottom: var(--rb-sp-6); }
+.rb-deckhead__main { flex: 1 1 320px; min-width: 0; }
+.rb-deckhead__title { font-size: var(--rb-fs-h1); font-weight: 700; line-height: 1.1; margin: 0 0 var(--rb-sp-2); }
+.rb-deckhead__sub { display: flex; flex-wrap: wrap; gap: var(--rb-sp-3); align-items: center;
+  color: var(--rb-text-muted); font-size: var(--rb-fs-sm); }
+.rb-deckhead__actions { display: flex; flex-wrap: wrap; gap: var(--rb-sp-2); align-items: flex-start; }
+
+/* Légalité : une CHECKLIST ancrée sur des numéros de règle, pas un badge « Illegal ».
+   Un statut sans la contrainte violée oblige à deviner laquelle (§2.3). */
+.rb-legality { display: grid; gap: 2px; }
+.rb-legality__row { display: flex; align-items: baseline; gap: var(--rb-sp-2); font-size: var(--rb-fs-sm); }
+.rb-legality__mark { flex: 0 0 1em; color: var(--rb-success); }
+.rb-legality__row--fail .rb-legality__mark { color: var(--rb-danger-text); }
+.rb-legality__row--warn .rb-legality__mark { color: var(--rb-warning); }
+.rb-legality__rule { margin-left: auto; font-family: var(--rb-font-mono);
+  font-size: var(--rb-fs-label); color: var(--rb-text-dim); }
+
+/* --- Groupes de composition -------------------------------------------- */
+/* Ordre imposé : Legend → Battlefields → Rune → Main → Sideboard.
+   C'est l'ordre de mise en place d'une partie (rule 110), pas un choix graphique. */
+.rb-deckgroup { margin-bottom: var(--rb-sp-6); }
+.rb-deckgroup__head { display: flex; align-items: center; gap: var(--rb-sp-3);
+  margin-bottom: var(--rb-sp-2); }
+.rb-deckgroup__name { font-family: var(--rb-font-chrome); font-weight: 700;
+  font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label); }
+.rb-deckgroup__count { font-family: var(--rb-font-mono); font-variant-numeric: tabular-nums;
+  font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+.rb-deckgroup__count--bad { color: var(--rb-danger-text); }
+.rb-deckgroup__rule { margin-left: auto; font-family: var(--rb-font-mono);
+  font-size: var(--rb-fs-label); color: var(--rb-text-dim); }
+
+/* Carte Legend — la 41ᵉ carte est un prior d'archétype (§6) : traitement distinct */
+.rb-legend-card { display: flex; gap: var(--rb-sp-4); padding: var(--rb-sp-3);
+  background: var(--rb-surface-1); border: 1px solid var(--rb-line-strong);
+  border-left: 3px solid var(--rb-primary); clip-path: var(--rb-cut-path-md); }
+.rb-legend-card__art { flex: 0 0 96px; aspect-ratio: 5/7; background: var(--rb-surface-3); }
+.rb-legend-card__name { font-family: var(--rb-font-chrome); font-weight: 700; font-size: 1.25rem; }
+
+/* Ligne de carte dense */
+.rb-cardline { display: flex; align-items: center; gap: var(--rb-sp-3);
+  padding: 5px var(--rb-sp-2); border-bottom: 1px solid var(--rb-line);
+  text-decoration: none; color: inherit;
+  transition: background-color var(--rb-dur-fast) var(--rb-ease); }
+.rb-cardline:hover { background: var(--rb-surface-2); color: inherit; }
+.rb-cardline__qty { flex: 0 0 28px; font-family: var(--rb-font-mono);
+  font-variant-numeric: tabular-nums; color: var(--rb-text-muted); text-align: right; }
+.rb-cardline__cost { flex: 0 0 22px; height: 22px; display: grid; place-items: center;
+  background: var(--rb-surface-3); border: 1px solid var(--rb-line-strong);
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-label); }
+.rb-cardline__name { flex: 1 1 auto; min-width: 0; font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-cardline__id { font-family: var(--rb-font-mono); font-size: .75rem; color: var(--rb-text-dim); }
+
+/* Vignette avec quantité */
+.rb-cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--rb-sp-3); }
+.rb-qty { position: absolute; right: 0; bottom: 0; padding: 1px 6px;
+  background: var(--rb-void); border-left: 1px solid var(--rb-line-strong);
+  border-top: 1px solid var(--rb-line-strong);
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-label); }
+
+/* Vue texte : le format d'import, copiable tel quel */
+.rb-decktext { font-family: var(--rb-font-mono); font-size: var(--rb-fs-sm); line-height: 1.6;
+  white-space: pre; background: var(--rb-surface-1); border: 1px solid var(--rb-line);
+  padding: var(--rb-sp-3); overflow: auto; }
+
+/* --- Mise en évidence croisée liste ↔ graphes --------------------------- */
+/* Survoler une carte éclaire sa contribution dans la courbe et l'équilibre.
+   C'est ce qui relie la composition à l'analyse — coût nul, gain réel. */
+.is-dimmed { opacity: .28; transition: opacity var(--rb-dur-fast) var(--rb-ease); }
+
+/* ============================================================================
+ * 24. GRAPHES (§12.4)
+ *
+ * Marques fines, grille en hairline récessive, écart de 2 px entre segments
+ * (jamais de bordure), étiquetage direct SÉLECTIF. Extrémités carrées : écart
+ * assumé au réglage habituel (4 px arrondis), imposé par la règle « aucun
+ * arrondi » du thème (§5.1).
+ * ========================================================================== */
+
+.rb-chart { display: grid; gap: var(--rb-sp-2); }
+.rb-chart__title { font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-label); text-transform: uppercase;
+  letter-spacing: var(--rb-track-label); color: var(--rb-text-muted); }
+
+/* Courbe de coût — UNE série, UNE teinte. Pas d'empilement par domaine par
+   défaut : la validation CVD place Mind (#4DA8FF) et Chaos (#C77DFF) à ΔE 1,2
+   en deutéranopie, indiscernables ; une courbe empilée impose des comparaisons
+   toutes-paires. La ventilation par domaine passe en petits multiples. */
+.rb-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px;
+  padding-top: var(--rb-sp-4); position: relative; }
+.rb-bars::before {   /* grille : hairlines solides, jamais pointillées */
+  content: ""; position: absolute; inset: 0 0 0 0; pointer-events: none;
+  background-image: repeating-linear-gradient(to top, var(--rb-line) 0 1px, transparent 1px 25%);
+  opacity: .6;
+}
+.rb-bar { flex: 1 1 0; position: relative; background: var(--rb-info); min-height: 2px;
+  transition: opacity var(--rb-dur-fast) var(--rb-ease); }
+.rb-bar--peak { background: var(--rb-primary); }
+.rb-bar__value {   /* étiquetage SÉLECTIF : le pic seul, pas un nombre par barre */
+  position: absolute; top: -18px; left: 0; right: 0; text-align: center;
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-label); color: var(--rb-text); }
+.rb-axis { display: flex; gap: 6px; }
+.rb-axis > * { flex: 1 1 0; text-align: center; font-family: var(--rb-font-mono);
+  font-variant-numeric: tabular-nums; font-size: var(--rb-fs-label); color: var(--rb-text-muted); }
+
+/* Équilibre de domaine — barre empilée HORIZONTALE, ordre de domaine fixe,
+   étiquette directe + symbole dans chaque segment (l'identification par la
+   couleur seule échoue en deutéranopie). Jamais de camembert. */
+.rb-stackbar { display: flex; height: 28px; gap: 2px; }   /* 2px = écart de surface, pas une bordure */
+.rb-stackbar__seg { display: grid; place-items: center; min-width: 0;
+  font-family: var(--rb-font-chrome); font-weight: 700; font-size: var(--rb-fs-label);
+  color: var(--rb-void); overflow: hidden; }
+.rb-stackbar__legend { display: flex; flex-wrap: wrap; gap: var(--rb-sp-3);
+  font-size: var(--rb-fs-label); color: var(--rb-text-muted); }
+.rb-stackbar__key { display: inline-flex; align-items: center; gap: 4px; }
+.rb-stackbar__swatch { width: 10px; height: 10px; }
+
+/* Petits multiples — la ventilation par domaine sans problème d'identification */
+.rb-smallmult { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--rb-sp-3); }
+.rb-smallmult__cell { display: grid; gap: 4px; }
+.rb-smallmult__label { font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label); }
+.rb-smallmult .rb-bars { height: 48px; padding-top: 0; }
+.rb-smallmult .rb-bars::before { display: none; }
+
+/* Les valeurs de tuile ne sont PAS alignées verticalement : chiffres
+   proportionnels ailleurs, tabulaires seulement en colonne (table, axe). */
+.rb-stat__value, .rb-metricbar__value { font-variant-numeric: normal; }

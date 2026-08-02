@@ -2,12 +2,27 @@
 
 {% block title %}{{ deck.name }}{% endblock %}
 
+{#
+    Fiche de deck — `docs/getdesign.md` §12.3, maquette `/design/deck.html`.
+
+    Deux colonnes : composition à gauche, analyse **collante** à droite. C'est l'écart
+    principal avec la référence du domaine, qui met l'analyse en onglets sous la liste : on
+    ne peut alors pas regarder un KPI et la carte qui le cause en même temps, alors que
+    c'est exactement le va-et-vient de quelqu'un qui règle une courbe.
+
+    Ce qui a été retiré par rapport à une fiche de deck publique : auteur mis en avant,
+    abonnés, commentaires, partage social. Le produit est local et mono-utilisateur ; la
+    place sert à l'état d'analyse et à sa date, c'est-à-dire à savoir si les chiffres
+    affichés sont encore vrais.
+
+    Les onglets secondaires de §12.3 (`Analyse complète`, `Synergies`, `Parties`,
+    `Versions`) ne sont pas là : aucun de ces écrans n'existe, et un onglet qui ne mène
+    nulle part coûte plus cher qu'un onglet absent.
+#}
 {% block body %}
     {{ include('_navbar.html.twig', { active: 'deck', currentGame: game }) }}
 
-    {% set lines = sections|reduce((all, sectionLines) => all|merge(sectionLines), []) %}
-
-    <main class="container py-5">
+    <main class="container-fluid px-4 py-4">
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb">
                 <li class="breadcrumb-item">
@@ -20,51 +35,117 @@
             </ol>
         </nav>
 
-        <div class="rb-pagehead">
-            <h1 class="rb-pagehead__title">{{ deck.name }}</h1>
-            <span class="rb-pagehead__count">
-                {{ lines|reduce((total, line) => total + line.quantity, 0) }}
-            </span>
-            <div class="rb-pagehead__meta">
-                <span class="rb-label">
-                    {% if deck.owner %}{{ deck.owner.username ?? deck.owner.email }}{% else %}Preconstructed{% endif %}
-                </span>
-            </div>
-        </div>
+        {% set lines = sections|reduce((all, sectionLines) => all|merge(sectionLines), []) %}
+        {% set copies = lines|reduce((total, line) => total + line.quantity, 0) %}
 
-        <div class="row row-cols-3 g-4 mb-5">
-            <div class="col"><div class="rb-stat">
-                <span class="rb-stat__label">Cards</span>
-                <span class="rb-stat__value">{{ lines|reduce((total, line) => total + line.quantity, 0) }}</span>
-            </div></div>
-            <div class="col"><div class="rb-stat">
-                <span class="rb-stat__label">Distinct cards</span>
-                <span class="rb-stat__value">{{ lines|length }}</span>
-            </div></div>
-            <div class="col"><div class="rb-stat">
-                <span class="rb-stat__label">Sections</span>
-                <span class="rb-stat__value">{{ sections|length }}</span>
-            </div></div>
-        </div>
+        <header class="rb-deckhead">
+            <div class="rb-deckhead__main">
+                <h1 class="rb-deckhead__title">{{ deck.name }}</h1>
+                <div class="rb-deckhead__sub">
+                    <span class="rb-num">{{ copies }} cards</span>
+                    <span class="rb-num">{{ lines|length }} distinct</span>
+                    <span>
+                        {% if deck.owner %}
+                            {{ deck.owner.username ?? deck.owner.email }}
+                        {% else %}
+                            Preconstructed
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+
+            {#
+                Légalité : une checklist, pas un badge. Un badge « Illegal » est un statut
+                sans sa cause — il faut deviner quelle contrainte est violée. Chaque ligne
+                porte donc le numéro de règle exact qui la fonde, et une contrainte dont la
+                règle n'existe pas sort en `!` : c'est une hypothèse, elle s'affiche comme
+                telle (`PROJECT_GUIDELINES.md` §2.3).
+            #}
+            <div class="rb-frame rb-frame--sm">
+                <div class="rb-frame__body">
+                    <div class="rb-hud-title">Legality — Duel</div>
+                    <div class="rb-legality">
+                        {% for check in legality %}
+                            <div class="rb-legality__row {{ check.status == 'fail' ? 'rb-legality__row--fail' }}{{ check.status == 'unknown' ? 'rb-legality__row--warn' }}">
+                                <span class="rb-legality__mark" aria-hidden="true">
+                                    {{ check.status == 'pass' ? '✓' : (check.status == 'fail' ? '✕' : '!') }}
+                                </span>
+                                {{ check.label }}
+                                <span class="rb-legality__rule">{{ check.rule ?? '§20' }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="rb-deckhead__actions">
+                <a class="btn btn-secondary" href="{{ path('app_card_index', { game: game.id }) }}">
+                    Browse cards
+                </a>
+            </div>
+        </header>
 
         {% if lines is empty %}
-            <div class="alert alert-info" role="alert">
-                This deck has no card yet.
+            <div class="rb-empty">
+                <p class="rb-empty__title">This deck has no card</p>
+                <p class="rb-empty__text">Deck lists are imported from the plugin resources.</p>
+                <code class="rb-empty__cmd">php bin/console {{ game.slug }}:decks:import</code>
             </div>
         {% else %}
-            {#
-                How a card is displayed belongs to the game, not to this shell: the first
-                existing template wins, so a plugin only has to drop its own
-                `templates/deck/<slug>/cards.html.twig` to take over the rendering.
-            #}
-            {{ include(
-                ['deck/' ~ game.slug ~ '/cards.html.twig', 'deck/_default/cards.html.twig'],
-                { deck: deck, sections: sections }
-            ) }}
+            <div class="rb-deck-layout">
+                <div>
+                    {#
+                        Trois vues, trois usages (§12.3) : parcourir (grille), vérifier
+                        (liste, par défaut), réimporter (texte). La vue Texte n'est pas un
+                        gadget — c'est le format d'import du projet, donc le seul export qui
+                        revienne sans perte. Elle vit dans l'url, donc elle se partage.
+                    #}
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        <div class="rb-viewswitch">
+                            {% for mode in ['grid', 'list', 'text'] %}
+                                <a class="rb-viewswitch__btn text-decoration-none"
+                                   href="{{ path('app_deck_show', { id: deck.id, view: mode }) }}"
+                                   aria-pressed="{{ view == mode ? 'true' : 'false' }}">{{ mode }}</a>
+                            {% endfor %}
+                        </div>
+                        <span class="rb-label">setup order</span>
+                    </div>
+
+                    {#
+                        L'ordre des groupes et les numéros de règle appartiennent au jeu,
+                        jamais à ce squelette : `CLAUDE.md` interdit une règle numérotée hors
+                        du plugin qui la possède. Un plugin dépose son
+                        `templates/deck/<slug>/cards.html.twig` et prend la main.
+                    #}
+                    {{ include(
+                        ['deck/' ~ game.slug ~ '/cards.html.twig', 'deck/_default/cards.html.twig'],
+                        { deck: deck, sections: sections, view: view }
+                    ) }}
+                </div>
+
+                <aside class="rb-deck-aside">
+                    {% if analysis %}
+                        {{ include('deck/_analysis.html.twig', { analysis: analysis }) }}
+                    {% else %}
+                        <div class="rb-frame">
+                            <div class="rb-frame__body">
+                                <div class="rb-hud-title">Analysis</div>
+                                <div class="rb-empty">
+                                    <p class="rb-empty__title">Never analysed</p>
+                                    <p class="rb-empty__text">
+                                        The KPI are computed offline and persisted — nothing is
+                                        estimated at display time.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </aside>
+            </div>
         {% endif %}
     </main>
 
-    <footer class="container border-top py-4">
+    <footer class="container-fluid px-4 border-top py-4">
         <p class="text-body-secondary mb-0">Black Wall TCG — personal R&amp;D project.</p>
     </footer>
 {% endblock %}

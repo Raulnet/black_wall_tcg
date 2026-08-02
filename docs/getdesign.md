@@ -1,8 +1,9 @@
 # Guide de design — thème *Neon Rift* (Bootstrap 5.3)
 
-> État : **socle implémenté** — étapes 1–8, 8bis et 11–12 du plan §18. Restent ouverts : le
-> rail latéral (§9.2), les symboles de domaine (§20), les onglets de fiche (§9.4), la recherche
-> par besoin (§11) et les écrans d'analyse (§15.3–15.4). Dernière mise à jour : 2026-08-02.
+> État : **socle implémenté** — étapes 1–8, 8bis, 11–13 du plan §18. Restent ouverts : le rail
+> latéral (§9.2), les symboles de domaine (§20), les onglets secondaires de la fiche de deck
+> (§9.4, §12.3), la recherche par besoin (§11) et les petits multiples par domaine (§12.4).
+> Dernière mise à jour : 2026-08-02.
 >
 > Ce document définit la couche de présentation. Il ne décrit ni le moteur, ni les KPI, ni le
 > pipeline CardAst — il décrit **comment leurs sorties s'affichent, et comment on navigue entre
@@ -12,11 +13,13 @@
 >
 > Livrables associés, **aux chemins réels du projet** — qui n'a aucune chaîne d'assets
 > (`.agent/frontend.md` : ni AssetMapper, ni Webpack, ni npm), donc rien ne vit sous `assets/` :
-> `public/css/theme-neon-rift.css` (implémentation), `public/css/fonts.css` + `public/fonts/`
-> (polices auto-hébergées, régénérées par `tools/design/fetch-fonts.py`), et les quatre
-> maquettes servies par l'application — `/design/demo.html`, `/design/home.html`,
-> `/design/form-kit.html`, `/design/nav-table-kit.html`. `tools/design/contrast.py` est
-> **absent du dépôt** : la table §3 est reprise telle quelle, non revérifiée ici.
+> `public/css/theme-neon-rift.css` (implémentation, resynchronisée telle quelle),
+> `public/css/app.css` (les rares ajouts applicatifs, pour ne pas forker le thème),
+> `public/css/fonts.css` + `public/fonts/` (polices auto-hébergées, régénérées par
+> `tools/design/fetch-fonts.py`), et les cinq maquettes servies par l'application :
+> `/design/demo.html`, `/design/home.html`, `/design/deck.html`, `/design/form-kit.html`,
+> `/design/nav-table-kit.html`. `tools/design/contrast.py` est **absent du dépôt** : la table
+> §3 est reprise telle quelle, non revérifiée ici.
 
 **Sommaire.** §1–7 : le système (tokens, typo, formes, mapping Bootstrap). §8–14 : les écrans
 (architecture, navigation, listes, recherche, détail, formulaires, états). §15–17 : composants,
@@ -797,15 +800,142 @@ Le composant le plus délicat du produit, parce qu'il mélange prose et symboles
 
 ### 12.3 Fiche de deck
 
-En-tête : nom, **Legend mis en avant** (la 41ᵉ carte, prior d'archétype — elle mérite un
-traitement visuel distinct, pas une ligne de liste), domaines agrégés, et les tailles par section
-en puces : `main 40` · `rune 12` · `battlefield 3` · `sideboard 8`.
+Maquette de référence : **`deck.html`**. L'architecture reprend celle de
+[Piltover Archive](https://piltoverarchive.com/decks/) — c'est la référence du domaine et les
+joueurs l'ont déjà en tête — avec quatre écarts assumés, listés en fin de section.
 
-Onglets : `Liste` · `Analyse` · `Courbe` · `Synergies`.
+#### Squelette
 
-La liste est **groupée par section** (`main`, `rune`, `battlefield`, `sideboard`) avec un
-sous-total par groupe, parce que c'est le découpage que manipulent `DeckCard::$section` et les
-KPI. Ligne : `quantité × coût · nom · domaines`, la quantité en mono aligné à droite.
+```
+EN-TÊTE DE DECK   nom · domaines · Legend · légalité (checklist) · actions
+┌──────────────────────────────────────┬───────────────────────────┐
+│ COMPOSITION                          │ ANALYSE (COLLANTE)        │
+│   bascule Grille · Liste · Texte     │   2 KPI de tête           │
+│   1. Legend            1/1   r.173   │   Courbe de coût          │
+│   2. Battlefields      3/3   r.169   │   Équilibre de domaine    │
+│   3. Rune deck       12/12   r.160   │   Main d'ouverture        │
+│   4. Main deck       40/40   r.101.2 │   Santé (épuisement…)     │
+│   5. Sideboard        8/10   §20     │   Petits multiples        │
+└──────────────────────────────────────┴───────────────────────────┘
+ONGLETS   Analyse complète · Synergies · Parties · Versions
+```
+
+#### L'ordre des groupes n'est pas graphique
+
+Legend → Battlefields → Rune deck → Main → Sideboard est **l'ordre de mise en place d'une
+partie** (rule 110, *Setup Process*). Il se justifie donc par les règles, pas par le goût — et
+c'est l'ordre dans lequel un joueur pense son deck quand il le sort de sa boîte. Chaque en-tête
+de groupe porte son compteur `n / max` et le numéro de règle qui fixe ce maximum.
+
+**Le Legend a un traitement distinct** (`.rb-legend-card`, rail `--rb-primary`) : c'est la 41ᵉ
+carte, et surtout le **prior d'archétype** de §6. La reléguer en ligne de liste ferait perdre
+l'information la plus structurante du deck. La distribution d'archétypes qu'elle induit est
+affichée à côté, marquée comme non calibrée (§20).
+
+**Le rune deck est un groupe à part entière.** Piltover Archive l'affiche comme un attribut du
+Legend (« 6× Calm, 6× Mind ») ; ici c'est un deck de 12 cartes qui a sa propre population
+hypergéométrique dans `DeckAnalyse` — il mérite le même rang que le main deck.
+
+#### Trois vues de la liste
+
+| Vue | Quand | Détail |
+|---|---|---|
+| **Grille** | Parcourir, reconnaître à l'illustration | `.rb-cardgrid`, quantité en pastille d'angle |
+| **Liste** *(défaut)* | Vérifier une composition, comparer les coûts | `.rb-cardline` — quantité, coût, nom, domaines, mots-clés |
+| **Texte** | Copier, partager, réimporter | `.rb-decktext` — **exactement le format `Resources/Decks/*.txt`** |
+
+La vue Texte n'est pas un gadget : c'est le format d'import du projet, donc le seul export qui
+revient sans perte. Elle remplace le bouton « Code » de la référence.
+
+#### La colonne d'analyse est collante — c'est l'écart principal
+
+Piltover Archive place *Stats / Hands / Collection* en **onglets sous la liste**. Conséquence :
+on ne peut pas regarder un KPI et la carte qui le cause en même temps, alors que c'est
+exactement le va-et-vient que fait quelqu'un qui règle une courbe.
+
+Ici l'analyse occupe une colonne de 380 px collée en haut (`.rb-deck-aside`), et le contenu long
+(les 15 KPI, les synergies) descend dans les onglets. Corollaire recommandé : **survoler une
+carte éclaire sa contribution** dans la courbe et l'équilibre de domaine, le reste s'atténuant
+(`.is-dimmed`). Coût de mise en œuvre nul, et c'est ce qui relie la composition à l'analyse.
+
+Sous 1200 px la colonne repasse sous la liste — la collance n'a plus de sens sur une colonne
+unique.
+
+#### La légalité est une checklist ancrée sur des numéros de règle
+
+La référence affiche un badge « Illegal » et une carte marquée « BANNED ». C'est un statut sans
+sa cause : il faut deviner quelle contrainte est violée. `.rb-legality` liste chaque contrainte
+avec son état et **le numéro de règle exact** :
+
+```
+✓ Main deck 40 / 40                              101.2
+✓ Rune deck 12 / 12                              101.4
+✕ Battlefield « The Arena's Greatest » banni     484
+! Sideboard 8 / 10                               §20 — à confirmer
+✓ Contrainte Unique respectée                    825
+```
+
+C'est l'application directe du principe §2.3 de `PROJECT_GUIDELINES.md` : une contrainte sans
+numéro de règle est une hypothèse, et doit s'afficher comme telle — d'où la ligne `!` sur le
+sideboard, dont la règle exacte est une question ouverte (§20).
+
+#### Onglets secondaires
+
+`Analyse complète` · `Synergies` · `Parties` · `Versions`, avec leur compteur.
+
+Adaptés de `Guide / Matchups / Matches / Versions` : **Guide** disparaît (pas de contenu
+éditorial dans un outil mono-utilisateur) et **Matchups** aussi — il suppose un méta connu, qui
+est une hypothèse ouverte tant qu'aucune partie n'a tourné (§20). À la place, **Synergies**
+expose le graphe `CardKnowledge` (§5.2) et **Parties** les snapshots rejouables (§9).
+
+#### Ce qui est retiré
+
+Auteur, abonnés, commentaires, partage social. Le produit est local et mono-utilisateur : ces
+blocs occuperaient de la place sans porter d'information. Le même espace sert à l'état
+d'analyse (`à jour` / `périmée`), au `schemaVersion` et à la date du dernier calcul — c'est
+ce qui dit si les chiffres affichés sont encore vrais.
+
+### 12.4 Graphes
+
+Trois graphes vivent sur cette page, et leur forme est contrainte par une vérification, pas par
+un goût.
+
+**La palette de domaines échoue au test toutes-paires.** Passée au validateur de palette
+catégorielle sur `--rb-surface-1` :
+
+| Vérification | Résultat |
+|---|---|
+| Séparation CVD, paires **adjacentes** | ✅ pire cas `Calm ↔ Fury` ΔE 12,4 (deutan) |
+| Séparation CVD, **toutes paires** | ❌ **`Chaos #C77DFF` ↔ `Mind #4DA8FF` : ΔE 1,2 (deutan)** |
+| Contraste sur la surface | ✅ les 6 ≥ 3:1 |
+
+ΔE 1,2 signifie *indiscernables* en deutéranopie. Les couleurs de domaine étant imposées par le
+jeu, on ne peut pas les re-choisir : c'est donc la **forme des graphes** qui doit s'adapter.
+
+| Graphe | Forme retenue | Pourquoi |
+|---|---|---|
+| **Courbe de coût** | Colonnes, **une série, une teinte** (`--rb-info`), pic étiqueté seul | Le travail du lecteur est une magnitude, pas une identité → séquentiel |
+| **Ventilation par domaine** | **Petits multiples** (une mini-courbe par domaine, étiquetée) | Supprime l'identification par la couleur : chaque facette porte son nom |
+| **Équilibre de domaine** | Barre empilée **horizontale**, ordre fixe, **étiquette + symbole dans le segment**, écart de 2 px | Part-à-tout ; l'étiquette directe est un encodage secondaire obligatoire ici |
+| **Main d'ouverture, épuisement** | `.rb-meter` + valeur | Un ratio contre une borne n'est pas un graphe |
+
+**Une courbe empilée par domaine est donc écartée**, alors que c'est le réflexe du genre : elle
+force à comparer des segments non adjacents, donc à identifier les domaines par la couleur
+seule. **Aucun camembert ni donut**, pour la même raison et parce que comparer des angles est
+moins précis que comparer des longueurs alignées.
+
+Règles de marque appliquées : marques fines, grille en **hairlines solides** (jamais pointillées,
+qui se lisent comme un seuil), écart de 2 px entre segments **plutôt qu'une bordure**, étiquetage
+direct **sélectif** — le pic, pas un nombre sur chaque barre.
+
+**Deux écarts assumés au réglage habituel :**
+
+1. **Extrémités de barre carrées** au lieu de 4 px arrondis — imposé par la règle « aucun
+   arrondi » du thème (§5.1), qui prime ici car elle est visible sur toute l'interface.
+2. **Chiffres monospacés sur les valeurs de tuile**, là où l'usage recommande des chiffres
+   proportionnels aux grandes tailles. Le monospace est l'identité « console » du thème (§4) ;
+   en revanche `tabular-nums` est bien désactivé hors colonne — il ne sert que là où les
+   chiffres s'alignent verticalement (tables, axes).
 
 ### 12.4 Fiche d'édition et fiche de jeu
 
@@ -1217,7 +1347,8 @@ Ordonné par rendement décroissant. Chaque étape est visible isolément — ne
 | 10 | Composants JS : `modal`, `dropdown`, `offcanvas`, `tooltip`, `toast`, `pagination`, `breadcrumb` | Élimine les surfaces blanches résiduelles |
 | 11 | `.rb-frame` / `.rb-hud-title` sur les panneaux existants | Signature de forme |
 | 12 | Composants métier : `.rb-stat`, `.rb-meter`, `.rb-domain`, `.rb-keyword`, `.rb-diag`, `.rb-hit` | Écrans d'analyse et de recherche |
-| 13 | Fiches de détail : rendu du texte de règles (§12.2) | Le composant le plus délicat, à faire une fois le reste stable |
+| 13 | Fiche de deck : squelette, légalité, colonne collante, graphes (§12.3-12.4) | L'écran de travail principal |
+| 13bis | Rendu du texte de règles (§12.2) | Le composant le plus délicat, à faire une fois le reste stable |
 | 14 | Couche FX, écrans d'accueil uniquement | Finition |
 
 **Vérification à chaque étape** — ouvrir `demo.html` (et `form-kit.html` pour l'étape 9), puis
@@ -1234,34 +1365,38 @@ fuite hors du vocabulaire fermé — même principe qu'un `effectId` inventé ho
 L'arborescence ci-dessous est celle **effectivement en place**. Elle diffère de celle qu'on
 imagine naturellement sur un point structurant : le projet n'a aucune chaîne d'assets
 (`.agent/frontend.md`), donc CSS et polices sont servis statiquement depuis `public/` et
-référencés en dur dans `base.html.twig`. Y remettre un dossier `assets/` demanderait de
-réintroduire un build front — décision d'architecture, pas détail de rangement.
+référencés en dur dans `base.html.twig`.
 
 ```
 public/
-├─ css/
-│  ├─ theme-neon-rift.css      → tokens + surcharges Bootstrap + composants .rb-*
-│  └─ fonts.css                → @font-face auto-hébergés, généré
+├─ css/{theme-neon-rift,app,fonts}.css   → thème resynchronisé · ajouts applicatifs · polices
 ├─ fonts/                      → .woff2, sous-ensemble latin (9 fichiers, 236 Ko)
 ├─ js/navbar.js                → raccourci « / » vers la recherche globale (§9.5)
 ├─ favicon.svg                 → chamfer §5.2, tokens void + primary
-└─ design/                     → les 4 maquettes de référence, ouvrables à /design/*.html
+└─ design/                     → les 5 maquettes, ouvrables à /design/*.html
 
 templates/
 ├─ base.html.twig              → data-bs-theme + ordre de chargement §7.1
 ├─ _navbar.html.twig           → navbar §9.1 : marque · contexte · nav · outils
 ├─ _pagination.html.twig       → pagination §10.5, avec le total
 ├─ home/index.html.twig        → archétype G §8.4 : .rb-hero + .rb-metricbar + reprise + santé
+├─ deck/
+│  ├─ show.html.twig           → squelette §12.3 : deckhead, légalité, colonne collante
+│  ├─ _analysis.html.twig      → graphes §12.4 (courbe, barre empilée, jauge)
+│  └─ {_default,riftbound}/cards.html.twig → groupes en ordre de mise en place + 3 vues
 └─ card/
    ├─ _grid.html.twig          → grille de vignettes .rb-card-tile (§15.10)
    ├─ _domains.html.twig       → badges de domaine (§15.5), sans symbole — cf. §20
    └─ {_default,riftbound}/detail.html.twig → panneaux de fiche (§12.1)
 
 src/
-├─ Core/Card/Query/CardFilterChip.php   → critères actifs en puces supprimables (§10.2)
-├─ Core/Contract/PipelineHealthInterface.php → l'état pipeline affiché par §8.4
-├─ Plugin/Riftbound/Service/CardAstPipelineHealth.php → lit var/cardast-run.json
-└─ Twig/NavigationExtension.php         → les jeux du sélecteur de contexte (§9.1)
+├─ Core/Card/Query/CardFilterChip.php        → critères actifs en puces (§10.2)
+├─ Core/Deck/Query/DeckAnalysisSummary.php   → KPI persistés → formes de graphe (§12.4)
+├─ Core/Deck/Legality/LegalityCheck.php      → une ligne de checklist (§12.3)
+├─ Core/Contract/{DeckLegalityInterface,PipelineHealthInterface}.php
+├─ Plugin/Riftbound/Service/RiftboundDeckLegality.php  → les numéros de règle, côté plugin
+├─ Plugin/Riftbound/Service/CardAstPipelineHealth.php  → lit var/cardast-run.json
+└─ Twig/NavigationExtension.php              → les jeux du sélecteur de contexte (§9.1)
 
 tools/design/
 └─ fetch-fonts.py              → régénère public/fonts/ + public/css/fonts.css (§4)
@@ -1269,10 +1404,11 @@ tools/design/
 docs/getdesign.md              → ce document
 ```
 
-**Non implémenté à ce jour** : `tools/design/contrast.py`, le rail latéral §9.2 (il est
-« contextuel au jeu courant » et l'application n'a pas encore de jeu courant persisté), la
-pastille `.rb-nav-badge` (l'écran de diagnostics §F n'existe pas, une pastille qui ne mène
-nulle part serait pire que rien), et le rendu du texte de règles §12.2 (dépend des symboles).
+**Non implémenté à ce jour** : `tools/design/contrast.py`, le rail latéral §9.2 (« contextuel
+au jeu courant », et l'application n'a pas de jeu courant persisté), la pastille
+`.rb-nav-badge` et les onglets secondaires de §12.3 (leurs écrans n'existent pas — un onglet
+qui ne mène nulle part coûte plus cher qu'un onglet absent), les petits multiples par domaine
+(§12.4), et le rendu du texte de règles §12.2 (dépend des symboles).
 
 
 ---
@@ -1297,6 +1433,9 @@ Marquées comme telles plutôt qu'implémentées comme réglées (principe §2.3
 - **Liste fermée des intentions** (§11) — le registre est extensible par classe taggée
   `app.card_intent` ; le sélecteur d'intention doit donc être alimenté dynamiquement, pas codé en
   dur dans le template.
+- **Ventilation par domaine des KPI** — les petits multiples de §12.4 supposent que chaque carte
+  n'appartient qu'à un domaine. Les cartes bi-domaine (`Vi Destructive` : Fury + Order) ne sont
+  pas encore arbitrées : compter dans les deux facettes, ou créer une facette « multi » ?
 - **Densité en mobile** — la grille de §5.4 est conçue pour un écran large. Le comportement des
   tables de KPI sous 768 px (scroll horizontal, empilement en fiches, colonnes masquées) n'est
   pas tranché. Hypothèse de travail : scroll horizontal avec première colonne figée, car les

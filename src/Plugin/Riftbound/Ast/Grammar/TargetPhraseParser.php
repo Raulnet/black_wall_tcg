@@ -171,6 +171,38 @@ final class TargetPhraseParser
             }
         }
 
+        // "Put THOSE YOU DON'T back in any order." (The Candlelit Sanctum ogn-291-298) and
+        // "Draw ANY YOU DID NOT PLAY THIS WAY." (Void Rush sfd-188-221) - the same remainder
+        // as "the rest", spelt as a negated relative clause. Both cards state it after a
+        // partial selection from a pool their own earlier step established, and both dropped
+        // the phrase entirely, leaving the final step with no target at all.
+        //
+        // Modelled exactly like "the rest", and for the reason set out above it: what is left
+        // of a group is a fact about game state at resolution time, not an exclusion this node
+        // has to describe - the objects taken have physically left the group. Which verb the
+        // clause negates ("don't" recycle, "did not play") therefore adds nothing to carry,
+        // since in every case it names the same taking that already happened.
+        $remainderClauses = [
+            ['those', 'you', "don't"],
+            ['any', 'you', 'did', 'not', 'play', 'this', 'way'],
+        ];
+        foreach ($remainderClauses as $clause) {
+            if (array_slice($canonicalWords, 0, count($clause)) === $clause) {
+                return [
+                    'target' => [
+                        'bindingId' => null,
+                        'determiner' => 'each',
+                        'quantity' => null,
+                        'filter' => (object) [],
+                        'zone' => null,
+                        'reference' => null,
+                        'fromAmong' => ['role' => 'target_binding', 'targetBindingId' => null],
+                    ],
+                    'consumed' => count($clause),
+                ];
+            }
+        }
+
         // "Deal 6 to EACH OF up to two units." (Singularity ogn-105-298) - a partitive "each
         // of" in front of a quantified phrase. It distributes the effect over the selection,
         // which is what an effect applied to a multi-object target already does, so the two
@@ -197,7 +229,34 @@ final class TargetPhraseParser
         // statement. The lower bound of one is not modelled anywhere in TargetNode and would
         // need its own field to be; recording the bound the schema can hold is the honest
         // half rather than none of it.
+        // "You may PLAY ONE. Then recycle the rest." (Rek'Sai sfd-170-221/sfd-170a-221, Baited
+        // Hook sfd-187-221), "You may BANISH ONE, then play it." (Void Burrower sfd-243-221),
+        // "DRAW ONE and recycle the other." (Called Shot sfd-122-221) - the same partitive
+        // with the pool left implicit. Every corpus instance follows a "look at the top N"
+        // step in the same sequence, so the pool is never in doubt; only the words naming it
+        // are absent.
+        //
+        // Restricted to the WHOLE phrase being the bare count. "When you recycle ONE OR MORE
+        // CARDS…" (Ivern's reminder and three siblings) is a quantity in a trigger clause, not
+        // a selection, and stays out because it is three words longer.
         $partitiveCounts = ['one' => 1, 'two' => 2, 'three' => 3, 'both' => 2];
+        // count() directly, not $count: that variable is initialised further down, after the
+        // determiner block this branch precedes.
+        if (count($canonicalWords) === 1 && isset($partitiveCounts[$canonicalWords[0] ?? ''])) {
+            return [
+                'target' => [
+                    'bindingId' => null,
+                    'determiner' => 'up_to',
+                    'quantity' => ['kind' => 'constant', 'amount' => $partitiveCounts[$canonicalWords[0]]],
+                    'filter' => (object) [],
+                    'zone' => null,
+                    'reference' => null,
+                    'fromAmong' => ['role' => 'target_binding', 'targetBindingId' => null],
+                ],
+                'consumed' => 1 + $eachOfWords,
+            ];
+        }
+
         $partitiveEnd = null;
         if (isset($partitiveCounts[$canonicalWords[0] ?? ''])) {
             $partitiveQuantity = $partitiveCounts[$canonicalWords[0]];
@@ -959,6 +1018,16 @@ final class TargetPhraseParser
             $namedConditions[] = 'is_in_combat';
             $pos += 2;
         }
+        // "Move an enemy unit IN A SHOWDOWN to base…" (Rogue Assassin ven-139-166/ven-189-166)
+        // - the showdown twin of the combat qualifier just above, and `is_in_showdown` has
+        // been in the enum with nothing able to reach it for the same reason. Both cards lost
+        // the qualifier AND the destination behind it, so they moved any enemy unit anywhere.
+        if (($canonicalWords[$pos] ?? null) === 'in' && ($canonicalWords[$pos + 1] ?? null) === 'a'
+            && ($canonicalWords[$pos + 2] ?? null) === 'showdown'
+        ) {
+            $namedConditions[] = 'is_in_showdown';
+            $pos += 3;
+        }
         if (array_slice($canonicalWords, $pos, 3) === ['banish', 'with', 'this']) {
             $namedConditions[] = 'is_banished_with_me';
             $pos += 3;
@@ -1285,13 +1354,21 @@ final class TargetPhraseParser
         // consumed here without being represented - the qualifier is
         // deliberately generalised, in the open, for a reason a numbered rule
         // supplies.
+        // Conditioned on a location qualifier HAVING been consumed just above ($zone), which
+        // is the situation the whole branch is named for. Without that test it also fired on
+        // "Choose A BATTLEFIELD you control AND A UNIT you control at a different location"
+        // (Resonating Strike ven-034-166), merging two separate selections into one
+        // impossible filter (cardTypeIds ['battlefield','unit'] - nothing is both) and hiding
+        // the sentence's second Choose from the two-target split that would otherwise have
+        // produced it. A determiner after the connector is not on its own evidence of a type
+        // ALTERNATIVE; it is far more often the start of a second object.
         if ($pos + 1 < $count && in_array($canonicalWords[$pos], ['or', 'and'], true)) {
             $afterConnectorPos = $pos + 1;
             if (in_array($canonicalWords[$afterConnectorPos] ?? null, ['a', 'an', 'the'], true)) {
                 $afterConnectorPos++;
             }
             $afterConnectorWord = $afterConnectorPos < $count ? rtrim($canonicalWords[$afterConnectorPos], 's') : null;
-            if ($afterConnectorWord !== null && in_array($afterConnectorWord, self::OBJECT_TYPE_WORDS, true)) {
+            if ($zone !== null && $afterConnectorWord !== null && in_array($afterConnectorWord, self::OBJECT_TYPE_WORDS, true)) {
                 $cardTypeIds[] = $afterConnectorWord;
                 $zone = null;
                 $pos = $afterConnectorPos + 1;
@@ -1303,6 +1380,12 @@ final class TargetPhraseParser
             // separate includesAbilities flag (schema 2.130) records that the
             // selection spans both. Same connector position as the second
             // type word just above, checked only if that did not match.
+            //
+            // Deliberately OUTSIDE the $zone gate that now guards the type merge: an Ability
+            // is not a second object anyone could Choose, so "spell or ability" is never the
+            // two-selection shape that gate exists to protect. Gating it too broke both Mel
+            // printings into UNRESOLVED_NODE - caught by report-unresolved, which is exactly
+            // the regression guard it is kept silent for.
             if ($afterConnectorWord === 'ability') {
                 $includesAbilities = true;
                 $pos = $afterConnectorPos + 1;
@@ -1396,6 +1479,32 @@ final class TargetPhraseParser
                 'controllerRef' => ['role' => 'controller_of_filtered_object'],
             ];
             $pos += 12;
+        }
+
+        // "Counter an enemy spell or ability THAT CHOOSES A FRIENDLY UNIT OR GEAR" (Not So
+        // Fast sfd-045-221) / "…THAT CHOOSES IT and no other friendly unit" (Repulse
+        // unl-106-219) - the same rule 355.10 "chooses" relative clause as the skeleton just
+        // above, with an ORDINARY target phrase after it rather than that one card's fixed
+        // wording. Both cards lost the entire clause and read as countering any enemy spell.
+        //
+        // Parsed by RECURSING into this method, which the skeleton above deliberately does
+        // not do: its inner phrase carries two things ("here", "friendly to it") that mean
+        // something different nested than they do at top level, so a generic parse would get
+        // them wrong. Nothing of that kind appears here - "a friendly unit or gear" means the
+        // same thing wherever it sits - so the general path is both safe and shorter.
+        //
+        // Guarded on the inner parse consuming everything it was handed: a partial match
+        // would leave half a clause behind and claim the other half, which is worse than not
+        // matching.
+        if ($targetsFilter === null && array_slice($canonicalWords, $pos, 2) === ['that', 'choose']) {
+            $chosenWords = array_slice($canonicalWords, $pos + 2);
+            $chosenMatch = $chosenWords === [] ? null : $this->parse($chosenWords);
+            if ($chosenMatch !== null && $chosenMatch['consumed'] === count($chosenWords)
+                && is_array($chosenMatch['target']['filter'] ?? null)
+            ) {
+                $targetsFilter = $chosenMatch['target']['filter'];
+                $pos += 2 + $chosenMatch['consumed'];
+            }
         }
 
         // "a unit WITH LESS MIGHT THAN ME" (Alpha Wildclaw unl-057-219,

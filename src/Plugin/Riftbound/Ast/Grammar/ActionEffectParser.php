@@ -362,9 +362,16 @@ final class ActionEffectParser
         // that variable's own unconditional (re)initialization to null for
         // the play/return/move family a few lines down - assigning here
         // directly would just be overwritten).
+        // 'discard' shares this reading: "Each player DISCARDS THEIR HAND, then draws 4"
+        // (Invert Timelines ogn-201-298) empties a whole zone rather than selecting objects
+        // from it, exactly as "reveal their hand" does, and lost both the zone and the "then
+        // draws 4" clause behind it. The trailing-token test is relaxed to allow that
+        // continuation, which the second-action path further down then reads.
         $revealHandFromZone = null;
-        if ($effectId === 'reveal' && in_array($canonicalWords[$pos] ?? null, ['their', 'your', 'my', 'its'], true)
-            && ($canonicalWords[$pos + 1] ?? null) === 'hand' && !isset($canonicalWords[$pos + 2])
+        if (in_array($effectId, ['reveal', 'discard'], true)
+            && in_array($canonicalWords[$pos] ?? null, ['their', 'your', 'my', 'its'], true)
+            && ($canonicalWords[$pos + 1] ?? null) === 'hand'
+            && (!isset($canonicalWords[$pos + 2]) || $effectId === 'discard')
         ) {
             $possessive = $canonicalWords[$pos];
             // "my"/"your" both mean the ABILITY'S OWN controller (a PLAYER
@@ -1203,6 +1210,17 @@ final class ActionEffectParser
                 ];
                 $pos = $outerCostLimit['pos'];
             }
+
+            // "reveal a spell with Energy cost [E]4 or more FROM AMONG THEM and draw it"
+            // (Fate Weaver unl-064-219) - the pool phrase after the cost limit.
+            // TargetPhraseParser reads "from among them" itself, but only within the phrase it
+            // was handed, and the cost limit is consumed out here afterwards - so a card that
+            // writes the limit BEFORE the pool leaves the pool stranded on this side of the
+            // boundary. Read here for the same reason and in the same place as the limit.
+            if (array_slice($canonicalWords, $pos, 3) === ['from', 'among', 'them']) {
+                $target['fromAmong'] = ['role' => 'target_binding', 'targetBindingId' => null];
+                $pos += 3;
+            }
         }
 
         // The preposition follows the direction: an attach names the host it goes
@@ -1244,6 +1262,26 @@ final class ActionEffectParser
             && !isset($canonicalWords[$pos + 3])
         ) {
             $pos += 3;
+        }
+
+        // "Counter a spell. Return it to its owner's hand INSTEAD OF PUTTING IT IN THEIR
+        // TRASH." (Abandon unl-131-219) - the destination the stated one displaces. Rule
+        // 425.1.a.1 fixes that default for every countered card ("Cards that are cleared from
+        // the chain in this way are placed in the trash"), so the clause restates the rule
+        // rather than adding to it; the substitution itself is already expressed by this
+        // node's own toZone naming the hand instead.
+        //
+        // Guarded on the displaced zone actually BEING that default, exactly like the Hide
+        // cost above: a card redirecting something else would be saying something the node
+        // does not carry, and keeps its clause visible.
+        // "putting" keeps its surface form - the Lexicon has no entry for the gerund, so it
+        // arrives as the raw word and NOT as the Action canonical 'put'. Checked at the
+        // tokenizer; written against 'put' first, it matched nothing.
+        if ($effectId === 'return'
+            && array_slice($canonicalWords, $pos, 7) === ['instead', 'of', 'putting', 'it', 'in', 'their', 'trash']
+            && !isset($canonicalWords[$pos + 7])
+        ) {
+            $pos += 7;
         }
 
         // "Take a turn AFTER THIS ONE." (Time Warp ogn-122-298) - rule 323's extra
