@@ -57,7 +57,19 @@ final class TargetPhraseParser
     // CardAst.schema.json, just never wired to this adjective position
     // before (found via "you control a facedown card at a battlefield"
     // falling through to UnresolvedConditionNode in InEffectConditionParser).
-    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token', 'stun' => 'is_stunned', 'mighty' => 'is_mighty', 'facedown zone' => 'is_hidden_facedown', 'empowered' => 'is_empowered'];
+    // 'attacking'/'defend' wired last, and they are the combat DESIGNATIONS of rule 464.2
+    // rather than states of their own: is_attacker/is_defender have been in the
+    // NamedConditionId enum since it was written and had no adjective position to be reached
+    // from. "Move AN ATTACKING UNIT to its base" (Overzealous Fan sfd-128-221), "[Stun] AN
+    // ATTACKING UNIT" (Thwonk! sfd-040-221), "[Stun] AN ATTACKING ENEMY UNIT" (Existential
+    // Dread unl-134-219) all failed the whole target parse on the unknown word and lost their
+    // destination with it.
+    //
+    // The two keys are not spelt alike because the Lexicon does not treat them alike, which
+    // is the sort of thing this file's own history says to check rather than assume:
+    // "attacking" has no entry and arrives as the raw word, while "defending" canonicalises
+    // to the Event token 'defend'. Verified at the tokenizer, not inferred from the pair.
+    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token', 'stun' => 'is_stunned', 'mighty' => 'is_mighty', 'facedown zone' => 'is_hidden_facedown', 'empowered' => 'is_empowered', 'attacking' => 'is_attacker', 'defend' => 'is_defender', 'attach' => 'is_attached'];
     private const PRONOUNS = ['it' => 'target_binding', 'them' => 'target_binding', 'me' => 'self', 'this' => 'self', 'i' => 'self'];
     private const NUMBER_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
     private const EXCLUDING_DETERMINERS = ['another', 'other'];
@@ -324,6 +336,13 @@ final class TargetPhraseParser
             in_array(rtrim($canonicalWords[0], 's'), self::OBJECT_TYPE_WORDS, true)
             || in_array(rtrim($canonicalWords[0], 's'), self::GENERIC_OBJECT_WORDS, true)
             || isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[0]])
+            // "draw 1 FOR EACH BATTLEFIELD you or allies control" (Right of Conquest
+            // unl-015-219) - the caller's "for each" probe has already eaten the determiner,
+            // so what arrives here is a bare "battlefield ...". Every other bare head noun is
+            // an OBJECT_TYPE_WORD; a battlefield arrives as the Zone token 'battlefield zone'
+            // instead, which is why it alone fell through this branch and returned null. The
+            // type loop below already normalises that spelling to the 'battlefield' cardType.
+            || $canonicalWords[0] === 'battlefield zone'
         ) {
             // "Units can't move to base.", "Token units have..." - a bare plural
             // subject with NO determiner at all (not even "your"/"each") - rule
@@ -424,6 +443,22 @@ final class TargetPhraseParser
         // me" branch above already decided this, and overwriting it here would drop the
         // exclusion those two words exist to state.
         $excludesSelf ??= false;
+
+        // "Move A DIFFERENT UNIT you control to the location of the unit you exhausted…"
+        // (Forgotten Signpost unl-045-219) - a prenominal exclusion, like "another"/"other"
+        // in EXCLUDING_DETERMINERS, but excluding an object the SENTENCE named rather than
+        // the ability's own source: the unit that must not be picked is the one exhausted to
+        // pay for the ability, not this card. So the exclusion is a dangling binding for the
+        // antecedent pass, not the fixed `{role: self}` those determiners produce.
+        //
+        // Distinct from the "a DIFFERENT battlefield" destination qualifier, which is about a
+        // PLACE and became the `is_different_location` predicate: there is no object to point
+        // at there, here there is.
+        $excludesRef = null;
+        if (($canonicalWords[$pos] ?? null) === 'different') {
+            $excludesRef = ['role' => 'target_binding', 'targetBindingId' => null];
+            $pos++;
+        }
         $excludesSelf = $excludesSelf
             || in_array($determinerWord, self::EXCLUDING_DETERMINERS, true)
             || ($canonicalWords[0] === 'your' && ($canonicalWords[1] ?? null) === 'other');
@@ -581,6 +616,23 @@ final class TargetPhraseParser
         if ($pos < $count && isset(self::CONTROLLER_WORDS[$canonicalWords[$pos]])) {
             $controller = self::CONTROLLER_WORDS[$canonicalWords[$pos]];
             $pos++;
+
+            // "each battlefield YOU OR ALLIES CONTROL" (Right of Conquest unl-015-219,
+            // Seat of Power sfd-217-221) - "allies" canonicalises to the Player token
+            // 'ally', which stopped the phrase dead and cost both cards their whole
+            // filter.
+            //
+            // Collapsed onto the 'friendly' this branch already assigned, not given a
+            // value of its own. This project is scoped to 2-player 1v1 Duel
+            // (CLAUDE.md), where a player has no allies and "you or allies" is exactly
+            // "you" - the same simplification already applied and documented for "the
+            // attacker and defender each" and for "each opponent". A Team mode would
+            // need a real third controller value, and would need it in the schema
+            // first; inventing one here for a game mode that does not exist would be
+            // an unverifiable claim in every artifact that carried it.
+            if (($canonicalWords[$pos] ?? null) === 'or' && ($canonicalWords[$pos + 1] ?? null) === 'ally') {
+                $pos += 2;
+            }
         }
 
         // "Give an enemy BODY (:rb_rune_body:) unit -5 [Might] this turn."
@@ -762,6 +814,41 @@ final class TargetPhraseParser
             return null;
         }
 
+        // "the unit YOU EXHAUSTED TO PAY FOR THIS ABILITY" (Forgotten Signpost unl-045-219,
+        // the only corpus card with this shape) - a relative clause that does not narrow a
+        // selection but IDENTIFIES one already made: the object paid as this ability's
+        // exhaust cost (rule 356's payment step). There is nothing left to choose, so the
+        // phrase resolves to a reference rather than to a filter, and the binding is left
+        // dangling for the antecedent pass - which mints one on a cost's own target for
+        // exactly this reason.
+        if (array_slice($canonicalWords, $pos, 7) === ['you', 'exhaust', 'to', 'pay', 'for', 'this', 'ability']) {
+            $boundReference ??= ['role' => 'target_binding', 'targetBindingId' => null];
+            $pos += 7;
+        }
+
+        // "each battlefield YOU OR ALLIES CONTROL" (Right of Conquest unl-015-219, Seat of
+        // Power sfd-217-221) - "allies" canonicalises to the Player token 'ally', which broke
+        // the "you control" qualifier below in two and left both cards' filters empty.
+        //
+        // Collapsed onto the 'friendly' that qualifier already assigns, rather than given a
+        // controller value of its own. This project is scoped to 2-player 1v1 Duel
+        // (CLAUDE.md): a player has no allies, so "you or allies" is exactly "you". The same
+        // simplification is already applied and documented for "the attacker and defender
+        // each" and for "each opponent". Team mode would need a real third controller value,
+        // and would need it in the SCHEMA first - inventing one here for a mode that does not
+        // exist would put an unverifiable claim in every artifact carrying it.
+        // Dropped from the LIST, and the two words are added back to `consumed` at the return
+        // so the caller still advances over them - a splice alone would leave every caller
+        // two words behind and strand the rest of the clause.
+        $alliesWords = 0;
+        if ($pos + 2 < $count && $canonicalWords[$pos] === 'you'
+            && $canonicalWords[$pos + 1] === 'or' && $canonicalWords[$pos + 2] === 'ally'
+        ) {
+            array_splice($canonicalWords, $pos + 1, 2);
+            $count -= 2;
+            $alliesWords = 2;
+        }
+
         if ($pos + 1 < $count && $canonicalWords[$pos] === 'you'
             && in_array($canonicalWords[$pos + 1], ['control', 'play'], true)
         ) {
@@ -918,6 +1005,37 @@ final class TargetPhraseParser
         // checks already use), location left as a DANGLING target_binding
         // (targetBindingId: null) for a later antecedent-fill pass to
         // resolve, same convention as every other bare pronoun here.
+        // "Stun a friendly unit and an enemy unit AT THE SAME BATTLEFIELD." (Facebreaker
+        // ogn-220-298), "deal 2 to each unit AT THE SAME LOCATION" (Bellows Breath
+        // sfd-080-221), "Swap the Might of two units AT THE SAME BATTLEFIELD this turn"
+        // (Switcheroo sfd-145-221) - the same already-established battlefield "there" names
+        // just below, spelt out. `matchZoneTrailer` has folded "the same" onto its "that"
+        // determiner for a while; the postnominal position had no such handling, so all three
+        // cards dropped the qualifier and applied to the whole board.
+        //
+        // "location" and "battlefield zone" are both accepted: the Lexer gives them different
+        // token types, and the cards use them interchangeably for this qualifier.
+        //
+        // The referent is `location_of_binding`, NOT a bare `target_binding`, and the
+        // difference is the whole point. "The same battlefield" is not a battlefield the
+        // sentence named earlier — none of these cards names one — it is *the battlefield the
+        // other object is at*, which rule 152.1 makes a property of that object. Written as a
+        // bare binding it produced a reference the place-pronoun guard then had to refuse
+        // (leaving it dangling) or fill with the unit itself, which is how a location slot
+        // ends up holding a unit. Naming the derivation makes it fillable and correct.
+        if ($pos + 2 < $count && $canonicalWords[$pos] === 'at' && $canonicalWords[$pos + 1] === 'the'
+            && ($canonicalWords[$pos + 2] ?? null) === 'same'
+            && in_array($canonicalWords[$pos + 3] ?? null, ['battlefield zone', 'location'], true)
+        ) {
+            $zone = [
+                'zoneId' => 'battlefield', 'owner' => null,
+                'location' => TargetNodeFactory::forReference(
+                    ['role' => 'location_of_binding', 'targetBindingId' => null],
+                ),
+            ];
+            $pos += 4;
+        }
+
         if ($pos < $count && $canonicalWords[$pos] === 'there') {
             $zone = [
                 'zoneId' => 'battlefield', 'owner' => null,
@@ -1134,8 +1252,70 @@ final class TargetPhraseParser
         // but checking the more specific comparison shape first keeps the
         // two readable as alternatives rather than relying on that
         // check failing safely by accident.
+        // "attach an Equipment WITH THE SAME CONTROLLER to it" (Relentless Pursuit
+        // sfd-184-221), "choose a unit and an Equipment WITH THE SAME CONTROLLER" (Angle Shot
+        // sfd-011-221), "move any number of units WITH THE SAME CONTROLLER…" (Tricksy
+        // Tentacles unl-054-219) - the candidate must share a controller with the object the
+        // sentence already named, which the fixed friendly/enemy `controller` enum cannot say
+        // (it is relative to the ABILITY's controller, not to another object).
+        //
+        // `controllerRef` is that field, added for Safety Inspector's "each player must kill
+        // one of THEIR units" and unused since. Left as a dangling target_binding, resolved by
+        // the antecedent pass like every other back-reference. `controller` stays null, as
+        // that field's own $comment requires.
+        if (($canonicalWords[$pos] ?? null) === 'with'
+            && ($canonicalWords[$pos + 1] ?? null) === 'the'
+            && ($canonicalWords[$pos + 2] ?? null) === 'same'
+            && ($canonicalWords[$pos + 3] ?? null) === 'controller'
+        ) {
+            $controller = null;
+            $controllerRef = ['role' => 'target_binding', 'targetBindingId' => null];
+            $pos += 4;
+        }
+
         $statComparisons = [];
-        if ($pos + 2 < $count && $canonicalWords[$pos] === 'with' && $canonicalWords[$pos + 2] === 'might') {
+
+        // "kill a unit WITH TOTAL MIGHT 4 OR LESS" (Fox-Fire ogn-256-298), "return any number
+        // of enemy Order units WITH TOTAL MIGHT 5 OR LESS" (Decree of Discord ven-107-166),
+        // "...AND A TOTAL MIGHT OF 8 OR LESS" (Tricksy Tentacles unl-054-219), "...WITH LESS
+        // MIGHT THAN IT" (Public Execution ven-154-166).
+        //
+        // The same comparison the branch below already builds, in the OTHER printed word
+        // order: that one reads "with 4 Might or less" (amount, then stat), these read "with
+        // total Might 4 or less" (stat, then amount). Neither order is more correct; the
+        // corpus simply prints both, and only one was wired, so four cards lost their whole
+        // filter.
+        //
+        // "total" decides the AGGREGATION, and the distinction is load-bearing. On a singular
+        // selection ("a unit with total Might 4 or less" - Public Execution's sibling shape)
+        // it is a synonym for the candidate's own Might, and aggregation stays null. On a
+        // plural one ("ANY NUMBER OF units ... with total Might 4 or less" - Fox-Fire) it is
+        // the sum ACROSS the selection: four 1 [M] units satisfy a total of 4, and reading it
+        // per-candidate would be strictly stricter than the card. `determiner` is what tells
+        // the two apart, and 'sum' (schema 2.135) is what says which one is meant.
+        $totalMightAt = ($canonicalWords[$pos] ?? null) === 'with' && ($canonicalWords[$pos + 1] ?? null) === 'total'
+            ? $pos + 2
+            : null;
+        if ($totalMightAt !== null && ($canonicalWords[$totalMightAt] ?? null) === 'might'
+            && ctype_digit($canonicalWords[$totalMightAt + 1] ?? '')
+            && ($canonicalWords[$totalMightAt + 2] ?? null) === 'or'
+            && in_array($canonicalWords[$totalMightAt + 3] ?? null, ['less', 'more'], true)
+        ) {
+            $isGroup = in_array($determinerWord, ['any', 'each', 'all', 'at_least'], true);
+            $statComparisons[] = [
+                'kind' => 'comparison',
+                'operator' => $canonicalWords[$totalMightAt + 3] === 'less' ? 'less_than_or_equal' : 'greater_than_or_equal',
+                'left' => [
+                    'kind' => 'stat_ref', 'stat' => 'might',
+                    'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
+                    'aggregation' => $isGroup ? 'sum' : null,
+                ],
+                'right' => ['kind' => 'constant', 'amount' => (int) $canonicalWords[$totalMightAt + 1]],
+            ];
+            $pos = $totalMightAt + 4;
+        }
+
+        if ($statComparisons === [] && $pos + 2 < $count && $canonicalWords[$pos] === 'with' && $canonicalWords[$pos + 2] === 'might') {
             $filteredObjectMight = ['kind' => 'stat_ref', 'stat' => 'might', 'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']), 'aggregation' => null];
             if (in_array($canonicalWords[$pos + 1], ['less', 'more'], true) && array_slice($canonicalWords, $pos + 3, 1) === ['than']) {
                 // "with less/more Might THAN ME" / "...than the chosen
@@ -1145,6 +1325,13 @@ final class TargetPhraseParser
                 $consumed = null;
                 if (($canonicalWords[$pos + 4] ?? null) === 'me') {
                     $comparedTo = ['role' => 'self'];
+                    $consumed = 5;
+                } elseif (($canonicalWords[$pos + 4] ?? null) === 'it') {
+                    // "kill a unit WITH LESS MIGHT THAN IT" (Public Execution ven-154-166) -
+                    // the same dynamic comparison as "than the chosen unit" just below, with
+                    // the pronoun instead of the noun phrase. Left as a dangling
+                    // target_binding for the antecedent pass, exactly as that branch does.
+                    $comparedTo = ['role' => 'target_binding', 'targetBindingId' => null];
                     $consumed = 5;
                 } elseif (array_slice($canonicalWords, $pos + 4, 3) === ['the', 'chosen', 'unit']) {
                     $comparedTo = ['role' => 'target_binding', 'targetBindingId' => null];
@@ -1256,7 +1443,7 @@ final class TargetPhraseParser
             'namedConditions' => $namedConditions,
             'lacksNamedConditions' => $lacksNamedConditions,
             'hasKeywordIds' => $hasKeywordIds,
-            'excludes' => $excludesSelf ? ['role' => 'self'] : null,
+            'excludes' => $excludesSelf ? ['role' => 'self'] : $excludesRef,
             'statComparisons' => $statComparisons,
             'hasNamedTag' => $hasNamedTag,
         ];
@@ -1298,7 +1485,9 @@ final class TargetPhraseParser
 
         return [
             'target' => $target,
-            'consumed' => $pos,
+            // Plus any words spliced OUT of the working list above ("or allies"), which the
+            // caller still has in front of it and must step over.
+            'consumed' => $pos + $alliesWords,
         ];
     }
 

@@ -31,9 +31,10 @@
                                     <span class="badge text-bg-primary">
                                         {{ cardSetCounts[game.id]|default(0) }} set(s)
                                     </span>
-                                    <span class="badge text-bg-info">
+                                    <a class="badge text-bg-info text-decoration-none"
+                                       href="{{ path('app_card_index', { game: game.id }) }}">
                                         {{ cardCounts[game.id]|default(0) }} card(s)
-                                    </span>
+                                    </a>
                                     <span class="badge text-bg-success">
                                         {{ deckCounts[game.id]|default(0) }} deck(s)
                                     </span>

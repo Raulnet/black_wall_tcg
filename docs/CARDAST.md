@@ -101,6 +101,19 @@ Rien ici n'est théorique : chaque règle a été payée au moins une fois.
   ne suit la clause, la consommer ne débloque rien et transforme une perte **visible** en
   perte invisible. Le faire uniquement avec une vraie représentation, ou l'enregistrer dans
   `AstDiscardJournal`.
+- **Un trailer ne se prend pas parce qu'il est en fin de phrase.** Le remplissage de
+  `ActionEffectNode.duration` sur n'importe quel « this turn » final se déclenchait sur 9
+  cartes de plus et se trompait sur les 9 : la locution portait une *condition* (« if an
+  opponent has played another spell **this turn** »), un *délai* (« ready 2 runes **at the end
+  of** this turn ») ou une clause voisine non représentée (« …and give me +2 [M] **this turn** »).
+  Restreint aux clauses entièrement consommées par ailleurs, le gain au compteur est identique
+  et 14 affirmations fausses disparaissent. **Si le nœud ne porte pas la proposition, il ne
+  doit pas porter son trailer non plus.**
+- **Un mot dont l'orthographe ressemble à un verbe en est souvent un pour le lexique.** « recall
+  it **exhausted** » se canonicalise en l'Action `exhaust`, donc la passe « second verbe après
+  and/then » en faisait une seconde action sans cible ; « **Spend** this Energy only… » se
+  canonicalise en `lose` et devenait `spend_buff` (règle 702.2.b, perdre un buff). Dans les deux
+  cas le nœud était valide, complet en apparence, et parlait d'autre chose.
 
 <a id="rejets"></a>
 ## 3. Les rejets volontaires — `AstDiscardJournal`
@@ -121,6 +134,19 @@ nu affirmait depuis longtemps « une simplification délibérée affectant beauc
 **sans coût réel** » ; instrumenté, c'était **77 cartes sur 1 180**, chacune silencieusement
 élargie de « à ce battlefield » à « n'importe où sur le plateau ». Corrigé le jour même. Un
 site à trois cartes peut rester ; un site à quatre-vingts est une décision en attente.
+
+**Le journal est vide aujourd'hui**, et les trois derniers sites en disent plus sur le tarif
+que sur les branches — dans deux cas sur trois, c'est le *diagnostic* qui était faux :
+
+| Site | Ce que le commentaire affirmait | Ce que la règle disait |
+|---|---|---|
+| `tokenOrigin` (3 cartes) | « la région n'a aucun emplacement sur `CreateTokenEffectNode` » | 187.10 : « A 1 [M] Tentacle token is … **with the Bilgewater tag** ». `tags` existait depuis le début |
+| `hereTrailer` (1 carte) | une permission limitée à son battlefield stockée sans limite | la table portait déjà `played_here`, `revealed_here`, `move_here_from_anywhere` : la convention était d'encoder le lieu **dans l'id**. `score_here` manquait, rien d'autre |
+| `secondTypeAfterQualifier` (1 carte) | « le qualificatif de lieu n'est reporté sur aucun des deux types » | il l'était sur **les deux**, et 152.2 (« non-unit gear cannot normally become located at a Battlefield ») en fait une exclusion de la branche « gear » que la carte offre explicitement |
+
+D'où la règle qui s'ajoute à celle de l'encadré : **relire la règle citée avant de tarifer un
+site**. Un site à trois cartes qu'on garde parce que « le schéma ne sait pas le dire » mérite
+d'abord qu'on vérifie que le schéma ne sait vraiment pas le dire.
 
 <a id="discipline-schema"></a>
 ## 4. Discipline de schéma
@@ -161,27 +187,48 @@ sont là pour crier quand la liste bouge — deux fois ils ont fait leur travail
 Le tableau ci-dessous n'est **pas** l'état courant — demandez-le à `make ast-report`. C'est la
 trajectoire, pour savoir si l'effort paie encore :
 
-| | départ (2026-08-02) | après la série |
-|---|---|---|
-| Cartes perdant du texte | 252 / 1 180 (21,4 %) | **179 (15,2 %)** |
-| Nœuds | 290 | **196** |
-| Références pendantes | 49 | **37** |
-| Nœuds non résolus | 0 | 0 |
+| | départ | après la 1re série | après la 2e série (2026-08-02) |
+|---|---|---|---|
+| Cartes perdant du texte | 252 / 1 180 (21,4 %) | 179 (15,2 %) | **97 (8,2 %)** |
+| Nœuds | 290 | 196 | **106** |
+| Références pendantes | 49 | 37 | **21** |
+| Sites de rejet volontaire | — | 3 | **0** |
+| Nœuds non résolus | 0 | 0 | 0 |
 
-Ce qui reste n'est pas une liste de trous mais **des chantiers de modélisation**, chacun
-demandant une décision :
+### Ce que la 2e série a coûté à ce tableau lui-même
+
+Trois lignes de la version précédente de ce document étaient **fausses**, et chacune a coûté
+une passe avant d'être vue. Elles sont conservées ici parce que le mode d'erreur, lui, se
+reproduira :
+
+- « **Aucun événement du dictionnaire ne porte le lieu où il s'est produit** » (§7, ligne OÙ).
+  Faux : `conquered` et `held` déclarent chacun un `battlefield` de type `location`,
+  `required: true`, depuis toujours. La phrase avait été lue sur `unit_stunned` — qui n'en
+  porte effectivement pas — puis généralisée. Neuf cartes attendaient un lecteur, pas une
+  donnée. **Même forme d'erreur que le filtre `game_object` juste au-dessus** : dictionnaire
+  complet, index trop étroit. Avant d'écrire qu'une information manque, l'ouvrir.
+- « **Destinations restantes : la seule forme qui exigerait un ajout au vocabulaire** ». Vrai
+  pour `is_different_location`, qui a bien été ajouté — mais `to or from its base` n'était pas
+  dans la liste et demandait un `ChoiceEffectNode`, pas un ajout de vocabulaire.
+- Le chantier « **événements sans objet** » posait la mauvaise question. Il ne fallait pas
+  décider quel objet donner à `conquered`, il fallait arrêter de chercher un objet : un pronom
+  de lieu se remplit avec un paramètre de lieu, et **refuse** quand l'événement n'en déclare
+  pas. Ce refus est la fonctionnalité — c'est lui qui a empêché « move an enemy unit to that
+  battlefield » de désigner une unité.
+
+Ce qui reste n'est toujours pas une liste de trous mais **des chantiers de modélisation** :
 
 | Chantier | Taille | Nature |
 |---|---|---|
-| **Sélection hors forme `fromAmong`** | ~6 | Fate Weaver, Called Shot, Stacked Deck, Void Burrower, Rek'Sai : même phrase « reveal … and draw **it** » mais la sélection ne sort pas avec un `fromAmong`, donc la passe vivier/sélection (§7) ne la reconnaît pas. C'est la forme du nœud à réparer, pas l'antécédent |
-| **Événements sans objet** | ~8 cartes | `conquered` et `held` déclarent un joueur et un battlefield ; leurs pronoms (« that battlefield », « there ») sont des **lieux**. Leur donner un objet serait inventer un participant : c'est un typage de paramètre à décider, pas une ligne à ajouter |
-| Répartition de dégâts | 4 | « split among », « each of up to two units » |
-| Montants dynamiques | 3 | « equal to my Assault », « equal to the damage marked on it » |
-| Destinations restantes | 3 | « to a **different** battlefield » — la seule forme qui exigerait vraiment un ajout au vocabulaire `namedConditions` |
-| Sujets composés | ~8 | Comparaisons de Might, adjectifs prénominaux, anaphores réciproques |
+| **Destinations disjonctives** | ~6 | « to a location where there's a unit with the same controller », « to the location of the unit you exhausted to pay for this ability » : la destination est décrite par une relation, pas par un filtre. `ZoneRefNode.location` prend un `TargetNode`, qui ne sait pas dire « le lieu de X » |
+| **Sélections corrélées** | ~4 | « move X and a Shadow Clone **to each other's locations** », « each of up to two units » : deux objets dont les destinations dépendent l'une de l'autre. Aucune forme du schéma ne lie deux cibles entre elles |
+| **Montants dynamiques restants** | ~4 | « equal to my Assault » (un mot-clé, pas une stat), « equal to the damage marked on it » (pas de `ValueNode` pour les dégâts marqués) |
+| **Coûts comparés à un objet** | ~4 | « that costs no more Energy and no more Power than the killed unit », « Might up to 1 more than the killed unit » : `statComparisons` sait comparer à `self`/`it`, pas à un objet d'un pas antérieur |
+| Sélection hors forme `fromAmong` | ~5 | inchangé — voir §7 |
 
-`gain_point` (20 nœuds) est du **bruit** : le mot « point » traîne à côté d'un montant déjà
-parsé. À nettoyer côté lexique ou à ignorer.
+**`gain_point` a disparu du rapport** (20 nœuds) : le mot « point » n'était pas du bruit à
+ignorer mais un nom de mesure que seule l'orthographe « gain » consommait ; « score » passait
+par la table de verbes générique et le laissait tomber.
 
 <a id="antecedents"></a>
 ## 7. Les antécédents de pronom — ce qui est câblé et ce qui ne l'est pas
@@ -208,12 +255,30 @@ substance : une lecture naïve remplit 16 abilities dont **7 à tort**.
 |---|---|---|
 | **QUOI** (défaut) | l'objet de l'événement | « When you ready a friendly unit, give **it** +1 Might » → `unit_readied.object` |
 | **QUI** (`ACTOR_SLOTS`) | son paramètre `player` | « When a player plays a unit here, **they** may pay [E]1 » → `card_played.controller` |
-| **OÙ** (`location`) | rien | « move me to **that battlefield** » — aucun événement du dictionnaire ne porte le lieu où il s'est produit |
+| **OÙ** (`location`) | son paramètre `location`, **s'il en déclare exactement un** | « When you conquer or hold, … replace **that battlefield** » → `conquered.battlefield` |
 
 Valley of Idols est l'exemple de travail parce qu'il porte les trois questions dans une seule
 phrase : « When a player plays a unit here, **they** may pay [E]1 to [Buff] **it** » —
 `card_played` répond au premier pronom par son `controller` et au second par son `card`. Une
 passe qui ne connaît que l'objet fait *payer l'énergie à l'unité jouée*.
+
+Le slot OÙ **refuse** bien plus souvent qu'il ne remplit, et c'est sa raison d'être. Deux
+signaux le reconnaissent : la clé `location`, et une cible dont le filtre n'admet que des
+battlefields (« replace **that battlefield** » met son pronom dans un `target` ordinaire). Une
+fois reconnu, il n'accepte qu'un lieu :
+
+- `unit_stunned` ne déclare aucun lieu, donc « [Stun] an enemy unit at a battlefield, move me
+  to **that battlefield** » (Vex) reste pendant — le battlefield visé est celui que la première
+  proposition a nommé, pas un participant de l'événement ;
+- `move_completed` en déclare **deux** (`from_location`, `to_location`), donc l'index répond
+  `null` par sa propre règle d'unicité. La clause du déclencheur tranche, et elle seule : sa
+  préposition survit dans son `_unparsedContext`, exactement comme `markMoveOriginLocationWord`
+  lit déjà le cas miroir « moves **from** a location ». Sans ce refus, « move an enemy unit to
+  **that battlefield** » (Irresistible Faefolk, Fae Porter) déplaçait l'unité *sur une unité* ;
+- l'antécédent de séquence est soumis à la même règle : il ne peut répondre à un pronom de lieu
+  que s'il **est** un lieu. « Choose a battlefield and an enemy unit **there** » (Crescent
+  Strike) le peut ; le compteur de références pendantes est **remonté de 19 à 22** le jour où
+  cette garde est arrivée, et c'était le bon résultat — trois cartes désignaient une unité.
 
 Le partage des slots n'est pas une intuition : `owner` porte un rôle de joueur 95 % du temps,
 `by`/`chooser`/`payer` toujours, tandis que `reference`, `excludes`, `of` et `fromAmong`

@@ -18,6 +18,35 @@ class CardSetRepository extends ServiceEntityRepository
     }
 
     /**
+     * Every card set of every game, keyed by game name: the cards filter renders one
+     * `<optgroup>` per game so that a set stays identifiable once several games are
+     * loaded and two of them ship a set with the same name.
+     *
+     * Grouped here rather than in the template because Twig has no `group_by`, and
+     * emitting `<optgroup>` boundaries from a flat list means tracking the previous row.
+     *
+     * @return array<string, CardSet[]> game name => card sets, name-ordered
+     */
+    public function findAllGroupedByGame(): array
+    {
+        $cardSets = $this->createQueryBuilder('cs')
+            ->addSelect('g')
+            ->innerJoin('cs.game', 'g')
+            ->orderBy('g.name', 'ASC')
+            ->addOrderBy('cs.name', 'ASC')
+            ->getQuery()
+            ->getResult()
+        ;
+
+        $grouped = [];
+        foreach ($cardSets as $cardSet) {
+            $grouped[(string) $cardSet->getGame()?->getName()][] = $cardSet;
+        }
+
+        return $grouped;
+    }
+
+    /**
      * @return CardSet[]
      */
     public function findByGameOrderedByName(Game $game): array

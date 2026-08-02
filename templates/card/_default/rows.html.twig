@@ -1,0 +1,83 @@
+{#
+    Generic card list: it prints the CTI root only — name, origin id, set, game, domains,
+    classifications, ban flag — because that is all the Core is allowed to know about a
+    card (`.agent/architecture.md`). Cost, rarity or might live on the plugin's child
+    entity, so they are the business of `card/<slug>/rows.html.twig`.
+
+    This file is also what a cross-game list falls back to: with several plugins in the
+    same table, no single game template could render every row.
+#}
+{% set tagCategory = constant('App\\Core\\Game\\Entity\\Classification::CATEGORY_TAG') %}
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Card</th>
+                    <th scope="col">Game</th>
+                    <th scope="col">Set</th>
+                    <th scope="col">Domains</th>
+                    <th scope="col">Types</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for card in cards %}
+                    <tr>
+                        <th scope="row" class="fw-normal">
+                            <div class="d-flex align-items-center gap-2">
+                                {% if card.imgUrl %}
+                                    <img src="{{ card.imgUrl }}" alt=""
+                                         width="32" height="44" class="rounded object-fit-cover">
+                                {% endif %}
+                                <div>
+                                    <div>
+                                        {{ card.name }}
+                                        {% if card.banned %}
+                                            <span class="badge text-bg-danger ms-1">Banned</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="small text-body-secondary font-monospace">
+                                        {{ card.originId }}
+                                    </div>
+                                </div>
+                            </div>
+                        </th>
+                        <td>
+                            <a class="link-body-emphasis text-decoration-none"
+                               href="{{ path('app_game_show', { id: card.game.id }) }}">
+                                {{ card.game.name }}
+                            </a>
+                        </td>
+                        <td>
+                            <a class="link-body-emphasis text-decoration-none"
+                               href="{{ path('app_card_index', { game: card.game.id, set: card.cardSet.id }) }}">
+                                {{ card.cardSet.name }}
+                            </a>
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                {% for domain in card.domains %}
+                                    <span class="badge text-bg-light border">{{ domain.name }}</span>
+                                {% else %}
+                                    <span class="text-body-secondary">—</span>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                {% for classification in card.classifications|filter(
+                                    classification => classification.category != tagCategory
+                                ) %}
+                                    <span class="badge text-bg-secondary">{{ classification.name }}</span>
+                                {% else %}
+                                    <span class="text-body-secondary">—</span>
+                                {% endfor %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

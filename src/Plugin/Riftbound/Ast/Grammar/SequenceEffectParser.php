@@ -1178,7 +1178,12 @@ final class SequenceEffectParser
         if (!is_array($node)) {
             return false;
         }
-        if (($node['role'] ?? null) === 'target_binding'
+        // `location_of_binding` counts, alongside the plain binding. It is filled by the same
+        // pass and needs the same antecedent minted for it — "Stun a friendly unit and an
+        // enemy unit AT THE SAME BATTLEFIELD" (Facebreaker ogn-220-298) has no other dangling
+        // reference at all, so leaving it out of this test meant nothing was ever minted and
+        // the reference stayed null however correctly it was shaped.
+        if (in_array($node['role'] ?? null, ['target_binding', 'location_of_binding'], true)
             && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
         ) {
             return true;
@@ -1498,10 +1503,15 @@ final class SequenceEffectParser
         // already-bound OBJECT"), so they have the identical dangling-null
         // problem this pass already fixes for 'target_binding' - filled the
         // same way rather than adding a second near-duplicate pass.
-        if (in_array($node['role'] ?? null, ['target_binding', 'controller_of_binding', 'owner_of_binding'], true)
+        if (in_array($node['role'] ?? null, ['target_binding', 'controller_of_binding', 'owner_of_binding', 'location_of_binding'], true)
             && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
         ) {
-            if ($inLocationSlot && !$antecedentIsPlace) {
+            // `location_of_binding` is exempt from the place guard, and is the reason the
+            // guard can stay strict elsewhere: it derives the PLACE of the bound object
+            // rather than naming the object as a place, so an ordinary object antecedent is
+            // exactly what it wants. "Stun a friendly unit and an enemy unit AT THE SAME
+            // BATTLEFIELD" resolves to the first unit's location, which is what the card says.
+            if ($inLocationSlot && !$antecedentIsPlace && ($node['role'] ?? null) !== 'location_of_binding') {
                 return $node;
             }
             $node['targetBindingId'] = $bindingId;

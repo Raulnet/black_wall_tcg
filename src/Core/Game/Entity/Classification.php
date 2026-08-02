@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Game\Entity;
 
 use App\Core\Card\Entity\Card;
+use App\Repository\ClassificationRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -18,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
  * A given `originId` is only unique inside its `category`: the same word can be printed
  * as a type in one game and as a tag in another.
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: ClassificationRepository::class)]
 #[ORM\UniqueConstraint(
     name: 'uniq_classification_category_origin_id',
     columns: ['category', 'origin_id'],

@@ -18,9 +18,23 @@ Le HTML rendu utilise Bootstrap 5.3 comme unique librairie de design — voir
 | Route              | Controller         | Description                    |
 |--------------------|--------------------|--------------------------------|
 | `GET /`            | HomeController     | Page d'accueil                 |
+| `GET /cards`       | CardController     | Collection de cartes paginée   |
 | `GET /deck`        | DeckController     | Shell du deck builder          |
 | `GET /game/{id}`   | GameController     | Shell de la partie             |
 | `GET /replay/{id}` | ReplayController   | Shell d'analyse de partie      |
+
+### Les vues collection filtrent par la query string
+
+`/cards` et `/decks` lisent leurs critères dans la query string via un objet de filtre
+dédié (`CardListFilter`, `DeckListFilter`) qui **valide contre ses propres listes
+blanches** — c'est ce même objet qui fournit les `<option>` du formulaire, donc une clé de
+tri inconnue ne peut jamais atteindre le query builder.
+
+Conséquence recherchée : une liste filtrée est une URL partageable, et une page peut en
+pré-sélectionner une autre par un simple lien — la fiche d'un jeu envoie vers
+`/cards?game=1&set=3` (set déjà sélectionné) et `/decks?game=1`, sans une ligne de JS.
+La pagination (`templates/_pagination.html.twig`) rejoue ces mêmes paramètres, sinon les
+critères disparaîtraient dès la page 2.
 
 ## Controllers API (`src/Api/`)
 

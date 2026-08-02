@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Core\Card\Query\CardListFilter;
+use App\Core\Game\Entity\Game;
+use App\Repository\CardRepository;
+use App\Repository\CardSetRepository;
+use App\Repository\ClassificationRepository;
+use App\Repository\DomainRepository;
+use App\Repository\GameRepository;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+#[Route('/cards')]
+final class CardController extends AbstractController
+{
+    /**
+     * Cards collection, all games together, paginated. Like the decks view the criteria
+     * live in the query string, so a filtered list is a shareable url — that is how the
+     * game details page links here with one of its sets already selected
+     * (`/cards?game=1&set=3`), no javascript involved.
+     */
+    #[Route('', name: 'app_card_index', methods: ['GET'])]
+    public function index(
+        Request $request,
+        CardRepository $cardRepository,
+        CardSetRepository $cardSetRepository,
+        GameRepository $gameRepository,
+        DomainRepository $domainRepository,
+        ClassificationRepository $classificationRepository,
+    ): Response {
+        $filter = CardListFilter::fromQuery($request->query->all());
+        $cardSet = $filter->cardSetId !== null ? $cardSetRepository->find($filter->cardSetId) : null;
+
+        return $this->render('card/index.html.twig', [
+            'cards' => $cardRepository->search($filter),
+            'filter' => $filter,
+            'game' => $this->resolveGame($filter, $gameRepository, $cardSet?->getGame()),
+            'cardSet' => $cardSet,
+            'games' => $gameRepository->findAllOrderedByName(),
+            'cardSetGroups' => $cardSetRepository->findAllGroupedByGame(),
+            'domains' => $domainRepository->findAllOrderedByName(),
+            'classificationGroups' => $classificationRepository->findAllGroupedByCategory(),
+        ]);
+    }
+
+    /**
+     * Which game's row template renders the list — how a card is displayed belongs to the
+     * plugin, and only a single-game list can pick one (see `card/index.html.twig`).
+     *
+     * A set implies its game, so arriving from a set link is enough to get the plugin
+     * rendering even when the `game` parameter was left out of the url.
+     */
+    private function resolveGame(
+        CardListFilter $filter,
+        GameRepository $gameRepository,
+        ?Game $fromCardSet,
+    ): ?Game {
+        if ($filter->gameId === null) {
+            return $fromCardSet;
+        }
+
+        return $gameRepository->find($filter->gameId);
+    }
+}

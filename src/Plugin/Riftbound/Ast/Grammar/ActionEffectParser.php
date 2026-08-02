@@ -447,6 +447,8 @@ final class ActionEffectParser
         $costReduction = null;
         /** A duration read out of order, ahead of a clause that follows it - see its writer. */
         $pendingDuration = null;
+        /** The object a "to the location of X" destination derives its place from. */
+        $locationOccupant = null;
         if ($effectId === 'play' || $effectId === 'return' || $effectId === 'move'
             || $effectId === 'place_in_zone' || $effectId === 'banish' || $effectId === 'recycle'
         ) {
@@ -659,6 +661,68 @@ final class ActionEffectParser
             // cost" (Ava Achiever ogn-107-298). Scoping the branch to 'move'
             // was not a decision about play, just the effect the first card
             // that needed it happened to use.
+            // "move it TO THAT ENEMY UNIT'S BATTLEFIELD" (Zenith Blade ogn-262-298), "move a
+            // different unit you control TO THE LOCATION OF the unit you exhausted to pay for
+            // this ability" (Forgotten Signpost unl-045-219) - a destination named by the
+            // OBJECT that occupies it. Rule 152.1 makes a Location a property of an object, so
+            // this is a derivation, not a selection: `location_of_binding` (schema 2.135)
+            // names it, and there is nothing for a filter to match on.
+            //
+            // Both spellings reduce to the same thing - the genitive ("X's battlefield") and
+            // the periphrastic ("the location of X") - so they are read together and the
+            // remaining phrase is handed to the ordinary target parser, which already knows
+            // how to select the object itself.
+            if (in_array($effectId, ['move', 'play'], true) && $toZone === null
+                && ($canonicalWords[$pos] ?? null) === 'to'
+            ) {
+                $ownerPhraseAt = null;
+                $ownerPhraseWords = null;
+                if (array_slice($canonicalWords, $pos + 1, 3) === ['the', 'location', 'of']) {
+                    $ownerPhraseAt = $pos + 4;
+                    $ownerPhraseWords = array_slice($canonicalWords, $ownerPhraseAt);
+                } else {
+                    // The genitive spelling: "to THAT ENEMY UNIT'S BATTLEFIELD" (Zenith Blade
+                    // ogn-262-298). Located by scanning for the place noun and reading the
+                    // phrase in front of it, because the possessor's length varies - the same
+                    // approach matchPossessedAttribute takes for "a friendly unit's Might".
+                    // The apostrophe-s is stripped so the ordinary target parser, which reads
+                    // canonical strings, sees the noun it knows.
+                    for ($probe = $pos + 1, $n = count($canonicalWords); $probe < $n; $probe++) {
+                        if (!in_array($canonicalWords[$probe], ['battlefield zone', 'location'], true)) {
+                            continue;
+                        }
+                        $possessor = array_slice($canonicalWords, $pos + 1, $probe - $pos - 1);
+                        $last = count($possessor) - 1;
+                        if ($last < 0 || !preg_match("/(?:'s|’s)$/u", $possessor[$last])) {
+                            break;
+                        }
+                        $possessor[$last] = preg_replace("/(?:'s|’s)$/u", '', $possessor[$last]);
+                        $ownerPhraseAt = $probe + 1;
+                        $ownerPhraseWords = $possessor;
+                        break;
+                    }
+                }
+                if ($ownerPhraseWords !== null) {
+                    $ownerMatch = $this->targetParser->parse($ownerPhraseWords);
+                    if ($ownerMatch !== null && $ownerMatch['consumed'] === count($ownerPhraseWords)) {
+                        $occupant = $ownerMatch['target'];
+                        $occupant['bindingId'] ??= 'location_owner_1';
+                        $toZone = [
+                            'zoneId' => 'battlefield',
+                            'owner' => null,
+                            'location' => TargetNodeFactory::forReference(
+                                ['role' => 'location_of_binding', 'targetBindingId' => $occupant['bindingId']],
+                            ),
+                        ];
+                        // The object whose location is meant is itself a selection the card
+                        // makes, so it is kept as a step of its own rather than discarded once
+                        // its binding has been read off.
+                        $locationOccupant = $occupant;
+                        $pos = $ownerPhraseAt + $ownerMatch['consumed'];
+                    }
+                }
+            }
+
             if (in_array($effectId, ['move', 'play'], true) && $toZone === null) {
                 $isTo = ($canonicalWords[$pos] ?? null) === 'to';
                 $pronoun = $isTo ? ($canonicalWords[$pos + 1] ?? null) : ($canonicalWords[$pos] ?? null);
@@ -676,7 +740,80 @@ final class ActionEffectParser
                 }
             }
 
-            if (($canonicalWords[$pos] ?? null) === 'to') {
+            // "Move a friendly unit TO OR FROM ITS BASE." (Unforgiven
+            // ogn-259-298 and its two reprints) - one clause offering two
+            // directions, which a single toZone/fromZone pair cannot state:
+            // the mover picks one. Both the direction words and the zone were
+            // dropped, so the node said only "move a friendly unit".
+            //
+            // Emitted as a ChoiceEffectNode over two move actions - the
+            // schema's own way of saying "one of these", and the reading the
+            // card gives: rule 420 makes Base an ordinary Move endpoint, so
+            // "to its base" and "from its base" are two ordinary moves rather
+            // than one exotic one. Built here, before the plain "to" trailer
+            // below, because that trailer would otherwise claim the "to" and
+            // leave "or from its base" behind.
+            if ($effectId === 'move'
+                && array_slice($canonicalWords, $pos, 3) === ['to', 'or', 'from']
+            ) {
+                $ownerAt = $pos + 3;
+                $owner = in_array($canonicalWords[$ownerAt] ?? null, ['my', 'your', 'its', 'their'], true)
+                    ? $canonicalWords[$ownerAt]
+                    : null;
+                $zoneMatch = $this->matchZoneTrailer($canonicalWords, $owner === null ? $ownerAt : $ownerAt + 1);
+                if ($zoneMatch !== null) {
+                    $endpoint = $zoneMatch['zone'];
+                    if ($owner !== null) {
+                        // "its"/"their" mean the MOVED object's own controller, "my"/"your"
+                        // the ability's - the same split matchOwnerHandTrailer documents, and
+                        // the same on-demand binding the move-to-base trailer below uses.
+                        if (in_array($owner, ['its', 'their'], true) && $target !== null) {
+                            $target['bindingId'] ??= 'move_target_1';
+                            $endpoint['owner'] = ['role' => 'controller_of_binding', 'targetBindingId' => $target['bindingId']];
+                        } else {
+                            $endpoint['owner'] = ['role' => 'controller'];
+                        }
+                    }
+                    $base = [
+                        'kind' => 'action', 'effectId' => 'move', 'amount' => null, 'target' => $target,
+                        'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null,
+                        'domain' => null, 'attribute' => null, 'attributeB' => null,
+                        'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+                        '_unparsedContext' => array_map(
+                            static fn (LexicalToken $t): string => $t->raw,
+                            array_slice($words, $zoneMatch['pos']),
+                        ),
+                    ];
+                    $toMode = $base;
+                    $toMode['toZone'] = $endpoint;
+                    $fromMode = $base;
+                    $fromMode['fromZone'] = $endpoint;
+                    $fromMode['_unparsedContext'] = [];
+
+                    return ['kind' => 'choice', 'modes' => [$toMode, $fromMode]];
+                }
+            }
+
+            // "put it INTO YOUR HAND" (Stacked Deck ogn-183-298), "put it IN
+            // YOUR HAND" (Ravenbloom Conservatory sfd-215-221), "...INTO YOUR
+            // TRASH" (Lightning Rush ven-156-166) - the destination of a Put,
+            // written with the preposition English gives a container rather
+            // than the "to" a location takes. DESTINATION_PREPOSITIONS has
+            // listed all four spellings since it was written and the
+            // token-creation path uses the whole list; this trailer checked
+            // only 'to', so every zone-destined `put` lost its destination and
+            // read as putting the card nowhere.
+            //
+            // Widened for `place_in_zone` alone. 'in'/'at' are locative for the
+            // other verbs in this block ("play a unit AT a battlefield" is
+            // where it goes, but "banish a unit IN your trash" is where it
+            // comes FROM), and reading those as destinations would invert the
+            // meaning - the corpus evidence for the wider reading is entirely
+            // Put clauses.
+            $destinationPrepositions = $effectId === 'place_in_zone'
+                ? self::DESTINATION_PREPOSITIONS
+                : ['to'];
+            if (in_array($canonicalWords[$pos] ?? null, $destinationPrepositions, true)) {
                 $ownerDeterminer = null;
                 $zoneProbePos = $pos + 1;
                 if ($effectId === 'move' && in_array($canonicalWords[$zoneProbePos] ?? null, ['my', 'your', 'its', 'their'], true)) {
@@ -889,10 +1026,42 @@ final class ActionEffectParser
         // "me" is handled separately from the target parser rather than
         // through it: the phrase is a bare self-reference with no filter, the
         // shape TargetPhraseParser returns null for.
+        // "Counter a spell THAT COSTS no more than [E]4…" (Defy ogn-045-298), "reveal a card
+        // WITH ENERGY COST [E]4 OR MORE" (Fate Weaver unl-064-219), "kill a unit WITH ENERGY
+        // COST no more than my Might" (Noxian Demolitionist ven-080-166).
+        //
+        // The same cost limit the play/return/move family reads a few hundred lines up, for
+        // the verbs OUTSIDE that family. It is probed here, separately, rather than by adding
+        // these effectIds to that block: everything else in there is a zone trailer
+        // ("from your trash", "to base"), and a countered spell or a killed unit has no zone
+        // clause in any corpus card - joining the block would have opened three trailers to
+        // gain one.
+        if (in_array($effectId, ['counter', 'reveal', 'kill', 'banish'], true)
+            && is_array($target['filter'] ?? null)
+        ) {
+            $outerCostLimit = $this->matchCostLimit($canonicalWords, $words, $pos);
+            if ($outerCostLimit !== null) {
+                $target['filter']['statComparisons'] = [
+                    ...($target['filter']['statComparisons'] ?? []),
+                    ...$outerCostLimit['comparisons'],
+                ];
+                $pos = $outerCostLimit['pos'];
+            }
+        }
+
+        // The preposition follows the direction: an attach names the host it goes
+        // TO, a detach the host it comes FROM ("detach that Equipment FROM IT",
+        // Angle Shot sfd-011-221 and Strike Down sfd-107-221). Same field either
+        // way - it is the Top-Most Card in both, and rule 434.1.a names it once.
         $attachTo = null;
-        if (in_array($effectId, ['attach', 'detach'], true) && ($canonicalWords[$pos] ?? null) === 'to') {
-            if (($canonicalWords[$pos + 1] ?? null) === 'me' && !isset($canonicalWords[$pos + 2])) {
-                $attachTo = TargetNodeFactory::forReference(['role' => 'self']);
+        $hostPreposition = $effectId === 'detach' ? 'from' : 'to';
+        if (in_array($effectId, ['attach', 'detach'], true) && ($canonicalWords[$pos] ?? null) === $hostPreposition) {
+            $bareHost = ['me' => ['role' => 'self'], 'it' => ['role' => 'target_binding', 'targetBindingId' => null]];
+            $next = $canonicalWords[$pos + 1] ?? null;
+            if (isset($bareHost[$next]) && !isset($canonicalWords[$pos + 2])) {
+                // A bare pronoun host has no filter for TargetPhraseParser to read; "it"
+                // stays a dangling binding for the antecedent pass, like every other one.
+                $attachTo = TargetNodeFactory::forReference($bareHost[$next]);
                 $pos += 2;
             } else {
                 $hostMatch = $this->targetParser->parse(array_slice($canonicalWords, $pos + 1));
@@ -901,6 +1070,16 @@ final class ActionEffectParser
                     $pos += 1 + $hostMatch['consumed'];
                 }
             }
+        }
+
+        // "Take a turn AFTER THIS ONE." (Time Warp ogn-122-298) - rule 323's extra
+        // turn is taken immediately after the current one, which is the only time an
+        // extra turn can be taken; the phrase restates the default rather than
+        // narrowing it, so there is nothing to model and nothing left to drop.
+        if ($effectId === 'take_additional_turn'
+            && array_slice($canonicalWords, $pos) === ['after', 'this', 'one']
+        ) {
+            $pos += 3;
         }
 
         // "replace that battlefield WITH A BRUSH BATTLEFIELD TOKEN" (Green
@@ -1032,6 +1211,18 @@ final class ActionEffectParser
         // and giving it a second would change a node every consumer already
         // reads. Built here, at the end, so both copies carry every trailer -
         // the "to their owners' hands" that follows them applies to both.
+        // "…to the location of THE UNIT YOU EXHAUSTED to pay for this ability." The object
+        // whose place the destination derives from is a selection the card makes, and the
+        // binding read off it has to exist somewhere: emitted as a `choose` step before the
+        // action, which is both what the card does (you pick that unit) and what the
+        // antecedent machinery already understands.
+        if ($locationOccupant !== null) {
+            return ['kind' => 'sequence', 'steps' => [
+                ['kind' => 'choose', 'target' => $locationOccupant],
+                $firstAction,
+            ]];
+        }
+
         if ($secondTarget !== null) {
             $secondAction = $firstAction;
             $secondAction['target'] = $secondTarget;
@@ -1534,12 +1725,25 @@ final class ActionEffectParser
             return null;
         }
 
-        if (($canonicalWords[$p] ?? null) !== 'of' || ($canonicalWords[$p + 1] ?? null) !== 'your') {
-            // "your" only evidenced possessive - an opponent's/another
-            // player's deck is never revealed-from in the corpus.
+        // "of YOUR Main Deck" / "of THEIR Main Deck". The second was ruled out here as never
+        // evidenced ("an opponent's/another player's deck is never revealed-from in the
+        // corpus"), which was wrong: "Each opponent reveals the top card of THEIR Main Deck"
+        // (Blind Fury ogn-025-298) and "...looks at the top 5 cards of THEIR Main Deck"
+        // (Promising Future ogn-115-298) both do exactly that, and both lost their whole
+        // target phrase to this return.
+        //
+        // "their" is left as a DANGLING owner binding rather than resolved here, the same
+        // convention the "reveal THEIR hand" path a few hundred lines up already uses: the
+        // player meant is whoever the sentence's own subject named ("each opponent"), which
+        // the antecedent pass resolves and this leaf parser cannot see.
+        $possessive = $canonicalWords[$p + 1] ?? null;
+        if (($canonicalWords[$p] ?? null) !== 'of' || !in_array($possessive, ['your', 'their'], true)) {
             return null;
         }
         $p += 2;
+        $deckOwner = $possessive === 'your'
+            ? ['role' => 'controller']
+            : ['role' => 'target_binding', 'targetBindingId' => null];
 
         $zoneWord = $canonicalWords[$p] ?? null;
         if (!in_array($zoneWord, ['main deck', 'rune deck'], true)) {
@@ -1557,7 +1761,7 @@ final class ActionEffectParser
                 // Predict-position gap (see this method's own docblock
                 // update): every corpus occurrence of this shape says "the
                 // top", never "the bottom" - only 'top' is evidenced.
-                'zone' => ['zoneId' => str_replace(' ', '_', $zoneWord), 'owner' => ['role' => 'controller'], 'position' => 'top'],
+                'zone' => ['zoneId' => str_replace(' ', '_', $zoneWord), 'owner' => $deckOwner, 'position' => 'top'],
                 'reference' => null,
             ],
             'pos' => $p,
@@ -1661,6 +1865,18 @@ final class ActionEffectParser
             $pos++;
         }
 
+        // "move it to A DIFFERENT battlefield" (Imposing Challenger unl-105-219),
+        // "...to a different LOCATION" (Evelynn, Entrancing unl-141-219) - a
+        // destination defined by what it is NOT: the place the moved object is
+        // already at. Sits in the same adjective slot as "open"/"occupied"
+        // above and was the only one of the three with no vocabulary entry, so
+        // the whole trailer failed and both cards lost their destination.
+        $isDifferent = false;
+        if (($canonicalWords[$pos] ?? null) === 'different') {
+            $isDifferent = true;
+            $pos++;
+        }
+
         // The Lexer folds "enemy" onto the canonical 'opponent' (a Player token, not a bare
         // word) - checking the surface spelling here matched nothing at all, the same trap
         // the "exhausted"/'exhaust' and "at battlefields" plural cases sprang earlier. The
@@ -1700,13 +1916,16 @@ final class ActionEffectParser
             // mirrors ZoneId's own 'battlefield' vs 'battlefield_zone' split.
             $zoneId = 'battlefield';
             $owner = null;
-            $location = ($isOpen || $isOccupied || $locationController !== null)
+            $location = ($isOpen || $isOccupied || $isDifferent || $locationController !== null)
                 ? [
                     'bindingId' => null, 'determiner' => 'a', 'quantity' => null,
                     'filter' => [
                         'cardTypeIds' => ['battlefield'], 'tags' => [], 'lacksTags' => [],
                         'controller' => $locationController,
-                        'namedConditions' => $isOpen ? ['is_open'] : [],
+                        'namedConditions' => array_values(array_filter([
+                            $isOpen ? 'is_open' : null,
+                            $isDifferent ? 'is_different_location' : null,
+                        ])),
                         'lacksNamedConditions' => $isOccupied ? ['is_open'] : [],
                         'hasKeywordIds' => [], 'excludes' => null,
                     ],
@@ -1837,8 +2056,42 @@ final class ActionEffectParser
             ++$pos;
         } elseif (($canonicalWords[$pos] ?? null) === 'costing') {
             ++$pos;
+        } elseif (($canonicalWords[$pos] ?? null) === 'that' && ($canonicalWords[$pos + 1] ?? null) === 'costs') {
+            // "Counter a spell THAT COSTS no more than [E]4 and no more than [Rainbow]."
+            // (Defy ogn-045-298) - the relative-clause spelling of the same limit the
+            // "with ... cost" and "costing" openers already accept. Named in
+            // EffectWrapperParser::tryChooseWithCostLimit's docblock as one of the
+            // "~8 others using a different wording" it deliberately left alone.
+            $pos += 2;
         } else {
             return null;
+        }
+
+        // "reveal a card WITH ENERGY COST [E]4 OR MORE" (Fate Weaver unl-064-219) - the
+        // MINIMUM form, where every branch here so far reads a maximum. Written with the
+        // symbol first and the comparator after it, which is why the "at most" loop below
+        // (comparator first) never saw it.
+        $symbolFirst = $words[$pos] ?? null;
+        if ($symbolFirst !== null && $symbolFirst->type === LexicalTokenType::Symbol
+            && ($canonicalWords[$pos + 1] ?? null) === 'or'
+            && in_array($canonicalWords[$pos + 2] ?? null, ['more', 'less'], true)
+        ) {
+            $cost = $this->symbolToResourceCost($symbolFirst);
+
+            return [
+                'comparisons' => [[
+                    'kind' => 'comparison',
+                    'operator' => $canonicalWords[$pos + 2] === 'more' ? 'greater_than_or_equal' : 'less_than_or_equal',
+                    'left' => [
+                        'kind' => 'stat_ref',
+                        'stat' => ($stated ?? $cost['resource']) . '_cost',
+                        'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
+                        'aggregation' => null,
+                    ],
+                    'right' => ['kind' => 'constant', 'amount' => $cost['amount']],
+                ]],
+                'pos' => $pos + 3,
+            ];
         }
 
         $comparisons = [];

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Game\Entity;
 
 use App\Core\Card\Entity\Card;
+use App\Repository\DomainRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -15,7 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
  * The relation is held by the CTI root `Card`, so the Core never has to reference a
  * plugin class to know which cards belong to a domain.
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: DomainRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_domain_origin_id', columns: ['origin_id'])]
 class Domain
 {

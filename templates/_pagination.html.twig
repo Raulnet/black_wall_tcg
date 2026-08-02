@@ -1,0 +1,58 @@
+{#
+    Paginator of the collection views.
+
+    Takes a `CardPage`-shaped object as `pager`, the `route` to link to and the query
+    `params` to carry over — the current filters, so walking the pages never silently drops
+    them. Disabled edges are rendered as `<span>`: a link that goes nowhere is still
+    clickable, and a keyboard reaches it.
+#}
+{% set params = params|default({}) %}
+
+{% if pager.pageCount > 1 %}
+    <nav aria-label="Card pagination">
+        <ul class="pagination mb-0 flex-wrap">
+            <li class="page-item {{ pager.hasPrevious ? '' : 'disabled' }}">
+                {% if pager.hasPrevious %}
+                    <a class="page-link" href="{{ path(route, params|merge({ page: pager.page - 1 })) }}"
+                       rel="prev" aria-label="Previous page">&laquo;</a>
+                {% else %}
+                    <span class="page-link" aria-hidden="true">&laquo;</span>
+                {% endif %}
+            </li>
+
+            {% if 1 not in pager.window %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ path(route, params|merge({ page: 1 })) }}">1</a>
+                </li>
+                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+            {% endif %}
+
+            {% for number in pager.window %}
+                <li class="page-item {{ number == pager.page ? 'active' : '' }}"
+                    {{ number == pager.page ? 'aria-current="page"' : '' }}>
+                    <a class="page-link" href="{{ path(route, params|merge({ page: number })) }}">
+                        {{ number }}
+                    </a>
+                </li>
+            {% endfor %}
+
+            {% if pager.pageCount not in pager.window %}
+                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                <li class="page-item">
+                    <a class="page-link" href="{{ path(route, params|merge({ page: pager.pageCount })) }}">
+                        {{ pager.pageCount }}
+                    </a>
+                </li>
+            {% endif %}
+
+            <li class="page-item {{ pager.hasNext ? '' : 'disabled' }}">
+                {% if pager.hasNext %}
+                    <a class="page-link" href="{{ path(route, params|merge({ page: pager.page + 1 })) }}"
+                       rel="next" aria-label="Next page">&raquo;</a>
+                {% else %}
+                    <span class="page-link" aria-hidden="true">&raquo;</span>
+                {% endif %}
+            </li>
+        </ul>
+    </nav>
+{% endif %}
