@@ -42,7 +42,7 @@ Ce n'est pas théorique. `EventDictionary.json` a été **entièrement écrasé*
 `EffectDictionary.json` lors d'un refactor, laissant 33 des 39 événements du corpus sans
 entrée — et rien ne l'a signalé pendant des mois, parce que la seule autorité effective est
 l'enum du schéma CardAst, qui continuait de fonctionner. Détail dans
-`docs/CLAUDE_CODE_HANDOFF.md` §8.
+`docs/CLAUDE_CODE_HANDOFF.md` §8 (annexe ; point d'entrée : `docs/CARDAST.md`).
 
 Ce qui a fini par le détecter n'est pas un schéma mais un **croisement manuel** :
 dictionnaires ↔ règlement (`document/RULES_INDEX.md`) et dictionnaires ↔ enum du schéma.

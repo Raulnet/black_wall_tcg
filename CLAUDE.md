@@ -17,11 +17,12 @@ the full architecture diagram and `docs/PROJECT_GUIDELINES.md` for the non-negot
 design principles (determinism, closed vocabularies, rule-grounded schema changes,
 offline/runtime separation, indexing over exhaustive comparison).
 
-**`docs/CLAUDE_CODE_HANDOFF.md` is the living, session-by-session operational log for the
-CardAst pipeline work** (current resolution %, schema version history, debugging methodology,
-known gaps, next card to fix). Read it before starting any CardAst/parser work — it is
-updated at the end of every session on that pipeline and is more current than this file
-for that specific area.
+**`docs/CARDAST.md` is the entry point for any CardAst/parser work.** Read it first. It
+does not carry the pipeline's state — three commands produce that on demand
+(`make ast-report`) — it carries what to run, what each report can and cannot see, and the
+debugging discipline, every rule of which was paid for at least once.
+`docs/CLAUDE_CODE_HANDOFF.md` is now a **historical annex**: the per-fix reasoning behind
+much of the grammar, and the known gaps left deliberately open.
 
 The other built offline layer is the hypergeometric deck KPI, and its documentation is split
 along the same Core/plugin line the code follows:
@@ -106,7 +107,7 @@ php bin/console riftbound:ast:generate --card-id ogn-XXX-298 --show-diagnostics
 #   report-unresolved: nodes the grammar could not build at all. The corpus sits at ZERO,
 #                      so this one is a regression guard: it must stay silent.
 #   report-unparsed:   nodes it did build while dropping part of their text into
-#                      `_unparsedContext`. This is the rate that still moves (16.8% of
+#                      `_unparsedContext`. This is the rate that still moves (15.2% of
 #                      cards) and the one that tells you whether a change helped.
 #   report-gaps:       everything the pipeline skipped, dropped, collapsed or left
 #                      unresolved, WITH the cards. Half of it is read from the run journal

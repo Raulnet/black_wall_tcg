@@ -296,14 +296,13 @@ montre.
 
 ### Ce que ça donne sur le corpus
 
-83 points de Might en tokens sur les 16 decks, et **5 decks n'en créent aucun**.
-
 | Deck | Copies token | Might token | `mightUplift` |
 |---|---|---|---|
-| **Jayce Aurora Blue 1** | 5 | 15 | **+0,357** |
-| Rumble Champion Deck | 12 | 21 | +0,300 |
-| Lux Infinite 1 | 5 | 9 | +0,300 |
-| Lux Infinite Combo | 4 | 6 | +0,158 |
+| **Jayce Aurora Blue 1** | 7 | 21 | **+0,500** |
+| **Lux Infinite 1** | 7 | 15 | **+0,500** |
+| Rumble Champion Deck | 14 | 27 | +0,386 |
+| Lux Infinite Combo | 5 | 9 | +0,237 |
+| Garen Proving Grounds | 18 | 18 | +0,178 |
 | Viktor Champion Deck | 5 | 9 | +0,143 |
 | **Zed Champion Deck** | 3 | **0** | 0,000 — que du gear |
 | Annie, Jinx, Lee Sin, Lux PG, Yi | 0 | 0 | 0,000 |
@@ -312,9 +311,18 @@ montre.
 dire que ce deck ne dispute pas les battlefields — 5 unités seulement, aucune posable avant le
 T4 ([KPI 18](#kpi-18)), courbe déverrouillée au T6 ([KPI 16](kpi-resources.md#kpi-16)),
 attrition la plus forte du corpus ([KPI 17](kpi-resources.md#kpi-17)). Il fabrique en réalité
-**un tiers de Might en plus** sous forme de tokens, dont 3 entrant prêts. Le diagnostic reste
-sévère, mais il était surestimé, et c'est le premier KPI à contredire les autres plutôt qu'à
-les confirmer.
+**la moitié de son Might imprimé en plus** sous forme de tokens, dont 5 entrant prêts. Le
+diagnostic reste sévère, mais il était surestimé, et c'est le premier KPI à contredire les
+autres plutôt qu'à les confirmer.
+
+> **Ces chiffres ont été corrigés à la hausse (2026-08-02), et l'écart vaut d'être noté.** La
+> première mesure donnait Jayce à +0,357 et Garen à +0,089 parce que deux défauts se
+> cumulaient en amont : « Play **two** … tokens » produit un `create_token` enveloppé dans un
+> `repeat`, et le profileur n'en comptait **qu'un** (16 cartes du corpus, Garen a exactement
+> doublé) ; et trois cartes exprimaient leur token en `play` faute d'être parsées, donc
+> invisibles. Les deux sont corrigés dans le pipeline, pas ici. C'est l'illustration la plus
+> nette de pourquoi un KPI dérivé de l'AST ne vaut que ce que vaut l'AST — et pourquoi la
+> valeur documentée doit être remesurée après chaque correction de grammaire.
 
 Zed est l'autre cas instructif : 3 copies de token pour **0 Might**, uniquement du gear. La
 séparation `bodiedTokens` / `tokenCopies` est ce qui empêche de lire un moteur de gear comme

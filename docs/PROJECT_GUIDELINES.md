@@ -85,7 +85,7 @@ Ce document détaille chaque couche dans les sections suivantes.
   `conquered`/`held`, absents du premier jet malgré leur rôle central dans le scoring).
   **L'autorité est l'enum `$defs.EventId` de `CardAst.schema.json`** ; ce fichier la décrit
   en prose et lui est identique, dans le même ordre. Il a été écrasé une fois par le contenu
-  de l'`EffectDictionary` sans que rien ne le signale — voir `CLAUDE_CODE_HANDOFF.md` §8.
+  de l'`EffectDictionary` sans que rien ne le signale — voir `CLAUDE_CODE_HANDOFF.md` §8 (annexe ; point d'entrée : `CARDAST.md`).
 - `KeywordDictionary.json` — **26 entrées pour 25 mots-clés** de la section 800 (`mighty` s'y
   ajoute légitimement : la règle 707 en fait une *description*, pas un mot-clé du glossaire).
   Le croisement dictionnaire ↔ règlement est ce qui a révélé l'absence de `Quick-Draw` de

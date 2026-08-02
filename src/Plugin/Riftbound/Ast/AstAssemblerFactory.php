@@ -84,7 +84,7 @@ final class AstAssemblerFactory
 
         $costParser = new CostClauseParser($targetPhraseParser);
 
-        $actionEffectParser = new ActionEffectParser(new EffectVerbMap(), $targetPhraseParser, $keywordLookup);
+        $actionEffectParser = new ActionEffectParser(new EffectVerbMap(), $targetPhraseParser, $keywordLookup, $discardJournal);
         $modifierGrantParser = new ModifierGrantParser($keywordLookup, $targetPhraseParser);
         $costReductionParser = new DynamicCostReductionParser($targetPhraseParser);
         $statRefValueParser = new StatRefValueParser($targetPhraseParser);

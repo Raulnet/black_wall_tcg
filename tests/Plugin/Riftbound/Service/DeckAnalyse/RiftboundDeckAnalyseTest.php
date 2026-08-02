@@ -991,15 +991,37 @@ final class RiftboundDeckAnalyseTest extends TestCase
     {
         $result = $this->analyser->analyse($this->deck)->tokenPressure;
 
-        self::assertSame(3, $result['tokenCards']);
-        self::assertSame(9, $result['tokenCopies'], '3 copies each of Firestorm, Sai Scout, Blade.');
+        self::assertSame(4, $result['tokenCards']);
+        self::assertSame(
+            11,
+            $result['tokenCopies'],
+            '3 copies each of Firestorm, Sai Scout and Blade, plus Tibbers making 2 at once.',
+        );
 
-        self::assertSame(15, $result['tokenMight'], '(3 × 2) + (3 × 3); the gear token has none.');
-        self::assertSame(6, $result['bodiedTokens'], 'The gear token is not one.');
-        self::assertSame([2 => 3, 3 => 3], $result['byMight']);
+        self::assertSame(23, $result['tokenMight'], '(3 × 2) + (3 × 3) + (1 × 2 × 4); the gear token has none.');
+        self::assertSame(8, $result['bodiedTokens'], 'The gear token is not one.');
+        self::assertSame([2 => 3, 3 => 3, 4 => 2], $result['byMight']);
 
         self::assertSame(46, $result['printedMight']);
-        self::assertEqualsWithDelta(15 / 46, $result['mightUplift'], 1e-6);
+        self::assertEqualsWithDelta(23 / 46, $result['mightUplift'], 1e-6);
+    }
+
+    /**
+     * KPI 24 — "Play **two** 1 Might tokens" is one `create_token` node wrapped in a
+     * `repeat`, so a plain node scan counts one body where the card makes two. 16 corpus
+     * cards are shaped that way and every one of them was under-counted.
+     *
+     * Tibbers carries `repeat × 2` around a 4-Might token: its single copy must contribute
+     * two bodies and 8 Might, not one and 4.
+     */
+    public function test_a_repeated_token_counts_once_per_repetition(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->tokenPressure;
+
+        // Everything else in the fixture makes exactly one token per copy, so the surplus
+        // over `tokenCards`-worth of copies is the repetition and nothing else.
+        self::assertSame(2, $result['byMight'][4], 'One Tibbers, two 4-Might tokens.');
+        self::assertSame(8, $result['tokenMight'] - 15, 'The repeated token adds 2 × 4.');
     }
 
     /**
@@ -1011,9 +1033,37 @@ final class RiftboundDeckAnalyseTest extends TestCase
     {
         $result = $this->analyser->analyse($this->deck)->tokenPressure;
 
-        self::assertSame(6, $result['guaranteedTokens'], '3 Firestorm + 3 Ionian Blade.');
+        self::assertSame(
+            8,
+            $result['guaranteedTokens'],
+            '3 Firestorm + 3 Ionian Blade + Tibbers’ 2 repeated ones.',
+        );
         self::assertSame(3, $result['conditionalTokens'], 'Sai Scout only on conquering.');
         self::assertSame(3, $result['entersReadyTokens'], 'Sai Scout’s token enters ready.');
+    }
+
+    /**
+     * KPI 13 — a draw whose own clause was only partly parsed is not something a static
+     * reading may call unconditional.
+     *
+     * Three corpus cards sit in a `spell_effect` with no `condition` — so the profiler used
+     * to count them at face value — while the words qualifying them were dropped:
+     * "draw 1 **for each battlefield you or allies control**" (Right of Conquest),
+     * "draw **any you did not play this way**" (Void Rush), "Draw **one**" (Called Shot).
+     *
+     * `drawPotential` documents itself as a **floor**; counting those made it lie upwards,
+     * the one direction it must not. The fixture card draws 4 unconditionally and then draws
+     * again behind a lost scaling clause: only the 4 may be counted.
+     */
+    public function test_a_draw_with_lost_qualifying_text_is_not_counted_as_unconditional(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithDrawSpells())->drawPotential;
+
+        // The fixture card holds two draws in the same unconditional `spell_effect`: a plain
+        // "Draw 4", and a second one whose "for each battlefield you control" was dropped.
+        // Only the first may be counted — 4 per copy, never 5.
+        self::assertSame(4, $result['byCard'][self::PROGRESS]['drawPerCopy']);
+        self::assertSame(12, $result['ceiling'], '3 copies × 4, the scaled draw excluded.');
     }
 
     /**

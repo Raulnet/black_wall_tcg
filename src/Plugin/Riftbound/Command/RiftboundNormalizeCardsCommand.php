@@ -25,6 +25,16 @@ class RiftboundNormalizeCardsCommand extends Command
             return Command::FAILURE;
         }
 
+        // Reported, never silent: collapsing a duplicate is the right output, but a corpus
+        // that grew one is a fact about the source data worth seeing on the run that did it.
+        foreach ($this->normalizer->duplicateSourceIds() as $id => $occurrences) {
+            $output->writeln(sprintf(
+                '<comment>Duplicate source id collapsed: %s appears %d times in cards.json</comment>',
+                $id,
+                $occurrences,
+            ));
+        }
+
         $output->writeln(sprintf(
             '<info>Riftbound cards normalized successfully. Output: %s</info>',
             $this->normalizer->getOutputPath(),

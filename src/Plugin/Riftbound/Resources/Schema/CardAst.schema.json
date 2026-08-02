@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.131"
+                "2.132"
             ]
         },
         "cardId": {
@@ -2601,6 +2601,10 @@
             "properties": {
                 "kind": {
                     "const": "conditional"
+                },
+                "replacesPrevious": {
+                    "type": "boolean",
+                    "$comment": "Set (and emitted) ONLY for the \"X. If <cond>, X' INSTEAD.\" shape, where the conditional branch REPLACES the step before it instead of adding to it. Rule 158.2 is explicit and its worked example is this exact sentence shape: \"If a later part of a spell applies a Replacement Effect that alters earlier parts of the spell, apply those replacement effects as appropriate... the instruction to kill it the next time it takes damage IS IGNORED\". 6 corpus cards (Ruthless Strike, Monster Harpoon, Siphoning Strike, Sudden Storm, Akali Deadly Weapon, LeBlanc Fragmented): without it the AST reads \"deal 3\" AND \"deal 5\" as 8 damage where the card deals 5. Optional rather than required, the same way TriggeredAbilityNode.useRestriction is - absent means the ordinary additive conditional, which is the overwhelming majority."
                 },
                 "condition": {
                     "$ref": "#/$defs/ConditionNode"

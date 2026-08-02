@@ -433,6 +433,58 @@ final class SequenceEffectParser
             if ($this->isEmbeddedIf($sentence)) {
                 [$conditionTokens, $thenTokens] = $this->splitAtDoThisOrFirstComma($sentence);
                 $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
+
+                // "Deal 3 to a unit. If you paid the additional cost, deal 5 to it INSTEAD."
+                // (Ruthless Strike + 5 siblings) - the branch REPLACES the step before it,
+                // it does not run on top of it. Rule 158.2 says so in as many words, and its
+                // own worked example is this very sentence shape: the earlier instruction
+                // "is ignored".
+                //
+                // Without it the sequence reads "deal 3" AND "deal 5" - 8 damage where the
+                // card deals 5. The word was landing in the inner action's
+                // _unparsedContext, so the loss was visible but unrepresented; it is
+                // stripped here so the branch parses clean and the meaning moves onto the
+                // conditional itself, which is the node that owns the substitution.
+                //
+                // Emitted only when true, like TriggeredAbilityNode.useRestriction: an
+                // absent key means the ordinary additive conditional, which is nearly all of
+                // them, and adding a required field would have meant touching nine
+                // construction sites to write `false` at each.
+                // Two guards, both found by checking the 16 nodes the first version flagged
+                // rather than by trusting the word:
+                //
+                //  - **there must BE a previous step.** "If a combat ... ends in a tie,
+                //    recall ALL units instead" (Symbol of the Solari) is the first and only
+                //    step of its ability: its "instead" replaces a RULE of the game, not an
+                //    earlier instruction, and claiming otherwise would point the flag at
+                //    nothing.
+                //  - **the condition must not be a "would" event.** "Deal 3 to a unit. If it
+                //    WOULD DIE this turn, banish it instead" (Smite) replaces the unit's
+                //    death, not the 3 damage - which still happens, and is what causes the
+                //    death in the first place. Flagging it would have deleted a step the
+                //    card actually performs. This is the replacement-effect family of rule
+                //    367, a different construct from 158.2's substitution of an earlier
+                //    instruction.
+                //
+                // The word is still stripped in both cases: it has no home on those nodes
+                // either, and leaving it would only move the loss back to _unparsedContext.
+                $replacesPrevious = false;
+                $lastThenToken = $thenTokens === [] ? null : $thenTokens[array_key_last($thenTokens)];
+                if ($lastThenToken !== null
+                    && mb_strtolower($lastThenToken->canonical ?? $lastThenToken->raw) === 'instead'
+                ) {
+                    $replacesFutureEvent = false;
+                    foreach ($conditionTokens as $conditionToken) {
+                        if (mb_strtolower($conditionToken->canonical ?? $conditionToken->raw) === 'would') {
+                            $replacesFutureEvent = true;
+                            break;
+                        }
+                    }
+
+                    $replacesPrevious = $steps !== [] && !$replacesFutureEvent;
+                    array_pop($thenTokens);
+                }
+
                 $thenEffect = $this->tryParseCostOverrideOfPreviousModifier($thenTokens, $steps)
                     ?? $this->tryParseGrantOverrideOfPreviousModifier($thenTokens, $steps)
                     ?? $this->parseWithPossiblePronounSubject($thenTokens);
@@ -444,7 +496,12 @@ final class SequenceEffectParser
                     $i++;
                 }
 
-                $steps[] = ['kind' => 'conditional', 'condition' => $condition, 'then' => $thenEffect, 'else' => $elseEffect];
+                $conditionalStep = ['kind' => 'conditional', 'condition' => $condition, 'then' => $thenEffect, 'else' => $elseEffect];
+                if ($replacesPrevious) {
+                    $conditionalStep['replacesPrevious'] = true;
+                }
+
+                $steps[] = $conditionalStep;
                 $i++;
                 continue;
             }

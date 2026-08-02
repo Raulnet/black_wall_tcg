@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
+use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
+
 use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
@@ -72,6 +74,8 @@ final class ActionEffectParser
         private readonly EffectVerbMap $verbMap,
         private readonly TargetPhraseParser $targetParser,
         private readonly KeywordIdLookupInterface $keywordLookup,
+        /** Null outside the generator; see AstDiscardJournal. */
+        private readonly ?AstDiscardJournal $discardJournal = null,
     ) {
     }
 
@@ -531,6 +535,36 @@ final class ActionEffectParser
                     $pos = $ownerPos + 3;
                 }
             }
+            // "move an enemy unit TO HERE" (Blitzcrank, Impassive) / "you may
+            // move me THERE" (Loyal Pup) - a Move destination named by a bare
+            // pronoun rather than by a zone word, which matchZoneTrailer
+            // cannot see: it needs a ZONE_TRAILER_WORDS token, and neither of
+            // these is one. Both destinations were dropped whole.
+            //
+            // The two do NOT mean the same thing, and the split mirrors what
+            // this pipeline already does everywhere else: "here" is the
+            // ability source's own location (role 'self', the same reading
+            // the token-creation destination below uses), "there" refers to a
+            // battlefield established earlier in the ability — a dangling
+            // target_binding, exactly like "that battlefield" in
+            // matchZoneTrailer.
+            if ($effectId === 'move' && $toZone === null) {
+                $isTo = ($canonicalWords[$pos] ?? null) === 'to';
+                $pronoun = $isTo ? ($canonicalWords[$pos + 1] ?? null) : ($canonicalWords[$pos] ?? null);
+                if (in_array($pronoun, ['here', 'there'], true)) {
+                    $toZone = [
+                        'zoneId' => 'battlefield',
+                        'owner' => null,
+                        'location' => TargetNodeFactory::forReference(
+                            $pronoun === 'here'
+                                ? ['role' => 'self']
+                                : ['role' => 'target_binding', 'targetBindingId' => null],
+                        ),
+                    ];
+                    $pos += $isTo ? 2 : 1;
+                }
+            }
+
             if (($canonicalWords[$pos] ?? null) === 'to') {
                 $ownerDeterminer = null;
                 $zoneProbePos = $pos + 1;
@@ -865,9 +899,35 @@ final class ActionEffectParser
             $pos++;
         }
 
+        // "a 1 [Might] Recruit unit token" - the ordinary shape, a plain digit.
         $might = null;
         if (ctype_digit($canonicalWords[$pos] ?? '') && ($canonicalWords[$pos + 1] ?? null) === 'might') {
             $might = (int) $canonicalWords[$pos];
+            $pos += 2;
+        } elseif (($canonicalWords[$pos + 1] ?? null) === 'might'
+            && ($words[$pos] ?? null)?->type === LexicalTokenType::Symbol
+            && ($words[$pos]->numericValue ?? null) !== null
+        ) {
+            // "a [Energy]1 [Might] Tentacle unit token" (Illaoi ven-182-166,
+            // Ultrasoft Poro unl-160-219) - the SOURCE DATA prints the count
+            // with the Energy symbol where a bare digit belongs, so the Might
+            // value arrives as a Symbol token rather than a Number. Reading
+            // the card, "[Energy]1 [Might]" is plainly "1 Might": the symbol
+            // carries numericValue 1 and the [Might] symbol right after it is
+            // what names the stat.
+            //
+            // Accepted rather than "fixed" in cards.json, which is vendor
+            // data re-fetched wholesale. Guarded on numericValue being
+            // present and on the next token being [Might], so a symbol that
+            // carries no number cannot silently become a body.
+            //
+            // Both cards used to fall out of this method entirely (the tag
+            // loop that follows found a Symbol where it needs a Word and
+            // returned null), so their whole token became a bare
+            // `play` with the description in _unparsedContext - invisible to
+            // tokenPressure (KPI 24), the payload built to count exactly
+            // these bodies.
+            $might = (int) $words[$pos]->numericValue;
             $pos += 2;
         }
 
@@ -903,6 +963,35 @@ final class ActionEffectParser
             return null;
         }
         $pos++;
+
+        // "...Tentacle unit token FROM BILGEWATER" (Illaoi ven-182-166, Up
+        // from the Deep ven-100-166) - the region that names WHICH physical
+        // token card to take, not a zone and not a game property: a token has
+        // cardTypeIds, tags, might, domains, entersReady and grantedKeywordIds
+        // in the schema, and no slot for where the cardboard comes from.
+        //
+        // Consumed rather than left to fail the whole match: without it both
+        // cards fell out of this method entirely and their token became a bare
+        // `play` with everything in _unparsedContext - invisible to KPI 24,
+        // which exists to count exactly these bodies. Recorded in the discard
+        // journal because it IS a deliberate consume-without-representing, and
+        // the whole point of that journal is that such a decision carries a
+        // number instead of a claim.
+        //
+        // Matched on an uncanonicalised capitalised Word, the same test the
+        // tag loop above uses: "from your trash" cannot reach this branch,
+        // 'trash' being a Zone token with a canonical.
+        if (($canonicalWords[$pos] ?? null) === 'from'
+            && ($words[$pos + 1] ?? null)?->type === LexicalTokenType::Word
+            && ($words[$pos + 1]->canonical ?? null) === null
+        ) {
+            $this->discardJournal?->record(
+                'ActionEffectParser::tokenOrigin',
+                'the region naming which physical token card to use has no slot on CreateTokenEffectNode',
+                implode(' ', [$canonicalWords[$pos], $words[$pos + 1]->raw]),
+            );
+            $pos += 2;
+        }
 
         // "with [Deflect]" / "with [Temporary]" - a keyword printed directly
         // on the token (rule 181.1), not a separate grant effect.
@@ -1247,6 +1336,45 @@ final class ActionEffectParser
             $pos++;
         }
 
+        // "move me TO AN OCCUPIED ENEMY battlefield" (Maduli the Gatekeeper) -
+        // the exact negation of the "open" state right above, which rule
+        // 169.10.c defines as "unoccupied AND uncontrolled": so "occupied" is
+        // `lacksNamedConditions: ['is_open']` rather than a new vocabulary
+        // entry, and the controller adjective that may follow it lands on the
+        // location's own filter. Both were dropped whole before, taking the
+        // destination with them.
+        $isOccupied = false;
+        if (($canonicalWords[$pos] ?? null) === 'occupied') {
+            $isOccupied = true;
+            $pos++;
+        }
+
+        // The Lexer folds "enemy" onto the canonical 'opponent' (a Player token, not a bare
+        // word) - checking the surface spelling here matched nothing at all, the same trap
+        // the "exhausted"/'exhaust' and "at battlefields" plural cases sprang earlier. The
+        // filter value stays 'enemy', which is the SelectorFilterNode vocabulary.
+        $locationController = null;
+        if (($canonicalWords[$pos] ?? null) === 'opponent') {
+            $locationController = 'enemy';
+            $pos++;
+        } elseif (($canonicalWords[$pos] ?? null) === 'you') {
+            // The mirror spelling: "a friendly battlefield" canonicalises to 'you', not to
+            // 'friendly'. Verified through the tokenizer rather than assumed symmetrical —
+            // the first draft of this branch checked 'friendly' and was dead code.
+            $locationController = 'friendly';
+            $pos++;
+        }
+
+        // "move a unit you control TO THE SAME battlefield" (Fae Porter,
+        // Call to Battle) - "the same" names a battlefield established
+        // earlier in the same ability, which is exactly what "that
+        // battlefield" already means below. Folded onto that determiner
+        // rather than given its own branch: two spellings, one antecedent.
+        if (($canonicalWords[$pos] ?? null) === 'same') {
+            $determiner = 'that';
+            $pos++;
+        }
+
         $zoneWord = $canonicalWords[$pos] ?? null;
         if (!in_array($zoneWord, self::ZONE_TRAILER_WORDS, true)) {
             return null;
@@ -1260,10 +1388,16 @@ final class ActionEffectParser
             // mirrors ZoneId's own 'battlefield' vs 'battlefield_zone' split.
             $zoneId = 'battlefield';
             $owner = null;
-            $location = $isOpen
+            $location = ($isOpen || $isOccupied || $locationController !== null)
                 ? [
                     'bindingId' => null, 'determiner' => 'a', 'quantity' => null,
-                    'filter' => ['cardTypeIds' => ['battlefield'], 'tags' => [], 'lacksTags' => [], 'controller' => null, 'namedConditions' => ['is_open'], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null],
+                    'filter' => [
+                        'cardTypeIds' => ['battlefield'], 'tags' => [], 'lacksTags' => [],
+                        'controller' => $locationController,
+                        'namedConditions' => $isOpen ? ['is_open'] : [],
+                        'lacksNamedConditions' => $isOccupied ? ['is_open'] : [],
+                        'hasKeywordIds' => [], 'excludes' => null,
+                    ],
                     'zone' => null, 'reference' => null,
                 ]
                 : ($determiner === 'this'
@@ -1303,6 +1437,27 @@ final class ActionEffectParser
                         // than solved here.
                         ? TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null])
                         : null));
+
+            // "move a unit you control to a battlefield YOU CONTROL" (Call to Battle,
+            // Shadow Dash) - the controller stated AFTER the zone word instead of before it,
+            // a relative clause rather than an adjective. Same meaning, same field; without
+            // it the destination parsed and the two words stayed behind, which is enough to
+            // strand whatever follows.
+            if ($location === null
+                && ($canonicalWords[$pos] ?? null) === 'you'
+                && ($canonicalWords[$pos + 1] ?? null) === 'control'
+            ) {
+                $location = [
+                    'bindingId' => null, 'determiner' => 'a', 'quantity' => null,
+                    'filter' => [
+                        'cardTypeIds' => ['battlefield'], 'tags' => [], 'lacksTags' => [],
+                        'controller' => 'friendly', 'namedConditions' => [],
+                        'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null,
+                    ],
+                    'zone' => null, 'reference' => null,
+                ];
+                $pos += 2;
+            }
 
             return ['zone' => $location !== null ? ['zoneId' => $zoneId, 'owner' => $owner, 'location' => $location] : ['zoneId' => $zoneId, 'owner' => $owner], 'pos' => $pos];
         } else {

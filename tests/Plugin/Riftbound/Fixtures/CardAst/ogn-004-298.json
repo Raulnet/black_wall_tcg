@@ -117,6 +117,34 @@
                 "toZone": null,
                 "_unparsedContext": []
             }
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "condition": null,
+            "effect": {
+                "kind": "repeat",
+                "times": {
+                    "kind": "constant",
+                    "amount": 2
+                },
+                "effect": {
+                    "kind": "create_token",
+                    "bindingId": null,
+                    "token": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "might": 4,
+                        "domains": [],
+                        "entersReady": false,
+                        "grantedKeywordIds": []
+                    },
+                    "copySource": null,
+                    "destination": null
+                }
+            }
         }
     ],
     "diagnostics": []

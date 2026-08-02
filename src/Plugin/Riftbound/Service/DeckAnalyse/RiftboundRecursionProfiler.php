@@ -168,20 +168,67 @@ final class RiftboundRecursionProfiler
             }
 
             $conditional = ($ability['kind'] ?? null) !== 'spell_effect' || !empty($ability['condition']);
-            $creates = static fn (array $n): bool => ($n['kind'] ?? null) === 'create_token';
-            foreach ($this->findNodes($ability, $creates) as $node) {
-                $token = $node['token'] ?? [];
-                $might = is_array($token) ? ($token['might'] ?? null) : null;
-
-                $tokens[] = [
-                    'might' => is_int($might) ? $might : null,
-                    'entersReady' => (bool) (is_array($token) ? ($token['entersReady'] ?? false) : false),
-                    'conditional' => $conditional,
-                ];
-            }
+            $this->walkTokens($ability, $conditional, 1, $tokens);
         }
 
         return $tokens;
+    }
+
+    /**
+     * Walks for token creations while carrying the **repeat multiplier**.
+     *
+     * "Play TWO 1 [Might] Tentacle unit tokens" is one `create_token` node wrapped in a
+     * `repeat` with `times: 2` — so a plain node scan counts one body where the card makes
+     * two. 16 corpus cards are shaped that way (`times` of 2 or 3), and `tokenPressure`
+     * (KPI 24) under-counted every one of them.
+     *
+     * Only a **constant** `times` multiplies. A dynamic one ("for each Equipment you
+     * control") is a board-state count that no static reading can bound, so it contributes
+     * its single node and nothing more — the same floor-not-ceiling stance
+     * `collectUnconditionalDraw()` takes.
+     *
+     * @param mixed                                                                   $node
+     * @param list<array{might: int|null, entersReady: bool, conditional: bool}>       $tokens
+     */
+    private function walkTokens($node, bool $conditional, int $multiplier, array &$tokens): void
+    {
+        if (!is_array($node)) {
+            return;
+        }
+
+        if (array_is_list($node)) {
+            foreach ($node as $child) {
+                $this->walkTokens($child, $conditional, $multiplier, $tokens);
+            }
+
+            return;
+        }
+
+        if (($node['kind'] ?? null) === 'repeat') {
+            $times = $node['times'] ?? null;
+            $amount = is_array($times) && ($times['kind'] ?? null) === 'constant' ? ($times['amount'] ?? null) : null;
+            if (is_int($amount) && $amount > 0) {
+                $multiplier *= $amount;
+            }
+        }
+
+        if (($node['kind'] ?? null) === 'create_token') {
+            $token = $node['token'] ?? [];
+            $might = is_array($token) ? ($token['might'] ?? null) : null;
+            $entry = [
+                'might' => is_int($might) ? $might : null,
+                'entersReady' => (bool) (is_array($token) ? ($token['entersReady'] ?? false) : false),
+                'conditional' => $conditional,
+            ];
+
+            for ($i = 0; $i < $multiplier; ++$i) {
+                $tokens[] = $entry;
+            }
+        }
+
+        foreach ($node as $child) {
+            $this->walkTokens($child, $conditional, $multiplier, $tokens);
+        }
     }
 
     /**
@@ -314,6 +361,26 @@ final class RiftboundRecursionProfiler
     {
         $total = 0;
         foreach ($this->findNodes($node, static fn (array $n): bool => ($n['effectId'] ?? null) === 'draw') as $draw) {
+            // A draw whose own clause was only partly parsed is NOT something a static
+            // reading may call unconditional. Three corpus cards sit in a `spell_effect`
+            // with no `condition` field — so this method used to count them at face value —
+            // while the words that qualify them were dropped into `_unparsedContext`:
+            //
+            //   "Draw 1, then draw 1 FOR EACH BATTLEFIELD YOU OR ALLIES CONTROL"
+            //       (Right of Conquest) — the second draw is scaled, not a flat 1
+            //   "...draw ANY YOU DID NOT PLAY THIS WAY"   (Void Rush)
+            //   "Draw ONE and recycle the other"          (Called Shot)
+            //
+            // Skipping them keeps `drawPotential` (KPI 13) the **floor** it documents itself
+            // as being. Counting them made it lie upwards, which is the one direction that
+            // payload must never lie: a caller reads it as "at least this much".
+            //
+            // Per node, not per card: Right of Conquest's first "Draw 1" is genuinely
+            // unconditional and still counts.
+            if (($draw['_unparsedContext'] ?? []) !== []) {
+                continue;
+            }
+
             $amount = $draw['amount'] ?? null;
             $total += is_array($amount) && ($amount['kind'] ?? null) === 'constant'
                 ? max(1, (int) ($amount['amount'] ?? 1))

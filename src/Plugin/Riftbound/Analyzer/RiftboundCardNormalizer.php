@@ -17,6 +17,22 @@ final class RiftboundCardNormalizer
         return \dirname(__DIR__) . '/Resources/Cards/cards.normalized.json';
     }
 
+    /**
+     * Source ids seen more than once, id => occurrences. Reported by the console command so a
+     * corpus that grows a duplicate says so instead of quietly losing a card.
+     *
+     * @var array<string, int>
+     */
+    private array $duplicateSourceIds = [];
+
+    /**
+     * @return array<string, int>
+     */
+    public function duplicateSourceIds(): array
+    {
+        return $this->duplicateSourceIds;
+    }
+
     public function normalizeAll(): void
     {
         $inputPath = \dirname(__DIR__) . '/Resources/Cards/cards.json';
@@ -38,15 +54,42 @@ final class RiftboundCardNormalizer
             throw new \RuntimeException('Invalid cards.json structure: "cards" must be an array.');
         }
 
+        // Keyed by id rather than appended, so a source card listed twice canonicalises to
+        // one entry. `cards.json` ships `sfd-193-221` (Grandmaster at Arms) twice, byte for
+        // byte, and every consumer downstream inherited it: the AST generator processed 1 181
+        // cards and wrote 1 180 files, the second pass silently overwriting the first, and
+        // nothing anywhere explained the missing one. Found by `report-gaps`, whose
+        // DUPLICATE_CARD_ID category exists because the generator's run journal now records
+        // ids it sees twice.
+        //
+        // Deduplicating here rather than in the generator: this is the single point where the
+        // corpus enters the pipeline in canonical form, and a duplicate is a property of the
+        // data, not of one reader of it.
         $normalized = [];
+        $duplicateIds = [];
         foreach ($cards as $card) {
             if (!$this->isCorpusCard($card)) {
                 continue;
             }
-            $normalized[] = $this->normalize($card);
+
+            $entry = $this->normalize($card);
+            $id = \is_string($entry['id'] ?? null) ? $entry['id'] : null;
+            if ($id === null) {
+                $normalized[] = $entry;
+
+                continue;
+            }
+
+            if (isset($normalized[$id])) {
+                $duplicateIds[$id] = ($duplicateIds[$id] ?? 1) + 1;
+            }
+
+            $normalized[$id] = $entry;
         }
 
-        $newData = $normalized;
+        $this->duplicateSourceIds = $duplicateIds;
+        // Re-indexed: the file has always been a JSON array and every reader expects one.
+        $newData = array_values($normalized);
 
         $encoded = json_encode($newData, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         if ($encoded === false) {

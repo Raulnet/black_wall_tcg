@@ -285,9 +285,9 @@ $analyse->getLegendProfile();
 $analyse->getRemovalDensity();
 
 // KPI 24 : les corps que le KPI 18 ne voit pas. Valeur réelle mesurée sur « Jayce » :
-// ['tokenCards' => 3, 'tokenCopies' => 5, 'guaranteedTokens' => 2, 'conditionalTokens' => 3,
-//  'tokenMight' => 15, 'bodiedTokens' => 5, 'entersReadyTokens' => 3,
-//  'byMight' => [3 => 5], 'printedMight' => 42, 'mightUplift' => 0.357143]
+// ['tokenCards' => 3, 'tokenCopies' => 7, 'guaranteedTokens' => 4, 'conditionalTokens' => 3,
+//  'tokenMight' => 21, 'bodiedTokens' => 7, 'entersReadyTokens' => 5,
+//  'byMight' => [3 => 7], 'printedMight' => 42, 'mightUplift' => 0.5]
 $analyse->getTokenPressure();
 
 // KPI 25 : la légalité. Les 16 decks du corpus sortent tous à `legal => true`.

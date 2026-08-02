@@ -17,6 +17,27 @@
                 "target": null,
                 "_unparsedContext": []
             }
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "draw",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "target": null,
+                "_unparsedContext": [
+                    "for",
+                    "each",
+                    "battlefield",
+                    "you",
+                    "control"
+                ]
+            }
         }
     ],
     "diagnostics": []

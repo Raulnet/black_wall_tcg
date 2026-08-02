@@ -50,7 +50,10 @@ mise à jour du règlement plutôt que corriger les numéros de ligne à la main
 Pour le travail sur le pipeline CardAst (l'essentiel de l'activité actuelle sur ce
 plugin), les références faisant autorité sont :
 - la section "CardAst pipeline architecture" du `CLAUDE.md` racine
-- `docs/CLAUDE_CODE_HANDOFF.md` — journal de session, état de résolution, prochaine carte à traiter
+- `docs/CARDAST.md` — le point d'entrée : comment mesurer l'état (les trois rapports + le
+  journal de run), la discipline de debug, et les chantiers restants
+- `docs/CLAUDE_CODE_HANDOFF.md` — annexe historique : le « pourquoi » des branches de
+  grammaire, carte par carte, et les trous laissés ouverts
 
 Ne pas dupliquer le contenu du handoff ici : ce fichier reste la source du détail
 architectural, le handoff reste la source de l'état/session.

@@ -17360,52 +17360,6 @@
         }
     },
     {
-        "id": "sfd-193-221",
-        "collectorNumber": 193,
-        "publicCode": "SFD-193/221",
-        "name": "Grandmaster at Arms",
-        "set": {
-            "id": "SFD",
-            "label": "Spiritforged"
-        },
-        "classification": {
-            "cardTypes": [
-                {
-                    "id": "legend",
-                    "label": "L\u00e9gende (Legend)"
-                }
-            ],
-            "superTypes": [],
-            "tags": [
-                "Jax"
-            ]
-        },
-        "rarity": {
-            "id": "rare",
-            "label": "Rare"
-        },
-        "domains": [
-            {
-                "id": "calm",
-                "label": "Calm"
-            },
-            {
-                "id": "body",
-                "label": "Body"
-            }
-        ],
-        "costs": {
-            "energy": null,
-            "power": null,
-            "additional": []
-        },
-        "might": null,
-        "rules": {
-            "format": "plain_text",
-            "text": ":rb_energy_1:, :rb_exhaust:: Attach a detached Equipment you control to a unit you control.\n:rb_exhaust:: Attach an attached Equipment you control to a unit you control."
-        }
-    },
-    {
         "id": "unl-195-219",
         "collectorNumber": 195,
         "publicCode": "UNL-195/219",

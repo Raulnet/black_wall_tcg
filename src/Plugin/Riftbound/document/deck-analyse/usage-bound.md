@@ -269,7 +269,7 @@ de produire ces nœuds casse le test au lieu de fausser silencieusement la borne
 récursion que le walk ne voit pas. La borne est alors **sous-estimée**, jamais sur-estimée.
 Le chiffre à surveiller n'est plus le taux de nœuds non résolus — il est à **0 % sur tout le
 corpus** depuis un moment — mais celui des nœuds qui résolvent en jetant du texte dans
-`_unparsedContext` : **16,8 %** des cartes, mesuré par
+`_unparsedContext` : **15,2 %** des cartes, mesuré par
 `php bin/console app:riftbound:cards:report-unparsed` (`docs/CLAUDE_CODE_HANDOFF.md#metrique`).
 Les trois cartes ci-dessus sont exactement ce risque réalisé.
 
