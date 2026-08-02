@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.134';
+    private const SCHEMA_VERSION = '2.135';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -600,7 +600,23 @@ final class AstAssembler
             // declined to guess at - blindly filling here too would
             // overwrite an honest "don't know" with a WRONG answer instead
             // of a merely incomplete one.
-            $effect = $this->sequenceParser->fillDanglingTargetBindings($effect, $triggerReference['bindingId']);
+            // The trigger subject answers a place pronoun only if it IS a place - the same
+            // WHERE/WHAT split the event-parameter fill below makes. "When I move to a
+            // battlefield, you may move an enemy unit to THAT BATTLEFIELD" (Irresistible
+            // Faefolk unl-112-219, Fae Porter sfd-125-221) put the moving unit in the
+            // destination slot, so the enemy unit was moved "to" a unit. Both cards have a
+            // right answer, supplied a few lines down as `move_completed.to_location`; this
+            // guard is what stops the subject claiming the slot before it arrives.
+            // is_array guard, not a bare chain: an empty filter is emitted as `(object) []`,
+            // and indexing a stdClass is fatal.
+            $subjectFilter = $triggerReference['filter'] ?? null;
+            $subjectIsPlace = is_array($subjectFilter)
+                && ($subjectFilter['cardTypeIds'] ?? null) === ['battlefield'];
+            $effect = $this->sequenceParser->fillDanglingTargetBindings(
+                $effect,
+                $triggerReference['bindingId'],
+                $subjectIsPlace,
+            );
         } elseif (($triggerReference['bindingId'] ?? null) === null && isset($triggerReference['role']) && ($effect['kind'] ?? null) !== 'sequence') {
             // "When a player plays a spell, they may give a unit THEY CONTROL
             // here +1 Might this turn." (Abandoned Hall, unl-205-219) - the
@@ -687,11 +703,48 @@ final class AstAssembler
         // caught it, which is the whole reason that guard has a test of its own.
         $objectParam = $eventObjectParam ?? ($eventParamFilter !== null ? 'card' : null);
 
-        if ($objectParam !== null || $eventActorParam !== null) {
+        // The place, taken whenever the dictionary names exactly one - no companion guard,
+        // because none of the three above is about it. The subject fill offers the trigger's
+        // own object, never its location, so a dangling place reference cannot be something
+        // already answered; and a location slot is only ever reached by a pronoun that is
+        // grammatically a place ("that battlefield", "there"), which no object or player can
+        // satisfy anyway.
+        //
+        // This is the pair `conquered`/`held` finally answering the pronouns the note above
+        // describes them mis-answering: it records ten such cards getting a `card` parameter
+        // those events do not declare, and the fix then was to shut the fallback off. Shutting
+        // it off left the pronouns dangling, which was right - `battlefield` is what they
+        // always meant, and it was declared all along.
+        $eventLocationParam = is_string($result['eventLocationParam'] ?? null)
+            ? $result['eventLocationParam']
+            : null;
+
+        // "When I move TO A BATTLEFIELD, you may move an enemy unit to THAT BATTLEFIELD."
+        // (Irresistible Faefolk unl-112-219, Fae Porter sfd-125-221) - `move_completed` is
+        // the one event declaring TWO locations (`from_location`, `to_location`), so
+        // EventParameterIndex answers null for it by its own single-parameter rule, and
+        // rightly: a bare place pronoun after "when X moves" is genuinely ambiguous between
+        // origin and destination.
+        //
+        // The trigger clause resolves it, and it is the only thing that can. The direction
+        // word survives in the trigger's own _unparsedContext, which is exactly how
+        // markMoveOriginLocationWord already reads the mirror case ("moves FROM a location"
+        // -> the origin, Lillia's rule-359.3.f.3 example). Same signal, other preposition;
+        // written here rather than as a second sentinel because "that battlefield" is a whole
+        // noun phrase with its own filter, not the single word "there" that one rewrites.
+        if ($eventLocationParam === null
+            && ($result['triggerNode']['events'] ?? []) === ['move_completed']
+            && mb_strtolower(($result['triggerNode']['_unparsedContext'] ?? [])[0] ?? '') === 'to'
+        ) {
+            $eventLocationParam = 'to_location';
+        }
+
+        if ($objectParam !== null || $eventActorParam !== null || $eventLocationParam !== null) {
             $effect = $this->sequenceParser->fillDanglingReferencesWithEventParam(
                 $effect,
                 $objectParam,
                 $eventActorParam,
+                $eventLocationParam,
             );
         }
 

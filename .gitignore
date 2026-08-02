@@ -20,3 +20,7 @@ locale/
 /src/Plugin/Riftbound/Resources/Knowledge/CardAst/
 
 *.local
+
+# Permissions Claude Code propres à la machine (règles Bash autorisées, serveurs MCP
+# activés) — aucune valeur partagée, et le fichier grossit à chaque prompt accepté.
+/.claude/settings.local.json

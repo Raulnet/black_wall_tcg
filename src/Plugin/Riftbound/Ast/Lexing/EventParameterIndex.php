@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Ast\Lexing;
 
 /**
- * Answers two questions about an event id: **what does it happen to**, and **who does it**.
+ * Answers three questions about an event id: **what does it happen to**, **who does it**, and
+ * **where**.
  *
  * `EventDictionary.json` already declares the parameters of each of its 48 events —
  * `card_played` carries a `controller` and a `card`, `chosen` carries a `chooser` and an
@@ -36,6 +37,17 @@ namespace App\Plugin\Riftbound\Ast\Lexing;
  * `chooser`, `attacker`, `responsible_player`) precisely because the type alone does not say
  * *which* player, which is why an event declaring two of them answers `null` below.
  *
+ * **What counts as the place**: type `location`. Added after the object and the actor, and
+ * the delay is the interesting part — `docs/CARDAST.md` recorded the WHERE slot as
+ * unanswerable, "no event in the dictionary carries the place it happened at". That was read
+ * off `unit_stunned`, which indeed carries none, and generalised. It does not generalise:
+ * `conquered` and `held` each declare a `battlefield` of type `location`, `required: true`,
+ * and have since the dictionary was written. Nine cards whose pronoun is a place — "replace
+ * THAT BATTLEFIELD" (Green Father), "play a token THERE" (Deceiver), "move me THERE" (Loyal
+ * Pup) — were left dangling by a reader that had no notion of the type, not by a dictionary
+ * that lacked the data. Same shape of mistake as the `game_object` filter before it: the
+ * dictionary was complete and the index was too narrow.
+ *
  * An event declaring **two or more** parameters of either kind answers `null` for that kind:
  * `attach` carries both an `attached_card` and a `top_most_card`, `combat_opened` both an
  * `attacker` and a `defender`, and choosing between them is exactly the guess this pipeline
@@ -57,11 +69,17 @@ final class EventParameterIndex
     /** The type of a parameter naming *who* an event happened by. */
     private const ACTOR_TYPE = 'player';
 
+    /** The type of a parameter naming *where* an event happened. */
+    private const LOCATION_TYPE = 'location';
+
     /** @var array<string, string> event id => the name of its single object parameter */
     private array $objectParameters = [];
 
     /** @var array<string, string> event id => the name of its single player parameter */
     private array $actorParameters = [];
+
+    /** @var array<string, string> event id => the name of its single location parameter */
+    private array $locationParameters = [];
 
     public function __construct(string $eventDictionaryPath)
     {
@@ -75,6 +93,7 @@ final class EventParameterIndex
 
             $objects = [];
             $actors = [];
+            $locations = [];
             foreach (is_array($event['parameters'] ?? null) ? $event['parameters'] : [] as $parameter) {
                 if (!is_array($parameter) || !is_string($parameter['name'] ?? null)) {
                     continue;
@@ -82,6 +101,11 @@ final class EventParameterIndex
 
                 if (($parameter['type'] ?? null) === self::ACTOR_TYPE) {
                     $actors[] = $parameter['name'];
+                    continue;
+                }
+
+                if (($parameter['type'] ?? null) === self::LOCATION_TYPE) {
+                    $locations[] = $parameter['name'];
                     continue;
                 }
 
@@ -98,6 +122,10 @@ final class EventParameterIndex
 
             if (count($actors) === 1) {
                 $this->actorParameters[$event['id']] = $actors[0];
+            }
+
+            if (count($locations) === 1) {
+                $this->locationParameters[$event['id']] = $locations[0];
             }
         }
     }
@@ -117,6 +145,14 @@ final class EventParameterIndex
     public function actorParameter(string $eventId): ?string
     {
         return $this->actorParameters[$eventId] ?? null;
+    }
+
+    /**
+     * The name of the place this event happened at, under the same three nulls.
+     */
+    public function locationParameter(string $eventId): ?string
+    {
+        return $this->locationParameters[$eventId] ?? null;
     }
 
     /**
@@ -142,6 +178,18 @@ final class EventParameterIndex
     public function sharedActorParameter(array $eventIds): ?string
     {
         return $this->shared($eventIds, fn (string $id): ?string => $this->actorParameter($id));
+    }
+
+    /**
+     * The place shared by a whole trigger, under the same unanimity rule. "When you conquer
+     * OR HOLD, … replace that battlefield" (Green Father) is exactly why it must hold: both
+     * events name their place `battlefield`, so the pronoun has one meaning either way.
+     *
+     * @param list<string> $eventIds
+     */
+    public function sharedLocationParameter(array $eventIds): ?string
+    {
+        return $this->shared($eventIds, fn (string $id): ?string => $this->locationParameter($id));
     }
 
     /**

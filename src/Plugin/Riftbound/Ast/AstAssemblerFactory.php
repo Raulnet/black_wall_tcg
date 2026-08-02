@@ -74,9 +74,10 @@ final class AstAssemblerFactory
         $grouper = new AbilityGrouper($keywordLookup);
         $shapeClassifier = new AbilityShapeClassifier();
 
+        $tagLookup = new JsonTagDictionaryLookup($dictionariesDir . '/TagDictionary.json');
         $targetPhraseParser = new TargetPhraseParser(
             $keywordLookup,
-            new JsonTagDictionaryLookup($dictionariesDir . '/TagDictionary.json'),
+            $tagLookup,
             $discardJournal,
         );
         $triggerSubjectParser = new TriggerSubjectParser($targetPhraseParser);
@@ -89,7 +90,13 @@ final class AstAssemblerFactory
 
         $costParser = new CostClauseParser($targetPhraseParser);
 
-        $actionEffectParser = new ActionEffectParser(new EffectVerbMap(), $targetPhraseParser, $keywordLookup, $discardJournal);
+        $actionEffectParser = new ActionEffectParser(
+            new EffectVerbMap(),
+            $targetPhraseParser,
+            $keywordLookup,
+            $discardJournal,
+            $tagLookup,
+        );
         $modifierGrantParser = new ModifierGrantParser($keywordLookup, $targetPhraseParser);
         $costReductionParser = new DynamicCostReductionParser($targetPhraseParser);
         $statRefValueParser = new StatRefValueParser($targetPhraseParser);

@@ -73,8 +73,23 @@ final class InEffectConditionParser
         'empowered' => 'is_empowered',
     ];
 
-    /** Same duplicated-constant pattern as TargetPhraseParser/ActionEffectParser's own NUMBER_WORDS. */
-    private const NUMBER_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
+    /**
+     * Same duplicated-constant pattern as TargetPhraseParser/ActionEffectParser's own
+     * NUMBER_WORDS.
+     *
+     * 'one' added here and NOT in the two siblings: the two other users of this map inside
+     * this class already special-cased it inline (`$countWord === 'one' ? 1 : …`), which is
+     * the tell that it belongs in the map and was left out by oversight rather than by
+     * design. Its absence cost "draw 1 IF YOU HAVE ONE OR FEWER CARDS IN YOUR HAND" (Loose
+     * Cannon ogn-251-298 and its two reprints): tryParseHandSizeComparison matched every
+     * word of that sentence except the count, so the whole condition went unparsed while
+     * the identically-shaped "two or fewer" (Dunebreaker sfd-027-221) resolved.
+     *
+     * The siblings are left alone deliberately - in a TARGET phrase "one" is far more often
+     * a pronoun ("choose one", "one of them") than a count, and widening them would be a
+     * change with no card asking for it.
+     */
+    private const NUMBER_WORDS = ['one' => 1, 'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
 
     /** Same closed 3-phase vocabulary as PhaseTriggerParser::PHASE_EVENT_MAP, duplicated rather than shared (that map is private and keyed to EventIds, not this node's own 'phase' enum). */
     private const PHASE_WORDS = ['beginning phase' => 'beginning', 'awaken phase' => 'awaken', 'draw phase' => 'draw'];

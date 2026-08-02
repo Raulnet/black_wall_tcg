@@ -311,7 +311,7 @@ final class RiftboundReportAstGapsCommand extends Command
         $abilities = is_array($data['abilities'] ?? null) ? $data['abilities'] : [];
         $text = trim((string) (($card['rules'] ?? [])['text'] ?? ''));
 
-        if ($abilities === [] && $text !== '' && !$textBlankedByGenerator) {
+        if ($abilities === [] && $text !== '' && !$textBlankedByGenerator && $this->textShouldYieldAbility($card, $text)) {
             $findings[self::NO_ABILITY_FROM_TEXT][] = [
                 'cardId' => $id,
                 'name' => $name,
@@ -355,6 +355,45 @@ final class RiftboundReportAstGapsCommand extends Command
                 'detail' => sprintf('%d unresolved: %s', count($walk['dangling']), implode(', ', array_unique($walk['dangling']))),
             ];
         }
+    }
+
+    /**
+     * Whether a card with rules text and no ability is a GAP rather than a correct result.
+     *
+     * `NO_ABILITY_FROM_TEXT` flags "text went in, nothing came out", which is a real defect
+     * for a printed card and a false alarm for two shapes that legitimately model to nothing.
+     * Both survivors of the category turned out to be the second kind, so the check, not the
+     * grammar, was what needed fixing — the same signal discipline this class already applies
+     * to the `[NO TEXT]` runes.
+     *
+     * - **A card with no card type at all.** XP Tracker (unl-t08) has `cardTypes: []`, where
+     *   every real token carries one (rule 185.2.d: "Tokens have a type. They follow all
+     *   rules for their type"). It is a scorepad — "Track gained XP here. Some cards get
+     *   bonuses based on your [Level]." — describing what other cards do, and it has no
+     *   abilities because it is not a game object.
+     * - **Text that is entirely reminder text.** Reflection (unl-t06) prints only "(I become
+     *   a copy of something when played. I don't get that card's play effects.)", parentheses
+     *   included. Rule 187.6 defines the token itself as "a domainless unit token with 0
+     *   Might" and gives it no ability; the parenthesis explains the copy effect applied BY
+     *   the card that creates it. AbilitySegmenter strips a trailing reminder from every line,
+     *   so a line that is nothing else leaves an empty head — zero abilities is the right
+     *   answer, and re-deriving the same emptiness here is what keeps the report from
+     *   contradicting the pipeline.
+     *
+     * Neither test is a name check: both read a property any future card would share.
+     *
+     * @param array<string, mixed> $card the normalized corpus record
+     */
+    private function textShouldYieldAbility(array $card, string $text): bool
+    {
+        $cardTypes = ($card['classification'] ?? [])['cardTypes'] ?? [];
+        if (!is_array($cardTypes) || $cardTypes === []) {
+            return false;
+        }
+
+        $withoutReminders = trim((string) preg_replace('/\([^()]*\)/u', '', $text));
+
+        return $withoutReminders !== '';
     }
 
     /**

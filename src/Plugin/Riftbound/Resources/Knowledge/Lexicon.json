@@ -160,6 +160,18 @@
         },
         {
             "type": "DURATION",
+            "canonical": "this combat",
+            "aliases": [
+                "this combat"
+            ],
+            "caseSensitive": false,
+            "multiWord": true,
+            "pattern": null,
+            "description": "Effect lasts until the end of the current combat (rule 460) - a strictly shorter window than 'this turn', since a turn can hold several showdowns and their combats. ModifierGrantParser::extractTrailingDuration already had a 'this combat' branch mapping to DurationNode.kind='this_combat', but no DURATION entry existed for it, so the words lexed as two ordinary Words and the branch was unreachable: Fortified Position (ogn-279-298) granted its [Shield 2] with duration='permanent', and Fiora, Peerless (sfd-110-221/sfd-110a-221) dropped the phrase into _unparsedContext.",
+            "rawType": null
+        },
+        {
+            "type": "DURATION",
             "canonical": "until end of turn",
             "aliases": [
                 "until end of turn",

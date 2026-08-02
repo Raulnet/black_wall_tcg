@@ -218,6 +218,7 @@ final class TriggerClauseParser
             'remainderTokens' => $remainderTokens,
             'eventObjectParam' => $this->eventParameters?->sharedObjectParameter($eventIds),
             'eventActorParam' => $this->eventParameters?->sharedActorParameter($eventIds),
+            'eventLocationParam' => $this->eventParameters?->sharedLocationParameter($eventIds),
         ];
     }
 
@@ -285,6 +286,7 @@ final class TriggerClauseParser
             'remainderTokens' => array_slice($clauseTokens, $pos),
             'eventObjectParam' => $this->eventParameters?->sharedObjectParameter($eventIds),
             'eventActorParam' => $this->eventParameters?->sharedActorParameter($eventIds),
+            'eventLocationParam' => $this->eventParameters?->sharedLocationParameter($eventIds),
         ];
     }
 

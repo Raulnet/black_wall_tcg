@@ -76,6 +76,14 @@ final class ActionEffectParser
         private readonly KeywordIdLookupInterface $keywordLookup,
         /** Null outside the generator; see AstDiscardJournal. */
         private readonly ?AstDiscardJournal $discardJournal = null,
+        /**
+         * Only to tell a token's printed region tag ("...token FROM BILGEWATER",
+         * rule 187.10) from an arbitrary trailing word. Optional and defaulted so
+         * the unit tests that build this parser directly keep their 4-argument
+         * construction; without it the region simply stays unparsed and visible,
+         * never guessed at.
+         */
+        private readonly ?TagIdLookupInterface $tagLookup = null,
     ) {
     }
 
@@ -201,6 +209,23 @@ final class ActionEffectParser
             }
         }
 
+        // "you SCORE 1 POINT." - the measure noun after the amount, exactly
+        // like "damage" after "deal" above: the effectId already says which
+        // counter is meant, so the word carries nothing the node does not
+        // already hold. Only the "gain" spelling consumed it (matchGain reads
+        // the noun to pick between gain_xp and gain_point, then skips past
+        // it); the "score" spelling reaches this method through the plain
+        // verb map and left the noun behind on all 20 corpus nodes - the
+        // whole of report-unparsed's gain_point line, 20 nodes for 20 words.
+        //
+        // Consumed BEFORE the "for each" scaling below, since the corpus
+        // order is "score 1 point for each ..." (ogn-121-298) - reading the
+        // scale factor first would find "point" where it expects "for".
+        $measureNouns = ['gain_point' => ['point', 'points'], 'gain_xp' => ['xp']];
+        if ($amount !== null && in_array($canonicalWords[$pos] ?? null, $measureNouns[$effectId] ?? [], true)) {
+            ++$pos;
+        }
+
         // "gain 1 XP for each friendly unit" - a scaling factor on the amount,
         // not the effect's target. Mirrors the same "for each" scaling built
         // for ModifierGrantParser's arithmetic grants - reuses BinaryValueNode
@@ -214,6 +239,27 @@ final class ActionEffectParser
         }
 
         $target = null;
+        /** A coordinated second selection for the same verb — see where it is set. */
+        $secondTarget = null;
+        $attribute = null;
+        // "Double MY MIGHT this turn." / "Double A FRIENDLY UNIT'S MIGHT this
+        // turn." - rule 432.1 makes Doubling "increasing a numeric attribute
+        // by an amount equal to that attribute's current value", so the clause
+        // names WHOSE attribute and WHICH one, and never an amount. The
+        // generic target parse below can read neither half: the head noun of
+        // the phrase it is handed is the STAT ("Might"), not the object, so it
+        // fails outright. Every corpus double node consequently resolved with
+        // target=null AND attribute=null - the entire meaning of the card in
+        // _unparsedContext, zero diagnostics, which is how 7 nodes across
+        // Last Stand, Vi and Fiora went unnoticed.
+        if ($effectId === 'double') {
+            $possessed = $this->matchPossessedAttribute($canonicalWords, $words, $pos);
+            if ($possessed !== null) {
+                $target = $possessed['target'];
+                $attribute = $possessed['attribute'];
+                $pos = $possessed['pos'];
+            }
+        }
         if (in_array($effectId, ['reveal', 'predict'], true)) {
             // "Reveal the TOP rune of your rune deck..." (ogn-200-298) /
             // "...the top 5 cards of your Main Deck." (ogn-121-298) /
@@ -277,6 +323,34 @@ final class ActionEffectParser
                 : ['role' => 'target_binding', 'targetBindingId' => null]];
             $pos += 2;
         }
+        // "deal 5 DAMAGE SPLIT AMONG any number of enemy units here"
+        // (Volibear, Furious ogn-041-298/ogn-041a-298), "It deals damage equal
+        // to its Might SPLIT AMONG enemy units at battlefields" (Alpha Strike
+        // unl-192-219).
+        //
+        // Rule 715.3 names Splitting a property of the Deal action, and
+        // Volibear is its worked example. Without it these nodes read "deal 5
+        // to EACH enemy unit here" - the whole clause that says otherwise was
+        // in _unparsedContext, and the difference is 5 damage against a board
+        // versus 5 damage per unit on it.
+        //
+        // The noun "damage" is consumed here too. It is redundant after an
+        // amount (the effectId already says damage) and the existing skip
+        // further up only fires when it comes FIRST, in the amountless "deal
+        // damage equal to..." form.
+        $distribution = null;
+        $splitPos = $pos;
+        if ($effectId === 'deal_damage' && ($canonicalWords[$splitPos] ?? null) === 'damage') {
+            $splitPos++;
+        }
+        if ($effectId === 'deal_damage'
+            && ($canonicalWords[$splitPos] ?? null) === 'split'
+            && ($canonicalWords[$splitPos + 1] ?? null) === 'among'
+        ) {
+            $distribution = 'split';
+            $pos = $splitPos + 2;
+        }
+
         $remaining = array_slice($canonicalWords, $pos);
         // Skip a leading "to"/"of" preposition before the target phrase -
         // "Deal 3 TO a unit" vs "Gain control OF a spell" (Mystic Reversal).
@@ -309,6 +383,32 @@ final class ActionEffectParser
                 && !in_array($remaining[0] ?? null, ['each', 'every', 'all'], true)
             ) {
                 $target['determiner'] = 'a';
+            }
+
+            // "Return A FRIENDLY UNIT AND AN ENEMY UNIT to their owners' hands."
+            // (Star-Crossed unl-128-219, Beast Below sfd-132-221) - TWO
+            // independent selections for one verb, sharing the trailer that
+            // follows them both. SelectorFilterNode is a conjunction, so
+            // "friendly unit and enemy unit" cannot be one filter (nothing is
+            // both), and the target parser correctly stopped at "and" - which
+            // left the second half, and the destination behind it, unread.
+            //
+            // The same shape SequenceEffectParser already splits for "Choose a
+            // friendly unit AND an enemy unit" (Challenge, Marching Orders):
+            // two objects, not one filter. Split the same way, into two action
+            // nodes that share every other field, assembled at the end of this
+            // method once the trailers both of them take have been read.
+            //
+            // Guarded on a SECOND FULL TARGET parsing: "deal 4 to that unit AND
+            // 1 to each other enemy unit" (Crescent Strike) has a number after
+            // "and", which fails the target parse and leaves that card exactly
+            // as it was rather than mangling it into a shared-amount pair.
+            if (($canonicalWords[$pos] ?? null) === 'and') {
+                $secondMatch = $this->targetParser->parse(array_slice($canonicalWords, $pos + 1));
+                if ($secondMatch !== null && ($secondMatch['target']['filter'] ?? []) !== []) {
+                    $secondTarget = $secondMatch['target'];
+                    $pos += 1 + $secondMatch['consumed'];
+                }
             }
         }
 
@@ -345,6 +445,8 @@ final class ActionEffectParser
         $toZone = null;
         $ignoresCost = null;
         $costReduction = null;
+        /** A duration read out of order, ahead of a clause that follows it - see its writer. */
+        $pendingDuration = null;
         if ($effectId === 'play' || $effectId === 'return' || $effectId === 'move'
             || $effectId === 'place_in_zone' || $effectId === 'banish' || $effectId === 'recycle'
         ) {
@@ -548,7 +650,16 @@ final class ActionEffectParser
             // battlefield established earlier in the ability — a dangling
             // target_binding, exactly like "that battlefield" in
             // matchZoneTrailer.
-            if ($effectId === 'move' && $toZone === null) {
+            //
+            // Widened from 'move' to 'play' as well: rule 355.2 makes a
+            // battlefield a valid Play location exactly as rule 420 makes it a
+            // valid Move destination, and the corpus writes it the same way -
+            // "you may play IT HERE" (Rek'Sai, Swarm Queen sfd-170-221/
+            // sfd-170a-221), "...play a unit from your trash HERE ignoring its
+            // cost" (Ava Achiever ogn-107-298). Scoping the branch to 'move'
+            // was not a decision about play, just the effect the first card
+            // that needed it happened to use.
+            if (in_array($effectId, ['move', 'play'], true) && $toZone === null) {
                 $isTo = ($canonicalWords[$pos] ?? null) === 'to';
                 $pronoun = $isTo ? ($canonicalWords[$pos + 1] ?? null) : ($canonicalWords[$pos] ?? null);
                 if (in_array($pronoun, ['here', 'there'], true)) {
@@ -633,7 +744,31 @@ final class ActionEffectParser
                     }
                 }
             }
-            if (($canonicalWords[$pos] ?? null) === 'ignoring') {
+            // "...play a gear ... from hand THIS TURN, IGNORING ITS ENERGY COST."
+            // (Jayce, Man of Progress sfd-084-221/ven-175-166) - a duration
+            // phrase can sit between the zone trailer and this one, and while
+            // it did, `ignoring` was never at $pos and the waiver was never
+            // read: both cards played the gear at full cost, with the whole
+            // tail in _unparsedContext.
+            //
+            // Captured into $pendingDuration rather than merely stepped over:
+            // the trailer pass at the end of this method only reads a duration
+            // that is still the LAST unread token, and skipping this one would
+            // leave it stranded mid-stream - traded one silent loss for
+            // another. Handing it forward keeps both halves of the sentence.
+            $ignoringPos = $pos;
+            if (($words[$ignoringPos] ?? null)?->type === LexicalTokenType::Duration
+                && in_array($words[$ignoringPos]->canonical, ['this turn', 'this combat'], true)
+                && ($canonicalWords[$ignoringPos + 1] ?? null) === 'ignoring'
+            ) {
+                $pendingDuration = [
+                    'kind' => $words[$ignoringPos]->canonical === 'this combat' ? 'this_combat' : 'this_turn',
+                    'condition' => null,
+                ];
+                $ignoringPos++;
+            }
+            if (($canonicalWords[$ignoringPos] ?? null) === 'ignoring') {
+                $pos = $ignoringPos;
                 $ignorePos = $pos + 1;
                 if (in_array($canonicalWords[$ignorePos] ?? null, ['its', 'their'], true)) {
                     $ignorePos++;
@@ -705,10 +840,146 @@ final class ActionEffectParser
         // Left `null` rather than `false` when the word is absent: null means
         // the card said nothing, and the ready default is the rules' business
         // (430), not something the parser should assert on every channel node.
+        //
+        // Widened to 'recall' (rules 449-453 - Recall sends an object to its
+        // Base): "RECALL IT EXHAUSTED instead" (Highlander ogs-020-024,
+        // Unlicensed Armory ogn-023-298, Zhonya's Hourglass ogn-077-298) says
+        // what state it arrives in, exactly as "channel 1 rune exhausted" does.
+        // Left unread, the word was picked up by the "and"/"then" second-action
+        // path further down - "exhausted" being the SAME canonical 'exhaust' as
+        // the standalone verb - and these cards came out as TWO actions,
+        // recalling the unit and then exhausting something with no target at
+        // all. A recall that arrives exhausted is one action, not two.
         $enterExhausted = null;
-        if ($effectId === 'channel' && ($canonicalWords[$pos] ?? null) === 'exhaust') {
+        if (in_array($effectId, ['channel', 'recall'], true) && ($canonicalWords[$pos] ?? null) === 'exhaust') {
             $enterExhausted = true;
             ++$pos;
+        }
+
+        // "Deal 1 to an enemy unit here FOR EACH CARD WITH [HIDDEN]" (Teemo,
+        // Strategist ogn-121-298/ogn-121a-298 and two reprints) - the same
+        // amount scaling read before the target further up, on the other side
+        // of it. The corpus does not fix an order: "gain 1 XP for each
+        // friendly unit" puts the factor first because the effect has no
+        // target, "deal N to X for each Y" puts it last because it does. The
+        // earlier probe therefore matched nothing on these four nodes and the
+        // whole tail, scale factor and following clause alike, was dropped.
+        //
+        // Probed on both sides for the same reason matchCostLimit already is,
+        // and stated the same way: one extra probe, and no ordering assumption
+        // the English does not make.
+        if ($amount !== null && array_slice($canonicalWords, $pos, 2) === ['for', 'each']) {
+            $scaleMatch = $this->targetParser->parse(array_slice($canonicalWords, $pos + 2));
+            if ($scaleMatch !== null) {
+                $amount = [
+                    'kind' => 'binary', 'op' => 'multiply', 'left' => $amount,
+                    'right' => ['kind' => 'count', 'of' => $scaleMatch['target']],
+                ];
+                $pos += 2 + $scaleMatch['consumed'];
+            }
+        }
+
+        // "attach it TO ME" / "...TO A UNIT YOU CONTROL HERE" / "...TO IT" -
+        // the Top-Most Card. Rule 434.1.a: "Attaching affects TWO cards at
+        // once", one becoming Attached and the other the Top-Most Card. The
+        // node's `target` is the first; nothing carried the second, so all six
+        // corpus attach nodes stated what was attached and left the host in
+        // _unparsedContext.
+        //
+        // "me" is handled separately from the target parser rather than
+        // through it: the phrase is a bare self-reference with no filter, the
+        // shape TargetPhraseParser returns null for.
+        $attachTo = null;
+        if (in_array($effectId, ['attach', 'detach'], true) && ($canonicalWords[$pos] ?? null) === 'to') {
+            if (($canonicalWords[$pos + 1] ?? null) === 'me' && !isset($canonicalWords[$pos + 2])) {
+                $attachTo = TargetNodeFactory::forReference(['role' => 'self']);
+                $pos += 2;
+            } else {
+                $hostMatch = $this->targetParser->parse(array_slice($canonicalWords, $pos + 1));
+                if ($hostMatch !== null) {
+                    $attachTo = $hostMatch['target'];
+                    $pos += 1 + $hostMatch['consumed'];
+                }
+            }
+        }
+
+        // "replace that battlefield WITH A BRUSH BATTLEFIELD TOKEN" (Green
+        // Father unl-195-219, unl-233-219, unl-233-star-219) - the object that
+        // arrives, which a bare replace node had nowhere to put: the target
+        // said which battlefield left and nothing said what took its place.
+        //
+        // Rule 187.8 defines the Brush battlefield token the same way rule
+        // 187.1-187.11 define the unit tokens TokenSpecNode already carries,
+        // so the token spec is reused rather than a new shape invented. The
+        // NAME is what identifies it (a predefined token has no printed
+        // stats), which is the field TokenSpecNode.name exists for.
+        //
+        // Matched on an uncanonicalised Word for the name, the same test the
+        // token-creation path uses for its own type-name words.
+        $replacement = null;
+        if ($effectId === 'replace' && ($canonicalWords[$pos] ?? null) === 'with'
+            && ($canonicalWords[$pos + 1] ?? null) === 'a'
+            && ($words[$pos + 2] ?? null)?->type === LexicalTokenType::Word
+            && ($words[$pos + 2]->canonical ?? null) === null
+            && ($canonicalWords[$pos + 3] ?? null) === 'battlefield zone'
+            && ($canonicalWords[$pos + 4] ?? null) === 'token'
+        ) {
+            $replacement = [
+                'cardTypeIds' => ['battlefield'],
+                'tags' => [],
+                // Rule 187.8: the Brush token is domainless, like every other
+                // predefined token, and has no Might - a battlefield has no
+                // such stat at all.
+                'might' => null,
+                'domains' => [],
+                'entersReady' => true,
+                'grantedKeywordIds' => [],
+                'name' => $words[$pos + 2]->raw,
+            ];
+            $pos += 5;
+        }
+
+        // "...this turn." / "...this combat." - the window the action's own
+        // modulation stays applied for (rule 432.1.a for Double, and the same
+        // wording for Swap and Prevent). Read at the very end, once every
+        // other field has taken what it wanted.
+        //
+        // Claimed ONLY when the trailer is the single remaining token, and
+        // that restriction is the whole substance of this branch. Taken on any
+        // sentence-final "this turn", it fired on 9 further corpus cards and
+        // was wrong on every one of them, because the phrase was scoping
+        // something the node never represented:
+        //
+        //   - a condition inside the clause - "Counter a spell IF an opponent
+        //     has played another spell this turn" (Crumbling Sands), "Play me
+        //     only to a battlefield you CONQUERED this turn" (Perched
+        //     Grimwyrm): the window is the condition's, and the counter/play
+        //     itself is instantaneous;
+        //   - a delay rather than a window - "ready 2 runes AT THE END OF this
+        //     turn" (Targon's Peak) names a moment, not a span;
+        //   - a dropped sibling clause - "...put it in your trash AND GIVE ME
+        //     +2 [M] this turn" (Pakaa Protector): the window belongs to the
+        //     give, which this place_in_zone node does not carry at all.
+        //
+        // In each case the words were already sitting in _unparsedContext,
+        // visibly incomplete. Lifting one of them into a modelled field would
+        // have turned a loss the report can see into a claim it cannot check -
+        // the trade §2 of docs/CARDAST.md warns against. Leaving the whole
+        // phrase unparsed keeps the gap honest until the clause around it is
+        // actually modelled.
+        $unreadTokens = array_slice($words, $pos);
+        $duration = $pendingDuration;
+        if ($duration === null && count($unreadTokens) === 1
+            && $unreadTokens[0]->type === LexicalTokenType::Duration
+            && in_array($unreadTokens[0]->canonical, ['this turn', 'this combat'], true)
+        ) {
+            $duration = [
+                'kind' => $unreadTokens[0]->canonical === 'this combat' ? 'this_combat' : 'this_turn',
+                'condition' => null,
+            ];
+            // `$words` is left intact for the "and"/"then" second-action
+            // re-parse further down; only the local unread list is emptied.
+            $unreadTokens = [];
         }
 
         $firstAction = [
@@ -721,15 +992,31 @@ final class ActionEffectParser
             'toZone' => $toZone,
             'resource' => null,
             'domain' => null,
-            'attribute' => null,
+            'attribute' => $attribute,
             'attributeB' => null,
             'enterExhausted' => $enterExhausted,
             'ignoresCost' => $ignoresCost, 'costReduction' => $costReduction,
             '_unparsedContext' => array_map(
                 static fn (LexicalToken $t): string => $t->raw,
-                array_slice($words, $pos),
+                $unreadTokens,
             ),
         ];
+        // Optional, on the model of ConditionalEffectNode.replacesPrevious:
+        // emitted only when the card states a window, so the ~1000 action
+        // nodes that state none keep their exact existing shape.
+        if ($duration !== null) {
+            $firstAction['duration'] = $duration;
+        }
+        // Same optional-key discipline: only a replace that names its replacement carries it.
+        if ($replacement !== null) {
+            $firstAction['replacement'] = $replacement;
+        }
+        if ($attachTo !== null) {
+            $firstAction['attachTo'] = $attachTo;
+        }
+        if ($distribution !== null) {
+            $firstAction['distribution'] = $distribution;
+        }
         // alternateCost is optional/non-required (rule 356.1.a's "play ...
         // for [Cost]" - see the "for" trailer check above) - the key is
         // added only when actually matched, so every OTHER action this
@@ -737,6 +1024,23 @@ final class ActionEffectParser
         // byte-for-byte unchanged rather than growing a new always-null key.
         if (isset($alternateCost)) {
             $firstAction['alternateCost'] = $alternateCost;
+        }
+
+        // The coordinated second selection read above: one verb, two objects,
+        // one shared destination. Emitted as two action nodes rather than one
+        // with two targets, because ActionEffectNode has exactly one `target`
+        // and giving it a second would change a node every consumer already
+        // reads. Built here, at the end, so both copies carry every trailer -
+        // the "to their owners' hands" that follows them applies to both.
+        if ($secondTarget !== null) {
+            $secondAction = $firstAction;
+            $secondAction['target'] = $secondTarget;
+            // The residual text belongs to the clause as a whole, not to each
+            // half twice over; keeping it on the first node alone is what makes
+            // report-unparsed count the sentence once.
+            $secondAction['_unparsedContext'] = [];
+
+            return ['kind' => 'sequence', 'steps' => [$firstAction, $secondAction]];
         }
 
         // "Draw 1 and channel 1 rune exhausted." (Find Your Center) - a
@@ -965,32 +1269,40 @@ final class ActionEffectParser
         $pos++;
 
         // "...Tentacle unit token FROM BILGEWATER" (Illaoi ven-182-166, Up
-        // from the Deep ven-100-166) - the region that names WHICH physical
-        // token card to take, not a zone and not a game property: a token has
-        // cardTypeIds, tags, might, domains, entersReady and grantedKeywordIds
-        // in the schema, and no slot for where the cardboard comes from.
+        // from the Deep ven-100-166) - a TAG, and the slot for it already
+        // exists. This branch used to consume the region and record it in the
+        // discard journal, on the reading that it named "which physical token
+        // card to take" and had nowhere to go. Rule 187.10 says otherwise, in
+        // as many words: "A 1 [M] Tentacle token is a domainless unit token
+        // with 1 Might AND THE BILGEWATER TAG." The card names the token's
+        // tag; TokenSpecNode.tags is where tags live. Nothing was missing from
+        // the schema - the diagnosis was wrong, which is precisely what
+        // pricing a discard site is for.
         //
-        // Consumed rather than left to fail the whole match: without it both
-        // cards fell out of this method entirely and their token became a bare
-        // `play` with everything in _unparsedContext - invisible to KPI 24,
-        // which exists to count exactly these bodies. Recorded in the discard
-        // journal because it IS a deliberate consume-without-representing, and
-        // the whole point of that journal is that such a decision carries a
-        // number instead of a claim.
+        // Guarded on the word being a KNOWN TagDictionary entry rather than on
+        // its capitalisation alone. Every region printed this way is one
+        // (Bilgewater, Ionia, Noxus...), and requiring it keeps an unforeseen
+        // "from SOMETHING" out of the tag list instead of inventing a tag from
+        // whatever word followed. If it is not a known tag, the branch does
+        // not match at all and the words stay in _unparsedContext, visible.
         //
-        // Matched on an uncanonicalised capitalised Word, the same test the
-        // tag loop above uses: "from your trash" cannot reach this branch,
-        // 'trash' being a Zone token with a canonical.
+        // "from your trash" cannot reach here regardless: 'trash' is a Zone
+        // token with a canonical, so the Word test fails first.
+        $originTags = [];
+        $originWord = $words[$pos + 1] ?? null;
         if (($canonicalWords[$pos] ?? null) === 'from'
-            && ($words[$pos + 1] ?? null)?->type === LexicalTokenType::Word
-            && ($words[$pos + 1]->canonical ?? null) === null
+            && $originWord?->type === LexicalTokenType::Word
+            && ($originWord->canonical ?? null) === null
         ) {
-            $this->discardJournal?->record(
-                'ActionEffectParser::tokenOrigin',
-                'the region naming which physical token card to use has no slot on CreateTokenEffectNode',
-                implode(' ', [$canonicalWords[$pos], $words[$pos + 1]->raw]),
-            );
-            $pos += 2;
+            $originTag = $this->tagLookup?->lookupTag(mb_strtolower($originWord->raw));
+            if ($originTag !== null) {
+                // Kept OUT of $tagWords, which is joined into a SINGLE tag
+                // string further down ("Sand Soldier", "Shadow Clone" are one
+                // tag each, not two): appending here would have produced the
+                // single tag "Tentacle Bilgewater" instead of two.
+                $originTags[] = $originTag;
+                $pos += 2;
+            }
         }
 
         // "with [Deflect]" / "with [Temporary]" - a keyword printed directly
@@ -1092,7 +1404,7 @@ final class ActionEffectParser
 
         $token = [
             'cardTypeIds' => [$cardTypeId],
-            'tags' => [implode(' ', $tagWords)],
+            'tags' => array_merge([implode(' ', $tagWords)], $originTags),
             'might' => $might,
             'domains' => [],
             'entersReady' => $entersReadyOverride ?? ($cardTypeId === 'gear'),
@@ -1559,6 +1871,73 @@ final class ActionEffectParser
         }
 
         return $comparisons === [] ? null : ['comparisons' => $comparisons, 'pos' => $pos];
+    }
+
+    /**
+     * `<POSSESSOR> <STAT>` — the attribute a Double clause names, and whose it is.
+     *
+     * Rule 432.1: Doubling increases a numeric attribute by its own current value, so the
+     * clause carries an object and an attribute and no amount at all. Two surface forms,
+     * both verified at the tokenizer rather than assumed:
+     *
+     * - a bare possessive pronoun — `Double MY Might` lexes as Word('my') + Stat('might');
+     * - a full target phrase in the genitive — `Double A FRIENDLY UNIT'S Might` lexes as
+     *   Determiner('a') + Player('you') + Word("unit's") + Stat('might'). "unit's" has no
+     *   Lexicon entry, so it reaches this method as the raw word with its apostrophe-s
+     *   still attached; stripping that suffix is what lets TargetPhraseParser (which reads
+     *   canonical strings) see the ordinary "a friendly unit" it already knows.
+     *
+     * The stat is located by scanning for the Stat TOKEN rather than by position, because
+     * the possessor's length varies. Only attributes in ActionEffectNode.attribute's enum
+     * are accepted — a stat the field cannot hold is left unmatched rather than coerced.
+     *
+     * @param list<string>       $canonicalWords
+     * @param list<LexicalToken> $words
+     *
+     * @return array{target: array<string, mixed>, attribute: string, pos: int}|null
+     */
+    private function matchPossessedAttribute(array $canonicalWords, array $words, int $pos): ?array
+    {
+        $statIndex = null;
+        for ($i = $pos, $n = count($words); $i < $n; $i++) {
+            if ($words[$i]->type === LexicalTokenType::Stat
+                && in_array($canonicalWords[$i], ['might', 'energy_cost', 'power_cost'], true)
+            ) {
+                $statIndex = $i;
+                break;
+            }
+        }
+        if ($statIndex === null || $statIndex === $pos) {
+            return null;
+        }
+
+        $possessor = array_slice($canonicalWords, $pos, $statIndex - $pos);
+
+        // "my"/"its"/"their" all mean the ability's own source here - every
+        // corpus card with this shape is a unit doubling ITS OWN Might (Vi,
+        // Fiora). "your" would mean the controller, a PLAYER, which has no
+        // Might at all, so it is deliberately absent: a player-possessive in
+        // front of a stat is not a shape the rules produce.
+        if (count($possessor) === 1 && in_array($possessor[0], ['my', 'its', 'their'], true)) {
+            return [
+                'target' => TargetNodeFactory::forReference(['role' => 'self']),
+                'attribute' => $canonicalWords[$statIndex],
+                'pos' => $statIndex + 1,
+            ];
+        }
+
+        $last = count($possessor) - 1;
+        $possessor[$last] = preg_replace("/(?:'s|’s)$/u", '', $possessor[$last]) ?? $possessor[$last];
+        $match = $this->targetParser->parse($possessor);
+        if ($match === null || $match['consumed'] !== count($possessor)) {
+            return null;
+        }
+
+        return [
+            'target' => $match['target'],
+            'attribute' => $canonicalWords[$statIndex],
+            'pos' => $statIndex + 1,
+        ];
     }
 
     /**

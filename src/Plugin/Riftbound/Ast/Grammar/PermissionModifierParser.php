@@ -71,12 +71,28 @@ final class PermissionModifierParser
         ['words' => ['move', 'from', 'here', 'to', 'base'], 'permissionId' => 'move_from_here_to_base'],
         ['words' => ['play', 'unit', 'to', 'their', 'base'], 'permissionId' => 'play_units_to_base'],
         ['words' => ['score', 'points'], 'permissionId' => 'score_points'],
-        // "Players can't score here until their third turn." (Forgotten
-        // Monument, sfd-209-221) - the bare rule-462/463 Scoring action
-        // (checked AFTER 'score points' above, so that phrase's longer
-        // match still wins first via matchPhrase()'s first-match-wins scan
-        // - matchPhrase does a PREFIX match, so 'score' alone would
-        // otherwise also match the start of "score points" text).
+        // "Players can't score HERE until their third turn." (Forgotten
+        // Monument, sfd-209-221) - the rule-462/463 Scoring action, restricted
+        // to this battlefield. Listed BEFORE the bare 'score' below, which
+        // would otherwise prefix-match it and swallow the location.
+        //
+        // "here" is carried in the permissionId rather than dropped, which is
+        // the convention this table already follows three times over
+        // ('played_here', 'revealed_here', 'move_here_from_anywhere'): a
+        // permission has no location field, and encoding the location in the
+        // id is how the schema's closed permission catalogue expresses one.
+        // Until this entry existed, the bare 'score' below matched instead and
+        // the ability read "players can't score AT ALL until their third
+        // turn", a restriction on the whole game rather than on one
+        // battlefield - the difference between an unplayable format and a
+        // slow battlefield. The drop was recorded in the discard journal,
+        // which is what made a one-card site worth looking at.
+        ['words' => ['score', 'here'], 'permissionId' => 'score_here'],
+        // The bare Scoring action, for any future card that restricts it
+        // without naming a location (checked AFTER 'score points' above, so
+        // that phrase's longer match still wins first via matchPhrase()'s
+        // first-match-wins scan - matchPhrase does a PREFIX match, so 'score'
+        // alone would otherwise also match the start of "score points" text).
         ['words' => ['score'], 'permissionId' => 'score'],
         // "You can look at their facedown cards this turn." (Scuttle Crab,
         // unl-053-219, the only corpus card with this shape) - "look"
@@ -200,6 +216,11 @@ final class PermissionModifierParser
         $duration = ['kind' => 'permanent', 'condition' => null];
         $ordinals = ['first' => 1, 'second' => 2, 'third' => 3, 'fourth' => 4, 'fifth' => 5];
         if ($trailing !== [] && $trailing[0] === 'here') {
+            // Reached only when no ..._here entry in the phrase table above
+            // claimed the word first. Nothing in the corpus lands here today
+            // (Forgotten Monument, the site's only card, now matches
+            // 'score_here'); kept so a future card with a location-qualified
+            // permission that has no id yet is priced rather than silent.
             $this->discardJournal?->record(
                 'PermissionModifierParser::hereTrailer',
                 'a permission restricted to the source\'s own battlefield is stored as unrestricted',

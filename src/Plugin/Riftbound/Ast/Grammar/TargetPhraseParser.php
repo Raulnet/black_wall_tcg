@@ -170,6 +170,8 @@ final class TargetPhraseParser
         // write into a variable that is about to be reset to [].
         $prenominalConditions = [];
         $viaControllerPrefix = false;
+        /** "something" is its own head noun — see the branch that sets it. */
+        $headIsAnyObject = false;
 
         if ($canonicalWords[0] === 'your' || ($canonicalWords[0] === 'of' && ($canonicalWords[1] ?? null) === 'your')) {
             // "Your units", "Your other units" - possessive, no article. Implies
@@ -370,6 +372,45 @@ final class TargetPhraseParser
             // failing here exactly as before.
             $determinerWord = 'the';
             $pos = 1;
+        } elseif ($canonicalWords[0] === 'something') {
+            // "you may ready SOMETHING ELSE THAT'S EXHAUSTED" (Miss Fortune, Captain
+            // ogn-162-298/ogn-162a-298), "…SOMETHING BESIDES ME THAT'S EXHAUSTED" (Jayce,
+            // Brilliant Inventor ven-068-166/ven-068a-166), "…SOMETHING YOU CONTROL to
+            // empower a legend" (Profiteer ven-082-166).
+            //
+            // "something" is a type-free head: it admits any game object, which is exactly an
+            // empty cardTypeIds list - the card deliberately does not say unit or gear. It has
+            // no determiner at all, so the guard below rejected the whole phrase and every one
+            // of these targets came out null with the words in _unparsedContext.
+            //
+            // Determiner 'a', not 'each': "ready something exhausted" readies ONE object, and
+            // the bare-noun 'each' default further up is for standing rules ("Units can't move
+            // to base"), not for a single selection.
+            $determinerWord = 'a';
+            $pos = 1;
+            // "something" IS the noun, so the object-word requirement further down is already
+            // satisfied - without this the phrase resolves every qualifier and then returns
+            // null for having found no head, which is how the branch below came out dead on
+            // its first run.
+            $headIsAnyObject = true;
+
+            // "else" and "besides me" both say the same thing - not the ability's own source -
+            // and SelectorFilterNode.excludes already carries it. Handled here rather than in
+            // the EXCLUDING_DETERMINERS list because neither word is a determiner: they follow
+            // the head instead of preceding it.
+            if (($canonicalWords[$pos] ?? null) === 'else') {
+                $excludesSelf = true;
+                $pos++;
+            } elseif (($canonicalWords[$pos] ?? null) === 'besides' && ($canonicalWords[$pos + 1] ?? null) === 'me') {
+                $excludesSelf = true;
+                $pos += 2;
+            }
+
+            // "that's" carries no meaning of its own here - it only attaches the adjective
+            // that follows, which the ADJECTIVE_CONDITIONS pass further down already reads.
+            if (($canonicalWords[$pos] ?? null) === "that's") {
+                $pos++;
+            }
         } elseif (!in_array($canonicalWords[0], ['a', 'one', 'each', 'every', 'all', 'target', 'another', 'other'], true)) {
             return null;
         } else {
@@ -379,7 +420,12 @@ final class TargetPhraseParser
         $determinerWord ??= ($quantity !== null ? 'up_to' : $canonicalWords[0]);
         $controller = $impliedController;
         $controllerRef = null;
-        $excludesSelf = in_array($determinerWord, self::EXCLUDING_DETERMINERS, true)
+        // `??= false` rather than a plain assignment: the "something else"/"something besides
+        // me" branch above already decided this, and overwriting it here would drop the
+        // exclusion those two words exist to state.
+        $excludesSelf ??= false;
+        $excludesSelf = $excludesSelf
+            || in_array($determinerWord, self::EXCLUDING_DETERMINERS, true)
             || ($canonicalWords[0] === 'your' && ($canonicalWords[1] ?? null) === 'other');
 
         // "buff ALL OTHER friendly units there" (Peak Guardian) / "1 to ALL
@@ -659,7 +705,7 @@ final class TargetPhraseParser
                 $pos++;
             }
         }
-        $matchedAnyObjectWord = $tags !== [] || $bareTokenAsNoun;
+        $matchedAnyObjectWord = $tags !== [] || $bareTokenAsNoun || $headIsAnyObject;
         while ($pos < $count) {
             $word = $canonicalWords[$pos] === 'battlefield zone' ? 'battlefield' : rtrim($canonicalWords[$pos], 's');
             // "battlefield" ALWAYS canonicalizes to 'battlefield zone', not
@@ -931,18 +977,35 @@ final class TargetPhraseParser
             $pos += 2;
         }
 
-        // "a unit AT A BATTLEFIELD or a gear" (Fading Memories) - a second
-        // TYPE alternative can follow the location qualifier just skipped
-        // above, which the type-merge loop earlier in this method can't see
-        // (it already stopped once "at" broke its own "or"/"and" check, well
-        // before reaching this "or"). The qualifier itself stays discarded
-        // (same LocationQualifier gap as "here"/"at a battlefield" - it only
-        // restricted the FIRST type, "a gear" needs no such qualifier at
-        // all), just the second type word is re-attempted here. Unlike the
-        // earlier loop's own "or"/"and" continuation (never evidenced with a
-        // determiner in the corpus, e.g. "unit or gear"), this position DOES
-        // have one ("or A gear") - skipped explicitly rather than assumed
-        // absent a second time.
+        // "a unit AT A BATTLEFIELD or a gear" (Fading Memories ogn-180-298,
+        // the only corpus card with this shape) - a second TYPE alternative
+        // can follow the location qualifier consumed just above, which the
+        // type-merge loop earlier in this method cannot see (it stopped as
+        // soon as "at" broke its own "or"/"and" check, well before this "or").
+        //
+        // The qualifier governs the FIRST alternative only: read as English
+        // the card offers [a unit at a battlefield] or [a gear], and rule
+        // 152.2 settles that this is not a quibble - non-unit gear "cannot
+        // normally become located at a Battlefield", so keeping the zone over
+        // the merged pair would say "a unit or gear at a battlefield" and
+        // select the gear branch away entirely. The zone is therefore dropped
+        // when a second type joins, leaving the strictly WIDER "a unit or a
+        // gear": it over-includes units at base, but it keeps both
+        // alternatives the card actually offers.
+        //
+        // Widening rather than narrowing is the choice, not an accident.
+        // SelectorFilterNode is a conjunction with no union of differently
+        // filtered alternatives, so neither reading is faithful; of the two
+        // available errors, over-inclusion leaves every legal choice reachable
+        // while under-inclusion deletes one outright.
+        //
+        // Not journaled as a silent discard, unlike the version before it:
+        // that one recorded "the location qualifier is not carried onto either
+        // type" while in fact carrying it onto BOTH, which is how the gear
+        // branch went missing under a note claiming the opposite. Nothing is
+        // consumed here without being represented - the qualifier is
+        // deliberately generalised, in the open, for a reason a numbered rule
+        // supplies.
         if ($pos + 1 < $count && in_array($canonicalWords[$pos], ['or', 'and'], true)) {
             $afterConnectorPos = $pos + 1;
             if (in_array($canonicalWords[$afterConnectorPos] ?? null, ['a', 'an', 'the'], true)) {
@@ -950,12 +1013,8 @@ final class TargetPhraseParser
             }
             $afterConnectorWord = $afterConnectorPos < $count ? rtrim($canonicalWords[$afterConnectorPos], 's') : null;
             if ($afterConnectorWord !== null && in_array($afterConnectorWord, self::OBJECT_TYPE_WORDS, true)) {
-                $this->discardJournal?->record(
-                    'TargetPhraseParser::secondTypeAfterQualifier',
-                    'a second type alternative is recovered, but the location qualifier before it is not carried onto either type',
-                    implode(' ', array_slice($canonicalWords, $pos, 3)),
-                );
                 $cardTypeIds[] = $afterConnectorWord;
+                $zone = null;
                 $pos = $afterConnectorPos + 1;
             }
             // "YOUR SPELLS AND ABILITIES can't be countered." / "if A SPELL
