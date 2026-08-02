@@ -55,29 +55,10 @@
             </div>
 
             {#
-                Légalité : une checklist, pas un badge. Un badge « Illegal » est un statut
-                sans sa cause — il faut deviner quelle contrainte est violée. Chaque ligne
-                porte donc le numéro de règle exact qui la fonde, et une contrainte dont la
-                règle n'existe pas sort en `!` : c'est une hypothèse, elle s'affiche comme
-                telle (`PROJECT_GUIDELINES.md` §2.3).
+                Une action, et une seule, alignée à droite (§8.3). Elle est secondaire :
+                quitter le deck n'est pas ce qu'on vient faire sur cet écran, et un bouton
+                primaire ici entrerait en concurrence avec la bascule de vue juste dessous.
             #}
-            <div class="rb-frame rb-frame--sm">
-                <div class="rb-frame__body">
-                    <div class="rb-hud-title">Legality — Duel</div>
-                    <div class="rb-legality">
-                        {% for check in legality %}
-                            <div class="rb-legality__row {{ check.status == 'fail' ? 'rb-legality__row--fail' }}{{ check.status == 'unknown' ? 'rb-legality__row--warn' }}">
-                                <span class="rb-legality__mark" aria-hidden="true">
-                                    {{ check.status == 'pass' ? '✓' : (check.status == 'fail' ? '✕' : '!') }}
-                                </span>
-                                {{ check.label }}
-                                <span class="rb-legality__rule">{{ check.rule ?? '§20' }}</span>
-                            </div>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-
             <div class="rb-deckhead__actions">
                 <a class="btn btn-secondary" href="{{ path('app_card_index', { game: game.id }) }}">
                     Browse cards
@@ -124,6 +105,42 @@
                 </div>
 
                 <aside class="rb-deck-aside">
+                    {#
+                        Légalité : une checklist, pas un badge. Un badge « Illegal » est un
+                        statut sans sa cause — il faut deviner quelle contrainte est violée.
+                        Chaque ligne porte donc le numéro de règle exact qui la fonde, et une
+                        contrainte dont la règle n'existe pas sort en `!` : c'est une
+                        hypothèse, elle s'affiche comme telle (`PROJECT_GUIDELINES.md` §2.3).
+
+                        Elle est ici plutôt qu'en en-tête pour deux raisons. La première est
+                        visible : haute de sept lignes à côté d'un titre qui en fait deux,
+                        elle imposait sa hauteur à tout l'en-tête et laissait le grand vide
+                        que vous avez vu. La seconde est de fond — légalité et analyse
+                        répondent à la même question, « est-ce que ce deck tient debout ? »,
+                        et la colonne collante est faite pour rester sous les yeux pendant
+                        qu'on modifie la composition.
+
+                        Pas de bascule entre les deux panneaux : elle échangerait un espace
+                        vide contre une information cachée, et un deck illégal doit se voir
+                        sans qu'on ait à cliquer.
+                    #}
+                    <div class="rb-frame mb-3">
+                        <div class="rb-frame__body">
+                            <div class="rb-hud-title">Legality — Duel</div>
+                            <div class="rb-legality">
+                                {% for check in legality %}
+                                    <div class="rb-legality__row {{ check.status == 'fail' ? 'rb-legality__row--fail' }}{{ check.status == 'unknown' ? 'rb-legality__row--warn' }}">
+                                        <span class="rb-legality__mark" aria-hidden="true">
+                                            {{ check.status == 'pass' ? '✓' : (check.status == 'fail' ? '✕' : '!') }}
+                                        </span>
+                                        {{ check.label }}
+                                        <span class="rb-legality__rule">{{ check.rule ?? '§20' }}</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
                     {% if analysis %}
                         {{ include('deck/_analysis.html.twig', { analysis: analysis }) }}
                     {% else %}
@@ -148,4 +165,37 @@
     <footer class="container-fluid px-4 border-top py-4">
         <p class="text-body-secondary mb-0">Black Wall TCG — personal R&amp;D project.</p>
     </footer>
+
+    {#
+        Aperçu d'une carte sans quitter le deck : construire une liste demande de vérifier
+        vingt cartes à la suite, et vingt allers-retours font perdre la position dans la
+        grille à chaque fois.
+
+        Une seule modale pour toute la page, remplie en asynchrone (`app_card_preview`) :
+        pré-rendre les soixante aperçus alourdirait chaque chargement pour les deux ou trois
+        qu'on ouvrira. Le pied de modale garde le chemin vers la fiche complète — un aperçu
+        ne doit pas être un cul-de-sac.
+    #}
+    <div class="modal fade" id="card-preview-modal" tabindex="-1"
+         aria-labelledby="card-preview-title" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="card-preview-title" data-card-preview-title></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            aria-label="Close"></button>
+                </div>
+                <div class="modal-body" data-card-preview-body></div>
+                <div class="modal-footer">
+                    <a class="btn btn-secondary btn-sm" href="{{ path('app_card_index') }}"
+                       data-card-preview-link>Open the full card page</a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    {# Amélioration progressive : sans ce script, les liens mènent à la fiche complète. #}
+    <script src="/js/card-modal.js" defer></script>
 {% endblock %}

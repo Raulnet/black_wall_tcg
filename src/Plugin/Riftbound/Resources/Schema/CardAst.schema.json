@@ -555,6 +555,17 @@
                     ],
                     "$comment": "Added (schema 2.129) for Consuming Curse (ven-010-166, the only corpus card using this in BINDING rules text): 'This deals 1 Bonus Damage for each card WITH THIS NAME in your trash.' Matches cards sharing the ability source's own printed Name - rule 132 defines Name as a card element, and rule 103.2.b's deckbuilding limit ('up to 3 copies of the same named card') is the same identity relation. Resolved at runtime against the source card, like hasNamedTag just below, rather than being a literal value known at parse time. The phrase also appears in three sfd cards (sfd-190/191/192-221) but ONLY inside the Unique keyword's reminder text, which is never parsed for meaning - so this is genuinely its first binding use. Null/absent means no name restriction."
                 },
+                "attachedTo": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ReferenceNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Schema 2.135. The object the candidate is Attached to: 'you may attach ONE OF ITS EQUIPMENT to me' (Azir, Ascendant sfd-050-221/sfd-050a-221) selects among the Equipment attached to a unit chosen earlier in the same ability. Rule 718 makes Attachment a state linking two specific cards, and rule 434.1.a names both of them, so 'which one is it attached to' is a real relation and not a property of the candidate alone - which is why the existing 'is_attached' (attached to ANYTHING) and 'is_attached_to_me' (attached to the ability's own source) cannot express it. Sibling to 'ownedBy' and 'controllerRef': all three name a second object the candidate stands in a relation to, and all three are omitted entirely when the card states none."
+                },
                 "ownedBy": {
                     "anyOf": [
                         {

@@ -710,6 +710,27 @@ final class InEffectConditionParser
             ];
         }
 
+        // "Counter a spell IF AN OPPONENT HAS PLAYED ANOTHER SPELL THIS TURN." (Crumbling
+        // Sands ven-039-166) - the same event check with the other player as its subject, so
+        // the only difference in the node is controller='enemy'. Written third-person ("an
+        // opponent HAS played") rather than as the contraction above, which is why the
+        // fixed-skeleton match could not stretch to cover it.
+        //
+        // "another" is the determiner and adds nothing to record: the countered spell is
+        // already excluded from the count by not being this one, and the event check asks
+        // only whether such a play happened.
+        if (($canon[0] ?? null) === 'a' && ($canon[1] ?? null) === 'opponent'
+            && ($canon[2] ?? null) === 'have' && ($canon[3] ?? null) === 'play'
+            && ($canon[4] ?? null) === 'another' && ($canon[5] ?? null) === 'spell'
+            && ($canon[6] ?? null) === 'this turn' && !isset($canon[7])
+        ) {
+            return [
+                'kind' => 'event_occurred', 'eventId' => 'card_played', 'scope' => 'this_turn',
+                'filter' => ['cardTypeIds' => ['spell'], 'tags' => [], 'lacksTags' => [], 'controller' => 'enemy', 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
+                'count' => null, 'sourceCardTypeIds' => null, 'phase' => null,
+            ];
+        }
+
         return null;
     }
 

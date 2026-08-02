@@ -99,6 +99,22 @@ final class CardController extends AbstractController
     }
 
     /**
+     * Le contenu de la modale de prévisualisation : un **fragment**, sans layout.
+     *
+     * Une route à part plutôt qu'un rendu de tous les aperçus dans la page : une fiche de
+     * deck compte une soixantaine de cartes, et les pré-rendre toutes alourdirait chaque
+     * chargement pour les zéro à trois qu'on ouvrira réellement.
+     *
+     * `show()` reste la page complète et la cible réelle du lien — la modale l'améliore,
+     * elle ne la remplace pas (Ctrl+clic, clic milieu et JS désactivé y mènent toujours).
+     */
+    #[Route('/{id}/preview', name: 'app_card_preview', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function preview(Card $card): Response
+    {
+        return $this->render('card/_preview.html.twig', ['card' => $card]);
+    }
+
+    /**
      * The game the list is currently scoped to, if any — it names itself in the heading,
      * and a cross-game list has none to name.
      *

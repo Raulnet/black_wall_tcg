@@ -82,7 +82,9 @@
         #}
         {% for line in lines %}
             <a class="rb-legend-card text-decoration-none"
-               href="{{ path('app_card_show', { id: line.card.id }) }}">
+               href="{{ path('app_card_show', { id: line.card.id }) }}"
+               data-card-preview="{{ path('app_card_preview', { id: line.card.id }) }}"
+               data-card-name="{{ line.card.name }}">
                 {% if line.card.imgUrl %}
                     <img class="rb-legend-card__art" src="{{ line.card.imgUrl }}" alt="">
                 {% else %}
@@ -124,6 +126,8 @@
             {% for line in chosen %}
                 <a class="rb-card-tile rb-card-tile--chosen position-relative"
                    href="{{ path('app_card_show', { id: line.card.id }) }}"
+                   data-card-preview="{{ path('app_card_preview', { id: line.card.id }) }}"
+                   data-card-name="{{ line.card.name }}"
                    title="{{ line.card.name }} — Chosen Champion, rule 103.2.a">
                     <img src="{{ line.card.imgUrl }}" alt="{{ line.card.name }}"
                          class="d-block w-100" loading="lazy">
@@ -140,6 +144,8 @@
             {% for line in lines %}
                 <a class="rb-card-tile {{ section == 'battlefield' ? 'rb-card-tile--wide' }} position-relative"
                    href="{{ path('app_card_show', { id: line.card.id }) }}"
+                   data-card-preview="{{ path('app_card_preview', { id: line.card.id }) }}"
+                   data-card-name="{{ line.card.name }}"
                    title="{{ line.card.name }}">
                     <img src="{{ line.card.imgUrl }}" alt="{{ line.card.name }}"
                          class="d-block w-100" loading="lazy">
@@ -151,7 +157,9 @@
     {% else %}
         {% for line in lines %}
             {% set card = line.card %}
-            <a class="rb-cardline" href="{{ path('app_card_show', { id: card.id }) }}">
+            <a class="rb-cardline" href="{{ path('app_card_show', { id: card.id }) }}"
+               data-card-preview="{{ path('app_card_preview', { id: card.id }) }}"
+               data-card-name="{{ card.name }}">
                 <span class="rb-cardline__qty">{{ line.quantity }}×</span>
                 {#
                     Le coût affiché est le nombre de runes que la carte demande —

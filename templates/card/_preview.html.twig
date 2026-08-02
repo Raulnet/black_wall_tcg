@@ -1,0 +1,23 @@
+{#
+    Fragment de prévisualisation d'une carte, chargé en asynchrone dans la modale de la
+    fiche de deck. Rendu **sans layout** : `public/js/card-modal.js` l'injecte tel quel dans
+    le corps de la modale.
+
+    Il ne réimplémente rien : le panneau de droite est exactement celui de la fiche complète
+    (`card/{slug}/detail.html.twig`), donc ce que le jeu a à dire d'une carte n'existe qu'en
+    un seul endroit. Une modale qui redirait les attributs à sa façon divergerait de la fiche
+    au premier changement.
+#}
+<div class="row g-4">
+    <div class="col-12 col-md-5">
+        {% if card.imgUrl %}
+            <img src="{{ card.imgUrl }}" alt="{{ card.name }}" class="rb-cut-md img-fluid">
+        {% endif %}
+    </div>
+    <div class="col-12 col-md-7">
+        {{ include(
+            ['card/' ~ card.game.slug ~ '/detail.html.twig', 'card/_default/detail.html.twig'],
+            { card: card }
+        ) }}
+    </div>
+</div>

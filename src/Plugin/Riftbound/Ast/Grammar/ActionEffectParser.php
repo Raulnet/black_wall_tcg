@@ -290,6 +290,45 @@ final class ActionEffectParser
         /** A coordinated second selection for the same verb — see where it is set. */
         $secondTarget = null;
         $attribute = null;
+
+        // "Prevent THE NEXT 7 DAMAGE THAT WOULD BE DEALT TO IT this turn." (Ki Barrier
+        // ven-126-166) / "Double ALL DAMAGE THAT WOULD BE DEALT TO IT this turn." (Lotus Trap
+        // unl-013-219) - one clause naming an amount of FUTURE damage and whom it is headed
+        // for. Both cards dropped it whole: Ki Barrier prevented an unspecified amount from
+        // nothing, Lotus Trap doubled nothing.
+        //
+        // The quantity lands on `amount` and the recipient on `target` - the two fields the
+        // node already has - rather than in a new "damage event" shape, because that is what
+        // each of them is: 7 is how much, "it" is who. "All" is a whole-quantity, which the
+        // node spells as a null amount (no other action writes a count for "all" either), so
+        // only the numeric form sets one.
+        //
+        // "damage"/"dealt" both canonicalise to Actions ('damage', 'deal'), not to nouns or
+        // participles - checked at the tokenizer, which is why this matches canonicals rather
+        // than the printed words.
+        if (in_array($effectId, ['prevent_damage', 'double'], true)) {
+            $damageAt = $pos;
+            if (($canonicalWords[$damageAt] ?? null) === 'the' && ($canonicalWords[$damageAt + 1] ?? null) === 'next') {
+                $damageAt += 2;
+            } elseif (($canonicalWords[$damageAt] ?? null) === 'all') {
+                ++$damageAt;
+            }
+            $preventAmount = null;
+            if (ctype_digit($canonicalWords[$damageAt] ?? '')) {
+                $preventAmount = ['kind' => 'constant', 'amount' => (int) $canonicalWords[$damageAt]];
+                ++$damageAt;
+            }
+            if ($damageAt > $pos
+                && array_slice($canonicalWords, $damageAt, 6) === ['damage', 'that', 'would', 'be', 'deal', 'to']
+            ) {
+                $recipient = $this->targetParser->parse(array_slice($canonicalWords, $damageAt + 6));
+                if ($recipient !== null) {
+                    $amount = $preventAmount;
+                    $target = $recipient['target'];
+                    $pos = $damageAt + 6 + $recipient['consumed'];
+                }
+            }
+        }
         // "Double MY MIGHT this turn." / "Double A FRIENDLY UNIT'S MIGHT this
         // turn." - rule 432.1 makes Doubling "increasing a numeric attribute
         // by an amount equal to that attribute's current value", so the clause
@@ -371,7 +410,15 @@ final class ActionEffectParser
         if (in_array($effectId, ['reveal', 'discard'], true)
             && in_array($canonicalWords[$pos] ?? null, ['their', 'your', 'my', 'its'], true)
             && ($canonicalWords[$pos + 1] ?? null) === 'hand'
-            && (!isset($canonicalWords[$pos + 2]) || $effectId === 'discard')
+            // The zone phrase may be followed by a continuation: "They reveal THEIR HAND AND
+            // you choose a Mind card from it" (Decree of Strength ven-085-166) is one
+            // sentence with two clauses, and requiring the phrase to end the clause left the
+            // whole thing unread. 'discard' is unconditional here for the same reason on its
+            // own card (Invert Timelines' "then draws 4"); for 'reveal' the continuation must
+            // actually be a join, so an unrecognised trailer still keeps the clause visible
+            // rather than being silently swallowed.
+            && (!isset($canonicalWords[$pos + 2]) || $effectId === 'discard'
+                || in_array($canonicalWords[$pos + 2], ['and', 'then'], true))
         ) {
             $possessive = $canonicalWords[$pos];
             // "my"/"your" both mean the ABILITY'S OWN controller (a PLAYER
@@ -2371,6 +2418,57 @@ final class ActionEffectParser
             ++$pos;
         } elseif (($canonicalWords[$pos] ?? null) === 'costing') {
             ++$pos;
+        } elseif (($canonicalWords[$pos] ?? null) === 'that' && ($canonicalWords[$pos + 1] ?? null) === 'costs'
+            && ($canonicalWords[$pos + 2] ?? null) === 'no'
+        ) {
+            // "play a unit THAT COSTS NO MORE ENERGY AND NO MORE POWER THAN THE KILLED UNIT"
+            // (Heedless Resurrection unl-142-219) - two ceilings in one clause, each naming
+            // its resource, both measured against the SAME other object. Note "no more" here
+            // is two plain words, unlike the "no more than" of Defy that the Lexer folds into
+            // one 'at most' Operator token: the resource word sits between "more" and "than",
+            // which stops that fold. Checked at the tokenizer, and the reason the branch below
+            // never saw this card.
+            $comparisons = [];
+            $cursor = $pos + 2;
+            while (array_slice($canonicalWords, $cursor, 2) === ['no', 'more']
+                && in_array($canonicalWords[$cursor + 2] ?? null, ['energy', 'power'], true)
+            ) {
+                $comparisons[] = ['stat' => $canonicalWords[$cursor + 2] . '_cost'];
+                $cursor += 3;
+                if (($canonicalWords[$cursor] ?? null) === 'and') {
+                    ++$cursor;
+                }
+            }
+            if ($comparisons === [] || array_slice($canonicalWords, $cursor, 3) !== ['than', 'the', 'kill']
+                || ($canonicalWords[$cursor + 3] ?? null) !== 'unit'
+            ) {
+                return null;
+            }
+
+            // "the killed unit" is a back-reference to an object an earlier step killed, left
+            // dangling for the antecedent pass - the same reference Baited Hook's own margin
+            // comparison uses.
+            $killed = TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]);
+
+            return [
+                'comparisons' => array_map(
+                    static fn (array $c): array => [
+                        'kind' => 'comparison',
+                        'operator' => 'less_than_or_equal',
+                        'left' => [
+                            'kind' => 'stat_ref', 'stat' => $c['stat'],
+                            'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
+                            'aggregation' => null,
+                        ],
+                        'right' => [
+                            'kind' => 'stat_ref', 'stat' => $c['stat'],
+                            'of' => $killed, 'aggregation' => null,
+                        ],
+                    ],
+                    $comparisons,
+                ),
+                'pos' => $cursor + 4,
+            ];
         } elseif (($canonicalWords[$pos] ?? null) === 'that' && ($canonicalWords[$pos + 1] ?? null) === 'costs') {
             // "Counter a spell THAT COSTS no more than [E]4 and no more than [Rainbow]."
             // (Defy ogn-045-298) - the relative-clause spelling of the same limit the

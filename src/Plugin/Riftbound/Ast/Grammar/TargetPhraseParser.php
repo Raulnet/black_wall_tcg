@@ -257,6 +257,42 @@ final class TargetPhraseParser
             ];
         }
 
+        // "you may attach ONE OF ITS EQUIPMENT to me" (Azir, Ascendant sfd-050-221/
+        // sfd-050a-221) - a partitive over the things attached to another object, rather than
+        // over a revealed pool. The count and the "of" are the same words the pool partitive
+        // above reads; what follows them is a possessive, which sends the phrase somewhere
+        // else entirely: `attachedTo` (schema 2.135) rather than `fromAmong`.
+        //
+        // Rule 718 makes Attachment a state linking two specific cards, so "its Equipment" is
+        // a relation to the unit the ability chose a step earlier - a dangling reference for
+        // the antecedent pass, exactly like every other "its". The existing `is_attached`
+        // (attached to anything) and `is_attached_to_me` (attached to the source) both say
+        // something different, and using either would have selected the wrong Equipment.
+        if (isset($partitiveCounts[$canonicalWords[0] ?? ''])
+            && ($canonicalWords[1] ?? null) === 'of'
+            && ($canonicalWords[2] ?? null) === 'its'
+            && $this->tagLookup !== null
+            && ($attachedTag = $this->tagLookup->lookupTag(rtrim($canonicalWords[3] ?? '', 's'))) !== null
+        ) {
+            return [
+                'target' => [
+                    'bindingId' => null,
+                    'determiner' => 'up_to',
+                    'quantity' => ['kind' => 'constant', 'amount' => $partitiveCounts[$canonicalWords[0]]],
+                    'filter' => [
+                        'cardTypeIds' => [], 'tags' => [$attachedTag], 'lacksTags' => [],
+                        'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [],
+                        'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [],
+                        'hasNamedTag' => null,
+                        'attachedTo' => ['role' => 'target_binding', 'targetBindingId' => null],
+                    ],
+                    'zone' => null,
+                    'reference' => null,
+                ],
+                'consumed' => 4 + $eachOfWords,
+            ];
+        }
+
         $partitiveEnd = null;
         if (isset($partitiveCounts[$canonicalWords[0] ?? ''])) {
             $partitiveQuantity = $partitiveCounts[$canonicalWords[0]];
@@ -1022,6 +1058,16 @@ final class TargetPhraseParser
             $pos += 2;
         }
 
+        // "move a friendly unit AT A DIFFERENT LOCATION to my battlefield" (Evelynn,
+        // Entrancing unl-141-219) - the subject-side twin of the "to a DIFFERENT battlefield"
+        // destination qualifier, which `is_different_location` was added for. Same predicate,
+        // read here rather than in the zone trailer because it narrows WHICH unit may be
+        // moved, not where it goes: the card wants a unit that is somewhere else.
+        if (array_slice($canonicalWords, $pos, 4) === ['at', 'a', 'different', 'location']) {
+            $namedConditions[] = 'is_different_location';
+            $pos += 4;
+        }
+
         // "[Stun] a unit AT ITS LOCATION" (Heroic Charge unl-155-219) - the place another
         // object occupies, which is `location_of_binding` (schema 2.135) rather than a
         // battlefield the sentence named. "its" is left dangling for the antecedent pass.
@@ -1284,6 +1330,25 @@ final class TargetPhraseParser
         // bare binding it produced a reference the place-pronoun guard then had to refuse
         // (leaving it dangling) or fill with the unit itself, which is how a location slot
         // ends up holding a unit. Naming the derivation makes it fillable and correct.
+        // "Move all enemy units AT THAT BATTLEFIELD with less Might than the chosen unit to
+        // their base." (Stare Down unl-107-219) - a battlefield the sentence named earlier
+        // ("Choose a friendly unit and a battlefield"), the postnominal twin of the "that
+        // battlefield" determiner matchZoneTrailer already reads on the destination side.
+        // Unread, it stranded the Might comparison AND the destination behind it, so the card
+        // moved every enemy unit on the board.
+        //
+        // A plain dangling `target_binding`, not `location_of_binding`: this points at a
+        // battlefield the card chose, not at the place some object occupies.
+        if (($canonicalWords[$pos] ?? null) === 'at' && ($canonicalWords[$pos + 1] ?? null) === 'that'
+            && in_array($canonicalWords[$pos + 2] ?? null, ['battlefield zone', 'location'], true)
+        ) {
+            $zone = [
+                'zoneId' => 'battlefield', 'owner' => null,
+                'location' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]),
+            ];
+            $pos += 3;
+        }
+
         if ($pos + 2 < $count && $canonicalWords[$pos] === 'at' && $canonicalWords[$pos + 1] === 'the'
             && ($canonicalWords[$pos + 2] ?? null) === 'same'
             && in_array($canonicalWords[$pos + 3] ?? null, ['battlefield zone', 'location'], true)
