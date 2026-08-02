@@ -1866,3 +1866,149 @@ tr:focus-within .rb-rowactions .btn,
 /* Les valeurs de tuile ne sont PAS alignées verticalement : chiffres
    proportionnels ailleurs, tabulaires seulement en colonne (table, axe). */
 .rb-stat__value, .rb-metricbar__value { font-variant-numeric: normal; }
+
+/* ============================================================================
+ * 25. RÈGLEMENT — navigateur et point de règle (§12.5-12.6)
+ *
+ * Chiffres mesurés sur RiftboundCoreRules_en_EN.md :
+ *   2 332 règles numérotées · profondeur 1 à 5 (max observé 135.2.b.5.a)
+ *   médiane 105 caractères — une règle est UNE PHRASE, pas un paragraphe
+ *   198 renvois « See rule NNN » · 231 blocs _Example:_ · 891 termes en gras
+ * ========================================================================== */
+
+/* --- Puce d'index : le point d'entrée, réutilisé partout dans l'app -------- */
+.rb-ruleref {
+  display: inline-flex; align-items: center;
+  min-height: 20px; padding: 0 5px;
+  background: var(--rb-surface-3);
+  border: 1px solid var(--rb-line-strong);
+  font-family: var(--rb-font-mono); font-size: .75rem;
+  color: var(--rb-text-muted); text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--rb-dur-fast) var(--rb-ease),
+              border-color var(--rb-dur-fast) var(--rb-ease);
+}
+.rb-ruleref:hover, .rb-ruleref:focus-visible { color: var(--rb-info); border-color: var(--rb-info); }
+.rb-ruleref::before { content: "§"; margin-right: 2px; color: var(--rb-text-dim); }
+
+/* --- Navigateur : 3 colonnes, sommaire collant ---------------------------- */
+.rb-rulebrowser { display: grid; grid-template-columns: 260px minmax(0, 1fr) 200px; gap: var(--rb-sp-6); }
+.rb-rulebrowser__toc,
+.rb-rulebrowser__mini { position: sticky; top: 72px; align-self: start;
+  max-height: calc(100vh - 96px); overflow: auto; }
+@media (max-width: 1399.98px) { .rb-rulebrowser { grid-template-columns: 240px minmax(0,1fr); }
+  .rb-rulebrowser__mini { display: none; } }
+@media (max-width: 991.98px)  { .rb-rulebrowser { grid-template-columns: 1fr; }
+  .rb-rulebrowser__toc { position: static; max-height: none; } }
+
+.rb-toc__part { margin-top: var(--rb-sp-4); font-family: var(--rb-font-chrome); font-weight: 700;
+  font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label);
+  color: var(--rb-text-dim); }
+.rb-toc__link { display: flex; gap: var(--rb-sp-2); align-items: baseline;
+  padding: 3px var(--rb-sp-2); border-left: 2px solid transparent;
+  color: var(--rb-text-muted); text-decoration: none; font-size: var(--rb-fs-sm); min-height: 24px; }
+.rb-toc__link:hover { background: var(--rb-surface-2); color: var(--rb-text); }
+.rb-toc__link.active { border-left-color: var(--rb-primary); color: var(--rb-primary);
+  background: var(--rb-surface-2); }
+.rb-toc__num { font-family: var(--rb-font-mono); font-size: .75rem; color: var(--rb-text-dim); flex: 0 0 34px; }
+
+/* --- Une règle -----------------------------------------------------------
+   Le numéro vit dans une GOUTTIÈRE, pas dans le flux : mis en ligne, chaque
+   phrase commence par « 103.2.b. » et la lecture est hachée sur 2 332 entrées. */
+.rb-rule {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: var(--rb-sp-3);
+  padding: 3px 0;
+  scroll-margin-top: 88px;      /* pour que l'ancre ne passe pas sous la navbar */
+}
+.rb-rule__id {
+  font-family: var(--rb-font-mono); font-size: .8125rem;
+  color: var(--rb-text-dim); text-align: right; white-space: nowrap;
+  text-decoration: none; padding-top: 2px;
+}
+.rb-rule__id:hover { color: var(--rb-primary); }
+.rb-rule__body { font-family: var(--rb-font-body); line-height: 1.55; min-width: 0; }
+/* Le texte reste en ANGLAIS, jamais paraphrasé : le règlement fait autorité,
+   le chrome est en français. Une traduction divergerait en silence. */
+.rb-rule__body[lang="en"] { }
+
+/* Indentation plafonnée : la profondeur 5 existe (51 règles) mais 5 crans
+   mangeraient la largeur. Le numéro complet porte déjà la hiérarchie. */
+.rb-rule[data-depth="2"] .rb-rule__body { padding-left: 12px; }
+.rb-rule[data-depth="3"] .rb-rule__body { padding-left: 24px; }
+.rb-rule[data-depth="4"] .rb-rule__body,
+.rb-rule[data-depth="5"] .rb-rule__body { padding-left: 32px; }
+
+/* Ancre permanente — apparaît au survol et au focus, jamais absente du DOM */
+.rb-rule__anchor { opacity: 0; margin-left: 6px; color: var(--rb-text-dim); text-decoration: none; }
+.rb-rule:hover .rb-rule__anchor,
+.rb-rule__anchor:focus-visible { opacity: 1; }
+
+/* Règle mise au point (vue B, ou arrivée par ancre) */
+.rb-rule--focus { background: var(--rb-surface-2); box-shadow: inset 3px 0 0 var(--rb-primary);
+  padding: var(--rb-sp-2) 0; }
+.rb-rule--context .rb-rule__body { color: var(--rb-text-muted); }   /* parents, atténués */
+
+/* Termes définis : soulignement pointillé, JAMAIS colorés — 4 107 occurrences
+   de gras dans le document, les colorer transformerait le texte en champ de mines. */
+.rb-rule__term { border-bottom: 1px dotted var(--rb-line-strong); cursor: help;
+  color: inherit; text-decoration: none; font-weight: 600; }
+.rb-rule__term:hover { border-bottom-color: var(--rb-info); color: var(--rb-info); }
+
+/* Renvoi détecté dans le texte (« See rule 197. Locations ») */
+.rb-rule__xref { color: var(--rb-info); text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--rb-info) 40%, transparent); }
+.rb-rule__xref:hover { border-bottom-color: var(--rb-info); }
+
+/* Exemple : 231 blocs dans le document. Sorti du flux, sinon il double la
+   longueur perçue de la règle qu'il illustre. */
+.rb-example {
+  margin: var(--rb-sp-2) 0;
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  background: var(--rb-surface-1);
+  border-left: 3px solid var(--rb-info);
+  font-size: var(--rb-fs-sm); color: var(--rb-text-muted);
+}
+.rb-example__label { font-family: var(--rb-font-chrome); font-weight: 700;
+  font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label);
+  color: var(--rb-info); margin-right: var(--rb-sp-2); }
+
+/* --- Vue « point de règle » ---------------------------------------------
+   Sert à l'identique en page et en panneau latéral : même composant, deux
+   conteneurs — sinon deux rendus divergent. */
+.rb-ruleview { display: grid; gap: var(--rb-sp-4); }
+.rb-rulepath { display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-label); }
+.rb-rulepath a { color: var(--rb-text-muted); text-decoration: none; }
+.rb-rulepath a:hover { color: var(--rb-info); }
+.rb-rulepath__sep { color: var(--rb-line-strong); }
+.rb-rulepath__current { color: var(--rb-primary); }
+
+.rb-seealso { display: grid; gap: 2px; }
+.rb-seealso__row { display: flex; gap: var(--rb-sp-2); align-items: baseline;
+  padding: 4px 0; border-bottom: 1px solid var(--rb-line); font-size: var(--rb-fs-sm); }
+.rb-seealso__row:last-child { border-bottom: 0; }
+
+/* Boucle produit → règle → produit : où cette règle contraint l'application.
+   C'est le lien inverse ; sans lui, le règlement reste un document mort à côté. */
+.rb-applies { display: grid; gap: 2px; }
+.rb-applies__row { display: flex; gap: var(--rb-sp-2); align-items: baseline;
+  padding: 4px 0; font-size: var(--rb-fs-sm); }
+.rb-applies__where { margin-left: auto; font-family: var(--rb-font-mono);
+  font-size: var(--rb-fs-label); color: var(--rb-text-dim); }
+
+/* Navigation frères, en pied de vue */
+.rb-siblingnav { display: flex; gap: var(--rb-sp-3); justify-content: space-between;
+  padding-top: var(--rb-sp-3); border-top: 1px solid var(--rb-line); font-size: var(--rb-fs-sm); }
+.rb-siblingnav a { color: var(--rb-text-muted); text-decoration: none; }
+.rb-siblingnav a:hover { color: var(--rb-info); }
+
+/* Champ de recherche à double mode — le numéro est détecté et proposé en saut */
+.rb-rulesearch { position: relative; }
+.rb-rulesearch__hint {
+  display: flex; align-items: center; gap: var(--rb-sp-2);
+  margin-top: 4px; padding: var(--rb-sp-2) var(--rb-sp-3);
+  background: var(--rb-surface-2); border-left: 3px solid var(--rb-primary);
+  font-size: var(--rb-fs-sm);
+}

@@ -1437,6 +1437,21 @@ final class ActionEffectParser
         // Zone 'play area' and "leave" to the Event 'leave'. Written against the spelling
         // first, this branch matched nothing - the same trap recorded for "exhausted"/
         // 'exhaust' and "at battlefields" earlier in this file.
+        // "Prevent all spell and ability DAMAGE this turn." (Unyielding Spirit ogn-145-298) -
+        // "damage" here is the HEAD NOUN of the phrase whose modifiers the target already
+        // carries ("all spell and ability"), not a second verb. It lexes as Action 'damage'
+        // all the same, so it sat unread between the target and the duration and stranded
+        // both: the card read as preventing damage with no window at all.
+        //
+        // Nothing is lost by stepping over it - `effectId` is already 'prevent_damage', so
+        // the word states what the node's own identity states. Restricted to that effectId
+        // and to the position right after the target for exactly that reason: anywhere else
+        // a "damage" token is a verb with its own object, and consuming it would drop a
+        // clause.
+        if ($effectId === 'prevent_damage' && ($canonicalWords[$pos] ?? null) === 'damage') {
+            $pos++;
+        }
+
         if (array_slice($canonicalWords, $pos) === ['until', 'i', 'leave', 'the', 'play area']) {
             $pendingDuration ??= ['kind' => 'while_source_on_board', 'condition' => null];
             $pos += 5;

@@ -151,6 +151,7 @@ final class InEffectConditionParser
             ?? $this->tryParseScoreWithinVictoryRange($canon, $words)
             ?? $this->tryParseHandSizeComparison($canon, $words)
             ?? $this->tryParseTotalMightComparison($canon)
+            ?? $this->tryParseOwnMightAgainstTotal($canon)
             ?? $this->tryParseExactHandAndUnitCounts($canon, $words)
             ?? $this->tryParseAssignedDamageThisTurn($canon, $words)
             ?? $this->tryParseSubjectAdjectiveState($canon, $words)
@@ -1195,6 +1196,51 @@ final class InEffectConditionParser
      *
      * @return array<string, mixed>|null
      */
+    /**
+     * "MY MIGHT IS GREATER THAN THE TOTAL MIGHT OF <target>" — the source's own stat against
+     * a sum across a selection.
+     *
+     * "move me there if MY MIGHT IS GREATER THAN THE TOTAL MIGHT OF ENEMY UNITS THERE"
+     * (Maduli the Gatekeeper unl-144-219). Both sides are Might, but they are read
+     * differently: the left is one object's, the right an aggregate over many, which is the
+     * distinction `aggregation: 'sum'` carries and the reason the two-constant comparison
+     * shapes elsewhere in this class cannot express it.
+     *
+     * "greater than" is ONE Operator token (canonical with the space), like "up to" and "less
+     * than" before it — checked at the tokenizer.
+     *
+     * @param list<string> $canon
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseOwnMightAgainstTotal(array $canon): ?array
+    {
+        if (array_slice($canon, 0, 6) !== ['my', 'might', 'is', 'greater than', 'the', 'total']
+            || ($canon[6] ?? null) !== 'might'
+            || ($canon[7] ?? null) !== 'of'
+        ) {
+            return null;
+        }
+
+        $subject = $this->targetParser->parse(array_slice($canon, 8));
+        if ($subject === null) {
+            return null;
+        }
+
+        return [
+            'kind' => 'comparison',
+            'operator' => 'greater_than',
+            'left' => [
+                'kind' => 'stat_ref', 'stat' => 'might',
+                'of' => $this->asTargetNode(['role' => 'self']), 'aggregation' => null,
+            ],
+            'right' => [
+                'kind' => 'stat_ref', 'stat' => 'might',
+                'of' => $subject['target'], 'aggregation' => 'sum',
+            ],
+        ];
+    }
+
     private function tryParseTotalMightComparison(array $canon): ?array
     {
         $haveAt = array_search('have', $canon, true);

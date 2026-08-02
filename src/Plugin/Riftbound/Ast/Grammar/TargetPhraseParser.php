@@ -677,6 +677,26 @@ final class TargetPhraseParser
             $pos++;
         }
 
+        // "Deal 4 to that unit and 1 to EACH OTHER enemy unit there." (Crescent Strike
+        // unl-072-219) - the fifth spelling, for the plain "each" determiner, which none of
+        // the four checks above sets. Without it the phrase matched nothing at all and the
+        // card lost its entire area-damage clause.
+        //
+        // Marked as a DANGLING exclusion rather than `{role: self}` like its four
+        // neighbours, and the difference is not cosmetic: this card is a SPELL, so "other"
+        // cannot mean "other than me" - it means other than the unit the sentence just
+        // named. That is precisely the `role='target_binding'` use the schema documents for
+        // `excludes` (Dragon's Rage), and the antecedent pass in SequenceEffectParser fills
+        // it the same way it fills the "a DIFFERENT unit" exclusion above. Writing
+        // `{role: self}` here would have produced a node that parses clean and claims
+        // something false - the trade docs/CARDAST.md §2 rules out.
+        if (!$excludesSelf && $excludesRef === null && $determinerWord === 'each'
+            && ($canonicalWords[$pos] ?? null) === 'other'
+        ) {
+            $excludesRef = ['role' => 'target_binding', 'targetBindingId' => null];
+            $pos++;
+        }
+
         // "one of your ..." / "one or more ..." - trigger-subject phrasing
         // ("one or more enemy units die"), moved here from TriggerSubjectParser
         // when that class was unified to delegate to this one instead of

@@ -2,7 +2,8 @@
 
 > État : **socle implémenté** — étapes 1–8, 8bis, 11–13 du plan §18. Restent ouverts : le rail
 > latéral (§9.2), les symboles de domaine (§20), les onglets secondaires de la fiche de deck
-> (§9.4, §12.3), la recherche par besoin (§11) et les petits multiples par domaine (§12.4).
+> (§9.4, §12.3), la recherche par besoin (§11), les petits multiples par domaine (§12.4) et le
+> règlement (§12.5-12.6, étape 13ter — spécifié et maquetté, pas encore implémenté).
 > Dernière mise à jour : 2026-08-02.
 >
 > Ce document définit la couche de présentation. Il ne décrit ni le moteur, ni les KPI, ni le
@@ -16,10 +17,10 @@
 > `public/css/theme-neon-rift.css` (implémentation, resynchronisée telle quelle),
 > `public/css/app.css` (les rares ajouts applicatifs, pour ne pas forker le thème),
 > `public/css/fonts.css` + `public/fonts/` (polices auto-hébergées, régénérées par
-> `tools/design/fetch-fonts.py`), et les cinq maquettes servies par l'application :
-> `/design/demo.html`, `/design/home.html`, `/design/deck.html`, `/design/form-kit.html`,
-> `/design/nav-table-kit.html`. `tools/design/contrast.py` est **absent du dépôt** : la table
-> §3 est reprise telle quelle, non revérifiée ici.
+> `tools/design/fetch-fonts.py`), et les six maquettes servies par l'application :
+> `/design/demo.html`, `/design/home.html`, `/design/deck.html`, `/design/rules.html`,
+> `/design/form-kit.html`, `/design/nav-table-kit.html`. `tools/design/contrast.py` est
+> **absent du dépôt** : la table §3 est reprise telle quelle, non revérifiée ici.
 
 **Sommaire.** §1–7 : le système (tokens, typo, formes, mapping Bootstrap). §8–14 : les écrans
 (architecture, navigation, listes, recherche, détail, formulaires, états). §15–17 : composants,
@@ -433,6 +434,7 @@ signe qu'on invente une mise en page de plus — presque toujours à tort.
 | E | **Recherche par besoin** | Cartes, par intention (§11) | Barre de requête + intention corrigeable + résultats expliqués |
 | F | **Console / diagnostic** | Sorties de commande, nœuds non résolus | Liste de `.rb-diag` + filtres de sévérité |
 | G | **Accueil** | Point d'entrée du jeu courant | Bandeau d'état + reprise + santé + accès directs (§8.4) |
+| H | **Référence** | Règlement (2 332 règles) | Sommaire + lecture en gouttière + point de règle (§12.5-12.6) |
 
 ### 8.2 Le shell
 
@@ -937,6 +939,139 @@ direct **sélectif** — le pic, pas un nombre sur chaque barre.
    en revanche `tabular-nums` est bien désactivé hors colonne — il ne sert que là où les
    chiffres s'alignent verticalement (tables, axes).
 
+### 12.5 Navigateur de règlement (archétype H)
+
+Maquette de référence : **`rules.html`**, vue A.
+
+**Le règlement est mesuré, pas supposé.** Les décisions ci-dessous découlent de chiffres
+relevés sur `RiftboundCoreRules_en_EN.md` :
+
+| Mesure | Valeur | Conséquence de design |
+|---|---|---|
+| Règles numérotées | **2 332** | Jamais une page unique. L'unité de page est la **section** (45) |
+| Profondeur | 1 à 5 (max `135.2.b.5.a`) | Indentation **plafonnée à 4 crans** (§ ci-dessous) |
+| Répartition | 360 / 797 / 759 / 365 / 51 | Les niveaux 4-5 pèsent 18 % — ils ne doivent pas dicter la largeur |
+| **Longueur médiane** | **105 caractères** | Une règle est **une phrase**, pas un paragraphe → §12.6 |
+| p90 / max | 279 / 1 807 caractères | La queue est longue : le bloc doit encaisser 1 800 caractères sans casser |
+| Renvois `See rule NNN` | **198** | Auto-liables mécaniquement, dans les deux sens |
+| Blocs `_Example:_` | **231** | Type de contenu distinct, sorti du flux |
+| Termes en gras | 4 107 occurrences, **891 uniques** | Le glossaire — mais voir le piège de coloration |
+
+#### Mise en page
+
+Trois colonnes : **sommaire** collant (les 45 sections groupées par les 4 parties 000/100/300/700)
+· **texte** · **mini-plan** de la section courante. Sous 1400 px le mini-plan disparaît, sous
+992 px le sommaire passe au-dessus.
+
+#### Le numéro vit dans une gouttière
+
+C'est la décision qui change le plus la lisibilité. Dans le document source le numéro est en
+ligne (`103.2.b. Your Main Deck can…`) : rendu tel quel, **chaque phrase commence par un
+numéro** et la lecture se hache sur 2 332 entrées.
+
+Le numéro passe donc dans une colonne de gouttière de 84 px, aligné à droite, en JetBrains Mono
+`--rb-text-dim`. Il devient une échelle qu'on balaie, et il est **l'ancre permanente** : c'est
+un `<a href="#r-103-2-b">`, il passe en `--rb-primary` au survol, et un `#` discret apparaît en
+fin de règle pour copier le lien. `scroll-margin-top: 88px` sur chaque règle, sans quoi l'arrivée
+par ancre place la règle sous la navbar collante.
+
+**Indentation plafonnée à 4 crans** (12 / 24 / 32 / 32 px) alors que la profondeur va à 5. Le
+numéro complet porte déjà toute la hiérarchie ; l'indentation n'a qu'à la suggérer, et cinq
+crans mangeraient la largeur de lecture pour 51 règles.
+
+#### Deux enrichissements automatiques, un piège
+
+- **Renvois.** Les 198 occurrences de `_See_ **_rule NNN. Titre_**` sont un motif régulier :
+  elles deviennent des liens (`.rb-rule__xref`, `--rb-info` souligné). Détection mécanique,
+  aucune saisie manuelle.
+- **Termes définis.** Les 891 termes en gras uniques sont le glossaire. Chacun lie vers sa règle
+  de définition — **quand elle est connue** ; sinon le terme reste en gras simple, jamais un lien
+  mort.
+- **Le piège : ne pas colorer les gras.** 4 107 occurrences dans le document. Les colorer ou les
+  souligner en plein transformerait le texte en champ de mines — c'est la même règle qu'en §12.2
+  pour le texte de carte. Soulignement **pointillé** discret, couleur seulement au survol.
+
+#### Exemples
+
+Les 231 blocs `_Example:_` sortent du flux dans un `.rb-example` (rail `--rb-info`, fond
+`surface-1`, corps `--rb-fs-sm`). Laissés dans la phrase, ils doublent la longueur perçue de la
+règle qu'ils illustrent — or c'est la règle qu'on vient chercher, l'exemple ne sert qu'en cas de
+doute.
+
+#### Recherche à double mode
+
+Le `CLAUDE.md` du plugin décrit déjà les deux accès : *numéro connu* → saut direct ; *sujet* →
+index. L'interface doit refléter les deux dans **un seul champ**, en détectant la forme de la
+saisie : une entrée qui matche `^\d{3}(\.[0-9a-z]+)*$` propose immédiatement le saut
+(`.rb-rulesearch__hint`), toute autre entrée lance la recherche plein texte. Deux champs séparés
+obligeraient à choisir avant de savoir.
+
+#### Le texte reste en anglais
+
+Le règlement fait autorité et le projet s'y ancre **par numéro exact** (principe §2.3 de
+`PROJECT_GUIDELINES.md`). Une traduction maison divergerait en silence à la première mise à jour
+du document, et rendrait les numéros non vérifiables. Le texte porte donc `lang="en"` et n'est
+jamais paraphrasé ; le chrome — sommaire, « Voir aussi », libellés, notes — est en français.
+
+### 12.6 Point de règle
+
+Maquette de référence : **`rules.html`**, vue B.
+
+**Une règle isolée ne veut rien dire.** La médiane à 105 caractères le rend évident :
+*« Your Main Deck can include up to 3 copies of the same named card »* ne se comprend qu'en
+sachant que `103.2` dit *« A Main Deck of at least 40 cards »*. Afficher `103.2.b` seule sur une
+page serait à la fois vide et faux.
+
+#### Un composant, deux conteneurs
+
+`.rb-ruleview` sert **à l'identique** en page (`/rules/103.2.b`, arrivée par URL) et en panneau
+latéral (`offcanvas` 480 px, ouvert depuis un contexte de travail). Deux rendus séparés
+divergeraient ; c'est le même composant qui change de boîte.
+
+**Le panneau est le mode par défaut depuis la fiche de deck** : on ne quitte pas le deck pour
+lire pourquoi il est illégal. C'est la règle qui vient à l'écran de travail, pas l'inverse.
+
+#### Contenu, dans cet ordre
+
+| # | Bloc | Rôle |
+|---|---|---|
+| 1 | **Chemin de règle** (`.rb-rulepath`) | `100 / 101 Deck Construction / 103 / 103.2 / 103.2.b`, chaque segment cliquable |
+| 2 | **Titre court en français** | « Copies par nom » — un repère, pas une traduction de la règle |
+| 3 | **Contexte** : les parents, en `--rb-text-muted` | Sans eux la règle n'a pas de sens |
+| 4 | **La règle**, `.rb-rule--focus` | Rail `--rb-primary`, fond `surface-2` |
+| 5 | **Précisions** : les enfants, avec leurs exemples | Les exceptions vivent là (`103.2.b.1` inclut le Chosen Champion) |
+| 6 | **Voir aussi** | Règles citées **et rétroliens** |
+| 7 | **Appliquée dans le produit** | La boucle inverse |
+| 8 | **Navigation frères** | `← 103.2.a` · `103.2.c →` — lire la contrainte voisine sans repasser par l'index |
+
+#### Les deux blocs qui font la différence
+
+**Les rétroliens.** Les 198 renvois étant détectables mécaniquement, on connaît non seulement
+les règles que celle-ci cite, mais **celles qui la citent**. C'est l'information qu'aucun PDF de
+règlement ne donne, et elle répond à la question réelle : « qu'est-ce qui dépend de cette
+contrainte ? ». Les rétroliens sont marqués comme tels (`cite cette règle —`), jamais mélangés
+aux renvois sortants.
+
+**« Appliquée dans le produit ».** Depuis la règle, voir ce qu'elle contraint dans le code :
+`103.2.b` → `DeckLegalityChecker::copiesPerName()`, `Kpi\UsageBound`, `DeckImport\ListParser`.
+Chaque entrée porte une pastille d'état (vert si le contrôle passe, rouge s'il échoue sur l'objet
+courant). Sans ce bloc, le règlement reste un document mort posé à côté de l'application ; avec
+lui, il devient la table des matières de ses propres contraintes — ce qui est exactement
+l'ambition du principe « chaque hypothèse adossée à un numéro de règle exact ».
+
+#### La puce d'index (`.rb-ruleref`)
+
+Le point d'entrée, réutilisé partout : checklist de légalité (§12.3), infobulle de mot-clé
+(§15.6), diagnostics, message de validation d'import. Format `§ 103.2.b` en mono, contour
+`--rb-line-strong`, `--rb-info` au survol. Elle prend la couleur de la sévérité quand elle
+accompagne un échec (`--rb-danger-text`) ou une hypothèse ouverte (`--rb-warning`, cas du
+sideboard).
+
+**Une puce d'index mène toujours quelque part.** Si le projet cite un numéro qui n'existe pas
+dans le document — par exemple une contrainte supposée comme le sideboard 8/10 — la puce affiche
+`§20` (l'hypothèse ouverte) et non un faux numéro de règle. Inventer un numéro plausible est
+exactement ce que §2.3 interdit.
+
 ### 12.4 Fiche d'édition et fiche de jeu
 
 Archétype B minimal : en-tête d'objet + compteurs + liste des cartes de l'édition (archétype A
@@ -1349,6 +1484,7 @@ Ordonné par rendement décroissant. Chaque étape est visible isolément — ne
 | 12 | Composants métier : `.rb-stat`, `.rb-meter`, `.rb-domain`, `.rb-keyword`, `.rb-diag`, `.rb-hit` | Écrans d'analyse et de recherche |
 | 13 | Fiche de deck : squelette, légalité, colonne collante, graphes (§12.3-12.4) | L'écran de travail principal |
 | 13bis | Rendu du texte de règles (§12.2) | Le composant le plus délicat, à faire une fois le reste stable |
+| 13ter | Règlement : navigateur + point de règle + puces `.rb-ruleref` (§12.5-12.6) | Rend vérifiable chaque contrainte affichée ailleurs |
 | 14 | Couche FX, écrans d'accueil uniquement | Finition |
 
 **Vérification à chaque étape** — ouvrir `demo.html` (et `form-kit.html` pour l'étape 9), puis
@@ -1373,7 +1509,8 @@ public/
 ├─ fonts/                      → .woff2, sous-ensemble latin (9 fichiers, 236 Ko)
 ├─ js/navbar.js                → raccourci « / » vers la recherche globale (§9.5)
 ├─ favicon.svg                 → chamfer §5.2, tokens void + primary
-└─ design/                     → les 5 maquettes, ouvrables à /design/*.html
+└─ design/                     → les 6 maquettes, ouvrables à /design/*.html
+                                 (dont rules.html, navigateur de règlement §12.5-12.6)
 
 templates/
 ├─ base.html.twig              → data-bs-theme + ordre de chargement §7.1
@@ -1433,6 +1570,11 @@ Marquées comme telles plutôt qu'implémentées comme réglées (principe §2.3
 - **Liste fermée des intentions** (§11) — le registre est extensible par classe taggée
   `app.card_intent` ; le sélecteur d'intention doit donc être alimenté dynamiquement, pas codé en
   dur dans le template.
+- **Index des règles de définition des 891 termes en gras** (§12.5) — le lien terme → règle de
+  définition n'est pas dérivable mécaniquement : `**Battlefield**` apparaît 106 fois, mais rien
+  ne marque *laquelle* de ces occurrences le définit. Table à construire, probablement à partir
+  des sous-titres nus de `RULES_INDEX.md`. D'ici là, un terme sans définition connue reste en
+  gras simple — jamais un lien mort.
 - **Ventilation par domaine des KPI** — les petits multiples de §12.4 supposent que chaque carte
   n'appartient qu'à un domaine. Les cartes bi-domaine (`Vi Destructive` : Fury + Order) ne sont
   pas encore arbitrées : compter dans les deux facettes, ou créer une facette « multi » ?

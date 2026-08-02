@@ -312,7 +312,17 @@ final class SequenceEffectParser
                     $costResult = $this->costParser->parseSegment($costWords);
                     if ($costResult !== [] && $costResult[0]['kind'] !== 'unresolved') {
                         $thenTokens = $this->afterIfYouDo($next);
-                        $thenEffect = $this->wrapperParser->parse($thenTokens);
+                        // "If you do, GAIN CONTROL OF IT AND YOU MAY MAKE NEW CHOICES FOR
+                        // IT." (Rebuttal ven-152-166) - the body of an "if you do" is a
+                        // full clause and can itself be two clauses joined by "and", but
+                        // this call went straight to the single-clause wrapper parser, so
+                        // the second half landed in the first half's _unparsedContext.
+                        // Tried here before the wrapper because the wrapper cannot fail on
+                        // a leftover trailer - it succeeds and swallows it.
+                        $andPair = $this->tryParseTwoClausesJoinedByAnd($thenTokens);
+                        $thenEffect = $andPair !== null
+                            ? (count($andPair) === 1 ? $andPair[0] : ['kind' => 'sequence', 'steps' => $andPair])
+                            : $this->wrapperParser->parse($thenTokens);
                         $step = ['kind' => 'cost_gated', 'cost' => count($costResult) === 1 ? $costResult[0] : $costResult, 'then' => $thenEffect];
                         $consumed = 2;
                         // "you may exhaust a friendly unit. If you do, draw
@@ -941,6 +951,19 @@ final class SequenceEffectParser
             );
         }
 
+        // "FOR EACH FRIENDLY UNIT, you may spend ITS buff to ready IT." (Overt Operation
+        // ogn-153-298) - a pronoun inside a for_each body means the item being iterated, and
+        // nothing else can: the loop rebinds it on every pass. `each.bindingId` already names
+        // it ('each_item'), but no pass looked there, so the ready targeted nothing.
+        //
+        // Runs before every sequence-wide pass below for the same reason the actor pass runs
+        // before the object one: the innermost binder must win its own body, or a Choose from
+        // an earlier step answers a pronoun that the loop had already claimed.
+        $steps = array_map(
+            fn (array $step): array => $this->fillForEachIteratorBindings($step),
+            $steps,
+        );
+
         // Order matters: the actor pass claims the "who" slots first, so the object pass that
         // follows finds nothing left there and keeps its existing behaviour everywhere else.
         // Running it second would let the object win every race, which is precisely the bug
@@ -994,6 +1017,24 @@ final class SequenceEffectParser
         if ($placeAntecedentBindingId !== null) {
             $steps = array_map(
                 fn (array $step): array => $this->fillDanglingPlaceBindings($step, $placeAntecedentBindingId),
+                $steps,
+            );
+        }
+
+        // "Then, IF I AM AT A BATTLEFIELD, buff all other friendly units THERE." (Peak
+        // Guardian ogn-223-298) - the battlefield this "there" means is named by the
+        // CONDITION, not by any selection, so both passes above find nothing to point at.
+        //
+        // Resolved to the existing `is_at_my_battlefield` predicate rather than to a minted
+        // binding, because that is what the sentence says: the condition establishes only
+        // that the source is somewhere, and "there" is wherever that turns out to be - the
+        // same referent the bare word "here" has, which TargetPhraseParser already maps to
+        // this exact condition. Minting an indefinite battlefield here (the shape used for
+        // "at a battlefield" above) would have been wrong: it would let the buff land on a
+        // battlefield the source is not at.
+        if ($this->hasDanglingPlaceBinding($steps)) {
+            $steps = array_map(
+                fn (array $step): array => $this->resolvePlaceToSourceBattlefield($step),
                 $steps,
             );
         }
@@ -1196,7 +1237,182 @@ final class SequenceEffectParser
             $visit($steps[$index]);
         }
 
+        return $minted ?? $this->mintImplicitBattlefieldLocation($steps);
+    }
+
+    /**
+     * Names the battlefield that "…at a battlefield" only ever mentioned as somebody's zone.
+     *
+     * "Deal damage … to all enemy units AT A BATTLEFIELD, then move your unit THERE."
+     * (Stormbringer ogn-250-298), "Give a friendly unit AT A BATTLEFIELD +2 [M] this turn for
+     * each enemy unit THERE." (Against the Odds sfd-001-221).
+     *
+     * Both were already named in mintZoneLocationBinding's own comment as cards it covered,
+     * and neither was: an unqualified "at a battlefield" produces
+     * `zone = {zoneId: 'battlefield', location: null}` - a zone KIND, with no TargetNode
+     * anywhere for the pronoun to point at. The pass above searches for a node and found
+     * none, so both cards' "there" stayed dangling while the comment claimed otherwise. The
+     * distinction that hid it: "a battlefield YOU CONTROL" (Call to Battle) and "a
+     * battlefield WHERE YOU HAVE UNITS" (Shadow Dash) DO build a node, because the qualifier
+     * forces one - so the two shapes look identical in the text and differ in the tree.
+     *
+     * The location node is materialised rather than the reference redirected, because
+     * `location: null` is the absence of a filter, not a claim that no battlefield was
+     * named - the sentence named one, indefinitely. Writing it down as
+     * `determiner: 'a'` over the battlefield card type states exactly what the words say.
+     *
+     * Only reached when no real battlefield selection exists, and only under the caller's
+     * gate (a place pronoun is actually dangling somewhere), so a card that says "at a
+     * battlefield" and never refers back to it is left exactly as it was. `location === null`
+     * also keeps the search off the zone the dangling reference itself sits in.
+     *
+     * @param list<array<string, mixed>> $steps mutated in place
+     */
+    private function mintImplicitBattlefieldLocation(array &$steps): ?string
+    {
+        $minted = null;
+        $visit = function (&$node) use (&$visit, &$minted): void {
+            if (!is_array($node) || $minted !== null) {
+                return;
+            }
+            if (($node['zoneId'] ?? null) === 'battlefield'
+                && array_key_exists('location', $node) && $node['location'] === null
+            ) {
+                $minted = 'binding_' . $this->nextBindingId++;
+                $node['location'] = [
+                    'bindingId' => $minted,
+                    'determiner' => 'a',
+                    'quantity' => null,
+                    'filter' => [
+                        'cardTypeIds' => ['battlefield'],
+                        'tags' => [],
+                        'lacksTags' => [],
+                        'controller' => null,
+                        'namedConditions' => [],
+                        'lacksNamedConditions' => [],
+                        'hasKeywordIds' => [],
+                        'excludes' => null,
+                        'statComparisons' => [],
+                        'hasNamedTag' => null,
+                    ],
+                    'zone' => null,
+                    'reference' => null,
+                ];
+
+                return;
+            }
+            foreach ($node as $key => $value) {
+                if (is_array($value)) {
+                    $visit($node[$key]);
+                }
+            }
+        };
+        foreach ($steps as $index => $step) {
+            $visit($steps[$index]);
+        }
+
         return $minted;
+    }
+
+    /**
+     * Points every dangling pronoun inside a `for_each` body at the item being iterated.
+     *
+     * Recursive, because a for_each can sit at any depth (inside a conditional's branch, a
+     * nested sequence, another loop). The body is filled with the loop's OWN
+     * `each.bindingId`, which is why this must run before the sequence-wide passes: they are
+     * blind to scope and would let an outer Choose answer a pronoun the loop binds.
+     *
+     * @param array<string, mixed> $step
+     *
+     * @return array<string, mixed>
+     */
+    private function fillForEachIteratorBindings(array $step): array
+    {
+        if (($step['kind'] ?? null) === 'for_each'
+            && is_string($step['each']['bindingId'] ?? null)
+            && is_array($step['effect'] ?? null)
+        ) {
+            $step['effect'] = $this->fillDanglingTargetBindings($step['effect'], $step['each']['bindingId'], false);
+
+            return $step;
+        }
+
+        foreach ($step as $key => $value) {
+            if (is_array($value)) {
+                $step[$key] = $this->fillForEachIteratorBindings($value);
+            }
+        }
+
+        return $step;
+    }
+
+    /**
+     * Turns a dangling place pronoun into `is_at_my_battlefield` under an "if I am at a
+     * battlefield" condition.
+     *
+     * Confined to a `conditional` whose condition is exactly that predicate on the ability's
+     * own source: outside it there is nothing entitling a place pronoun to mean the source's
+     * location, and reading it that way anywhere else would silently relocate effects.
+     *
+     * @param array<string, mixed> $step
+     *
+     * @return array<string, mixed>
+     */
+    private function resolvePlaceToSourceBattlefield(array $step): array
+    {
+        if (($step['kind'] ?? null) !== 'conditional'
+            || ($step['condition']['kind'] ?? null) !== 'named'
+            || ($step['condition']['conditionId'] ?? null) !== 'is_at_battlefield'
+            || ($step['condition']['of']['reference']['role'] ?? null) !== 'self'
+        ) {
+            return $step;
+        }
+
+        foreach (['then', 'else'] as $branch) {
+            if (is_array($step[$branch] ?? null)) {
+                $step[$branch] = $this->pointPlaceAtSourceBattlefield($step[$branch]);
+            }
+        }
+
+        return $step;
+    }
+
+    /**
+     * @param array<string, mixed>|mixed $node
+     *
+     * @return array<string, mixed>|mixed
+     */
+    private function pointPlaceAtSourceBattlefield($node)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+
+        // `array_key_exists`, not `?? null === null`: a dangling reference IS a null, so the
+        // coalescing form cannot tell "the key holds null" (what we are looking for) from
+        // "the key is absent" - it returns the fallback either way and the branch never fires.
+        $reference = $node['zone']['location']['reference'] ?? null;
+        if (($node['zone']['zoneId'] ?? null) === 'battlefield'
+            && is_array($reference)
+            && ($reference['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $reference) && $reference['targetBindingId'] === null
+            && is_array($node['filter'] ?? null)
+        ) {
+            $node['zone']['location'] = null;
+            $conditions = $node['filter']['namedConditions'] ?? [];
+            if (!in_array('is_at_my_battlefield', $conditions, true)) {
+                $conditions[] = 'is_at_my_battlefield';
+            }
+            $node['filter']['namedConditions'] = $conditions;
+
+            return $node;
+        }
+
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->pointPlaceAtSourceBattlefield($value);
+        }
+
+        return $node;
     }
 
     /**
@@ -4876,6 +5092,10 @@ final class SequenceEffectParser
     private function tryParseTwoClausesJoinedByAnd(array $sentence): ?array
     {
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canonicalWords = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            $words,
+        );
 
         // "you may PAY [Body] AND EXHAUST THIS to ready it." (Mistfall
         // ogn-152-298, Spirit Wheel sfd-144-221) - here "and" joins two parts
@@ -4910,9 +5130,67 @@ final class SequenceEffectParser
             }
         }
 
-        $next = $words[$andIndex + 1] ?? null;
+        // "gain control of it AND YOU MAY MAKE NEW CHOICES for it" (Rebuttal ven-152-166) -
+        // the second clause may open with its own "you may" before the verb. The check below
+        // looks at the word right after the connector, so an optional marker there hid the
+        // verb behind it and the whole clause was dropped - on a card whose second half is the
+        // reason to play it. The marker is left IN the tokens handed to the wrapper parser,
+        // which strips it itself and wraps the result in an `optional`; only this lookahead
+        // steps over it.
+        $verbAt = $andIndex + 1;
+        if (($canonicalWords[$verbAt] ?? null) === 'you' && ($canonicalWords[$verbAt + 1] ?? null) === 'may') {
+            $verbAt += 2;
+        } elseif (($words[$verbAt] ?? null)?->type === LexicalTokenType::Player) {
+            // "They reveal their hand AND YOU CHOOSE a Mind card from it." (Decree of
+            // Strength ven-085-166) - the second conjunct has its OWN subject, and a change
+            // of subject is the strongest evidence there is that these are two clauses and
+            // not one. Stepped over only for the lookahead: the subject stays in the tokens
+            // the wrapper parser receives, which is what makes the second effect belong to
+            // that player rather than to the ability's default subject.
+            $verbAt++;
+        }
+
+        $next = $words[$verbAt] ?? null;
         $nextIsVerb = $next !== null && ($next->type === LexicalTokenType::Action
-            || ($next->type === LexicalTokenType::Modifier && mb_strtolower($next->canonical ?? $next->raw) === 'give'));
+            || ($next->type === LexicalTokenType::Modifier && mb_strtolower($next->canonical ?? $next->raw) === 'give')
+            // "choose" is not an Action token at all - the Lexicon folds it into the Target
+            // type with canonical 'chosen', the same token "the chosen unit" produces. Read
+            // as a type test alone, a whole "and you choose ..." conjunct was invisible.
+            || ($next->type === LexicalTokenType::Target && mb_strtolower($next->canonical ?? $next->raw) === 'chosen')
+            // "make new choices" has no Lexicon entry at all and arrives as three plain
+            // words, so a token-type test alone can never see it as a verb.
+            || array_slice($canonicalWords, $verbAt, 3) === ['make', 'new', 'choices']);
+        // "DEAL 4 TO that unit AND 1 TO each other enemy unit there." (Crescent Strike
+        // unl-072-219) - verb elision under coordination: the second conjunct repeats the
+        // argument frame (<amount> to <target>) and leaves the verb to be understood from
+        // the first. There is no verb after "and", so the test below rejected the split and
+        // the whole second conjunct - the card's area damage - sat in the first node's
+        // _unparsedContext.
+        //
+        // Detected by FRAME MATCH, not by verb name: both conjuncts must read
+        // <Number> "to" …, and the first must open with an Action. That is what makes the
+        // elision recoverable, and it keeps the branch from being a rule about "deal" that
+        // the next card with this shape would not benefit from. The first clause's verb
+        // token is prepended to the second and both halves go through the ordinary wrapper
+        // parser, so the two nodes are built by the same path and cannot drift.
+        if (!$nextIsVerb
+            && ($words[0] ?? null)?->type === LexicalTokenType::Action
+            && ($words[1] ?? null)?->type === LexicalTokenType::Number
+            && ($canonicalWords[2] ?? null) === 'to'
+            && ($words[$andIndex + 1] ?? null)?->type === LexicalTokenType::Number
+            && ($canonicalWords[$andIndex + 2] ?? null) === 'to'
+        ) {
+            $firstGapped = $this->wrapperParser->parse(array_slice($words, 0, $andIndex));
+            $secondGapped = $this->wrapperParser->parse(
+                [$words[0], ...array_slice($words, $andIndex + 1)],
+            );
+            if (($firstGapped['kind'] ?? null) !== 'unresolved'
+                && ($secondGapped['kind'] ?? null) !== 'unresolved'
+            ) {
+                return [$firstGapped, $secondGapped];
+            }
+        }
+
         if (!$nextIsVerb) {
             return null;
         }
