@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.132"
+                "2.134"
             ]
         },
         "cardId": {
@@ -374,7 +374,7 @@
                         "string",
                         "null"
                     ],
-                    "$comment": "Required when role='event_param': names which parameter of the enclosing TriggerNode's event this refers to (e.g. 'card' on card_discarded, to refer to the discarded card itself)."
+                    "$comment": "Required when role='event_param': names which parameter of the enclosing TriggerNode's event this refers to (e.g. 'card' on card_discarded, to refer to the discarded card itself). Names a parameter, not a kind of parameter: an event carries both what it happened TO and who it happened BY, and which one a pronoun means is decided by the slot the reference sits in, not by the event. Valley of Idols (unl-218-219) is the worked example - 'When a player plays a unit here, THEY may pay [E]1 to [Buff] IT' resolves 'they' to card_played's 'controller' in an actor slot and 'it' to its 'card' in a target slot, one sentence, one event, two parameters. See SequenceEffectParser::ACTOR_SLOTS for the slot list."
                 },
                 "targetBindingId": {
                     "type": [
@@ -588,7 +588,7 @@
                         "null"
                     ],
                     "pattern": "^[a-z][a-z0-9_]*$",
-                    "$comment": "Set when this selection needs to be referenced again later in the same ability (see ReferenceNode.targetBindingId)."
+                    "$comment": "Set when this selection needs to be referenced again later in the same ability (see ReferenceNode.targetBindingId). Most ids are counter-drawn (\u0027binding_N\u0027) and carry no meaning; a few are STABLE WELL-KNOWN NAMES minted by a specific grammar shape - \u0027reveal_target_1\u0027 (the cards a look-at/reveal-top step exposed), \u0027cost_gated_choice_1\u0027 (a choice made inside a cost gate) and \u0027pool_selection_1\u0027 (the one card taken OUT of a reveal-top pool, as opposed to the pool itself). Those are fixed on purpose: the counter is shared across a whole corpus run, so spending one extra id renumbers the bindings of every card parsed afterwards. A consumer must treat all four forms as opaque and equal - the names are for humans reading a diff."
                 },
                 "determiner": {
                     "type": "string",

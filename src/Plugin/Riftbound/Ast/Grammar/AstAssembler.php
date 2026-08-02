@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.132';
+    private const SCHEMA_VERSION = '2.134';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -623,16 +623,76 @@ final class AstAssembler
             $effect = $this->sequenceParser->fillDanglingControllerRefsWithFixedRole($effect, $triggerReference['role']);
         }
 
-        if ($eventParamFilter !== null) {
-            // Any target_binding STILL dangling after SequenceEffectParser's
-            // own internal antecedent-fill pass (which already tried every
-            // CLOSER antecedent within the effect itself, e.g. a Choose step)
-            // can only mean "it"/"them" referring to the event's own object -
-            // safe to fill unconditionally, unlike the trigger-subject fill
-            // just above (which is deliberately scoped to non-sequence
-            // effects for the opposite reason: a closer antecedent might
-            // still be found WITHIN a multi-step sequence for that case).
-            $effect = $this->sequenceParser->fillDanglingReferencesWithEventParam($effect, 'card');
+        // Any target_binding STILL dangling after SequenceEffectParser's
+        // own internal antecedent-fill pass (which already tried every
+        // CLOSER antecedent within the effect itself, e.g. a Choose step)
+        // can only mean "it"/"them" referring to the event's own object -
+        // safe to fill unconditionally, unlike the trigger-subject fill
+        // just above (which is deliberately scoped to non-sequence
+        // effects for the opposite reason: a closer antecedent might
+        // still be found WITHIN a multi-step sequence for that case).
+        //
+        // That argument was written for `card_played` and then gated behind
+        // "did we also build a filter for it", which had nothing to do with
+        // it: the reasoning holds for ANY event that names an object. It now
+        // runs whenever the trigger's events share one, and the name comes
+        // from `EventDictionary.json` rather than the hardcoded 'card' - the
+        // dictionary has always declared these parameters (`unit_stunned`
+        // carries a `unit`, `card_played` a `card`) and nothing read them.
+        //
+        // Events that name NO object are the reason this is not
+        // unconditional: "When you conquer, ... give it +1 Might" has no
+        // conquered *object* in the dictionary - a battlefield and a player,
+        // nothing a pronoun points at - so filling would attach "it" to
+        // something the event does not carry. Those stay dangling and stay
+        // visible in `report-gaps`, which is the honest answer until the
+        // dictionary says otherwise.
+        // Third guard, and the one that took two readings of the artifacts to find: the
+        // trigger's subject must be a PLAYER, not a bound game object.
+        //
+        // "When YOU play a unit, ... buff it" - the subject is a player, the object is a
+        // separate card, and "it" is that card. But "When I ATTACK, you may play an
+        // Equipment ... and attach it" (Rell, Magnetic) has `gains_attacker_designation`,
+        // whose object is the attacker - which IS the ability's own source, already bound as
+        // the trigger subject. The pronouns left dangling in such an effect refer to things
+        // established later in the sentence (the Equipment just played, the cards just
+        // revealed), never back to the source, which the text would call "me".
+        // Rek'Sai filled three references that way, all three wrong.
+        //
+        // The rule falls straight out of the one the trigger-subject fill above already
+        // states: when the subject IS an object, that fill has already offered it as the
+        // antecedent, and anything still dangling afterwards means something else.
+        $subjectIsPlayer = ($triggerReference['bindingId'] ?? null) === null;
+
+        $eventObjectParam = is_string($result['eventObjectParam'] ?? null) && $subjectIsPlayer
+            ? $result['eventObjectParam']
+            : null;
+
+        // The third guard is about the OBJECT and applies to it alone. It says that when the
+        // trigger's subject is itself a game object, that object has already been offered as
+        // an antecedent, so a still-dangling pronoun means something else. That reasoning says
+        // nothing about the event's player, which the subject fill never offered - so the
+        // actor is taken whenever the dictionary names exactly one.
+        $eventActorParam = is_string($result['eventActorParam'] ?? null)
+            ? $result['eventActorParam']
+            : null;
+
+        // The literal belongs to the `$eventParamFilter` branch and to nothing else: that
+        // branch is built only for `events === ['card_played']`, whose declared object is
+        // named `card`. Leaving it as a bare `?? 'card'` on the call made it a fallback for
+        // the WHOLE gate instead, and opening that gate for the actor immediately proved how
+        // sharp it was - ten cards triggered by `conquered`/`held` got their pronouns filled
+        // with a `card` parameter those events do not declare ("replace THAT BATTLEFIELD"
+        // became a card), straight through the second guard. `PronounAntecedentTest`
+        // caught it, which is the whole reason that guard has a test of its own.
+        $objectParam = $eventObjectParam ?? ($eventParamFilter !== null ? 'card' : null);
+
+        if ($objectParam !== null || $eventActorParam !== null) {
+            $effect = $this->sequenceParser->fillDanglingReferencesWithEventParam(
+                $effect,
+                $objectParam,
+                $eventActorParam,
+            );
         }
 
         $node = [

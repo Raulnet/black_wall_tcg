@@ -106,6 +106,8 @@ final class SequenceEffectParser
         }
 
         $steps = [];
+        /** @var list<string> bindings minted by a Choose that picks a PLAYER, not an object */
+        $playerChooseBindingIds = [];
         $i = 0;
         $count = count($sentences);
 
@@ -248,6 +250,9 @@ final class SequenceEffectParser
                 $match = $targetParser->parse($targetWords);
                 $target = $match['target'] ?? ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => (object) [], 'zone' => null];
                 $target['bindingId'] = $bindingId;
+                if ($this->choosesAPlayer($targetWords)) {
+                    $playerChooseBindingIds[] = $bindingId;
+                }
                 $steps[] = ['kind' => 'choose', 'target' => $target];
 
                 // "Choose a friendly unit AND an enemy unit." (Challenge,
@@ -621,8 +626,27 @@ final class SequenceEffectParser
         // more (the mutual-damage shape already has its own dedicated
         // resolution above), which "it" means is genuinely ambiguous without
         // more grammar than corpus evidence currently justifies building.
+        // "Choose an opponent. THEY reveal their hand. Choose a card from it, and THEY discard
+        // that card." (Mindsplitter, Sabotage, and six more) - two Choose steps, so the
+        // "exactly one" rule above gave up and left all four pronouns dangling. But the two
+        // choices are not of the same KIND: one picks a player and one picks a card, and a
+        // pronoun in an actor slot can only mean the first while one in a target slot can only
+        // mean the second. Counted separately, each side has exactly one candidate and the
+        // ambiguity the guard was protecting against never existed here.
+        //
+        // The player-ness has to be recorded while parsing, because the built step does not
+        // carry it: the schema models players as ReferenceNode ROLES (`chosen_opponent`,
+        // `each_player`), not as filtered targets, so "an opponent" leaves TargetPhraseParser
+        // with an empty filter and the resulting Choose step is indistinguishable from one
+        // whose filter simply failed to parse. Two of these very cards have such a step
+        // ("a non-unit card" in Sabotage), so guessing from the empty filter would be wrong
+        // in exactly the population that matters.
         $chooseBindingIds = $this->collectChooseBindingIds($steps);
-        $antecedentBindingId = count($chooseBindingIds) === 1 ? $chooseBindingIds[0] : null;
+        $playerChooseBindingIds = array_values(array_intersect($playerChooseBindingIds, $chooseBindingIds));
+        $objectChooseBindingIds = array_values(array_diff($chooseBindingIds, $playerChooseBindingIds));
+
+        $actorAntecedentBindingId = count($playerChooseBindingIds) === 1 ? $playerChooseBindingIds[0] : null;
+        $antecedentBindingId = count($objectChooseBindingIds) === 1 ? $objectChooseBindingIds[0] : null;
 
         // "Take control of an enemy unit at a battlefield. Ready it. ...
         // recall it..." (Hostile Takeover) - NO separate "Choose" sentence
@@ -685,6 +709,107 @@ final class SequenceEffectParser
             $antecedentBindingId = $this->findAlreadyBoundBindingId($steps[0]);
         }
 
+        // "Look at the top 3 cards of your Main Deck. You may choose a card from among THEM
+        // and draw IT. Put THE REST into your trash." (Lightning Rush, and the same shape on
+        // ~20 more printings) - one sequence, two object antecedents. "Them" and "the rest"
+        // are the three-card POOL that step 0 established; "it" is the ONE card picked out of
+        // it. A single antecedent per sequence cannot say both, and saying only the pool is
+        // what the corpus did until now: every one of those cards read "draw the top 3 cards".
+        //
+        // Which one a pronoun means is decided by its SLOT, the same way actor and object are
+        // told apart above: `fromAmong` is by definition the pool a selection is made FROM, so
+        // it can only be the pool, and everything else refers to the selection. Claimed first
+        // for the same reason the actor pass runs first - whichever pass runs last would
+        // otherwise win every contested slot.
+        // Scanned across ALL steps, unlike the antecedent search above which deliberately
+        // stops at steps[0]. A pool need not open the sentence: Baited Hook is "Kill a
+        // friendly unit. LOOK AT THE TOP 5 CARDS... you may banish a unit from among them...
+        // then play IT" - restricting the search to steps[0] found no pool, skipped the mint,
+        // and let "it" fall back to naming all five cards. The shape test is what makes the
+        // wider scan safe; nothing else in the schema looks like a bound, quantified target
+        // drawn from the top of a main deck.
+        $poolAntecedentBindingId = null;
+        foreach ($steps as $step) {
+            $poolAntecedentBindingId = $this->findPoolBindingId($step);
+            if ($poolAntecedentBindingId !== null) {
+                break;
+            }
+        }
+
+        // "You may REVEAL A UNIT from among them and draw IT. Recycle the rest." (Ivern,
+        // Rift Herald, Ornn, Fate Weaver, Wild Claw, Double Trouble, and more) - the same two
+        // antecedents as Lightning Rush above, except the selection is an ACTION's target
+        // rather than a Choose step, so it never got a bindingId and there was nothing for
+        // "it" to point at. The pool won by default and every one of these cards read "draw
+        // the top N cards" - structurally valid, silently wrong, exactly the failure mode this
+        // pipeline keeps producing.
+        //
+        // Minting one now, under the same narrowness as the 'modifier' branch above: only when
+        // a pool exists, only when no Choose already answers, and only when a later step
+        // actually carries a dangling reference OUTSIDE a fromAmong slot to fill. Without that
+        // last condition this would spray a bindingId onto every "look at the top N, recycle
+        // the rest" card whose text never says "it" at all.
+        //
+        // The id is a FIXED name, not one drawn from $nextBindingId, for the same reason
+        // `reveal_target_1` and `cost_gated_choice_1` already are: that counter is shared
+        // across the whole corpus run, so consuming one extra id here renumbered the bindings
+        // of every card parsed afterwards - 245 artifacts rewritten for two real changes,
+        // with the dangling counter flat. A diff that large around an unmoved number is an
+        // error signal in itself, and this one was pure churn hiding the actual result.
+        // "Look at the top 2 cards of your Main Deck. DRAW ONE and recycle the other."
+        // (Called Shot; also "you may PLAY ONE" on Rek'Sai x2 and Void Burrower.) Here the
+        // selection is not a step of its own at all - it is the bare word "one" hanging off
+        // an otherwise target-less action, which no target parser claims, so it sat in
+        // _unparsedContext and the action read as "draw" with nothing said about what.
+        //
+        // Rewritten into the selection it means, which then flows through the same pool
+        // machinery as every other shape below rather than being a second path: one card,
+        // no filter, drawn `fromAmong` the pool. The word is removed from _unparsedContext
+        // because it is now represented - leaving it would keep reporting a loss that no
+        // longer happens.
+        if ($poolAntecedentBindingId !== null) {
+            $steps = array_map(
+                fn (array $step): array => $this->expandBareOneSelection($step, $poolAntecedentBindingId),
+                $steps,
+            );
+        }
+
+        // The condition used to also require the object antecedent to BE the pool, on the
+        // assumption that a sequence with a pool has nothing else to point at. Baited Hook
+        // disproves it: "Kill a friendly unit. Look at the top 5 cards... you may banish a
+        // unit from among them... and play IT." The killed unit is bound first and became the
+        // antecedent, the pool is a separate binding, and "it" is neither - it is the banished
+        // card. Requiring the two to coincide skipped the mint and left "play it" naming the
+        // unit the ability had just killed.
+        //
+        // What actually licenses the mint is the shape found below: an unbound selection drawn
+        // from the pool. When one exists, it is what a later pronoun means, whatever else the
+        // sequence happened to bind earlier.
+        if ($poolAntecedentBindingId !== null
+            && $this->hasDanglingSelectionReference(array_slice($steps, 1))
+            && $this->bindPoolSelection($steps, self::POOL_SELECTION_BINDING_ID)
+        ) {
+            $antecedentBindingId = self::POOL_SELECTION_BINDING_ID;
+        }
+
+        if ($poolAntecedentBindingId !== null && $poolAntecedentBindingId !== $antecedentBindingId) {
+            $steps = array_map(
+                fn (array $step): array => $this->fillDanglingPoolBindings($step, $poolAntecedentBindingId),
+                $steps,
+            );
+        }
+
+        // Order matters: the actor pass claims the "who" slots first, so the object pass that
+        // follows finds nothing left there and keeps its existing behaviour everywhere else.
+        // Running it second would let the object win every race, which is precisely the bug
+        // ("the played unit pays the energy") the slot split exists to prevent.
+        if ($actorAntecedentBindingId !== null) {
+            $steps = array_map(
+                fn (array $step): array => $this->fillDanglingActorBindings($step, $actorAntecedentBindingId),
+                $steps,
+            );
+        }
+
         if ($antecedentBindingId !== null) {
             $steps = array_map(fn (array $step): array => $this->fillDanglingTargetBindings($step, $antecedentBindingId), $steps);
         }
@@ -735,6 +860,19 @@ final class SequenceEffectParser
             }
             if ($kind === 'sequence' && is_array($step['steps'] ?? null)) {
                 $found = [...$found, ...$this->collectChooseBindingIds($step['steps'])];
+                continue;
+            }
+            // "You may CHOOSE a card from among them and draw it" (Lightning Rush) - the same
+            // argument as the 'conditional' descent above, for the wrapper that makes the
+            // choice optional: if the optional was declined there is no "it" to resolve
+            // either. Descending here was tried once WITHOUT the pool pass below and reverted,
+            // because a Choose found here pre-empts the findAlreadyBoundBindingId() fallback
+            // that "them" and "the rest" depend on - it fixed "it" and broke both of those.
+            // Safe now: the pool slots are claimed before this antecedent is ever applied.
+            foreach (['effect', 'then'] as $branch) {
+                if (is_array($step[$branch] ?? null)) {
+                    $found = [...$found, ...$this->collectChooseBindingIds([$step[$branch]])];
+                }
             }
         }
 
@@ -744,14 +882,23 @@ final class SequenceEffectParser
     /**
      * Finds the first already-assigned (non-null) TargetNode.bindingId
      * inside a single built step, recursing through 'cost_gated' (via
-     * 'then') and 'sequence' (via 'steps', first match wins) wrappers only
-     * - never into a 'conditional'/'modifier'/etc., since those aren't the
-     * shapes tryParseRevealTop()'s fixed 'reveal_target_1' binding (or any
-     * other leaf-assigned binding) can appear under for steps[0] in the
-     * corpus today. Companion to the "assign a fresh binding" branch just
-     * above it in parse() - that one is for a target with NO bindingId yet;
-     * this one is for a target that ALREADY has one from a leaf parser,
-     * which the other branch's bindingId===null guard deliberately skips.
+     * 'then'), 'optional' (via 'effect') and 'sequence' (via 'steps', first
+     * match wins) wrappers only - never into a 'conditional'/'modifier'/etc.,
+     * since those aren't the shapes tryParseRevealTop()'s fixed
+     * 'reveal_target_1' binding (or any other leaf-assigned binding) can
+     * appear under for steps[0] in the corpus today. Companion to the "assign
+     * a fresh binding" branch just above it in parse() - that one is for a
+     * target with NO bindingId yet; this one is for a target that ALREADY has
+     * one from a leaf parser, which the other branch's bindingId===null guard
+     * deliberately skips.
+     *
+     * Deliberately NOT widened to 'optional'. Tried, measured, reverted: Rek'Sai needs it
+     * (its whole pool step is optional, so "the rest" had nothing to point at), but this
+     * helper answers "any binding at all", and inside an optional that is as likely to be a
+     * COST as a selection - it handed Deceiver's "it" the card discarded to pay for the token
+     * ("discard 1 and exhaust me to play a Reflection token. IT becomes a copy...") and Star
+     * Spring's "they" a move target. Five cards broken for one fixed. What Rek'Sai actually
+     * needs is a POOL, and findPoolBindingId() below looks for that shape by name.
      *
      * @param mixed $step
      */
@@ -864,6 +1011,295 @@ final class SequenceEffectParser
         return false;
     }
 
+    /**
+     * Words naming a player rather than a game object.
+     *
+     * "an opponent" and "a player" are the only two forms the corpus uses in a Choose
+     * sentence; "each player"/"all opponents" are fixed roles that never mint a binding.
+     *
+     * @var list<string>
+     */
+    private const PLAYER_NOUNS = ['opponent', 'player'];
+
+    /**
+     * Does this Choose sentence's target phrase pick a PLAYER?
+     *
+     * Deliberately a whole-phrase test, not a substring one: "choose a unit THEY control"
+     * and "choose a card from THEIR hand" both mention a player without choosing one, and
+     * treating them as player choices would hand every later "it" to the wrong antecedent.
+     *
+     * @param list<string> $targetWords canonical words after the leading "choose"
+     */
+    private function choosesAPlayer(array $targetWords): bool
+    {
+        $words = array_values(array_filter(
+            $targetWords,
+            static fn (string $w): bool => !in_array($w, ['a', 'an', 'the'], true),
+        ));
+
+        return count($words) === 1 && in_array($words[0], self::PLAYER_NOUNS, true);
+    }
+
+    /**
+     * Points the dangling references in "who does this" slots at an earlier Choose.
+     *
+     * The mirror of fillDanglingTargetBindings, restricted to self::ACTOR_SLOTS: "Choose an
+     * opponent. THEY reveal their hand" means the reveal's `source` and its `fromZone.owner`,
+     * and nothing else in the sentence.
+     *
+     * @param array<string, mixed>|mixed $node
+     */
+    private function fillDanglingActorBindings($node, string $bindingId, bool $inActorSlot = false)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+
+        if ($inActorSlot
+            && in_array($node['role'] ?? null, ['target_binding', 'controller_of_binding', 'owner_of_binding'], true)
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
+            $node['targetBindingId'] = $bindingId;
+
+            return $node;
+        }
+
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->fillDanglingActorBindings(
+                $value,
+                $bindingId,
+                $inActorSlot || in_array($key, self::ACTOR_SLOTS, true),
+            );
+        }
+
+        return $node;
+    }
+
+    /**
+     * Points the dangling references in `fromAmong` slots at the pool an earlier step
+     * established.
+     *
+     * The third of the slot-aware fillers, alongside fillDanglingActorBindings and the
+     * general one below. `fromAmong` is the one slot whose meaning is fixed by the schema
+     * itself - "the candidate pool this selection is made FROM" - so it never wants the
+     * selection, only ever the set it came out of.
+     *
+     * @param array<string, mixed>|mixed $node
+     */
+    private function fillDanglingPoolBindings($node, string $bindingId, bool $inPoolSlot = false)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+
+        if ($inPoolSlot
+            && ($node['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
+            $node['targetBindingId'] = $bindingId;
+
+            return $node;
+        }
+
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->fillDanglingPoolBindings($value, $bindingId, $inPoolSlot || $key === 'fromAmong');
+        }
+
+        return $node;
+    }
+
+    /**
+     * Turns a target-less action whose only leftover word is "one" into a selection of one
+     * card from the pool.
+     *
+     * Narrow on purpose: the action must have NO target (so nothing is overwritten) and
+     * _unparsedContext must be exactly `['one']` (so "one" is unambiguously the object, not a
+     * fragment of a longer phrase the grammar failed on). Both hold for all four corpus cards
+     * with this wording, and nothing else in the corpus matches.
+     *
+     * @param array<string, mixed> $step
+     * @return array<string, mixed>
+     */
+    private function expandBareOneSelection(array $step, string $poolBindingId): array
+    {
+        if (($step['kind'] ?? null) === 'action'
+            && ($step['target'] ?? null) === null
+            && ($step['_unparsedContext'] ?? null) === ['one']
+        ) {
+            $step['target'] = [
+                'bindingId' => null,
+                'determiner' => 'a',
+                'quantity' => null,
+                'filter' => (object) [],
+                'zone' => null,
+                'reference' => null,
+                'fromAmong' => ['role' => 'target_binding', 'targetBindingId' => $poolBindingId],
+            ];
+            $step['_unparsedContext'] = [];
+
+            return $step;
+        }
+
+        // "You may reveal a spell WITH ENERGY COST 4 OR MORE FROM AMONG THEM and draw it."
+        // (Fate Weaver, the only corpus card in this state.) Here the selection IS a proper
+        // target - it just lost its `from among them`, because the stat qualifier in front of
+        // it failed to parse and took the rest of the phrase down with it. Every sibling card
+        // says "reveal a unit from among them" with nothing in between and parses fine.
+        //
+        // Only the trailing three words are claimed. The qualifier stays in _unparsedContext
+        // and stays reported: representing where the card comes from says nothing about which
+        // cards qualify, and pretending otherwise would turn a visible gap into a silent
+        // wrong answer.
+        $context = $step['_unparsedContext'] ?? null;
+        if (($step['kind'] ?? null) === 'action'
+            && is_array($context) && count($context) > 3
+            && is_array($step['target'] ?? null)
+            && ($step['target']['fromAmong'] ?? null) === null
+            && array_map('mb_strtolower', array_slice($context, -3)) === ['from', 'among', 'them']
+        ) {
+            $step['target']['fromAmong'] = ['role' => 'target_binding', 'targetBindingId' => $poolBindingId];
+            $step['_unparsedContext'] = array_values(array_slice($context, 0, -3));
+
+            return $step;
+        }
+
+        foreach ($step as $key => $value) {
+            if (is_array($value)) {
+                $step[$key] = $this->expandBareOneSelection($value, $poolBindingId);
+            }
+        }
+
+        return $step;
+    }
+
+    /**
+     * The binding of the card POOL a "look at / reveal the top N" step exposed, if the given
+     * step is one.
+     *
+     * Recognised by the shape rather than by position or by wrapper, which is what lets it
+     * descend safely where findAlreadyBoundBindingId() cannot: a bound target drawn from the
+     * TOP of a MAIN DECK with a quantity is a pool and can be nothing else. Rek'Sai wraps its
+     * pool in an 'optional' ("you may reveal the top 2 cards"), Void Burrower in a
+     * 'cost_gated' ("you may exhaust me to reveal the top 2"), and the difference between
+     * those two cards is only how the optionality happens to be worded - so both are walked,
+     * along with any nesting, and nothing that is not this shape can be mistaken for it.
+     *
+     * @param array<string, mixed>|mixed $step
+     */
+    private function findPoolBindingId($step): ?string
+    {
+        if (!is_array($step)) {
+            return null;
+        }
+
+        $target = $step['target'] ?? null;
+        if (is_array($target)
+            && is_string($target['bindingId'] ?? null)
+            && is_array($target['quantity'] ?? null)
+            && ($target['zone']['position'] ?? null) === 'top'
+            && ($target['zone']['zoneId'] ?? null) === 'main_deck'
+        ) {
+            return $target['bindingId'];
+        }
+
+        foreach ($step as $value) {
+            $found = $this->findPoolBindingId($value);
+            if ($found !== null) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The binding minted for "the one card taken out of the pool", when the grammar produced
+     * a selection with no binding of its own. Fixed rather than counter-drawn - see the call
+     * site. One per ability is enough: only ever one selection is bound.
+     */
+    private const POOL_SELECTION_BINDING_ID = 'pool_selection_1';
+
+    /**
+     * Is there a dangling reference that a pool SELECTION - not the pool itself - would
+     * answer? Anything inside a `fromAmong` is by definition about the pool and does not
+     * count.
+     *
+     * @param list<array<string, mixed>> $steps
+     */
+    private function hasDanglingSelectionReference(array $steps, bool $inPoolSlot = false): bool
+    {
+        foreach ($steps as $key => $node) {
+            if (!is_array($node)) {
+                continue;
+            }
+
+            if (!$inPoolSlot && $key !== 'fromAmong'
+                && ($node['role'] ?? null) === 'target_binding'
+                && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+            ) {
+                return true;
+            }
+
+            if ($this->hasDanglingSelectionReference($node, $inPoolSlot || $key === 'fromAmong')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Gives the first selection drawn FROM the pool a bindingId, so later pronouns can name
+     * it. Recognised by the shape the schema already defines it with: a target that has a
+     * `fromAmong` and no binding of its own.
+     *
+     * Skips steps[0] - that is the pool itself, whose own binding is the one being
+     * distinguished from.
+     *
+     * @param list<array<string, mixed>> $steps mutated in place
+     */
+    private function bindPoolSelection(array &$steps, string $bindingId): bool
+    {
+        for ($index = 1, $total = count($steps); $index < $total; $index++) {
+            if ($this->bindFirstPoolSelection($steps[$index], $bindingId)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<string, mixed>|mixed $node mutated in place
+     */
+    private function bindFirstPoolSelection(&$node, string $bindingId): bool
+    {
+        if (!is_array($node)) {
+            return false;
+        }
+
+        $target = $node['target'] ?? null;
+        if (is_array($target)
+            && is_array($target['fromAmong'] ?? null)
+            && ($target['bindingId'] ?? null) === null
+            // "Recycle the rest" is drawn from the pool too, but it is the LEFTOVER, not a
+            // selection anything later calls "it" - and it always says so with 'each'.
+            && ($target['determiner'] ?? null) !== 'each'
+        ) {
+            $node['target']['bindingId'] = $bindingId;
+
+            return true;
+        }
+
+        foreach ($node as $key => $value) {
+            if (is_array($value) && $this->bindFirstPoolSelection($node[$key], $bindingId)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function fillDanglingTargetBindings($node, string $bindingId)
     {
         if (!is_array($node)) {
@@ -903,21 +1339,133 @@ final class SequenceEffectParser
      * just a bindingId being filled in - so this rebuilds the node instead
      * of mutating one field.
      */
-    public function fillDanglingReferencesWithEventParam($node, string $eventParam)
+    /**
+     * Slots answering "who does this" — an event's object can never fill one, and its
+     * player parameter can fill nothing else.
+     *
+     * Not a guess: across the corpus these hold a player role 95-100% of the time (`owner`
+     * 139x `controller`, `by`/`chooser`/`payer` exclusively so), while `reference`,
+     * `excludes`, `of` and `fromAmong` hold objects. `source` is the mixed one — 54% player,
+     * a damage source being legitimately a unit sometimes — and is listed anyway: the two
+     * readings are indistinguishable here, and the corpus has no card where an event object
+     * is the antecedent of a `source` pronoun.
+     *
+     * @var list<string>
+     */
+    private const ACTOR_SLOTS = ['source', 'owner', 'by', 'chooser', 'payer', 'controllerRef'];
+
+    /**
+     * @param array<string, mixed>|mixed $node
+     */
+    public function fillDanglingReferencesWithEventParam(
+        $node,
+        ?string $objectParam,
+        ?string $actorParam = null,
+    ) {
+        // A pronoun binds to the NEAREST antecedent, and a Choose step in the same effect is
+        // nearer than the trigger. "When you play me, choose an opponent. THEY reveal their
+        // hand" (Mindsplitter): `card_played` declares a `controller`, but that is *you*,
+        // while "they" is the opponent just chosen. The binding is right there in the tree
+        // (`binding_150`) and simply never gets pointed at — a gap in the sequence antecedent
+        // pass, not something the event can answer. Refusing here keeps the reference
+        // dangling and visible instead of confidently naming the wrong player.
+        //
+        // Objects need no such guard: the sequence pass already binds an object pronoun to a
+        // preceding Choose, so whatever is still dangling by now is not that.
+        if ($actorParam !== null && $this->introducesBinding($node)) {
+            $actorParam = null;
+        }
+
+        return $this->fillEventParams($node, $objectParam, $actorParam, null);
+    }
+
+    /**
+     * @param array<string, mixed>|mixed $node
+     */
+    private function introducesBinding($node): bool
+    {
+        if (!is_array($node)) {
+            return false;
+        }
+
+        if (($node['kind'] ?? null) === 'choose' && is_string($node['target']['bindingId'] ?? null)) {
+            return true;
+        }
+
+        foreach ($node as $value) {
+            if ($this->introducesBinding($value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Fills what is still dangling with the event parameter matching the SLOT it sits in.
+     *
+     * Three slot kinds, and the whole substance of this pass is that they are not
+     * interchangeable — each was found by reading the changed artifacts, never by the
+     * dangling counter, which moved the right way throughout:
+     *
+     *  - WHAT (`$objectParam`) — the default. "When you ready a friendly unit, give IT +1
+     *    Might" (Pirate's Haven).
+     *  - WHO (`self::ACTOR_SLOTS`, `$actorParam`) — "When a player plays a unit here, THEY may
+     *    pay [E]1 to [Buff] IT" (Valley of Idols) has both in one sentence: `card_played`
+     *    answers the first with its `controller` and the second with its `card`. Filling both
+     *    from the object made the played *unit* pay the energy.
+     *  - WHERE (`location`) — filled by neither. "[Stun] an enemy unit at a battlefield, move
+     *    me to THAT BATTLEFIELD" (Vex, Mocking): `unit_stunned` declares a unit and a source
+     *    and no battlefield, so an object fill made the destination *be* the stunned unit.
+     *    No event in the dictionary carries the place it happened at, so this stays open.
+     *
+     * Unlike a fresh target_binding (which points BACK to a TargetNode already built
+     * elsewhere in the tree), the replacement is the WHOLE reference — the role itself
+     * changes — so this rebuilds the node rather than mutating one field.
+     *
+     * @param array<string, mixed>|mixed $node
+     * @param 'actor'|'location'|null    $slot
+     */
+    private function fillEventParams($node, ?string $objectParam, ?string $actorParam, ?string $slot)
     {
         if (!is_array($node)) {
             return $node;
         }
+
         if (($node['role'] ?? null) === 'target_binding'
             && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
         ) {
-            return ['role' => 'event_param', 'eventParam' => $eventParam];
+            $parameter = match ($slot) {
+                'actor' => $actorParam,
+                'location' => null,
+                default => $objectParam,
+            };
+
+            if ($parameter !== null) {
+                return ['role' => 'event_param', 'eventParam' => $parameter];
+            }
         }
+
         foreach ($node as $key => $value) {
-            $node[$key] = $this->fillDanglingReferencesWithEventParam($value, $eventParam);
+            $node[$key] = $this->fillEventParams(
+                $value,
+                $objectParam,
+                $actorParam,
+                $this->slotOf($key) ?? $slot,
+            );
         }
 
         return $node;
+    }
+
+    /** @return 'actor'|'location'|null */
+    private function slotOf(string|int $key): ?string
+    {
+        if ($key === 'location') {
+            return 'location';
+        }
+
+        return in_array($key, self::ACTOR_SLOTS, true) ? 'actor' : null;
     }
 
     /**

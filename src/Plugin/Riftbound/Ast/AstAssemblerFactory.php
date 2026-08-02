@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Ast;
 
 use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
+use App\Plugin\Riftbound\Ast\Lexing\EventParameterIndex;
 
 use App\Plugin\Riftbound\Ast\Grammar\AbilityShapeClassifier;
 use App\Plugin\Riftbound\Ast\Grammar\ActionEffectParser;
@@ -80,7 +81,11 @@ final class AstAssemblerFactory
         );
         $triggerSubjectParser = new TriggerSubjectParser($targetPhraseParser);
         $triggerVerbMap = new TriggerVerbMap();
-        $triggerParser = new TriggerClauseParser($triggerSubjectParser, $triggerVerbMap);
+        $triggerParser = new TriggerClauseParser(
+            $triggerSubjectParser,
+            $triggerVerbMap,
+            new EventParameterIndex($dictionariesDir . '/EventDictionary.json'),
+        );
 
         $costParser = new CostClauseParser($targetPhraseParser);
 

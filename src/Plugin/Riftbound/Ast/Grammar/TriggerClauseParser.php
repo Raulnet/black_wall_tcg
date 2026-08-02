@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
+use App\Plugin\Riftbound\Ast\Lexing\EventParameterIndex;
+
 use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 
@@ -65,6 +67,12 @@ final class TriggerClauseParser
     public function __construct(
         private readonly TriggerSubjectParser $subjectParser,
         private readonly TriggerVerbMap $verbMap,
+        /**
+         * Surfaced on the parse result (not on the emitted node) so `AstAssembler` can point
+         * a bare "it" at the object the trigger just happened to, without taking a
+         * seventeenth constructor dependency of its own.
+         */
+        private readonly ?EventParameterIndex $eventParameters = null,
     ) {
     }
 
@@ -205,7 +213,12 @@ final class TriggerClauseParser
             '_unparsedContext' => $unparsedWords,
         ];
 
-        return ['triggerNode' => $triggerNode, 'remainderTokens' => $remainderTokens];
+        return [
+            'triggerNode' => $triggerNode,
+            'remainderTokens' => $remainderTokens,
+            'eventObjectParam' => $this->eventParameters?->sharedObjectParameter($eventIds),
+            'eventActorParam' => $this->eventParameters?->sharedActorParameter($eventIds),
+        ];
     }
 
     /**
@@ -267,7 +280,12 @@ final class TriggerClauseParser
             '_unparsedContext' => [],
         ];
 
-        return ['triggerNode' => $triggerNode, 'remainderTokens' => array_slice($clauseTokens, $pos)];
+        return [
+            'triggerNode' => $triggerNode,
+            'remainderTokens' => array_slice($clauseTokens, $pos),
+            'eventObjectParam' => $this->eventParameters?->sharedObjectParameter($eventIds),
+            'eventActorParam' => $this->eventParameters?->sharedActorParameter($eventIds),
+        ];
     }
 
     /**

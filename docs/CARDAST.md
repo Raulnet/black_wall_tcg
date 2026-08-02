@@ -165,6 +165,7 @@ trajectoire, pour savoir si l'effort paie encore :
 |---|---|---|
 | Cartes perdant du texte | 252 / 1 180 (21,4 %) | **179 (15,2 %)** |
 | Nœuds | 290 | **196** |
+| Références pendantes | 49 | **37** |
 | Nœuds non résolus | 0 | 0 |
 
 Ce qui reste n'est pas une liste de trous mais **des chantiers de modélisation**, chacun
@@ -172,7 +173,8 @@ demandant une décision :
 
 | Chantier | Taille | Nature |
 |---|---|---|
-| **Paramètres d'événement** | ~45 cartes | Le vrai correctif des références pendantes : « When you ready a friendly unit, give **it** … » — l'unité rendue prête n'est capturée nulle part, le déclencheur ne retient que son *sujet* |
+| **Sélection hors forme `fromAmong`** | ~6 | Fate Weaver, Called Shot, Stacked Deck, Void Burrower, Rek'Sai : même phrase « reveal … and draw **it** » mais la sélection ne sort pas avec un `fromAmong`, donc la passe vivier/sélection (§7) ne la reconnaît pas. C'est la forme du nœud à réparer, pas l'antécédent |
+| **Événements sans objet** | ~8 cartes | `conquered` et `held` déclarent un joueur et un battlefield ; leurs pronoms (« that battlefield », « there ») sont des **lieux**. Leur donner un objet serait inventer un participant : c'est un typage de paramètre à décider, pas une ligne à ajouter |
 | Répartition de dégâts | 4 | « split among », « each of up to two units » |
 | Montants dynamiques | 3 | « equal to my Assault », « equal to the damage marked on it » |
 | Destinations restantes | 3 | « to a **different** battlefield » — la seule forme qui exigerait vraiment un ajout au vocabulaire `namedConditions` |
@@ -181,7 +183,152 @@ demandant une décision :
 `gain_point` (20 nœuds) est du **bruit** : le mot « point » traîne à côté d'un montant déjà
 parsé. À nettoyer côté lexique ou à ignorer.
 
-## 7. Où est passé le reste
+<a id="antecedents"></a>
+## 7. Les antécédents de pronom — ce qui est câblé et ce qui ne l'est pas
+
+« When you buff a friendly unit, … ready **it**. » Le pronom désigne l'objet de l'événement.
+`EventDictionary.json` **déclarait déjà** ces paramètres (`unit_buffed` porte un `unit`,
+`card_played` un `card`) et rien ne les lisait : `EventParameterIndex` est le lecteur, et il
+lit le JSON plutôt que de recopier la carte en PHP — une seconde copie est ce qui se périme.
+
+**Ce que « déclarer un objet » veut dire au dictionnaire.** La première version de l'index
+filtrait sur le **type** `card` seul et jetait tous les `game_object`, en supposant qu'ils
+étaient tous des `source`. Faux : ce type couvre les deux rôles et c'est le **nom** qui les
+sépare — sept événements déclarent un `object` (`required: true`, ce à quoi l'événement
+arrive), huit un `source` (`required: false`, ce qui l'a causé). `chosen`, `unit_readied` et
+`move_completed` déclaraient donc leur objet depuis toujours, et l'index les refusait. Le
+dictionnaire ne manquait de rien ; le lecteur était trop étroit. Corriger le filtre en
+`type === 'card' || name === 'object'` a débloqué quatre cartes.
+
+Un pronom encore pendant après la passe d'antécédents de la séquence **peut** désigner un
+paramètre de l'événement. Lequel dépend du **slot** où il se trouve, et c'est là qu'est la
+substance : une lecture naïve remplit 16 abilities dont **7 à tort**.
+
+| Slot | Rempli avec | Exemple |
+|---|---|---|
+| **QUOI** (défaut) | l'objet de l'événement | « When you ready a friendly unit, give **it** +1 Might » → `unit_readied.object` |
+| **QUI** (`ACTOR_SLOTS`) | son paramètre `player` | « When a player plays a unit here, **they** may pay [E]1 » → `card_played.controller` |
+| **OÙ** (`location`) | rien | « move me to **that battlefield** » — aucun événement du dictionnaire ne porte le lieu où il s'est produit |
+
+Valley of Idols est l'exemple de travail parce qu'il porte les trois questions dans une seule
+phrase : « When a player plays a unit here, **they** may pay [E]1 to [Buff] **it** » —
+`card_played` répond au premier pronom par son `controller` et au second par son `card`. Une
+passe qui ne connaît que l'objet fait *payer l'énergie à l'unité jouée*.
+
+Le partage des slots n'est pas une intuition : `owner` porte un rôle de joueur 95 % du temps,
+`by`/`chooser`/`payer` toujours, tandis que `reference`, `excludes`, `of` et `fromAmong`
+portent des objets. `source` est le cas mixte (54 %, une source de dégâts pouvant
+légitimement être une unité) : il est classé acteur, aucune carte du corpus n'y mettant un
+objet d'événement.
+
+Trois gardes s'ajoutent au choix du slot :
+
+| Garde | Contre-exemple |
+|---|---|
+| L'événement doit déclarer le paramètre, et **un seul** | `conquered` porte un joueur et un battlefield, rien qu'un pronom-objet vise ; `combat_opened` porte un `attacker` **et** un `defender`, donc aucun acteur |
+| Le sujet du déclencheur doit être un joueur — *pour l'objet seul* | « When **I** attack, … play an Equipment and attach **it** » — l'objet de `gains_attacker_designation` est la source elle-même, déjà offerte ; « it » est l'Equipment. Ce raisonnement ne dit rien du joueur de l'événement, que le remplissage de sujet n'a jamais proposé |
+| Un binding de l'effet l'emporte — *pour l'acteur* | « choose an opponent. **They** reveal their hand » (Mindsplitter) : `card_played.controller`, c'est *vous*, pas l'opponent choisi. Un pronom se lie au **plus proche** antécédent, et un `choose` de la séquence est plus proche que le déclencheur |
+
+Tout cela a été trouvé **en relisant les artefacts modifiés**, jamais par le compteur, qui
+allait dans le bon sens à chaque étape :
+
+- la lecture naïve : 49 → 33, sept remplissages faux ;
+- la séparation QUI/QUOI a **annulé deux remplissages du lot précédent** — Valley of Idols
+  faisait payer l'énergie à l'unité jouée, Mindsplitter faisait révéler sa main à la carte
+  jouée — **sans bouger le compteur d'un point** ;
+- l'ouverture aux acteurs a d'abord donné 38 → 29, dont **dix cartes fausses** : ouvrir la
+  porte pour l'acteur réactivait un repli `?? 'card'` posé pour un autre chemin, qui
+  inventait un paramètre `card` sur `conquered`/`held` (« replace **that battlefield** »
+  devenait une carte) en traversant la première garde. Le compteur applaudissait ; c'est
+  `PronounAntecedentTest` qui a arrêté le coup. Réparé, le vrai résultat est **38 → 36**,
+  soit exactement les deux cartes que le relevé préalable annonçait.
+
+Cette dernière est la leçon du chantier : **un repli placé sur l'appel plutôt que sur sa
+condition devient le défaut de tout ce qui ouvrira la porte ensuite.**
+
+`PronounAntecedentTest` asservit les gardes autant que les remplissages, et vérifie la
+*valeur* du paramètre, pas seulement sa présence — une version antérieure se contentait
+d'exiger que l'objet n'atterrisse pas dans un slot d'acteur, ce qu'un remplissage du mauvais
+joueur aurait satisfait tout autant.
+
+### Le `choose` de joueur, l'autre antécédent
+
+Le déclencheur n'est pas la seule source d'antécédents : un `choose` plus tôt dans la même
+séquence en est une, et **la plus proche** — c'est elle qui gagne. Le mécanisme existait mais
+abandonnait dès qu'une séquence contenait deux `choose`, ce qui laissait pendants les
+pronoms de « Choose an opponent. **They** reveal **their** hand. Choose a card from it, and
+**they** discard that card » — Mindsplitter et Sabotage, les deux seules cartes du corpus à
+enchaîner un `choose` de joueur et un `choose` d'objet dans la même séquence. Les douze
+autres impressions de « choose an opponent/a player » n'ont qu'un `choose` et étaient déjà
+servies, correctement, par la passe d'objet.
+
+Les deux choix ne sont pourtant pas du même genre : l'un prend un joueur, l'autre une carte.
+Comptés séparément, chaque camp n'a qu'un seul candidat et l'ambiguïté redoutée n'existe pas.
+
+Le caractère « joueur » doit être **enregistré au parse**, pas déduit de l'AST : le schéma
+modélise les joueurs comme des *rôles* de `ReferenceNode`, jamais comme des cibles filtrées,
+donc « an opponent » ressort avec un filtre vide — indiscernable d'un filtre qui a échoué à
+parser. Sabotage porte les deux cas (« a non-unit card » échoue aussi), donc deviner d'après
+le filtre vide serait faux dans exactement la population concernée.
+
+Le test se fait sur la phrase entière : « choose a unit **they** control » et « choose a card
+from **their** hand » mentionnent un joueur sans en choisir un.
+
+**Le compteur a empiré et c'était le bon résultat** : 36 → 38. Quatre cartes ont *perdu* un
+antécédent qu'elles avaient — et qui était faux dans les quatre cas :
+
+| Carte | Pronom | Pointait sur | Est |
+|---|---|---|---|
+| Call to Battle | « the same **battlefield** » | l'opponent choisi | le battlefield de la 1re phrase |
+| Decree of Strength | « that **card** » | l'opponent choisi | la carte Mind choisie |
+| Kharox | « play **it** » | l'opponent choisi | l'unité choisie dans son trash |
+| Glowstone | « recall **it** » | le joueur choisi | la pierre elle-même |
+
+Les slots d'acteur, eux, conservent le binding joueur — c'est toute la séparation. Kharox y
+gagne même « a unit in **their** trash », dont le `zone.owner` vise désormais le bon joueur.
+
+### Le vivier et sa sélection — deux antécédents dans une séquence
+
+« Look at the top 3 cards of your Main Deck. You may reveal a unit from among **them** and
+draw **it**. Recycle **the rest**. » Trois pronoms, deux référents : « them » et « the rest »
+sont le **vivier** de trois cartes, « it » est la **carte tirée** de ce vivier.
+
+Le modèle ne portait qu'un antécédent par séquence. Le vivier gagnait donc tous les slots, et
+**dix cartes affirmaient « draw the top 3 cards »** — Ivern ×2, Rift Herald ×2, Ornn ×2,
+Double Trouble, Wild Claw, Reinforce, Baited Hook.
+
+Le slot tranche, une troisième fois : `fromAmong` est défini par le schéma comme « le vivier
+dont la sélection est tirée », donc il ne peut être que le vivier ; tout le reste vise la
+sélection. La passe vivier est appliquée **en premier**, pour la même raison que la passe
+acteur : celle qui passe en dernier rafle tout slot contesté.
+
+Deux formes, deux traitements :
+
+- **la sélection a déjà un binding** (Lightning Rush : « you may **choose** a card from among
+  them ») — il suffit de la rendre visible, en descendant dans les corps `optional`. Cette
+  descente avait été essayée seule et annulée au chantier précédent : elle réparait « it » et
+  cassait « them » et « the rest ». Elle est sûre maintenant que les slots vivier sont servis
+  avant. Kharox en profite au passage ;
+- **elle n'en a pas** (Ivern : « you may **reveal a unit** from among them ») — c'est la cible
+  d'une action, pas un `choose`, donc rien n'existait à viser. Un binding est frappé, sous les
+  mêmes garde-fous que la branche `modifier` voisine : seulement s'il y a un vivier, seulement
+  si aucun `choose` ne répond déjà, et seulement si une étape ultérieure porte réellement une
+  référence pendante **hors** d'un `fromAmong`. Le nœud « Recycle the rest » est écarté par son
+  déterminant `each` : c'est le reliquat, pas une sélection.
+
+**Le compteur n'a pas bougé d'un point** (37) et dix cartes ont changé de sens. Ces références
+n'étaient pas pendantes : elles étaient remplies, avec confiance, avec le mauvais référent.
+`report-gaps` ne pouvait pas les voir. C'est la classe de défaut la plus coûteuse du pipeline,
+et la seule protection est un test qui affirme une **valeur**.
+
+> **L'identifiant frappé est un nom fixe** (`pool_selection_1`), pas un tirage de
+> `$nextBindingId`. Ce compteur est partagé par tout un run de corpus : dépenser un identifiant
+> de plus renumérote les bindings de **toutes** les cartes analysées ensuite. La première
+> version l'a fait — 245 artefacts réécrits pour deux changements réels, compteur immobile.
+> Un diff de cette taille autour d'un nombre qui ne bouge pas est un signal d'erreur en soi,
+> et celui-là masquait entièrement le résultat.
+
+## 8. Où est passé le reste
 
 `docs/CLAUDE_CODE_HANDOFF.md` conserve, en annexe :
 
