@@ -246,6 +246,110 @@ final class RiftboundPermissionKpi
     }
 
     /**
+     * KPI 25 — the copies the deck is not allowed to play.
+     *
+     * `Card::$banned` was the last column of the `cards` table no KPI read, and it is the one
+     * field of that table **no importer writes**: the card source carries no legality
+     * information, so it is entered by hand and survives the reimports that overwrite
+     * everything else (`.agent/database.md`). A field maintained by hand and read by nothing
+     * is a field that silently rots.
+     *
+     * It belongs with the Domain Identity rather than beside a probability, because it
+     * answers the same question: **what may this deck contain.** 103.1.b.1 gives one half —
+     * the Domains — and the banlist gives the other.
+     *
+     * **Reported, never enforced**, exactly like `offIdentityCopies`. This analyser applies no
+     * construction rule; refusing to analyse a deck holding a banned card would answer a
+     * different question from the one asked, and a deck played privately is a legitimate
+     * thing to want numbers about.
+     *
+     * Every section is counted, not only the main deck: a banned card in the sideboard is
+     * just as illegal in a sanctioned game, and the substitution machinery would happily move
+     * it into the main deck.
+     *
+     * **A booleanic banlist is per-format in name only.** `.agent/database.md` is explicit
+     * that legality is defined by format and that this flag means "banned in the format we
+     * care about" and nothing more. `format` is therefore reported as `null` — the honest
+     * value — rather than inventing a name for a format the schema does not model.
+     *
+     * @return array{
+     *     legal: bool,
+     *     format: string|null,
+     *     bannedCopies: int,
+     *     bannedCards: array<string, array{name: string, copies: int, sections: list<string>}>,
+     *     bySection: array<string, int>
+     * }
+     */
+    public function legality(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $bannedCards = [];
+        $bySection = [];
+        $copies = 0;
+
+        foreach ($this->sections($composition) as $section => $pile) {
+            $bySection[$section] = 0;
+            foreach ($pile as $originId => $entry) {
+                if (!$entry['card']->isBanned()) {
+                    continue;
+                }
+
+                $originId = (string) $originId;
+                $quantity = $entry['quantity'];
+                $copies += $quantity;
+                $bySection[$section] += $quantity;
+
+                $seen = $bannedCards[$originId] ?? [
+                    'name' => $window->cardName($entry['card'], $originId),
+                    'copies' => 0,
+                    'sections' => [],
+                ];
+                $seen['copies'] += $quantity;
+                $seen['sections'][] = $section;
+                $bannedCards[$originId] = $seen;
+            }
+        }
+
+        ksort($bannedCards);
+
+        return [
+            'legal' => $copies === 0,
+            // The flag is a boolean, so it cannot name the format it applies to. Saying
+            // `null` is the honest answer; a `card_legality` table keyed by (card, format)
+            // is what a real multi-format answer would need.
+            'format' => null,
+            'bannedCopies' => $copies,
+            'bannedCards' => $bannedCards,
+            'bySection' => $bySection,
+        ];
+    }
+
+    /**
+     * Every pile of the deck, keyed by section id — the same six the composition snapshot
+     * uses, so a banned copy is reported under the section a reader will look for it in.
+     *
+     * @return array<string, array<string, array{card: \App\Plugin\Riftbound\Entity\CardRiftbound, quantity: int}>>
+     */
+    private function sections(RiftboundDeckComposition $composition): array
+    {
+        $single = static function (?object $card): array {
+            $originId = $card?->getOriginId();
+
+            return $originId === null || $originId === '' ? [] : [$originId => ['card' => $card, 'quantity' => 1]];
+        };
+
+        return [
+            'legend' => $single($composition->championLegend),
+            'champion' => $single($composition->chosenChampion),
+            'main' => $composition->mainCards,
+            'rune' => $composition->runeCards,
+            'battlefield' => $composition->battlefields,
+            'sideboard' => $composition->sideboardCards,
+        ];
+    }
+
+    /**
      * Main deck cards carrying a Permissive keyword, keyed by origin id.
      *
      * A card printing the keyword is `scope: card` — it is playable from hand on the

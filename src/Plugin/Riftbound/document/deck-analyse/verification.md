@@ -5,14 +5,14 @@
 
 
 ```bash
-php bin/phpunit                                    # 142 tests, tous verts
+php bin/phpunit                                    # 149 tests, tous verts
 php bin/console lint:container                     # OK
 php bin/console debug:container --tag=app.deck_analyse
 make db && docker compose exec php php bin/console doctrine:schema:validate
 docker compose exec php php bin/console app:deck:analyse --game=riftbound
 ```
 
-- **117 tests dédiés** (13 + 7 + 86 + 11) : `HypergeometricTest` (dont le cas de référence
+- **124 tests dédiés** (13 + 7 + 93 + 11) : `HypergeometricTest` (dont le cas de référence
   40 cartes / 3 copies / main de 4 ≈ 27,73 %), `DeckAnalyseServiceTest` (dispatch,
   versionnage, échec bruyant), `RiftboundDeckAnalyseTest` (un test par KPI, la borne d'usage
   et le snapshot de composition), `RiftboundRecursionProfilerTest` (lecture d'AST et
@@ -113,6 +113,44 @@ sans aucune copie `[Reaction]` et sans réponse payable au T1, et son Legend por
 ability `[Action]` à coût nul disponible dès le tour 1.** Les deux KPI répondent sur le même
 deck et aucun ne le voit seul — c'est précisément pour ça qu'ils sont dans la même famille
 ([`kpi-permission.md`](kpi-permission.md)).
+
+<a id="effets"></a>
+## Ce que la vérification des KPI 23-25 a donné
+
+Les trois KPI d'effets ont été mesurés sur les 16 decks, en relisant les lignes
+`deck_analyse` écrites par `app:deck:analyse` — donc en vérifiant le chemin de persistance
+en même temps que le calcul.
+
+**Le résultat le plus important est arrivé avant le code.** L'ensemble d'effets du
+[KPI 23](kpi-board.md#kpi-23) devait contenir `banish`, qui a l'air d'être le retrait le plus
+fort du jeu. Un dépouillement des 13 cartes concernées a montré qu'**une seule** retire un
+corps adverse : les autres se bannissent elles-mêmes, creusent leur propre deck ou vident leur
+propre trash. Aucun test unitaire ne l'aurait attrapé — l'arithmétique aurait été juste sur un
+modèle faux, exactement comme pour `getConvertedCost()`. C'est la lecture du corpus qui l'a
+évité, et c'est la troisième fois que cette méthode paie.
+
+Ensuite, sur les nombres :
+
+- **Vex ne joue que du `stun`** — 11 copies sur 6 cartes, pas un `kill` ni un `deal_damage`.
+  Le KPI retrouve une signature d'archétype sans qu'on la lui donne.
+- **Garen a 3 copies de réponse et 0 inconditionnelle**, seul deck du corpus dans ce cas : il
+  *a l'air* d'avoir des réponses, aucune ne part en jouant la carte. C'est ce que la colonne
+  `unconditionalCopies` existe pour montrer.
+- **Lux Infinite Combo tient 1 copie de réponse sur 39** (0,026). Le deck combo ne prétend pas
+  interagir et le chiffre le dit sans détour.
+- **Le [KPI 24](kpi-board.md#kpi-24) contredit un diagnostic antérieur, et c'est le premier à
+  le faire.** Trois KPI convergeaient pour dire que Jayce ne dispute pas les battlefields ;
+  il fabrique en réalité **+35,7 % de Might** en tokens, dont 3 entrant prêts. Le diagnostic
+  reste sévère, il était surestimé.
+- `astCoverage` sort à **100 % sur les 16 decks**, donc rien n'est sous-compté faute
+  d'artefact.
+- **Les 16 decks sont légaux** ([KPI 25](kpi-permission.md#kpi-25)) : `bannedCopies` vaut 0
+  partout, ce qui est la vérification négative que le contrôle ne se déclenche pas tout seul.
+
+Un effet de bord vaut d'être noté : les analyses de version 1 portent `algorithm_version = 1.0`
+et celles de version 2 `1.1`. La colonne fait exactement ce pour quoi elle a été ajoutée —
+dire qu'un écart entre deux versions vient du code et non du deck — dès le premier lot qui la
+suit.
 
 <a id="versionnage"></a>
 ## Le versionnage, vérifié en base

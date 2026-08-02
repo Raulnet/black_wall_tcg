@@ -8,6 +8,45 @@
             "keywordId": "reaction",
             "value": null,
             "reminderText": null
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "deal_damage",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 2
+                },
+                "target": null,
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "_unparsedContext": []
+            }
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "condition": null,
+            "effect": {
+                "kind": "create_token",
+                "bindingId": null,
+                "token": {
+                    "cardTypeIds": [
+                        "unit"
+                    ],
+                    "tags": [],
+                    "might": 2,
+                    "domains": [],
+                    "entersReady": false,
+                    "grantedKeywordIds": []
+                },
+                "copySource": null,
+                "destination": null
+            }
         }
     ],
     "diagnostics": []

@@ -29,7 +29,7 @@ along the same Core/plugin line the code follows:
 - `docs/DECK_ANALYSE.md` — the **generic** layer: the `DeckAnalyseInterface` contract, the
   `DeckAnalyse` entity, `Hypergeometric`, and how to add a game. No rune, no rule number.
 - `src/Plugin/Riftbound/document/deck-analyse/` — everything **Riftbound**, sitting next to
-  the rulebook it cites (`RiftboundCoreRules_en_EN.md`): the game model, the 22 KPI split by
+  the rulebook it cites (`RiftboundCoreRules_en_EN.md`): the game model, the 25 KPI split by
   family (`kpi-draw`, `kpi-resources`, `kpi-combo`, `kpi-board`, `kpi-permission`), the usage
   bound (`usage-bound.md`), the open questions (`limits.md`) and how it is verified
   (`verification.md`).
@@ -101,11 +101,17 @@ calcul des coups par l'IA (offline).
 php bin/console riftbound:ast:generate --show-diagnostics
 php bin/console riftbound:ast:generate --card-id ogn-XXX-298 --show-diagnostics
 
-# List cards whose generated AST still has unresolved nodes (the regression-check tool
-# to run before/after any grammar change — measure the whole corpus, not just the card
-# you touched)
+# The two CardAst health reports — run both before/after any grammar change, and measure
+# the whole corpus, not just the card you touched.
+#   report-unresolved: nodes the grammar could not build at all. The corpus sits at ZERO,
+#                      so this one is a regression guard: it must stay silent.
+#   report-unparsed:   nodes it did build while dropping part of their text into
+#                      `_unparsedContext`. This is the rate that still moves (16.8% of
+#                      cards) and the one that tells you whether a change helped.
 php bin/console app:riftbound:cards:report-unresolved --limit=20
-# also supports: --format=json|csv --output=FILE --fail-on-find
+php bin/console app:riftbound:cards:report-unparsed --limit=20 --effect=channel
+make ast-report                # both at once, inside the container
+# both support: --format=json|csv --output=FILE --fail-on-find
 
 # Normalize raw cards.json into cards.normalized.json (does not overwrite cards.json)
 php bin/console app:riftbound:cards:normalize
@@ -125,8 +131,10 @@ docker compose up
 ```
 
 There is no separate lint/static-analysis tool configured (no PHPStan/Psalm config,
-no PHP-CS-Fixer config present) — rely on `php bin/phpunit` and the diagnostics/
-report-unresolved commands above as the correctness signal for pipeline changes.
+no PHP-CS-Fixer config present) — rely on `php bin/phpunit` and the two `ast-report`
+commands above as the correctness signal for pipeline changes. Note that
+`report-unresolved` alone is **not** that signal any more: it has been at zero for a
+while, so a change that loses meaning without failing to parse is invisible to it.
 
 ## CardAst pipeline architecture (the active area of work)
 

@@ -1,8 +1,10 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create decks-import vendor-install load-fixtures
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create decks-import vendor-install load-fixtures ast-report ast-generate
 
 GAME ?= riftbound
+# Rows listed by `make ast-report`; the aggregates above them are never truncated.
+LIMIT ?= 10
 
 ## help: Display this help message listing all available targets
 help:
@@ -70,6 +72,24 @@ vendor-install: ## Install PHP dependencies via Composer inside the php containe
 ## load-fixtures: Load Hautelook fixtures into the database
 load-fixtures: ## Load Hautelook fixtures into the database
 	docker compose exec php php bin/console hautelook:fixtures:load --no-interaction
+
+## ast-generate: Regenerate every CardAst artifact from the normalized cards
+ast-generate: ## Regenerate every CardAst artifact from the normalized cards
+	docker compose exec php php bin/console riftbound:ast:generate --show-diagnostics
+
+## ast-report: Both CardAst health reports at once — unresolved nodes and unparsed context
+# The two answer different questions and neither is enough on its own:
+#   report-unresolved -> nodes the grammar could not build at all. Corpus is at 0, so this
+#                        one is a regression guard: it must stay silent.
+#   report-unparsed   -> nodes it did build while dropping part of their text. This is the
+#                        rate that still moves, and the one to watch before/after a grammar
+#                        change.
+# Neither uses --fail-on-find: this is a report, not a gate. Add it by hand in a CI job.
+ast-report: ## Run both CardAst reports (unresolved + unparsed) in one go
+	@echo "=== Unresolved nodes (expected: none) ==="
+	@docker compose exec php php bin/console app:riftbound:cards:report-unresolved --limit=$(LIMIT)
+	@echo "=== Unparsed context (the rate to watch) ==="
+	@docker compose exec php php bin/console app:riftbound:cards:report-unparsed --limit=$(LIMIT)
 
 php-sh:
 	docker compose exec php bash

@@ -47,6 +47,77 @@
                 }
             },
             "useRestriction": null
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "condition": null,
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "action",
+                        "effectId": "banish",
+                        "amount": null,
+                        "target": null,
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "_unparsedContext": []
+                    },
+                    {
+                        "kind": "action",
+                        "effectId": "counter",
+                        "amount": null,
+                        "target": {
+                            "bindingId": null,
+                            "determiner": "a",
+                            "quantity": null,
+                            "filter": {
+                                "cardTypeIds": [
+                                    "spell"
+                                ],
+                                "tags": [],
+                                "lacksTags": [],
+                                "controller": null,
+                                "namedConditions": [],
+                                "lacksNamedConditions": [],
+                                "hasKeywordIds": [],
+                                "excludes": null,
+                                "statComparisons": [],
+                                "hasNamedTag": null
+                            },
+                            "zone": null,
+                            "reference": null
+                        },
+                        "source": null,
+                        "fromZone": null,
+                        "toZone": null,
+                        "_unparsedContext": []
+                    }
+                ]
+            }
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "condition": null,
+            "effect": {
+                "kind": "create_token",
+                "bindingId": null,
+                "token": {
+                    "cardTypeIds": [
+                        "gear"
+                    ],
+                    "tags": [],
+                    "might": null,
+                    "domains": [],
+                    "entersReady": false,
+                    "grantedKeywordIds": []
+                },
+                "copySource": null,
+                "destination": null
+            }
         }
     ],
     "diagnostics": []

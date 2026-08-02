@@ -21,8 +21,8 @@
 | [`kpi-draw.md`](kpi-draw.md) | KPI 1, 2, 3, 5, 7, 9, 12, 14 — main deck seul | `RiftboundDrawKpi` |
 | [`kpi-resources.md`](kpi-resources.md) | KPI 4, 8, 10, 11, 13, 15, 16, 17 — main deck × rune deck | `RiftboundResourceKpi` |
 | [`kpi-combo.md`](kpi-combo.md) | KPI 6 — le seul qui raisonne sur des *groupes* | `RiftboundComboKpi` |
-| [`kpi-board.md`](kpi-board.md) | KPI 18, 19, 21 — le **plateau** : Might, battlefields, combat | `RiftboundBoardKpi` |
-| [`kpi-permission.md`](kpi-permission.md) | KPI 20, 22 — les **permissions** : tour adverse et Legend | `RiftboundPermissionKpi` |
+| [`kpi-board.md`](kpi-board.md) | KPI 18, 19, 21, 23, 24 — le **plateau** : Might, battlefields, combat, réponses, tokens | `RiftboundBoardKpi` |
+| [`kpi-permission.md`](kpi-permission.md) | KPI 20, 22, 25 — les **permissions** : tour adverse, Legend, légalité | `RiftboundPermissionKpi` |
 | [`usage-bound.md`](usage-bound.md) | `maxUses` : trash, récursion, Flow, Burn — **pas une probabilité** | `RiftboundUsageBound` |
 | [`limits.md`](limits.md) | Décisions de conception, points ouverts, boucles de ressources | — |
 | [`verification.md`](verification.md) | Comment c'est vérifié, et ce que ça a trouvé | — |
@@ -132,7 +132,7 @@ Quatre décisions valent d'être écrites, parce que chacune aurait pu se prendr
   `PROJECT_GUIDELINES.md` garde hors d'une couche offline déterministe. L'appelant énonce
   l'échange ; l'analyse répond sur le deck qui en résulte.
 - **Appliqué à la composition, avant tout KPI.** Sideboarder change le deck, pas une mesure
-  du deck. Les 22 KPI voient donc le deck post-side d'un coup, et aucun n'a besoin de savoir
+  du deck. Les 25 KPI voient donc le deck post-side d'un coup, et aucun n'a besoin de savoir
   que le concept existe.
 - **Rejet plutôt que clamp.** Entrer 4 copies quand le sideboard en tient 3 lève une
   `InvalidSideboardSubstitutionException`. Ramener silencieusement à 3 répondrait sur un
@@ -271,6 +271,30 @@ $analyse->getCombatModifiers();
 //                   'permissiveKeywordIds' => ['action'], 'availableFromTurn' => 1]],
 //  'engineFromTurn' => 1, 'openAbilities' => 1]
 $analyse->getLegendProfile();
+
+// KPI 23 : les réponses. Valeur réelle mesurée sur « Vex » — 11 copies de stun sur 6 cartes,
+// et un T1 où l'on tient une réponse 4 fois sur 5 sans pouvoir la payer une fois sur deux.
+// ['removalCopies' => 11, 'unconditionalCopies' => 5, 'conditionalCopies' => 6,
+//  'removalShare' => 0.282051, 'counterCopies' => 0,
+//  'byEffect' => ['stun' => ['copies' => 11, 'cards' => 6]],
+//  'astCoverage' => ['cards' => 23, 'withAst' => 23],
+//  'byTurn' => [1 => ['runesInPlay' => 2, 'affordableCopies' => 4,
+//                     'inHand' => 0.829303, 'payable' => 0.436165],
+//               2 => ['runesInPlay' => 4, 'affordableCopies' => 11,
+//                     'inHand' => 0.884528, 'payable' => 0.884528], …]]
+$analyse->getRemovalDensity();
+
+// KPI 24 : les corps que le KPI 18 ne voit pas. Valeur réelle mesurée sur « Jayce » :
+// ['tokenCards' => 3, 'tokenCopies' => 5, 'guaranteedTokens' => 2, 'conditionalTokens' => 3,
+//  'tokenMight' => 15, 'bodiedTokens' => 5, 'entersReadyTokens' => 3,
+//  'byMight' => [3 => 5], 'printedMight' => 42, 'mightUplift' => 0.357143]
+$analyse->getTokenPressure();
+
+// KPI 25 : la légalité. Les 16 decks du corpus sortent tous à `legal => true`.
+// ['legal' => true, 'format' => null, 'bannedCopies' => 0, 'bannedCards' => [],
+//  'bySection' => ['legend' => 0, 'champion' => 0, 'main' => 0, 'rune' => 0,
+//                  'battlefield' => 0, 'sideboard' => 0]]
+$analyse->getLegality();
 
 // Axe séparé : une borne d'usage, pas une probabilité ([la borne d'usage](usage-bound.md)). `maxUses` à null = non bornée.
 // ['<originId>' => ['name' => 'Sai Scout', 'copies' => 3, 'recursionUses' => 3,

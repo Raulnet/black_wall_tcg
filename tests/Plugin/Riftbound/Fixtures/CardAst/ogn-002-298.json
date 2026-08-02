@@ -14,6 +14,78 @@
             "keywordId": "tank",
             "value": null,
             "reminderText": null
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "conquered"
+                ],
+                "logic": null,
+                "reference": null,
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "stun",
+                "amount": null,
+                "target": {
+                    "bindingId": null,
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "enemy",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "_unparsedContext": []
+            }
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "conquered"
+                ],
+                "logic": null,
+                "reference": null,
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "create_token",
+                "bindingId": null,
+                "token": {
+                    "cardTypeIds": [
+                        "unit"
+                    ],
+                    "tags": [],
+                    "might": 3,
+                    "domains": [],
+                    "entersReady": true,
+                    "grantedKeywordIds": []
+                },
+                "copySource": null,
+                "destination": null
+            }
         }
     ],
     "diagnostics": []

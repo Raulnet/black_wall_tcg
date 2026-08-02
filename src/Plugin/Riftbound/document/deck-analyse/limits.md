@@ -15,7 +15,7 @@ main deck (legend, chosen champion, battlefields) sont exclues : elles démarren
 pile piochable, une probabilité de pioche sur elles n'aurait pas de sens.
 
 **Le plugin ne persiste rien.** Il retourne un `DeckAnalyseResult`, le Core écrit. C'est ce
-qui permet de tester les 22 KPI sans base de données.
+qui permet de tester les 25 KPI sans base de données.
 
 **Colonnes `json` plutôt qu'une table normalisée.** La forme d'un payload appartient au
 plugin qui l'a produit (`.agent/database.md`) ; le Core la stocke et la rend telle quelle.
@@ -135,6 +135,14 @@ couche de simulation (`GameSimulator`) pourrait un jour la remplacer par une vra
   rien ne *lit* l'entité : l'API `GET /api/deck/{id}/analyse` et la vue Twig restent à faire,
   et c'est là que le choix d'une version (`?version=2`, ou la dernière par défaut) devra être
   tranché côté lecture.
+- **Les points hors battlefield — le prochain KPI évident, et il n'est pas fait.** La partie
+  se gagne à 8 points de Victory Score (194.3) et les points viennent normalement de tenir ou
+  de conquérir (469.2), ce que mesurent les [KPI 18](kpi-board.md#kpi-18) et
+  [19](kpi-board.md#kpi-19). Or **11 cartes du corpus portent un effet `gain_point`** et en
+  donnent un directement, plusieurs d'entre elles étant des Chosen Champions — donc garantis,
+  hors probabilité, comme le coup gratuit que comptent déjà les KPI 6 et 8. C'est la seule
+  route alternative vers la victoire et rien ne la mesure. Le repérage est fait, le KPI ne
+  l'est pas.
 - **Modes de jeu autres que le Duel** : les paramètres existent déjà (`drawsPerTurn`,
   `onThePlay`), mais la suppression de la première pioche des modes FFA n'est pas modélisée.
 

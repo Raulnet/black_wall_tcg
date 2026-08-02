@@ -82,6 +82,41 @@
                     }
                 ]
             }
+        },
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "kill",
+                "amount": null,
+                "target": {
+                    "bindingId": null,
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "lacksTags": [],
+                        "controller": "enemy",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "excludes": null,
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "source": null,
+                "fromZone": null,
+                "toZone": null,
+                "_unparsedContext": []
+            }
         }
     ],
     "diagnostics": []

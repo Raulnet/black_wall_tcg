@@ -27,6 +27,8 @@ se résout » tout en n'en lisant que la valeur imprimée.
 | 18 | `boardPressure` | **Quel corps le deck peut poser**, et ce qu'il coûte en runes |
 | 19 | `battlefieldSelection` | **Avec quel battlefield on va jouer**, et à quelle probabilité |
 | 21 | `combatModifiers` | **Le Might imprimé n'est pas celui qui se bat** — de combien le 18 se trompe |
+| 23 | `removalDensity` | **Ce que le deck retire du plateau d'en face** |
+| 24 | `tokenPressure` | **Les corps qui ne sont jamais piochés** — ce que le 18 ne voit pas |
 
 <a id="kpi-18"></a>
 ## KPI 18 — la pression au sol
@@ -194,3 +196,134 @@ sorts à vitesse instantanée — 807.2 et 814.2 décrivent tous deux la somme d
 accordées —, et c'est de l'état de jeu, pas de la composition : la même ligne que trace le
 KPI 18. Et comme lui, tous les nombres portent sur des cartes seules, jamais sur un plateau
 choisi.
+
+<a id="kpi-23"></a>
+## KPI 23 — les réponses
+
+Le troisième côté d'un triangle dont les deux autres existaient déjà : le
+[KPI 18](#kpi-18) dit **ce que le deck pose** devant un battlefield, le
+[KPI 20](kpi-permission.md#kpi-20) **quand il peut agir**, et rien ne disait **ce qu'il peut
+faire**. Un deck sans réponse concède tout battlefield sur lequel l'adversaire s'engage le
+premier, quelle que soit sa propre courbe de Might.
+
+### L'ensemble fait trois effets, et les exclusions ont été mesurées
+
+| Effet | Statut | Pourquoi |
+|---|---|---|
+| `kill`, `deal_damage`, `stun` | **comptés** | Chacun agit sur une unité posée à un battlefield |
+| `banish` | **exclu** | Faux ami : voir ci-dessous |
+| `counter` | **exclu** | Répond à un sort, pas à un corps — rapporté en `counterCopies` |
+
+**`banish` a l'air d'être le retrait le plus fort du jeu et ne l'est presque jamais.** Sur les
+13 cartes du corpus dont le `banish` ne vise pas explicitement un allié, **une seule** retire
+un corps adverse (`Wind and Ghosts`) : les autres se bannissent elles-mêmes (`Time Warp`),
+creusent leur propre deck (`Wild Claw`, `Void Burrower`) ou vident leur propre trash
+(`Cursed Sarcophagus`). L'inclure aurait été un faux positif sur douze cartes sur treize —
+exactement le résultat structurellement valide et sémantiquement faux contre lequel
+`src/Plugin/Riftbound/CLAUDE.md` met en garde. C'est la lecture du corpus qui l'a évité, pas
+la relecture du code.
+
+Une cible filtrée sur `controller: friendly` est écartée : `Bottled Constellation` tue trois
+unités **alliées** comme *coût* pour marquer un point, et payer un coût n'est pas répondre.
+
+### Conditionnel contre inconditionnel
+
+Même discriminant que le [KPI 13](kpi-resources.md#kpi-13) : un effet dans un `spell_effect`
+sans condition se résout dès que la carte est jouée ; derrière un déclencheur ou un coût
+d'activation, il peut ne jamais partir. `unconditionalCopies` est le nombre à lire.
+
+`byTurn` croise les deux questions qu'aucun payload ne réunissait : la réponse est-elle en
+main, et le tour peut-il la payer. Comme au KPI 20, `payable` est la vraie lecture et `inHand`
+le plafond ; la couleur est laissée au [KPI 10](kpi-resources.md#kpi-10).
+
+### Ce que ça donne sur le corpus
+
+90 copies de réponse sur les 16 decks, dont 69 inconditionnelles. Par effet :
+`deal_damage` 61, `kill` 15, `stun` 15. `astCoverage` sort à **100 % partout**.
+
+| Deck | Copies | dont incond. | Part | Composition |
+|---|---|---|---|---|
+| Annie Proving Grounds | 11 | 9 | 0,282 | `deal_damage` |
+| **Lux Proving Grounds** | 11 | **11** | 0,282 | `deal_damage` 8 + `kill` 3 |
+| **Vex Champion Deck** | 11 | 5 | 0,282 | **`stun` seul**, sur 6 cartes |
+| Jayce Aurora Blue 1 | 10 | 7 | 0,256 | `deal_damage` |
+| **Garen Proving Grounds** | 3 | **0** | 0,077 | `deal_damage`, une seule carte |
+| **Lux Infinite 1** | 2 | 2 | 0,051 | `kill` |
+| **Lux Infinite Combo** | **1** | 1 | **0,026** | `kill` |
+
+Trois résultats méritent d'être notés :
+
+- **Vex ne joue que du `stun`** — 11 copies sur 6 cartes, pas un seul `kill` ni `deal_damage`.
+  Le KPI retrouve une signature d'archétype sans qu'on la lui souffle, et la distinction a du
+  sens : une unité stun reste sur le plateau et son Might compte toujours pour le contrôle
+  (465.2.a), là où un `kill` le retire.
+- **Garen a 3 copies de réponse et aucune inconditionnelle.** Le deck *a l'air* d'avoir des
+  réponses ; aucune ne part en jouant la carte. C'est précisément l'écart que la colonne
+  `unconditionalCopies` existe pour montrer, et un seul deck du corpus est dans ce cas.
+- **Lux Infinite Combo tient une copie de réponse sur 39.** Le deck combo ne prétend pas
+  interagir, et le chiffre le dit sans détour. Sa liste sœur, Lux Infinite 1, en a deux.
+
+### Ce que le KPI ne dit pas
+
+Il compte des copies, pas des cibles : `deal_damage 1` et `kill` sont une réponse chacun alors
+qu'ils ne répondent pas aux mêmes corps. Croiser le montant avec la distribution de Might du
+KPI 18 serait la suite naturelle, et demande de décider ce qu'est une « bonne » cible — donc
+un jugement que cette couche ne prend pas.
+
+**Imprécision connue, et sa taille.** Quelques nœuds `kill` désignent la carte elle-même
+plutôt qu'un adversaire — `Zhonya's Hourglass` se tue pour sauver une unité alliée — et rien
+dans l'artefact ne les sépare de `Solari Chief` qui tue une cible adverse liée par son
+déclencheur. Le compte est donc une **borne haute**, de quelques cartes au plus sur le corpus.
+
+<a id="kpi-24"></a>
+## KPI 24 — les corps qui ne sont jamais piochés
+
+Le [KPI 18](#kpi-18) somme le Might des **cartes** du main deck : tous les corps du deck, sauf
+ceux qu'il fabrique. Un token n'est dans aucune pile, donc **aucune loi hypergéométrique ne
+l'atteint** — toute la famille pioche lui est aveugle par construction. 92 cartes du corpus en
+créent un.
+
+La lecture qui compte est `guaranteedTokens` : les tokens créés en jouant la carte et rien de
+plus. Le reste est `conditionalTokens`, rapporté à côté et jamais additionné — un token
+derrière « quand je conquiers » est un token qui peut ne jamais exister, la même ligne que
+tracent les [KPI 13](kpi-resources.md#kpi-13) et [23](#kpi-23).
+
+`tokenMight` ne somme que les tokens qui impriment un corps : 39 des 94 du corpus sont du gear
+ou n'ont pas de Might, et les compter pour 0 tirerait vers le bas une moyenne où ils n'ont
+rien à faire. `entersReadyTokens` est à part parce qu'un token qui entre prêt peut tenir un
+battlefield le tour où il apparaît — une différence de tempo qu'aucun chiffre de Might ne
+montre.
+
+### Ce que ça donne sur le corpus
+
+83 points de Might en tokens sur les 16 decks, et **5 decks n'en créent aucun**.
+
+| Deck | Copies token | Might token | `mightUplift` |
+|---|---|---|---|
+| **Jayce Aurora Blue 1** | 5 | 15 | **+0,357** |
+| Rumble Champion Deck | 12 | 21 | +0,300 |
+| Lux Infinite 1 | 5 | 9 | +0,300 |
+| Lux Infinite Combo | 4 | 6 | +0,158 |
+| Viktor Champion Deck | 5 | 9 | +0,143 |
+| **Zed Champion Deck** | 3 | **0** | 0,000 — que du gear |
+| Annie, Jinx, Lee Sin, Lux PG, Yi | 0 | 0 | 0,000 |
+
+**Jayce est le résultat qui corrige un diagnostic antérieur.** Trois KPI convergeaient pour
+dire que ce deck ne dispute pas les battlefields — 5 unités seulement, aucune posable avant le
+T4 ([KPI 18](#kpi-18)), courbe déverrouillée au T6 ([KPI 16](kpi-resources.md#kpi-16)),
+attrition la plus forte du corpus ([KPI 17](kpi-resources.md#kpi-17)). Il fabrique en réalité
+**un tiers de Might en plus** sous forme de tokens, dont 3 entrant prêts. Le diagnostic reste
+sévère, mais il était surestimé, et c'est le premier KPI à contredire les autres plutôt qu'à
+les confirmer.
+
+Zed est l'autre cas instructif : 3 copies de token pour **0 Might**, uniquement du gear. La
+séparation `bodiedTokens` / `tokenCopies` est ce qui empêche de lire un moteur de gear comme
+une présence au sol.
+
+### Ce que le KPI ne dit pas
+
+Il compte ce qu'**une** copie d'**une** carte crée en se résolvant **une** fois. Les moteurs
+répétables — le Legend de Viktor fabrique un Recruit à chaque tour où son ability est payée —
+sont bornés par des tours et des paiements, c'est-à-dire par une décision, pas par une
+composition. Se lit à côté d'`engineFromTurn` du [KPI 22](kpi-permission.md#kpi-22), pas à sa
+place.

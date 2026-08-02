@@ -29,8 +29,8 @@ use App\Plugin\Riftbound\Kpi\RiftboundUsageBound;
  * | `RiftboundDrawKpi`       | 1,2,3,5,7,9,12,14      | main deck seul                 |
  * | `RiftboundResourceKpi`   | 4,8,10,11,13,15,16,17  | main deck × rune deck          |
  * | `RiftboundComboKpi`      | 6                      | main deck, par groupes         |
- * | `RiftboundBoardKpi`      | 18,19,21               | unités et battlefields         |
- * | `RiftboundPermissionKpi` | 20,22                  | des permissions, aucune pile   |
+ * | `RiftboundBoardKpi`      | 18,19,21,23,24         | unités et battlefields         |
+ * | `RiftboundPermissionKpi` | 20,22,25               | des permissions, aucune pile   |
  * | `RiftboundUsageBound`    | maxUses                | ni l'un ni l'autre — pas une probabilité |
  *
  * That axis is not cosmetic: mixing the draw family and the resource family in one class is
@@ -69,8 +69,11 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
      *
      * History, all of it visible in the git log of `Kpi/`:
      * - `1.0` — the 22 KPI and the usage bound as of the addition of KPI 20-22.
+     * - `1.1` — KPI 23 (removal), 24 (tokens) and 25 (legality). Minor: no existing answer
+     *   moved, three payloads appeared, so a 1.0 and a 1.1 analysis stay comparable on the
+     *   22 KPI they share.
      */
-    public const ALGORITHM_VERSION = '1.0';
+    public const ALGORITHM_VERSION = '1.1';
 
     /** The section ids of the stored composition snapshot, in deck-list order. */
     private const SNAPSHOT_SECTIONS = ['legend', 'champion', 'main', 'rune', 'battlefield', 'sideboard'];
@@ -168,6 +171,9 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
             interactionSpeed: $this->permissionKpi->interactionSpeed($composition, $window),
             combatModifiers: $this->boardKpi->combatModifiers($composition, $window),
             legendProfile: $this->permissionKpi->legendProfile($composition, $window),
+            removalDensity: $this->boardKpi->removalDensity($composition, $window),
+            tokenPressure: $this->boardKpi->tokenPressure($composition, $window),
+            legality: $this->permissionKpi->legality($composition, $window),
             maxUses: $this->usageBound->maxUses($composition, $window),
             cards: $this->snapshot($composition),
             parameters: $parameters,

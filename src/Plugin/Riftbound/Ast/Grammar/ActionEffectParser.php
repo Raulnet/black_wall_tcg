@@ -340,7 +340,10 @@ final class ActionEffectParser
         $fromZone = $revealHandFromZone;
         $toZone = null;
         $ignoresCost = null;
-        if ($effectId === 'play' || $effectId === 'return' || $effectId === 'move' || $effectId === 'place_in_zone') {
+        $costReduction = null;
+        if ($effectId === 'play' || $effectId === 'return' || $effectId === 'move'
+            || $effectId === 'place_in_zone' || $effectId === 'banish' || $effectId === 'recycle'
+        ) {
             // "Play a unit FROM your trash..." / "...play it TO base..." /
             // "...ignoring its Energy cost." - three independent optional
             // trailers on the Play leaf effect (rule 355.2 valid Play
@@ -378,11 +381,98 @@ final class ActionEffectParser
             // own controller instead ("move a unit... to ITS base" -
             // unl-207-219), assigning the target a bindingId on demand the
             // same way the 'return' owner's-hand branch below already does.
+            //
+            // 'banish' and 'recycle' added last, and found by measurement
+            // rather than by reading: app:riftbound:cards:report-unparsed
+            // lists every node that resolved while dropping words, and 3 of
+            // them were a bare "FROM your trash" trailer on these two verbs
+            // - "banish all units FROM YOUR TRASH" (Cursed Sarcophagus),
+            // "recycle N cards FROM YOUR TRASH" / "FROM TRASHES". Exactly
+            // the incomplete-but-diagnostic-free class the comment above
+            // describes, and the same fix: the trailer parser was already
+            // general, only this effectId list was not.
+            //
+            // What it does NOT do, stated because the opposite was assumed
+            // first: it does not make 'banish' readable as removal. 19 of
+            // the 21 corpus banish nodes carry no zone at all because their
+            // text names none - they banish "me"/"this" (determiner 'self')
+            // or something anaphoric ("banish one FROM AMONG THEM", the top
+            // 5 cards revealed a clause earlier). Only ONE node gains a
+            // zone here. Telling a deck-digging banish from a board removal
+            // needs the anaphora resolved, which is a different and much
+            // larger problem - see
+            // src/Plugin/Riftbound/document/deck-analyse/kpi-board.md#kpi-23
+            // for why the removal KPI excludes the effect entirely.
+            // "Play a unit WITH ENERGY COST NO MORE THAN [E]2..." / "...WITH
+            // COST NO MORE THAN [E]2 AND NO MORE THAN [Rainbow]..." / "...a
+            // unit COSTING NO MORE THAN [E]3 AND NO MORE THAN [Rainbow]..."
+            // - rule 356: what the player is allowed to pick, not what they
+            // then pay. Read FIRST in this trailer block because the clause
+            // sits between the target noun and the "from ZONE"/"ignoring its
+            // cost" trailers below: while it was unconsumed, everything after
+            // it was stranded too, which is why these cards lost their whole
+            // tail rather than one clause.
+            //
+            // EffectWrapperParser::tryChooseWithCostLimit() built this shape
+            // first, for the Choose sentence, and its docblock names this
+            // very set as deliberately left alone ("Spectral Matron
+            // ogn-226-298 and ~8 others... use a different wording"). Same
+            // node shape, same reason it cannot live in TargetPhraseParser:
+            // that one takes CANONICAL STRINGS, and a symbol's amount
+            // ([E]3 -> 3) only exists on the token.
+            //
+            // Attempted on BOTH sides of the zone trailer below, because the
+            // corpus does not fix an order: most cards write the limit first
+            // ("a unit WITH COST AT MOST [E]2 FROM YOUR TRASH", Undying
+            // Loyalty), Fizz Trickster sfd-140-221 writes the zone first ("a
+            // spell FROM YOUR TRASH WITH ENERGY COST NO MORE THAN [E]3").
+            // One extra probe, and no ordering assumption the English does
+            // not make.
+            $costLimit = null;
+            if ($effectId === 'play') {
+                $costLimit = $this->matchCostLimit($canonicalWords, $words, $pos);
+                if ($costLimit !== null) {
+                    $pos = $costLimit['pos'];
+                }
+            }
+
             if (($canonicalWords[$pos] ?? null) === 'from') {
                 $zoneMatch = $this->matchZoneTrailer($canonicalWords, $pos + 1);
                 if ($zoneMatch !== null) {
                     $fromZone = $zoneMatch['zone'];
                     $pos = $zoneMatch['pos'];
+                }
+            }
+
+            if ($effectId === 'play' && $costLimit === null) {
+                $costLimit = $this->matchCostLimit($canonicalWords, $words, $pos);
+                if ($costLimit !== null) {
+                    $pos = $costLimit['pos'];
+                }
+            }
+
+            if ($costLimit !== null && is_array($target['filter'] ?? null)) {
+                $target['filter']['statComparisons'] = [
+                    ...($target['filter']['statComparisons'] ?? []),
+                    ...$costLimit['comparisons'],
+                ];
+            }
+
+            // "...REDUCING ITS ENERGY COST BY [E]5" (Wild Claw ven-089-166) /
+            // "...REDUCING ITS COST BY [E]5" (Reinforce ogn-062-298) - rule
+            // 356.4.b's discount, applied once at the moment the card is
+            // played. `costReduction` has been in the schema since 2.68 and
+            // its $comment describes exactly this; no parser had ever filled
+            // it from this leaf path.
+            //
+            // Distinct from `ignoresCost`, which is an all-or-nothing waiver
+            // to zero, and from an ongoing ModifierEffectNode, which has no
+            // "apply once during this play resolution" duration to express.
+            if ($effectId === 'play' && $costReduction === null) {
+                $reduction = $this->matchCostReduction($canonicalWords, $words, $pos);
+                if ($reduction !== null) {
+                    $costReduction = $reduction['value'];
+                    $pos = $reduction['pos'];
                 }
             }
             if ($effectId === 'place_in_zone'
@@ -553,6 +643,40 @@ final class ActionEffectParser
             }
         }
 
+        // "Channel 1 rune EXHAUSTED" - rule 430.2: "The Game Effect that
+        // instructs a player to channel 1 or more runes may specify the
+        // conditions or circumstances under which those runes enter the
+        // board... that rune enters the board exhausted rather than ready",
+        // and 430.5 gives the surface form ("Channel X rune(s)," optionally
+        // followed by conditions). Materially different from a plain channel:
+        // an exhausted rune cannot pay Energy this turn (rule 164.2.a needs a
+        // ready rune), so the two produce the same board size and a different
+        // amount of usable resource.
+        //
+        // `enterExhausted` was in the schema from the start - its $comment is
+        // literally "Channel-specific: 'Channel 1 rune exhausted'" - and no
+        // parser had ever populated it from this path, so all 29 corpus nodes
+        // dropped the word into _unparsedContext and read as ordinary
+        // channels. Found by app:riftbound:cards:report-unparsed, where the
+        // WORDS column showed 29 nodes for exactly 29 words: one word, one
+        // meaning, no ambiguity to resolve.
+        //
+        // Matches the canonical 'exhaust', NOT the surface 'exhausted': the
+        // Lexicon folds "exhaust"/"exhausts"/"exhausted" into one ACTION
+        // token. The token-creation path above (Gold gear tokens) was written
+        // against the raw word first and matched nothing at all until it was
+        // corrected - the same mistake was available here and is why this
+        // says 'exhaust'.
+        //
+        // Left `null` rather than `false` when the word is absent: null means
+        // the card said nothing, and the ready default is the rules' business
+        // (430), not something the parser should assert on every channel node.
+        $enterExhausted = null;
+        if ($effectId === 'channel' && ($canonicalWords[$pos] ?? null) === 'exhaust') {
+            $enterExhausted = true;
+            ++$pos;
+        }
+
         $firstAction = [
             'kind' => 'action',
             'effectId' => $effectId,
@@ -565,8 +689,8 @@ final class ActionEffectParser
             'domain' => null,
             'attribute' => null,
             'attributeB' => null,
-            'enterExhausted' => null,
-            'ignoresCost' => $ignoresCost, 'costReduction' => null,
+            'enterExhausted' => $enterExhausted,
+            'ignoresCost' => $ignoresCost, 'costReduction' => $costReduction,
             '_unparsedContext' => array_map(
                 static fn (LexicalToken $t): string => $t->raw,
                 array_slice($words, $pos),
@@ -1203,6 +1327,124 @@ final class ActionEffectParser
     }
 
     /** Same Symbol->ResourceCostNode conversion as DynamicCostReductionParser::symbolToResourceCost() - duplicated rather than adding a constructor dependency just for this one "play ... for [Cost]" trailer (rule 356.1.a, see its own call site's comment). */
+    /**
+     * A cost limit on what the played card may be: `WITH [ENERGY|POWER] COST`
+     * or `COSTING`, then one or more `AT MOST <symbol>` joined by `AND`.
+     *
+     * Three surface wordings, one canonical shape — verified through the real tokenizer
+     * rather than assumed, since "no more than" is a single `at most` Operator token and
+     * "costing" stays a plain Word:
+     *
+     *   with energy cost | at most <E2>
+     *   with cost        | at most <E2> and at most <rune_any>
+     *   costing          | at most <E3> and at most <rune_any>
+     *
+     * **Which stat each comparison lands on comes from the symbol, not from the sentence.**
+     * The two-comparison wordings never name Energy or Power at all — they say "cost ... and
+     * ..." and let `[E]2` versus `[Rainbow]` carry the distinction. `symbolToResourceCost()`
+     * already draws exactly that line, so it is the authority here; the optional resource
+     * word before `cost` is only a cross-check on the single-comparison form.
+     *
+     * `at most` only. `at least` is the operator the sibling builder also accepts, but no
+     * corpus card gates a *play* on a minimum cost, and inventing the branch would be the
+     * unevidenced guess this pipeline keeps out.
+     *
+     * @param list<string>       $canonicalWords
+     * @param list<LexicalToken> $words
+     *
+     * @return array{comparisons: list<array<string, mixed>>, pos: int}|null
+     */
+    private function matchCostLimit(array $canonicalWords, array $words, int $pos): ?array
+    {
+        $stated = null;
+        if (($canonicalWords[$pos] ?? null) === 'with') {
+            ++$pos;
+            if (in_array($canonicalWords[$pos] ?? null, ['energy', 'power'], true)) {
+                $stated = $canonicalWords[$pos];
+                ++$pos;
+            }
+
+            if (($canonicalWords[$pos] ?? null) !== 'cost') {
+                return null;
+            }
+            ++$pos;
+        } elseif (($canonicalWords[$pos] ?? null) === 'costing') {
+            ++$pos;
+        } else {
+            return null;
+        }
+
+        $comparisons = [];
+        while (($canonicalWords[$pos] ?? null) === 'at most') {
+            $symbol = $words[$pos + 1] ?? null;
+            if ($symbol === null || $symbol->type !== LexicalTokenType::Symbol) {
+                break;
+            }
+
+            $cost = $this->symbolToResourceCost($symbol);
+            $comparisons[] = [
+                'kind' => 'comparison',
+                'operator' => 'less_than_or_equal',
+                'left' => [
+                    'kind' => 'stat_ref',
+                    'stat' => ($stated ?? $cost['resource']) . '_cost',
+                    'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
+                    'aggregation' => null,
+                ],
+                'right' => ['kind' => 'constant', 'amount' => $cost['amount']],
+            ];
+
+            // Only the first comparison can borrow the sentence's resource word; a following
+            // one always names itself through its own symbol.
+            $stated = null;
+            $pos += 2;
+            if (($canonicalWords[$pos] ?? null) === 'and' && ($canonicalWords[$pos + 1] ?? null) === 'at most') {
+                ++$pos;
+            }
+        }
+
+        return $comparisons === [] ? null : ['comparisons' => $comparisons, 'pos' => $pos];
+    }
+
+    /**
+     * `REDUCING ITS [ENERGY|POWER] COST BY <symbol>` — rule 356.4.b's one-shot discount.
+     *
+     * Returns a ValueNode, which is what `costReduction` is typed as: the amount carried by
+     * the symbol. The resource word is accepted and not stored, because the field is
+     * documented as the Energy-cost discount and no corpus card reduces Power this way — the
+     * word is consumed so it stops landing in `_unparsedContext`, not silently reinterpreted.
+     *
+     * @param list<string>       $canonicalWords
+     * @param list<LexicalToken> $words
+     *
+     * @return array{value: array<string, mixed>, pos: int}|null
+     */
+    private function matchCostReduction(array $canonicalWords, array $words, int $pos): ?array
+    {
+        if (($canonicalWords[$pos] ?? null) !== 'reducing' || ($canonicalWords[$pos + 1] ?? null) !== 'its') {
+            return null;
+        }
+
+        $cursor = $pos + 2;
+        if (in_array($canonicalWords[$cursor] ?? null, ['energy', 'power'], true)) {
+            ++$cursor;
+        }
+
+        if (($canonicalWords[$cursor] ?? null) !== 'cost' || ($canonicalWords[$cursor + 1] ?? null) !== 'by') {
+            return null;
+        }
+
+        $symbol = $words[$cursor + 2] ?? null;
+        if ($symbol === null || $symbol->type !== LexicalTokenType::Symbol) {
+            return null;
+        }
+
+        return [
+            'value' => ['kind' => 'constant', 'amount' => $this->symbolToResourceCost($symbol)['amount']],
+            'pos' => $cursor + 3,
+        ];
+    }
+
     private function symbolToResourceCost(LexicalToken $symbolToken): array
     {
         $isEnergy = str_starts_with($symbolToken->raw, ':rb_energy_');

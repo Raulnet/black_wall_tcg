@@ -4,7 +4,7 @@
 > [`README.md`](README.md) pour le modèle de jeu et les paramètres,
 > [`../../../../../docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md) pour la couche générique.
 
-Les deux KPI qui lisent une **permission** plutôt qu'une pile. Toutes les autres familles
+Les KPI qui lisent une **permission** plutôt qu'une pile. Toutes les autres familles
 posent la même question sous des formes différentes : qu'est-ce que j'aurai pioché, et
 puis-je le payer. Celles-ci posent une question que les règles tranchent **avant** qu'une
 carte soit tirée.
@@ -13,6 +13,7 @@ carte soit tirée.
 |---|---|---|
 | 20 | `interactionSpeed` | **Quand** puis-je agir — et notamment pendant le tour adverse |
 | 22 | `legendProfile` | Ce que le deck a le **droit** de contenir, et ce qu'il a **toujours** |
+| 25 | `legality` | Ce que le deck **n'a pas le droit** de jouer |
 
 **Le lien n'est pas une commodité de rangement, il est dans le règlement.** Les règles 806.1.a
 et 813.1.a énumèrent toutes deux « Cards, Rune Abilities, **Legend Abilities** or Permanent
@@ -184,3 +185,43 @@ piocher**, et c'est le seul endroit de l'analyse où une telle chose apparaît.
 - **Les mots-clés permissifs conditionnels.** Les règles 806.4 et 813.4 laissent une passive
   accorder Action ou Reaction sous condition ; la carte **n'a pas** le mot-clé tant que la
   condition n'est pas vraie, et c'est de l'état de jeu. Seul le permissif imprimé est compté.
+
+<a id="kpi-25"></a>
+## KPI 25 — les copies interdites
+
+`Card::$banned` était la dernière colonne de la table `cards` qu'aucun KPI ne lisait — et
+c'est aussi la seule qu'**aucun importeur n'écrit**. `.agent/database.md` l'explique : la
+donnée source des cartes ne porte aucune information de légalité, donc le champ est saisi à la
+main et survit aux imports qui réécrivent tout le reste. Un champ maintenu à la main et lu par
+rien est un champ qui pourrit en silence.
+
+Il a sa place ici et non ailleurs parce qu'il répond à la même question que la Domain Identity
+du [KPI 22](#kpi-22) : **qu'est-ce que ce deck a le droit de contenir.** La 103.1.b.1 en donne
+une moitié — les domaines —, la banlist donne l'autre.
+
+**Rapporté, jamais appliqué**, exactement comme `offIdentityCopies`. Cette couche n'applique
+aucune règle de construction ; refuser d'analyser un deck qui tient une carte interdite
+répondrait à une autre question que celle posée, et un deck joué en privé est une chose
+parfaitement légitime à vouloir mesurer.
+
+**Toutes les sections sont comptées, sideboard inclus** : une carte interdite en réserve l'est
+tout autant en jeu sanctionné, et la [substitution](README.md#sideboard) la ferait entrer dans
+le main deck sans broncher. Une même carte présente dans deux sections est rapportée sous les
+deux.
+
+`format` vaut toujours `null`, et c'est délibéré. Un booléen ne peut pas nommer le format dans
+lequel il interdit : `.agent/database.md` est explicite là-dessus, la légalité est définie
+**par format** et le drapeau dit « interdite dans le format qui nous intéresse », rien de
+plus. Inventer un nom serait moins honnête que ne rien dire ; une vraie réponse multi-format
+demanderait une table `card_legality` clefée par (carte, format).
+
+### Ce que ça donne sur le corpus
+
+**Les 16 decks sont légaux, `bannedCopies` vaut 0 partout.** C'est le résultat attendu — rien
+n'a jamais été marqué interdit — et c'est la vérification que le mécanisme ne signale pas
+quelque chose tout seul, du même genre que l'`offIdentityCopies` à zéro du KPI 22. Un
+contrôle de légalité qui trouverait une infraction partout ne mesurerait que lui-même.
+
+Ce KPI est donc, pour l'instant, un **garde-fou plutôt qu'une mesure** : le jour où une carte
+est marquée à la main, il le dira, et c'est précisément ce que la colonne ne pouvait pas faire
+tant que rien ne la lisait.

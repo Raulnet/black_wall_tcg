@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Kpi;
 
+use App\Core\Math\Hypergeometric;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
@@ -63,6 +64,7 @@ final class RiftboundBoardKpi
     private const SHIELD = 'shield';
 
     public function __construct(
+        private readonly Hypergeometric $hypergeometric,
         private readonly RiftboundRecursionProfiler $recursionProfiler,
     ) {
     }
@@ -421,6 +423,287 @@ final class RiftboundBoardKpi
         }
 
         return $byTurn;
+    }
+
+    /**
+     * KPI 23 — what the deck can take *off* the opponent's board.
+     *
+     * The third side of a triangle whose other two already existed: `boardPressure()` says
+     * what the deck can put in front of a battlefield, `interactionSpeed()` says when it may
+     * act, and nothing said **what it can actually do**. A deck with no answer loses every
+     * battlefield the opponent commits to first, whatever its own Might curve says.
+     *
+     * The set is three effects — `kill`, `deal_damage`, `stun` — and both exclusions were
+     * measured rather than assumed; `RiftboundRecursionProfiler::collectRemoval()` carries
+     * the numbers. `banish` looks like the strongest removal in the game and is a false
+     * friend: twelve of the thirteen corpus cards carrying it banish themselves, dig their
+     * own deck or clear their own trash. `counter` is a genuine answer to a *spell* rather
+     * than to a body, and every card carrying one is already an open card of KPI 20 — it is
+     * reported here as `counterCopies` purely as a pointer across.
+     *
+     * **`unconditional` is the number to read.** It counts copies whose removal resolves as
+     * soon as the card is played — a `spell_effect` with no condition, the same discriminator
+     * `drawPotential()` uses. The rest sit behind a trigger ("when I conquer, kill a gear") or
+     * an activation cost, and how many of those fire by turn 3 is a strategic assumption this
+     * layer never makes.
+     *
+     * `byTurn` crosses the two questions no single payload answered: is an answer in hand,
+     * and can this turn pay for it. As in KPI 20, `payable` is the pair and `inHand` the
+     * ceiling; colour is left to `playability()`, a set of cards having no single Domain.
+     *
+     * **Known imprecision, and its size.** A handful of `kill` nodes name the card itself
+     * rather than an enemy — `Zhonya's Hourglass` kills itself to save a friendly unit — and
+     * nothing in the artifact separates that from `Solari Chief` killing a bound enemy
+     * target. The count is therefore an upper bound, by at most a few cards on the corpus.
+     *
+     * @return array{
+     *     removalCopies: int,
+     *     unconditionalCopies: int,
+     *     conditionalCopies: int,
+     *     removalShare: float,
+     *     counterCopies: int,
+     *     byEffect: array<string, array{copies: int, cards: int}>,
+     *     astCoverage: array{cards: int, withAst: int},
+     *     byTurn: array<int, array{
+     *         runesInPlay: int,
+     *         affordableCopies: int,
+     *         inHand: float,
+     *         payable: float
+     *     }>
+     * }
+     */
+    public function removalDensity(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $answers = $this->answers($composition, $window);
+
+        $copies = 0;
+        $unconditional = 0;
+        $byEffect = [];
+        foreach ($answers['cards'] as $card) {
+            $copies += $card['copies'];
+            $unconditional += $card['unconditional'] ? $card['copies'] : 0;
+
+            foreach ($card['effects'] as $effectId) {
+                $seen = $byEffect[$effectId] ?? ['copies' => 0, 'cards' => 0];
+                $byEffect[$effectId] = [
+                    'copies' => $seen['copies'] + $card['copies'],
+                    'cards' => $seen['cards'] + 1,
+                ];
+            }
+        }
+
+        ksort($byEffect);
+
+        return [
+            'removalCopies' => $copies,
+            'unconditionalCopies' => $unconditional,
+            'conditionalCopies' => $copies - $unconditional,
+            'removalShare' => $window->round(
+                $window->mainDeckSize > 0 ? $copies / $window->mainDeckSize : 0.0,
+            ),
+            'counterCopies' => $answers['counterCopies'],
+            'byEffect' => $byEffect,
+            'astCoverage' => ['cards' => $answers['cardsRead'], 'withAst' => $answers['withAst']],
+            'byTurn' => $this->removalByTurn($answers['cards'], $copies, $window),
+        ];
+    }
+
+    /**
+     * KPI 24 — the bodies that are never drawn.
+     *
+     * `boardPressure()` sums the Might of main deck *cards*, which is every body the deck has
+     * — except the ones it makes. A token is in no pile, so no hypergeometric law reaches it
+     * and the whole draw family is blind to it by construction; 92 corpus cards create one.
+     * A deck whose engine makes a 1-Might unit every turn reads as having none of them.
+     *
+     * The reading that matters is **`guaranteedTokens`**: tokens created by a `spell_effect`
+     * with no condition, i.e. by playing the card and nothing more. Everything else is
+     * `conditionalTokens` and is reported beside it rather than added in, because a token
+     * behind "when I conquer" is a token that may never exist — the same line
+     * `drawPotential()` and `removalDensity()` draw.
+     *
+     * `tokenMight` sums only the tokens that print one: 39 of the 94 in the corpus are gear
+     * or have no body, and defaulting them to 0 would drag down an average they do not belong
+     * in. `entersReadyTokens` is kept apart because a token entering ready can hold a
+     * battlefield the turn it appears, which is a tempo difference no Might figure shows.
+     *
+     * **What it is not.** It counts what one copy of one card creates when it resolves once.
+     * Repeatable engines — the Viktor legend makes a Recruit every turn its ability is paid —
+     * are bounded by turns and payments, which is a decision, not a composition. Read this
+     * beside `legendProfile()`'s `engineFromTurn` rather than instead of it.
+     *
+     * @return array{
+     *     tokenCards: int,
+     *     tokenCopies: int,
+     *     guaranteedTokens: int,
+     *     conditionalTokens: int,
+     *     tokenMight: int,
+     *     bodiedTokens: int,
+     *     entersReadyTokens: int,
+     *     byMight: array<int, int>,
+     *     printedMight: int,
+     *     mightUplift: float
+     * }
+     */
+    public function tokenPressure(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $printedMight = 0;
+        foreach ($this->units($composition, $window) as $unit) {
+            $printedMight += $unit['might'] * $unit['copies'];
+        }
+
+        $totals = $this->tokenTotals($composition, $window);
+
+        return [
+            'tokenCards' => $totals['cards'],
+            'tokenCopies' => $totals['copies'],
+            'guaranteedTokens' => $totals['guaranteed'],
+            'conditionalTokens' => $totals['conditional'],
+            'tokenMight' => $totals['might'],
+            'bodiedTokens' => $totals['bodied'],
+            'entersReadyTokens' => $totals['entersReady'],
+            'byMight' => $totals['byMight'],
+            // Restated so the uplift below is readable without opening `boardPressure()`.
+            'printedMight' => $printedMight,
+            'mightUplift' => $window->round(
+                $printedMight > 0 ? $totals['might'] / $printedMight : 0.0,
+            ),
+        ];
+    }
+
+    /**
+     * Main deck cards carrying at least one enemy-facing removal effect.
+     *
+     * @return array{
+     *     cards: list<array{copies: int, cost: int, effects: list<string>, unconditional: bool}>,
+     *     counterCopies: int,
+     *     cardsRead: int,
+     *     withAst: int
+     * }
+     */
+    private function answers(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $cards = [];
+        $counterCopies = 0;
+        $cardsRead = 0;
+        $withAst = 0;
+
+        foreach ($window->targetCards($composition) as $entry) {
+            ++$cardsRead;
+            $profile = $this->recursionProfiler->profile($entry['card']);
+            $withAst += $profile->astAvailable ? 1 : 0;
+            $counterCopies += $profile->counters > 0 ? $entry['quantity'] : 0;
+
+            if ($profile->removal === []) {
+                continue;
+            }
+
+            $effects = [];
+            $unconditional = false;
+            foreach ($profile->removal as $effect) {
+                $effects[] = $effect['effectId'];
+                $unconditional = $unconditional || !$effect['conditional'];
+            }
+
+            $cards[] = [
+                'copies' => $entry['quantity'],
+                'cost' => $entry['card']->getConvertedCost(),
+                'effects' => array_values(array_unique($effects)),
+                'unconditional' => $unconditional,
+            ];
+        }
+
+        return [
+            'cards' => $cards,
+            'counterCopies' => $counterCopies,
+            'cardsRead' => $cardsRead,
+            'withAst' => $withAst,
+        ];
+    }
+
+    /**
+     * @param list<array{copies: int, cost: int, effects: list<string>, unconditional: bool}> $cards
+     *
+     * @return array<int, array{
+     *     runesInPlay: int, affordableCopies: int, inHand: float, payable: float
+     * }>
+     */
+    private function removalByTurn(array $cards, int $copies, RiftboundAnalysisWindow $window): array
+    {
+        $byTurn = [];
+        foreach ($window->turns as $turn) {
+            $runesInPlay = $window->runesChannelled($turn);
+            $seen = $window->cardsSeen($turn);
+
+            $affordable = 0;
+            foreach ($cards as $card) {
+                $affordable += $card['cost'] <= $runesInPlay ? $card['copies'] : 0;
+            }
+
+            $byTurn[$turn] = [
+                'runesInPlay' => $runesInPlay,
+                'affordableCopies' => $affordable,
+                'inHand' => $window->round(
+                    $this->hypergeometric->atLeastOne($window->mainDeckSize, $copies, $seen),
+                ),
+                'payable' => $window->round(
+                    $this->hypergeometric->atLeastOne($window->mainDeckSize, $affordable, $seen),
+                ),
+            ];
+        }
+
+        return $byTurn;
+    }
+
+    /**
+     * @return array{
+     *     cards: int, copies: int, guaranteed: int, conditional: int, might: int,
+     *     bodied: int, entersReady: int, byMight: array<int, int>
+     * }
+     */
+    private function tokenTotals(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $t = array_fill_keys(
+            ['cards', 'copies', 'guaranteed', 'conditional', 'might', 'bodied', 'entersReady'],
+            0,
+        );
+        $byMight = [];
+
+        foreach ($window->targetCards($composition) as $entry) {
+            $tokens = $this->recursionProfiler->profile($entry['card'])->tokens;
+            if ($tokens === []) {
+                continue;
+            }
+
+            $copies = $entry['quantity'];
+            ++$t['cards'];
+
+            foreach ($tokens as $token) {
+                $t['copies'] += $copies;
+                $t[$token['conditional'] ? 'conditional' : 'guaranteed'] += $copies;
+                $t['entersReady'] += $token['entersReady'] ? $copies : 0;
+
+                if ($token['might'] === null) {
+                    continue;
+                }
+
+                $t['bodied'] += $copies;
+                $t['might'] += $token['might'] * $copies;
+                $byMight[$token['might']] = ($byMight[$token['might']] ?? 0) + $copies;
+            }
+        }
+
+        ksort($byMight);
+
+        return [...$t, 'byMight' => $byMight];
     }
 
     /**

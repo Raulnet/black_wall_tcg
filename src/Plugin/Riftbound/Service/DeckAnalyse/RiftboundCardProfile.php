@@ -44,6 +44,14 @@ final readonly class RiftboundCardProfile
      * @param bool                          $conditionalDraw   the card also draws behind a trigger or a cost
      * @param array<string, int|null>       $printedKeywords   keyword id => printed value, `null` when omitted
      * @param list<string>                  $abilityKeywordIds permissive keywords carried by an ability
+     * @param list<array{effectId: string, amount: int|null, conditional: bool}> $removal
+     *                                                         effects that remove or neutralise an
+     *                                                         enemy unit on the board
+     * @param list<array{might: int|null, entersReady: bool, conditional: bool}> $tokens
+     *                                                         units this card puts on the board
+     *                                                         without them ever being drawn
+     * @param int                           $counters          `counter` effects the card holds —
+     *                                                         an answer to a spell, not to a body
      */
     public function __construct(
         public string $originId,
@@ -57,6 +65,9 @@ final readonly class RiftboundCardProfile
         public bool $astAvailable,
         public array $printedKeywords = [],
         public array $abilityKeywordIds = [],
+        public array $removal = [],
+        public array $tokens = [],
+        public int $counters = 0,
     ) {
     }
 

@@ -214,10 +214,17 @@ final class RiftboundRecursionProfilerTest extends TestCase
             'ogn-112a-298' => ['spell'], // Kai'Sa, alternate art
             'ogn-196-298' => ['unit'],   // Soulgorger
             'ogn-198-298' => ['unit'],   // The Harrowing
+            // The three below joined the list when the play cost-limit clause
+            // started being consumed: "play a unit WITH COST NO MORE THAN [E]3
+            // AND NO MORE THAN [Rainbow] from your trash" used to strand its
+            // own "from your trash", so the profiler saw no trash play at all.
+            'ogn-226-298' => ['unit'],   // Spectral Matron
             'sfd-026-221' => [],         // Rumble, Hotheaded — filters on the Mech tag
             'sfd-026a-221' => [],        // Rumble, alternate art
             'sfd-140-221' => ['spell'],  // Fizz, Trickster
+            'sfd-165-221' => ['unit'],   // Glasc Mixologist
             'unl-142-219' => ['unit'],   // Heedless Resurrection
+            'unl-168-219' => ['unit'],   // Undying Loyalty
         ];
         $selfPlaying = ['ogn-037-298', 'unl-025-219', 'unl-186-219'];
         $blanket = ['ven-022-166'];      // Endless Riches

@@ -638,6 +638,91 @@ class DeckAnalyse
     private array $legendProfile = [];
 
     /**
+     * What the deck can take *off* the opponent's board.
+     *
+     * The third side of a triangle: `boardPressure` says what the deck puts in front of a
+     * Battlefield, `interactionSpeed` says when it may act, and nothing said what it could
+     * actually do. A deck with no answer concedes every Battlefield the opponent commits to
+     * first, whatever its own Might curve looks like.
+     *
+     * `unconditionalCopies` is the number to read — removal that resolves on playing the
+     * card. The rest sits behind a trigger or an activation cost and may never fire.
+     * `counterCopies` points at `interactionSpeed`: countering answers a spell, not a body,
+     * so it is not counted as removal here.
+     *
+     * @var array{
+     *     removalCopies: int,
+     *     unconditionalCopies: int,
+     *     conditionalCopies: int,
+     *     removalShare: float,
+     *     counterCopies: int,
+     *     byEffect: array<string, array{copies: int, cards: int}>,
+     *     astCoverage: array{cards: int, withAst: int},
+     *     byTurn: array<int, array{
+     *         runesInPlay: int,
+     *         affordableCopies: int,
+     *         inHand: float,
+     *         payable: float
+     *     }>
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $removalDensity = [];
+
+    /**
+     * The bodies that are never drawn.
+     *
+     * `boardPressure` sums the Might of main deck *cards* — every body the deck has, except
+     * the ones it makes. A token sits in no pile, so no hypergeometric law reaches it and the
+     * whole draw family is blind to it by construction.
+     *
+     * `guaranteedTokens` are those created by playing the card and nothing more;
+     * `tokenMight` counts only the tokens that print a body, gear tokens being left out of an
+     * average they do not belong in. `mightUplift` is the share `boardPressure` understates.
+     *
+     * @var array{
+     *     tokenCards: int,
+     *     tokenCopies: int,
+     *     guaranteedTokens: int,
+     *     conditionalTokens: int,
+     *     tokenMight: int,
+     *     bodiedTokens: int,
+     *     entersReadyTokens: int,
+     *     byMight: array<int, int>,
+     *     printedMight: int,
+     *     mightUplift: float
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $tokenPressure = [];
+
+    /**
+     * The copies the deck is not allowed to play.
+     *
+     * `Card::$banned` is the one column of `cards` no importer writes — the card source
+     * carries no legality information, so it is entered by hand and survives the reimports
+     * that overwrite everything else. A hand-maintained field read by nothing is a field that
+     * rots, and this is what reads it.
+     *
+     * **Reported, never enforced**, like the identity conformity of `legendProfile`: this
+     * layer applies no construction rule, and a deck played privately is a legitimate thing
+     * to want numbers about. Every section is counted, the sideboard included.
+     *
+     * `format` is always `null`: a boolean cannot name the format it bans in, and saying so
+     * is more honest than inventing one.
+     *
+     * @var array{
+     *     legal: bool,
+     *     format: string|null,
+     *     bannedCopies: int,
+     *     bannedCards: array<string, array{name: string, copies: int, sections: list<string>}>,
+     *     bySection: array<string, int>
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $legality = [];
+
+    /**
      * How many times a card can be *executed*, as opposed to how likely it is to be
      * *drawn* — a card returned from the trash is played again without being drawn again.
      *
@@ -1153,6 +1238,60 @@ class DeckAnalyse
     public function setLegendProfile(array $legendProfile): static
     {
         $this->legendProfile = $legendProfile;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getRemovalDensity(): array
+    {
+        return $this->removalDensity;
+    }
+
+    /**
+     * @param array<string, mixed> $removalDensity
+     */
+    public function setRemovalDensity(array $removalDensity): static
+    {
+        $this->removalDensity = $removalDensity;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getTokenPressure(): array
+    {
+        return $this->tokenPressure;
+    }
+
+    /**
+     * @param array<string, mixed> $tokenPressure
+     */
+    public function setTokenPressure(array $tokenPressure): static
+    {
+        $this->tokenPressure = $tokenPressure;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getLegality(): array
+    {
+        return $this->legality;
+    }
+
+    /**
+     * @param array<string, mixed> $legality
+     */
+    public function setLegality(array $legality): static
+    {
+        $this->legality = $legality;
 
         return $this;
     }

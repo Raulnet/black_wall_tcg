@@ -23,12 +23,339 @@ php bin/console riftbound:ast:generate --show-diagnostics
 
 # Lister les cartes non résolues (préférer à un script Python ad hoc)
 php bin/console app:riftbound:cards:report-unresolved --limit=20
+
+# Lister les noeuds qui ont resolu MAIS perdu du texte (voir §2bis)
+php bin/console app:riftbound:cards:report-unparsed --limit=20
+php bin/console app:riftbound:cards:report-unparsed --effect=channel
+
+# Les deux d'un coup, dans le conteneur
+make ast-report            # LIMIT=10 par defaut, surchargeable : make ast-report LIMIT=40
 ```
 
-`report-unresolved` accepte aussi `--format=json|csv`, `--output=FILE`,
-`--fail-on-find`. Trie par ordre alphabétique de fichier, ce qui correspond à l'ordre
+Les deux commandes partagent la même surface d'options : `--dir`, `--limit`,
+`--format=text|json|csv`, `--output=FILE`, `--fail-on-find`. `report-unparsed` ajoute
+`--effect=<id>` pour ne travailler que sur un verbe à la fois.
+
+`report-unresolved` trie par ordre alphabétique de fichier, ce qui correspond à l'ordre
 des IDs pour `ogn-XXX-298` tant que XXX reste à 3 chiffres (les variantes
 `ogn-XXXa-298`/`-star-` s'intercalent).
+
+<a id="metrique"></a>
+## 2bis. La métrique a changé de nature (2026-08-02)
+
+**`report-unresolved` renvoie zéro sur tout le corpus** — 1 180 artefacts, 0 diagnostic.
+C'est un bon résultat, et ça rend la commande aveugle : elle ne peut plus ni détecter une
+régression ni créditer un correctif. Une métrique saturée donne un faux sentiment de
+complétude.
+
+Résoudre un nœud n'est pas le comprendre. Un parseur peut reconnaître `deal_damage`,
+émettre un nœud parfaitement valide, et jeter la proposition qui disait **quelle** unité :
+les mots restants tombent dans `_unparsedContext` et rien ne les regardait.
+
+**C'est ce taux qu'il faut suivre désormais, et `report-unparsed` est fait pour ça :**
+
+| | départ | `from <zone>` | `channel` | `play` | `deal_damage` | `recycle` | `move` |
+|---|---|---|---|---|---|---|---|
+| Cartes | 252 / 1 180 (21,4 %) | 250 | 223 | 220 | 213 | 203 | **198 (16,8 %)** |
+| Nœuds | 290 | 287 | 258 | 251 | 244 | 224 | **219** |
+
+Soit **−24 % de nœuds** sur la série, sans une seule régression `report-unresolved`.
+
+La colonne **WORDS** du rapport est le discriminant à lire : elle sépare le bruit du sens
+sans qu'on ait à ouvrir les cartes.
+
+- `channel` — 29 nœuds, **29 mots**, tous exactement `exhausted` : uniforme, et matériel
+  (une rune épuisée ne paie pas d'Energy ce tour-ci) ;
+- `gain_point` — 20 nœuds, **20 mots**, tous le mot `point` : résidu de tokenisation, le
+  montant est déjà parsé à côté. Aucun sens perdu ;
+- `play` — 29 nœuds, **238 mots** : ~8 mots par nœud, du vrai sens par terre.
+
+Un ratio mots/nœuds proche de 1 est du bruit ; au-delà de 3, c'est une clause perdue.
+
+### Correctif de ce lot : le trailer `from <zone>`
+
+`ActionEffectParser` ne lisait « FROM *zone* » que pour `play`, `return`, `move` et
+`place_in_zone`. Trois nœuds du corpus portaient ce trailer sur deux autres verbes et le
+perdaient : `banish` (Cursed Sarcophagus, « banish all units **from your trash** ») et
+`recycle` (Dr. Mundo, Forge of the Future). Ajouter les deux `effectId` à la liste suffit —
+le trailer était déjà générique.
+
+Diff mesuré sur tout le corpus : **3 fichiers**, 3 nœuds, 0 régression, `SCHEMA_VERSION`
+inchangée (aucun champ ni kind nouveau, seulement un champ existant enfin renseigné).
+Détail appréciable au passage : « from trash**es** » (pluriel, les deux joueurs) sort sans
+`owner`, « from **your** trash » avec `role: controller`.
+
+**Ce que ce correctif ne fait pas**, parce que l'inverse a d'abord été supposé : il ne
+rend **pas** `banish` lisible comme du retrait de plateau. 19 des 21 nœuds `banish` du
+corpus ne portent aucune zone parce que leur texte n'en nomme aucune — ils bannissent
+« me »/« this » (`determiner: self`) ou quelque chose d'anaphorique (« banish one **from
+among them** », les 5 cartes révélées une clause plus tôt). Un seul nœud gagne une zone
+ici. Distinguer un banish qui creuse le deck d'un retrait adverse demande de résoudre
+l'anaphore, ce qui est un tout autre chantier — voir
+`src/Plugin/Riftbound/document/deck-analyse/kpi-board.md#kpi-23` pour la raison pour
+laquelle le KPI de retrait exclut l'effet en entier.
+
+### Correctif de ce lot : `channel … exhausted` — 29 nœuds, tombés à 0
+
+Le plus propre du corpus, et le plus rentable : **29 nœuds sur 28 cartes, tous exactement
+le mot `exhausted`**, aucune ambiguïté à lever.
+
+La règle 430.2 est explicite — « that rune **enters the board exhausted** rather than
+ready » — et 430.5 donne la forme de surface. La différence est matérielle : une rune
+épuisée ne paie pas d'Energy ce tour-ci (164.2.a exige une rune prête), donc « channel 1 »
+et « channel 1 exhausted » produisent la même taille de plateau et une ressource
+utilisable différente.
+
+**Le champ existait depuis le début.** `enterExhausted` est dans `CardAst.schema.json`
+avec pour `$comment` littéral *« Channel-specific: 'Channel 1 rune exhausted' »* — et
+aucun parseur ne l'avait jamais renseigné depuis ce chemin. Les 29 nœuds jetaient le mot
+dans `_unparsedContext` et se lisaient comme des channels ordinaires. C'est un champ conçu
+pour un cas, et le cas n'était pas branché.
+
+**Le piège, et il était déjà tombé une fois dans ce même fichier.** Le Lexicon replie
+`exhaust`/`exhausts`/`exhausted` sur un unique token ACTION canonique `exhaust`. Le test
+doit donc porter sur `'exhaust'`, jamais sur la surface `'exhausted'` — la branche de
+création de tokens (Gold gear) plus haut dans `ActionEffectParser` avait été écrite contre
+le mot brut et **ne matchait aucune carte du corpus** jusqu'à correction. Son commentaire
+le dit ; c'est ce qui a évité de refaire l'erreur ici.
+
+Diff mesuré : **28 fichiers**, `channel` passe de 29 nœuds non parsés à **0**, 0 régression
+`report-unresolved`, `SCHEMA_VERSION` inchangée. Vérification du JSON produit :
+`enterExhausted: true` sur exactement 29 nœuds, `null` sur les 5 channels simples restants
+(`Obelisk of Power`, `Virtuoso` ×3, `Sandstone Chimera`) — aucun faux positif, aucun faux
+négatif, aucun `amount` déplacé.
+
+`null` plutôt que `false` quand le mot est absent : null veut dire « la carte n'a rien
+dit », et le défaut « prête » appartient aux règles (430), pas à une assertion que le
+parseur poserait sur chaque nœud.
+
+Aucun KPI ne lit `channel` aujourd'hui, donc aucune valeur d'analyse ne bouge. L'intérêt
+est en aval : c'est le préalable à une dérivation de la génération de runes, qui ferait
+sortir `extraDrawsByTurn` et consorts de leur statut d'entrée manuelle.
+
+### Correctif de ce lot : `play` — limite de coût et réduction, 29 → 22 nœuds
+
+Deux clauses, toutes deux avec un champ de schéma **existant et jamais rempli depuis ce
+chemin** — le même motif que `enterExhausted`.
+
+**1. La limite de coût sur le candidat** (`statComparisons`, schéma 2.97). Trois
+formulations de surface, une seule forme canonique, vérifiée au tokenizer réel — « no more
+than » est un unique token Operator `at most`, « costing » reste un Word :
+
+```
+with energy cost | at most <E2>
+with cost        | at most <E2> and at most <rune_any>
+costing          | at most <E3> and at most <rune_any>
+```
+
+**Sur quelle statistique tombe chaque comparaison vient du symbole, pas de la phrase** :
+les formes à deux comparaisons ne nomment jamais Energy ni Power, elles disent « cost … et
+… » et laissent `[E]2` contre `[Rainbow]` porter la distinction.
+
+`EffectWrapperParser::tryChooseWithCostLimit()` avait construit cette forme le premier,
+pour la phrase Choose, et son docblock nommait déjà ce lot comme volontairement laissé de
+côté (« Spectral Matron ogn-226-298 **et ~8 autres**… use a different wording »). C'est
+donc une dette identifiée par une session antérieure, pas une découverte.
+
+**2. La réduction de coût** (`costReduction`, schéma 2.68, `$comment` décrivant exactement
+ce cas) : `reducing its [Energy] cost by <symbole>` — Wild Claw, Reinforce.
+
+**Pourquoi la limite débloque plus qu'elle-même** : la clause est assise entre le nom de la
+cible et les trailers `from ZONE` / `ignoring its cost`. Tant qu'elle n'était pas consommée,
+**tout ce qui la suivait restait bloqué derrière elle** — ces cartes perdaient leur queue
+entière, pas une clause. La limite est donc tentée **des deux côtés** du trailer de zone :
+la plupart des cartes écrivent la limite en premier, Fizz Trickster (sfd-140-221) écrit la
+zone en premier, et l'anglais ne fixe pas d'ordre.
+
+Diff mesuré : **9 fichiers**, `play` de 29 à 22 nœuds, 0 régression `report-unresolved`,
+`SCHEMA_VERSION` inchangée. Six cartes se résolvent entièrement (Spectral Matron, Rell,
+Fizz, Undying Loyalty, Glasc Mixologist, Wild Claw, Reinforce), Jayce (2 tirages) gagne sa
+limite et sa zone et garde `this turn`.
+
+**Conséquence en aval, et c'est la première du genre.** `RiftboundRecursionProfilerTest` a
+échoué au passage suivant : **3 cartes de plus exposent un « play from trash »** — Spectral
+Matron, Glasc Mixologist, Undying Loyalty. Leur `from your trash` était bloqué par la clause
+de coût, donc elles se lisaient comme des « play » ordinaires et la borne d'usage de tout
+deck les contenant était sous-estimée en silence. C'est la deuxième fois que ce garde
+sur corpus réel paie. Voir
+`src/Plugin/Riftbound/document/deck-analyse/usage-bound.md#trois-cartes-tardives`.
+
+### Correctif de ce lot : le qualificatif de localisation, 34 → 27 nœuds `deal_damage`
+
+**Le seul lot où la bonne réponse n'était pas de consommer.** `TargetPhraseParser` avait
+déjà une branche pour « at a battlefield » qui **consommait et jetait** — une simplification
+assumée, faite pour débloquer ce qui suivait (« Give a unit at a battlefield 4 Might »).
+
+`report-unparsed` a montré six nœuds `deal_damage` où le qualificatif est **la dernière
+chose de la clause** (Flurry of Blades, Unchecked Power, Tibbers, Rocket Barrage, Yone). Là,
+le consommer n'aurait rien débloqué : ça aurait uniquement transformé une perte **visible**
+en perte invisible, et fait baisser le taux sans rien améliorer. C'est précisément ce que
+cette métrique existe pour empêcher.
+
+D'où une **vraie représentation** plutôt qu'un rejet : `TargetNode.zone`, dont le `$comment`
+dit « Where the target is drawn from… **Null defaults to the board** ». Un `zone: null`
+affirmait donc « n'importe où sur le plateau », un ensemble **strictement plus large** que ce
+que la carte décrit. La branche « there » juste au-dessus utilisait déjà cette forme pour le
+même genre de restriction : c'est une incohérence qu'on ferme, pas une forme qu'on invente.
+
+Trois formes de surface, et **c'est le pluriel qui bloquait** — vérifié au tokenizer réel :
+
+```
+"at a battlefield" -> at | a | 'battlefield zone'   (token ZONE)
+"in a base"        -> in | a | 'base'               (token ZONE)
+"at battlefields"  -> at | 'battlefield'            (token OBJECT !)
+```
+
+Le pluriel perd son déterminant **et** lexe comme l'Object type-de-carte, pas comme une
+Zone : un test écrit contre le singulier ne pouvait structurellement pas l'attraper.
+
+Le singulier a été corrigé en même temps, délibérément : représenter le pluriel en
+continuant de jeter le singulier aurait rendu l'AST incohérent entre deux formulations de la
+même idée.
+
+Diff mesuré : **73 fichiers** — de loin le plus large de ces lots, le singulier étant très
+répandu. Le diff structurel field-par-field confirme que **seuls** `target.zone` (76
+écritures : 71 `battlefield`, 5 `base`) et des entrées de `_unparsedContext` bougent ; aucun
+montant, aucune cible, aucun `effectId`. 0 régression `report-unresolved`, 149 tests verts,
+`SCHEMA_VERSION` inchangée.
+
+### Correctif de ce lot : « the rest », 22 → 2 nœuds `recycle`
+
+Le plus uniforme rencontré — **18 des 22 nœuds sont exactement `the rest`** — et pourtant
+pas un trailer : c'est de l'**anaphore**, la famille repoussée deux fois (le `banish` « from
+among them », le `play` « one of them »). Le ratio mots/nœuds de 2,3 signalait bien
+l'uniformité, mais uniforme ne veut pas dire simple : c'est la limite de cet indicateur.
+
+Trois formes, aucune ne contenant de mot d'objet — d'où un `target: null` pur et la phrase
+entière perdue :
+
+```
+"the rest"            -> the | rest              (Determiner|Word)
+"the remaining cards" -> the | remaining | card  (…|Word|Object)
+"the other"           -> the | other             (Determiner|Determiner)
+```
+
+**Ce que ça a demandé de trancher.** Le `$comment` du champ `excludes` listait justement
+« 'the other' referring to the remainder of a previously revealed/chosen set » parmi les
+formes **volontairement non modélisées**, avec « Revisit once GrammarMatcher has a real
+coverage budget ». La conclusion de ce lot est que **ça n'avait pas sa place dans
+`excludes`** : une carte bannie part en Banishment, une carte jouée part sur le plateau —
+elle a *physiquement quitté* le groupe regardé. Le reste est donc un fait d'état de jeu à la
+résolution, pas une exclusion à décrire. Le décrire comme une exclusion redirait ce que le
+changement de zone dit déjà. Le `$comment` du schéma a été mis à jour en conséquence
+(prose uniquement, `SCHEMA_VERSION` inchangée).
+
+La représentation est donc `determiner: 'each'` sur **`fromAmong`** — le pool ajouté en
+schéma 2.130 pour la formulation sœur « from among them », que **ces mêmes cartes portent
+déjà sur leur étape de banish**. Laissé pendant (`targetBindingId: null`), la passe
+d'antécédents de `SequenceEffectParser` le remplit : **18 des 21 se résolvent sur un vrai
+antécédent** (`reveal_target_1`). Les 3 pendants restants sont légitimes — `Divine Judgment`
+(« the rest » après quatre choix distincts : aucun antécédent unique n'existe) et `Rek'Sai`
+(dont le « play **one** » est lui-même encore non parsé).
+
+**Un bug de placement, attrapé par la mesure et non par la relecture.** La première version
+testait `$count >= 2` dans un retour anticipé — or `$count` n'est assigné qu'**après** ces
+retours. Variable indéfinie, condition toujours fausse, branche jamais déclenchée : le
+rapport a affiché **229 fichiers modifiés pour 0 nœud gagné**, une renumérotation de
+bindings sans le moindre bénéfice. Un diff de corpus qui bouge beaucoup sans que le
+compteur bouge est un signal d'erreur en soi, et c'est ce qui l'a révélé. Corrigé :
+21 fichiers, 20 nœuds.
+
+Diff mesuré : **21 fichiers**, `recycle` de 22 à 2, 0 régression `report-unresolved`,
+149 tests verts. Le diff structurel champ par champ ne montre que `_unparsedContext`,
+`target.determiner` et `target.fromAmong.*` — rien d'autre.
+
+Les 2 restants sont d'une autre nature : « recycle that spell **after you play it** » (Fizz,
+un ordre temporel) et « recycle **one or both of them** » (Candlelit Sanctum, un choix de
+quantité sur un pool).
+
+### Correctif de ce lot : `any number of your [adj] units`, 29 → 24 nœuds `move`
+
+**Le lot qui confirme le pronostic plutôt que de l'infirmer.** `move` avait été signalé deux
+fois comme à laisser : 29 nœuds pour **21 contextes distincts**, presque un par carte, et un
+`toZone` nul quasiment partout. C'est bien ce que le dépouillement montre — mais il y avait
+un amas propre dedans, et le repérer a demandé de sonder le parseur plutôt que de lire le
+rapport.
+
+**Le blocage était sur le SUJET, pas sur la destination.** En passant les phrases réelles à
+`TargetPhraseParser`, trois retournaient `null` — donc la clause entière était perdue, sujet
+*et* destination :
+
+```
+any number of your units        -> NULL   (Bard, Mercurial   ×3)
+any number of your token units  -> NULL   (Azir, Sovereign   ×2)
+an attacking unit               -> NULL   (Overzealous Fan   ×1)
+a unit to the same battlefield  -> consumed=2/6  (sujet OK, destination perdue)
+```
+
+La branche `any number of` existait — pour « any number of **friendly** units » — et
+s'arrêtait net sur le possessif `your`, qui n'est traité que par la branche démarrant la
+phrase *entière* par « your ». Ajouter le possessif et un adjectif prénominal issu
+d'`ADJECTIVE_CONDITIONS` suffit ; `is_token` et `is_attacker` étaient déjà dans le
+vocabulaire fermé, donc **aucune extension de dictionnaire**.
+
+**Et débloquer le sujet a libéré la destination** : `toZone` se remplit maintenant tout seul,
+avec `location.namedConditions: ['is_open']` pour « to an open battlefield » (Bard) et
+`location.reference: self` pour « to this battlefield » (Azir). Même cascade que la limite de
+coût du lot `play`.
+
+**Une régression, attrapée par le diff de corpus.** La première version consommait
+l'adjectif sans regarder ce qui suit — or plusieurs entrées d'`ADJECTIVE_CONDITIONS` sont
+aussi des noms. « spend **any number of buffs** » (Albus Ferros) s'est fait manger son nom
+comme qualificatif et a perdu sa phrase : `spend_buff` est passé de 6 à 7 pendant que `move`
+s'améliorait. Un lot qui répare un effet et en dégrade un autre est exactement ce que la
+mesure sur tout le corpus existe pour montrer. Corrigé en n'acceptant l'adjectif que si un
+mot d'`OBJECT_TYPE_WORDS` suit.
+
+**Portée volontairement étroite** : consommer un adjectif prénominal partout où un nom est
+attendu serait la correction générale, mais `TargetPhraseParser` est le parseur le plus
+réutilisé du pipeline et plusieurs de ces adjectifs se résolvent déjà par d'autres chemins.
+Une bascule de comportement à l'échelle du corpus ne vaut pas 5 nœuds sans être mesurée pour
+elle-même. C'est ce qui laisse « an attacking unit » (1 nœud) de côté.
+
+Diff mesuré : **5 fichiers**, exactement les 5 nœuds, 0 régression, 149 tests verts. Le diff
+structurel, une fois écarté le bruit de renumérotation des bindings, ne montre que
+`target.*`, `toZone.*` et `_unparsedContext`.
+
+### Prochaines cibles
+
+Sur `move`, les 24 restants n'ont pas de second amas : le thème récurrent est le
+**vocabulaire de destination** (`the same` / `a different` battlefield, `here`, `there`, « to
+that enemy unit's battlefield », « to a single location ») et des sujets composés portant des
+comparaisons de Might. Les deux premiers demanderaient d'étendre le vocabulaire fermé des
+`namedConditions` — une décision de conception ancrée dans les règles, pas un ajout de
+parseur à faire au fil d'un lot.
+
+Sur `deal_damage`, les 27 nœuds restants ne se traitent plus par une clause :
+
+| Reste | Nœuds | Nature |
+|---|---|---|
+| « instead » | 5 | **Remplacement** — « deal 5 to it instead » veut dire *à la place de*, pas *en plus*. Sans représentation, l'AST cumule les deux dégâts. Perte matérielle, surtout pas à consommer |
+| « split among », « each of up to two units » | 4 | **Répartition** de dégâts entre plusieurs cibles |
+| « equal to my Assault », « equal to the damage marked on it » | 3 | Montant **dynamique** contre une référence |
+| « for each Equipment attached to me » | 2 | **Mise à l'échelle** |
+| « here », « at the same location », « in combat », « unless… » | 5 | Anaphore, contexte de combat, condition |
+
+Ce qui reste sur `play` n'est plus un problème mais cinq, tous de nature différente — d'où
+l'arrêt là aussi plutôt qu'un forçage :
+
+| Reste | Nœuds | Nature |
+|---|---|---|
+| « here », « to an occupied enemy battlefield », « to the same location » | 6 | Trailers de **localisation** — le plus gros groupe cohérent restant |
+| « one », « one of them » | 3 | **Anaphore** — même blocage que le `banish` du lot précédent |
+| « two 1 [M] Tentacle unit tokens » | 3 | Un `create_token` mal formé en `play` |
+| « no more Energy than **the killed unit** », « less than **your points** » | 2 | Comparaison contre une **référence**, pas une constante — `matchCostLimit` ne fait que du constant, délibérément |
+| « this turn », « you control » | 2 | Durée, et un suffixe de cible non consommé |
+
+Hors `play` et `deal_damage`, par rendement :
+
+- **`gain_point` — 20 nœuds, 20 mots (`point`)** : résidu de tokenisation pur, à ignorer
+  ou à nettoyer côté lexique. Aucun sens perdu.
+
+**Note de correction** : un état antérieur de ce document annonçait que `deal_damage`
+débloquerait le croisement réponse × Might du KPI 23. C'est faux — aucun nœud `deal_damage`
+du corpus ne porte de contrainte de Might. Ces contraintes (« kill a unit with 2 [M] or
+less ») sont sur `kill`, et c'est là qu'il faudra aller pour ce croisement.
 
 ## 2. État actuel
 

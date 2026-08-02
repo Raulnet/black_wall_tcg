@@ -265,9 +265,13 @@ jusqu'au premier deck qui joue la carte.
 Ces 9 cartes tournent contre les **vrais** artefacts : une régénération d'AST qui cesserait
 de produire ces nœuds casse le test au lieu de fausser silencieusement la borne.
 
-**Limite connue** : une carte dont l'AST contient encore des nœuds non résolus (~7 % du
-corpus, cf. `docs/CLAUDE_CODE_HANDOFF.md`) peut cacher une récursion que le walk ne voit
-pas. La borne est alors **sous-estimée**, jamais sur-estimée.
+**Limite connue** : une carte dont l'AST perd une partie de son texte peut cacher une
+récursion que le walk ne voit pas. La borne est alors **sous-estimée**, jamais sur-estimée.
+Le chiffre à surveiller n'est plus le taux de nœuds non résolus — il est à **0 % sur tout le
+corpus** depuis un moment — mais celui des nœuds qui résolvent en jetant du texte dans
+`_unparsedContext` : **16,8 %** des cartes, mesuré par
+`php bin/console app:riftbound:cards:report-unparsed` (`docs/CLAUDE_CODE_HANDOFF.md#metrique`).
+Les trois cartes ci-dessus sont exactement ce risque réalisé.
 
 **Autres interactions avec le trash** encore non modélisées (occurrences recomptées sur
 les 1 180 artefacts en schéma 2.131, le 2026-08-01) :
@@ -290,9 +294,29 @@ répartissent exactement ainsi :
 
 | Déterminant | Cartes | Qui gagne l'usage | Traitement |
 |---|---|---|---|
-| ciblé (`a`) | 8 — Kai'Sa ×2, Soulgorger, The Harrowing, Rumble ×2, Fizz, Heedless Resurrection | les cibles du filtre | `copies(enabler) × 1`, comme un retour |
+| ciblé (`a`) | 11 — Kai'Sa ×2, Soulgorger, The Harrowing, Rumble ×2, Fizz, Heedless Resurrection, **Spectral Matron, Glasc Mixologist, Undying Loyalty** | les cibles du filtre | `copies(enabler) × 1`, comme un retour |
 | `self` | 3 — Immortal Phoenix, Undying Legion, Death from Below | elle-même | **borne nulle** |
 | `each` | 1 — Endless Riches | tout le trash | **borne nulle**, pour tout le deck |
+
+<a id="trois-cartes-tardives"></a>
+**Les trois dernières sont arrivées par une correction de grammaire, pas par un nouveau
+set** (2026-08-02), et c'est la deuxième fois que ce garde rend ce service. Elles disent
+toutes « play a unit **with cost no more than [E]3 and no more than [Rainbow]** from your
+trash » : tant que la clause de limite de coût n'était pas consommée, tout ce qui la suivait
+restait bloqué derrière elle — y compris le `from your trash` qui fait de ces cartes des
+enablers. Elles se lisaient donc comme des « play » ordinaires, et la borne d'usage de tout
+deck les contenant était **sous-estimée en silence**.
+
+C'est le premier cas où une amélioration du pipeline CardAst change une entrée de KPI plutôt
+que la seule qualité de l'AST : `RiftboundRecursionProfilerTest` a échoué au passage suivant
+et a nommé les trois cartes. Voir `docs/CLAUDE_CODE_HANDOFF.md#metrique` pour la mesure
+avant/après.
+
+**Aucun des 16 decks importés ne joue ces trois cartes**, donc aucune borne mesurée en
+[la mesure sur le corpus](usage-bound.md#corpus) ne bouge — exactement la même situation que
+`ven-103-166` plus haut, et la même leçon : le trou était réel et gratuit à corriger tant
+qu'aucun deck ne l'exerçait. Il serait devenu coûteux et invisible au premier deck qui joue
+Spectral Matron.
 
 **Le cas `self` a forcé une correction sur le `return` aussi.** Une carte qui se ramène
 elle-même depuis le trash n'a **pas de borne** : rien ne la bannit, donc le cycle

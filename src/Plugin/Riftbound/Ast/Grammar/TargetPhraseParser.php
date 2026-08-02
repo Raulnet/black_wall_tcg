@@ -93,12 +93,74 @@ final class TargetPhraseParser
             ];
         }
 
+        // "Look at the top 5 cards... you may banish one and play it. RECYCLE
+        // THE REST." (Reinforce ogn-062-298, Wild Claw ven-089-166 + 16 more
+        // printings) - the whole of what is left of a set established earlier
+        // in the same ability. Three surface forms, no object word in any of
+        // them, which is why the parser returned null outright and the effect
+        // came out with target: null and the phrase in _unparsedContext:
+        //
+        //   "the rest"           -> the | rest              (Determiner|Word)
+        //   "the remaining cards"-> the | remaining | card  (…|Word|Object)
+        //   "the other"          -> the | other             (Determiner|Determiner)
+        //
+        // Represented as `each` over `fromAmong`, the pool reference added in
+        // schema 2.130 for the sibling phrasing "from among them" — which the
+        // very same cards already carry on their banish step. Left dangling
+        // (targetBindingId: null) for SequenceEffectParser's antecedent pass,
+        // the convention every bare pronoun here follows.
+        //
+        // **No exclusion node, and that is a rules argument rather than a
+        // shortcut.** "The rest" could look like "the pool MINUS the one
+        // taken", which would need the earlier selection bound and excluded.
+        // But a card that is banished goes to Banishment and a card that is
+        // played goes to the board: it has physically left the group being
+        // looked at. The remainder is therefore a fact about game state at
+        // resolution time, not a description this node has to carry — the
+        // group is a set of real objects that shrinks as cards leave it.
+        // Describing it as an exclusion would restate what the zone change
+        // already says.
+        //
+        // The schema's own `excludes` $comment lists "'the other' referring to
+        // the remainder of a previously revealed/chosen set" among the shapes
+        // it deliberately does not model, and says to revisit later. This is
+        // that revisit — and the answer is that it never belonged in
+        // `excludes` at all.
+        if ($canonicalWords[0] === 'the' && count($canonicalWords) >= 2) {
+            $isRemainder = $canonicalWords[1] === 'rest'
+                || ($canonicalWords[1] === 'remaining' && rtrim($canonicalWords[2] ?? '', 's') === 'card')
+                // "Draw one and recycle THE OTHER." (Called Shot) — only when
+                // it is the entire phrase. "the other <noun>" is an ordinary
+                // exclusion ("another friendly Mech") and must keep falling
+                // through to the determiner handling below.
+                || ($canonicalWords[1] === 'other' && count($canonicalWords) === 2);
+
+            if ($isRemainder) {
+                return [
+                    'target' => [
+                        'bindingId' => null,
+                        'determiner' => 'each',
+                        'quantity' => null,
+                        'filter' => (object) [],
+                        'zone' => null,
+                        'reference' => null,
+                        'fromAmong' => ['role' => 'target_binding', 'targetBindingId' => null],
+                    ],
+                    'consumed' => $canonicalWords[1] === 'remaining' ? 3 : 2,
+                ];
+            }
+        }
+
         $pos = 0;
         $count = count($canonicalWords);
         $quantity = null;
         $impliedController = null;
         $boundReference = null;
         $zone = null;
+        // Filled by the determiner branches below, which run BEFORE
+        // $namedConditions is initialised further down and would otherwise
+        // write into a variable that is about to be reset to [].
+        $prenominalConditions = [];
         $viaControllerPrefix = false;
 
         if ($canonicalWords[0] === 'your' || ($canonicalWords[0] === 'of' && ($canonicalWords[1] ?? null) === 'your')) {
@@ -147,6 +209,43 @@ final class TargetPhraseParser
             // already has an 'any' determiner value that nothing produced yet.
             $determinerWord = 'any';
             $pos = 3;
+
+            // "any number of YOUR units" (Bard Mercurial) / "any number of
+            // YOUR TOKEN units" (Azir Sovereign) - the possessive and a
+            // prenominal adjective both sit between "of" and the noun, and
+            // neither was consumed here: the possessive is only handled by the
+            // branch that starts the WHOLE phrase with "your", and adjectives
+            // only in the postnominal "units that are exhausted" form. So the
+            // parser stopped dead on "your" and returned null, which is why
+            // these 5 Move nodes lost their entire clause - subject,
+            // destination and all - rather than just the qualifier.
+            //
+            // Scoped to this branch on purpose. Consuming a prenominal
+            // adjective wherever a noun is expected would be the general fix,
+            // but TargetPhraseParser is the most-reused parser of the
+            // pipeline and several of these adjectives already resolve
+            // through other paths; a corpus-wide behaviour change is not
+            // worth 5 nodes without measuring it on its own.
+            if (($canonicalWords[$pos] ?? null) === 'your') {
+                $impliedController = 'friendly';
+                ++$pos;
+            }
+
+            // Only when a NOUN still follows. Several entries of
+            // ADJECTIVE_CONDITIONS are also object words - "any number of
+            // BUFFS" (Albus Ferros) is a count of buffs, not an adjective
+            // waiting for a noun - and eating the noun as its own qualifier
+            // left the phrase without a subject at all. Caught by the
+            // corpus diff, which showed spend_buff going 6 -> 7 while move
+            // improved: a batch that fixes one effect and worsens another is
+            // exactly what measuring the whole corpus is for.
+            $nextWord = rtrim($canonicalWords[$pos + 1] ?? '', 's');
+            if (isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos] ?? ''])
+                && in_array($nextWord, self::OBJECT_TYPE_WORDS, true)
+            ) {
+                $prenominalConditions[] = self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]];
+                ++$pos;
+            }
         } elseif ((ctype_digit($canonicalWords[0]) || isset(self::NUMBER_WORDS[$canonicalWords[0]]))
             && ($canonicalWords[1] ?? null) === 'or' && ($canonicalWords[2] ?? null) === 'more'
         ) {
@@ -361,7 +460,7 @@ final class TargetPhraseParser
             }
         }
 
-        $namedConditions = [];
+        $namedConditions = $prenominalConditions;
         $domainIds = [];
         $includesAbilities = false;
         $bareTokenAsNoun = false;
@@ -761,20 +860,55 @@ final class TargetPhraseParser
             $pos++;
         }
 
-        // "at a battlefield" - the same LocationQualifier gap as "here" (a
-        // WHERE, not a WHAT), consumed for the same reason: found blocking a
-        // following arithmetic/keyword grant from parsing at all otherwise
-        // (e.g. Curtain Call: "Give a unit at a battlefield 4 Might"). Checks
-        // the actual ZONE-type canonicals ('battlefield zone'/'base') rather
-        // than OBJECT_TYPE_WORDS: "battlefield" tokenizes as ZONE with
-        // canonical 'battlefield zone' in this "at a ___" position, a
-        // DIFFERENT canonical than the plain cardTypeId 'battlefield' - found
-        // only by actually executing the parser against a real card, not by
-        // tracing the code by hand (which missed this the first two times).
-        if ($pos + 2 < $count && $canonicalWords[$pos] === 'at' && in_array($canonicalWords[$pos + 1], ['a', 'an'], true)
-            && in_array($canonicalWords[$pos + 2], ['battlefield zone', 'base'], true)
+        // "at a battlefield" / "in a base" / "at battlefields" - a WHERE, not
+        // a WHAT: which of the candidates already described qualify, by where
+        // they stand.
+        //
+        // This branch used to CONSUME AND DISCARD, to unblock whatever
+        // followed (e.g. Curtain Call: "Give a unit at a battlefield 4
+        // Might"). It now records the qualifier on TargetNode.zone, whose own
+        // $comment is "Where the target is drawn from... Null defaults to the
+        // board" - so a null zone was actively claiming "anywhere on the
+        // board", i.e. a STRICTLY WIDER set than the card describes. The
+        // "there" branch just above already used exactly this representation
+        // for the same kind of narrowing, so filling it here is closing an
+        // inconsistency rather than inventing a shape.
+        //
+        // Discarding was only ever defensible because something followed and
+        // was being unblocked. `report-unparsed` turned up six deal_damage
+        // nodes where the qualifier is the LAST thing in the clause (Flurry of
+        // Blades, Unchecked Power, Tibbers, Rocket Barrage, Yone) - there,
+        // consuming it would unblock nothing and would only turn a VISIBLE
+        // loss into an invisible one. That is the one thing the unparsed
+        // metric exists to stop, hence a real representation instead.
+        //
+        // Three surface forms, and the plural is why the corpus nodes stayed
+        // unparsed - verified through the real tokenizer, never traced by
+        // hand (which missed the singular twice, per the note this comment
+        // replaces):
+        //   "at a battlefield" -> at | a | 'battlefield zone' (ZONE token)
+        //   "in a base"        -> in | a | 'base'             (ZONE token)
+        //   "at battlefields"  -> at | 'battlefield'          (OBJECT token!)
+        // The plural sheds its determiner AND lexes as the card-type Object,
+        // not as a Zone - a different token type for the same idea, which is
+        // why a check written against the singular could never match it.
+        $zoneByWord = ['battlefield zone' => 'battlefield', 'base' => 'base'];
+        if ($pos + 2 < $count && in_array($canonicalWords[$pos], ['at', 'in'], true)
+            && in_array($canonicalWords[$pos + 1], ['a', 'an'], true)
+            && isset($zoneByWord[$canonicalWords[$pos + 2]])
         ) {
+            $zone ??= ['zoneId' => $zoneByWord[$canonicalWords[$pos + 2]], 'owner' => null, 'location' => null];
             $pos += 3;
+        } elseif ($pos + 1 < $count && in_array($canonicalWords[$pos], ['at', 'in'], true)
+            && in_array($canonicalWords[$pos + 1], ['battlefield', 'bases'], true)
+        ) {
+            // Bare plural: "all units AT BATTLEFIELDS", "a unit IN BASES".
+            $zone ??= [
+                'zoneId' => $canonicalWords[$pos + 1] === 'battlefield' ? 'battlefield' : 'base',
+                'owner' => null,
+                'location' => null,
+            ];
+            $pos += 2;
         }
 
         // "a unit AT A BATTLEFIELD or a gear" (Fading Memories) - a second

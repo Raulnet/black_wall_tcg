@@ -117,8 +117,12 @@ empty, so a green test run on a fresh clone does **not** mean those guards ran.
   path can produce a structurally valid but semantically wrong result (lost info in
   `_unparsedContext`, wrong default). Inspect the generated JSON itself.
 - Measure the whole-corpus diff before/after any change (`--show-diagnostics` with no
-  `--card-id`, plus `report-unresolved`), not just the targeted card — fixes touching a
+  `--card-id`, plus `make ast-report`), not just the targeted card — fixes touching a
   shared canonical token have caused silent regressions on unrelated cards more than once.
+  `report-unresolved` is at zero corpus-wide and stays there, so it only proves nothing
+  broke; `report-unparsed` is the one that moves and shows whether the change gained
+  anything. Artifacts are gitignored, so take the baseline by copying the directory
+  before regenerating — there is no `git diff` to fall back on.
 - `NoopJsonSchemaValidator` (`src/Core/Validation/`) means there is currently **no real
   JSON Schema validation wired into the pipeline** — the corpus-wide diagnostics diff is
   the only safety net.

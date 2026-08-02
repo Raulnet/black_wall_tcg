@@ -25,6 +25,9 @@ final class RiftboundRecursionProfiler
     private const TRASH = 'trash';
     private const HAND = 'hand';
 
+    /** See `collectRemoval()` for why `banish` and `counter` are not in this list. */
+    private const REMOVAL_EFFECTS = ['kill', 'deal_damage', 'stun'];
+
     public function __construct(
         private readonly RiftboundCardAstReader $reader,
     ) {
@@ -48,7 +51,137 @@ final class RiftboundRecursionProfiler
             astAvailable: $ast !== null,
             printedKeywords: is_array($abilities) ? $this->collectPrintedKeywords($abilities) : [],
             abilityKeywordIds: is_array($abilities) ? $this->collectAbilityKeywords($abilities) : [],
+            removal: is_array($abilities) ? $this->collectRemoval($abilities) : [],
+            tokens: is_array($abilities) ? $this->collectTokens($abilities) : [],
+            counters: is_array($abilities) ? $this->countCounters($abilities) : 0,
         );
+    }
+
+    /**
+     * `counter` effects — kept apart from `collectRemoval()` rather than added to it: they
+     * answer a **spell on the chain**, not a body on a battlefield, and mixing the two would
+     * make a removal count that no board reading could use. Every corpus card carrying one is
+     * already an open card of `interactionSpeed()`, which is where it belongs.
+     *
+     * @param array<array-key, mixed> $abilities
+     */
+    private function countCounters(array $abilities): int
+    {
+        $counters = static fn (array $n): bool => ($n['effectId'] ?? null) === 'counter';
+
+        return count($this->findNodes($abilities, $counters));
+    }
+
+    /**
+     * Effects that take an enemy unit off the board, or stop it doing its job.
+     *
+     * **The set is three effect ids, and each exclusion was measured rather than assumed.**
+     *
+     * - `kill`, `deal_damage` and `stun` are in: each acts on a unit standing at a
+     *   battlefield, which is where the game is decided.
+     * - `banish` is **out**, although it looks like the strongest removal of the four. Of the
+     *   13 corpus cards whose banish targets something not explicitly friendly, only *one*
+     *   removes an enemy body (`Wind and Ghosts`); the rest banish themselves (`Time Warp`),
+     *   dig through their own deck (`Wild Claw`) or clear their own trash (`Cursed
+     *   Sarcophagus`). Counting it would have been a false positive on twelve cards out of
+     *   thirteen — the kind of structurally-valid, semantically-wrong result
+     *   `src/Plugin/Riftbound/CLAUDE.md` warns about.
+     * - `counter` is out too, for the opposite reason: it is a real answer, but to a *spell*
+     *   rather than to a body, and every card carrying it is already an open card of
+     *   `interactionSpeed()`. It is reported there, not here.
+     *
+     * A target explicitly filtered on `controller: friendly` is dropped: `Bottled
+     * Constellation` kills three friendly units as a **cost**, and paying a cost is not
+     * answering an opponent.
+     *
+     * `conditional` mirrors `drawPotential()`'s split, for the same reason: an effect inside
+     * a `spell_effect` with no condition resolves as soon as the card is played, anything
+     * behind a trigger or an activation cost may never resolve at all.
+     *
+     * @param array<array-key, mixed> $abilities
+     *
+     * @return list<array{effectId: string, amount: int|null, conditional: bool}>
+     */
+    private function collectRemoval(array $abilities): array
+    {
+        $removal = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability)) {
+                continue;
+            }
+
+            $conditional = ($ability['kind'] ?? null) !== 'spell_effect' || !empty($ability['condition']);
+            foreach ($this->findNodes($ability, $this->isEnemyRemoval(...)) as $node) {
+                $amount = $node['amount']['amount'] ?? null;
+                $removal[] = [
+                    'effectId' => (string) $node['effectId'],
+                    'amount' => is_int($amount) ? $amount : null,
+                    'conditional' => $conditional,
+                ];
+            }
+        }
+
+        return $removal;
+    }
+
+    /**
+     * @param array<array-key, mixed> $node
+     */
+    private function isEnemyRemoval(array $node): bool
+    {
+        if (!in_array($node['effectId'] ?? null, self::REMOVAL_EFFECTS, true)) {
+            return false;
+        }
+
+        $target = $node['target'] ?? null;
+        if (!is_array($target)) {
+            // No structured target — `Thwonk!` stuns "an attacking unit" and the phrase sits
+            // in `_unparsedContext`. The effect is still removal; only its scope is unknown.
+            return true;
+        }
+
+        return (($target['filter'] ?? [])['controller'] ?? null) !== 'friendly';
+    }
+
+    /**
+     * Units this card puts on the board without them ever having been drawn.
+     *
+     * A token is a body the whole draw family is blind to by construction: it is in no pile,
+     * so no hypergeometric law reaches it, and `boardPressure()` sums the Might of main deck
+     * *cards*. A deck whose engine makes three 1-Might tokens a turn reads as having none of
+     * them.
+     *
+     * `might` stays `null` when the artifact carries none — 39 of the 94 corpus tokens are
+     * gear or have no printed body — rather than being defaulted to 0, which would let a
+     * gear token dilute an average Might it has no business being in.
+     *
+     * @param array<array-key, mixed> $abilities
+     *
+     * @return list<array{might: int|null, entersReady: bool, conditional: bool}>
+     */
+    private function collectTokens(array $abilities): array
+    {
+        $tokens = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability)) {
+                continue;
+            }
+
+            $conditional = ($ability['kind'] ?? null) !== 'spell_effect' || !empty($ability['condition']);
+            $creates = static fn (array $n): bool => ($n['kind'] ?? null) === 'create_token';
+            foreach ($this->findNodes($ability, $creates) as $node) {
+                $token = $node['token'] ?? [];
+                $might = is_array($token) ? ($token['might'] ?? null) : null;
+
+                $tokens[] = [
+                    'might' => is_int($might) ? $might : null,
+                    'entersReady' => (bool) (is_array($token) ? ($token['entersReady'] ?? false) : false),
+                    'conditional' => $conditional,
+                ];
+            }
+        }
+
+        return $tokens;
     }
 
     /**

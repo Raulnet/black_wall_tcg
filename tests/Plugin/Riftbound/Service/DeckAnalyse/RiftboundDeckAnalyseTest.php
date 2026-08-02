@@ -82,7 +82,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
             new RiftboundResourceKpi($hypergeometric, $profiler),
             new RiftboundComboKpi($hypergeometric),
             new RiftboundUsageBound($profiler),
-            new RiftboundBoardKpi($profiler),
+            new RiftboundBoardKpi($hypergeometric, $profiler),
             new RiftboundPermissionKpi(
                 $hypergeometric,
                 $profiler,
@@ -904,6 +904,177 @@ final class RiftboundDeckAnalyseTest extends TestCase
         self::assertNull($result['championTagMatch']);
         self::assertSame([], $result['abilities']);
         self::assertNull($result['engineFromTurn']);
+    }
+
+    /**
+     * KPI 23 — the deck's answers, and the two effects that look like answers and are not.
+     *
+     * Three cards of the fixture remove something: Firestorm deals 2 to a unit, Sai Scout
+     * stuns an enemy when it conquers, Tibbers kills one. Two do not, and both exclusions are
+     * the point of the KPI:
+     *
+     * - Annie kills a **friendly** unit — paying a cost is not answering an opponent, and the
+     *   corpus card that shape comes from (`Bottled Constellation`) kills three of its own to
+     *   score a point;
+     * - Ionian Blade banishes and counters. `banish` was measured out of the set entirely —
+     *   twelve of the thirteen corpus cards carrying it banish themselves or dig their own
+     *   deck — and `counter` answers a spell rather than a body, so it is reported as
+     *   `counterCopies` pointing at KPI 20 instead of being counted here.
+     */
+    public function test_it_counts_the_answers_and_excludes_what_only_looks_like_one(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->removalDensity;
+
+        self::assertSame(7, $result['removalCopies'], '3 Firestorm + 3 Sai Scout + 1 Tibbers.');
+        self::assertEqualsWithDelta(7 / 40, $result['removalShare'], 1e-6);
+        self::assertSame(['deal_damage', 'kill', 'stun'], array_keys($result['byEffect']));
+        self::assertSame(['copies' => 3, 'cards' => 1], $result['byEffect']['deal_damage']);
+
+        self::assertSame(3, $result['counterCopies'], 'Ionian Blade, reported not counted.');
+        self::assertSame(['cards' => 6, 'withAst' => 5], $result['astCoverage']);
+    }
+
+    /**
+     * KPI 23 — an answer behind a trigger is an answer that may never fire, so it is reported
+     * apart rather than added in. Same discriminator as `drawPotential()`: a `spell_effect`
+     * with no condition resolves on playing the card, anything else is a strategic assumption
+     * this layer does not make.
+     *
+     * Sai Scout only stuns *when it conquers*; Firestorm and Tibbers remove on resolution.
+     */
+    public function test_it_separates_the_removal_that_always_resolves(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->removalDensity;
+
+        self::assertSame(4, $result['unconditionalCopies'], '3 Firestorm + 1 Tibbers.');
+        self::assertSame(3, $result['conditionalCopies'], 'Sai Scout stuns only when it conquers.');
+        self::assertSame(
+            $result['removalCopies'],
+            $result['unconditionalCopies'] + $result['conditionalCopies'],
+        );
+    }
+
+    /**
+     * KPI 23 — holding an answer and being able to cast it are two questions, as in KPI 20.
+     *
+     * At turn 1 the deck has seen 5 cards and channelled 2 runes: any of the 7 removal copies
+     * may be in hand — `1 − C(33,5)/C(40,5)` — but Tibbers costs 5, so only 6 are payable,
+     * `1 − C(34,5)/C(40,5)`. By turn 3 the 6 runes cover everything and the two readings
+     * collapse.
+     */
+    public function test_it_separates_holding_an_answer_from_casting_it(): void
+    {
+        $byTurn = $this->analyser->analyse($this->deck)->removalDensity['byTurn'];
+
+        self::assertSame(6, $byTurn[1]['affordableCopies'], 'Tibbers costs 5 for 2 runes.');
+        self::assertEqualsWithDelta(1 - 237336 / 658008, $byTurn[1]['inHand'], 1e-6);
+        self::assertEqualsWithDelta(1 - 278256 / 658008, $byTurn[1]['payable'], 1e-6);
+        self::assertLessThan($byTurn[1]['inHand'], $byTurn[1]['payable']);
+
+        self::assertSame(7, $byTurn[3]['affordableCopies']);
+        self::assertSame($byTurn[3]['inHand'], $byTurn[3]['payable']);
+    }
+
+    /**
+     * KPI 24 — the bodies `boardPressure()` cannot see.
+     *
+     * A token is in no pile, so no hypergeometric law reaches it: the fixture's 46 printed
+     * Might ignores the 2-Might token Firestorm makes on resolution and the 3-Might one Sai
+     * Scout makes when it conquers. `mightUplift` is what KPI 18 leaves out — here a third of
+     * the deck's printed Might again.
+     *
+     * The gear token of Ionian Blade prints no body: it counts as a token and stays out of
+     * `tokenMight`, because defaulting it to 0 would drag down an average it does not belong
+     * in.
+     */
+    public function test_it_counts_the_tokens_the_board_pressure_cannot_see(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->tokenPressure;
+
+        self::assertSame(3, $result['tokenCards']);
+        self::assertSame(9, $result['tokenCopies'], '3 copies each of Firestorm, Sai Scout, Blade.');
+
+        self::assertSame(15, $result['tokenMight'], '(3 × 2) + (3 × 3); the gear token has none.');
+        self::assertSame(6, $result['bodiedTokens'], 'The gear token is not one.');
+        self::assertSame([2 => 3, 3 => 3], $result['byMight']);
+
+        self::assertSame(46, $result['printedMight']);
+        self::assertEqualsWithDelta(15 / 46, $result['mightUplift'], 1e-6);
+    }
+
+    /**
+     * KPI 24 — a token behind a trigger may never exist, so it is reported beside the
+     * guaranteed ones rather than added in. `entersReady` is kept apart too: a token that
+     * enters ready can hold a battlefield the turn it appears, which no Might figure shows.
+     */
+    public function test_it_separates_the_tokens_that_playing_the_card_guarantees(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->tokenPressure;
+
+        self::assertSame(6, $result['guaranteedTokens'], '3 Firestorm + 3 Ionian Blade.');
+        self::assertSame(3, $result['conditionalTokens'], 'Sai Scout only on conquering.');
+        self::assertSame(3, $result['entersReadyTokens'], 'Sai Scout’s token enters ready.');
+    }
+
+    /**
+     * KPI 25 — the fixture holds no banned card, and that is the reading the corpus gives
+     * too. A legality check that flagged something everywhere would only be measuring itself.
+     *
+     * The six sections are always keyed, so "no banned card in the sideboard" is a stated
+     * zero rather than an absent key.
+     */
+    public function test_a_deck_without_a_banned_card_is_reported_legal(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->legality;
+
+        self::assertTrue($result['legal']);
+        self::assertSame(0, $result['bannedCopies']);
+        self::assertSame([], $result['bannedCards']);
+        self::assertNull($result['format'], 'A boolean cannot name the format it bans in.');
+        self::assertSame(
+            ['legend', 'champion', 'main', 'rune', 'battlefield', 'sideboard'],
+            array_keys($result['bySection']),
+        );
+    }
+
+    /**
+     * KPI 25 — every section is checked, the sideboard included: a banned card in reserve is
+     * just as illegal in a sanctioned game, and the substitution machinery would happily move
+     * it into the main deck.
+     *
+     * It is **reported, never enforced** — the analysis runs and answers normally, exactly
+     * like `offIdentityCopies` in KPI 22. Refusing to analyse would answer a different
+     * question from the one asked.
+     */
+    public function test_it_reports_banned_copies_per_section_without_refusing_the_deck(): void
+    {
+        $deck = $this->buildDeck();
+        foreach ($deck->getDeckCards() as $deckCard) {
+            $originId = $deckCard->getCard()?->getOriginId();
+            if (in_array($originId, [self::FIRESTORM, self::TURN_TO_DUST], true)) {
+                $deckCard->getCard()->setBanned(true);
+            }
+        }
+
+        $analyse = $this->analyser->analyse($deck);
+        $result = $analyse->legality;
+
+        self::assertFalse($result['legal']);
+        // Firestorm sits in the main deck (3) and in the sideboard (2); Turn to Dust is 3
+        // sideboard copies.
+        self::assertSame(8, $result['bannedCopies']);
+        self::assertSame(3, $result['bySection']['main']);
+        self::assertSame(5, $result['bySection']['sideboard']);
+        self::assertSame(0, $result['bySection']['rune']);
+
+        self::assertSame(
+            ['main', 'sideboard'],
+            $result['bannedCards'][self::FIRESTORM]['sections'],
+            'The same card is reported under every section holding it.',
+        );
+
+        // The rest of the analysis is unaffected — nothing is refused, nothing is dropped.
+        self::assertSame(3, $analyse->openingHandProbabilities[self::FIRESTORM]['copies']);
     }
 
     /**
