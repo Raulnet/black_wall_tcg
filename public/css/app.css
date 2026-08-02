@@ -55,6 +55,53 @@
 }
 
 /* ----------------------------------------------------------------------------
+ * Battlefields dans la grille de composition (getdesign.md §12.3).
+ *
+ * Ils sont imprimés **en paysage** — 488×350, contre 488×681 pour une carte
+ * normale. Dans une colonne de `.rb-cardgrid` (plancher 112 px) cela donne 80 px
+ * de haut contre 156 px : la rangée paraît vide et les trois Battlefields, qui
+ * sont pourtant un choix de deck à part entière (485.4.a), passent pour des
+ * miniatures.
+ *
+ * Deux colonnes leur rendent la hauteur du reste de la grille — 2 × 112 px + la
+ * gouttière, soit ~169 px, à comparer aux 156 px d'une carte portrait. La
+ * solution alternative, forcer un gabarit commun avec `object-fit: cover`,
+ * mangerait le titre et l'illustration pour un simple problème de format.
+ *
+ * `span 2` est sans risque sur une grille étroite : la spécification tronque la
+ * portée au nombre de colonnes existantes, elle n'en crée pas de nouvelle.
+ * -------------------------------------------------------------------------- */
+.rb-card-tile--wide { grid-column: span 2; }
+
+/* ----------------------------------------------------------------------------
+ * Chosen Champion en tête du main deck, vue Grille (getdesign.md §12.3).
+ *
+ * Le thème ne réserve la couleur de contour d'une vignette qu'au survol et à la
+ * sélection — « en permanence, une grille de 60 vignettes cerclées de six
+ * couleurs devient un damier » (§15.10). L'exception tient ici parce qu'il y a
+ * **exactement une** carte marquée par deck : elle ne fait pas un damier, elle
+ * fait un repère. Et l'accent est mérité — c'est la seule carte du main deck qui
+ * ne commence pas dans la pioche mais en Champion Zone (103.2.a.1).
+ *
+ * Le jaune est `--rb-primary`, l'accent d'action du thème. C'est le seul écart
+ * assumé à sa sémantique (§2.3 le réserve à l'action et à la sélection) : la
+ * pastille étant un mot, pas un nombre, elle ne peut pas se confondre avec un
+ * bouton — et §17.2 est respecté, l'information est écrite, la couleur ne fait
+ * que la renforcer.
+ * -------------------------------------------------------------------------- */
+.rb-card-tile--chosen { border-color: var(--rb-primary); }
+
+.rb-qty--chosen {
+    background: var(--rb-primary);
+    color: var(--rb-void);
+    border-color: var(--rb-primary);
+    font-family: var(--rb-font-chrome);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: var(--rb-track-label);
+}
+
+/* ----------------------------------------------------------------------------
  * Segments de la barre empilée « équilibre de domaine » (getdesign.md §12.4).
  *
  * La maquette de référence les colore en `style="background:var(--rb-domain-…)"`.

@@ -1264,6 +1264,25 @@ final class ActionEffectParser
             $pos += 3;
         }
 
+        // "look at the top two cards of your Main Deck. … Put those you don't BACK IN ANY
+        // ORDER." (The Candlelit Sanctum ogn-291-298) - "back" is the destination and it is
+        // the only one the sentence can mean: the cards were taken off the top of the Main
+        // Deck two steps earlier and nothing else has claimed them, so "back" is that deck's
+        // top. Written as a bare adverb, it reached no zone-trailer branch and the clause was
+        // dropped whole, leaving a Put with no destination at all.
+        //
+        // "in any order" is consumed and not represented, deliberately: rule 318's ordering
+        // of a face-down stack is a player choice with no game-state consequence this schema
+        // models, and there is no field that could hold "the player picks". Naming it here
+        // rather than leaving it in _unparsedContext because the rest of the clause IS
+        // represented - splitting the phrase would report a gap that is not one.
+        if ($effectId === 'place_in_zone' && $toZone === null
+            && array_slice($canonicalWords, $pos, 4) === ['back', 'in', 'any', 'order']
+        ) {
+            $toZone = ['zoneId' => 'main_deck', 'owner' => ['role' => 'controller'], 'position' => 'top'];
+            $pos += 4;
+        }
+
         // "Counter a spell. Return it to its owner's hand INSTEAD OF PUTTING IT IN THEIR
         // TRASH." (Abandon unl-131-219) - the destination the stated one displaces. Rule
         // 425.1.a.1 fixes that default for every countered card ("Cards that are cleared from

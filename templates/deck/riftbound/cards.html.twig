@@ -38,108 +38,186 @@
 {% set known = groups|keys|filter(section => section in sections|keys) %}
 {% set unknown = sections|keys|filter(section => section not in groups|keys) %}
 
-{% for section in known|merge(unknown) %}
-    {% set lines = sections[section] %}
-    {% set group = groups[section]|default({ label: section|capitalize }) %}
-    {% set copies = lines|reduce((total, line) => total + line.quantity, 0) %}
+{#
+    Le corps d'un groupe est une macro parce qu'il se rend à deux endroits : dans le flux
+    vertical, et — en vue Grille — dans une rangée à deux colonnes. Une macro ne voit pas le
+    contexte du template, d'où les paramètres explicites ; c'est le prix pour que le balisage
+    d'un groupe n'existe qu'en un seul exemplaire.
+#}
+{% macro deckgroup(section, lines, group, view, championCopies, chosen) %}
+{% set chosen = chosen|default([]) %}
+{% set copies = lines|reduce((total, line) => total + line.quantity, 0) %}
 
-    {#
-        Le main deck compte le Chosen Champion : c'est la 40ᵉ carte au sens de 103.2.
-        Afficher « 39 » ici contredirait la checklist de légalité juste au-dessus.
-    #}
-    {% if section == 'main' %}
-        {% set copies = copies + (sections.champion|default([])|reduce((t, l) => t + l.quantity, 0)) %}
-    {% endif %}
+{#
+    Le main deck compte le Chosen Champion : c'est la 40ᵉ carte au sens de 103.2.
+    Afficher « 39 » ici contredirait la checklist de légalité juste au-dessus.
+#}
+{% if section == 'main' %}
+    {% set copies = copies + championCopies %}
+{% endif %}
 
-    <section class="rb-deckgroup">
-        <div class="rb-deckgroup__head">
-            <span class="rb-deckgroup__name">{{ group.label }}</span>
-            <span class="rb-deckgroup__count {{ (group.max is defined and copies != group.max) or (group.min is defined and copies < group.min) ? 'rb-deckgroup__count--bad' }}">
-                {% if group.max is defined %}
-                    {{ copies }} / {{ group.max }}
-                {% elseif group.min is defined %}
-                    {{ copies }} ≥ {{ group.min }}
+<section class="rb-deckgroup">
+    <div class="rb-deckgroup__head">
+        <span class="rb-deckgroup__name">{{ group.label }}</span>
+        <span class="rb-deckgroup__count {{ (group.max is defined and copies != group.max) or (group.min is defined and copies < group.min) ? 'rb-deckgroup__count--bad' }}">
+            {% if group.max is defined %}
+                {{ copies }} / {{ group.max }}
+            {% elseif group.min is defined %}
+                {{ copies }} ≥ {{ group.min }}
+            {% else %}
+                {{ copies }}
+            {% endif %}
+        </span>
+        <span class="rb-deckgroup__rule">
+            {{ group.rule is defined ? 'rule ' ~ group.rule : 'no rule in the rulebook' }}
+        </span>
+    </div>
+
+    {% if section == 'legend' %}
+        {#
+            Le Legend a un traitement distinct : c'est la 41ᵉ carte, et surtout elle
+            dicte l'identité de domaine du deck (103.1.b) — donc ce que le deck a le
+            droit de contenir. La reléguer en ligne de liste ferait perdre l'information
+            la plus structurante du deck.
+        #}
+        {% for line in lines %}
+            <a class="rb-legend-card text-decoration-none"
+               href="{{ path('app_card_show', { id: line.card.id }) }}">
+                {% if line.card.imgUrl %}
+                    <img class="rb-legend-card__art" src="{{ line.card.imgUrl }}" alt="">
                 {% else %}
-                    {{ copies }}
+                    <span class="rb-legend-card__art"></span>
                 {% endif %}
-            </span>
-            <span class="rb-deckgroup__rule">
-                {{ group.rule is defined ? 'rule ' ~ group.rule : 'no rule in the rulebook' }}
-            </span>
-        </div>
-
-        {% if section == 'legend' %}
-            {#
-                Le Legend a un traitement distinct : c'est la 41ᵉ carte, et surtout elle
-                dicte l'identité de domaine du deck (103.1.b) — donc ce que le deck a le
-                droit de contenir. La reléguer en ligne de liste ferait perdre l'information
-                la plus structurante du deck.
-            #}
-            {% for line in lines %}
-                <a class="rb-legend-card text-decoration-none"
-                   href="{{ path('app_card_show', { id: line.card.id }) }}">
-                    {% if line.card.imgUrl %}
-                        <img class="rb-legend-card__art" src="{{ line.card.imgUrl }}" alt="">
-                    {% else %}
-                        <span class="rb-legend-card__art"></span>
-                    {% endif %}
-                    <span>
-                        <span class="rb-legend-card__name d-block">{{ line.card.name }}</span>
-                        <span class="rb-deckhead__sub mt-1">
-                            {{ include('card/_domains.html.twig', { domains: line.card.domains }) }}
-                        </span>
-                        <span class="d-block small text-body-secondary mt-2">
-                            Dictates the deck's Domain Identity — rule 103.1.b.
-                        </span>
+                <span>
+                    <span class="rb-legend-card__name d-block">{{ line.card.name }}</span>
+                    <span class="rb-deckhead__sub mt-1">
+                        {{ include('card/_domains.html.twig', { domains: line.card.domains }) }}
                     </span>
-                </a>
-            {% endfor %}
+                    <span class="d-block small text-body-secondary mt-2">
+                        Dictates the deck's Domain Identity — rule 103.1.b.
+                    </span>
+                </span>
+            </a>
+        {% endfor %}
 
-        {% elseif view == 'text' %}
-            {#
-                Vue Texte : exactement le format de `Resources/Decks/*.txt`, donc le seul
-                export qui revienne sans perte par l'importeur. Ce n'est pas un gadget de
-                partage, c'est l'aller-retour du projet.
-            #}
-            <pre class="rb-decktext">{% for line in lines %}{{ line.quantity }} {{ line.card.name }}
+    {% elseif view == 'text' %}
+        {#
+            Vue Texte : exactement le format de `Resources/Decks/*.txt`, donc le seul
+            export qui revienne sans perte par l'importeur. Ce n'est pas un gadget de
+            partage, c'est l'aller-retour du projet.
+        #}
+        <pre class="rb-decktext">{% for line in lines %}{{ line.quantity }} {{ line.card.name }}
 {% endfor %}</pre>
 
-        {% elseif view == 'grid' %}
-            <div class="rb-cardgrid">
-                {% for line in lines %}
-                    <a class="rb-card-tile position-relative"
-                       href="{{ path('app_card_show', { id: line.card.id }) }}"
-                       title="{{ line.card.name }}">
-                        <img src="{{ line.card.imgUrl }}" alt="{{ line.card.name }}"
-                             class="d-block w-100" loading="lazy">
-                        <span class="rb-qty">{{ line.quantity }}×</span>
-                    </a>
-                {% endfor %}
-            </div>
+    {% elseif view == 'grid' %}
+        <div class="rb-cardgrid">
+            {#
+                Le Chosen Champion ouvre le main deck : il **est** l'une des 40 (103.2), et
+                le sortir dans un groupe à part laissait croire à une 41ᵉ carte. Il garde un
+                traitement distinct — contour jaune, pastille « Chosen » au lieu du nombre —
+                parce qu'il ne se mélange pas au reste pour autant : il commence la partie en
+                Champion Zone (103.2.a.1), pas dans la pioche.
 
-        {% else %}
-            {% for line in lines %}
-                {% set card = line.card %}
-                <a class="rb-cardline" href="{{ path('app_card_show', { id: card.id }) }}">
-                    <span class="rb-cardline__qty">{{ line.quantity }}×</span>
-                    {#
-                        Le coût affiché est le nombre de runes que la carte demande —
-                        `max(energy, power)`, jamais leur somme : les deux ne se paient pas
-                        dans la même monnaie (cf. `CardRiftbound::getConvertedCost()`).
-                    #}
-                    <span class="rb-cardline__cost">
-                        {{ card.energy is null and card.power is null ? '—' : card.convertedCost }}
-                    </span>
-                    <span class="rb-cardline__name">
-                        {{ card.name }}
-                        <span class="rb-cardline__id">{{ card.publicCode }}</span>
-                    </span>
-                    {{ include('card/_domains.html.twig', { domains: card.domains }) }}
-                    {% if card.banned %}
-                        <span class="rb-flag-check">Banned</span>
-                    {% endif %}
+                La pastille ne compte pas : il y a exactement un Chosen Champion, et « 1× »
+                n'apprendrait rien qu'on ne sache déjà.
+            #}
+            {% for line in chosen %}
+                <a class="rb-card-tile rb-card-tile--chosen position-relative"
+                   href="{{ path('app_card_show', { id: line.card.id }) }}"
+                   title="{{ line.card.name }} — Chosen Champion, rule 103.2.a">
+                    <img src="{{ line.card.imgUrl }}" alt="{{ line.card.name }}"
+                         class="d-block w-100" loading="lazy">
+                    <span class="rb-qty rb-qty--chosen">Chosen</span>
                 </a>
             {% endfor %}
-        {% endif %}
-    </section>
+            {#
+                Les Battlefields sont imprimés en paysage (488×350 contre 488×681) : à
+                largeur de colonne égale, ils tombent à la moitié de la hauteur des autres
+                cartes. Ils prennent donc **deux colonnes**, ce qui leur rend la hauteur du
+                reste de la grille sans recadrer l'illustration — un `object-fit: cover`
+                aurait mangé le titre et l'art de la carte pour un simple problème de gabarit.
+            #}
+            {% for line in lines %}
+                <a class="rb-card-tile {{ section == 'battlefield' ? 'rb-card-tile--wide' }} position-relative"
+                   href="{{ path('app_card_show', { id: line.card.id }) }}"
+                   title="{{ line.card.name }}">
+                    <img src="{{ line.card.imgUrl }}" alt="{{ line.card.name }}"
+                         class="d-block w-100" loading="lazy">
+                    <span class="rb-qty">{{ line.quantity }}×</span>
+                </a>
+            {% endfor %}
+        </div>
+
+    {% else %}
+        {% for line in lines %}
+            {% set card = line.card %}
+            <a class="rb-cardline" href="{{ path('app_card_show', { id: card.id }) }}">
+                <span class="rb-cardline__qty">{{ line.quantity }}×</span>
+                {#
+                    Le coût affiché est le nombre de runes que la carte demande —
+                    `max(energy, power)`, jamais leur somme : les deux ne se paient pas
+                    dans la même monnaie (cf. `CardRiftbound::getConvertedCost()`).
+                #}
+                <span class="rb-cardline__cost">
+                    {{ card.energy is null and card.power is null ? '—' : card.convertedCost }}
+                </span>
+                <span class="rb-cardline__name">
+                    {{ card.name }}
+                    <span class="rb-cardline__id">{{ card.publicCode }}</span>
+                </span>
+                {{ include('card/_domains.html.twig', { domains: card.domains }) }}
+                {% if card.banned %}
+                    <span class="rb-flag-check">Banned</span>
+                {% endif %}
+            </a>
+        {% endfor %}
+    {% endif %}
+</section>
+{% endmacro %}
+
+{#
+    En vue Grille, le Rune deck monte au niveau du Legend, sur la même rangée. Ce n'est pas
+    un gain de place : 103.3.a.1 impose que les runes soient de l'**identité de domaine du
+    Champion Legend**, donc le rune deck est la conséquence directe de la carte d'à côté.
+    Les lire ensemble est la seule façon de voir d'un coup d'œil qu'ils s'accordent.
+
+    Uniquement en Grille : en vue Liste les deux blocs ne font que quelques lignes et la
+    colonne unique reste lisible ; en vue Texte, deux colonnes casseraient un format fait
+    pour être copié d'un seul bloc.
+#}
+{% set paired = view == 'grid' and sections.legend is defined and sections.rune is defined %}
+{% set ordered = known|merge(unknown) %}
+
+{#
+    En vue Grille, le Chosen Champion n'a pas de groupe à lui : il est rendu en tête du main
+    deck, dont il fait partie au sens de 103.2. Ailleurs il garde le sien — une liste et un
+    export texte se lisent par section, et fondre la carte dans les 39 autres y ferait perdre
+    l'information « c'est celle-là qui commence en Champion Zone ».
+#}
+{% set inlineChosen = view == 'grid' and sections.champion is defined and sections.main is defined %}
+{% if inlineChosen %}
+    {% set ordered = ordered|filter(section => section != 'champion') %}
+{% endif %}
+{% set championCopies = sections.champion|default([])|reduce((t, l) => t + l.quantity, 0) %}
+
+{% if paired %}
+    <div class="row g-4">
+        {% for section in ['legend', 'rune'] %}
+            <div class="col-xl-6">
+                {{ _self.deckgroup(section, sections[section], groups[section], view, championCopies, []) }}
+            </div>
+        {% endfor %}
+    </div>
+    {% set ordered = ordered|filter(section => section not in ['legend', 'rune']) %}
+{% endif %}
+
+{% for section in ordered %}
+    {{ _self.deckgroup(
+        section,
+        sections[section],
+        groups[section]|default({ label: section|capitalize }),
+        view,
+        championCopies,
+        inlineChosen and section == 'main' ? sections.champion : []
+    ) }}
 {% endfor %}

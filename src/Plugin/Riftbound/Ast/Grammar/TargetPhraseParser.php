@@ -408,6 +408,27 @@ final class TargetPhraseParser
             $quantity = ['kind' => 'constant', 'amount' => ctype_digit($canonicalWords[0]) ? (int) $canonicalWords[0] : self::NUMBER_WORDS[$canonicalWords[0]]];
             $determinerWord = 'at_most';
             $pos = 3;
+        } elseif ((ctype_digit($canonicalWords[0]) || isset(self::NUMBER_WORDS[$canonicalWords[0]]))
+            && isset($canonicalWords[1])
+        ) {
+            // "kill 3 OTHER FRIENDLY UNITS and/or gear" (Bottled Constellation ven-067-166) -
+            // a plain count in front of the noun, with no comparator at all. Every OTHER
+            // numeric shape had a branch ("up to N", "N or more", "N or fewer", "N+") and this,
+            // the simplest of them, had none: the phrase failed outright and the card lost its
+            // whole cost.
+            //
+            // Reached only in COST and subject position in practice. An effect's own amount is
+            // consumed by ActionEffectParser before the target parser is ever called ("deal 3
+            // to a unit" hands over "a unit"), so a digit still leading the phrase here is a
+            // quantity OF the noun rather than of the action.
+            //
+            // 'exactly', not 'up_to': the card says three, not up to three - that spelling has
+            // its own branch above and its own determiner.
+            $quantity = ['kind' => 'constant', 'amount' => ctype_digit($canonicalWords[0])
+                ? (int) $canonicalWords[0]
+                : self::NUMBER_WORDS[$canonicalWords[0]]];
+            $determinerWord = 'exactly';
+            $pos = 1;
         } elseif (preg_match('/^([0-9]+)\+$/', $canonicalWords[0], $atLeastMatch) === 1) {
             // "7+ units here" (The Grand Plaza) / "8+ runes" (ogs-004-024) /
             // "4+ units at that battlefield" (ogs-023-024) - an at-least
@@ -606,6 +627,16 @@ final class TargetPhraseParser
         // above, for the new "N or more" at_least form (see that branch's
         // own comment).
         if (!$excludesSelf && $determinerWord === 'at_least' && ($canonicalWords[$pos] ?? null) === 'other') {
+            $excludesSelf = true;
+            $pos++;
+        }
+
+        // "kill 3 OTHER friendly units and/or gear" (Bottled Constellation ven-067-166) - the
+        // fourth spelling of the same gap, for the plain-count determiner. Three near-identical
+        // checks above each cover one determiner because each numeric branch sets a different
+        // one; this adds the last of them rather than leaving the exclusion silently dropped
+        // (which would let the source satisfy its own kill cost).
+        if (!$excludesSelf && $determinerWord === 'exactly' && ($canonicalWords[$pos] ?? null) === 'other') {
             $excludesSelf = true;
             $pos++;
         }
@@ -1710,6 +1741,53 @@ final class TargetPhraseParser
             $fromAmong = ['role' => 'target_binding', 'targetBindingId' => null];
             $pos += 3;
         }
+
+        // Placed AFTER the `from among` consumption above, not before it: Baited Hook writes
+        // "a unit FROM AMONG THEM that has Might up to 1 more...", so the pool phrase sits
+        // between the noun and this clause. Read earlier, $pos was still on "from" and the
+        // branch matched nothing at all despite being correct in isolation.
+        // "banish a unit THAT HAS MIGHT UP TO 1 MORE THAN THE KILLED UNIT" (Baited Hook
+        // ogn-242-298) - a ceiling defined relative to another object plus a margin, which no
+        // existing comparison shape could express: the "than me"/"than it" branch below reads
+        // a bare stat with no offset, and the constant branches read no object at all.
+        //
+        // The margin becomes a BinaryValueNode add on the right-hand side - the same node the
+        // "for each" scaling uses for multiply - rather than a new field: "1 more than X's
+        // Might" IS X's Might plus one, and the schema already has arithmetic for that.
+        //
+        // "the killed unit" is a back-reference to an object an earlier step killed (Baited
+        // Hook's own "Kill a friendly unit" step), left dangling for the antecedent pass like
+        // any other. "killed" canonicalises to the Action 'kill', not to a participle -
+        // checked at the tokenizer.
+        if (($canonicalWords[$pos] ?? null) === 'that' && ($canonicalWords[$pos + 1] ?? null) === 'have'
+            && ($canonicalWords[$pos + 2] ?? null) === 'might'
+            && ($canonicalWords[$pos + 3] ?? null) === 'up to'
+            && ctype_digit($canonicalWords[$pos + 4] ?? '')
+            && ($canonicalWords[$pos + 5] ?? null) === 'more'
+            && ($canonicalWords[$pos + 6] ?? null) === 'than'
+            && array_slice($canonicalWords, $pos + 7, 3) === ['the', 'kill', 'unit']
+        ) {
+            $statComparisons[] = [
+                'kind' => 'comparison',
+                'operator' => 'less_than_or_equal',
+                'left' => [
+                    'kind' => 'stat_ref', 'stat' => 'might',
+                    'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
+                    'aggregation' => null,
+                ],
+                'right' => [
+                    'kind' => 'binary', 'op' => 'add',
+                    'left' => [
+                        'kind' => 'stat_ref', 'stat' => 'might',
+                        'of' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]),
+                        'aggregation' => null,
+                    ],
+                    'right' => ['kind' => 'constant', 'amount' => (int) $canonicalWords[$pos + 4]],
+                ],
+            ];
+            $pos += 10;
+        }
+
 
         $determiner = in_array($determinerWord, ['each', 'every', 'all', 'other'], true) ? 'each'
             : (in_array($determinerWord, ['target', 'any', 'exactly', 'at_least', 'at_most', 'the'], true) ? $determinerWord
