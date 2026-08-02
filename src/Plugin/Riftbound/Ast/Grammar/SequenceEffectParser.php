@@ -2459,6 +2459,32 @@ final class SequenceEffectParser
             return $this->delayedUntilCleanup($this->parseWithPossiblePronounSubject($delayed));
         }
 
+        // "ready me AND GIVE ME +2 [M] this turn" (Pyke, Dockside Butcher unl-028-219 and its
+        // variant) - two clauses joined by "and", the shape the main loop's own branch already
+        // splits. That branch runs over top-level SENTENCES only, so a clause reached as the
+        // `then` of a conditional or the body of an optional never met it, and the second half
+        // stayed in the first action's _unparsedContext.
+        //
+        // Attempted here rather than moved: the loop's branch pushes its halves as sibling
+        // steps and continues, which is right at that level; here there is one slot to fill,
+        // so the halves are wrapped in a sequence. Both call the same matcher, so the two
+        // positions cannot drift apart.
+        $joined = $this->tryParseTwoClausesJoinedByAnd($sentence);
+        if ($joined !== null) {
+            return count($joined) === 1 ? $joined[0] : ['kind' => 'sequence', 'steps' => $joined];
+        }
+
+        // "you may DRAW 1 OR BUFF ME" (Buhru Captain sfd-091-221), "READY a unit OR EXHAUST a
+        // legend" (Royal Entourage sfd-039-221) - the same two-clause split, joined by "or".
+        // The connector is the whole difference in meaning: "and" does both, "or" does one,
+        // so this produces a ChoiceEffectNode where the branch above produces a sequence.
+        // Doing them in one matcher with a flag would hide exactly the distinction that
+        // matters; sharing the SPLIT and differing on the node is the honest arrangement.
+        $alternatives = $this->tryParseTwoClausesJoinedByOr($sentence);
+        if ($alternatives !== null) {
+            return ['kind' => 'choice', 'modes' => $alternatives];
+        }
+
         $subjectMatch = $this->subjectParser->parse($sentence);
         if ($subjectMatch === null) {
             return $this->wrapperParser->parse($sentence);
@@ -4245,6 +4271,62 @@ final class SequenceEffectParser
      * @param list<LexicalToken> $sentence
      * @return list<array<string, mixed>>|null
      */
+    /**
+     * "<effect> OR <effect>" — two alternatives for one instruction, of which the player takes
+     * one: "you may DRAW 1 OR BUFF ME" (Buhru Captain sfd-091-221), "READY a unit OR EXHAUST a
+     * legend" (Royal Entourage sfd-039-221).
+     *
+     * Deliberately narrower than its "and" sibling, because "or" is a far commoner word and
+     * most of its uses are not clause joins at all — "a unit OR gear" is one filter's type
+     * list, "no more than [E]4 OR [Rainbow]" is a cost limit, "one OR both of them" is a
+     * quantity. Both halves must therefore parse to a NON-unresolved effect of their own, and
+     * the word after "or" must be a verb; anything else falls through untouched.
+     *
+     * @param list<LexicalToken> $sentence
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function tryParseTwoClausesJoinedByOr(array $sentence): ?array
+    {
+        $words = array_values(array_filter(
+            $sentence,
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+
+        $orIndex = null;
+        foreach ($words as $index => $token) {
+            if ($index > 0 && $token->type === LexicalTokenType::Connector
+                && mb_strtolower($token->raw) === 'or'
+            ) {
+                $orIndex = $index;
+                break;
+            }
+        }
+        if ($orIndex === null) {
+            return null;
+        }
+
+        $next = $words[$orIndex + 1] ?? null;
+        if ($next === null || $next->type !== LexicalTokenType::Action) {
+            return null;
+        }
+
+        $first = $this->wrapperParser->parse(array_slice($words, 0, $orIndex));
+        $second = $this->wrapperParser->parse(array_slice($words, $orIndex + 1));
+        if (($first['kind'] ?? null) === 'unresolved' || ($second['kind'] ?? null) === 'unresolved') {
+            return null;
+        }
+
+        // A half that swallowed nothing but its verb is a sign the split was wrong, not a
+        // clause: "draw 1 or channel 1 rune exhausted" splits cleanly, "recycle one or both of
+        // them" does not, and the residue is what tells them apart.
+        if (($first['_unparsedContext'] ?? []) !== [] || ($second['_unparsedContext'] ?? []) !== []) {
+            return null;
+        }
+
+        return [$first, $second];
+    }
+
     private function tryParseTwoClausesJoinedByAnd(array $sentence): ?array
     {
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));

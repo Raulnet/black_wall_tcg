@@ -81,6 +81,15 @@ class CardRepository extends ServiceEntityRepository
                 ->setParameter('search', '%' . mb_strtolower($filter->search) . '%');
         }
 
+        // Partial on purpose, and anchored on neither end: the printed id is `ogn-001-298`,
+        // so `ogn` narrows to a set, `ogn-001` to one card, and `001` finds the same card
+        // in every set that printed a first card. An exact match would only ever be typed
+        // right by someone who already had the card in front of them.
+        if ($filter->originId !== null) {
+            $qb->andWhere('LOWER(c.originId) LIKE :originId')
+                ->setParameter('originId', '%' . mb_strtolower($filter->originId) . '%');
+        }
+
         if ($filter->domainId !== null) {
             $qb->innerJoin('c.domains', 'fdom')
                 ->andWhere('fdom.id = :domainId')
@@ -102,22 +111,33 @@ class CardRepository extends ServiceEntityRepository
 
     /**
      * Sort keys are whitelisted by `CardListFilter::SORTS`, so the match arm below is
-     * exhaustive by construction; the name fallback covers an unknown key anyway.
+     * exhaustive by construction; the default arm covers an unknown key anyway — and it is
+     * the printed card id, the order the sets are printed in.
      *
-     * Every order ends on `c.originId`, the only column of the corpus that is unique —
-     * without a tie-break, two cards sharing a name can swap places between two pages and
-     * one of them is never shown.
+     * `c.originId` then `c.id` closes every order, and the second one is not redundant:
+     * `origin_id` looks unique but is not (`sfd-193-221` is carried by two rows of the
+     * corpus, both named "Grandmaster at Arms"). A non-deterministic tie is not a cosmetic
+     * problem under LIMIT/OFFSET — the two rows can swap between page 5 and page 6, showing
+     * one of them twice and the other never.
      */
     private function applySort(QueryBuilder $qb, string $sort): void
     {
+        $descending = in_array($sort, ['name_desc', 'set_desc', 'origin_desc'], true);
+
         match ($sort) {
+            'name' => $qb->orderBy('c.name', 'ASC'),
             'name_desc' => $qb->orderBy('c.name', 'DESC'),
             'set' => $qb->orderBy('cs.name', 'ASC'),
             'set_desc' => $qb->orderBy('cs.name', 'DESC'),
             'recent' => $qb->orderBy('c.id', 'DESC'),
-            default => $qb->orderBy('c.name', 'ASC'),
+            'origin_desc' => $qb->orderBy('c.originId', 'DESC'),
+            default => $qb->orderBy('c.originId', 'ASC'),
         };
 
-        $qb->addOrderBy('c.originId', $sort === 'set_desc' ? 'DESC' : 'ASC');
+        if (!in_array($sort, ['origin', 'origin_desc'], true)) {
+            $qb->addOrderBy('c.originId', $descending ? 'DESC' : 'ASC');
+        }
+
+        $qb->addOrderBy('c.id', 'ASC');
     }
 }

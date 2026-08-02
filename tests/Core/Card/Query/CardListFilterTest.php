@@ -25,8 +25,9 @@ final class CardListFilterTest extends TestCase
         self::assertNull($filter->gameId);
         self::assertNull($filter->cardSetId);
         self::assertNull($filter->search);
+        self::assertNull($filter->originId);
         self::assertSame(CardListFilter::LEGALITY_ALL, $filter->legality);
-        self::assertSame('name', $filter->sort);
+        self::assertSame(CardListFilter::DEFAULT_SORT, $filter->sort);
         self::assertSame(1, $filter->page);
         self::assertSame(CardListFilter::PER_PAGES[0], $filter->perPage);
         self::assertFalse($filter->isActive());
@@ -38,23 +39,25 @@ final class CardListFilterTest extends TestCase
             'game' => '1',
             'set' => '3',
             'q' => '  Yasuo ',
+            'origin' => ' OGN-001 ',
             'domain' => '4',
             'type' => '5',
             'legality' => CardListFilter::LEGALITY_BANNED,
             'sort' => 'set_desc',
             'page' => '7',
-            'per' => '100',
+            'per' => '108',
         ]);
 
         self::assertSame(1, $filter->gameId);
         self::assertSame(3, $filter->cardSetId);
         self::assertSame('Yasuo', $filter->search);
+        self::assertSame('OGN-001', $filter->originId);
         self::assertSame(4, $filter->domainId);
         self::assertSame(5, $filter->classificationId);
         self::assertSame(CardListFilter::LEGALITY_BANNED, $filter->legality);
         self::assertSame('set_desc', $filter->sort);
         self::assertSame(7, $filter->page);
-        self::assertSame(100, $filter->perPage);
+        self::assertSame(108, $filter->perPage);
         self::assertTrue($filter->isActive());
     }
 
@@ -70,7 +73,7 @@ final class CardListFilterTest extends TestCase
             'per' => '5000',
         ]);
 
-        self::assertSame('name', $filter->sort);
+        self::assertSame(CardListFilter::DEFAULT_SORT, $filter->sort);
         self::assertSame(CardListFilter::LEGALITY_ALL, $filter->legality);
         self::assertSame(CardListFilter::PER_PAGES[0], $filter->perPage);
     }
@@ -96,10 +99,36 @@ final class CardListFilterTest extends TestCase
         self::assertFalse($filter->isActive());
     }
 
+    /**
+     * The grid opens on the printed card id, which is the order a set is printed in — the
+     * whole reason the page is a wall of images rather than a table.
+     *
+     * The second assertion is the one that catches a real breakage: a default missing from
+     * the whitelist would be dropped by `toQuery()` and yet counted as active by
+     * `isActive()`, so the url and the form would disagree about what the list is showing.
+     */
+    public function test_the_default_sort_is_the_printed_card_id_and_is_offered_by_the_form(): void
+    {
+        self::assertSame('origin', CardListFilter::DEFAULT_SORT);
+        self::assertArrayHasKey(CardListFilter::DEFAULT_SORT, CardListFilter::SORTS);
+    }
+
     /** A blank search box must not become a `LIKE '%%'` criterion. */
     public function test_a_blank_search_is_dropped(): void
     {
         self::assertNull(CardListFilter::fromQuery(['q' => '   '])->search);
+        self::assertNull(CardListFilter::fromQuery(['origin' => '  '])->originId);
+    }
+
+    /**
+     * The card id is kept verbatim rather than upper/lower-cased: the repository lowers
+     * both sides of the comparison itself, and normalising here would make the value the
+     * form echoes back differ from the one the visitor typed.
+     */
+    public function test_the_card_id_is_trimmed_but_left_as_typed(): void
+    {
+        self::assertSame('OGN-001', CardListFilter::fromQuery(['origin' => ' OGN-001 '])->originId);
+        self::assertTrue(CardListFilter::fromQuery(['origin' => 'ogn'])->isActive());
     }
 
     /** Page 0 and page -1 would offset the query below zero. */
@@ -120,11 +149,12 @@ final class CardListFilterTest extends TestCase
             'game' => '1',
             'set' => '3',
             'q' => 'Yasuo',
+            'origin' => 'ogn-001',
             'domain' => '4',
             'type' => '5',
             'legality' => CardListFilter::LEGALITY_LEGAL,
             'sort' => 'set',
-            'per' => '50',
+            'per' => '72',
         ];
 
         $filter = CardListFilter::fromQuery($query);

@@ -1,0 +1,75 @@
+{#
+    Generic card panel: the CTI root only — set, game, domains, classifications, ban flag —
+    because that is all the Core is allowed to know about a card
+    (`.agent/architecture.md`). Cost, rarity or might live on the plugin's child entity, so
+    they belong to `card/<slug>/detail.html.twig`.
+#}
+{% set tagCategory = constant('App\\Core\\Game\\Entity\\Classification::CATEGORY_TAG') %}
+{% set types = card.classifications|filter(c => c.category != tagCategory) %}
+{% set tags = card.classifications|filter(c => c.category == tagCategory) %}
+
+<div class="card">
+    <div class="card-header">Card</div>
+    <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex justify-content-between gap-3">
+            <span class="text-body-secondary">Game</span>
+            <a class="link-body-emphasis text-decoration-none"
+               href="{{ path('app_game_show', { id: card.game.id }) }}">{{ card.game.name }}</a>
+        </li>
+        <li class="list-group-item d-flex justify-content-between gap-3">
+            <span class="text-body-secondary">Card set</span>
+            <a class="link-body-emphasis text-decoration-none"
+               href="{{ path('app_card_index', { game: card.game.id, set: card.cardSet.id }) }}">
+                {{ card.cardSet.name }}
+            </a>
+        </li>
+        <li class="list-group-item d-flex justify-content-between gap-3">
+            <span class="text-body-secondary">Domains</span>
+            <span class="d-flex flex-wrap gap-1 justify-content-end">
+                {% for domain in card.domains %}
+                    {# Every badge is a link back into the grid, already filtered. #}
+                    <a class="badge text-bg-light border text-decoration-none"
+                       href="{{ path('app_card_index', {
+                           game: card.game.id, domain: domain.id
+                       }) }}">{{ domain.name }}</a>
+                {% else %}
+                    <span class="text-body-secondary">—</span>
+                {% endfor %}
+            </span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between gap-3">
+            <span class="text-body-secondary">Types</span>
+            <span class="d-flex flex-wrap gap-1 justify-content-end">
+                {% for type in types %}
+                    <a class="badge text-bg-secondary text-decoration-none"
+                       href="{{ path('app_card_index', {
+                           game: card.game.id, type: type.id
+                       }) }}">{{ type.name }}</a>
+                {% else %}
+                    <span class="text-body-secondary">—</span>
+                {% endfor %}
+            </span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between gap-3">
+            <span class="text-body-secondary">Tags</span>
+            <span class="d-flex flex-wrap gap-1 justify-content-end">
+                {% for tag in tags %}
+                    <a class="badge text-bg-light border text-decoration-none"
+                       href="{{ path('app_card_index', {
+                           game: card.game.id, type: tag.id
+                       }) }}">{{ tag.name }}</a>
+                {% else %}
+                    <span class="text-body-secondary">—</span>
+                {% endfor %}
+            </span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between gap-3">
+            <span class="text-body-secondary">Legality</span>
+            {% if card.banned %}
+                <span class="badge text-bg-danger">Banned</span>
+            {% else %}
+                <span class="badge text-bg-success">Legal</span>
+            {% endif %}
+        </li>
+    </ul>
+</div>

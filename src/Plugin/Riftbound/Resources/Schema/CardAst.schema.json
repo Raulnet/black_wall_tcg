@@ -548,6 +548,17 @@
                     ],
                     "$comment": "Added (schema 2.129) for Consuming Curse (ven-010-166, the only corpus card using this in BINDING rules text): 'This deals 1 Bonus Damage for each card WITH THIS NAME in your trash.' Matches cards sharing the ability source's own printed Name - rule 132 defines Name as a card element, and rule 103.2.b's deckbuilding limit ('up to 3 copies of the same named card') is the same identity relation. Resolved at runtime against the source card, like hasNamedTag just below, rather than being a literal value known at parse time. The phrase also appears in three sfd cards (sfd-190/191/192-221) but ONLY inside the Unique keyword's reminder text, which is never parsed for meaning - so this is genuinely its first binding use. Null/absent means no name restriction."
                 },
+                "containsFilter": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/SelectorFilterNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Schema 2.135. Narrows a LOCATION by what occupies it: 'move an enemy unit to a battlefield WHERE YOU HAVE UNITS' (Shadow Dash ven-148-166), 'to a location WHERE THERE'S A UNIT WITH THE SAME CONTROLLER' (Temptation sfd-129-221). Rule 197 makes a Location a place objects occupy, and nothing else in this node can express a predicate about those occupants - 'namedConditions' holds predicates about the candidate ITSELF (is_open, is_at_my_battlefield), and the closest existing entry, 'is_open' (rule 169.10.c: unoccupied AND uncontrolled), is both coarser and about the wrong thing. Distinct from 'targetsFilter', which describes what a SPELL chooses rather than what a place holds. Both corpus cards lost their whole destination clause before this existed. Emitted only when a card states such a clause, so every other selector keeps its shape."
+                },
                 "hasNamedTag": {
                     "type": [
                         "boolean",
@@ -695,9 +706,53 @@
                     "$ref": "#/$defs/TagCoverageCountValueNode"
                 },
                 {
+                    "$ref": "#/$defs/KeywordValueNode"
+                },
+                {
+                    "$ref": "#/$defs/MarkedDamageValueNode"
+                },
+                {
                     "$ref": "#/$defs/UnresolvedValueNode"
                 }
             ]
+        },
+        "KeywordValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "keywordId",
+                "of"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "keyword_value"
+                },
+                "keywordId": {
+                    "$ref": "#/$defs/KeywordId"
+                },
+                "of": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            },
+            "$comment": "Schema 2.135. The NUMBER carried by a valued keyword on a given object - 'deal damage equal to MY ASSAULT' (Lucian, Gunslinger sfd-028-221/sfd-028a-221). Distinct from StatRefValueNode, which reads a printed/current STAT (Might, Energy cost): Assault, Shield and Deflect are keywords with a value (rules 807/809/812 give each its own numeral), not attributes of the object, and KeywordAbilityNode.value is where that number lives. Modelled as its own node rather than by widening StatRefValueNode.stat, because 'stat' is a closed enum of attributes every object has and a keyword value exists only while the keyword does. 'of' is a TargetNode so the same node covers 'my Assault' (self) and any future 'its Assault'."
+        },
+        "MarkedDamageValueNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "of"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "marked_damage"
+                },
+                "of": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            },
+            "$comment": "Schema 2.135. Damage currently MARKED on an object - 'deal damage equal to THE DAMAGE MARKED ON IT' (Morgana, Vindictive ven-017-166/ven-186-166). Rule 465 tracks damage marked on a unit until it is removed; it is neither a stat (nothing prints it) nor a count of objects, so none of the existing ValueNode kinds fits. Sibling to ExcessDamageValueNode, which is also a damage quantity read at resolution time rather than a printed value. 'of' is a TargetNode rather than a ReferenceNode for the same reason KeywordValueNode's is: the corpus writes 'it' today, but the shape admits a filtered selection without needing a second node."
         },
         "ChosenAmountValueNode": {
             "type": "object",

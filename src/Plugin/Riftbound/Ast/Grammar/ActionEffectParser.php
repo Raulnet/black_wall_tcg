@@ -190,24 +190,11 @@ final class ActionEffectParser
             if ($effectId === 'deal_damage' && ($canonicalWords[$pos] ?? null) === 'damage') {
                 $pos++;
             }
-        } elseif (array_slice($canonicalWords, $pos, 2) === ['equal', 'to']) {
-            // "...equal to my Might" - a dynamic amount via the same
-            // StatRefValueNode Sky Splitter needed, just a simpler
-            // "POSSESSIVE STAT" shape (no "the highest/lowest... among"
-            // aggregation).
-            $possessive = $canonicalWords[$pos + 2] ?? null;
-            $stat = $canonicalWords[$pos + 3] ?? null;
-            $possessiveRef = ['my' => ['role' => 'self'], 'its' => ['role' => 'self'], 'their' => ['role' => 'self'], 'your' => ['role' => 'controller']];
-            $stats = ['might', 'xp', 'hand_size', 'energy_cost', 'power_cost'];
-            if (isset($possessiveRef[$possessive ?? '']) && in_array($stat, $stats, true)) {
-                $amount = [
-                    'kind' => 'stat_ref', 'stat' => $stat,
-                    'of' => TargetNodeFactory::forReference($possessiveRef[$possessive]),
-                    'aggregation' => null,
-                ];
-                $pos += 4;
-            }
+        } elseif (($equalTo = $this->matchEqualToAmount($canonicalWords, $words, $pos)) !== null) {
+            $amount = $equalTo['amount'];
+            $pos = $equalTo['pos'];
         }
+
 
         // "you SCORE 1 POINT." - the measure noun after the amount, exactly
         // like "damage" after "deal" above: the effectId already says which
@@ -260,7 +247,13 @@ final class ActionEffectParser
                 $pos = $possessed['pos'];
             }
         }
-        if (in_array($effectId, ['reveal', 'predict'], true)) {
+        // 'place_in_zone' added to the two look-at verbs: "put THE TOP 2 CARDS OF YOUR MAIN
+        // DECK into your trash" (Minefield sfd-212-221) names its source exactly the way
+        // reveal and predict name theirs - a positional slice of an ordered zone, which the
+        // generic target parser has no notion of - and lost the whole phrase for want of
+        // being on this list. The destination trailer that follows is read separately, by the
+        // place_in_zone preposition branch further down.
+        if (in_array($effectId, ['reveal', 'predict', 'place_in_zone'], true)) {
             // "Reveal the TOP rune of your rune deck..." (ogn-200-298) /
             // "...the top 5 cards of your Main Deck." (ogn-121-298) /
             // "LOOK at the top 3 cards of your Main Deck..." (Ivern,
@@ -675,11 +668,14 @@ final class ActionEffectParser
             if (in_array($effectId, ['move', 'play'], true) && $toZone === null
                 && ($canonicalWords[$pos] ?? null) === 'to'
             ) {
-                $ownerPhraseAt = null;
+                // The two spellings end in different places, so each records its own end
+                // rather than deriving one from the possessor's length: the periphrastic form
+                // ends where the possessor phrase does, the genitive ends after the place
+                // noun that FOLLOWS the possessor.
                 $ownerPhraseWords = null;
+                $ownerPhraseEnd = null;
                 if (array_slice($canonicalWords, $pos + 1, 3) === ['the', 'location', 'of']) {
-                    $ownerPhraseAt = $pos + 4;
-                    $ownerPhraseWords = array_slice($canonicalWords, $ownerPhraseAt);
+                    $ownerPhraseWords = array_slice($canonicalWords, $pos + 4);
                 } else {
                     // The genitive spelling: "to THAT ENEMY UNIT'S BATTLEFIELD" (Zenith Blade
                     // ogn-262-298). Located by scanning for the place noun and reading the
@@ -697,14 +693,17 @@ final class ActionEffectParser
                             break;
                         }
                         $possessor[$last] = preg_replace("/(?:'s|’s)$/u", '', $possessor[$last]);
-                        $ownerPhraseAt = $probe + 1;
                         $ownerPhraseWords = $possessor;
+                        $ownerPhraseEnd = $probe + 1;
                         break;
                     }
                 }
                 if ($ownerPhraseWords !== null) {
                     $ownerMatch = $this->targetParser->parse($ownerPhraseWords);
                     if ($ownerMatch !== null && $ownerMatch['consumed'] === count($ownerPhraseWords)) {
+                        // Periphrastic form: the phrase runs to the end of what was handed to
+                        // the parser, so its own consumed count is the end.
+                        $ownerPhraseEnd ??= $pos + 4 + $ownerMatch['consumed'];
                         $occupant = $ownerMatch['target'];
                         $occupant['bindingId'] ??= 'location_owner_1';
                         $toZone = [
@@ -718,7 +717,7 @@ final class ActionEffectParser
                         // makes, so it is kept as a step of its own rather than discarded once
                         // its binding has been read off.
                         $locationOccupant = $occupant;
-                        $pos = $ownerPhraseAt + $ownerMatch['consumed'];
+                        $pos = $ownerPhraseEnd;
                     }
                 }
             }
@@ -893,6 +892,21 @@ final class ActionEffectParser
             // that is still the LAST unread token, and skipping this one would
             // leave it stranded mid-stream - traded one silent loss for
             // another. Handing it forward keeps both halves of the sentence.
+            // "play a unit from hand TO A BATTLEFIELD YOU CONTROL, REDUCING ITS COST BY [E]3"
+            // (Here to Help sfd-111-221) - the discount written AFTER the destination. The
+            // probe for it runs before the "to" trailer, so a card in this order reached it
+            // with $pos still on "to" and lost the clause. Probed on both sides now, like the
+            // cost limit and the "for each" factor before it - the corpus fixes no order
+            // between independent trailers, and each time this has been assumed it has cost
+            // a card its tail.
+            if ($effectId === 'play' && $costReduction === null) {
+                $lateReduction = $this->matchCostReduction($canonicalWords, $words, $pos);
+                if ($lateReduction !== null) {
+                    $costReduction = $lateReduction['value'];
+                    $pos = $lateReduction['pos'];
+                }
+            }
+
             $ignoringPos = $pos;
             if (($words[$ignoringPos] ?? null)?->type === LexicalTokenType::Duration
                 && in_array($words[$ignoringPos]->canonical, ['this turn', 'this combat'], true)
@@ -904,7 +918,18 @@ final class ActionEffectParser
                 ];
                 $ignoringPos++;
             }
-            if (($canonicalWords[$ignoringPos] ?? null) === 'ignoring') {
+            // "play a spell from your trash … WITHOUT PAYING ITS ENERGY COST" (Kai'Sa,
+            // Evolutionary ogn-112-298/ogn-112a-298) - the other spelling of the same waiver,
+            // and rule 356.1.b makes them the same thing: a base cost set to zero. Normalised
+            // to the "ignoring" form by stepping over the extra word, so one branch reads
+            // both rather than two branches drifting apart.
+            if (($canonicalWords[$ignoringPos] ?? null) === 'without'
+                && ($canonicalWords[$ignoringPos + 1] ?? null) === 'paying'
+            ) {
+                ++$ignoringPos;
+            }
+
+            if (in_array($canonicalWords[$ignoringPos] ?? null, ['ignoring', 'paying'], true)) {
                 $pos = $ignoringPos;
                 $ignorePos = $pos + 1;
                 if (in_array($canonicalWords[$ignorePos] ?? null, ['its', 'their'], true)) {
@@ -1016,6 +1041,18 @@ final class ActionEffectParser
             }
         }
 
+        // "deal damage to a unit EQUAL TO THE DAMAGE MARKED ON IT" (Morgana, Vindictive
+        // ven-017-166/ven-186-166) - the amount written AFTER the target, the mirror of the
+        // probe before it. Only attempted when no amount was found earlier, so a card that
+        // states one up front is untouched.
+        if ($amount === null) {
+            $trailingAmount = $this->matchEqualToAmount($canonicalWords, $words, $pos);
+            if ($trailingAmount !== null) {
+                $amount = $trailingAmount['amount'];
+                $pos = $trailingAmount['pos'];
+            }
+        }
+
         // "attach it TO ME" / "...TO A UNIT YOU CONTROL HERE" / "...TO IT" -
         // the Top-Most Card. Rule 434.1.a: "Attaching affects TWO cards at
         // once", one becoming Attached and the other the Top-Most Card. The
@@ -1070,6 +1107,24 @@ final class ActionEffectParser
                     $pos += 1 + $hostMatch['consumed'];
                 }
             }
+        }
+
+        // "You may pay [E]1 to hide a card with [Hidden] INSTEAD OF [Rainbow]." (Swift Scout
+        // ogn-263-298 and its two reprints) - the cost the stated one displaces. Rule 811.1.b
+        // spells the Hide cost out for every card that has the keyword ("you may pay [A] to
+        // hide this facedown..."), so naming [Rainbow] here restates that default rather than
+        // narrowing it; the substitution itself is already expressed by the enclosing
+        // cost_gated carrying [E]1 as the cost of hiding at all.
+        //
+        // Guarded on the symbol actually BEING the rules default. A card that replaced the
+        // Hide cost with something else would be saying something the node does not carry,
+        // and would keep its clause in _unparsedContext where the report can see it.
+        if ($effectId === 'hide' && array_slice($canonicalWords, $pos, 2) === ['instead', 'of']
+            && ($words[$pos + 2] ?? null)?->type === LexicalTokenType::Symbol
+            && ($words[$pos + 2]->canonical ?? null) === 'rune_any'
+            && !isset($canonicalWords[$pos + 3])
+        ) {
+            $pos += 3;
         }
 
         // "Take a turn AFTER THIS ONE." (Time Warp ogn-122-298) - rule 323's extra
@@ -1706,9 +1761,18 @@ final class ActionEffectParser
         }
         $p = $pos + 2;
 
+        // "the top TWO cards of your Main Deck" (The Candlelit Sanctum ogn-291-298) - the
+        // count spelt out. Only a bare digit was accepted, so this card's whole look-at clause
+        // failed and took the two steps that reference its pool with it. NUMBER_WORDS is the
+        // same constant the amount parsing already uses; "one" is absent from it deliberately
+        // (see InEffectConditionParser's own copy), and is unnecessary here anyway - a
+        // singular "the top card" carries no count word at all and already defaults to 1.
         $quantity = 1;
         if (ctype_digit($canonicalWords[$p] ?? '')) {
             $quantity = (int) $canonicalWords[$p];
+            $p++;
+        } elseif (isset(self::NUMBER_WORDS[$canonicalWords[$p] ?? ''])) {
+            $quantity = self::NUMBER_WORDS[$canonicalWords[$p]];
             $p++;
         }
 
@@ -1903,7 +1967,17 @@ final class ActionEffectParser
             $pos++;
         }
 
-        $zoneWord = $canonicalWords[$pos] ?? null;
+        // "its owner plays it TO THE SAME LOCATION, ignoring its cost" (Temporal Breach
+        // ven-066-166) - "location" is the general word for the place an object occupies
+        // (rule 197), and the cards use it interchangeably with "battlefield" in this
+        // trailer. It was absent from ZONE_TRAILER_WORDS, so the destination failed and
+        // stranded the whole tail behind it, "ignoring its cost" included.
+        //
+        // Read as the 'battlefield zone' spelling rather than added to the constant: that
+        // list is a vocabulary of ZoneIds, and "location" is not a zone of its own - it is
+        // how a card refers to a battlefield without naming which.
+        $locationWord = $canonicalWords[$pos] ?? null;
+        $zoneWord = $locationWord === 'location' ? 'battlefield zone' : $locationWord;
         if (!in_array($zoneWord, self::ZONE_TRAILER_WORDS, true)) {
             return null;
         }
@@ -2067,6 +2141,42 @@ final class ActionEffectParser
             return null;
         }
 
+        // "play a spell from your trash WITH ENERGY COST LESS THAN YOUR POINTS" (Kai'Sa,
+        // Evolutionary ogn-112-298/ogn-112a-298) - a limit whose ceiling is not a printed
+        // symbol but a live game value, so neither the "at most <symbol>" loop nor the
+        // "<symbol> or more" form below could read it, and the clause took the rest of the
+        // sentence down with it ("without paying its Energy cost" included).
+        //
+        // `points` is already a StatRefValueNode stat - a player's Point Total, rule 466.1 -
+        // and `of` is the CONTROLLER because "your" names the player, not an object. Distinct
+        // from VictoryScoreValueNode, which is the fixed total needed to WIN (rule 478.3),
+        // not the total currently held.
+        // "less than" is ONE Operator token (canonical 'less than', space included), not two
+        // words - verified at the tokenizer, the same trap the "up to" branch elsewhere in
+        // this class was written against two words and matched nothing at all until it was
+        // corrected.
+        if (array_slice($canonicalWords, $pos, 3) === ['less than', 'your', 'points']) {
+            return [
+                'comparisons' => [[
+                    'kind' => 'comparison',
+                    'operator' => 'less_than',
+                    'left' => [
+                        'kind' => 'stat_ref',
+                        'stat' => ($stated ?? 'energy') . '_cost',
+                        'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
+                        'aggregation' => null,
+                    ],
+                    'right' => [
+                        'kind' => 'stat_ref',
+                        'stat' => 'points',
+                        'of' => TargetNodeFactory::forReference(['role' => 'controller']),
+                        'aggregation' => null,
+                    ],
+                ]],
+                'pos' => $pos + 3,
+            ];
+        }
+
         // "reveal a card WITH ENERGY COST [E]4 OR MORE" (Fate Weaver unl-064-219) - the
         // MINIMUM form, where every branch here so far reads a maximum. Written with the
         // symbol first and the comparator after it, which is why the "at most" loop below
@@ -2124,6 +2234,79 @@ final class ActionEffectParser
         }
 
         return $comparisons === [] ? null : ['comparisons' => $comparisons, 'pos' => $pos];
+    }
+
+    /**
+     * `EQUAL TO <something>` — a dynamic amount, in the three shapes the corpus prints.
+     *
+     * Extracted from the amount block so it can be probed on BOTH sides of the target, which
+     * the corpus requires and only became visible once the third shape was added: "deal damage
+     * EQUAL TO MY ASSAULT to an enemy unit here" (Lucian) writes the amount before the target,
+     * "deal damage to a unit EQUAL TO THE DAMAGE MARKED ON IT" (Morgana) writes it after. The
+     * pre-target probe alone left Morgana's clause unread on both its printings — the same
+     * ordering assumption that hid the "for each" scale factor and the cost limit before it.
+     *
+     *  - **a stat** — "equal to my Might". A StatRefValueNode, the original reading.
+     *  - **a valued keyword** — "equal to my Assault". Rules 807/809/812 give Assault, Deflect
+     *    and Shield each a numeral, held by KeywordAbilityNode.value; this reads it. Matched
+     *    through the keyword dictionary rather than a word list, since "Assault" is just a
+     *    capitalised word to the Lexer and the dictionary is the closed vocabulary that says
+     *    which capitalised words are keywords.
+     *  - **marked damage** — "equal to the damage marked on it". Rule 465's marked damage,
+     *    which nothing prints, so no existing ValueNode could hold it.
+     *
+     * @param list<string>       $canonicalWords
+     * @param list<LexicalToken> $words
+     *
+     * @return array{amount: array<string, mixed>, pos: int}|null
+     */
+    private function matchEqualToAmount(array $canonicalWords, array $words, int $pos): ?array
+    {
+        if (array_slice($canonicalWords, $pos, 2) !== ['equal', 'to']) {
+            return null;
+        }
+
+        $possessive = $canonicalWords[$pos + 2] ?? null;
+        $possessiveRef = ['my' => ['role' => 'self'], 'its' => ['role' => 'self'], 'their' => ['role' => 'self'], 'your' => ['role' => 'controller']];
+        $stat = $canonicalWords[$pos + 3] ?? null;
+        $stats = ['might', 'xp', 'hand_size', 'energy_cost', 'power_cost'];
+
+        if (isset($possessiveRef[$possessive ?? '']) && in_array($stat, $stats, true)) {
+            return [
+                'amount' => [
+                    'kind' => 'stat_ref', 'stat' => $stat,
+                    'of' => TargetNodeFactory::forReference($possessiveRef[$possessive]),
+                    'aggregation' => null,
+                ],
+                'pos' => $pos + 4,
+            ];
+        }
+
+        if (isset($possessiveRef[$possessive ?? ''])
+            && $this->keywordLookup->isKnownKeywordId(mb_strtolower((string) ($words[$pos + 3]->raw ?? '')))
+        ) {
+            return [
+                'amount' => [
+                    'kind' => 'keyword_value',
+                    'keywordId' => mb_strtolower((string) $words[$pos + 3]->raw),
+                    'of' => TargetNodeFactory::forReference($possessiveRef[$possessive]),
+                ],
+                'pos' => $pos + 4,
+            ];
+        }
+
+        if (array_slice($canonicalWords, $pos + 2, 5) === ['the', 'damage', 'marked', 'on', 'it']) {
+            // "it" is left dangling for the antecedent pass, like every other pronoun here.
+            return [
+                'amount' => [
+                    'kind' => 'marked_damage',
+                    'of' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]),
+                ],
+                'pos' => $pos + 7,
+            ];
+        }
+
+        return null;
     }
 
     /**

@@ -18,7 +18,8 @@ Le HTML rendu utilise Bootstrap 5.3 comme unique librairie de design — voir
 | Route              | Controller         | Description                    |
 |--------------------|--------------------|--------------------------------|
 | `GET /`            | HomeController     | Page d'accueil                 |
-| `GET /cards`       | CardController     | Collection de cartes paginée   |
+| `GET /cards`       | CardController     | Grille de cartes paginée       |
+| `GET /cards/{id}`  | CardController     | Fiche d'une carte              |
 | `GET /deck`        | DeckController     | Shell du deck builder          |
 | `GET /game/{id}`   | GameController     | Shell de la partie             |
 | `GET /replay/{id}` | ReplayController   | Shell d'analyse de partie      |

@@ -1,0 +1,36 @@
+{#
+    The cards grid: the printed card and nothing else, 12 per row on the widest screens —
+    three rows of twelve fill a default page (`CardListFilter::PER_PAGES`).
+
+    Unlike the deck lists there is no game-specific variant of this file, and there is no
+    reason for one: a tile is an image and a link, so it carries no attribute a plugin
+    could disagree about. Everything a game has to say about a card is said on the detail
+    page, which *is* per-game (`card/show.html.twig`).
+
+    The column classes are the whole layout, and they are `col-*` rather than `row-cols-*`
+    for a reason that costs an afternoon to rediscover: Bootstrap only generates
+    `row-cols-1` to `row-cols-6`, so `row-cols-xl-12` silently does nothing. Twelve per row
+    is `col-xl-1` — Bootstrap's twelfth. Wanting bigger tiles is a one-word change here
+    (`col-xl-2` → six per row), not a rework.
+
+    Below xl the tiles would be unreadable at a twelfth of the width, so the ladder widens
+    them as the screen narrows: 12 · 6 · 4 · 3 per row.
+#}
+<div class="row g-2">
+    {% for card in cards %}
+        <div class="col-4 col-sm-3 col-md-2 col-xl-1">
+            <a class="d-block position-relative"
+               href="{{ path('app_card_show', { id: card.id }) }}"
+               title="{{ card.name }}">
+                <img src="{{ card.imgUrl }}" alt="{{ card.name }}"
+                     class="img-fluid rounded shadow-sm" loading="lazy">
+                {% if card.banned %}
+                    {# Banned is the one flag worth seeing without opening the card. #}
+                    <span class="position-absolute top-0 start-0 m-1 badge text-bg-danger">
+                        <span class="visually-hidden">Banned</span>&times;
+                    </span>
+                {% endif %}
+            </a>
+        </div>
+    {% endfor %}
+</div>

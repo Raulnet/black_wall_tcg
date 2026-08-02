@@ -5,7 +5,12 @@
 {% block body %}
     {{ include('_navbar.html.twig', { active: 'card' }) }}
 
-    <main class="container py-5">
+    {#
+        Full width, unlike every other page of the site: the grid is 12 tiles per row, and
+        a fixed `container` would spend a third of a wide screen on margins while shrinking
+        the only thing this page exists to show.
+    #}
+    <main class="container-fluid px-4 py-5">
         {% if cardSet %}
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb">
@@ -37,6 +42,32 @@
         </div>
 
         {#
+            The filters fold away, and they start closed **even when something is
+            filtering**: the point of this page is the wall of cards, and a form of eight
+            controls pushes it below the fold.
+
+            What a closed panel must never do is hide the fact that the list is narrowed —
+            so the toggle carries the count of active criteria, and the heading above
+            already names the set when one is selected.
+
+            Bootstrap's collapse handles it on its own (the bundle is loaded in
+            `base.html.twig`), so this stays a plain form with no javascript of ours.
+        #}
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <button class="btn btn-outline-secondary" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#card-filters"
+                    aria-expanded="false" aria-controls="card-filters">
+                Filters
+                {% if filter.isActive %}
+                    <span class="badge text-bg-primary ms-1">{{ filter.toQuery|length }}</span>
+                {% endif %}
+            </button>
+            {% if filter.isActive %}
+                <a class="btn btn-outline-secondary" href="{{ path('app_card_index') }}">Reset</a>
+            {% endif %}
+        </div>
+
+        {#
             Plain GET form: the criteria live in the query string, so a filtered list stays
             bookmarkable and the game details page can link straight to `?game=<id>&set=<id>`,
             which is what selects a set for the visitor coming from there.
@@ -44,7 +75,8 @@
             `page` is deliberately not a field — submitting the form must land on page 1,
             never on page 7 of a result set that no longer has one.
         #}
-        <form method="get" action="{{ path('app_card_index') }}" class="card mb-4">
+        <form method="get" action="{{ path('app_card_index') }}"
+              id="card-filters" class="card mb-4 collapse">
             <div class="card-body">
                 <div class="row g-3 align-items-end">
                     <div class="col-12 col-md-4">
@@ -52,7 +84,13 @@
                         <input type="search" class="form-control" id="filter-q" name="q"
                                value="{{ filter.search }}" placeholder="Search a card">
                     </div>
-                    <div class="col-12 col-sm-6 col-md-4">
+                    <div class="col-12 col-sm-6 col-md-2">
+                        <label class="form-label" for="filter-origin">Card id</label>
+                        {# Matches anywhere in the printed id: `ogn` is a whole set, `ogn-001` one card. #}
+                        <input type="search" class="form-control font-monospace" id="filter-origin"
+                               name="origin" value="{{ filter.originId }}" placeholder="ogn-001">
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-3">
                         <label class="form-label" for="filter-set">Card set</label>
                         <select class="form-select" id="filter-set" name="set">
                             <option value="">All card sets</option>
@@ -68,7 +106,7 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="col-12 col-sm-6 col-md-4">
+                    <div class="col-12 col-sm-6 col-md-3">
                         <label class="form-label" for="filter-game">Game</label>
                         <select class="form-select" id="filter-game" name="game">
                             <option value="">All games</option>
@@ -143,11 +181,11 @@
                     </div>
                     <div class="col-12 d-flex gap-2">
                         <button type="submit" class="btn btn-primary">Apply filters</button>
-                        {% if filter.isActive %}
-                            <a class="btn btn-outline-secondary" href="{{ path('app_card_index') }}">
-                                Reset
-                            </a>
-                        {% endif %}
+                        <button class="btn btn-outline-secondary" type="button"
+                                data-bs-toggle="collapse" data-bs-target="#card-filters"
+                                aria-controls="card-filters">
+                            Hide
+                        </button>
                     </div>
                 </div>
             </div>
@@ -168,19 +206,7 @@
                 }) }}
             </div>
 
-            {#
-                How a card is displayed belongs to the game, not to this shell — same rule as
-                `deck/show.html.twig`: a plugin drops its own `templates/card/<slug>/rows.html.twig`
-                and takes over the rendering. The generic file is not only the fallback for a
-                game without one, it is also what a **cross-game** list must use: with no game
-                selected the rows come from several plugins at once, and no single plugin
-                template could speak for all of them.
-            #}
-            {{ include(
-                game ? ['card/' ~ game.slug ~ '/rows.html.twig', 'card/_default/rows.html.twig']
-                     : ['card/_default/rows.html.twig'],
-                { cards: cards.items }
-            ) }}
+            {{ include('card/_grid.html.twig', { cards: cards.items }) }}
 
             <div class="d-flex justify-content-end mt-3">
                 {{ include('_pagination.html.twig', {

@@ -1,0 +1,46 @@
+{#
+    Riftbound card panel. This template — and only this one — knows the Riftbound
+    attributes: the energy/power cost pair, might, rarity and the printed public code.
+    Another game drops its own `card/<slug>/detail.html.twig`, or falls back to the generic
+    `card/_default/detail.html.twig`, which this one reuses for everything shared.
+
+    Cost is printed as `energy` + `power` rather than summed: the two are not paid in the
+    same currency (see `CardRiftbound::getConvertedCost()`), and adding them up would show
+    costs the game never prints. The converted cost is shown next to them, labelled for
+    what it is — the number of runes the card needs, which is what the deck analysis uses.
+#}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>{{ card.publicCode }}</span>
+        <span class="badge text-bg-secondary text-capitalize">{{ card.rarity }}</span>
+    </div>
+    <div class="card-body">
+        <div class="row row-cols-2 row-cols-sm-4 g-3 mb-3">
+            <div class="col">
+                <p class="text-body-secondary small mb-1">Energy</p>
+                <p class="h4 mb-0">{{ card.energy ?? '—' }}</p>
+            </div>
+            <div class="col">
+                <p class="text-body-secondary small mb-1">Power</p>
+                <p class="h4 mb-0">{{ card.power ?? '—' }}</p>
+            </div>
+            <div class="col">
+                <p class="text-body-secondary small mb-1">Might</p>
+                <p class="h4 mb-0">{{ card.might ?? '—' }}</p>
+            </div>
+            <div class="col">
+                <p class="text-body-secondary small mb-1">Runes needed</p>
+                <p class="h4 mb-0">{{ card.convertedCost }}</p>
+            </div>
+        </div>
+
+        <p class="text-body-secondary small mb-1">Rules text</p>
+        {% if card.rulesText %}
+            <p class="mb-0">{{ card.rulesText|nl2br }}</p>
+        {% else %}
+            <p class="text-body-secondary mb-0">This card has no rules text.</p>
+        {% endif %}
+    </div>
+</div>
+
+{{ include('card/_default/detail.html.twig', { card: card }) }}

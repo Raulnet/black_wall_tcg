@@ -17,14 +17,14 @@ final class CardPageTest extends TestCase
 {
     public function test_a_partial_last_page_still_counts_as_a_page(): void
     {
-        self::assertSame(48, (new CardPage([], 1181, 1, 25))->pageCount());
-        self::assertSame(2, (new CardPage([], 50, 1, 25))->pageCount());
+        self::assertSame(33, (new CardPage([], 1181, 1, 36))->pageCount());
+        self::assertSame(2, (new CardPage([], 72, 1, 36))->pageCount());
     }
 
     /** An empty result set is one empty page, not zero pages — the view iterates it anyway. */
     public function test_an_empty_result_has_a_single_page(): void
     {
-        $page = new CardPage([], 0, 1, 25);
+        $page = new CardPage([], 0, 1, 36);
 
         self::assertSame(1, $page->pageCount());
         self::assertFalse($page->hasNext());
@@ -35,18 +35,18 @@ final class CardPageTest extends TestCase
 
     public function test_the_caption_ranks_follow_the_current_page(): void
     {
-        $page = new CardPage([], 1181, 3, 25);
+        $page = new CardPage([], 1181, 3, 36);
 
-        self::assertSame(51, $page->firstRank());
-        self::assertSame(75, $page->lastRank());
+        self::assertSame(73, $page->firstRank());
+        self::assertSame(108, $page->lastRank());
     }
 
     /** The last page is short: its range must stop at the total, not at `page * perPage`. */
     public function test_the_last_page_stops_at_the_total(): void
     {
-        $page = new CardPage([], 1181, 48, 25);
+        $page = new CardPage([], 1181, 33, 36);
 
-        self::assertSame(1176, $page->firstRank());
+        self::assertSame(1153, $page->firstRank());
         self::assertSame(1181, $page->lastRank());
         self::assertFalse($page->hasNext());
         self::assertTrue($page->hasPrevious());
@@ -54,14 +54,14 @@ final class CardPageTest extends TestCase
 
     public function test_the_window_is_centred_and_clamped_to_the_existing_pages(): void
     {
-        self::assertSame([1, 2, 3], (new CardPage([], 1181, 1, 25))->window());
-        self::assertSame([8, 9, 10, 11, 12], (new CardPage([], 1181, 10, 25))->window());
-        self::assertSame([46, 47, 48], (new CardPage([], 1181, 48, 25))->window());
+        self::assertSame([1, 2, 3], (new CardPage([], 1181, 1, 36))->window());
+        self::assertSame([8, 9, 10, 11, 12], (new CardPage([], 1181, 10, 36))->window());
+        self::assertSame([31, 32, 33], (new CardPage([], 1181, 33, 36))->window());
     }
 
     /** Whatever the radius, the window always contains the page the visitor is on. */
     public function test_the_window_always_contains_the_current_page(): void
     {
-        self::assertContains(10, (new CardPage([], 1181, 10, 25))->window(0));
+        self::assertContains(10, (new CardPage([], 1181, 10, 36))->window(0));
     }
 }

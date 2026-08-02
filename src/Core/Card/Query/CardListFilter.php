@@ -13,9 +13,9 @@ namespace App\Core\Card\Query;
  * the query builder.
  *
  * Everything it can filter on is a **Core** column (`.agent/architecture.md`): game, card
- * set, name, domain, classification, ban flag. A cost or a rarity lives on the plugin's
- * child entity, so sorting on one would mean the Core repository joining a plugin table —
- * that belongs to a per-game browser contract, not here.
+ * set, name, origin id, domain, classification, ban flag. A cost or a rarity lives on the
+ * plugin's child entity, so sorting on one would mean the Core repository joining a plugin
+ * table — that belongs to a per-game browser contract, not here.
  */
 final readonly class CardListFilter
 {
@@ -32,8 +32,16 @@ final readonly class CardListFilter
         self::LEGALITY_BANNED => 'Banned only',
     ];
 
-    /** Sort key => label shown in the form. */
+    /**
+     * Sort key => label shown in the form.
+     *
+     * The default is the printed card id, not the name: `ogn-001-298 … ogn-298-298` is the
+     * order the set is printed in, so the grid reads like the collection binder it depicts
+     * — alphabetical order shuffles a set into meaninglessness.
+     */
     public const SORTS = [
+        'origin' => 'Card id (A → Z)',
+        'origin_desc' => 'Card id (Z → A)',
         'name' => 'Name (A → Z)',
         'name_desc' => 'Name (Z → A)',
         'set' => 'Set, then card id',
@@ -41,17 +49,26 @@ final readonly class CardListFilter
         'recent' => 'Recently imported',
     ];
 
-    /** Page sizes offered by the form; the first one is the default. */
-    public const PER_PAGES = [25, 50, 100];
+    /** The sort applied when the url asks for none — kept out of `toQuery()` for that reason. */
+    public const DEFAULT_SORT = 'origin';
+
+    /**
+     * Page sizes offered by the form; the first one is the default.
+     *
+     * All three are multiples of 36 — the 12 × 3 grid of `card/_grid.html.twig` — so a
+     * page always ends on a complete row instead of a ragged one.
+     */
+    public const PER_PAGES = [36, 72, 108];
 
     public function __construct(
         public ?int $gameId = null,
         public ?int $cardSetId = null,
         public ?string $search = null,
+        public ?string $originId = null,
         public ?int $domainId = null,
         public ?int $classificationId = null,
         public string $legality = self::LEGALITY_ALL,
-        public string $sort = 'name',
+        public string $sort = self::DEFAULT_SORT,
         public int $page = 1,
         public int $perPage = self::PER_PAGES[0],
     ) {
@@ -61,8 +78,8 @@ final readonly class CardListFilter
      * Sanitizes raw query-string values: anything unknown falls back to the default
      * instead of raising, a filter form must never 500 on a hand-edited url.
      *
-     * Takes the whole query bag rather than one argument per criterion — there are eight
-     * of them, and a positional list that long is a bug waiting for its first insertion in
+     * Takes the whole query bag rather than one argument per criterion — there are nine of
+     * them, and a positional list that long is a bug waiting for its first insertion in
      * the middle.
      *
      * @param array<string, mixed> $query
@@ -70,6 +87,7 @@ final readonly class CardListFilter
     public static function fromQuery(array $query): self
     {
         $search = isset($query['q']) && is_string($query['q']) ? trim($query['q']) : '';
+        $originId = isset($query['origin']) && is_string($query['origin']) ? trim($query['origin']) : '';
         $legality = $query['legality'] ?? null;
         $sort = $query['sort'] ?? null;
         $perPage = isset($query['per']) && is_numeric($query['per']) ? (int) $query['per'] : 0;
@@ -78,10 +96,11 @@ final readonly class CardListFilter
             self::identifier($query['game'] ?? null),
             self::identifier($query['set'] ?? null),
             $search !== '' ? $search : null,
+            $originId !== '' ? $originId : null,
             self::identifier($query['domain'] ?? null),
             self::identifier($query['type'] ?? null),
             is_string($legality) && isset(self::LEGALITIES[$legality]) ? $legality : self::LEGALITY_ALL,
-            is_string($sort) && isset(self::SORTS[$sort]) ? $sort : 'name',
+            is_string($sort) && isset(self::SORTS[$sort]) ? $sort : self::DEFAULT_SORT,
             max(1, isset($query['page']) && is_numeric($query['page']) ? (int) $query['page'] : 1),
             in_array($perPage, self::PER_PAGES, true) ? $perPage : self::PER_PAGES[0],
         );
@@ -93,10 +112,11 @@ final readonly class CardListFilter
         return $this->gameId !== null
             || $this->cardSetId !== null
             || $this->search !== null
+            || $this->originId !== null
             || $this->domainId !== null
             || $this->classificationId !== null
             || $this->legality !== self::LEGALITY_ALL
-            || $this->sort !== 'name'
+            || $this->sort !== self::DEFAULT_SORT
             || $this->perPage !== self::PER_PAGES[0];
     }
 
@@ -115,10 +135,11 @@ final readonly class CardListFilter
             'game' => $this->gameId,
             'set' => $this->cardSetId,
             'q' => $this->search,
+            'origin' => $this->originId,
             'domain' => $this->domainId,
             'type' => $this->classificationId,
             'legality' => $this->legality === self::LEGALITY_ALL ? null : $this->legality,
-            'sort' => $this->sort === 'name' ? null : $this->sort,
+            'sort' => $this->sort === self::DEFAULT_SORT ? null : $this->sort,
             'per' => $this->perPage === self::PER_PAGES[0] ? null : $this->perPage,
         ];
 

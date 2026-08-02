@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Core\Card\Entity\Card;
 use App\Core\Card\Query\CardListFilter;
 use App\Core\Game\Entity\Game;
 use App\Repository\CardRepository;
@@ -50,11 +51,25 @@ final class CardController extends AbstractController
     }
 
     /**
-     * Which game's row template renders the list — how a card is displayed belongs to the
-     * plugin, and only a single-game list can pick one (see `card/index.html.twig`).
+     * A single card. The grid shows the printed image and nothing else, so this is where
+     * everything a game has to say about a card is said — and *what* it says belongs to the
+     * plugin, hence the delegated panel in `card/show.html.twig`.
+     */
+    #[Route('/{id}', name: 'app_card_show', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function show(Card $card): Response
+    {
+        return $this->render('card/show.html.twig', [
+            'card' => $card,
+            'game' => $card->getGame(),
+        ]);
+    }
+
+    /**
+     * The game the list is currently scoped to, if any — it names itself in the heading,
+     * and a cross-game list has none to name.
      *
-     * A set implies its game, so arriving from a set link is enough to get the plugin
-     * rendering even when the `game` parameter was left out of the url.
+     * A set implies its game, so arriving from a set link is enough even when the `game`
+     * parameter was left out of the url.
      */
     private function resolveGame(
         CardListFilter $filter,

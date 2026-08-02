@@ -1,0 +1,73 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ card.name }}{% endblock %}
+
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'card' }) }}
+
+    <main class="container py-5">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ path('app_card_index') }}">Cards</a></li>
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_card_index', { game: game.id }) }}">{{ game.name }}</a>
+                </li>
+                {# Back to the grid this card was most likely clicked from. #}
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_card_index', {
+                        game: game.id, set: card.cardSet.id
+                    }) }}">{{ card.cardSet.name }}</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">{{ card.name }}</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <h1 class="h3 mb-1">
+                    {{ card.name }}
+                    {% if card.banned %}
+                        <span class="badge text-bg-danger align-middle ms-1">Banned</span>
+                    {% endif %}
+                </h1>
+                <p class="text-body-secondary mb-0 font-monospace">{{ card.originId }}</p>
+            </div>
+            <a class="btn btn-outline-secondary btn-sm"
+               href="{{ path('app_card_index', { game: game.id, set: card.cardSet.id }) }}">
+                Back to {{ card.cardSet.name }}
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-12 col-md-5 col-lg-4">
+                {# The printed card carries most of the answer; the panel only restates it. #}
+                {% if card.imgUrl %}
+                    <img src="{{ card.imgUrl }}" alt="{{ card.name }}"
+                         class="img-fluid rounded shadow-sm">
+                {% else %}
+                    <div class="ratio ratio-1x1 bg-body-secondary rounded d-flex
+                                align-items-center justify-content-center">
+                        <span class="text-body-secondary">No image</span>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="col-12 col-md-7 col-lg-8">
+                {#
+                    What a card *is* belongs to the game — same rule as `deck/show.html.twig`:
+                    a plugin drops its own `templates/card/<slug>/detail.html.twig` and takes
+                    over, the generic file covering a game that has not shipped one. This is
+                    the page that replaced the per-game list columns: the grid shows the
+                    printed image, so everything game-specific is said here.
+                #}
+                {{ include(
+                    ['card/' ~ game.slug ~ '/detail.html.twig', 'card/_default/detail.html.twig'],
+                    { card: card }
+                ) }}
+            </div>
+        </div>
+    </main>
+
+    <footer class="container border-top py-4">
+        <p class="text-body-secondary mb-0">Black Wall TCG — personal R&amp;D project.</p>
+    </footer>
+{% endblock %}

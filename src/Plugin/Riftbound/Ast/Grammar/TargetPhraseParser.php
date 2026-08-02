@@ -69,7 +69,7 @@ final class TargetPhraseParser
     // is the sort of thing this file's own history says to check rather than assume:
     // "attacking" has no entry and arrives as the raw word, while "defending" canonicalises
     // to the Event token 'defend'. Verified at the tokenizer, not inferred from the pair.
-    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token', 'stun' => 'is_stunned', 'mighty' => 'is_mighty', 'facedown zone' => 'is_hidden_facedown', 'empowered' => 'is_empowered', 'attacking' => 'is_attacker', 'defend' => 'is_defender', 'attach' => 'is_attached'];
+    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token', 'stun' => 'is_stunned', 'mighty' => 'is_mighty', 'facedown zone' => 'is_hidden_facedown', 'empowered' => 'is_empowered', 'attacking' => 'is_attacker', 'defend' => 'is_defender', 'attach' => 'is_attached', 'damage' => 'has_been_dealt_damage_this_turn'];
     private const PRONOUNS = ['it' => 'target_binding', 'them' => 'target_binding', 'me' => 'self', 'this' => 'self', 'i' => 'self'];
     private const NUMBER_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
     private const EXCLUDING_DETERMINERS = ['another', 'other'];
@@ -549,6 +549,21 @@ final class TargetPhraseParser
             }
         }
 
+        // "attach A DETACHED EQUIPMENT you control to a unit you control" (Grandmaster at
+        // Arms sfd-193-221, both of its abilities) - an adjective that states the ABSENCE of
+        // a condition, where ADJECTIVE_CONDITIONS states presence. The two are not spelt
+        // alike and the Lexicon does not treat them alike either: "attached" folds onto the
+        // Action 'attach', "detached" onto 'detach', so one map cannot serve both.
+        //
+        // Written as `lacksNamedConditions: ['is_attached']` rather than as a condition of
+        // its own: rule 718 makes Attached a binary state ("Attached is the state of a card
+        // being linked to another... it remains in this state until Detached"), so detached
+        // is exactly its negation and a second vocabulary entry would be a synonym.
+        if ($pos < $count && $canonicalWords[$pos] === 'detach') {
+            $lacksNamedConditions[] = 'is_attached';
+            $pos++;
+        }
+
         $namedConditions = $prenominalConditions;
         $domainIds = [];
         $includesAbilities = false;
@@ -793,6 +808,19 @@ final class TargetPhraseParser
                 if (in_array($bareNextWord, self::OBJECT_TYPE_WORDS, true) || in_array($bareNextWord, self::GENERIC_OBJECT_WORDS, true)) {
                     continue;
                 }
+            }
+
+            // "Ready 2 units AND/OR runes." (Acceleration Gate ven-150-166) - the slash is
+            // its own punctuation token and is already filtered out by the caller, so the
+            // two connectors arrive adjacent and the single-connector test below broke on
+            // the second one. Skipping the first is enough: this list is inclusive-or in
+            // effect whichever connector is printed (a card has one type at a time), which
+            // is what the comment below already says for the plain "and" case.
+            if ($pos + 1 < $count
+                && in_array($canonicalWords[$pos], ['or', 'and'], true)
+                && in_array($canonicalWords[$pos + 1], ['or', 'and'], true)
+            ) {
+                $pos++;
             }
 
             $nextWord = $pos + 1 < $count ? rtrim($canonicalWords[$pos + 1], 's') : null;
