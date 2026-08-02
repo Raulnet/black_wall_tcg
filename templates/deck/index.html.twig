@@ -6,14 +6,10 @@
     {{ include('_navbar.html.twig', { active: 'deck' }) }}
 
     <main class="container py-5">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-            <div>
-                <h1 class="h3 mb-1">Decks</h1>
-                <p class="text-body-secondary mb-0">
-                    Every deck loaded in the engine, all games together.
-                </p>
-            </div>
-            <span class="badge text-bg-secondary rounded-pill">{{ decks|length }} deck(s)</span>
+        {# En-tête de page §8.3 : titre, compteur, actions — même ordre partout. #}
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">Decks</h1>
+            <span class="rb-pagehead__count">{{ decks|length }}</span>
         </div>
 
         {#
@@ -74,70 +70,110 @@
             </div>
         </form>
 
-        {% if decks is empty %}
-            <div class="alert alert-info" role="alert">
-                No deck matches these filters.
-            </div>
-        {% else %}
-            <div class="card">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th scope="col">Deck</th>
-                                <th scope="col">Game</th>
-                                <th scope="col">Owner</th>
-                                <th scope="col">Composition</th>
-                                <th scope="col" class="text-end">Distinct cards</th>
-                                <th scope="col" class="text-end">Cards</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for deck in decks %}
-                                {% set summary = summaries[deck.id]|default({ copies: 0, lines: 0, sections: {} }) %}
-                                <tr>
-                                    <th scope="row" class="fw-normal">
-                                        <a href="{{ path('app_deck_show', { id: deck.id }) }}">
-                                            {{ deck.name }}
-                                        </a>
-                                    </th>
-                                    <td>
-                                        <a class="link-body-emphasis"
-                                           href="{{ path('app_game_show', { id: deck.game.id }) }}">
-                                            {{ deck.game.name }}
-                                        </a>
-                                    </td>
-                                    <td>
-                                        {% if deck.owner %}
-                                            {{ deck.owner.username ?? deck.owner.email }}
-                                        {% else %}
-                                            <span class="text-body-secondary">Preconstructed</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        <div class="d-flex flex-wrap gap-1">
-                                            {% for section, copies in summary.sections %}
-                                                <span class="badge text-bg-light border">
-                                                    {{ section }} <strong>{{ copies }}</strong>
-                                                </span>
-                                            {% else %}
-                                                <span class="text-body-secondary">Empty deck</span>
-                                            {% endfor %}
-                                        </div>
-                                    </td>
-                                    <td class="text-end">{{ summary.lines }}</td>
-                                    <td class="text-end">
-                                        <span class="badge text-bg-secondary rounded-pill">
-                                            {{ summary.copies }}
+        {#
+            Table §15.2. Les deux colonnes triables portent un `<button class="rb-th-sort">`
+            occupant toute la cellule, et non un `onclick` sur le `<th>` : sans bouton,
+            l'en-tête ne serait ni focusable au clavier ni annoncé comme actionnable.
+            **Écart assumé : un `<a>` plutôt qu'un `<button>`.** §15.2 demande un bouton pour
+            écarter l'`onclick` sur le `<th>` ; ici trier est une navigation GET, et le lien
+            en remplit l'intention en mieux — focusable, annoncé, ouvrable dans un onglet
+            avec Ctrl+clic, et sans une ligne de javascript. `aria-sort` porte l'état, une
+            seule colonne à la fois, et le tri reste dans l'URL (§10.4).
+
+            Cas A pour la navigation : le lien est dans la première colonne. Une ligne
+            entièrement cliquable tuerait la sélection de texte des noms de deck.
+        #}
+        {% set sortLinks = {
+            'name': filter.sort == 'name' ? 'name_desc' : 'name',
+            'cards': filter.sort == 'cards_desc' ? 'cards' : 'cards_desc'
+        } %}
+        {% set sortState = {
+            'name': filter.sort == 'name' ? 'ascending' : (filter.sort == 'name_desc' ? 'descending' : 'none'),
+            'cards': filter.sort == 'cards' ? 'ascending' : (filter.sort == 'cards_desc' ? 'descending' : 'none')
+        } %}
+
+        <div class="rb-table-wrap rb-table-wrap--auto">
+            <table class="table rb-table">
+                <caption class="visually-hidden">Decks, all games together</caption>
+                <thead>
+                    <tr>
+                        <th scope="col" aria-sort="{{ sortState.name }}">
+                            <a class="rb-th-sort"
+                               href="{{ path('app_deck_index', filter.toQuery|merge({ sort: sortLinks.name })) }}">
+                                Deck
+                            </a>
+                        </th>
+                        <th scope="col">Game</th>
+                        <th scope="col">Owner</th>
+                        <th scope="col">Composition</th>
+                        <th scope="col" class="rb-num">Distinct</th>
+                        <th scope="col" class="rb-num" aria-sort="{{ sortState.cards }}">
+                            <a class="rb-th-sort"
+                               href="{{ path('app_deck_index', filter.toQuery|merge({ sort: sortLinks.cards })) }}">
+                                Cards
+                            </a>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for deck in decks %}
+                        {% set summary = summaries[deck.id]|default({ copies: 0, lines: 0, sections: {} }) %}
+                        <tr>
+                            <td>
+                                <a class="rb-cell-link" href="{{ path('app_deck_show', { id: deck.id }) }}">
+                                    {{ deck.name }}
+                                </a>
+                            </td>
+                            <td>
+                                <a href="{{ path('app_game_show', { id: deck.game.id }) }}">
+                                    {{ deck.game.name }}
+                                </a>
+                            </td>
+                            <td>
+                                {% if deck.owner %}
+                                    {{ deck.owner.username ?? deck.owner.email }}
+                                {% else %}
+                                    <span class="text-body-secondary">Preconstructed</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for section, copies in summary.sections %}
+                                        <span class="rb-keyword">
+                                            {{ section }} <span class="rb-num">{{ copies }}</span>
                                         </span>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        {% endif %}
+                                    {% else %}
+                                        <span class="text-body-secondary">Empty deck</span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            <td class="rb-num">{{ summary.lines }}</td>
+                            <td class="rb-num">{{ summary.copies }}</td>
+                        </tr>
+                    {% else %}
+                        {# Le `thead` reste affiché : il dit ce que la table contiendrait. #}
+                        <tr>
+                            <td colspan="6">
+                                {% if filter.isActive %}
+                                    <div class="rb-empty rb-empty--filtered">
+                                        <p class="rb-empty__title">No deck matches</p>
+                                        <p class="rb-empty__text">The filters above narrowed the list to nothing.</p>
+                                        <a class="btn btn-primary" href="{{ path('app_deck_index') }}">Clear the filters</a>
+                                    </div>
+                                {% else %}
+                                    <div class="rb-empty">
+                                        <p class="rb-empty__title">No deck imported</p>
+                                        <p class="rb-empty__text">Deck lists live in the plugin resources.</p>
+                                        <code class="rb-empty__cmd">php bin/console riftbound:decks:import</code>
+                                    </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
     </main>
 
     <footer class="container border-top py-4">

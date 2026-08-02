@@ -1,54 +1,133 @@
+{#
+    Navbar — `docs/getdesign.md` §9.1, maquette `/design/nav-table-kit.html` §01.
+
+    Quatre groupes, dans cet ordre, séparés par une hairline verticale : marque · contexte
+    (sélecteur de jeu) · navigation (5 entrées maximum) · outils (recherche, compte).
+
+    Ce qui n'y est **pas**, et pourquoi c'est aussi important que ce qui y est : aucune
+    action de page (elles vivent dans `.rb-pagehead`, près de l'objet qu'elles modifient),
+    aucun fil d'Ariane (il appartient à la page), aucun filtre de liste (un filtre hors de
+    sa liste est un filtre qu'on oublie), aucun second niveau de navigation.
+
+    `sticky-top` : c'est le seul repère de contexte de l'application, il ne défile pas.
+
+    Deux écarts assumés avec §9.1 :
+    - **Pas de `.rb-nav-badge`.** Elle doit porter un nombre menant à l'écran de diagnostics
+      (archétype F), qui n'existe pas encore. Une pastille qui ne mène nulle part est pire
+      que pas de pastille.
+    - **Le sélecteur de jeu navigue, il ne persiste rien.** §8.2 le décrit comme le contexte
+      courant de l'application ; il n'y a pas encore de notion de jeu courant en session, et
+      l'inventer ici en cacherait le coût (rail contextuel, listes implicitement filtrées).
+      En attendant, il affiche le jeu de la page courante et mène à la fiche des autres.
+#}
 {% set active = active|default('') %}
-<nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom">
-    <div class="container">
-        <a class="navbar-brand fw-semibold" href="{{ path('app_home') }}">Black Wall TCG</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+{% set games = available_games() %}
+{% set currentGame = currentGame|default(null) %}
+
+<nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand" href="{{ path('app_home') }}">
+            BLACK<span class="text-primary">//</span>WALL
+        </a>
+
+        <div class="rb-nav-sep d-none d-lg-block"></div>
+
+        {# Contexte : sans lui, « la liste des decks » est ambiguë (§8.2). #}
+        <div class="dropdown">
+            <a class="rb-gamepick dropdown-toggle" href="#" role="button"
+               data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="rb-gamepick__key">Game</span>
+                {{ currentGame ? currentGame.name : (games|length == 1 ? games|first.name : 'All games') }}
+            </a>
+            <ul class="dropdown-menu">
+                <li><h6 class="dropdown-header">Available games</h6></li>
+                {% for game in games %}
+                    <li>
+                        <a class="dropdown-item {{ currentGame and currentGame.id == game.id ? 'active' : '' }}"
+                           href="{{ path('app_game_show', { id: game.id }) }}">{{ game.name }}</a>
+                    </li>
+                {% endfor %}
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="{{ path('app_game_index') }}">Every game…</a></li>
+            </ul>
+        </div>
+
+        <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="offcanvas"
+                data-bs-target="#navbarMenu" aria-controls="navbarMenu"
+                aria-label="Open the navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
-            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                <li class="nav-item">
-                    <a class="nav-link {{ active == 'home' ? 'active' : '' }}"
-                       {{ active == 'home' ? 'aria-current="page"' : '' }}
-                       href="{{ path('app_home') }}">Home</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ active == 'game' ? 'active' : '' }}"
-                       {{ active == 'game' ? 'aria-current="page"' : '' }}
-                       href="{{ path('app_game_index') }}">Games</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ active == 'card' ? 'active' : '' }}"
-                       {{ active == 'card' ? 'aria-current="page"' : '' }}
-                       href="{{ path('app_card_index') }}">Cards</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ active == 'deck' ? 'active' : '' }}"
-                       {{ active == 'deck' ? 'aria-current="page"' : '' }}
-                       href="{{ path('app_deck_index') }}">Decks</a>
-                </li>
-                <li class="nav-item">
-                    <span class="nav-link disabled" aria-disabled="true">Replays</span>
-                </li>
-            </ul>
-            <ul class="navbar-nav mb-2 mb-lg-0">
-                {% if app.user %}
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            {{ app.user.userIdentifier }}
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li>
-                                <a class="dropdown-item" href="{{ path('app_logout') }}">Logout</a>
-                            </li>
-                        </ul>
-                    </li>
-                {% else %}
+
+        {#
+            Sous 992 px la navigation part en `offcanvas`, pas en accordéon : l'accordéon
+            pousse le contenu vers le bas et fait sauter la page à chaque ouverture (§9.1).
+        #}
+        <div class="offcanvas offcanvas-end" tabindex="-1" id="navbarMenu"
+             aria-labelledby="navbarMenuLabel">
+            <div class="offcanvas-header">
+                <h5 class="offcanvas-title" id="navbarMenuLabel">
+                    {{ currentGame ? currentGame.name : 'Navigation' }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas"
+                        aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body">
+                <div class="rb-nav-sep d-none d-lg-block"></div>
+
+                <ul class="navbar-nav">
                     <li class="nav-item">
-                        <a class="btn btn-primary" href="{{ path('app_login') }}">Login</a>
+                        <a class="nav-link {{ active == 'home' ? 'active' : '' }}"
+                           {{ active == 'home' ? 'aria-current="page"' : '' }}
+                           href="{{ path('app_home') }}">Home</a>
                     </li>
-                {% endif %}
-            </ul>
+                    <li class="nav-item">
+                        <a class="nav-link {{ active == 'game' ? 'active' : '' }}"
+                           {{ active == 'game' ? 'aria-current="page"' : '' }}
+                           href="{{ path('app_game_index') }}">Games</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ active == 'card' ? 'active' : '' }}"
+                           {{ active == 'card' ? 'aria-current="page"' : '' }}
+                           href="{{ path('app_card_index') }}">Cards</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ active == 'deck' ? 'active' : '' }}"
+                           {{ active == 'deck' ? 'aria-current="page"' : '' }}
+                           href="{{ path('app_deck_index') }}">Decks</a>
+                    </li>
+                </ul>
+
+                {#
+                    Recherche globale (§9.5) : le **lookup exact** sur les cartes, par nom.
+                    La recherche par fonctionnement est un écran à part entière (§11), pas
+                    une variante de ce champ. Raccourci « / » : `public/js/navbar.js`.
+                #}
+                <form class="d-flex ms-auto" role="search" method="get"
+                      action="{{ path('app_card_index') }}">
+                    {% if currentGame %}
+                        <input type="hidden" name="game" value="{{ currentGame.id }}">
+                    {% endif %}
+                    <input class="form-control form-control-sm" type="search" name="q"
+                           id="global-search" placeholder="Search a card &nbsp;/"
+                           aria-label="Search a card">
+                </form>
+
+                <div class="ms-lg-2 mt-3 mt-lg-0">
+                    {% if app.user %}
+                        <div class="dropdown">
+                            <a class="btn btn-secondary btn-sm dropdown-toggle" href="#" role="button"
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                {{ app.user.userIdentifier }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{{ path('app_logout') }}">Logout</a></li>
+                            </ul>
+                        </div>
+                    {% else %}
+                        <a class="btn btn-secondary btn-sm" href="{{ path('app_login') }}">Log in</a>
+                    {% endif %}
+                </div>
+            </div>
         </div>
     </div>
 </nav>

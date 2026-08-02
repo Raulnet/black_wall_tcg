@@ -1,0 +1,83 @@
+/* ============================================================================
+ * Polices auto-hébergées — getdesign.md §4.
+ *
+ * Auto-hébergées et non chargées depuis un CDN : le projet est local et doit
+ * fonctionner hors ligne (§4). Sous-ensemble latin uniquement — le corpus de
+ * cartes est en anglais, les autres jeux de caractères pèseraient pour rien.
+ *
+ * Rajdhani = chrome (titres, libellés, boutons) · Inter = corps (prose, règles)
+ * JetBrains Mono = données (chiffres, ids) · Orbitron = marque uniquement.
+ * Régénérées par tools/design/fetch-fonts.py.
+ * ========================================================================== */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/inter-400.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/inter-500.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/jetbrains-mono-400.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/jetbrains-mono-500.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Orbitron';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/orbitron-600.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Orbitron';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/orbitron-700.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Rajdhani';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/rajdhani-500.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Rajdhani';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/rajdhani-600.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Rajdhani';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/rajdhani-700.woff2) format('woff2');
+}

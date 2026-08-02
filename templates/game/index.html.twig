@@ -6,14 +6,10 @@
     {{ include('_navbar.html.twig', { active: 'game' }) }}
 
     <main class="container py-5">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-            <div>
-                <h1 class="h3 mb-1">Supported games</h1>
-                <p class="text-body-secondary mb-0">
-                    Every trading card game currently loaded in the engine.
-                </p>
-            </div>
-            <span class="badge text-bg-secondary rounded-pill">{{ games|length }} game(s)</span>
+        {# En-tête de page §8.3 : titre, compteur, actions — même ordre partout. #}
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">Games</h1>
+            <span class="rb-pagehead__count">{{ games|length }}</span>
         </div>
 
         {% if games is empty %}
@@ -28,16 +24,17 @@
                             <div class="card-body">
                                 <h2 class="card-title h5">{{ game.name }}</h2>
                                 <div class="d-flex flex-wrap gap-2">
-                                    <span class="badge text-bg-primary">
-                                        {{ cardSetCounts[game.id]|default(0) }} set(s)
+                                    <span class="rb-keyword">
+                                        {{ cardSetCounts[game.id]|default(0) }} sets
                                     </span>
-                                    <a class="badge text-bg-info text-decoration-none"
+                                    <a class="rb-keyword text-decoration-none"
                                        href="{{ path('app_card_index', { game: game.id }) }}">
-                                        {{ cardCounts[game.id]|default(0) }} card(s)
+                                        {{ cardCounts[game.id]|default(0) }} cards
                                     </a>
-                                    <span class="badge text-bg-success">
-                                        {{ deckCounts[game.id]|default(0) }} deck(s)
-                                    </span>
+                                    <a class="rb-keyword text-decoration-none"
+                                       href="{{ path('app_deck_index', { game: game.id }) }}">
+                                        {{ deckCounts[game.id]|default(0) }} decks
+                                    </a>
                                 </div>
                             </div>
                             <div class="card-footer bg-transparent border-0 pb-3">

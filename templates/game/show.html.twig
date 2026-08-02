@@ -3,7 +3,7 @@
 {% block title %}{{ game.name }}{% endblock %}
 
 {% block body %}
-    {{ include('_navbar.html.twig', { active: 'game' }) }}
+    {{ include('_navbar.html.twig', { active: 'game', currentGame: game }) }}
 
     <main class="container py-5">
         <nav aria-label="breadcrumb">
@@ -15,134 +15,108 @@
             </ol>
         </nav>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-            <h1 class="h3 mb-0">{{ game.name }}</h1>
-            <div class="d-flex flex-wrap gap-2">
-                {# Both pre-select this game in the collection filters they link to. #}
+        {# En-tête §8.3 : une seule action primaire, le reste en secondaire. #}
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">{{ game.name }}</h1>
+            <span class="rb-pagehead__count">{{ game.cards|length }}</span>
+            <div class="rb-pagehead__meta"><span class="rb-label">{{ game.slug }}</span></div>
+            <div class="rb-pagehead__actions">
                 <a class="btn btn-primary btn-sm"
-                   href="{{ path('app_card_index', { game: game.id }) }}">
-                    Browse cards ({{ game.cards|length }})
-                </a>
-                <a class="btn btn-primary btn-sm"
-                   href="{{ path('app_deck_index', { game: game.id }) }}">
-                    Browse decks ({{ deckCount }})
-                </a>
-                <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_game_index') }}">
-                    Back to the list
-                </a>
+                   href="{{ path('app_card_index', { game: game.id }) }}">Browse cards</a>
+                <a class="btn btn-secondary btn-sm"
+                   href="{{ path('app_deck_index', { game: game.id }) }}">Browse decks</a>
             </div>
         </div>
 
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-5">
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <p class="text-body-secondary small mb-1">Identifier</p>
-                        <p class="h4 mb-0 font-monospace">#{{ game.id }}</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <p class="text-body-secondary small mb-1">Card sets</p>
-                        <p class="h4 mb-0">{{ cardSets|length }}</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <p class="text-body-secondary small mb-1">Cards</p>
-                        <p class="h4 mb-0">
-                            <a class="link-body-emphasis text-decoration-none"
-                               href="{{ path('app_card_index', { game: game.id }) }}">
-                                {{ game.cards|length }}
-                            </a>
-                        </p>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <p class="text-body-secondary small mb-1">Decks</p>
-                        <p class="h4 mb-0">
-                            <a class="link-body-emphasis text-decoration-none"
-                               href="{{ path('app_deck_index', { game: game.id }) }}">
-                                {{ deckCount }}
-                            </a>
-                        </p>
-                    </div>
-                </div>
-            </div>
+        <div class="row row-cols-2 row-cols-lg-4 g-4 mb-5">
+            <div class="col"><div class="rb-stat">
+                <span class="rb-stat__label">Identifier</span>
+                <span class="rb-stat__value">#{{ game.id }}</span>
+            </div></div>
+            <div class="col"><div class="rb-stat">
+                <span class="rb-stat__label">Card sets</span>
+                <span class="rb-stat__value">{{ cardSets|length }}</span>
+            </div></div>
+            <div class="col"><div class="rb-stat">
+                <span class="rb-stat__label">Cards</span>
+                <span class="rb-stat__value">{{ game.cards|length }}</span>
+            </div></div>
+            <div class="col"><div class="rb-stat">
+                <span class="rb-stat__label">Decks</span>
+                <span class="rb-stat__value">{{ deckCount }}</span>
+            </div></div>
         </div>
 
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span>Card sets</span>
-                <span class="badge text-bg-secondary rounded-pill">{{ cardSets|length }}</span>
-            </div>
-            {% if cardSets is empty %}
-                <div class="card-body">
-                    <p class="text-body-secondary mb-0">This game has no card set yet.</p>
-                </div>
-            {% else %}
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th scope="col">Set</th>
-                                <th scope="col">Origin id</th>
-                                <th scope="col" class="text-end">Cards</th>
-                                <th scope="col" class="text-end">
-                                    <span class="visually-hidden">Actions</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {#
-                                Every way into a row leads to the cards view with this set
-                                already selected — the filters being query parameters is
-                                what makes that a plain link rather than a click handler.
-                            #}
-                            {% for cardSet in cardSets %}
-                                {% set cardsUrl = path('app_card_index', {
-                                    game: game.id, set: cardSet.id
-                                }) %}
-                                <tr>
-                                    <th scope="row" class="fw-normal">
-                                        <a class="d-flex align-items-center gap-2 link-body-emphasis text-decoration-none"
-                                           href="{{ cardsUrl }}">
-                                            {% if cardSet.imgUrl %}
-                                                <img src="{{ cardSet.imgUrl }}" alt=""
-                                                     width="32" height="32" class="rounded">
-                                            {% endif %}
-                                            <span>{{ cardSet.name }}</span>
-                                        </a>
-                                    </th>
-                                    <td class="font-monospace text-body-secondary">
-                                        {{ cardSet.originId }}
-                                    </td>
-                                    <td class="text-end">
-                                        <a class="text-decoration-none" href="{{ cardsUrl }}">
-                                            <span class="badge text-bg-secondary rounded-pill">
-                                                {{ cardSet.cards|length }}
-                                            </span>
-                                        </a>
-                                    </td>
-                                    <td class="text-end">
-                                        <a class="btn btn-outline-primary btn-sm" href="{{ cardsUrl }}">
-                                            See the cards
-                                        </a>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% endif %}
+        {#
+            Table §15.2 : conteneur scrollable obligatoire (le `thead` collant exige un
+            ancêtre scrollable, et échoue silencieusement sans lui), `caption` annoncé aux
+            lecteurs d'écran, et **cas A** des lignes navigables — le lien vit dans la
+            première colonne, pas sur le `<tr>`. Le cas B (lien étendu) tuerait la sélection
+            de texte, or l'`originId` de la colonne 2 est fait pour être copié.
+        #}
+        <h2 class="rb-hud-title">Card sets</h2>
+        <div class="rb-table-wrap rb-table-wrap--auto">
+            <table class="table rb-table">
+                <caption class="visually-hidden">
+                    Card sets of {{ game.name }}, with their card count
+                </caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Set</th>
+                        <th scope="col">Printed id</th>
+                        <th scope="col" class="rb-num">Cards</th>
+                        <th scope="col" class="rb-num">
+                            <span class="visually-hidden">Actions</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cardSet in cardSets %}
+                        {% set cardsUrl = path('app_card_index', {
+                            game: game.id, set: cardSet.id
+                        }) %}
+                        <tr>
+                            <td>
+                                <a class="rb-cell-link" href="{{ cardsUrl }}">{{ cardSet.name }}</a>
+                            </td>
+                            <td class="rb-num text-body-secondary">{{ cardSet.originId }}</td>
+                            <td class="rb-num">{{ cardSet.cards|length }}</td>
+                            <td>
+                                <div class="rb-rowactions">
+                                    <a class="btn btn-secondary btn-sm" href="{{ cardsUrl }}">
+                                        See the cards
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        {# Table vide : le `thead` RESTE affiché (§15.2), sinon la page saute. #}
+                        <tr>
+                            <td colspan="4">
+                                <div class="rb-empty">
+                                    <p class="rb-empty__title">No card set</p>
+                                    <p class="rb-empty__text">
+                                        Sets are created by the game importer, along with the cards.
+                                    </p>
+                                    <code class="rb-empty__cmd">php bin/console {{ game.slug }}:game:create</code>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                {% if cardSets is not empty %}
+                    <tfoot>
+                        <tr>
+                            <th scope="row">Total</th>
+                            <td></td>
+                            <td class="rb-num">{{ game.cards|length }}</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                {% endif %}
+            </table>
         </div>
+
     </main>
 
     <footer class="container border-top py-4">

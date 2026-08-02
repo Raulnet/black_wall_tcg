@@ -3,73 +3,77 @@
     because that is all the Core is allowed to know about a card
     (`.agent/architecture.md`). Cost, rarity or might live on the plugin's child entity, so
     they belong to `card/<slug>/detail.html.twig`.
+
+    Habillage : `.rb-frame` + `.rb-hud-title` (`getdesign.md` §15.1) — un panneau se
+    structure par le trait, pas par une boîte de plus. Le double conteneur n'est pas une
+    coquetterie : `clip-path` découpe aussi la bordure, donc le contour d'un panneau chamfré
+    doit être un *fond* (§5.2).
 #}
 {% set tagCategory = constant('App\\Core\\Game\\Entity\\Classification::CATEGORY_TAG') %}
 {% set types = card.classifications|filter(c => c.category != tagCategory) %}
 {% set tags = card.classifications|filter(c => c.category == tagCategory) %}
 
-<div class="card">
-    <div class="card-header">Card</div>
-    <ul class="list-group list-group-flush">
-        <li class="list-group-item d-flex justify-content-between gap-3">
-            <span class="text-body-secondary">Game</span>
-            <a class="link-body-emphasis text-decoration-none"
-               href="{{ path('app_game_show', { id: card.game.id }) }}">{{ card.game.name }}</a>
-        </li>
-        <li class="list-group-item d-flex justify-content-between gap-3">
-            <span class="text-body-secondary">Card set</span>
-            <a class="link-body-emphasis text-decoration-none"
-               href="{{ path('app_card_index', { game: card.game.id, set: card.cardSet.id }) }}">
-                {{ card.cardSet.name }}
-            </a>
-        </li>
-        <li class="list-group-item d-flex justify-content-between gap-3">
-            <span class="text-body-secondary">Domains</span>
-            <span class="d-flex flex-wrap gap-1 justify-content-end">
-                {% for domain in card.domains %}
-                    {# Every badge is a link back into the grid, already filtered. #}
-                    <a class="badge text-bg-light border text-decoration-none"
-                       href="{{ path('app_card_index', {
-                           game: card.game.id, domain: domain.id
-                       }) }}">{{ domain.name }}</a>
-                {% else %}
-                    <span class="text-body-secondary">—</span>
-                {% endfor %}
-            </span>
-        </li>
-        <li class="list-group-item d-flex justify-content-between gap-3">
-            <span class="text-body-secondary">Types</span>
-            <span class="d-flex flex-wrap gap-1 justify-content-end">
+<div class="rb-frame">
+    <div class="rb-frame__body">
+        <p class="rb-hud-title">Card</p>
+
+        <dl class="row g-3 mb-0">
+            <dt class="col-4 rb-label">Game</dt>
+            <dd class="col-8 mb-0">
+                <a href="{{ path('app_game_show', { id: card.game.id }) }}">{{ card.game.name }}</a>
+            </dd>
+
+            <dt class="col-4 rb-label">Card set</dt>
+            <dd class="col-8 mb-0">
+                <a href="{{ path('app_card_index', { game: card.game.id, set: card.cardSet.id }) }}">
+                    {{ card.cardSet.name }}
+                </a>
+            </dd>
+
+            <dt class="col-4 rb-label">Domains</dt>
+            <dd class="col-8 mb-0 d-flex flex-wrap gap-1">
+                {{ include('card/_domains.html.twig', { domains: card.domains }) }}
+            </dd>
+
+            <dt class="col-4 rb-label">Types</dt>
+            <dd class="col-8 mb-0 d-flex flex-wrap gap-1">
+                {#
+                    Puces de vocabulaire (§15.6) : une seule couleur pour toutes. Les
+                    colorer une par une produirait un arc-en-ciel sans clé de lecture — ce
+                    sont des étiquettes fermées, pas des états. Chacune reste un lien qui
+                    rouvre la grille filtrée dessus.
+                #}
                 {% for type in types %}
-                    <a class="badge text-bg-secondary text-decoration-none"
-                       href="{{ path('app_card_index', {
-                           game: card.game.id, type: type.id
-                       }) }}">{{ type.name }}</a>
+                    <a class="rb-keyword text-decoration-none"
+                       href="{{ path('app_card_index', { game: card.game.id, type: type.id }) }}">
+                        {{ type.name }}
+                    </a>
                 {% else %}
                     <span class="text-body-secondary">—</span>
                 {% endfor %}
-            </span>
-        </li>
-        <li class="list-group-item d-flex justify-content-between gap-3">
-            <span class="text-body-secondary">Tags</span>
-            <span class="d-flex flex-wrap gap-1 justify-content-end">
+            </dd>
+
+            <dt class="col-4 rb-label">Tags</dt>
+            <dd class="col-8 mb-0 d-flex flex-wrap gap-1">
                 {% for tag in tags %}
-                    <a class="badge text-bg-light border text-decoration-none"
-                       href="{{ path('app_card_index', {
-                           game: card.game.id, type: tag.id
-                       }) }}">{{ tag.name }}</a>
+                    <a class="rb-keyword text-decoration-none"
+                       href="{{ path('app_card_index', { game: card.game.id, type: tag.id }) }}">
+                        {{ tag.name }}
+                    </a>
                 {% else %}
                     <span class="text-body-secondary">—</span>
                 {% endfor %}
-            </span>
-        </li>
-        <li class="list-group-item d-flex justify-content-between gap-3">
-            <span class="text-body-secondary">Legality</span>
-            {% if card.banned %}
-                <span class="badge text-bg-danger">Banned</span>
-            {% else %}
-                <span class="badge text-bg-success">Legal</span>
-            {% endif %}
-        </li>
-    </ul>
+            </dd>
+
+            <dt class="col-4 rb-label">Legality</dt>
+            <dd class="col-8 mb-0">
+                {# Libellé écrit, jamais la couleur seule (§17.2). #}
+                {% if card.banned %}
+                    <span class="badge text-bg-danger">Banned</span>
+                {% else %}
+                    <span class="rb-keyword">Legal</span>
+                {% endif %}
+            </dd>
+        </dl>
+    </div>
 </div>

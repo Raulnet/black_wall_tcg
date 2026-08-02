@@ -23,19 +23,26 @@
                         </div>
                     {% endif %}
 
-                    <form method="post" novalidate>
-                        <div class="form-floating mb-3">
+                    {#
+                        Libellé AU-DESSUS du champ, pas en libellé flottant : §13.6 interdit
+                        `.form-floating` — il replace le nom du champ dans le champ, où il
+                        se réduit à 10 px au moment de la saisie, c'est-à-dire exactement
+                        quand on en a besoin. Le `placeholder` ne sert qu'à donner un
+                        exemple de format (§13.1), jamais à répéter le libellé.
+                    #}
+                    <form method="post" novalidate class="rb-form">
+                        <div class="rb-form__group">
+                            <label class="form-label" for="username">Email</label>
                             <input type="email" value="{{ last_username }}" name="_username" id="username"
                                    class="form-control" placeholder="name@example.com"
                                    autocomplete="email" required autofocus>
-                            <label for="username">Email</label>
                         </div>
 
-                        <div class="form-floating mb-3">
+                        <div class="rb-form__group">
+                            <label class="form-label" for="password">Password</label>
                             <input type="password" name="_password" id="password"
-                                   class="form-control" placeholder="Password"
+                                   class="form-control"
                                    autocomplete="current-password" required>
-                            <label for="password">Password</label>
                         </div>
 
                         <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">

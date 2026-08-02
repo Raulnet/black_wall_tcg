@@ -3,7 +3,7 @@
 {% block title %}Cards{% endblock %}
 
 {% block body %}
-    {{ include('_navbar.html.twig', { active: 'card' }) }}
+    {{ include('_navbar.html.twig', { active: 'card', currentGame: game }) }}
 
     {#
         Full width, unlike every other page of the site: the grid is 12 tiles per row, and
@@ -25,20 +25,21 @@
             </nav>
         {% endif %}
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-            <div>
-                <h1 class="h3 mb-1">
-                    {{ cardSet ? cardSet.name : 'Cards' }}
-                </h1>
-                <p class="text-body-secondary mb-0">
-                    {% if cardSet %}
-                        Cards of this set{{ game ? ' — ' ~ game.name : '' }}.
-                    {% else %}
-                        Every card loaded in the engine, all games together.
-                    {% endif %}
-                </p>
+        {#
+            En-tête de page (§8.3) : fil d'Ariane, titre, compteur, métadonnées, actions —
+            toujours dans cet ordre. Le compteur est obligatoire en archétype A et porte le
+            total filtré ET le total absolu : « 288 of 1181 » est ce qui rend visible qu'un
+            filtre est posé, y compris quand la barre est repliée.
+        #}
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">{{ cardSet ? cardSet.name : 'Cards' }}</h1>
+            <span class="rb-pagehead__count">
+                {{ cards.total }}{% if filter.isActive %} <span class="rb-unit">of {{ total }}</span>{% endif %}
+            </span>
+            <div class="rb-pagehead__meta">
+                {% if game %}<span class="rb-label">{{ game.name }}</span>{% endif %}
+                {% if cardSet %}<span class="rb-label">{{ cardSet.originId }}</span>{% endif %}
             </div>
-            <span class="badge text-bg-secondary rounded-pill">{{ cards.total }} card(s)</span>
         </div>
 
         {#
@@ -53,18 +54,37 @@
             Bootstrap's collapse handles it on its own (the bundle is loaded in
             `base.html.twig`), so this stays a plain form with no javascript of ours.
         #}
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-            <button class="btn btn-outline-secondary" type="button"
-                    data-bs-toggle="collapse" data-bs-target="#card-filters"
-                    aria-expanded="false" aria-controls="card-filters">
-                Filters
-                {% if filter.isActive %}
-                    <span class="badge text-bg-primary ms-1">{{ filter.toQuery|length }}</span>
+        <div class="rb-filterbar">
+            <div class="rb-filterbar__row">
+                <button class="btn btn-secondary btn-sm" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#card-filters"
+                        aria-expanded="false" aria-controls="card-filters">
+                    Filters
+                    {% if filter.isActive %}
+                        <span class="rb-num">{{ chips|length }}</span>
+                    {% endif %}
+                </button>
+
+                {#
+                    Chaque critère actif est une puce supprimable (§15.7) : la croix pointe
+                    sur la même liste sans ce critère. C'est ce qui rend visible *pourquoi*
+                    la liste est courte, panneau replié ou non.
+                #}
+                {% for chip in chips %}
+                    <span class="rb-filter-chip">
+                        <span class="rb-filter-chip__key">{{ chip.key }}</span>
+                        {{ chip.value }}
+                        <a class="rb-filter-chip__x" href="{{ path('app_card_index', chip.query) }}"
+                           aria-label="Remove the {{ chip.key|lower }} filter"
+                           title="Remove the {{ chip.key|lower }} filter">&times;</a>
+                    </span>
+                {% endfor %}
+
+                {# « Tout effacer » dès deux critères — §10.2. #}
+                {% if chips|length > 1 %}
+                    <a class="btn btn-link btn-sm" href="{{ path('app_card_index') }}">Clear all</a>
                 {% endif %}
-            </button>
-            {% if filter.isActive %}
-                <a class="btn btn-outline-secondary" href="{{ path('app_card_index') }}">Reset</a>
-            {% endif %}
+            </div>
         </div>
 
         {#
@@ -192,14 +212,36 @@
         </form>
 
         {% if cards.items is empty %}
-            <div class="alert alert-info" role="alert">
-                No card matches these filters.
-            </div>
+            {#
+                Deux vides, deux écrans (§10.7) : « le filtre ne renvoie rien » rappelle les
+                filtres actifs et propose de les effacer ; « rien n'existe encore » donne la
+                commande d'import. Un vide générique pour les deux est un bug fonctionnel —
+                l'utilisateur ne sait pas s'il doit effacer un filtre ou lancer une commande.
+            #}
+            {% if filter.isActive %}
+                <div class="rb-empty rb-empty--filtered">
+                    <p class="rb-empty__title">No card matches</p>
+                    <p class="rb-empty__text">
+                        {{ chips|length }} filter(s) active:
+                        {% for chip in chips %}{{ chip.key|lower }} {{ chip.value }}{{ not loop.last ? ' · ' }}{% endfor %}
+                    </p>
+                    <a class="btn btn-primary" href="{{ path('app_card_index') }}">Clear the filters</a>
+                </div>
+            {% else %}
+                <div class="rb-empty">
+                    <p class="rb-empty__title">No card imported</p>
+                    <p class="rb-empty__text">
+                        The corpus is loaded by the game importer, which also creates the
+                        sets it belongs to.
+                    </p>
+                    <code class="rb-empty__cmd">php bin/console riftbound:game:create</code>
+                </div>
+            {% endif %}
         {% else %}
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <p class="text-body-secondary mb-0">
-                    Cards {{ cards.firstRank }}–{{ cards.lastRank }} of {{ cards.total }}
-                    <span class="ms-1">(page {{ cards.page }} of {{ cards.pageCount }})</span>
+                <p class="rb-pagination-range mb-0">
+                    {{ cards.firstRank }}–{{ cards.lastRank }} of {{ cards.total }}
+                    <span class="ms-1">· page {{ cards.page }} of {{ cards.pageCount }}</span>
                 </p>
                 {{ include('_pagination.html.twig', {
                     pager: cards, route: 'app_card_index', params: filter.toQuery

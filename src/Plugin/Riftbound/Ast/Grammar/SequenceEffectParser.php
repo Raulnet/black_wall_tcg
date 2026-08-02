@@ -938,6 +938,23 @@ final class SequenceEffectParser
             );
         }
 
+        // A "fill anything still dangling with `self` when an earlier step targets the source"
+        // fallback belongs HERE by shape - "Choose a player. They gain control of THIS and
+        // recall IT" (Glowstone ven-133-166) means the source both times - but NOT by timing,
+        // and it was tried here and reverted for that reason.
+        //
+        // This parser runs before AstAssembler's event-parameter pass, so a fallback at this
+        // point pre-empts it: "When you buff a friendly unit, … ready IT" (Mistfall
+        // ogn-152-298) became the source instead of `unit_buffed.unit`, and "replace THAT
+        // BATTLEFIELD" (Green Father) became the source instead of `conquered.battlefield`.
+        // The dangling counter fell by eight and two verified meanings broke with it -
+        // PronounAntecedentTest and SemanticCompletenessTest both failed, which is exactly
+        // what they exist for.
+        //
+        // Whoever fills last must be whoever knows the trigger, so this belongs in
+        // AstAssembler after the event params, not in the sequence parser. Left undone rather
+        // than done in the wrong place.
+
         if (count($steps) === 1) {
             return $steps[0];
         }
@@ -1058,7 +1075,19 @@ final class SequenceEffectParser
             return $step['bindingId'];
         }
 
-        if ($kind === 'action') {
+        // 'modifier' alongside 'action': "GIVE A FRIENDLY UNIT +1 [M] this turn and [Stun] an
+        // enemy unit AT ITS LOCATION" (Heroic Charge unl-155-219) names its object with a
+        // give, not an action, and the two clauses are wrapped in one sequence before this is
+        // reached. Safe to admit here even though the flat branch in parse() gates the
+        // modifier case, because every caller of this method has already checked that a
+        // dangling reference exists to fill - which is the same gate, applied earlier.
+        // 'choose' alongside them: "you may CHOOSE a unit in your trash … Play IT to your
+        // base" (Tail-Cloaked Matriarch ven-104-166). Only the loop's own top-level `isChoose`
+        // branch mints bindings, so a Choose built by EffectWrapperParser inside an `optional`
+        // arrives with none - and collectChooseBindingIds, which does descend into optionals,
+        // skips it for exactly that reason. Nothing could point at the chosen unit, so "it"
+        // stayed null on a card whose whole second sentence is about it.
+        if ($kind === 'action' || $kind === 'modifier' || $kind === 'choose') {
             $target = $step['target'] ?? null;
             $shapeOk = is_array($target)
                 && ($target['reference'] ?? null) === null
@@ -1076,7 +1105,15 @@ final class SequenceEffectParser
             return $this->mintAntecedentInsideWrapper($step['steps'][0]);
         }
 
-        if ($kind === 'optional' && isset($step['effect'])) {
+        // All four wrap a single inner effect and name no object of their own, so the object a
+        // later pronoun means is inside them:
+        //  - 'optional' — "you may ready a friendly gear. If IT's an Equipment…";
+        //  - 'unless' — the object is named by what happens by default, and the node's own
+        //    `payer` ("its controller") is a reference TO that object, not a second selection;
+        //  - 'repeat'/'for_each' — "Play a Sand Soldier token FOR EACH Equipment you control.
+        //    Then ready TWO OF THEM" (Arise! sfd-198-221): the tokens are made inside the
+        //    repetition, and they are what "them" means.
+        if (in_array($kind, ['optional', 'unless', 'repeat', 'for_each'], true) && isset($step['effect'])) {
             return $this->mintAntecedentInsideWrapper($step['effect']);
         }
 
@@ -1183,7 +1220,12 @@ final class SequenceEffectParser
         // enemy unit AT THE SAME BATTLEFIELD" (Facebreaker ogn-220-298) has no other dangling
         // reference at all, so leaving it out of this test meant nothing was ever minted and
         // the reference stayed null however correctly it was shaped.
-        if (in_array($node['role'] ?? null, ['target_binding', 'location_of_binding'], true)
+        // The four roles fillDanglingTargetBindings can fill, not just the plain one: this
+        // test decides whether an antecedent gets MINTED at all, so a role missing from it is
+        // a reference that stays null however correctly the fill pass would have handled it.
+        // `controller_of_binding` was the one that proved it - "Counter a spell UNLESS ITS
+        // CONTROLLER pays" (Hard Bargain sfd-136-221) has no other dangling reference.
+        if (in_array($node['role'] ?? null, ['target_binding', 'location_of_binding', 'controller_of_binding', 'owner_of_binding'], true)
             && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
         ) {
             return true;
@@ -1491,7 +1533,7 @@ final class SequenceEffectParser
      *     whether it may answer a pronoun sitting in a location slot. Defaults to true so the
      *     other call sites of this pass keep their exact behaviour; only parse() computes it.
      */
-    public function fillDanglingTargetBindings($node, string $bindingId, bool $antecedentIsPlace = true, bool $inLocationSlot = false)
+    public function fillDanglingTargetBindings($node, string $bindingId, bool $antecedentIsPlace = true, bool $inLocationSlot = false, bool $insideAntecedent = false)
     {
         if (!is_array($node)) {
             return $node;
@@ -1518,15 +1560,56 @@ final class SequenceEffectParser
 
             return $node;
         }
+        // "When a player plays a spell, THEY may give a unit THEY CONTROL here +1 [M]"
+        // (Abandoned Hall unl-205-219) - the binding is minted on that unit's own target and
+        // its `controllerRef` sits in the SAME node, so filling it from that binding reads "a
+        // unit controlled by the controller of itself", and the later fixed-role pass that
+        // would have given it the trigger's player finds nothing left to replace.
+        //
+        // Only the node's OWN controllerRef is refused, not its whole subtree: a first
+        // attempt skipped everything under the antecedent and broke five other cards whose
+        // nested references legitimately point back at it. What is nonsense is specifically a
+        // player derived from the object that player is being used to describe.
+        // True from the antecedent's own TargetNode downwards. It has to propagate rather than
+        // be tested at each node, because the reference it guards against sits two levels
+        // below the binding it would point at: the binding is on the target, the
+        // `controllerRef` inside that target's `filter`.
+        $insideAntecedent = $insideAntecedent || ($node['bindingId'] ?? null) === $bindingId;
+
         // Same two signals fillEventParams uses to recognise a place: the `location` key, and
         // a target whose filter admits battlefields and nothing else.
         $here = $inLocationSlot || $this->filtersOnlyBattlefields($node);
         foreach ($node as $key => $value) {
+            // Two keys LEAVE the location slot rather than inheriting it. Once inside a
+            // place, `containsFilter` describes what OCCUPIES it and `controllerRef` names a
+            // PLAYER - neither is a place, so the "only a place may answer" guard does not
+            // apply to them and would only refuse a correct fill. "Move an enemy unit to a
+            // location where there's a unit WITH THE SAME CONTROLLER" (Temptation
+            // sfd-129-221) is the case: the controller meant is the moved unit's, which is an
+            // object antecedent sitting several levels above a `location` key.
+            $inPlace = ($here || $key === 'location')
+                && !in_array($key, ['containsFilter', 'controllerRef'], true);
+
+            // "…give a unit THEY CONTROL here +1 [M]" (Abandoned Hall unl-205-219) - the
+            // antecedent is minted on that unit's own target, and this `controllerRef` hangs
+            // off the same node, so filling it from that binding says "a unit controlled by
+            // the controller of itself" AND consumes the null the later fixed-role pass needs
+            // in order to supply the trigger's player. Only this one subtree is skipped, and
+            // only on the antecedent's own node: a first attempt skipped the whole antecedent
+            // and broke five cards whose nested references legitimately point back at it.
+            if ($insideAntecedent && $key === 'controllerRef') {
+                continue;
+            }
+
             $node[$key] = $this->fillDanglingTargetBindings(
                 $value,
                 $bindingId,
                 $antecedentIsPlace,
-                $here || $key === 'location',
+                $inPlace,
+                // A nested selection is its own object, not part of the antecedent: the
+                // containsFilter of a destination describes what occupies it, and its
+                // references legitimately point back at the antecedent.
+                $insideAntecedent && $key !== 'containsFilter',
             );
         }
 
@@ -2483,6 +2566,44 @@ final class SequenceEffectParser
         $alternatives = $this->tryParseTwoClausesJoinedByOr($sentence);
         if ($alternatives !== null) {
             return ['kind' => 'choice', 'modes' => $alternatives];
+        }
+
+        $ransom = $this->tryParseUnlessClause($sentence);
+        if ($ransom !== null) {
+            return $ransom;
+        }
+
+        // "Recycle that spell AFTER YOU PLAY IT." (Fizz, Trickster sfd-140-221) - the effect
+        // does not happen now, it happens once a specific later event occurs, which is a
+        // Delayed Ability exactly like the "the next time it dies this turn" clause above and
+        // is modelled with the same node. The trailing position is the only difference.
+        //
+        // `boundTo` (schema 2.101) rather than a filter, for the reason that field exists: the
+        // watched object is the SAME spell an earlier step named, not a category of future
+        // ones, and a filter would also fire on an unrelated spell being played. Scope is null
+        // rather than 'this_turn' - the card sets no window, and inventing one would be a
+        // claim it does not make.
+        $words = array_values(array_filter(
+            $sentence,
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        $afterIndex = array_search('after', $canon, true);
+        if ($afterIndex !== false && $afterIndex > 0
+            && array_slice($canon, $afterIndex + 1) === ['you', 'play', 'it']
+        ) {
+            $applied = $this->wrapperParser->parse(array_slice($words, 0, $afterIndex));
+            if (($applied['kind'] ?? null) !== 'unresolved' && ($applied['_unparsedContext'] ?? []) === []) {
+                return [
+                    'kind' => 'delayed',
+                    'filter' => null,
+                    'boundTo' => ['role' => 'target_binding', 'targetBindingId' => null],
+                    'scope' => null,
+                    'quantifier' => 'first',
+                    'eventId' => 'card_played',
+                    'appliedEffect' => $applied,
+                ];
+            }
         }
 
         $subjectMatch = $this->subjectParser->parse($sentence);
@@ -4286,6 +4407,115 @@ final class SequenceEffectParser
      *
      * @return list<array<string, mixed>>|null
      */
+    /**
+     * "<effect> UNLESS ITS CONTROLLER <price>." — an effect the affected object's own
+     * controller can buy off: "Counter a spell UNLESS ITS CONTROLLER PAYS [E]2" (Hard Bargain
+     * sfd-136-221), "Deal 6 to it UNLESS ITS CONTROLLER HAS YOU DRAW 2" (Shakedown
+     * ogn-033-298).
+     *
+     * The inverse of a cost_gated, which is why it could not reuse one: there, this ability's
+     * controller pays to MAKE something happen; here the opponent pays to STOP it, and the
+     * effect is what happens by default. Both cards previously resolved as an unconditional
+     * counter/deal with the escape clause in `_unparsedContext` — i.e. claiming something
+     * strictly stronger than the card does.
+     *
+     * The price is parsed as an ordinary effect clause, which is what lets one branch read
+     * both a resource payment and a game action. "its controller" is the only payer the
+     * corpus states, and it means the controller of what the effect just targeted — a
+     * `controller_of_binding` left dangling for the antecedent pass, like every other "its".
+     *
+     * @param list<LexicalToken> $sentence
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseUnlessClause(array $sentence): ?array
+    {
+        $words = array_values(array_filter(
+            $sentence,
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        $unlessIndex = null;
+        foreach ($canon as $index => $word) {
+            if ($index > 0 && $word === 'unless') {
+                $unlessIndex = $index;
+                break;
+            }
+        }
+        if ($unlessIndex === null || array_slice($canon, $unlessIndex + 1, 2) !== ['its', 'controller']) {
+            return null;
+        }
+
+        $effect = $this->wrapperParser->parse(array_slice($words, 0, $unlessIndex));
+        if (($effect['kind'] ?? null) === 'unresolved' || ($effect['_unparsedContext'] ?? []) !== []) {
+            return null;
+        }
+
+        // The price is read as an effect FIRST and as a cost second, because the two cards
+        // price their escape differently and only one of them is an effect at all: Shakedown's
+        // "has you draw 2" is a game action, Hard Bargain's "pays [E]2" is a resource payment
+        // whose verb ("pay") is deliberately absent from EffectVerbMap - paying is a cost, and
+        // CostClauseParser owns it. Trying only the effect path left Hard Bargain unmatched
+        // and the whole branch looking broken.
+        $priceTokens = array_slice($words, $unlessIndex + 3);
+
+        // "unless its controller HAS YOU DRAW 2" (Shakedown ogn-033-298) - the price is an
+        // effect the payer causes SOMEONE ELSE to perform, so the clause names that player
+        // between the causative verb and the effect's own. Both words are stripped: "you" is
+        // the ability's own controller, which is already every effect's default subject here,
+        // and the payer is named by the node's `payer` rather than by this clause.
+        if (($priceTokens[0] ?? null) !== null
+            && mb_strtolower($priceTokens[0]->canonical ?? $priceTokens[0]->raw) === 'have'
+            && ($priceTokens[1] ?? null)?->type === LexicalTokenType::Player
+            && mb_strtolower($priceTokens[1]->canonical ?? $priceTokens[1]->raw) === 'you'
+        ) {
+            $priceTokens = array_slice($priceTokens, 2);
+        }
+
+        $price = $this->wrapperParser->parse($priceTokens);
+        if (($price['kind'] ?? null) === 'unresolved') {
+            $costResult = $this->costParser->parseSegment($this->stripLeadingPay($priceTokens));
+            if ($costResult === [] || ($costResult[0]['kind'] ?? null) === 'unresolved') {
+                return null;
+            }
+            // Wrapped in a cost_gated with no `then`: an "unless" price is a cost the payer
+            // may meet, and cost_gated is this schema's only shape for "a cost, paid by
+            // choice". The gate's own effect is the absence of the outer one, which the
+            // enclosing UnlessEffectNode is the statement of - so the wrapper carries the
+            // cost and nothing else.
+            $price = [
+                'kind' => 'cost_gated',
+                'cost' => count($costResult) === 1 ? $costResult[0] : $costResult,
+                'then' => ['kind' => 'no_effect'],
+            ];
+        }
+
+        return [
+            'kind' => 'unless',
+            'payer' => ['role' => 'controller_of_binding', 'targetBindingId' => null],
+            'price' => $price,
+            'effect' => $effect,
+        ];
+    }
+
+    /**
+     * Drops a leading "pay" so CostClauseParser sees the bare cost it expects.
+     *
+     * @param list<LexicalToken> $tokens
+     *
+     * @return list<LexicalToken>
+     */
+    private function stripLeadingPay(array $tokens): array
+    {
+        $first = $tokens[0] ?? null;
+        if ($first !== null && mb_strtolower($first->canonical ?? $first->raw) === 'pay') {
+            return array_slice($tokens, 1);
+        }
+
+        return $tokens;
+    }
+
     private function tryParseTwoClausesJoinedByOr(array $sentence): ?array
     {
         $words = array_values(array_filter(
@@ -4955,21 +5185,42 @@ final class SequenceEffectParser
     {
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
-        if (array_slice($canon, 0, 3) !== ['the', 'next', 'time'] || !in_array($canon[3] ?? null, ['it', 'this'], true)) {
-            return [$sentence, null];
-        }
 
-        $commaIndex = null;
-        foreach ($sentence as $i => $token) {
-            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
-                $commaIndex = $i;
+        // "Kill it THE NEXT TIME IT TAKES DAMAGE THIS TURN." (Noxian Guillotine ogn-254-298) -
+        // the same window clause, written after the effect instead of before it and with no
+        // comma to split on. Located by scanning for the phrase rather than by testing
+        // position 0, so both orders reach the one builder below.
+        $clauseAt = null;
+        foreach ($canon as $index => $word) {
+            if ($word === 'the' && array_slice($canon, $index, 3) === ['the', 'next', 'time']
+                && in_array($canon[$index + 3] ?? null, ['it', 'this'], true)
+            ) {
+                $clauseAt = $index;
                 break;
             }
         }
-        if ($commaIndex === null) {
+        if ($clauseAt === null) {
             return [$sentence, null];
         }
-        $effectTokens = array_slice($sentence, $commaIndex + 1);
+
+        if ($clauseAt > 0) {
+            // Trailing form: the effect is everything BEFORE the clause, and the clause runs
+            // to the end of the sentence.
+            $canon = array_slice($canon, $clauseAt);
+            $effectTokens = array_slice($words, 0, $clauseAt);
+        } else {
+            $commaIndex = null;
+            foreach ($sentence as $i => $token) {
+                if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                    $commaIndex = $i;
+                    break;
+                }
+            }
+            if ($commaIndex === null) {
+                return [$sentence, null];
+            }
+            $effectTokens = array_slice($sentence, $commaIndex + 1);
+        }
 
         // "…recall it exhausted INSTEAD." - the word marks the replacement, which the delayed
         // node about to be built is itself the statement of. Dropped here, once, rather than

@@ -4,18 +4,19 @@
     never a plugin-specific attribute such as a cost or a might.
 #}
 {% for section, lines in sections %}
-    <div class="card mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
+    <div class="mb-4">
+        <div class="rb-hud-title">
             <span class="text-capitalize">{{ section|default('Cards') }}</span>
-            <span class="badge text-bg-secondary rounded-pill">
+            <span class="rb-num">
                 {{ lines|reduce((total, line) => total + line.quantity, 0) }}
             </span>
         </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+        <div class="rb-table-wrap rb-table-wrap--auto">
+            <table class="table rb-table rb-table--comfy">
+                <caption class="visually-hidden">{{ section|default('Cards') }} section</caption>
                 <thead>
                     <tr>
-                        <th scope="col" class="text-end">#</th>
+                        <th scope="col" class="rb-num">#</th>
                         <th scope="col">Card</th>
                         <th scope="col">Classifications</th>
                     </tr>
@@ -23,14 +24,12 @@
                 <tbody>
                     {% for line in lines %}
                         <tr>
-                            <td class="text-end fw-semibold">{{ line.quantity }}</td>
+                            <td class="rb-num fw-semibold">{{ line.quantity }}</td>
                             <th scope="row" class="fw-normal">{{ line.card.name }}</th>
                             <td>
                                 <div class="d-flex flex-wrap gap-1">
                                     {% for classification in line.card.classifications %}
-                                        <span class="badge text-bg-light border">
-                                            {{ classification.name }}
-                                        </span>
+                                        <span class="rb-keyword">{{ classification.name }}</span>
                                     {% endfor %}
                                 </div>
                             </td>

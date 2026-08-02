@@ -748,6 +748,11 @@ final class AstAssembler
             );
         }
 
+        // AFTER the event parameters, never before: this is the last resort, and it is only
+        // last if everything the trigger can answer has already been asked. See
+        // resolveSelfPronouns() for what happened when it ran earlier.
+        $effect = $this->resolveSelfPronouns($effect);
+
         $node = [
             'kind' => 'triggered',
             'permissiveKeywordIds' => [],
@@ -1199,9 +1204,124 @@ final class AstAssembler
             'costs' => $this->costParser->parse($costTokens),
             'costModifiers' => $costModifiers,
             'permissiveKeywordIds' => $permissiveKeywordIds,
-            'effect' => $this->sequenceParser->parse($effectTokens),
+            'effect' => $this->resolveSelfPronouns($this->sequenceParser->parse($effectTokens)),
             'useRestriction' => $useRestriction,
         ];
+    }
+
+    /**
+     * Fills any reference still dangling with `self`, when the effect itself names the
+     * ability's own source and nothing else could answer.
+     *
+     * "Choose a player. They gain control of THIS and recall IT." (Glowstone ven-133-166) —
+     * both pronouns mean the source. No earlier pass can say so: the sequence antecedent
+     * search wants a filtered target and finds a bare self-reference, and the sequence's only
+     * Choose picks a PLAYER, so "it" stayed null on a card whose whole ability is about it.
+     *
+     * **Placement is the substance of this method.** The same fallback was first written
+     * inside SequenceEffectParser, where it looked natural and was wrong: that parser runs
+     * BEFORE the event-parameter fill, so a "last resort" there pre-empts it. "When you buff
+     * a friendly unit, … ready IT" (Mistfall) became the source instead of `unit_buffed.unit`,
+     * and "replace THAT BATTLEFIELD" (Green Father) became the source instead of
+     * `conquered.battlefield`. The dangling count fell by eight while two verified meanings
+     * broke — caught by PronounAntecedentTest and SemanticCompletenessTest, not by the count.
+     * Whoever fills last must be whoever knows the trigger, which is this class.
+     *
+     * The guard is a target whose reference is exactly `{role: 'self'}` with an EMPTY filter.
+     * A self-reference carrying a filter describes a category that merely includes the source,
+     * which does not license reading a later pronoun as the source itself.
+     *
+     * @param array<string, mixed> $effect
+     *
+     * @return array<string, mixed>
+     */
+    private function resolveSelfPronouns(array $effect): array
+    {
+        if (!$this->namesSourceDirectly($effect)) {
+            return $effect;
+        }
+
+        return $this->fillWithSelf($effect, false);
+    }
+
+    /**
+     * Fills dangling references with `self`, skipping every LOCATION slot.
+     *
+     * The exclusion is not caution, it is a correction: without it, "When you [Stun] an enemy
+     * unit at a battlefield, you may move me to THAT BATTLEFIELD" (Vex, Mocking unl-055-219)
+     * resolved its destination to the source's own location — "move me to where I already
+     * am", when the card means the battlefield the stun happened at. `self` IS a legitimate
+     * reading of a place elsewhere ("here" is the source's own battlefield), which is exactly
+     * why it cannot be the fallback: the two are indistinguishable once written, so a wrong
+     * one is unfalsifiable.
+     *
+     * Same two signals for a place that the sequence parser's own fill uses — the `location`
+     * key, and a target whose filter admits battlefields and nothing else.
+     *
+     * @param array<string, mixed>|mixed $node
+     *
+     * @return array<string, mixed>|mixed
+     */
+    private function fillWithSelf($node, bool $inLocationSlot)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+
+        if (($node['role'] ?? null) === 'target_binding'
+            && array_key_exists('targetBindingId', $node) && $node['targetBindingId'] === null
+        ) {
+            return $inLocationSlot ? $node : ['role' => 'self'];
+        }
+
+        $filter = $node['filter'] ?? null;
+        $here = $inLocationSlot
+            || (is_array($filter) && ($filter['cardTypeIds'] ?? null) === ['battlefield']);
+
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->fillWithSelf($value, $here || $key === 'location');
+        }
+
+        return $node;
+    }
+
+    /**
+     * Whether a STEP of this effect acts on the ability's source directly.
+     *
+     * Walks only step positions — the effect itself, a sequence's steps, a cost_gated's
+     * `then` — and reads only their own `target`. It does NOT descend into costs, token
+     * destinations or nested filters, and that restriction is the whole guard.
+     *
+     * A first version recursed freely and accepted a `self` anywhere. "When you conquer or
+     * hold, you may discard 1 and EXHAUST ME to play a ready Reflection unit token there. IT
+     * becomes a copy… Give IT [Temporary]" (Deceiver unl-199-219 and two reprints) then read
+     * both pronouns as Deceiver, because "exhaust me" — a COST — was taken as evidence that
+     * the ability is about its source. Both pronouns mean the token it just made. Paying with
+     * yourself is not talking about yourself.
+     *
+     * @param array<string, mixed>|mixed $node
+     */
+    private function namesSourceDirectly($node): bool
+    {
+        if (!is_array($node)) {
+            return false;
+        }
+
+        $target = $node['target'] ?? null;
+        if (is_array($target)
+            && ($target['reference']['role'] ?? null) === 'self'
+            && ($target['filter'] ?? null) == (object) []
+        ) {
+            return true;
+        }
+
+        foreach ($node['steps'] ?? [] as $step) {
+            if ($this->namesSourceDirectly($step)) {
+                return true;
+            }
+        }
+
+        return isset($node['then']) && $this->namesSourceDirectly($node['then']);
     }
 
     /**

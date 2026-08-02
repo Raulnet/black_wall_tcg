@@ -1,0 +1,23 @@
+{#
+    Badges de domaine — `getdesign.md` §2.4 et §15.5.
+
+    Contour + libellé, jamais d'aplat : un aplat coloré se confond avec un bouton, et le
+    jaune du domaine Order est aussi la couleur d'action du thème (la collision est
+    structurelle, §2.4). Le contour la rend inoffensive.
+
+    **Le symbole prévu par §15.5 est absent, volontairement.** `SymbolDictionary.json` ne
+    porte que des `renderKey` (`rune_fury`…) — aucun tracé, et §20 liste le rendu des
+    symboles comme hypothèse ouverte. Fabriquer un glyphe ici reviendrait à trancher cette
+    hypothèse dans un template. En attendant, c'est le **libellé écrit** qui porte
+    l'information exigée par §17.2 (« jamais la couleur seule ») : « Fury » se lit en
+    deutéranopie comme à l'impression. À remplacer par le symbole dès que les tracés
+    existent, en gardant le libellé.
+
+    `colorless` n'a pas de classe de couleur : il hérite de `currentColor`, donc du texte
+    courant — c'est bien un domaine sans couleur, pas un domaine sans style.
+#}
+{% for domain in domains %}
+    <span class="rb-domain rb-domain--{{ domain.originId }}">{{ domain.name }}</span>
+{% else %}
+    <span class="text-body-secondary">—</span>
+{% endfor %}

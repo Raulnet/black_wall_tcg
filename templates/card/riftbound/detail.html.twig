@@ -8,35 +8,55 @@
     same currency (see `CardRiftbound::getConvertedCost()`), and adding them up would show
     costs the game never prints. The converted cost is shown next to them, labelled for
     what it is — the number of runes the card needs, which is what the deck analysis uses.
+
+    Les quatre valeurs sont des `.rb-stat` (`getdesign.md` §15.3) : libellé en capitales,
+    valeur en mono tabulaire, **et aucune couleur** — §15.3 réserve l'accent au
+    franchissement d'un seuil métier affiché, et aucun seuil n'est défini sur un coût
+    (§20 : les seuils de coloration ne sont pas décidables avant le corpus de decks).
 #}
-<div class="card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span>{{ card.publicCode }}</span>
-        <span class="badge text-bg-secondary text-capitalize">{{ card.rarity }}</span>
-    </div>
-    <div class="card-body">
-        <div class="row row-cols-2 row-cols-sm-4 g-3 mb-3">
+<div class="rb-frame mb-4">
+    <div class="rb-frame__body">
+        <p class="rb-hud-title">
+            {{ card.publicCode }}
+            <span class="rb-keyword">{{ card.rarity }}</span>
+        </p>
+
+        <div class="row row-cols-2 row-cols-sm-4 g-3 mb-4">
             <div class="col">
-                <p class="text-body-secondary small mb-1">Energy</p>
-                <p class="h4 mb-0">{{ card.energy ?? '—' }}</p>
+                <div class="rb-stat">
+                    <span class="rb-stat__label">Energy</span>
+                    <span class="rb-stat__value">{{ card.energy ?? '—' }}</span>
+                </div>
             </div>
             <div class="col">
-                <p class="text-body-secondary small mb-1">Power</p>
-                <p class="h4 mb-0">{{ card.power ?? '—' }}</p>
+                <div class="rb-stat">
+                    <span class="rb-stat__label">Power</span>
+                    <span class="rb-stat__value">{{ card.power ?? '—' }}</span>
+                </div>
             </div>
             <div class="col">
-                <p class="text-body-secondary small mb-1">Might</p>
-                <p class="h4 mb-0">{{ card.might ?? '—' }}</p>
+                <div class="rb-stat">
+                    <span class="rb-stat__label">Might</span>
+                    <span class="rb-stat__value">{{ card.might ?? '—' }}</span>
+                </div>
             </div>
             <div class="col">
-                <p class="text-body-secondary small mb-1">Runes needed</p>
-                <p class="h4 mb-0">{{ card.convertedCost }}</p>
+                <div class="rb-stat">
+                    <span class="rb-stat__label">Runes needed</span>
+                    <span class="rb-stat__value">{{ card.convertedCost }}</span>
+                    <span class="rb-stat__ctx">max(energy, power)</span>
+                </div>
             </div>
         </div>
 
-        <p class="text-body-secondary small mb-1">Rules text</p>
+        <p class="rb-hud-title">Rules text</p>
+        {#
+            `.rb-rules` = corps en Inter, interligne 1.6 (§12.2). Les symboles restent en
+            texte brut (`:rb_exhaust:`) : §12.2 les veut en SVG inline hérité de
+            `currentColor`, mais aucun tracé n'existe encore — cf. `card/_domains.html.twig`.
+        #}
         {% if card.rulesText %}
-            <p class="mb-0">{{ card.rulesText|nl2br }}</p>
+            <div class="rb-rules">{{ card.rulesText|nl2br }}</div>
         {% else %}
             <p class="text-body-secondary mb-0">This card has no rules text.</p>
         {% endif %}

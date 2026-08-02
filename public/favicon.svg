@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Black Wall TCG">
+    <!--
+        Favicon du thème Neon Rift. Les deux seules couleurs sont les tokens `--rb-void`
+        et `--rb-primary` de docs/getdesign.md §2 — écrites en dur parce qu'un fichier
+        d'icône ne peut pas lire les variables CSS de la page, et sorties d'un template
+        pour la même raison : le contrôle de non-régression §18 veut zéro couleur
+        littérale dans les templates.
+
+        Coin coupé en haut à gauche et en bas à droite : la diagonale de §5.2, jamais
+        les quatre coins (qui liraient comme un bouton d'arcade).
+    -->
+    <path d="M28 4 H124 V100 L100 124 H4 V28 Z" fill="#05060A"/>
+    <path d="M28 4 H124 V100 L100 124 H4 V28 Z" fill="none" stroke="#FCEE0A" stroke-width="6"/>
+    <path d="M34 84 V44 h12 l18 26 18 -26 h12 v40 h-12 V62 L64 86 46 62 v22 Z" fill="#FCEE0A"/>
+</svg>

@@ -18,6 +18,14 @@ services:
         arguments:
             $cardAstDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Knowledge/CardAst'
 
+    # État du pipeline affiché par l'accueil (docs/getdesign.md §8.4). Le journal est
+    # réécrit à CHAQUE `riftbound:ast:generate` et vit dans var/ (non versionné) : son
+    # absence est un cas nominal sur un clone frais, traité comme tel par le service.
+    App\Plugin\Riftbound\Service\CardAstPipelineHealth:
+        arguments:
+            $runJournalPath: '%kernel.project_dir%/var/cardast-run.json'
+            $cardAstDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Knowledge/CardAst'
+
     # Exposes <hashedPassword('...')> to the Alice fixtures (fixtures/user.yaml).
     App\User\Fixtures\PasswordFakerProvider:
         tags: ['nelmio_alice.faker.provider']

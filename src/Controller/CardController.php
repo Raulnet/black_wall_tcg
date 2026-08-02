@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Core\Card\Entity\Card;
+use App\Core\Card\Query\CardFilterChip;
 use App\Core\Card\Query\CardListFilter;
 use App\Core\Game\Entity\Game;
 use App\Repository\CardRepository;
@@ -38,16 +39,49 @@ final class CardController extends AbstractController
         $filter = CardListFilter::fromQuery($request->query->all());
         $cardSet = $filter->cardSetId !== null ? $cardSetRepository->find($filter->cardSetId) : null;
 
+        $games = $gameRepository->findAllOrderedByName();
+        $cardSetGroups = $cardSetRepository->findAllGroupedByGame();
+        $domains = $domainRepository->findAllOrderedByName();
+        $classificationGroups = $classificationRepository->findAllGroupedByCategory();
+
         return $this->render('card/index.html.twig', [
             'cards' => $cardRepository->search($filter),
+            // Dénominateur du compteur d'en-tête : « 288 of 1181 » (§10.2). Sans le total
+            // absolu, un chiffre seul ne dit pas si la liste est filtrée.
+            'total' => $cardRepository->count([]),
             'filter' => $filter,
+            // Les critères actifs en puces supprimables : la barre de filtres est repliée
+            // par défaut, donc c'est la seule chose qui explique une liste courte (§10.2).
+            'chips' => CardFilterChip::fromFilter($filter, [
+                'game' => $this->labels($games),
+                'set' => $this->labels(array_merge(...array_values($cardSetGroups) ?: [[]])),
+                'domain' => $this->labels($domains),
+                'type' => $this->labels(array_merge(...array_values($classificationGroups) ?: [[]])),
+            ]),
             'game' => $this->resolveGame($filter, $gameRepository, $cardSet?->getGame()),
             'cardSet' => $cardSet,
-            'games' => $gameRepository->findAllOrderedByName(),
-            'cardSetGroups' => $cardSetRepository->findAllGroupedByGame(),
-            'domains' => $domainRepository->findAllOrderedByName(),
-            'classificationGroups' => $classificationRepository->findAllGroupedByCategory(),
+            'games' => $games,
+            'cardSetGroups' => $cardSetGroups,
+            'domains' => $domains,
+            'classificationGroups' => $classificationGroups,
         ]);
+    }
+
+    /**
+     * `[id => nom]` d'une liste d'entités de vocabulaire, pour que `CardFilterChip` affiche
+     * « Set : Origins » et non « Set : 3 ».
+     *
+     * @param array<int, object> $entities toute entité exposant `getId()` et `getName()`
+     * @return array<int, string>
+     */
+    private function labels(array $entities): array
+    {
+        $labels = [];
+        foreach ($entities as $entity) {
+            $labels[(int) $entity->getId()] = (string) $entity->getName();
+        }
+
+        return $labels;
     }
 
     /**

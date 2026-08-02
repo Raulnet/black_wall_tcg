@@ -15,20 +15,27 @@
 
     Below xl the tiles would be unreadable at a twelfth of the width, so the ladder widens
     them as the screen narrows: 12 · 6 · 4 · 3 per row.
+
+    Tuile `.rb-card-tile` du thème (`getdesign.md` §15.10) : chamfer, contour hairline, et
+    la couleur ne vient qu'au survol — soixante vignettes cerclées en permanence font un
+    damier. Une différence assumée avec §15.10 : pas de bandeau de nom sous l'image, la
+    grille ayant été demandée « image seule ». Le nom reste porté par `alt`/`title`, donc
+    lisible au lecteur d'écran et au survol.
 #}
 <div class="row g-2">
     {% for card in cards %}
         <div class="col-4 col-sm-3 col-md-2 col-xl-1">
-            <a class="d-block position-relative"
-               href="{{ path('app_card_show', { id: card.id }) }}"
+            <a class="rb-card-tile" href="{{ path('app_card_show', { id: card.id }) }}"
                title="{{ card.name }}">
+                {#
+                    Ratio libre plutôt que le 5/7 de `.rb-card-tile__art` : les cartes de
+                    champ de bataille sont en paysage et un cadrage forcé les rognerait.
+                #}
                 <img src="{{ card.imgUrl }}" alt="{{ card.name }}"
-                     class="img-fluid rounded shadow-sm" loading="lazy">
+                     class="d-block w-100" loading="lazy">
                 {% if card.banned %}
-                    {# Banned is the one flag worth seeing without opening the card. #}
-                    <span class="position-absolute top-0 start-0 m-1 badge text-bg-danger">
-                        <span class="visually-hidden">Banned</span>&times;
-                    </span>
+                    {# Le seul état qui mérite d'être vu sans ouvrir la carte. #}
+                    <span class="rb-card-tile__cost" aria-label="Banned" title="Banned">&times;</span>
                 {% endif %}
             </a>
         </div>

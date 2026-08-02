@@ -420,6 +420,13 @@
                     ],
                     "$comment": "For zoneId='battlefield' or 'facedown_zone', optionally narrows to a specific Battlefield Location, e.g. 'a battlefield you control'."
                 },
+                "alsoZoneIds": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/ZoneId"
+                    },
+                    "$comment": "Schema 2.135. Further zones the reference covers, when a card names several as alternatives: 'Put a Teemo unit you own into your hand FROM YOUR CHAMPION ZONE OR THE BOARD' (Swift Scout ogn-263-298 and its two reprints, the only corpus card with this shape). 'zoneId' stays the first-named zone so every existing consumer keeps reading the field it already reads; this holds the rest. An array rather than a second scalar because nothing bounds the list at two, and empty/absent for every other reference. Not a union type on 'zoneId' itself: that field is a required scalar in every one of the ~40 sites that build a ZoneRefNode, and widening it would make all of them ambiguous to serve one card."
+                },
                 "position": {
                     "anyOf": [
                         {
@@ -547,6 +554,17 @@
                         "null"
                     ],
                     "$comment": "Added (schema 2.129) for Consuming Curse (ven-010-166, the only corpus card using this in BINDING rules text): 'This deals 1 Bonus Damage for each card WITH THIS NAME in your trash.' Matches cards sharing the ability source's own printed Name - rule 132 defines Name as a card element, and rule 103.2.b's deckbuilding limit ('up to 3 copies of the same named card') is the same identity relation. Resolved at runtime against the source card, like hasNamedTag just below, rather than being a literal value known at parse time. The phrase also appears in three sfd cards (sfd-190/191/192-221) but ONLY inside the Unique keyword's reminder text, which is never parsed for meaning - so this is genuinely its first binding use. Null/absent means no name restriction."
+                },
+                "ownedBy": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ReferenceNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Schema 2.135. The candidate's OWNER, which rules 183 and 189 keep deliberately distinct from its controller: 'Put a Teemo unit YOU OWN into your hand' (Swift Scout ogn-263-298 and two reprints) reaches cards in your Champion Zone and on the board, including ones an opponent currently controls. 'controller'/'controllerRef' cannot say it - both are about who controls the object now, and control changes hands while ownership never does. Null in the common case; when set, 'controller' is normally null, since a card that states ownership is not also stating control."
                 },
                 "containsFilter": {
                     "anyOf": [
@@ -1977,11 +1995,12 @@
                         "until_next_ending_step",
                         "while_condition",
                         "while_attached",
+                        "while_source_on_board",
                         "while_paying",
                         "until_turn",
                         "permanent"
                     ],
-                    "$comment": "'while_paying' added (schema 2.130) for Decree of Insight (ven-061-166): 'Ignore [Deflect] WHILE PAYING THIS SPELL'S COST.' - the window during which the source card's own cost is being paid (rule 356's payment step), which ends before the card resolves. Distinct from every other kind here: those all measure a span of GAME TIME (a turn, a combat, until a step), while this one is scoped to a single payment of a single card. The card being paid for is always the ability's own source, so no companion field names it. Deliberately narrow: the sibling 'ignore [Keyword] while ...' cards (Dune Surfer ven-004-166, Heisho ven-158-166) keep duration='permanent' and drop their own trailing clause, because there the clause only restates the domain rules 809/815 already give the keyword rather than narrowing it to one payment."
+                    "$comment": "'while_source_on_board' added (schema 2.135) for Akshan, Mischievous (sfd-109-221): 'move an enemy gear to your base. You control it UNTIL I LEAVE THE BOARD.' Rule 359.3.e.16 uses this very card as its worked example of a Delayed Passive Ability and turns on exactly this window ('If Akshan leaves the board in reaction to his play effect... You will not gain control of the targeted gear even for a moment'). Sibling to 'while_attached': both are windows scoped to the ability's own SOURCE rather than to game time, which is why neither takes a condition. Without it the gain_control node read as permanent and the clause sat in _unparsedContext - a stolen gear that never came back. 'while_paying' added (schema 2.130) for Decree of Insight (ven-061-166): 'Ignore [Deflect] WHILE PAYING THIS SPELL'S COST.' - the window during which the source card's own cost is being paid (rule 356's payment step), which ends before the card resolves. Distinct from every other kind here: those all measure a span of GAME TIME (a turn, a combat, until a step), while this one is scoped to a single payment of a single card. The card being paid for is always the ability's own source, so no companion field names it. Deliberately narrow: the sibling 'ignore [Keyword] while ...' cards (Dune Surfer ven-004-166, Heisho ven-158-166) keep duration='permanent' and drop their own trailing clause, because there the clause only restates the domain rules 809/815 already give the keyword rather than narrowing it to one payment."
                 },
                 "condition": {
                     "anyOf": [
@@ -2074,6 +2093,9 @@
                 },
                 {
                     "$ref": "#/$defs/ActionExemptionNode"
+                },
+                {
+                    "$ref": "#/$defs/UnlessEffectNode"
                 },
                 {
                     "$ref": "#/$defs/ShortfallEffectNode"
@@ -2328,6 +2350,34 @@
                 }
             },
             "$comment": "'For each player that chooses Cards, you and that player each draw 1.' (Party Favors) - iterates the players who picked 'matchingOption' in the ChooseOptionEffectNode named by choiceBindingId, running 'effect' once per matching player with that player available as ReferenceNode(role='chosen_player', targetBindingId=choiceBindingId). Distinct from ForEachEffectNode (iterates a TargetNode's PRESENT object matches, not players filtered by an earlier choice). ALSO used (schema 2.75) to iterate the players who accepted an EachPlayerOptionalActionNode (see that node's own $comment) - choiceBindingId then names that node's own bindingId instead of a ChooseOptionEffectNode's, and matchingOption is always the fixed sentinel 'did' (never a printed option name) since that node has no named options at all, just an accept/decline outcome."
+        },
+        "UnlessEffectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "payer",
+                "price",
+                "effect"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "unless"
+                },
+                "payer": {
+                    "$ref": "#/$defs/ReferenceNode",
+                    "$comment": "Who may pay to prevent the effect. Always the affected object's own controller in the corpus ('unless ITS CONTROLLER pays'), expressed as role='controller_of_binding' against the effect's own target."
+                },
+                "price": {
+                    "$ref": "#/$defs/EffectNode",
+                    "$comment": "What the payer must do to prevent it. An EffectNode rather than a ResourceCostNode because the corpus prices these two different ways: Hard Bargain (sfd-136-221) asks for a resource ('pays [E]2'), Shakedown (ogn-033-298) asks for a game action ('has you draw 2'). A cost node could hold only the first."
+                },
+                "effect": {
+                    "$ref": "#/$defs/EffectNode",
+                    "$comment": "What happens if the price is not paid."
+                }
+            },
+            "$comment": "Schema 2.135. 'Counter a spell UNLESS ITS CONTROLLER PAYS [E]2' (Hard Bargain sfd-136-221), 'Deal 6 to it UNLESS ITS CONTROLLER HAS YOU DRAW 2' (Shakedown ogn-033-298). The inverse of CostGatedEffectNode, and the reason it needs its own node rather than reusing it: in a cost_gated the ability's own controller pays to MAKE something happen, here the OPPONENT pays to STOP it, and the effect is what happens by default rather than what is bought. Nearest formal relative is rule 204's Applied Costs (a cost attached to a Game Action), but those tax an action the opponent wants to take; this one is a ransom on an action they do not. Card-text-grounded, like 'excess damage' - the CoreRules define no 'unless' construct. Both cards previously resolved as an unconditional counter/deal with the whole escape clause in _unparsedContext, which reads as strictly stronger than what they do."
         },
         "ActionExemptionNode": {
             "type": "object",

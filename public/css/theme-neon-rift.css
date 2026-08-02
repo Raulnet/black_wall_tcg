@@ -1,0 +1,1722 @@
+/* ============================================================================
+ * Neon Rift — thème Bootstrap 5.3 pour Riftbound AI
+ * Spécification : docs/getdesign.md
+ *
+ * Chargement : APRÈS bootstrap.min.css, avec <html data-bs-theme="neon-rift">
+ * Aucune recompilation SCSS n'est nécessaire.
+ * ========================================================================== */
+
+/* ----------------------------------------------------------------------------
+ * 1. Tokens — la seule source de couleur du projet.
+ *    Toute couleur littérale ailleurs est une fuite hors du vocabulaire fermé.
+ * -------------------------------------------------------------------------- */
+:root {
+  /* Surfaces */
+  --rb-void:          #05060A;
+  --rb-surface-1:     #0C0F16;
+  --rb-surface-2:     #141922;
+  --rb-surface-3:     #1D242F;
+  --rb-line:          #2A3440;
+  --rb-line-strong:   #5C7089;
+
+  /* Texte */
+  --rb-text:          #E6EDF3;
+  --rb-text-muted:    #9AA9BA;
+  --rb-text-dim:      #6E7F92;   /* void / surface-1 uniquement */
+
+  /* Accents fonctionnels */
+  --rb-primary:       #FCEE0A;
+  --rb-primary-hi:    #FFF75E;
+  --rb-info:          #22E7F5;
+  --rb-info-hi:       #7DF3FB;
+  --rb-success:       #2BE08A;
+  --rb-warning:       #FF9A3C;
+  --rb-danger:        #C5003C;   /* remplissage / trait — JAMAIS de texte (3,32:1) */
+  --rb-danger-text:   #FF5C74;   /* la même sémantique, en texte */
+  --rb-accent:        #FF3D8B;
+
+  /* Composantes RGB — requises par les utilitaires .text-* / .bg-* / .border-* */
+  --rb-primary-rgb:   252, 238, 10;
+  --rb-info-rgb:      34, 231, 245;
+  --rb-success-rgb:   43, 224, 138;
+  --rb-warning-rgb:   255, 154, 60;
+  --rb-danger-rgb:    197, 0, 60;
+  --rb-accent-rgb:    255, 61, 139;
+
+  /* Domaines Riftbound — toujours accompagnés du symbole, jamais en aplat */
+  --rb-domain-fury:   #FF4D5E;
+  --rb-domain-calm:   #3DE38C;
+  --rb-domain-mind:   #4DA8FF;
+  --rb-domain-body:   #FF9A3C;
+  --rb-domain-order:  #FCEE0A;
+  --rb-domain-chaos:  #C77DFF;
+
+  /* Halos — signalent l'état actif, jamais l'importance */
+  --rb-glow-primary:  0 0 0 2px rgba(252, 238, 10, .35);
+  --rb-glow-info:     0 0 0 2px rgba(34, 231, 245, .35);
+  --rb-glow-danger:   0 0 0 2px rgba(197, 0, 60, .45);
+
+  /* Typographie */
+  --rb-font-chrome:  "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  --rb-font-body:    "Inter", system-ui, -apple-system, sans-serif;
+  --rb-font-mono:    "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+  --rb-font-display: "Orbitron", var(--rb-font-chrome);
+
+  --rb-fs-display: 2.75rem;
+  --rb-fs-h1:      2rem;
+  --rb-fs-h2:      1.5rem;
+  --rb-fs-h3:      1.125rem;
+  --rb-fs-body:    1rem;
+  --rb-fs-sm:      .875rem;
+  --rb-fs-label:   .75rem;
+  --rb-fs-stat:    2.25rem;
+
+  --rb-track-label: .12em;
+  --rb-track-btn:   .06em;
+
+  /* Formes — deux tailles de chamfer, pas plus */
+  --rb-cut-sm: 8px;
+  --rb-cut-md: 14px;
+  --rb-cut-path-sm: polygon(
+    var(--rb-cut-sm) 0, 100% 0,
+    100% calc(100% - var(--rb-cut-sm)), calc(100% - var(--rb-cut-sm)) 100%,
+    0 100%, 0 var(--rb-cut-sm));
+  --rb-cut-path-md: polygon(
+    var(--rb-cut-md) 0, 100% 0,
+    100% calc(100% - var(--rb-cut-md)), calc(100% - var(--rb-cut-md)) 100%,
+    0 100%, 0 var(--rb-cut-md));
+
+  /* Espacement — grille de 4px */
+  --rb-sp-1: 4px;  --rb-sp-2: 8px;  --rb-sp-3: 12px; --rb-sp-4: 16px;
+  --rb-sp-6: 24px; --rb-sp-8: 32px; --rb-sp-12: 48px; --rb-sp-16: 64px;
+
+  /* Mouvement — mécanique, jamais de rebond */
+  --rb-dur-fast: 90ms;
+  --rb-dur-base: 160ms;
+  --rb-ease:      cubic-bezier(.2, 0, 0, 1);
+  --rb-ease-step: steps(3, end);
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. Mode de couleur Bootstrap 5.3
+ * -------------------------------------------------------------------------- */
+[data-bs-theme="neon-rift"] {
+  color-scheme: dark;
+
+  --bs-body-bg:            var(--rb-void);
+  --bs-body-bg-rgb:        5, 6, 10;
+  --bs-body-color:         var(--rb-text);
+  --bs-body-color-rgb:     230, 237, 243;
+  --bs-body-font-family:   var(--rb-font-body);
+  --bs-body-font-size:     var(--rb-fs-body);
+  --bs-body-line-height:   1.6;
+
+  --bs-emphasis-color:     var(--rb-text);
+  --bs-secondary-color:    var(--rb-text-muted);
+  --bs-secondary-bg:       var(--rb-surface-2);
+  --bs-tertiary-color:     var(--rb-text-dim);
+  --bs-tertiary-bg:        var(--rb-surface-1);
+
+  --bs-border-color:             var(--rb-line);
+  --bs-border-color-translucent: var(--rb-line);
+
+  /* Aucun arrondi — le changement à plus fort rendement du thème */
+  --bs-border-radius:      0;
+  --bs-border-radius-sm:   0;
+  --bs-border-radius-lg:   0;
+  --bs-border-radius-xl:   0;
+  --bs-border-radius-xxl:  0;
+  --bs-border-radius-pill: 0;
+
+  --bs-link-color:            var(--rb-info);
+  --bs-link-color-rgb:        var(--rb-info-rgb);
+  --bs-link-hover-color:      var(--rb-primary);
+  --bs-link-hover-color-rgb:  var(--rb-primary-rgb);
+  --bs-code-color:            var(--rb-info);
+
+  --bs-primary:   var(--rb-primary);   --bs-primary-rgb:   var(--rb-primary-rgb);
+  --bs-info:      var(--rb-info);      --bs-info-rgb:      var(--rb-info-rgb);
+  --bs-success:   var(--rb-success);   --bs-success-rgb:   var(--rb-success-rgb);
+  --bs-warning:   var(--rb-warning);   --bs-warning-rgb:   var(--rb-warning-rgb);
+  --bs-danger:    var(--rb-danger);    --bs-danger-rgb:    var(--rb-danger-rgb);
+
+  --bs-focus-ring-width: 2px;
+  --bs-focus-ring-color: rgba(252, 238, 10, .35);
+
+  --bs-heading-color: var(--rb-text);
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. Typographie
+ * -------------------------------------------------------------------------- */
+[data-bs-theme="neon-rift"] h1, [data-bs-theme="neon-rift"] .h1,
+[data-bs-theme="neon-rift"] h2, [data-bs-theme="neon-rift"] .h2,
+[data-bs-theme="neon-rift"] h3, [data-bs-theme="neon-rift"] .h3,
+[data-bs-theme="neon-rift"] h4, [data-bs-theme="neon-rift"] h5,
+[data-bs-theme="neon-rift"] h6,
+[data-bs-theme="neon-rift"] .btn,
+[data-bs-theme="neon-rift"] .nav-link,
+[data-bs-theme="neon-rift"] label,
+[data-bs-theme="neon-rift"] th {
+  font-family: var(--rb-font-chrome);
+  font-weight: 600;
+}
+
+[data-bs-theme="neon-rift"] h1 { font-size: var(--rb-fs-h1); line-height: 1.15; }
+[data-bs-theme="neon-rift"] h2 { font-size: var(--rb-fs-h2); line-height: 1.2; }
+[data-bs-theme="neon-rift"] h3 { font-size: var(--rb-fs-h3); line-height: 1.3; }
+
+.rb-display {
+  font-family: var(--rb-font-display);
+  font-size: var(--rb-fs-display);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: .02em;
+}
+
+/* Chiffres : tabular-nums non négociable sur toute colonne numérique */
+.rb-num, [data-bs-theme="neon-rift"] .rb-table td.rb-num, .rb-stat__value {
+  font-family: var(--rb-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.rb-label {
+  font-family: var(--rb-font-chrome);
+  font-size: var(--rb-fs-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--rb-track-label);
+  color: var(--rb-text-muted);
+}
+
+/* ----------------------------------------------------------------------------
+ * 4. Formes — chamfer, cadres, crochets, rails
+ * -------------------------------------------------------------------------- */
+
+/* Mono-élément : à fond plein sans contour (bouton, badge plein).
+   clip-path rogne les box-shadow extérieurs : pas de halo sur un élément chamfré. */
+.rb-cut    { clip-path: var(--rb-cut-path-sm); }
+.rb-cut-md { clip-path: var(--rb-cut-path-md); }
+
+/* Double conteneur : la seule technique fiable pour un contour + chamfer.
+   Un border classique disparaît sur les segments coupés par clip-path. */
+.rb-frame {
+  background: var(--rb-line-strong);
+  clip-path: var(--rb-cut-path-md);
+  padding: 1px;
+}
+.rb-frame__body {
+  background: var(--rb-surface-1);
+  clip-path: var(--rb-cut-path-md);
+  padding: var(--rb-sp-4);
+}
+.rb-frame--accent { background: var(--rb-primary); }
+.rb-frame--sm { clip-path: var(--rb-cut-path-sm); }
+.rb-frame--sm > .rb-frame__body { clip-path: var(--rb-cut-path-sm); }
+
+/* Crochets d'angle — marque une zone active sans ajouter de boîte.
+   Une seule bordure, masquée aux quatre coins : quatre équerres pour un pseudo-élément. */
+.rb-brackets {
+  position: relative;
+  padding: var(--rb-sp-3);
+  --rb-bracket: 12px;
+}
+.rb-brackets::before {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  border: 1px solid var(--rb-line-strong);
+  --rb-bracket-mask:
+    linear-gradient(#000, #000) top left     / var(--rb-bracket) var(--rb-bracket) no-repeat,
+    linear-gradient(#000, #000) top right    / var(--rb-bracket) var(--rb-bracket) no-repeat,
+    linear-gradient(#000, #000) bottom left  / var(--rb-bracket) var(--rb-bracket) no-repeat,
+    linear-gradient(#000, #000) bottom right / var(--rb-bracket) var(--rb-bracket) no-repeat;
+  -webkit-mask: var(--rb-bracket-mask);
+          mask: var(--rb-bracket-mask);
+}
+.rb-brackets--active::before { border-color: var(--rb-primary); }
+
+/* Rail — porte le code couleur sans colorer ni le fond ni le texte. */
+.rb-rail { border-left: 3px solid var(--rb-line-strong); padding-left: var(--rb-sp-3); }
+.rb-rail--primary { border-left-color: var(--rb-primary); }
+.rb-rail--info    { border-left-color: var(--rb-info); }
+.rb-rail--success { border-left-color: var(--rb-success); }
+.rb-rail--warning { border-left-color: var(--rb-warning); }
+.rb-rail--danger  { border-left-color: var(--rb-danger-text); }
+
+/* Titre HUD — structure sans encadrer. Remplace les <h5> de panneau. */
+.rb-hud-title {
+  display: flex;
+  align-items: center;
+  gap: var(--rb-sp-3);
+  margin-bottom: var(--rb-sp-3);
+  font-family: var(--rb-font-chrome);
+  font-size: var(--rb-fs-label);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--rb-track-label);
+  color: var(--rb-text-muted);
+}
+.rb-hud-title::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 3px; height: 1em;
+  background: var(--rb-primary);
+}
+.rb-hud-title::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--rb-line);
+}
+
+/* ----------------------------------------------------------------------------
+ * 5. Boutons
+ *    PIÈGE : --bs-primary ne restyle PAS .btn-primary. Chaque variante lit ses
+ *    propres --bs-btn-*, et doit être redéfinie explicitement.
+ * -------------------------------------------------------------------------- */
+[data-bs-theme="neon-rift"] .btn {
+  --bs-btn-border-radius: 0;
+  clip-path: var(--rb-cut-path-sm);
+  text-transform: uppercase;
+  letter-spacing: var(--rb-track-btn);
+  font-weight: 600;
+  transition: background-color var(--rb-dur-fast) var(--rb-ease),
+              color            var(--rb-dur-fast) var(--rb-ease),
+              border-color     var(--rb-dur-fast) var(--rb-ease);
+}
+
+[data-bs-theme="neon-rift"] .btn-primary {
+  --bs-btn-color: var(--rb-void);
+  --bs-btn-bg: var(--rb-primary);
+  --bs-btn-border-color: var(--rb-primary);
+  --bs-btn-hover-color: var(--rb-void);
+  --bs-btn-hover-bg: var(--rb-primary-hi);
+  --bs-btn-hover-border-color: var(--rb-primary-hi);
+  --bs-btn-active-color: var(--rb-void);
+  --bs-btn-active-bg: var(--rb-primary-hi);
+  --bs-btn-active-border-color: var(--rb-primary-hi);
+  --bs-btn-disabled-color: var(--rb-text-dim);
+  --bs-btn-disabled-bg: var(--rb-surface-3);
+  --bs-btn-disabled-border-color: var(--rb-surface-3);
+}
+
+[data-bs-theme="neon-rift"] .btn-outline-primary {
+  --bs-btn-color: var(--rb-primary);
+  --bs-btn-border-color: var(--rb-primary);
+  --bs-btn-bg: transparent;
+  --bs-btn-hover-color: var(--rb-void);
+  --bs-btn-hover-bg: var(--rb-primary);
+  --bs-btn-hover-border-color: var(--rb-primary);
+  --bs-btn-active-color: var(--rb-void);
+  --bs-btn-active-bg: var(--rb-primary);
+  --bs-btn-active-border-color: var(--rb-primary);
+  --bs-btn-disabled-color: var(--rb-text-dim);
+  --bs-btn-disabled-border-color: var(--rb-line);
+}
+
+[data-bs-theme="neon-rift"] .btn-secondary {
+  --bs-btn-color: var(--rb-text);
+  --bs-btn-bg: var(--rb-surface-3);
+  --bs-btn-border-color: var(--rb-line-strong);
+  --bs-btn-hover-color: var(--rb-text);
+  --bs-btn-hover-bg: var(--rb-surface-2);
+  --bs-btn-hover-border-color: var(--rb-info);
+  --bs-btn-active-bg: var(--rb-surface-2);
+  --bs-btn-active-border-color: var(--rb-info);
+  --bs-btn-disabled-color: var(--rb-text-dim);
+  --bs-btn-disabled-bg: var(--rb-surface-1);
+  --bs-btn-disabled-border-color: var(--rb-line);
+}
+
+/* Le danger porte du texte clair sur son aplat : #E6EDF3 sur #C5003C = 5,17:1 */
+[data-bs-theme="neon-rift"] .btn-danger {
+  --bs-btn-color: var(--rb-text);
+  --bs-btn-bg: var(--rb-danger);
+  --bs-btn-border-color: var(--rb-danger);
+  --bs-btn-hover-color: var(--rb-text);
+  --bs-btn-hover-bg: #E00A4A;
+  --bs-btn-hover-border-color: #E00A4A;
+  --bs-btn-active-bg: #E00A4A;
+  --bs-btn-active-border-color: #E00A4A;
+}
+
+/* ----------------------------------------------------------------------------
+ * 6. Focus — ne jamais retirer sans remplacement visible
+ * -------------------------------------------------------------------------- */
+[data-bs-theme="neon-rift"] :focus-visible {
+  outline: 2px solid var(--rb-primary);
+  outline-offset: 2px;
+  box-shadow: var(--rb-glow-primary);
+}
+[data-bs-theme="neon-rift"] .btn:focus-visible {
+  outline: 2px solid var(--rb-primary);
+  outline-offset: 3px;   /* clip-path rogne l'outline collé : on l'écarte */
+}
+
+/* ----------------------------------------------------------------------------
+ * 7. Formulaires
+ * -------------------------------------------------------------------------- */
+[data-bs-theme="neon-rift"] .form-control,
+[data-bs-theme="neon-rift"] .form-select {
+  background-color: var(--rb-surface-3);
+  border: 1px solid transparent;
+  border-bottom-color: var(--rb-line-strong);
+  color: var(--rb-text);
+  clip-path: var(--rb-cut-path-sm);
+  transition: border-color var(--rb-dur-fast) var(--rb-ease);
+}
+[data-bs-theme="neon-rift"] .form-control::placeholder { color: var(--rb-text-dim); }
+[data-bs-theme="neon-rift"] .form-control:focus,
+[data-bs-theme="neon-rift"] .form-select:focus {
+  background-color: var(--rb-surface-3);
+  border-color: transparent;
+  border-bottom-color: var(--rb-primary);
+  color: var(--rb-text);
+  box-shadow: none;
+  outline: 2px solid var(--rb-primary);
+  outline-offset: 2px;
+}
+[data-bs-theme="neon-rift"] .form-label {
+  font-size: var(--rb-fs-label);
+  text-transform: uppercase;
+  letter-spacing: var(--rb-track-label);
+  color: var(--rb-text-muted);
+  margin-bottom: var(--rb-sp-1);
+}
+[data-bs-theme="neon-rift"] .form-check-input {
+  background-color: var(--rb-surface-3);
+  border-color: var(--rb-line-strong);
+  border-radius: 0;
+}
+[data-bs-theme="neon-rift"] .form-check-input:checked {
+  background-color: var(--rb-primary);
+  border-color: var(--rb-primary);
+}
+
+/* ----------------------------------------------------------------------------
+ * 8. Tables — le composant le plus utilisé du produit ; il prime en cas de conflit
+ * -------------------------------------------------------------------------- */
+[data-bs-theme="neon-rift"] .table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--rb-text);
+  --bs-table-border-color: var(--rb-line);
+  --bs-table-hover-bg: var(--rb-surface-2);
+  --bs-table-hover-color: var(--rb-text);
+  --bs-table-striped-bg: transparent;   /* zébrage neutralisé : il casse les hairlines */
+  --bs-table-striped-color: var(--rb-text);
+  --bs-table-active-bg: var(--rb-surface-2);
+  font-size: var(--rb-fs-sm);
+  margin-bottom: 0;
+}
+[data-bs-theme="neon-rift"] .table > :not(caption) > * > * { padding: 6px 12px; }
+[data-bs-theme="neon-rift"] .table > thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: var(--rb-surface-1);
+  border-bottom: 1px solid var(--rb-line-strong);
+  font-size: var(--rb-fs-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--rb-track-label);
+  color: var(--rb-text-muted);
+  white-space: nowrap;
+}
+[data-bs-theme="neon-rift"] .table td.rb-num,
+[data-bs-theme="neon-rift"] .table th.rb-num { text-align: right; }
+.rb-unit { font-size: .8em; color: var(--rb-text-muted); margin-left: 2px; }
+
+/* État de ligne : rail gauche, jamais de fond teinté — un fond coloré sur une
+   ligne de données déplace la lecture des chiffres. */
+[data-bs-theme="neon-rift"] .table tbody tr { box-shadow: inset 2px 0 0 transparent; }
+[data-bs-theme="neon-rift"] .table tbody tr:hover { box-shadow: inset 2px 0 0 var(--rb-primary); }
+[data-bs-theme="neon-rift"] .table tbody tr.rb-row--success { box-shadow: inset 2px 0 0 var(--rb-success); }
+[data-bs-theme="neon-rift"] .table tbody tr.rb-row--warning { box-shadow: inset 2px 0 0 var(--rb-warning); }
+[data-bs-theme="neon-rift"] .table tbody tr.rb-row--danger  { box-shadow: inset 2px 0 0 var(--rb-danger-text); }
+
+/* ----------------------------------------------------------------------------
+ * 9. Composants métier
+ * -------------------------------------------------------------------------- */
+
+/* 9.1 Bloc de statistique — la valeur n'est PAS colorée par défaut :
+       elle ne prend un accent que si un seuil métier affiché est franchi. */
+.rb-stat { display: flex; flex-direction: column; gap: var(--rb-sp-1); }
+.rb-stat__label {
+  font-family: var(--rb-font-chrome);
+  font-size: var(--rb-fs-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--rb-track-label);
+  color: var(--rb-text-muted);
+}
+.rb-stat__value {
+  font-size: var(--rb-fs-stat);
+  line-height: 1;
+  color: var(--rb-text);
+}
+.rb-stat__value .rb-unit { font-size: .45em; }
+.rb-stat__ctx { font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+.rb-stat--success .rb-stat__value { color: var(--rb-success); }
+.rb-stat--warning .rb-stat__value { color: var(--rb-warning); }
+.rb-stat--danger  .rb-stat__value { color: var(--rb-danger-text); }
+
+/* 9.2 Jauge de probabilité — toujours accompagnée de la valeur numérique.
+       Aucun camembert : on compare des longueurs alignées, pas des angles. */
+.rb-meter {
+  position: relative;
+  height: 6px;
+  background: var(--rb-surface-3);
+  overflow: hidden;
+}
+.rb-meter__fill {
+  height: 100%;
+  background: var(--rb-info);
+  transition: width var(--rb-dur-base) var(--rb-ease);
+}
+.rb-meter--success .rb-meter__fill { background: var(--rb-success); }
+.rb-meter--warning .rb-meter__fill { background: var(--rb-warning); }
+.rb-meter--danger  .rb-meter__fill { background: var(--rb-danger); }
+.rb-meter::after {   /* graduations 25 / 50 / 75 % */
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    transparent 0 calc(25% - 1px), var(--rb-void) calc(25% - 1px) 25%,
+    transparent 25% calc(50% - 1px), var(--rb-void) calc(50% - 1px) 50%,
+    transparent 50% calc(75% - 1px), var(--rb-void) calc(75% - 1px) 75%,
+    transparent 75%);
+}
+
+/* 9.3 Badge de domaine — contour + symbole, JAMAIS d'aplat (cf. §2.4 :
+       la couleur est un renfort, le symbole est l'information). */
+.rb-domain {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rb-sp-1);
+  padding: 2px var(--rb-sp-2);
+  clip-path: var(--rb-cut-path-sm);
+  border: 1px solid currentColor;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-family: var(--rb-font-chrome);
+  font-size: var(--rb-fs-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--rb-track-label);
+  line-height: 1.5;
+}
+.rb-domain__symbol { font-size: 1.1em; line-height: 1; }
+.rb-domain--fury  { color: var(--rb-domain-fury); }
+.rb-domain--calm  { color: var(--rb-domain-calm); }
+.rb-domain--mind  { color: var(--rb-domain-mind); }
+.rb-domain--body  { color: var(--rb-domain-body); }
+.rb-domain--order { color: var(--rb-domain-order); }
+.rb-domain--chaos { color: var(--rb-domain-chaos); }
+
+/* 9.4 Puce de mot-clé — une seule couleur pour les 25 mots-clés de la section 800 :
+       ce sont des étiquettes de vocabulaire fermé, pas des états. */
+.rb-keyword {
+  display: inline-block;
+  padding: 1px var(--rb-sp-2);
+  clip-path: var(--rb-cut-path-sm);
+  background: var(--rb-surface-3);
+  border: 1px solid var(--rb-line);
+  color: var(--rb-text);
+  font-family: var(--rb-font-chrome);
+  font-size: var(--rb-fs-label);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--rb-track-label);
+  cursor: help;
+  transition: border-color var(--rb-dur-fast) var(--rb-ease),
+              color var(--rb-dur-fast) var(--rb-ease);
+}
+.rb-keyword:hover { border-color: var(--rb-info); color: var(--rb-info); }
+
+/* 9.5 Ligne de diagnostic — le rail suffit à scanner ;
+       200 lignes au fond rouge sont illisibles. */
+.rb-diag {
+  display: flex;
+  gap: var(--rb-sp-3);
+  align-items: baseline;
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  background: var(--rb-surface-1);
+  border-left: 3px solid var(--rb-line-strong);
+  border-bottom: 1px solid var(--rb-line);
+  font-size: var(--rb-fs-sm);
+}
+.rb-diag--error   { border-left-color: var(--rb-danger-text); }
+.rb-diag--warning { border-left-color: var(--rb-warning); }
+.rb-diag--ok      { border-left-color: var(--rb-success); }
+.rb-diag__id   { font-family: var(--rb-font-mono); color: var(--rb-info); white-space: nowrap; }
+.rb-diag__msg  { flex: 1 1 auto; }
+.rb-diag__path { font-family: var(--rb-font-mono); font-size: .85em; color: var(--rb-text-muted); }
+
+/* 9.6 Vignette de carte — le contour prend la couleur du domaine au survol
+       et à la sélection UNIQUEMENT (sinon : damier à six couleurs). */
+.rb-card-tile {
+  position: relative;
+  display: block;
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-line);
+  clip-path: var(--rb-cut-path-md);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color var(--rb-dur-fast) var(--rb-ease);
+}
+.rb-card-tile:hover, .rb-card-tile.is-selected { border-color: var(--rb-tile-domain, var(--rb-primary)); }
+.rb-card-tile__art { aspect-ratio: 5 / 7; background: var(--rb-surface-3); }
+.rb-card-tile__bar { padding: var(--rb-sp-2) var(--rb-sp-3); background: var(--rb-surface-1); }
+.rb-card-tile__name {
+  font-family: var(--rb-font-chrome);
+  font-weight: 600;
+  font-size: var(--rb-fs-sm);
+  /* pas de text-transform : les capitales détruisent la casse des noms propres */
+}
+.rb-card-tile__cost {
+  position: absolute; top: var(--rb-sp-2); left: var(--rb-sp-2);
+  min-width: 24px; padding: 2px 6px;
+  background: var(--rb-void);
+  border: 1px solid var(--rb-line-strong);
+  font-family: var(--rb-font-mono);
+  font-size: var(--rb-fs-label);
+  text-align: center;
+}
+
+/* ----------------------------------------------------------------------------
+ * 10. Surfaces des composants JS — sans ça, une modale reste blanche
+ * -------------------------------------------------------------------------- */
+[data-bs-theme="neon-rift"] .card {
+  --bs-card-bg: var(--rb-surface-1);
+  --bs-card-border-color: var(--rb-line);
+  --bs-card-cap-bg: var(--rb-surface-2);
+  --bs-card-border-radius: 0;
+  --bs-card-inner-border-radius: 0;
+}
+[data-bs-theme="neon-rift"] .modal {
+  --bs-modal-bg: var(--rb-surface-1);
+  --bs-modal-border-color: var(--rb-line-strong);
+  --bs-modal-header-border-color: var(--rb-line);
+  --bs-modal-footer-border-color: var(--rb-line);
+  --bs-modal-border-radius: 0;
+}
+[data-bs-theme="neon-rift"] .dropdown-menu {
+  --bs-dropdown-bg: var(--rb-surface-2);
+  --bs-dropdown-border-color: var(--rb-line-strong);
+  --bs-dropdown-link-color: var(--rb-text);
+  --bs-dropdown-link-hover-bg: var(--rb-surface-3);
+  --bs-dropdown-link-hover-color: var(--rb-primary);
+  --bs-dropdown-link-active-bg: var(--rb-primary);
+  --bs-dropdown-link-active-color: var(--rb-void);
+  --bs-dropdown-border-radius: 0;
+}
+[data-bs-theme="neon-rift"] .offcanvas {
+  --bs-offcanvas-bg: var(--rb-surface-1);
+  --bs-offcanvas-border-color: var(--rb-line-strong);
+}
+[data-bs-theme="neon-rift"] .tooltip {
+  --bs-tooltip-bg: var(--rb-surface-3);
+  --bs-tooltip-color: var(--rb-text);
+  --bs-tooltip-border-radius: 0;
+  --bs-tooltip-opacity: 1;
+}
+[data-bs-theme="neon-rift"] .popover {
+  --bs-popover-bg: var(--rb-surface-2);
+  --bs-popover-border-color: var(--rb-line-strong);
+  --bs-popover-header-bg: var(--rb-surface-3);
+  --bs-popover-border-radius: 0;
+}
+[data-bs-theme="neon-rift"] .nav-tabs {
+  --bs-nav-tabs-border-color: var(--rb-line);
+  --bs-nav-tabs-link-active-bg: var(--rb-surface-1);
+  --bs-nav-tabs-link-active-color: var(--rb-primary);
+  --bs-nav-tabs-link-active-border-color: var(--rb-line) var(--rb-line) var(--rb-surface-1);
+  --bs-nav-link-color: var(--rb-text-muted);
+  --bs-nav-link-hover-color: var(--rb-text);
+  --bs-nav-tabs-border-radius: 0;
+}
+[data-bs-theme="neon-rift"] .nav-tabs .nav-link {
+  text-transform: uppercase;
+  letter-spacing: var(--rb-track-btn);
+  font-size: var(--rb-fs-sm);
+}
+[data-bs-theme="neon-rift"] .alert {
+  --bs-alert-border-radius: 0;
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-line);
+  border-left-width: 3px;
+  color: var(--rb-text);
+}
+[data-bs-theme="neon-rift"] .alert-danger  { border-left-color: var(--rb-danger-text); }
+[data-bs-theme="neon-rift"] .alert-warning { border-left-color: var(--rb-warning); }
+[data-bs-theme="neon-rift"] .alert-success { border-left-color: var(--rb-success); }
+[data-bs-theme="neon-rift"] .alert-info    { border-left-color: var(--rb-info); }
+[data-bs-theme="neon-rift"] .progress {
+  --bs-progress-bg: var(--rb-surface-3);
+  --bs-progress-bar-bg: var(--rb-info);
+  --bs-progress-border-radius: 0;
+  height: 6px;
+}
+[data-bs-theme="neon-rift"] .badge { border-radius: 0; clip-path: var(--rb-cut-path-sm); }
+[data-bs-theme="neon-rift"] .navbar {
+  background: var(--rb-surface-1);
+  border-bottom: 1px solid var(--rb-line-strong);
+}
+[data-bs-theme="neon-rift"] .navbar-brand { font-family: var(--rb-font-display); letter-spacing: .04em; }
+[data-bs-theme="neon-rift"] .navbar .nav-link {
+  --bs-nav-link-color: var(--rb-text-muted);
+  --bs-nav-link-hover-color: var(--rb-text);
+  text-transform: uppercase;
+  letter-spacing: var(--rb-track-btn);
+  font-size: var(--rb-fs-sm);
+  border-bottom: 2px solid transparent;
+}
+[data-bs-theme="neon-rift"] .navbar .nav-link.active {
+  color: var(--rb-primary);
+  border-bottom-color: var(--rb-primary);
+}
+[data-bs-theme="neon-rift"] hr { border-color: var(--rb-line); opacity: 1; }
+[data-bs-theme="neon-rift"] code, [data-bs-theme="neon-rift"] kbd {
+  font-family: var(--rb-font-mono);
+  background: var(--rb-surface-3);
+  padding: 1px 5px;
+}
+
+/* ----------------------------------------------------------------------------
+ * 11. Couche FX — opt-in, jamais sur une zone de données
+ * -------------------------------------------------------------------------- */
+[data-rb-fx="on"] .rb-fx-scanlines { position: relative; }
+[data-rb-fx="on"] .rb-fx-scanlines::after {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, .025) 0 1px,
+    transparent 1px 3px);
+}
+
+/* Aberration chromatique : titres de display uniquement, ≥ 2rem.
+   Sous cette taille, elle ne se distingue pas d'un défaut d'affichage. */
+[data-rb-fx="on"] .rb-fx-chroma {
+  text-shadow: -1px 0 rgba(255, 61, 139, .55), 1px 0 rgba(34, 231, 245, .55);
+}
+
+/* Glitch : déclenché par une interaction, terminé. Jamais en boucle. */
+[data-rb-fx="on"] .rb-fx-glitch:hover { animation: rb-glitch 220ms var(--rb-ease-step) 1; }
+@keyframes rb-glitch {
+  0%   { transform: translate(0);      filter: none; }
+  33%  { transform: translate(-2px, 1px); filter: hue-rotate(12deg); }
+  66%  { transform: translate(2px, -1px); filter: hue-rotate(-12deg); }
+  100% { transform: translate(0);      filter: none; }
+}
+
+[data-rb-fx="on"] .rb-fx-boot { animation: rb-boot var(--rb-dur-base) var(--rb-ease) 1; }
+@keyframes rb-boot {
+  from { opacity: 0; clip-path: inset(0 0 100% 0); }
+  to   { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+/* ----------------------------------------------------------------------------
+ * 12. Mouvement réduit — le socle est complet sans animation
+ * -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  [data-rb-fx="on"] .rb-fx-glitch:hover,
+  [data-rb-fx="on"] .rb-fx-boot { animation: none; }
+  [data-rb-fx="on"] .rb-fx-chroma { text-shadow: none; }
+  [data-bs-theme="neon-rift"] *,
+  [data-bs-theme="neon-rift"] *::before,
+  [data-bs-theme="neon-rift"] *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}
+
+/* ============================================================================
+ * 13. SHELL — navbar, rail de navigation, fil d'Ariane, en-tête de page (§8-9)
+ * ========================================================================== */
+
+.rb-shell { display: flex; min-height: calc(100vh - 56px); }
+.rb-shell__main { flex: 1 1 auto; min-width: 0; max-width: 1440px; padding: var(--rb-sp-6); }
+
+/* 13.1 Rail de navigation — contextuel au jeu courant */
+.rb-rail-nav {
+  flex: 0 0 200px;
+  background: var(--rb-surface-1);
+  border-right: 1px solid var(--rb-line);
+  padding: var(--rb-sp-3) 0;
+}
+.rb-rail-nav__group { padding: var(--rb-sp-3) var(--rb-sp-3) var(--rb-sp-1); }
+.rb-rail-nav__link {
+  display: flex;
+  align-items: center;
+  gap: var(--rb-sp-2);
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  border-left: 3px solid transparent;
+  color: var(--rb-text-muted);
+  text-decoration: none;
+  font-family: var(--rb-font-chrome);
+  font-size: var(--rb-fs-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--rb-track-btn);
+  min-height: 24px;                 /* cible de pointage ≥ 24px (§17.9) */
+  transition: background-color var(--rb-dur-fast) var(--rb-ease),
+              color var(--rb-dur-fast) var(--rb-ease);
+}
+.rb-rail-nav__link:hover { background: var(--rb-surface-2); color: var(--rb-text); }
+.rb-rail-nav__link.active {
+  background: var(--rb-surface-2);
+  border-left-color: var(--rb-primary);
+  color: var(--rb-primary);
+}
+/* Compteur : évite un aller-retour pour savoir si une section est vide */
+.rb-rail-nav__count {
+  margin-left: auto;
+  font-family: var(--rb-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--rb-fs-label);
+  color: var(--rb-text-dim);
+}
+
+@media (max-width: 1199.98px) {
+  .rb-rail-nav { flex-basis: 56px; }
+  .rb-rail-nav__label, .rb-rail-nav__count, .rb-rail-nav__group { display: none; }
+  .rb-rail-nav__link { justify-content: center; padding: var(--rb-sp-2); }
+}
+
+/* 13.2 Sélecteur de jeu — le contexte doit rester visible en permanence */
+.rb-gamepick {
+  display: inline-flex; align-items: center; gap: var(--rb-sp-2);
+  padding: var(--rb-sp-1) var(--rb-sp-3);
+  background: var(--rb-surface-3);
+  border: 1px solid var(--rb-line-strong);
+  clip-path: var(--rb-cut-path-sm);
+  color: var(--rb-primary);
+  font-family: var(--rb-font-chrome);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--rb-track-btn);
+  font-size: var(--rb-fs-sm);
+  text-decoration: none;
+}
+.rb-gamepick__key { color: var(--rb-text-dim); font-size: var(--rb-fs-label); }
+
+/* 13.3 Fil d'Ariane — c'est LE bouton retour ; pas de « ← Retour » en plus */
+[data-bs-theme="neon-rift"] .breadcrumb {
+  --bs-breadcrumb-divider-color: var(--rb-line-strong);
+  --bs-breadcrumb-item-active-color: var(--rb-text);
+  --bs-breadcrumb-item-padding-x: var(--rb-sp-2);
+  --bs-breadcrumb-margin-bottom: var(--rb-sp-3);
+  font-size: var(--rb-fs-sm);
+}
+[data-bs-theme="neon-rift"] .breadcrumb-item + .breadcrumb-item::before { content: "/"; }
+[data-bs-theme="neon-rift"] .breadcrumb-item a { color: var(--rb-text-muted); text-decoration: none; }
+[data-bs-theme="neon-rift"] .breadcrumb-item a:hover { color: var(--rb-info); }
+
+/* 13.4 En-tête de page — même ordre sur tous les archétypes */
+.rb-pagehead {
+  display: flex; align-items: flex-end; gap: var(--rb-sp-4);
+  flex-wrap: wrap;
+  padding-bottom: var(--rb-sp-3);
+  border-bottom: 1px solid var(--rb-line-strong);
+  margin-bottom: var(--rb-sp-6);
+}
+.rb-pagehead__title { font-size: var(--rb-fs-h1); font-weight: 700; margin: 0; line-height: 1.15; }
+/* Compteur obligatoire en archétype A : une liste sans total masque ses filtres */
+.rb-pagehead__count {
+  font-family: var(--rb-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.125rem;
+  color: var(--rb-text-muted);
+  align-self: center;
+}
+.rb-pagehead__meta { display: flex; gap: var(--rb-sp-4); align-items: center; }
+.rb-pagehead__actions { margin-left: auto; display: flex; gap: var(--rb-sp-2); align-items: center; }
+
+/* ============================================================================
+ * 14. LISTES — filtres, chips, bascule de vue, actions groupées, pagination (§10)
+ * ========================================================================== */
+
+.rb-filterbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-sp-3);
+  padding: var(--rb-sp-3);
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-line);
+  margin-bottom: var(--rb-sp-4);
+}
+.rb-filterbar__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-sp-2); width: 100%; }
+
+/* Chip de filtre actif — rend visible POURQUOI une liste est courte */
+.rb-filter-chip {
+  display: inline-flex; align-items: center; gap: var(--rb-sp-2);
+  padding: 3px var(--rb-sp-2) 3px var(--rb-sp-3);
+  background: var(--rb-surface-3);
+  border: 1px solid var(--rb-line-strong);
+  clip-path: var(--rb-cut-path-sm);
+  font-size: var(--rb-fs-sm);
+  color: var(--rb-text);
+}
+.rb-filter-chip__key { color: var(--rb-text-muted); font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label); }
+.rb-filter-chip__x {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 24px; min-height: 24px;      /* cible ≥ 24px */
+  background: none; border: 0; padding: 0;
+  color: var(--rb-text-muted); line-height: 1; cursor: pointer;
+}
+.rb-filter-chip__x:hover { color: var(--rb-danger-text); }
+
+/* Badge de domaine en mode filtre : état pressé, pas un <select multiple> */
+.rb-domain[aria-pressed] { cursor: pointer; background: transparent; }
+.rb-domain[aria-pressed="true"] { background: color-mix(in srgb, currentColor 22%, transparent); }
+
+/* Bascule table / grille — seulement pour les cartes (§10.1) */
+.rb-viewswitch { display: inline-flex; border: 1px solid var(--rb-line-strong); }
+.rb-viewswitch__btn {
+  background: transparent; border: 0;
+  padding: var(--rb-sp-1) var(--rb-sp-3);
+  min-height: 24px;
+  color: var(--rb-text-muted);
+  font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label);
+  cursor: pointer;
+}
+.rb-viewswitch__btn[aria-pressed="true"] { background: var(--rb-primary); color: var(--rb-void); }
+
+/* Terme recherché : surlignage translucide, jamais un aplat jaune plein */
+[data-bs-theme="neon-rift"] mark {
+  background: rgba(252, 238, 10, .22);
+  color: inherit;
+  padding: 0 2px;
+}
+
+/* Actions groupées : barre contextuelle, pas un bouton par ligne */
+.rb-bulkbar {
+  position: sticky; bottom: 0; z-index: 3;
+  display: flex; align-items: center; gap: var(--rb-sp-3);
+  padding: var(--rb-sp-3);
+  background: var(--rb-surface-2);
+  border-top: 1px solid var(--rb-primary);
+}
+.rb-bulkbar__count { font-family: var(--rb-font-mono); color: var(--rb-primary); }
+
+[data-bs-theme="neon-rift"] .pagination {
+  --bs-pagination-bg: var(--rb-surface-1);
+  --bs-pagination-color: var(--rb-text-muted);
+  --bs-pagination-border-color: var(--rb-line);
+  --bs-pagination-hover-bg: var(--rb-surface-3);
+  --bs-pagination-hover-color: var(--rb-text);
+  --bs-pagination-hover-border-color: var(--rb-line-strong);
+  --bs-pagination-active-bg: var(--rb-primary);
+  --bs-pagination-active-color: var(--rb-void);
+  --bs-pagination-active-border-color: var(--rb-primary);
+  --bs-pagination-disabled-bg: var(--rb-surface-1);
+  --bs-pagination-disabled-color: var(--rb-text-dim);
+  --bs-pagination-disabled-border-color: var(--rb-line);
+  --bs-pagination-border-radius: 0;
+}
+/* Sans le total, on ne sait pas si on a tout vu */
+.rb-pagination-range { font-family: var(--rb-font-mono); font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+
+/* ============================================================================
+ * 15. RECHERCHE PAR BESOIN (§11) — l'intention est corrigeable, le score est expliqué
+ * ========================================================================== */
+
+.rb-intent {
+  display: inline-flex; align-items: center; gap: var(--rb-sp-2);
+  padding: var(--rb-sp-1) var(--rb-sp-3);
+  background: color-mix(in srgb, var(--rb-info) 12%, transparent);
+  border: 1px solid var(--rb-info);
+  clip-path: var(--rb-cut-path-sm);
+  color: var(--rb-info);
+  font-family: var(--rb-font-chrome); font-weight: 600;
+  text-transform: uppercase; letter-spacing: var(--rb-track-label);
+  font-size: var(--rb-fs-label);
+  cursor: pointer;
+}
+.rb-intent__subject { color: var(--rb-text); }
+
+.rb-hit {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--rb-sp-3);
+  padding: var(--rb-sp-3);
+  background: var(--rb-surface-1);
+  border-left: 3px solid var(--rb-info);
+  border-bottom: 1px solid var(--rb-line);
+}
+.rb-hit--unknown { border-left-color: var(--rb-line-strong); }
+.rb-hit--check   { border-left-color: var(--rb-warning); }
+.rb-hit__name { font-family: var(--rb-font-chrome); font-weight: 600; font-size: 1.0625rem; }
+.rb-hit__score {
+  font-family: var(--rb-font-mono); font-variant-numeric: tabular-nums;
+  color: var(--rb-primary); text-align: right; align-self: start;
+}
+/* Un score nu est une boîte noire : les raisons sont obligatoires */
+.rb-hit__why { grid-column: 1 / -1; font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+.rb-hit__path { grid-column: 1 / -1; font-family: var(--rb-font-mono); font-size: .8125rem; color: var(--rb-text-dim); }
+.rb-cadence {
+  display: inline-block; padding: 0 6px;
+  border: 1px solid var(--rb-line-strong);
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-label);
+  color: var(--rb-text-muted);
+}
+.rb-flag-check {
+  display: inline-block; padding: 0 6px;
+  border: 1px solid var(--rb-warning);
+  color: var(--rb-warning);
+  font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label);
+}
+/* Troncature : toujours écrite, jamais silencieuse */
+.rb-truncation-note { font-size: var(--rb-fs-sm); color: var(--rb-warning); padding: var(--rb-sp-2) 0; }
+
+/* ============================================================================
+ * 16. TEXTE DE RÈGLES (§12.2) — prose + symboles
+ * ========================================================================== */
+
+.rb-rules { font-family: var(--rb-font-body); line-height: 1.6; }
+.rb-rules__ability + .rb-rules__ability { margin-top: var(--rb-sp-3); }
+.rb-rules__trigger { font-family: var(--rb-font-chrome); font-weight: 600; }
+.rb-rules__symbol { width: 1em; height: 1em; vertical-align: -.125em; fill: currentColor; }
+/* Mots-clés soulignés, JAMAIS colorés : dix mots-clés colorés rendent le paragraphe illisible */
+.rb-rules__kw {
+  border-bottom: 1px dotted var(--rb-line-strong);
+  cursor: help; text-decoration: none; color: inherit;
+}
+/* Un fragment non résolu s'affiche tel quel — c'est le signal qui fait avancer le parseur */
+.rb-rules__unresolved {
+  border-bottom: 2px solid var(--rb-warning);
+  background: color-mix(in srgb, var(--rb-warning) 8%, transparent);
+}
+.rb-flavor { font-style: italic; color: var(--rb-text-dim); }
+
+/* ============================================================================
+ * 17. FORMULAIRES — densité aérée, barre d'actions, validation (§13)
+ * ========================================================================== */
+
+/* Une colonne : le multi-colonnes rend l'ordre de tabulation ambigu */
+.rb-form { max-width: 640px; }
+.rb-form__group + .rb-form__group { margin-top: var(--rb-sp-6); }   /* aéré, pas 6px */
+/* La barre collante recouvre le bas du flux : sans ça, l'ancre du résumé
+   d'erreurs (§13.2) place le champ fautif SOUS la barre. */
+.rb-form__group { scroll-margin-bottom: 96px; }
+.rb-form__help { font-size: var(--rb-fs-sm); color: var(--rb-text-muted); margin-top: var(--rb-sp-1); }
+.rb-form__optional { color: var(--rb-text-dim); text-transform: none; letter-spacing: 0; }
+
+/* Le trait d'erreur utilise --rb-danger-text, pas --rb-danger : sur surface-3 le
+   crimson tombe à 2,56:1, sous le seuil de 3:1 des composants d'interface.
+   --rb-danger reste réservé aux APLATS (fond de bouton), où le texte est clair. */
+[data-bs-theme="neon-rift"] .form-control.is-invalid,
+[data-bs-theme="neon-rift"] .form-select.is-invalid {
+  border-bottom-color: var(--rb-danger-text);
+  background-image: none;   /* l'icône Bootstrap est illisible sur fond sombre */
+}
+[data-bs-theme="neon-rift"] .invalid-feedback { color: var(--rb-danger-text); font-size: var(--rb-fs-sm); }
+[data-bs-theme="neon-rift"] .form-control.is-valid { border-bottom-color: var(--rb-success); background-image: none; }
+
+.rb-formbar {
+  position: sticky; bottom: 0;
+  display: flex; align-items: center; gap: var(--rb-sp-3);
+  margin-top: var(--rb-sp-8);
+  padding: var(--rb-sp-3) 0;
+  background: var(--rb-surface-1);
+  border-top: 1px solid var(--rb-line-strong);
+}
+.rb-formbar .btn-link { color: var(--rb-text-muted); }   /* « Annuler » ne concurrence pas */
+.rb-formbar__dirty { margin-left: auto; color: var(--rb-warning); font-size: var(--rb-fs-sm); }
+.rb-formbar__dirty::before { content: "• "; }
+
+/* Import de deck : validation ligne par ligne, jamais « format invalide » global */
+.rb-lineerr {
+  display: flex; gap: var(--rb-sp-3);
+  padding: var(--rb-sp-1) var(--rb-sp-3);
+  border-left: 3px solid var(--rb-danger-text);
+  background: var(--rb-surface-1);
+  font-size: var(--rb-fs-sm);
+}
+.rb-lineerr__no { font-family: var(--rb-font-mono); color: var(--rb-text-muted); white-space: nowrap; }
+[data-bs-theme="neon-rift"] textarea.rb-code {
+  font-family: var(--rb-font-mono);
+  font-size: var(--rb-fs-sm);
+  line-height: 1.5;
+  min-height: 12lh;
+}
+
+/* ============================================================================
+ * 18. ÉTATS — vide, chargement, notifications (§10.7, §14)
+ * ========================================================================== */
+
+/* Trois variants distincts : les confondre est un bug fonctionnel */
+.rb-empty {
+  display: flex; flex-direction: column; align-items: center; gap: var(--rb-sp-3);
+  padding: var(--rb-sp-16) var(--rb-sp-4);
+  text-align: center;
+  border: 1px dashed var(--rb-line);
+}
+.rb-empty__title { font-family: var(--rb-font-chrome); font-weight: 600; font-size: var(--rb-fs-h3); }
+.rb-empty__text { color: var(--rb-text-muted); max-width: 52ch; margin: 0; }
+.rb-empty__cmd {
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-sm);
+  background: var(--rb-surface-3); padding: var(--rb-sp-2) var(--rb-sp-3);
+  border-left: 3px solid var(--rb-info); color: var(--rb-text);
+}
+.rb-empty--filtered { border-color: var(--rb-line-strong); }
+.rb-empty--error    { border-color: var(--rb-danger); border-style: solid; }
+
+/* Skeleton : seulement quand la forme est connue, et au-delà de 200ms */
+.rb-skeleton {
+  background: linear-gradient(90deg,
+    var(--rb-surface-2) 0%, var(--rb-surface-3) 50%, var(--rb-surface-2) 100%);
+  background-size: 200% 100%;
+  animation: rb-shimmer 1.4s linear infinite;
+  height: 1em;
+}
+.rb-skeleton--line { height: 12px; margin: var(--rb-sp-2) 0; }
+.rb-skeleton--tile { aspect-ratio: 5 / 7; height: auto; }
+@keyframes rb-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Étape nommée : un spinner anonyme sur 30s ne dit pas si ça avance */
+.rb-progress-step { display: flex; align-items: center; gap: var(--rb-sp-3); font-size: var(--rb-fs-sm); }
+.rb-progress-step__name { font-family: var(--rb-font-chrome); text-transform: uppercase; letter-spacing: var(--rb-track-label); color: var(--rb-text-muted); }
+
+[data-bs-theme="neon-rift"] .toast {
+  --bs-toast-bg: var(--rb-surface-2);
+  --bs-toast-border-color: var(--rb-line-strong);
+  --bs-toast-header-bg: var(--rb-surface-3);
+  --bs-toast-header-color: var(--rb-text);
+  --bs-toast-color: var(--rb-text);
+  --bs-toast-border-radius: 0;
+  border-left: 3px solid var(--rb-info);
+  clip-path: var(--rb-cut-path-sm);
+}
+[data-bs-theme="neon-rift"] .toast.rb-toast--success { border-left-color: var(--rb-success); }
+[data-bs-theme="neon-rift"] .toast.rb-toast--danger  { border-left-color: var(--rb-danger-text); }
+
+[data-bs-theme="neon-rift"] .list-group {
+  --bs-list-group-bg: var(--rb-surface-1);
+  --bs-list-group-color: var(--rb-text);
+  --bs-list-group-border-color: var(--rb-line);
+  --bs-list-group-action-hover-bg: var(--rb-surface-2);
+  --bs-list-group-action-hover-color: var(--rb-text);
+  --bs-list-group-active-bg: var(--rb-surface-2);
+  --bs-list-group-active-color: var(--rb-primary);
+  --bs-list-group-active-border-color: var(--rb-line);
+  --bs-list-group-border-radius: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-skeleton { animation: none; background: var(--rb-surface-2); }
+}
+
+/* ============================================================================
+ * 19. CONTRÔLES DE FORMULAIRE — catalogue complet (§13.6)
+ *
+ * Bootstrap encode plusieurs de ses glyphes en SVG data-URI avec une couleur
+ * FIGÉE, invisible ou illisible sur ce thème. Les redéfinir n'est pas cosmétique :
+ *   - la coche est blanche → sur le jaune primaire, contraste 1,07:1 → INVISIBLE ;
+ *   - le chevron du <select> est sombre → sur surface-3, quasi invisible.
+ * ========================================================================== */
+
+:root {
+  /* Chamfer à un seul coin : préserve la poignée de redimensionnement (bas-droite)
+     des <textarea>, que le chamfer bas-droite rendait invisible et incliquable. */
+  --rb-cut-path-tl: polygon(
+    var(--rb-cut-sm) 0, 100% 0, 100% 100%, 0 100%, 0 var(--rb-cut-sm));
+
+  /* Hauteurs alignées sur celles des boutons : sans ça, un champ et un bouton
+     côte à côte dans un input-group ne s'alignent pas. */
+  --rb-control-h:    38px;
+  --rb-control-h-sm: 32px;
+  --rb-control-h-lg: 46px;
+}
+
+/* 19.1 Champs texte — état par défaut, focus, désactivé, lecture seule */
+[data-bs-theme="neon-rift"] .form-control,
+[data-bs-theme="neon-rift"] .form-select {
+  min-height: var(--rb-control-h);
+  font-size: var(--rb-fs-sm);
+}
+[data-bs-theme="neon-rift"] .form-control-sm,
+[data-bs-theme="neon-rift"] .form-select-sm { min-height: var(--rb-control-h-sm); }
+[data-bs-theme="neon-rift"] .form-control-lg,
+[data-bs-theme="neon-rift"] .form-select-lg { min-height: var(--rb-control-h-lg); font-size: var(--rb-fs-body); }
+
+/* Désactivé et lecture seule doivent être DISTINCTS : le premier n'est pas
+   modifiable ni copiable-utile, le second reste une donnée à lire. */
+[data-bs-theme="neon-rift"] .form-control:disabled,
+[data-bs-theme="neon-rift"] .form-select:disabled {
+  background-color: var(--rb-surface-1);
+  color: var(--rb-text-dim);
+  border-bottom-color: var(--rb-line);
+  cursor: not-allowed;
+}
+[data-bs-theme="neon-rift"] .form-control[readonly]:not(:disabled) {
+  background-color: var(--rb-surface-1);
+  color: var(--rb-text);                      /* contraste plein : ça se lit */
+  border-bottom-style: dashed;
+}
+
+/* 19.2 <textarea> — chamfer haut-gauche seul, redimensionnement vertical */
+[data-bs-theme="neon-rift"] textarea.form-control {
+  clip-path: var(--rb-cut-path-tl);
+  resize: vertical;
+  line-height: 1.55;
+}
+
+/* 19.3 <select> — le chevron de Bootstrap est sombre : illisible ici */
+[data-bs-theme="neon-rift"] .form-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%239AA9BA' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  background-position: right .75rem center;
+  background-size: 14px 10px;
+  padding-right: 2.25rem;
+}
+[data-bs-theme="neon-rift"] .form-select[multiple],
+[data-bs-theme="neon-rift"] .form-select[size]:not([size="1"]) {
+  background-image: none;
+  padding-right: .75rem;
+}
+[data-bs-theme="neon-rift"] optgroup { color: var(--rb-text-muted); font-family: var(--rb-font-chrome); }
+[data-bs-theme="neon-rift"] option { background: var(--rb-surface-3); color: var(--rb-text); }
+
+/* 19.4 Cases à cocher, radios, interrupteurs
+   La coche blanche de Bootstrap sur le jaune primaire donne 1,07:1 — invisible.
+   Toutes les marques passent en --rb-void. */
+[data-bs-theme="neon-rift"] .form-check-input {
+  width: 1.125em; height: 1.125em;
+  margin-top: .19em;
+  background-color: var(--rb-surface-3);
+  border: 1px solid var(--rb-line-strong);
+  border-radius: 0;
+  transition: background-color var(--rb-dur-fast) var(--rb-ease),
+              border-color var(--rb-dur-fast) var(--rb-ease);
+}
+/* LA SEULE EXCEPTION À « AUCUN ARRONDI » DU THÈME.
+   Un radio carré est indiscernable d'une case à cocher : la forme EST
+   l'information (choix exclusif vs multiple). Le rond reste. */
+[data-bs-theme="neon-rift"] .form-check-input[type="radio"] { border-radius: 50%; }
+
+[data-bs-theme="neon-rift"] .form-check-input:checked {
+  background-color: var(--rb-primary);
+  border-color: var(--rb-primary);
+}
+[data-bs-theme="neon-rift"] .form-check-input:checked[type="checkbox"] {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%2305060A' stroke-linecap='round' stroke-linejoin='round' stroke-width='3.5' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+}
+[data-bs-theme="neon-rift"] .form-check-input:checked[type="radio"] {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%2305060A'/%3e%3c/svg%3e");
+}
+[data-bs-theme="neon-rift"] .form-check-input:indeterminate {
+  background-color: var(--rb-primary);
+  border-color: var(--rb-primary);
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%2305060A' stroke-linecap='round' stroke-width='3.5' d='M6 10h8'/%3e%3c/svg%3e");
+}
+[data-bs-theme="neon-rift"] .form-check-input:disabled { opacity: .45; cursor: not-allowed; }
+[data-bs-theme="neon-rift"] .form-check-input:disabled ~ .form-check-label { color: var(--rb-text-dim); }
+[data-bs-theme="neon-rift"] .form-check-label {
+  font-family: var(--rb-font-body);   /* libellé de case = prose, pas du chrome */
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--rb-fs-sm);
+  cursor: pointer;
+}
+/* Cible de pointage ≥ 24px : le libellé fait partie de la cible, pas juste la case */
+[data-bs-theme="neon-rift"] .form-check { min-height: 24px; padding-left: 1.85em; }
+
+/* Interrupteur : rectangulaire à curseur carré — large, donc jamais confondu
+   avec une case, sans réintroduire d'arrondi. */
+[data-bs-theme="neon-rift"] .form-switch { padding-left: 3em; }
+[data-bs-theme="neon-rift"] .form-switch .form-check-input {
+  width: 2.5em; height: 1.25em;
+  margin-left: -3em;
+  border-radius: 0;
+  background-color: var(--rb-surface-3);
+  background-position: left center;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3crect x='-3' y='-3' width='6' height='6' fill='%239AA9BA'/%3e%3c/svg%3e");
+  transition: background-position var(--rb-dur-fast) var(--rb-ease),
+              background-color var(--rb-dur-fast) var(--rb-ease);
+}
+[data-bs-theme="neon-rift"] .form-switch .form-check-input:checked {
+  background-position: right center;
+  background-color: color-mix(in srgb, var(--rb-primary) 30%, var(--rb-surface-3));
+  border-color: var(--rb-primary);
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3crect x='-3' y='-3' width='6' height='6' fill='%23FCEE0A'/%3e%3c/svg%3e");
+}
+
+/* Case ou radio en carte cliquable (choix d'archétype, de format…) */
+.rb-choice {
+  display: flex; gap: var(--rb-sp-3); align-items: flex-start;
+  padding: var(--rb-sp-3);
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-line);
+  clip-path: var(--rb-cut-path-sm);
+  cursor: pointer;
+  transition: border-color var(--rb-dur-fast) var(--rb-ease);
+}
+.rb-choice:hover { border-color: var(--rb-line-strong); }
+.rb-choice:has(.form-check-input:checked) { border-color: var(--rb-primary); background: var(--rb-surface-2); }
+.rb-choice__title { font-family: var(--rb-font-chrome); font-weight: 600; }
+.rb-choice__desc  { font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+
+/* 19.5 Fichier */
+[data-bs-theme="neon-rift"] .form-control[type="file"] { padding: 0; }
+[data-bs-theme="neon-rift"] .form-control[type="file"]::file-selector-button {
+  height: calc(var(--rb-control-h) - 2px);
+  margin-inline-end: var(--rb-sp-3);
+  padding: 0 var(--rb-sp-3);
+  background: var(--rb-surface-2);
+  border: 0;
+  border-right: 1px solid var(--rb-line-strong);
+  color: var(--rb-text);
+  font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-btn);
+  cursor: pointer;
+}
+[data-bs-theme="neon-rift"] .form-control[type="file"]:hover::file-selector-button { background: var(--rb-surface-3); }
+
+/* 19.6 Curseur — à n'utiliser que pour une valeur CONTINUE.
+   Pour du discret et peu nombreux (coût, Might), le groupe de boutons gagne : un
+   curseur ne permet pas de sélectionner « 2 et 5 » (§10.2). */
+[data-bs-theme="neon-rift"] .form-range { height: 20px; }
+[data-bs-theme="neon-rift"] .form-range::-webkit-slider-runnable-track {
+  height: 4px; background: var(--rb-surface-3); border-radius: 0;
+}
+[data-bs-theme="neon-rift"] .form-range::-webkit-slider-thumb {
+  width: 14px; height: 14px; margin-top: -5px;
+  background: var(--rb-primary); border: 0; border-radius: 0;
+}
+[data-bs-theme="neon-rift"] .form-range::-moz-range-track {
+  height: 4px; background: var(--rb-surface-3); border-radius: 0;
+}
+[data-bs-theme="neon-rift"] .form-range::-moz-range-thumb {
+  width: 14px; height: 14px; background: var(--rb-primary); border: 0; border-radius: 0;
+}
+
+/* 19.7 Groupe de champs — le chamfer des membres casse la jointure :
+   il passe sur le conteneur, les membres n'en portent aucun. */
+[data-bs-theme="neon-rift"] .input-group { clip-path: var(--rb-cut-path-sm); }
+[data-bs-theme="neon-rift"] .input-group > .form-control,
+[data-bs-theme="neon-rift"] .input-group > .form-select,
+[data-bs-theme="neon-rift"] .input-group > .btn { clip-path: none; }
+[data-bs-theme="neon-rift"] .input-group-text {
+  background: var(--rb-surface-2);
+  border: 1px solid transparent;
+  border-bottom-color: var(--rb-line-strong);
+  color: var(--rb-text-muted);
+  font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label);
+}
+
+/* 19.8 Libellé flottant — INTERDIT dans ce thème.
+   Il replace le libellé dans le champ : au moment de la saisie, le nom du champ
+   se réduit à 10px et se confond avec l'aide (§13.1). La règle est un libellé
+   au-dessus. Le style ci-dessous n'existe que pour éviter un rendu cassé si un
+   .form-floating traîne encore quelque part pendant la migration. */
+[data-bs-theme="neon-rift"] .form-floating > label { color: var(--rb-text-dim); }
+
+/* 19.9 Compteur de caractères et champs numériques */
+.rb-charcount {
+  display: block; text-align: right;
+  font-family: var(--rb-font-mono); font-variant-numeric: tabular-nums;
+  font-size: var(--rb-fs-label); color: var(--rb-text-muted);
+  margin-top: var(--rb-sp-1);
+}
+.rb-charcount--over { color: var(--rb-danger-text); }
+[data-bs-theme="neon-rift"] .form-control[type="number"],
+[data-bs-theme="neon-rift"] .form-control.rb-num {
+  font-family: var(--rb-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 19.10 Boutons — tailles, icône seule, groupe, état occupé */
+[data-bs-theme="neon-rift"] .btn-sm { --bs-btn-font-size: var(--rb-fs-label); min-height: var(--rb-control-h-sm); }
+[data-bs-theme="neon-rift"] .btn-lg { --bs-btn-font-size: var(--rb-fs-body);  min-height: var(--rb-control-h-lg); }
+[data-bs-theme="neon-rift"] .btn:not(.btn-sm):not(.btn-lg):not(.btn-link) { min-height: var(--rb-control-h); }
+
+/* Bouton à icône seule : carré, ≥ 32px, aria-label obligatoire */
+.rb-btn-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--rb-control-h); height: var(--rb-control-h);
+  padding: 0;
+}
+.rb-btn-icon.btn-sm { width: var(--rb-control-h-sm); height: var(--rb-control-h-sm); }
+
+/* Groupe : le chamfer passe sur le conteneur (même raison qu'en 19.7) */
+[data-bs-theme="neon-rift"] .btn-group { clip-path: var(--rb-cut-path-sm); }
+[data-bs-theme="neon-rift"] .btn-group > .btn { clip-path: none; }
+
+/* Occupé : la largeur ne bouge pas, sinon la barre d'actions saute (§13.3) */
+.btn[data-rb-busy] { pointer-events: none; opacity: .8; }
+.btn[data-rb-busy]::before {
+  content: "";
+  display: inline-block;
+  width: .6em; height: .6em;
+  margin-right: .5em;
+  vertical-align: baseline;
+  background: currentColor;
+  animation: rb-pulse .8s steps(2, end) infinite;
+}
+@keyframes rb-pulse { 50% { opacity: .25; } }
+
+[data-bs-theme="neon-rift"] .btn-link {
+  --bs-btn-color: var(--rb-info);
+  --bs-btn-hover-color: var(--rb-primary);
+  clip-path: none;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn[data-rb-busy]::before { animation: none; opacity: .6; }
+}
+
+/* ============================================================================
+ * 20. NAVBAR — anatomie complète (§9.1)
+ * ========================================================================== */
+
+[data-bs-theme="neon-rift"] .navbar {
+  --bs-navbar-padding-y: 0;
+  --bs-navbar-color: var(--rb-text-muted);
+  --bs-navbar-hover-color: var(--rb-text);
+  --bs-navbar-active-color: var(--rb-primary);
+  --bs-navbar-brand-color: var(--rb-text);
+  --bs-navbar-brand-hover-color: var(--rb-text);
+  min-height: 56px;
+  padding-inline: var(--rb-sp-4);
+  background: var(--rb-surface-1);
+  border-bottom: 1px solid var(--rb-line-strong);
+  box-shadow: none;                 /* la hairline suffit — pas d'ombre dans ce thème */
+  gap: var(--rb-sp-3);
+}
+/* Collante : la navbar est le seul repère de contexte (jeu courant, recherche).
+   Elle ne défile pas avec le contenu. */
+[data-bs-theme="neon-rift"] .navbar.sticky-top { z-index: 1040; }
+
+[data-bs-theme="neon-rift"] .navbar-brand {
+  font-family: var(--rb-font-display);
+  font-size: 1rem;
+  letter-spacing: .04em;
+  padding-block: 0;
+  margin-right: 0;
+}
+
+/* Entrée active : trait bas, jamais un aplat — un aplat jaune dans la navbar
+   écrase la hiérarchie de toute la page. */
+[data-bs-theme="neon-rift"] .navbar .nav-link {
+  display: flex; align-items: center;
+  min-height: 40px;
+  padding-inline: var(--rb-sp-3);
+  border-bottom: 2px solid transparent;
+  font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-sm);
+  text-transform: uppercase; letter-spacing: var(--rb-track-btn);
+  transition: color var(--rb-dur-fast) var(--rb-ease),
+              border-color var(--rb-dur-fast) var(--rb-ease);
+}
+[data-bs-theme="neon-rift"] .navbar .nav-link.active,
+[data-bs-theme="neon-rift"] .navbar .nav-link[aria-current="page"] {
+  color: var(--rb-primary);
+  border-bottom-color: var(--rb-primary);
+}
+[data-bs-theme="neon-rift"] .navbar .nav-link:focus-visible {
+  outline: 2px solid var(--rb-primary); outline-offset: -2px;
+}
+
+/* Séparateur vertical entre groupes fonctionnels (marque | contexte | nav | outils) */
+.rb-nav-sep { width: 1px; align-self: stretch; margin-block: 12px; background: var(--rb-line); }
+
+/* Pastille de notification sur une entrée — nombre, jamais un point nu :
+   « il se passe quelque chose » sans dire combien n'aide personne. */
+.rb-nav-badge {
+  margin-left: var(--rb-sp-2);
+  padding: 0 5px;
+  background: var(--rb-danger);
+  color: var(--rb-text);
+  font-family: var(--rb-font-mono); font-size: 11px;
+  line-height: 16px;
+}
+
+/* Bascule mobile */
+[data-bs-theme="neon-rift"] .navbar-toggler {
+  padding: var(--rb-sp-1) var(--rb-sp-2);
+  border: 1px solid var(--rb-line-strong);
+  border-radius: 0;
+  color: var(--rb-text);
+}
+[data-bs-theme="neon-rift"] .navbar-toggler:focus { box-shadow: var(--rb-glow-primary); }
+[data-bs-theme="neon-rift"] .navbar-toggler-icon {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='%23E6EDF3' stroke-linecap='round' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
+/* Menu déroulant de la navbar — le sélecteur de jeu et le menu de compte */
+[data-bs-theme="neon-rift"] .navbar .dropdown-menu {
+  margin-top: 0;
+  border-top: 2px solid var(--rb-primary);
+  clip-path: var(--rb-cut-path-sm);
+}
+[data-bs-theme="neon-rift"] .dropdown-item {
+  font-family: var(--rb-font-body);
+  font-size: var(--rb-fs-sm);
+  min-height: 32px;
+  display: flex; align-items: center; gap: var(--rb-sp-2);
+}
+[data-bs-theme="neon-rift"] .dropdown-header {
+  font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-label); text-transform: uppercase;
+  letter-spacing: var(--rb-track-label); color: var(--rb-text-muted);
+}
+[data-bs-theme="neon-rift"] .dropdown-divider { border-color: var(--rb-line); opacity: 1; }
+
+/* ============================================================================
+ * 21. ACCUEIL — bandeau et console (§8.4)
+ *
+ * Un accueil d'outil n'est pas une landing page : personne n'est à convertir.
+ * Tout pixel qui ne raccourcit pas le chemin vers le travail est du gaspillage.
+ * ========================================================================== */
+
+/* Le bandeau REMPLACE le jumbotron. Deux différences de fond :
+   - hauteur plafonnée (pas de 60vh vide) ;
+   - il porte de l'ÉTAT (compteurs réels), pas seulement un titre. */
+/* Budget de hauteur : ~260 px. Tenu par la DISCIPLINE DU CONTENU (un sur-titre,
+   un titre, UNE phrase, 2-3 actions) et non par un max-height, qui rognerait le
+   texte sur un écran étroit au lieu de signaler le dépassement. */
+.rb-hero {
+  position: relative;
+  padding: var(--rb-sp-8) var(--rb-sp-6);
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-line-strong);
+  border-left-width: 3px;
+  border-left-color: var(--rb-primary);
+  overflow: hidden;
+}
+.rb-hero__eyebrow {
+  font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-label); text-transform: uppercase;
+  letter-spacing: var(--rb-track-label); color: var(--rb-text-muted);
+}
+.rb-hero__title {
+  font-family: var(--rb-font-display);
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  font-weight: 700; line-height: 1.05;
+  margin: var(--rb-sp-2) 0 var(--rb-sp-3);
+}
+/* Une phrase, une seule. Un paragraphe ici n'est jamais lu. */
+.rb-hero__lead { color: var(--rb-text-muted); max-width: 60ch; margin-bottom: var(--rb-sp-4); }
+.rb-hero__actions { display: flex; flex-wrap: wrap; gap: var(--rb-sp-2); }
+/* Grille de fond : décor par la FORME, jamais par la couleur (§1) */
+.rb-hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(var(--rb-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rb-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: .7;
+  mask-image: linear-gradient(105deg, transparent 40%, #000 100%);
+  -webkit-mask-image: linear-gradient(105deg, transparent 40%, #000 100%);
+}
+.rb-hero > * { position: relative; z-index: 1; }
+
+/* Bandeau de compteurs — c'est ce qui fait gagner sa hauteur au bandeau */
+.rb-metricbar {
+  display: flex; flex-wrap: wrap;
+  border: 1px solid var(--rb-line-strong);
+  border-top: 0;
+  background: var(--rb-surface-1);
+}
+.rb-metricbar__item {
+  flex: 1 1 160px;
+  padding: var(--rb-sp-3) var(--rb-sp-4);
+  border-left: 1px solid var(--rb-line);
+}
+.rb-metricbar__item:first-child { border-left: 0; }
+.rb-metricbar__label {
+  display: block;
+  font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-label); text-transform: uppercase;
+  letter-spacing: var(--rb-track-label); color: var(--rb-text-muted);
+}
+.rb-metricbar__value {
+  font-family: var(--rb-font-mono); font-variant-numeric: tabular-nums;
+  font-size: 1.5rem; line-height: 1.2;
+}
+
+/* Tuile d'action rapide — un verbe, une cible, rien d'autre */
+.rb-tile {
+  display: flex; flex-direction: column; gap: var(--rb-sp-2);
+  height: 100%;
+  padding: var(--rb-sp-4);
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-line);
+  clip-path: var(--rb-cut-path-md);
+  color: inherit; text-decoration: none;
+  transition: border-color var(--rb-dur-fast) var(--rb-ease);
+}
+.rb-tile:hover { border-color: var(--rb-primary); color: inherit; }
+.rb-tile:focus-visible { outline: 2px solid var(--rb-primary); outline-offset: 2px; }
+.rb-tile__title { font-family: var(--rb-font-chrome); font-weight: 600; font-size: var(--rb-fs-h3); }
+.rb-tile__desc  { font-size: var(--rb-fs-sm); color: var(--rb-text-muted); margin: 0; }
+.rb-tile__go    { margin-top: auto; color: var(--rb-primary); font-family: var(--rb-font-chrome);
+                  font-weight: 600; font-size: var(--rb-fs-label);
+                  text-transform: uppercase; letter-spacing: var(--rb-track-label); }
+
+/* Reprise de travail — la première chose que cherche un utilisateur qui revient */
+.rb-resume { display: flex; align-items: center; gap: var(--rb-sp-3);
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  border-left: 3px solid var(--rb-line-strong);
+  border-bottom: 1px solid var(--rb-line);
+  text-decoration: none; color: inherit;
+  transition: border-left-color var(--rb-dur-fast) var(--rb-ease),
+              background-color var(--rb-dur-fast) var(--rb-ease); }
+.rb-resume:hover { background: var(--rb-surface-2); border-left-color: var(--rb-primary); color: inherit; }
+.rb-resume__name { font-family: var(--rb-font-chrome); font-weight: 600; }
+.rb-resume__meta { margin-left: auto; font-family: var(--rb-font-mono);
+                   font-size: var(--rb-fs-label); color: var(--rb-text-muted); }
+
+/* Santé du pipeline — un état, pas une décoration */
+.rb-health { display: flex; align-items: baseline; gap: var(--rb-sp-2);
+  padding: var(--rb-sp-2) 0; border-bottom: 1px solid var(--rb-line); font-size: var(--rb-fs-sm); }
+.rb-health__dot { width: 8px; height: 8px; flex: 0 0 8px; background: var(--rb-success); }
+.rb-health--warn  .rb-health__dot { background: var(--rb-warning); }
+.rb-health--error .rb-health__dot { background: var(--rb-danger-text); }
+.rb-health__value { margin-left: auto; font-family: var(--rb-font-mono);
+                    font-variant-numeric: tabular-nums; color: var(--rb-text-muted); }
+
+/* ============================================================================
+ * 22. TABLES — thead / tbody / tfoot, tri, lignes navigables (§15.2)
+ * ========================================================================== */
+
+/* Conteneur de défilement : indispensable pour que le thead collant fonctionne
+   (position:sticky exige un ancêtre scrollable sans overflow:hidden). */
+.rb-table-wrap {
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid var(--rb-line-strong);
+  background: var(--rb-surface-1);
+  scrollbar-color: var(--rb-line-strong) var(--rb-surface-1);
+}
+.rb-table-wrap--auto { max-height: none; }
+
+[data-bs-theme="neon-rift"] .rb-table { width: 100%; margin: 0; }
+[data-bs-theme="neon-rift"] .rb-table > caption {
+  caption-side: top;
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  color: var(--rb-text-muted);
+  font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label);
+  text-align: left;
+}
+
+/* --- thead ------------------------------------------------------------- */
+[data-bs-theme="neon-rift"] .rb-table > thead > tr > th {
+  position: sticky; top: 0; z-index: 2;
+  background: var(--rb-surface-1);
+  border-bottom: 1px solid var(--rb-line-strong);
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label);
+  color: var(--rb-text-muted);
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+/* En-tête triable : un <button> plein cadre, pas un onclick sur le <th> —
+   sinon l'en-tête n'est ni focusable ni annoncé comme actionnable. */
+.rb-th-sort {
+  display: flex; align-items: center; gap: var(--rb-sp-1);
+  width: 100%; min-height: 24px;
+  margin: calc(var(--rb-sp-2) * -1) calc(var(--rb-sp-3) * -1);
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  background: none; border: 0; color: inherit; font: inherit;
+  letter-spacing: inherit; text-transform: inherit;
+  cursor: pointer;
+}
+.rb-th-sort:hover { color: var(--rb-text); }
+.rb-th-sort::after { content: "↕"; opacity: .35; font-size: .9em; }
+[aria-sort="ascending"]  .rb-th-sort::after { content: "▲"; opacity: 1; color: var(--rb-primary); }
+[aria-sort="descending"] .rb-th-sort::after { content: "▼"; opacity: 1; color: var(--rb-primary); }
+th.rb-num .rb-th-sort { justify-content: flex-end; }
+
+/* --- tbody ------------------------------------------------------------- */
+[data-bs-theme="neon-rift"] .rb-table > tbody > tr {
+  box-shadow: inset 2px 0 0 transparent;
+  transition: background-color var(--rb-dur-fast) var(--rb-ease);
+}
+[data-bs-theme="neon-rift"] .rb-table > tbody > tr > td {
+  padding: 6px var(--rb-sp-3);
+  border-bottom: 1px solid var(--rb-line);
+  vertical-align: middle;
+}
+[data-bs-theme="neon-rift"] .rb-table > tbody > tr:hover { background: var(--rb-surface-2); }
+[data-bs-theme="neon-rift"] .rb-table > tbody > tr:focus-within { background: var(--rb-surface-2); }
+[data-bs-theme="neon-rift"] .rb-table > tbody > tr.is-selected {
+  background: var(--rb-surface-2);
+  box-shadow: inset 2px 0 0 var(--rb-primary);
+}
+/* Densité confortable : listes à vignette, où 6px écrase l'image */
+.rb-table--comfy > tbody > tr > td { padding: var(--rb-sp-3); }
+
+/* Alignement : texte à gauche, nombres à droite. RIEN n'est centré dans une
+   table de données — le centrage rend les deux bords irréguliers. */
+[data-bs-theme="neon-rift"] .rb-table .rb-num { text-align: right; white-space: nowrap; width: 1%; }
+[data-bs-theme="neon-rift"] .rb-table td.rb-num { font-family: var(--rb-font-mono); font-variant-numeric: tabular-nums; }
+
+/* --- Cellule navigable -------------------------------------------------- */
+/* La première colonne porte le lien, TOUJOURS. Pas de couleur au repos :
+   50 noms bleus soulignés dans une table sont un mur. L'affordance vit au
+   niveau de la ligne (surlignage + rail) ; le soulignement arrive au survol
+   et au focus, et le lecteur d'écran l'annonce comme lien dans tous les cas. */
+.rb-cell-link {
+  color: var(--rb-text);
+  text-decoration: none;
+  font-weight: 500;
+}
+.rb-cell-link:hover, .rb-cell-link:focus-visible {
+  color: var(--rb-info);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rb-cell-link:focus-visible { outline: 2px solid var(--rb-primary); outline-offset: 2px; }
+
+/* Ligne entièrement navigable — RÉSERVÉ aux tables sans autre élément
+   interactif ET sans contenu à copier. Le lien étendu tue la sélection de
+   texte : interdit dès qu'une colonne contient un id de carte. */
+.rb-table--rowlink > tbody > tr { position: relative; cursor: pointer; }
+.rb-table--rowlink .rb-cell-link::after { content: ""; position: absolute; inset: 0; }
+.rb-table--rowlink > tbody > tr:hover { box-shadow: inset 2px 0 0 var(--rb-primary); }
+
+/* Actions de ligne : présentes en permanence dans le DOM (jamais display:none,
+   sinon le clavier ne les atteint pas), atténuées puis révélées au survol. */
+.rb-rowactions { display: flex; gap: var(--rb-sp-1); justify-content: flex-end; }
+.rb-rowactions .btn { opacity: .45; transition: opacity var(--rb-dur-fast) var(--rb-ease); }
+tr:hover .rb-rowactions .btn,
+tr:focus-within .rb-rowactions .btn,
+.rb-rowactions .btn:focus-visible { opacity: 1; }
+
+/* --- tfoot : totaux ----------------------------------------------------- */
+[data-bs-theme="neon-rift"] .rb-table > tfoot > tr > td,
+[data-bs-theme="neon-rift"] .rb-table > tfoot > tr > th {
+  position: sticky; bottom: 0; z-index: 2;
+  background: var(--rb-surface-1);
+  border-top: 1px solid var(--rb-line-strong);
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  font-family: var(--rb-font-chrome); font-weight: 700;
+}
+
+/* --- Colonne figée : la seule réponse mobile pour une table de KPI, dont
+       les colonnes n'ont pas de hiérarchie permettant d'en masquer. -------- */
+.rb-table--stickycol > thead > tr > th:first-child,
+.rb-table--stickycol > tbody > tr > td:first-child {
+  position: sticky; left: 0; z-index: 1;
+  background: var(--rb-surface-1);
+  border-right: 1px solid var(--rb-line-strong);
+}
+.rb-table--stickycol > thead > tr > th:first-child { z-index: 3; }
+
+/* Ligne de groupe (sections d'un deck : main / rune / battlefield…) */
+[data-bs-theme="neon-rift"] .rb-table > tbody > tr.rb-group > th {
+  background: var(--rb-surface-2);
+  border-bottom: 1px solid var(--rb-line-strong);
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  font-family: var(--rb-font-chrome); font-weight: 700;
+  font-size: var(--rb-fs-label); text-transform: uppercase; letter-spacing: var(--rb-track-label);
+  color: var(--rb-text);
+}

@@ -171,6 +171,61 @@ final class TargetPhraseParser
             }
         }
 
+        // "Deal 6 to EACH OF up to two units." (Singularity ogn-105-298) - a partitive "each
+        // of" in front of a quantified phrase. It distributes the effect over the selection,
+        // which is what an effect applied to a multi-object target already does, so the two
+        // words carry nothing the node below does not; dropping them lets the "up to N"
+        // branch see the phrase it knows. Left in place, they made the determiner detection
+        // read "each" and the rest fail, so the card dealt 6 to nothing in particular.
+        $eachOfWords = 0;
+        /** Set only by the "you own" branch; ownership is not control (rules 183/189). */
+        $ownedBy = null;
+        if (array_slice($canonicalWords, 0, 2) === ['each', 'of']) {
+            $canonicalWords = array_slice($canonicalWords, 2);
+            $eachOfWords = 2;
+        }
+
+        // "You may play ONE OF THEM" (Void Rush sfd-188-221), "ready TWO OF THEM" (Arise!
+        // sfd-198-221), "recycle ONE OR BOTH OF THEM" (The Candlelit Sanctum ogn-291-298) -
+        // a partitive selection out of a pool an earlier step established, which is exactly
+        // what `fromAmong` means ("the pool a selection is drawn from"). The phrase differs
+        // from "from among them" only in wording, and only that wording was recognised, so
+        // every one of these came out as a bare unparsed clause with no target at all.
+        //
+        // "one or both" is read as "up to two": both halves of the disjunction are counts, and
+        // the pool these cards draw from is two cards deep, so the upper bound is the whole
+        // statement. The lower bound of one is not modelled anywhere in TargetNode and would
+        // need its own field to be; recording the bound the schema can hold is the honest
+        // half rather than none of it.
+        $partitiveCounts = ['one' => 1, 'two' => 2, 'three' => 3, 'both' => 2];
+        $partitiveEnd = null;
+        if (isset($partitiveCounts[$canonicalWords[0] ?? ''])) {
+            $partitiveQuantity = $partitiveCounts[$canonicalWords[0]];
+            if (($canonicalWords[1] ?? null) === 'of') {
+                $partitiveEnd = 2;
+            } elseif (($canonicalWords[1] ?? null) === 'or'
+                && isset($partitiveCounts[$canonicalWords[2] ?? ''])
+                && ($canonicalWords[3] ?? null) === 'of'
+            ) {
+                $partitiveQuantity = max($partitiveQuantity, $partitiveCounts[$canonicalWords[2]]);
+                $partitiveEnd = 4;
+            }
+        }
+        if ($partitiveEnd !== null && in_array($canonicalWords[$partitiveEnd] ?? null, ['them', 'these'], true)) {
+            return [
+                'target' => [
+                    'bindingId' => null,
+                    'determiner' => 'up_to',
+                    'quantity' => ['kind' => 'constant', 'amount' => $partitiveQuantity],
+                    'filter' => (object) [],
+                    'zone' => null,
+                    'reference' => null,
+                    'fromAmong' => ['role' => 'target_binding', 'targetBindingId' => null],
+                ],
+                'consumed' => $partitiveEnd + 1 + $eachOfWords,
+            ];
+        }
+
         $pos = 0;
         $count = count($canonicalWords);
         $quantity = null;
@@ -756,6 +811,8 @@ final class TargetPhraseParser
 
         $cardTypeIds = [];
         $hasKeywordIds = [];
+        /** Keyword words spliced out of the working list mid-loop; added back to `consumed`. */
+        $keywordAfterConnectorWords = 0;
         // "[Hidden] cards" - a keyword NAME used adjectivally before a noun,
         // distinct from the fixed ADJECTIVE_CONDITIONS list (stun/buff/ready/
         // token/mighty/exhaust are STATE words with their own NamedConditionId;
@@ -823,6 +880,27 @@ final class TargetPhraseParser
                 $pos++;
             }
 
+            // "Return a unit or [HIDDEN] CARD to its owner's hand" (Pack of Wonders
+            // ogn-181-298) - a keyword qualifying the SECOND type in the list. The prenominal
+            // keyword check above runs once, before this loop, so a keyword after the
+            // connector broke the continuation and the rest of the sentence was stranded.
+            // Same lookup, one word further on.
+            if ($this->keywordLookup !== null && $pos + 2 < $count
+                && in_array($canonicalWords[$pos], ['or', 'and'], true)
+            ) {
+                $secondKeyword = $this->normalizeKeywordWord($canonicalWords[$pos + 1]);
+                $afterKeyword = rtrim($canonicalWords[$pos + 2], 's');
+                if ($this->keywordLookup->isKnownKeywordId($secondKeyword)
+                    && (in_array($afterKeyword, self::OBJECT_TYPE_WORDS, true)
+                        || in_array($afterKeyword, self::GENERIC_OBJECT_WORDS, true))
+                ) {
+                    $hasKeywordIds[] = $secondKeyword;
+                    array_splice($canonicalWords, $pos + 1, 1);
+                    $count--;
+                    $keywordAfterConnectorWords++;
+                }
+            }
+
             $nextWord = $pos + 1 < $count ? rtrim($canonicalWords[$pos + 1], 's') : null;
             if ($pos + 1 < $count && in_array($canonicalWords[$pos], ['or', 'and'], true)
                 && ($nextWord !== null && (in_array($nextWord, self::OBJECT_TYPE_WORDS, true) || in_array($nextWord, self::GENERIC_OBJECT_WORDS, true)))
@@ -840,6 +918,50 @@ final class TargetPhraseParser
 
         if (!$matchedAnyObjectWord) {
             return null;
+        }
+
+        // "Disempower a unit THAT'S [EMPOWERED]" (Sanction ven-035-166) - the relative-clause
+        // spelling of a postnominal adjective. "that's" carries nothing of its own: it only
+        // attaches the adjective that follows, which the ADJECTIVE_CONDITIONS pass above
+        // already reads in the bare form ("an exhausted unit"). Skipped here rather than in
+        // the "something" branch alone, where it was first needed.
+        if (($canonicalWords[$pos] ?? null) === "that's"
+            && isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos + 1] ?? ''])
+        ) {
+            $namedConditions[] = self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos + 1]];
+            $pos += 2;
+        }
+
+        // "[Stun] a unit AT ITS LOCATION" (Heroic Charge unl-155-219) - the place another
+        // object occupies, which is `location_of_binding` (schema 2.135) rather than a
+        // battlefield the sentence named. "its" is left dangling for the antecedent pass.
+        if (array_slice($canonicalWords, $pos, 3) === ['at', 'its', 'location']) {
+            $zone = [
+                'zoneId' => 'battlefield', 'owner' => null,
+                'location' => TargetNodeFactory::forReference(
+                    ['role' => 'location_of_binding', 'targetBindingId' => null],
+                ),
+            ];
+            $pos += 3;
+        }
+
+        // "Deal 2 to all enemy units IN COMBAT" (Cannon Barrage ogn-127-298) and "Play a unit
+        // BANISHED WITH THIS" (Cursed Sarcophagus unl-148-219, The Zero Drive sfd-090-221) -
+        // two postnominal qualifiers whose NamedConditionIds (`is_in_combat`,
+        // `is_banished_with_me`) have been in the enum all along with no position to be
+        // reached from, so all three cards dropped the phrase and selected every enemy unit /
+        // every banished unit rather than the ones the card names.
+        //
+        // "banished" canonicalises to the Action `banish`, not to a distinct participle -
+        // checked at the tokenizer, since assuming a separate past-participle form is the
+        // mistake this file's own history records twice.
+        if (($canonicalWords[$pos] ?? null) === 'in' && ($canonicalWords[$pos + 1] ?? null) === 'combat') {
+            $namedConditions[] = 'is_in_combat';
+            $pos += 2;
+        }
+        if (array_slice($canonicalWords, $pos, 3) === ['banish', 'with', 'this']) {
+            $namedConditions[] = 'is_banished_with_me';
+            $pos += 3;
         }
 
         // "the unit YOU EXHAUSTED TO PAY FOR THIS ABILITY" (Forgotten Signpost unl-045-219,
@@ -875,6 +997,17 @@ final class TargetPhraseParser
             array_splice($canonicalWords, $pos + 1, 2);
             $count -= 2;
             $alliesWords = 2;
+        }
+
+        // "Put a Teemo unit YOU OWN into your hand" (Swift Scout ogn-263-298 and two
+        // reprints) - ownership, not control. Rules 183 and 189 keep them apart on purpose:
+        // control changes hands, ownership never does, so this card reaches a Teemo an
+        // opponent has taken. Reading it as controller='friendly' would quietly exclude
+        // exactly the case the card exists for, which is why it gets its own field rather
+        // than being folded onto the "you control" branch below.
+        if ($pos + 1 < $count && $canonicalWords[$pos] === 'you' && $canonicalWords[$pos + 1] === 'own') {
+            $ownedBy = ['role' => 'controller'];
+            $pos += 2;
         }
 
         if ($pos + 1 < $count && $canonicalWords[$pos] === 'you'
@@ -1343,6 +1476,16 @@ final class TargetPhraseParser
             $pos = $totalMightAt + 4;
         }
 
+        // "any number of enemy units here EACH WITH 5 [M] OR LESS" (Corrupted Dragon
+        // ven-091-166) - a distributive "each" in front of the comparison, saying the
+        // threshold applies per candidate rather than to the group. That is what this filter
+        // means anyway (a SelectorFilterNode tests one candidate at a time), so the word is
+        // consumed and adds nothing - unlike "TOTAL Might" above, which says the opposite and
+        // does need recording.
+        if (($canonicalWords[$pos] ?? null) === 'each' && ($canonicalWords[$pos + 1] ?? null) === 'with') {
+            $pos++;
+        }
+
         if ($statComparisons === [] && $pos + 2 < $count && $canonicalWords[$pos] === 'with' && $canonicalWords[$pos + 2] === 'might') {
             $filteredObjectMight = ['kind' => 'stat_ref', 'stat' => 'might', 'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']), 'aggregation' => null];
             if (in_array($canonicalWords[$pos + 1], ['less', 'more'], true) && array_slice($canonicalWords, $pos + 3, 1) === ['than']) {
@@ -1485,6 +1628,11 @@ final class TargetPhraseParser
         if ($includesAbilities) {
             $filter['includesAbilities'] = true;
         }
+        // Three corpus cards state ownership; the key stays off the other ~1000 selectors
+        // rather than carrying an unconditional null, same convention as the two above.
+        if ($ownedBy !== null) {
+            $filter['ownedBy'] = $ownedBy;
+        }
         // Added only when actually matched ("they control"/"they play",
         // Abandoned Hall unl-205-219) - omitted otherwise rather than
         // carrying an unconditional null, per this project's established
@@ -1513,9 +1661,9 @@ final class TargetPhraseParser
 
         return [
             'target' => $target,
-            // Plus any words spliced OUT of the working list above ("or allies"), which the
-            // caller still has in front of it and must step over.
-            'consumed' => $pos + $alliesWords,
+            // Plus any words spliced OUT of the working list above ("or allies", a leading
+            // "each of"), which the caller still has in front of it and must step over.
+            'consumed' => $pos + $alliesWords + $eachOfWords + $keywordAfterConnectorWords,
         ];
     }
 

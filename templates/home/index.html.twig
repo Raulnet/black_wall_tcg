@@ -1,78 +1,178 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}TCG{% endblock %}
+{% block title %}Console{% endblock %}
 
+{#
+    Accueil — archétype G, `docs/getdesign.md` §8.4, maquette `/design/home.html`.
+
+    Le jumbotron précédent a disparu, et pas pour être remplacé « par la même chose en plus
+    petit » : le défaut était la nature du contenu, pas sa taille. Un titre et un bouton sur
+    400 px, sur un outil où personne n'est à convertir, c'est un écran de démarrage qu'on
+    saute chaque jour. Le bandeau ci-dessous paie sa hauteur en portant l'état réel du
+    corpus, et la ligne de compteurs répond à « où en suis-je ? » avant tout clic.
+
+    Aucun chiffre n'est écrit en dur : ils viennent tous du dépôt de données ou du journal
+    de `riftbound:ast:generate`, et chacun mène à sa source.
+#}
 {% block body %}
-    {{ include('_navbar.html.twig', { active: 'home' }) }}
+    {{ include('_navbar.html.twig', { active: 'home', currentGame: game }) }}
 
-    <main class="container py-5">
-        <div class="p-4 p-md-5 mb-5 bg-body-tertiary rounded-3">
-            <div class="col-lg-8">
-                <h1 class="display-5 fw-bold">A multi-TCG engine</h1>
-                <p class="lead mb-4">
-                    Card rules text is compiled offline into structured knowledge, then played
-                    by a deterministic AI. Riftbound is the first supported game.
-                </p>
-                <div class="d-flex flex-wrap gap-2">
-                    <a class="btn btn-primary btn-lg" href="{{ path('app_game_index') }}">
-                        Browse the games
+    <main class="container-fluid px-4 py-4">
+        {#
+            Scanlines : l'un des rares endroits où la couche FX est autorisée (§16), parce
+            qu'aucune donnée à lire ne se trouve dessous. Le reste du décor est de la forme —
+            grille de fond et rail jaune portés par `.rb-hero`, pas de la couleur.
+        #}
+        <div class="rb-hero rb-fx-scanlines" data-rb-fx="on">
+            <div class="rb-hero__eyebrow">
+                {{ game ? game.name : 'Every game' }}{% if cardSetCount %} · {{ cardSetCount }} sets{% endif %}
+            </div>
+            <h1 class="rb-hero__title">Console</h1>
+            <p class="rb-hero__lead">
+                {#
+                    Un résumé calculé, pas une accroche : la phrase change quand l'état
+                    change, sinon elle ne mériterait pas la place qu'elle prend.
+                #}
+                {{ cardCount }} cards compiled into CardAst artifacts.
+                {{ deckCount }} deck{{ deckCount > 1 ? 's' }} imported,
+                {% if analysedDeckCount == deckCount %}
+                    all analysed.
+                {% else %}
+                    {{ deckCount - analysedDeckCount }} still without an analysis.
+                {% endif %}
+            </p>
+            <div class="rb-hero__actions">
+                <a class="btn btn-primary" href="{{ path('app_card_index') }}">Browse the cards</a>
+                <a class="btn btn-outline-primary" href="{{ path('app_deck_index') }}">Open a deck</a>
+                {% if game %}
+                    <a class="btn btn-link" href="{{ path('app_game_show', { id: game.id }) }}">
+                        {{ game.name }} details
                     </a>
-                    {% if not app.user %}
-                        <a class="btn btn-outline-primary btn-lg" href="{{ path('app_login') }}">
-                            Get started
-                        </a>
-                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        {# Chaque compteur mène à sa source : un chiffre qui ne mène nulle part finit ignoré. #}
+        <div class="rb-metricbar mb-5">
+            <a class="rb-metricbar__item text-decoration-none" href="{{ path('app_card_index') }}">
+                <span class="rb-metricbar__label">Cards</span>
+                <span class="rb-metricbar__value">{{ cardCount }}</span>
+            </a>
+            <a class="rb-metricbar__item text-decoration-none" href="{{ path('app_game_index') }}">
+                <span class="rb-metricbar__label">Card sets</span>
+                <span class="rb-metricbar__value">{{ cardSetCount }}</span>
+            </a>
+            <a class="rb-metricbar__item text-decoration-none" href="{{ path('app_deck_index') }}">
+                <span class="rb-metricbar__label">Decks</span>
+                <span class="rb-metricbar__value">{{ deckCount }}</span>
+            </a>
+            <div class="rb-metricbar__item">
+                <span class="rb-metricbar__label">Analysed</span>
+                <span class="rb-metricbar__value {{ analysedDeckCount < deckCount ? 'text-warning' }}">
+                    {{ analysedDeckCount }}<span class="rb-unit">/{{ deckCount }}</span>
+                </span>
+            </div>
+            {% for check in health|filter(c => c.label == 'Last generation') %}
+                <div class="rb-metricbar__item">
+                    <span class="rb-metricbar__label">Last AST run</span>
+                    <span class="rb-metricbar__value fs-6">{{ check.value }}</span>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="row g-4 mb-5">
+            {# « Reprendre » d'abord : c'est ce que cherche quelqu'un qui revient. #}
+            <div class="col-lg-7">
+                <h2 class="rb-hud-title">Resume</h2>
+                <div class="rb-frame">
+                    <div class="rb-frame__body p-0">
+                        {% for row in recentDecks %}
+                            <a class="rb-resume" href="{{ path('app_deck_show', { id: row.deck.id }) }}">
+                                <span class="rb-resume__name">{{ row.deck.name }}</span>
+                                <span class="rb-resume__meta">
+                                    {% if row.analysedAt %}
+                                        analysed {{ row.analysedAt|date('Y-m-d H:i') }}
+                                    {% else %}
+                                        never analysed
+                                    {% endif %}
+                                </span>
+                            </a>
+                        {% else %}
+                            <div class="rb-empty">
+                                <p class="rb-empty__title">No deck imported</p>
+                                <p class="rb-empty__text">
+                                    Deck lists are imported from the plugin resources.
+                                </p>
+                                <code class="rb-empty__cmd">php bin/console riftbound:decks:import</code>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            {#
+                Santé du pipeline : un état qui se dégrade doit être vu sans le chercher.
+                Chaque ligne porte son libellé ET sa valeur — la pastille de couleur est un
+                renfort, jamais l'information (§17.2).
+            #}
+            <div class="col-lg-5">
+                <h2 class="rb-hud-title">Pipeline health</h2>
+                <div class="rb-frame">
+                    <div class="rb-frame__body">
+                        {% for check in health %}
+                            <div class="rb-health {{ check.status == 'warning' ? 'rb-health--warn' }}{{ check.status == 'error' ? 'rb-health--error' }}">
+                                <span class="rb-health__dot"></span>
+                                {{ check.label }}
+                                <span class="rb-health__value">{{ check.value }}</span>
+                            </div>
+                            {% if check.command %}
+                                {# §14.3 : un prérequis manquant s'affiche avec la commande exacte. #}
+                                <code class="rb-empty__cmd d-block my-2">{{ check.command }}</code>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="row row-cols-1 row-cols-md-3 g-4">
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h2 class="card-title h5">Deck builder</h2>
-                        <p class="card-text text-body-secondary">
-                            Build a deck and let the analyzer compute its archetype, speed and
-                            mana curve.
-                        </p>
-                    </div>
-                    <div class="card-footer bg-transparent border-0 pb-3">
-                        <span class="badge text-bg-secondary">Coming soon</span>
-                    </div>
-                </div>
+        {#
+            Raccourcis, pas navigation. Trois tuiles et non quatre : chacune doit mener à un
+            écran qui existe, et l'import de deck comme la recherche par besoin (§11) n'en
+            ont pas encore. Une tuile morte coûte plus qu'une tuile manquante.
+        #}
+        <h2 class="rb-hud-title">Go straight to</h2>
+        <div class="row g-4">
+            <div class="col-md-6 col-xl-4">
+                <a class="rb-tile" href="{{ path('app_card_index') }}">
+                    <span class="rb-tile__title">Browse the cards</span>
+                    <p class="rb-tile__desc">
+                        {{ cardCount }} cards, filtered by set, domain, type or printed id.
+                    </p>
+                    <span class="rb-tile__go">Open &rarr;</span>
+                </a>
             </div>
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h2 class="card-title h5">Play</h2>
-                        <p class="card-text text-body-secondary">
-                            1v1 duels against an AI profile — aggressive, defensive, midrange
-                            or combo.
-                        </p>
-                    </div>
-                    <div class="card-footer bg-transparent border-0 pb-3">
-                        <span class="badge text-bg-secondary">Coming soon</span>
-                    </div>
-                </div>
+            <div class="col-md-6 col-xl-4">
+                <a class="rb-tile" href="{{ path('app_deck_index') }}">
+                    <span class="rb-tile__title">Browse the decks</span>
+                    <p class="rb-tile__desc">
+                        {{ deckCount }} decks with their composition and their analysis.
+                    </p>
+                    <span class="rb-tile__go">Open &rarr;</span>
+                </a>
             </div>
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h2 class="card-title h5">Replay &amp; analysis</h2>
-                        <p class="card-text text-body-secondary">
-                            Step through any turn, inspect every AI decision and test
-                            alternative lines.
-                        </p>
-                    </div>
-                    <div class="card-footer bg-transparent border-0 pb-3">
-                        <span class="badge text-bg-secondary">Coming soon</span>
-                    </div>
-                </div>
+            <div class="col-md-6 col-xl-4">
+                <a class="rb-tile" href="{{ path('app_card_index', { legality: 'banned' }) }}">
+                    <span class="rb-tile__title">Check the banlist</span>
+                    <p class="rb-tile__desc">
+                        The banned flag is curated by hand — no importer writes it.
+                    </p>
+                    <span class="rb-tile__go">Open &rarr;</span>
+                </a>
             </div>
         </div>
     </main>
 
-    <footer class="container border-top py-4">
+    <footer class="container-fluid px-4 border-top py-4">
         <p class="text-body-secondary mb-0">Black Wall TCG — personal R&amp;D project.</p>
     </footer>
 {% endblock %}

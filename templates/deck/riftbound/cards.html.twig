@@ -18,22 +18,23 @@
 
 {% for section in known|merge(unknown) %}
     {% set lines = sections[section] %}
-    <div class="card mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
+    <div class="mb-4">
+        <div class="rb-hud-title">
             <span>{{ labels[section]|default(section|capitalize) }}</span>
-            <span class="badge text-bg-secondary rounded-pill">
+            <span class="rb-num">
                 {{ lines|reduce((total, line) => total + line.quantity, 0) }}
             </span>
         </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+        <div class="rb-table-wrap rb-table-wrap--auto">
+            <table class="table rb-table rb-table--comfy">
+                <caption class="visually-hidden">{{ labels[section]|default(section|capitalize) }} section of {{ deck.name }}</caption>
                 <thead>
                     <tr>
-                        <th scope="col" class="text-end">#</th>
+                        <th scope="col" class="rb-num">#</th>
                         <th scope="col">Card</th>
                         <th scope="col">Domains</th>
-                        <th scope="col" class="text-end">Cost</th>
-                        <th scope="col" class="text-end">Might</th>
+                        <th scope="col" class="rb-num">Cost</th>
+                        <th scope="col" class="rb-num">Might</th>
                         <th scope="col">Rules</th>
                     </tr>
                 </thead>
@@ -41,7 +42,7 @@
                     {% for line in lines %}
                         {% set card = line.card %}
                         <tr>
-                            <td class="text-end fw-semibold">{{ line.quantity }}</td>
+                            <td class="rb-num fw-semibold">{{ line.quantity }}</td>
                             <th scope="row" class="fw-normal">
                                 <div class="d-flex align-items-center gap-2">
                                     {% if card.imgUrl %}
@@ -58,14 +59,10 @@
                             </th>
                             <td>
                                 <div class="d-flex flex-wrap gap-1">
-                                    {% for domain in card.domains %}
-                                        <span class="badge text-bg-light border">{{ domain.name }}</span>
-                                    {% else %}
-                                        <span class="text-body-secondary">—</span>
-                                    {% endfor %}
+                                    {{ include('card/_domains.html.twig', { domains: card.domains }) }}
                                 </div>
                             </td>
-                            <td class="text-end text-nowrap">
+                            <td class="rb-num">
                                 {% if card.energy is not null or card.power is not null %}
                                     {{ card.energy ?? 0 }}
                                     {%- if card.power %} + {{ card.power }}<span
@@ -74,10 +71,8 @@
                                     <span class="text-body-secondary">—</span>
                                 {% endif %}
                             </td>
-                            <td class="text-end">
-                                {{ card.might ?? '—' }}
-                            </td>
-                            <td class="small text-body-secondary">
+                            <td class="rb-num">{{ card.might ?? '—' }}</td>
+                            <td class="small rb-rules">
                                 {{ card.rulesText|default('')|nl2br }}
                             </td>
                         </tr>

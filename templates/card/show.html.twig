@@ -3,7 +3,7 @@
 {% block title %}{{ card.name }}{% endblock %}
 
 {% block body %}
-    {{ include('_navbar.html.twig', { active: 'card' }) }}
+    {{ include('_navbar.html.twig', { active: 'card', currentGame: game }) }}
 
     <main class="container py-5">
         <nav aria-label="breadcrumb">
@@ -22,32 +22,34 @@
             </ol>
         </nav>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-            <div>
-                <h1 class="h3 mb-1">
-                    {{ card.name }}
-                    {% if card.banned %}
-                        <span class="badge text-bg-danger align-middle ms-1">Banned</span>
-                    {% endif %}
-                </h1>
-                <p class="text-body-secondary mb-0 font-monospace">{{ card.originId }}</p>
+        {#
+            En-tête d'objet (§8.3). Pas de bouton « ← Retour » : le fil d'Ariane ci-dessus
+            *est* le bouton retour (§9.3), et en doubler la fonction rend son comportement
+            ambigu. Le nom de carte garde sa casse naturelle — §4.2 interdit les capitales
+            sur un nom propre.
+        #}
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">{{ card.name }}</h1>
+            <div class="rb-pagehead__meta">
+                <span class="rb-label rb-num">{{ card.originId }}</span>
+                {% if card.banned %}
+                    <span class="badge text-bg-danger">Banned</span>
+                {% endif %}
             </div>
-            <a class="btn btn-outline-secondary btn-sm"
-               href="{{ path('app_card_index', { game: game.id, set: card.cardSet.id }) }}">
-                Back to {{ card.cardSet.name }}
-            </a>
         </div>
 
         <div class="row g-4">
+            {# Illustration à gauche, contenu à droite : §12.1. #}
             <div class="col-12 col-md-5 col-lg-4">
                 {# The printed card carries most of the answer; the panel only restates it. #}
                 {% if card.imgUrl %}
-                    <img src="{{ card.imgUrl }}" alt="{{ card.name }}"
-                         class="img-fluid rounded shadow-sm">
+                    <img src="{{ card.imgUrl }}" alt="{{ card.name }}" class="rb-cut-md img-fluid">
                 {% else %}
-                    <div class="ratio ratio-1x1 bg-body-secondary rounded d-flex
-                                align-items-center justify-content-center">
-                        <span class="text-body-secondary">No image</span>
+                    {# Pas un `.rb-skeleton` : celui-ci veut dire « en cours de chargement ». #}
+                    <div class="ratio ratio-1x1 border">
+                        <div class="d-flex align-items-center justify-content-center rb-label">
+                            No illustration
+                        </div>
                     </div>
                 {% endif %}
             </div>

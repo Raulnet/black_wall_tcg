@@ -3,7 +3,7 @@
 {% block title %}{{ deck.name }}{% endblock %}
 
 {% block body %}
-    {{ include('_navbar.html.twig', { active: 'deck' }) }}
+    {{ include('_navbar.html.twig', { active: 'deck', currentGame: game }) }}
 
     {% set lines = sections|reduce((all, sectionLines) => all|merge(sectionLines), []) %}
 
@@ -20,49 +20,31 @@
             </ol>
         </nav>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-            <div>
-                <h1 class="h3 mb-1">{{ deck.name }}</h1>
-                <p class="text-body-secondary mb-0">
-                    {% if deck.owner %}
-                        Owned by {{ deck.owner.username ?? deck.owner.email }}
-                    {% else %}
-                        Preconstructed deck
-                    {% endif %}
-                </p>
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">{{ deck.name }}</h1>
+            <span class="rb-pagehead__count">
+                {{ lines|reduce((total, line) => total + line.quantity, 0) }}
+            </span>
+            <div class="rb-pagehead__meta">
+                <span class="rb-label">
+                    {% if deck.owner %}{{ deck.owner.username ?? deck.owner.email }}{% else %}Preconstructed{% endif %}
+                </span>
             </div>
-            <a class="btn btn-outline-secondary btn-sm" href="{{ path('app_game_show', { id: game.id }) }}">
-                Back to {{ game.name }}
-            </a>
         </div>
 
-        <div class="row row-cols-1 row-cols-sm-3 g-3 mb-5">
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <p class="text-body-secondary small mb-1">Cards</p>
-                        <p class="h4 mb-0">
-                            {{ lines|reduce((total, line) => total + line.quantity, 0) }}
-                        </p>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <p class="text-body-secondary small mb-1">Distinct cards</p>
-                        <p class="h4 mb-0">{{ lines|length }}</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <p class="text-body-secondary small mb-1">Sections</p>
-                        <p class="h4 mb-0">{{ sections|length }}</p>
-                    </div>
-                </div>
-            </div>
+        <div class="row row-cols-3 g-4 mb-5">
+            <div class="col"><div class="rb-stat">
+                <span class="rb-stat__label">Cards</span>
+                <span class="rb-stat__value">{{ lines|reduce((total, line) => total + line.quantity, 0) }}</span>
+            </div></div>
+            <div class="col"><div class="rb-stat">
+                <span class="rb-stat__label">Distinct cards</span>
+                <span class="rb-stat__value">{{ lines|length }}</span>
+            </div></div>
+            <div class="col"><div class="rb-stat">
+                <span class="rb-stat__label">Sections</span>
+                <span class="rb-stat__value">{{ sections|length }}</span>
+            </div></div>
         </div>
 
         {% if lines is empty %}

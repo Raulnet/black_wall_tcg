@@ -46,7 +46,13 @@ final class ActionEffectParser
     /** Zone canonicals as the Lexer actually emits them (single combined ZONE
      *  token, e.g. "battlefield" -> "battlefield zone") - see TargetPhraseParser's
      *  own $zoneWords for the same list used against a different trailer shape. */
-    private const ZONE_TRAILER_WORDS = ['hand', 'main deck', 'rune deck', 'base', 'battlefield zone', 'facedown zone', 'legend zone', 'chain', 'trash', 'champion zone', 'banishment'];
+    // 'play area' is the canonical the Lexer gives the printed word "board" - verified at the
+    // tokenizer, not guessed - and `board` has been a ZoneId since the enum was written with
+    // nothing able to name it here. "Put a Teemo unit you own into your hand from your
+    // Champion Zone OR THE BOARD" (Swift Scout ogn-263-298 and two reprints) is what needed
+    // it. Mapped to the 'board' ZoneId by the same canonical-to-id rewrite 'battlefield zone'
+    // already goes through further down.
+    private const ZONE_TRAILER_WORDS = ['hand', 'main deck', 'rune deck', 'base', 'battlefield zone', 'facedown zone', 'legend zone', 'chain', 'trash', 'champion zone', 'banishment', 'play area'];
     private const ZONE_TRAILER_DETERMINERS = ['your', 'the', 'a', 'an', 'any', 'that', 'their', 'this'];
     /** Prepositions introducing a Play/create_token destination trailer -
      *  wider than ActionEffectNode's own 'to'/'from' pair (see matchZoneTrailer's
@@ -165,7 +171,38 @@ final class ActionEffectParser
             // says "deal_damage"), not part of the amount itself.
             $pos++;
         }
+        /** Set only by the "add that much <resource>" branch below; null everywhere else. */
+        $resource = null;
+        $domain = null;
         $amount = null;
+
+        // "Discard 1. Deal ITS ENERGY COST AS DAMAGE to a unit at a battlefield." (Get
+        // Excited! ogn-008-298) - the amount is a stat read off an object an earlier step
+        // named, written as a possessive in front of the verb's own noun rather than through
+        // the "equal to" frame every other dynamic amount uses. The whole clause was dropped,
+        // so the card dealt an unspecified amount to nothing.
+        //
+        // "its" is the discarded card, left dangling for the antecedent pass - which has a
+        // binding to give it, since the bare "discard 1" path assigns `discarded_card_1`
+        // precisely so a later sentence can point at it. "as damage" is the verb's own noun
+        // (the effectId already says deal_damage) and carries nothing.
+        if ($effectId === 'deal_damage'
+            && ($canonicalWords[$pos] ?? null) === 'its'
+            && in_array($canonicalWords[$pos + 1] ?? null, ['energy', 'power'], true)
+            && ($canonicalWords[$pos + 2] ?? null) === 'cost'
+        ) {
+            $amount = [
+                'kind' => 'stat_ref',
+                'stat' => $canonicalWords[$pos + 1] . '_cost',
+                'of' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]),
+                'aggregation' => null,
+            ];
+            $pos += 3;
+            if (array_slice($canonicalWords, $pos, 2) === ['as', 'damage']) {
+                $pos += 2;
+            }
+        }
+
         if ($verb === 'gain') {
             // "gain N XP" is the confirmed real corpus order (number before
             // the word XP), not "gain XP N" - matchGain() already checks
@@ -189,6 +226,30 @@ final class ActionEffectParser
             $pos += 2;
             if ($effectId === 'deal_damage' && ($canonicalWords[$pos] ?? null) === 'damage') {
                 $pos++;
+            }
+
+            // "Pay any amount of [Rainbow] to [Add] THAT MUCH ENERGY" (Hextech Anomaly
+            // sfd-083-221) / "...to [Add] THAT MUCH [Rainbow]" (Ancient Henge sfd-117-221) -
+            // WHICH resource the chosen amount is added as. tryParseAddResource above reads
+            // the resource off a run of symbols immediately after the verb and returns early;
+            // these two cards put an amount in between, so they never reach it and the
+            // resource word was left behind while `resource` stayed null - an Add node saying
+            // how much and not of what.
+            //
+            // Both spellings appear, one per card: the bare word "Energy" (a Resource token)
+            // and the [Rainbow] symbol. Rule 163 gives Energy no domain and makes Power's the
+            // rune's, which is why only the symbol path sets one.
+            if ($effectId === 'add_resource') {
+                $resourceToken = $words[$pos] ?? null;
+                if (($canonicalWords[$pos] ?? null) === 'energy') {
+                    $resource = 'energy';
+                    $pos++;
+                } elseif ($resourceToken !== null && $resourceToken->type === LexicalTokenType::Symbol) {
+                    $cost = $this->symbolToResourceCost($resourceToken);
+                    $resource = $cost['resource'];
+                    $domain = $cost['domain'];
+                    $pos++;
+                }
             }
         } elseif (($equalTo = $this->matchEqualToAmount($canonicalWords, $words, $pos)) !== null) {
             $amount = $equalTo['amount'];
@@ -537,11 +598,45 @@ final class ActionEffectParser
                 }
             }
 
+            // "move an enemy unit FROM HERE to its base" (Janna, Savior sfd-053-221) - an
+            // ORIGIN named by the bare pronoun, the mirror of the "to here" destination read
+            // further down and unreadable by matchZoneTrailer for the same reason: it needs a
+            // ZONE_TRAILER_WORDS token and "here" is not one. The origin was dropped and took
+            // the destination behind it.
+            //
+            // "here" is the ability source's own location, the same reading every other
+            // "here" in this class resolves to.
+            if ($effectId === 'move' && array_slice($canonicalWords, $pos, 2) === ['from', 'here']) {
+                $fromZone = [
+                    'zoneId' => 'battlefield',
+                    'owner' => null,
+                    'location' => TargetNodeFactory::forReference(['role' => 'self']),
+                ];
+                $pos += 2;
+            }
+
             if (($canonicalWords[$pos] ?? null) === 'from') {
                 $zoneMatch = $this->matchZoneTrailer($canonicalWords, $pos + 1);
                 if ($zoneMatch !== null) {
                     $fromZone = $zoneMatch['zone'];
                     $pos = $zoneMatch['pos'];
+
+                    // "from your Champion Zone OR THE BOARD" (Swift Scout ogn-263-298 and its
+                    // two reprints) - a source named as several alternatives. `zoneId` keeps
+                    // the first, `alsoZoneIds` (schema 2.135) holds the rest, so every
+                    // consumer that reads the scalar keeps working. Looped rather than
+                    // written for one extra zone: nothing in the wording bounds the list.
+                    while (($canonicalWords[$pos] ?? null) === 'or') {
+                        $alsoMatch = $this->matchZoneTrailer($canonicalWords, $pos + 1);
+                        if ($alsoMatch === null) {
+                            break;
+                        }
+                        $fromZone['alsoZoneIds'] = [
+                            ...($fromZone['alsoZoneIds'] ?? []),
+                            $alsoMatch['zone']['zoneId'],
+                        ];
+                        $pos = $alsoMatch['pos'];
+                    }
                 }
             }
 
@@ -892,6 +987,30 @@ final class ActionEffectParser
             // that is still the LAST unread token, and skipping this one would
             // leave it stranded mid-stream - traded one silent loss for
             // another. Handing it forward keeps both halves of the sentence.
+            // "Put a Teemo unit you own INTO YOUR HAND FROM YOUR CHAMPION ZONE OR THE BOARD"
+            // (Swift Scout ogn-263-298 and two reprints) - the SOURCE written after the
+            // destination. The probe for it runs before the destination branch, so these
+            // three cards reached it with $pos still on "into" and lost the whole clause.
+            // Both sides, like every other independent trailer in this method.
+            if ($fromZone === null && ($canonicalWords[$pos] ?? null) === 'from') {
+                $lateFrom = $this->matchZoneTrailer($canonicalWords, $pos + 1);
+                if ($lateFrom !== null) {
+                    $fromZone = $lateFrom['zone'];
+                    $pos = $lateFrom['pos'];
+                    while (($canonicalWords[$pos] ?? null) === 'or') {
+                        $alsoMatch = $this->matchZoneTrailer($canonicalWords, $pos + 1);
+                        if ($alsoMatch === null) {
+                            break;
+                        }
+                        $fromZone['alsoZoneIds'] = [
+                            ...($fromZone['alsoZoneIds'] ?? []),
+                            $alsoMatch['zone']['zoneId'],
+                        ];
+                        $pos = $alsoMatch['pos'];
+                    }
+                }
+            }
+
             // "play a unit from hand TO A BATTLEFIELD YOU CONTROL, REDUCING ITS COST BY [E]3"
             // (Here to Help sfd-111-221) - the discount written AFTER the destination. The
             // probe for it runs before the "to" trailer, so a card in this order reached it
@@ -1201,6 +1320,24 @@ final class ActionEffectParser
         // the trade §2 of docs/CARDAST.md warns against. Leaving the whole
         // phrase unparsed keeps the gap honest until the clause around it is
         // actually modelled.
+        // "You control it UNTIL I LEAVE THE BOARD." (Akshan, Mischievous sfd-109-221) - a
+        // window scoped to the ability's own source rather than to game time, which is what
+        // DurationNode.kind='while_source_on_board' (schema 2.135) names. Rule 359.3.e.16
+        // uses this card as its worked example. Left unread, the gain_control read as
+        // permanent: a stolen gear that never came back.
+        //
+        // Read here rather than in the sentence-final trailer below because it is not one
+        // token but five, and because it takes no condition - unlike 'while_condition', the
+        // window is fixed by what the source is, not by a state to evaluate.
+        // Matched on CANONICALS, which are not the surface words: "board" canonicalises to the
+        // Zone 'play area' and "leave" to the Event 'leave'. Written against the spelling
+        // first, this branch matched nothing - the same trap recorded for "exhausted"/
+        // 'exhaust' and "at battlefields" earlier in this file.
+        if (array_slice($canonicalWords, $pos) === ['until', 'i', 'leave', 'the', 'play area']) {
+            $pendingDuration ??= ['kind' => 'while_source_on_board', 'condition' => null];
+            $pos += 5;
+        }
+
         $unreadTokens = array_slice($words, $pos);
         $duration = $pendingDuration;
         if ($duration === null && count($unreadTokens) === 1
@@ -1224,8 +1361,8 @@ final class ActionEffectParser
             'source' => null,
             'fromZone' => $fromZone,
             'toZone' => $toZone,
-            'resource' => null,
-            'domain' => null,
+            'resource' => $resource,
+            'domain' => $domain,
             'attribute' => $attribute,
             'attributeB' => null,
             'enterExhausted' => $enterExhausted,
@@ -1978,6 +2115,8 @@ final class ActionEffectParser
         // how a card refers to a battlefield without naming which.
         $locationWord = $canonicalWords[$pos] ?? null;
         $zoneWord = $locationWord === 'location' ? 'battlefield zone' : $locationWord;
+        // "the board" lexes as the Zone canonical 'play area'; the ZoneId is 'board'.
+        $zoneIdOverride = $locationWord === 'play area' ? 'board' : null;
         if (!in_array($zoneWord, self::ZONE_TRAILER_WORDS, true)) {
             return null;
         }
@@ -2064,9 +2203,54 @@ final class ActionEffectParser
                 $pos += 2;
             }
 
+            // "to a battlefield WHERE YOU HAVE UNITS" (Shadow Dash ven-148-166), "to a
+            // location WHERE THERE'S A UNIT WITH THE SAME CONTROLLER" (Temptation
+            // sfd-129-221) - the destination narrowed by what OCCUPIES it. Rule 197 makes a
+            // Location a place objects occupy, and `containsFilter` (schema 2.135) is the
+            // only field that can say anything about them: `namedConditions` describes the
+            // candidate itself.
+            //
+            // Two spellings, one meaning. "where you have X" states the occupants' controller
+            // in the verb, so 'friendly' is set here; "where there's X" states no controller
+            // and lets the phrase itself carry one, which is how Temptation's "with the same
+            // controller" reaches its own filter.
+            if (($canonicalWords[$pos] ?? null) === 'where') {
+                $occupantsAt = $pos + 1;
+                $occupantController = null;
+                if (($canonicalWords[$occupantsAt] ?? null) === 'you'
+                    && ($canonicalWords[$occupantsAt + 1] ?? null) === 'have'
+                ) {
+                    $occupantController = 'friendly';
+                    $occupantsAt += 2;
+                } elseif (in_array($canonicalWords[$occupantsAt] ?? null, ["there's", 'there are'], true)) {
+                    $occupantsAt++;
+                }
+
+                if ($occupantsAt > $pos + 1) {
+                    $occupantMatch = $this->targetParser->parse(array_slice($canonicalWords, $occupantsAt));
+                    if ($occupantMatch !== null) {
+                        $contains = $occupantMatch['target']['filter'];
+                        if ($occupantController !== null && is_array($contains)) {
+                            $contains['controller'] = $occupantController;
+                        }
+                        $location ??= [
+                            'bindingId' => null, 'determiner' => 'a', 'quantity' => null,
+                            'filter' => [
+                                'cardTypeIds' => ['battlefield'], 'tags' => [], 'lacksTags' => [],
+                                'controller' => null, 'namedConditions' => [],
+                                'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null,
+                            ],
+                            'zone' => null, 'reference' => null,
+                        ];
+                        $location['filter']['containsFilter'] = $contains;
+                        $pos = $occupantsAt + $occupantMatch['consumed'];
+                    }
+                }
+            }
+
             return ['zone' => $location !== null ? ['zoneId' => $zoneId, 'owner' => $owner, 'location' => $location] : ['zoneId' => $zoneId, 'owner' => $owner], 'pos' => $pos];
         } else {
-            $zoneId = str_replace(' ', '_', $zoneWord);
+            $zoneId = $zoneIdOverride ?? str_replace(' ', '_', $zoneWord);
             // "their" deliberately excluded from this owner inference -
             // unlike "your" (always the ability's controller), "their" is
             // genuinely ambiguous without seeing the sentence's subject (may
@@ -2199,6 +2383,35 @@ final class ActionEffectParser
                         'aggregation' => null,
                     ],
                     'right' => ['kind' => 'constant', 'amount' => $cost['amount']],
+                ]],
+                'pos' => $pos + 3,
+            ];
+        }
+
+        // "kill a unit WITH ENERGY COST NO MORE THAN MY MIGHT" (Noxian Demolitionist
+        // ven-080-166) - a ceiling that is a live stat rather than a printed symbol, the
+        // sibling of the "less than your points" form above. The at-most loop below reads
+        // only symbols, so this card lost its whole filter.
+        if (($canonicalWords[$pos] ?? null) === 'at most'
+            && ($canonicalWords[$pos + 1] ?? null) === 'my'
+            && in_array($canonicalWords[$pos + 2] ?? null, ['might', 'xp'], true)
+        ) {
+            return [
+                'comparisons' => [[
+                    'kind' => 'comparison',
+                    'operator' => 'less_than_or_equal',
+                    'left' => [
+                        'kind' => 'stat_ref',
+                        'stat' => ($stated ?? 'energy') . '_cost',
+                        'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
+                        'aggregation' => null,
+                    ],
+                    'right' => [
+                        'kind' => 'stat_ref',
+                        'stat' => $canonicalWords[$pos + 2],
+                        'of' => TargetNodeFactory::forReference(['role' => 'self']),
+                        'aggregation' => null,
+                    ],
                 ]],
                 'pos' => $pos + 3,
             ];

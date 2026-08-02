@@ -79,6 +79,63 @@ class DeckRepository extends ServiceEntityRepository
     }
 
     /**
+     * Le bloc « Reprendre » de l'accueil (`getdesign.md` §8.4) : les derniers decks touchés,
+     * avec l'âge de leur analyse.
+     *
+     * « Touché » est ici **la date de dernière analyse**, faute de mieux : `Deck` ne porte
+     * aucun horodatage de modification, et en inventer un demanderait une migration. C'est
+     * une approximation, mais une approximation honnête — un deck qu'on modifie est un deck
+     * qu'on réanalyse.
+     *
+     * Le `CASE WHEN` de tri n'est pas une coquetterie : PostgreSQL classe les NULL en
+     * **premier** en tri décroissant, donc un deck jamais analysé remonterait en tête du
+     * bloc censé montrer les plus récents. Le DQL n'ayant pas de `NULLS LAST`, le drapeau
+     * calculé est la façon portable de le dire — et il ne peut pas passer par `ORDER BY`
+     * directement : le DQL n'y accepte qu'un alias de `SELECT`.
+     *
+     * @return array<int, array{deck: Deck, analysedAt: ?\DateTimeImmutable}>
+     */
+    public function findRecentlyAnalysed(int $limit): array
+    {
+        $rows = $this->createQueryBuilder('d')
+            ->select('d', 'g', 'MAX(a.computedAt) AS analysedAt')
+            ->addSelect('CASE WHEN MAX(a.computedAt) IS NULL THEN 1 ELSE 0 END AS HIDDEN neverAnalysed')
+            ->innerJoin('d.game', 'g')
+            ->leftJoin('d.analyses', 'a')
+            ->groupBy('d.id')
+            ->addGroupBy('g.id')
+            ->orderBy('neverAnalysed', 'ASC')
+            ->addOrderBy('analysedAt', 'DESC')
+            ->addOrderBy('d.name', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult()
+        ;
+
+        return array_map(static fn (array $row): array => [
+            'deck' => $row[0],
+            'analysedAt' => is_string($row['analysedAt'])
+                ? new \DateTimeImmutable($row['analysedAt'])
+                : null,
+        ], $rows);
+    }
+
+    /**
+     * Nombre de decks portant au moins une analyse — le dénominateur « analyses à jour » de
+     * l'accueil. Compté en SQL : la collection `analyses` est chargée paresseusement, et la
+     * parcourir ferait une requête par deck.
+     */
+    public function countAnalysed(): int
+    {
+        return (int) $this->createQueryBuilder('d')
+            ->select('COUNT(DISTINCT d.id)')
+            ->innerJoin('d.analyses', 'a')
+            ->getQuery()
+            ->getSingleScalarResult()
+        ;
+    }
+
+    /**
      * Counted in SQL rather than through a collection on `Game`: the game details page
      * only shows the number and links to the decks view for the rest.
      */

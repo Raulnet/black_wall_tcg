@@ -1,11 +1,25 @@
+{#
+    Thème Neon Rift — `docs/getdesign.md`. Il s'enregistre comme un mode de couleur
+    Bootstrap 5.3 (`data-bs-theme`), la seule voie qui compose avec les composants JS
+    (modale, dropdown, offcanvas) sans `!important` et sans recompiler le SCSS (§7.1).
+#}
 <!DOCTYPE html>
-<html>
+<html lang="en" data-bs-theme="neon-rift">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block title %}TGC{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
+        {# Fichier plutôt que data-URI : §18 veut zéro couleur littérale dans un template. #}
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+        {#
+            Ordre strict (§7.1) : Bootstrap, puis les polices, puis le thème — qui ne fait
+            que dériver des variables CSS et doit donc passer en dernier. Les polices sont
+            auto-hébergées et non chargées depuis un CDN : §4 l'impose pour que le projet
+            reste utilisable hors ligne (`tools/design/fetch-fonts.py` les régénère).
+        #}
+        <link href="/css/fonts.css" rel="stylesheet">
+        <link href="/css/theme-neon-rift.css" rel="stylesheet">
 
         {% block stylesheets %}
         {% endblock %}
@@ -13,6 +27,8 @@
     <body>
         {% block body %}{% endblock %}
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+        {# Raccourci « / » de la recherche globale (§9.5) — le seul JS maison du projet. #}
+        <script src="/js/navbar.js" defer></script>
         {% block javascripts %}
         {% endblock %}
     </body>
