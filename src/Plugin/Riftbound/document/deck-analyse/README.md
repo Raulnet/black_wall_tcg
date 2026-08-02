@@ -147,6 +147,11 @@ Quatre décisions valent d'être écrites, parce que chacune aurait pu se prendr
 Les cartes sortent **avant** que les cartes entrent, et les copies sorties retournent au
 sideboard : `out: [X => 3], in: [X => 2]` laisse donc 2 copies de X, pas 5.
 
+Depuis que les analyses sont **versionnées**, une analyse post-side n'écrase plus la manche 1
+— elle est la version suivante du même deck —, et la colonne `cards` est le seul endroit de
+la base où la composition post-substitution est écrite. C'était l'objection principale à ce
+mécanisme, elle est levée.
+
 Mesuré sur les deux decks Lux, en entrant `Cull the Weak` (la pièce qui déclenche le
 Deathknell d'Ekko) contre `Stupefy` :
 
@@ -161,6 +166,14 @@ devient mesurable après side. Le garde-fou a d'ailleurs servi tout de suite : d
 
 <a id="utilisation"></a>
 ## Utilisation
+
+```bash
+# Analyse tous les decks Riftbound, une version de plus par deck.
+php bin/console app:deck:analyse --game=riftbound
+
+# Un seul deck, par nom exact ou par id.
+php bin/console app:deck:analyse --deck="Zed Champion Deck"
+```
 
 ```php
 // Le service est autowiré ; l'analyseur du jeu est résolu depuis $deck->getGame().
@@ -179,6 +192,15 @@ $analyse = $deckAnalyseService->analyse($deck, [
 $analyse->getOpeningHandProbabilities();
 $analyse->getParameters();                // les hypothèses effectives du calcul
 $analyse->getComputedAt();
+$analyse->getVersion();                   // 1, 2, 3… par deck
+$analyse->getAlgorithmVersion();          // RiftboundDeckAnalyse::ALGORITHM_VERSION
+
+// La composition **réellement analysée** — post-substitution, ce que ni Deck ni DeckCard
+// n'enregistrent. Valeur réelle mesurée sur « Zed » (56 cartes, 6 sections) :
+// ['legend' => ['ven-143-166' => 1], 'champion' => ['ven-112-166' => 1],
+//  'main' => ['ogn-185-298' => 2, 'ven-002-166' => 3, …],
+//  'rune' => […], 'battlefield' => […], 'sideboard' => []]
+$analyse->getCards();
 
 // KPI 2 : trois lectures. Valeur réelle mesurée sur « Annie Proving Grounds » :
 // ['ogn-170-298' => ['name' => 'Morbid Return', 'copies' => 3,

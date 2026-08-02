@@ -8,6 +8,7 @@ use App\Core\Contract\DeckAnalyseInterface;
 use App\Core\Deck\Analysis\DeckAnalyseResult;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
+use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Kpi\RiftboundAnalysisWindow;
 use App\Plugin\Riftbound\Kpi\RiftboundBoardKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundComboKpi;
@@ -56,6 +57,23 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
 {
     /** Plugin key of `.agent/plugin.md`, matched against `Game::getSlug()`. */
     public const GAME_SLUG = 'riftbound';
+
+    /**
+     * Version of the Riftbound KPI algorithm, stored on every `DeckAnalyse` produced here.
+     *
+     * **Bump it whenever a stored number could change for an unchanged deck.** Adding a KPI,
+     * correcting a formula, moving a rules-grounded default all qualify. `major.minor`, where
+     * minor adds and major changes an existing answer — the distinction matters because two
+     * analyses of the same major are comparable KPI by KPI, and two of different majors are
+     * not.
+     *
+     * History, all of it visible in the git log of `Kpi/`:
+     * - `1.0` — the 22 KPI and the usage bound as of the addition of KPI 20-22.
+     */
+    public const ALGORITHM_VERSION = '1.0';
+
+    /** The section ids of the stored composition snapshot, in deck-list order. */
+    private const SNAPSHOT_SECTIONS = ['legend', 'champion', 'main', 'rune', 'battlefield', 'sideboard'];
 
     /**
      * Rules-grounded defaults; a caller override always wins. `targetCards`, `combos` and
@@ -110,6 +128,11 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         return $game->getSlug() === self::GAME_SLUG;
     }
 
+    public function algorithmVersion(): string
+    {
+        return self::ALGORITHM_VERSION;
+    }
+
     public function analyse(Deck $deck, array $parameters = []): DeckAnalyseResult
     {
         // The substitution runs before anything reads the deck: sideboarding changes the
@@ -146,8 +169,64 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
             combatModifiers: $this->boardKpi->combatModifiers($composition, $window),
             legendProfile: $this->permissionKpi->legendProfile($composition, $window),
             maxUses: $this->usageBound->maxUses($composition, $window),
+            cards: $this->snapshot($composition),
             parameters: $parameters,
         );
+    }
+
+    /**
+     * The composition the KPI above were computed on, section by section, card by card.
+     *
+     * It duplicates `DeckCard` on purpose, and that is the whole point: a `Deck` is mutable
+     * and a stored analysis is not, so without this an old version silently becomes a set of
+     * numbers about a deck that no longer exists. It is also the only place a
+     * **post-substitution** deck is written down — `RiftboundSideboardSubstitution` moves
+     * copies between `main` and `sideboard` before any KPI runs, and nothing in the database
+     * records that the analysed deck was the game 2 configuration.
+     *
+     * The sections are always all six, empty ones included: a reader comparing two versions
+     * must be able to tell "no battlefield in this deck" from "this version predates the
+     * battlefield section", and only a present-but-empty key says the first.
+     *
+     * @return array<string, array<string, int>> section id => origin id => copies
+     */
+    private function snapshot(RiftboundDeckComposition $composition): array
+    {
+        $piles = [
+            'legend' => $this->single($composition->championLegend),
+            'champion' => $this->single($composition->chosenChampion),
+            'main' => $composition->mainCards,
+            'rune' => $composition->runeCards,
+            'battlefield' => $composition->battlefields,
+            'sideboard' => $composition->sideboardCards,
+        ];
+
+        $snapshot = [];
+        foreach (self::SNAPSHOT_SECTIONS as $section) {
+            $cards = [];
+            foreach ($piles[$section] as $originId => $entry) {
+                $cards[(string) $originId] = $entry['quantity'];
+            }
+
+            ksort($cards);
+            $snapshot[$section] = $cards;
+        }
+
+        return $snapshot;
+    }
+
+    /**
+     * The Legend and the Chosen Champion are carried as single cards rather than piles —
+     * there is exactly one of each — so they are wrapped into the same shape here instead of
+     * giving the snapshot two code paths.
+     *
+     * @return array<string, array{quantity: int}>
+     */
+    private function single(?CardRiftbound $card): array
+    {
+        $originId = $card?->getOriginId();
+
+        return $originId === null || $originId === '' ? [] : [$originId => ['quantity' => 1]];
     }
 
     /**

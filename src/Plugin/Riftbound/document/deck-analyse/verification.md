@@ -5,16 +5,18 @@
 
 
 ```bash
-php bin/phpunit                                    # 136 tests, tous verts
+php bin/phpunit                                    # 142 tests, tous verts
 php bin/console lint:container                     # OK
 php bin/console debug:container --tag=app.deck_analyse
 make db && docker compose exec php php bin/console doctrine:schema:validate
+docker compose exec php php bin/console app:deck:analyse --game=riftbound
 ```
 
-- **82 tests dédiés** (13 + 4 + 51 + 11 + 3) : `HypergeometricTest` (dont le cas de référence
-  40 cartes / 3 copies / main de 4 ≈ 27,73 %), `DeckAnalyseServiceTest` (dispatch, upsert,
-  échec bruyant), `RiftboundDeckAnalyseTest` (un test par KPI + la borne d'usage),
-  `RiftboundRecursionProfilerTest` (lecture d'AST et matching). **Chaque valeur attendue
+- **117 tests dédiés** (13 + 7 + 86 + 11) : `HypergeometricTest` (dont le cas de référence
+  40 cartes / 3 copies / main de 4 ≈ 27,73 %), `DeckAnalyseServiceTest` (dispatch,
+  versionnage, échec bruyant), `RiftboundDeckAnalyseTest` (un test par KPI, la borne d'usage
+  et le snapshot de composition), `RiftboundRecursionProfilerTest` (lecture d'AST et
+  matching). **Chaque valeur attendue
   est écrite à la main en coefficients binomiaux dans le commentaire du test** — asserter
   contre une valeur produite par le code ne prouverait que sa cohérence avec lui-même.
 - Les KPI probabilistes sont testés sur des **fixtures AST contrôlées**
@@ -111,6 +113,25 @@ sans aucune copie `[Reaction]` et sans réponse payable au T1, et son Legend por
 ability `[Action]` à coût nul disponible dès le tour 1.** Les deux KPI répondent sur le même
 deck et aucun ne le voit seul — c'est précisément pour ça qu'ils sont dans la même famille
 ([`kpi-permission.md`](kpi-permission.md)).
+
+<a id="versionnage"></a>
+## Le versionnage, vérifié en base
+
+Les tests unitaires couvrent l'ajout, le remplacement et le premier `--replace` sur un deck
+sans historique. Le comportement a aussi été rejoué sur la vraie base, parce que le
+numérotage `max + 1` et la contrainte d'unicité ne s'observent qu'en SQL :
+
+| Commande | Résultat en base |
+|---|---|
+| `app:deck:analyse --deck="Shen Champion Deck"` | v1 |
+| la même, relancée | v2 — la v1 est intacte |
+| `… --replace --on-the-draw` | **toujours v2**, `parameters.onThePlay` passé à `false` |
+
+`doctrine:schema:validate` a d'ailleurs trouvé une erreur que la migration écrite à la main
+avait : passer de `OneToOne` à `ManyToOne` ne supprime pas seulement l'index unique sur
+`deck_id`, il faut aussi **créer l'index simple** que Doctrine attend sur une colonne de
+jointure. La migration remplaçait l'un sans créer l'autre, et seul `schema:validate` le
+disait — les tests passaient, la commande tournait.
 
 <a id="bugs-trouves"></a>
 ## Quatre défauts trouvés par la vérification sur données réelles

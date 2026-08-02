@@ -8,21 +8,28 @@ use App\Repository\DeckAnalyseRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * The current analysis of one deck: twenty-three KPI payloads, the parameters they were
- * computed with, and when. Most are hypergeometric; `maxUses` is a bound, `runeEconomy` a
- * pair of thresholds and `legendProfile` a set of permissions, each of which says so on its
- * own column.
+ * One analysis of one deck: twenty-three KPI payloads, the composition they were computed
+ * on, the parameters and the algorithm version that produced them, and when. Most payloads
+ * are hypergeometric; `maxUses` is a bound, `runeEconomy` a pair of thresholds and
+ * `legendProfile` a set of permissions, each of which says so on its own column.
  *
- * One row per deck, overwritten at each recomputation — no history in this batch, hence
- * the `OneToOne`. The KPI live in JSON columns because their shape is owned by the game
- * plugin that produced them (`.agent/database.md`: JSON only when the format is too
- * variable for fixed columns); the Core stores and returns them without interpreting.
+ * **A deck holds a history of these, not one.** It used to be a `OneToOne` overwritten at
+ * every run, which made two things impossible: keeping the game 1 and the post-sideboard
+ * analyses of the same deck side by side, and telling whether a number moved because the
+ * deck changed or because the algorithm did. `$version`, `$algorithmVersion` and `$cards`
+ * are the three answers to that, and they are only useful together — a version number with
+ * no snapshot of what it described is a label on an empty box.
+ *
+ * The KPI live in JSON columns because their shape is owned by the game plugin that produced
+ * them (`.agent/database.md`: JSON only when the format is too variable for fixed columns);
+ * the Core stores and returns them without interpreting.
  *
  * Probabilities are always fractions in `[0, 1]`, never percentages. Cards are keyed by
  * `Card::getOriginId()` rather than by database id, so a payload stays readable and
  * survives a reimport of the corpus.
  */
 #[ORM\Entity(repositoryClass: DeckAnalyseRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_deck_analyse_version', columns: ['deck_id', 'version'])]
 class DeckAnalyse
 {
     #[ORM\Id]
@@ -30,11 +37,53 @@ class DeckAnalyse
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\OneToOne(inversedBy: 'analyse')]
-    #[ORM\JoinColumn(nullable: false, unique: true, onDelete: 'CASCADE')]
+    #[ORM\ManyToOne(inversedBy: 'analyses')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Deck $deck = null;
 
-    /** When the analysis was produced — rewritten at every recomputation. */
+    /**
+     * Sequence number **within one deck**, starting at 1 — not a global id, and not a
+     * timestamp: `computedAt` already orders in time, and two analyses of the same deck are
+     * compared by version because that is the axis a reader thinks in.
+     *
+     * A unique constraint on `(deck_id, version)` guards it. The next value is read as
+     * `max + 1`, which races under concurrent writes — the constraint then makes the second
+     * writer fail loudly rather than silently reuse a number, which is the right trade for a
+     * local offline tool.
+     */
+    #[ORM\Column]
+    private int $version = 1;
+
+    /**
+     * The version of the plugin algorithm that produced the payloads, verbatim from
+     * `DeckAnalyseInterface::algorithmVersion()`.
+     *
+     * It is what separates "this deck changed" from "the code changed" when two versions
+     * disagree. The Core stores the string and never parses it: ordering and meaning belong
+     * to the plugin that issued it.
+     */
+    #[ORM\Column(length: 32)]
+    private ?string $algorithmVersion = null;
+
+    /**
+     * The composition the KPI were computed on: section id => card origin id => copies.
+     *
+     * A deliberate duplicate of `DeckCard`, because a `Deck` is mutable and a stored analysis
+     * is not — without it, an old version becomes a set of numbers describing a deck that no
+     * longer exists. It is also the only record that a given analysis was run on a
+     * **post-substitution** deck: the game-2 configuration exists nowhere else in the
+     * database.
+     *
+     * Produced by the plugin rather than derived here: the Core could group `DeckCard` by
+     * section without knowing any game concept, but it would write down the deck *on disk*
+     * rather than the deck *analysed*, and those differ exactly when the snapshot matters.
+     *
+     * @var array<string, array<string, int>>
+     */
+    #[ORM\Column]
+    private array $cards = [];
+
+    /** When this version was produced. */
     #[ORM\Column]
     private ?\DateTimeImmutable $computedAt = null;
 
@@ -643,6 +692,48 @@ class DeckAnalyse
     public function getComputedAt(): ?\DateTimeImmutable
     {
         return $this->computedAt;
+    }
+
+    public function getVersion(): int
+    {
+        return $this->version;
+    }
+
+    public function setVersion(int $version): static
+    {
+        $this->version = $version;
+
+        return $this;
+    }
+
+    public function getAlgorithmVersion(): ?string
+    {
+        return $this->algorithmVersion;
+    }
+
+    public function setAlgorithmVersion(string $algorithmVersion): static
+    {
+        $this->algorithmVersion = $algorithmVersion;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, array<string, int>>
+     */
+    public function getCards(): array
+    {
+        return $this->cards;
+    }
+
+    /**
+     * @param array<string, array<string, int>> $cards
+     */
+    public function setCards(array $cards): static
+    {
+        $this->cards = $cards;
+
+        return $this;
     }
 
     public function setComputedAt(\DateTimeImmutable $computedAt): static

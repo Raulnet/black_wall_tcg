@@ -907,6 +907,71 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
+     * The composition snapshot names every card of every section, including the two the KPI
+     * never sample as a pile — the sideboard and the battlefields — and the two that are a
+     * single card, the Legend and the Chosen Champion.
+     *
+     * The six sections are always present, empty ones included: a reader comparing two
+     * versions has to be able to tell "no battlefield in this deck" from "this version
+     * predates the battlefield section".
+     */
+    public function test_it_snapshots_the_composition_it_computed_on(): void
+    {
+        $cards = $this->analyser->analyse($this->deck)->cards;
+
+        self::assertSame(
+            ['legend', 'champion', 'main', 'rune', 'battlefield', 'sideboard'],
+            array_keys($cards),
+        );
+
+        self::assertSame([self::LEGEND => 1], $cards['legend']);
+        self::assertSame([self::ANNIE => 1], $cards['champion'], 'One copy, whatever the main deck holds.');
+        self::assertSame(3, $cards['main'][self::FIRESTORM]);
+        self::assertSame(28, $cards['main'][self::FILLER]);
+        self::assertSame(40, array_sum($cards['main']));
+
+        // The rune deck is 6/6 by colour; the snapshot has to name the cards, which
+        // `runeSplit` alone cannot do.
+        self::assertSame(['ogn-100-298' => 6, 'ogn-101-298' => 6], $cards['rune']);
+        self::assertSame([self::CLIMB => 2, self::PAPERTREE => 1], $cards['battlefield']);
+
+        // Sorted by origin id, not by deck-list order: the snapshot is compared between
+        // versions, and two runs of the same deck must produce byte-identical JSON.
+        self::assertSame([self::FIRESTORM => 2, self::TURN_TO_DUST => 3], $cards['sideboard']);
+    }
+
+    /**
+     * The snapshot is the **post-substitution** deck, and it is the only place that deck is
+     * ever written down: `Deck`/`DeckCard` hold the game 1 list, and a stored analysis of a
+     * game 2 configuration would otherwise be a set of numbers with no way to tell which deck
+     * they described.
+     */
+    public function test_the_snapshot_reflects_the_substitution_rather_than_the_stored_deck(): void
+    {
+        $cards = $this->analyser->analyse($this->deck, [
+            'sideboard' => ['out' => [self::FILLER => 3], 'in' => [self::TURN_TO_DUST => 3]],
+        ])->cards;
+
+        self::assertSame(25, $cards['main'][self::FILLER], '28 − 3.');
+        self::assertSame(3, $cards['main'][self::TURN_TO_DUST], 'Came in from the sideboard.');
+        self::assertSame(40, array_sum($cards['main']), 'The deck size is unchanged.');
+
+        self::assertArrayNotHasKey(self::TURN_TO_DUST, $cards['sideboard'], 'All 3 copies left.');
+        self::assertSame(3, $cards['sideboard'][self::FILLER], 'The copies taken out went back.');
+    }
+
+    /**
+     * The algorithm version is a property of the analyser, not of one run: it is what tells a
+     * reader whether two stored analyses are comparable, so it must not move with the
+     * parameters.
+     */
+    public function test_it_reports_a_stable_algorithm_version(): void
+    {
+        self::assertSame(RiftboundDeckAnalyse::ALGORITHM_VERSION, $this->analyser->algorithmVersion());
+        self::assertMatchesRegularExpression('/^\d+\.\d+$/', $this->analyser->algorithmVersion());
+    }
+
+    /**
      * The sideboard is a reserve, not a pile: with no substitution declared, the analysis
      * is the game 1 configuration it has always been, and the 5 sideboard copies of the
      * fixture are invisible to every KPI.

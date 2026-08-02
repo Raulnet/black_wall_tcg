@@ -51,7 +51,9 @@ cartes vues au tour T ». C'était implicite tant que tout vivait dans une class
 copies qui divergent est exactement le risque qu'un découpage introduit, et cet objet est ce
 qui l'empêche.
 
-**Pas de commande console, pas de contrôleur, pas d'API** dans ce lot — délibéré.
+**Commande console : `app:deck:analyse`.** Elle est générique et vit dans `src/Command/`,
+pas dans ce plugin — le dispatch par `Game::getSlug()` vit déjà dans le Core, donc elle ne
+nomme aucun jeu. Toujours **pas de contrôleur ni d'API** : voir [les pistes](#pistes).
 
 <a id="seuil-de-consistance"></a>
 ## Le seuil de consistance par défaut — **tranché : 0,85 → 0,5** (2026-08-02)
@@ -111,13 +113,14 @@ couche de simulation (`GameSimulator`) pourrait un jour la remplacer par une vra
   effets de pioche typés avec leur déclencheur : un futur `CardKnowledge` pourrait produire
   une estimation *dérivée et explicable* d'`extraDrawsByTurn` plutôt qu'un nombre saisi à
   la main. C'est du ressort de la couche au-dessus, et c'est la première étape de [« État des données »](usage-bound.md#flow).
-- **Historiser les analyses — le sideboard en fait une nécessité, pas un confort.**
-  La substitution est désormais **calculable** ([`sideboard`](README.md#sideboard)) : on sait
-  produire les KPI de la manche 2. Ce qui manque, c'est de pouvoir en **garder** plusieurs.
-  L'entité est `OneToOne` : une seule analyse courante par deck, donc analyser post-side
-  écrase la manche 1. Or une partie se joue en **Best of 3** (règle 486 : premier à deux Game
-  Wins). Il faudrait un `OneToMany` + une clé de configuration (« pré-side » / « post-side vs
-  archétype X ») — un travail de persistance, plus de calcul.
+- **Historiser les analyses — fait.** L'entité est passée en `OneToMany` : chaque calcul
+  écrit une version de plus, avec le numéro de version de l'algorithme et un snapshot de la
+  composition analysée ([`docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md#versionnage)).
+  La manche 1 et la manche 2 d'un même deck coexistent donc, et le snapshot est le seul
+  endroit où la composition post-substitution est écrite.
+  **Ce qui reste ouvert** : rien ne *nomme* une version. On sait que la v2 porte sur un deck
+  différent de la v1 parce que les snapshots diffèrent, pas qu'elle est « post-side contre
+  l'archétype X ». Une clé de configuration libre sur la version serait la suite.
   Ça touche aussi les hypothèses par défaut : `onThePlay` est fixé alors qu'en Bo3 le
   perdant choisit généralement de commencer la manche suivante, et les Battlefields tournent
   d'une manche à l'autre (486.5) — sans effet ici, l'analyse ne les modélise pas.
@@ -128,8 +131,10 @@ couche de simulation (`GameSimulator`) pourrait un jour la remplacer par une vra
 - **Extraire les KPI en classes dédiées** (`App\Plugin\Riftbound\Kpi\*`) si l'un d'eux
   grossit — les signatures ont été pensées pour que ce soit un déplacement, pas une
   réécriture.
-- **Exposer les KPI** (commande console, API `GET /api/deck/{id}/analyse`, vue Twig) :
-  hors périmètre de ce lot, rien ne consomme encore l'entité.
+- **Exposer les KPI au-delà de la console.** `app:deck:analyse` calcule et persiste, mais
+  rien ne *lit* l'entité : l'API `GET /api/deck/{id}/analyse` et la vue Twig restent à faire,
+  et c'est là que le choix d'une version (`?version=2`, ou la dernière par défaut) devra être
+  tranché côté lecture.
 - **Modes de jeu autres que le Duel** : les paramètres existent déjà (`drawsPerTurn`,
   `onThePlay`), mais la suppression de la première pioche des modes FFA n'est pas modélisée.
 

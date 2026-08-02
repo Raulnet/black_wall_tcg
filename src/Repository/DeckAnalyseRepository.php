@@ -20,11 +20,44 @@ class DeckAnalyseRepository extends ServiceEntityRepository
     }
 
     /**
-     * The upsert lookup of `DeckAnalyseService`: at most one analysis per deck, so this
-     * is the whole query surface the domain needs for now.
+     * The newest version of a deck's analysis, or null when it has never been analysed.
+     *
+     * `findOneBy` with an order rather than `findOneByDeck`, which no longer means anything:
+     * a deck holds a history, so "the analysis of this deck" is a question with as many
+     * answers as there are versions.
      */
-    public function findOneByDeck(Deck $deck): ?DeckAnalyse
+    public function findLatestByDeck(Deck $deck): ?DeckAnalyse
     {
-        return $this->findOneBy(['deck' => $deck]);
+        return $this->findOneBy(['deck' => $deck], ['version' => 'DESC']);
+    }
+
+    public function findOneByDeckAndVersion(Deck $deck, int $version): ?DeckAnalyse
+    {
+        return $this->findOneBy(['deck' => $deck, 'version' => $version]);
+    }
+
+    /**
+     * The version the next analysis of this deck must take: `max + 1`, or 1 for a deck that
+     * has none.
+     *
+     * Read from the database rather than from `count($deck->getAnalyses())`, because a
+     * deleted version must not hand its number to a new one — a history whose numbers get
+     * reused is a history that lies.
+     */
+    public function nextVersionFor(Deck $deck): int
+    {
+        if ($deck->getId() === null) {
+            return 1;
+        }
+
+        $highest = $this->createQueryBuilder('a')
+            ->select('MAX(a.version)')
+            ->andWhere('a.deck = :deck')
+            ->setParameter('deck', $deck)
+            ->getQuery()
+            ->getSingleScalarResult()
+        ;
+
+        return (int) $highest + 1;
     }
 }

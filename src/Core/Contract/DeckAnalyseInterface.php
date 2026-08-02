@@ -28,6 +28,23 @@ interface DeckAnalyseInterface
     public function supports(Game $game): bool;
 
     /**
+     * The version of **this analyser's algorithm**, stored on every `DeckAnalyse` it
+     * produces. It is what makes two stored analyses comparable — or tells the reader they
+     * are not.
+     *
+     * The Core neither parses nor orders it: it is an opaque string owned by the plugin,
+     * exactly like `AstAssembler::SCHEMA_VERSION` is owned by the CardAst pipeline. What the
+     * contract does fix is **when it must move**: whenever a stored number could change for
+     * an unchanged deck. Adding a KPI, correcting a formula and changing a rules-grounded
+     * default all qualify; renaming a private method does not.
+     *
+     * Without it, a version history is a list of numbers with no way to know whether a
+     * difference between two of them came from the deck or from the code — which is the one
+     * question a history exists to answer.
+     */
+    public function algorithmVersion(): string;
+
+    /**
      * @param array<string, mixed> $parameters caller overrides; the implementation fills
      *                                         the rest with its own rules-grounded
      *                                         defaults and echoes the merged set back in

@@ -82,6 +82,7 @@ final class RiftboundSideboardSubstitution
             chosenChampion: $composition->chosenChampion,
             sideboardCards: $sideboard,
             battlefields: $composition->battlefields,
+            runeCards: $composition->runeCards,
         );
     }
 

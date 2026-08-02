@@ -28,6 +28,7 @@ final class RiftboundDeckCompositionBuilder
         $mainCards = [];
         $mainDeckSize = 0;
         $runeSplit = [];
+        $runeCards = [];
         $runeDeckSize = 0;
         $legend = null;
         $champion = null;
@@ -50,6 +51,9 @@ final class RiftboundDeckCompositionBuilder
                 case RiftboundDeckListParser::SECTIONS['runes']:
                     $colour = $this->runeColour($card);
                     $runeSplit[$colour] = ($runeSplit[$colour] ?? 0) + $quantity;
+                    // Kept by card as well as by colour: the KPI only ever ask the colour,
+                    // the stored composition snapshot has to name the card.
+                    $this->addCard($runeCards, $card, $quantity);
                     $runeDeckSize += $quantity;
                     break;
                 case RiftboundDeckListParser::SECTIONS['legend']:
@@ -83,6 +87,7 @@ final class RiftboundDeckCompositionBuilder
             chosenChampion: $champion,
             sideboardCards: $sideboardCards,
             battlefields: $battlefields,
+            runeCards: $runeCards,
         );
     }
 

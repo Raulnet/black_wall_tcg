@@ -51,15 +51,29 @@ class Deck
     private Collection $deckCards;
 
     /**
-     * The current hypergeometric analysis, or null while it has never been computed.
-     * Owning side is `DeckAnalyse::$deck`; the analysis dies with the deck.
+     * The history of hypergeometric analyses, newest first — empty while the deck has never
+     * been analysed. Owning side is `DeckAnalyse::$deck`; they die with the deck.
+     *
+     * A collection rather than the single current analysis it used to be: a deck is analysed
+     * more than once, and comparing two runs is the point of keeping them. The mapped order
+     * is the version descending, so `getLatestAnalyse()` is the first element and no caller
+     * has to know how versions are numbered.
+     *
+     * @var Collection<int, DeckAnalyse>
      */
-    #[ORM\OneToOne(mappedBy: 'deck', cascade: ['persist', 'remove'])]
-    private ?DeckAnalyse $analyse = null;
+    #[ORM\OneToMany(
+        targetEntity: DeckAnalyse::class,
+        mappedBy: 'deck',
+        cascade: ['persist', 'remove'],
+        orphanRemoval: true,
+    )]
+    #[ORM\OrderBy(['version' => 'DESC'])]
+    private Collection $analyses;
 
     public function __construct()
     {
         $this->deckCards = new ArrayCollection();
+        $this->analyses = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -133,17 +147,42 @@ class Deck
         return $this;
     }
 
-    public function getAnalyse(): ?DeckAnalyse
+    /**
+     * @return Collection<int, DeckAnalyse>
+     */
+    public function getAnalyses(): Collection
     {
-        return $this->analyse;
+        return $this->analyses;
     }
 
-    public function setAnalyse(DeckAnalyse $analyse): static
+    /**
+     * The most recent version, or null while the deck has never been analysed.
+     *
+     * It reads the first element rather than sorting: the association is mapped
+     * `ORDER BY version DESC`, so Doctrine has already done it and re-sorting here would
+     * hide a mapping that stopped being true.
+     */
+    public function getLatestAnalyse(): ?DeckAnalyse
     {
-        $this->analyse = $analyse;
+        return $this->analyses->first() ?: null;
+    }
+
+    public function addAnalyse(DeckAnalyse $analyse): static
+    {
+        if (!$this->analyses->contains($analyse)) {
+            $this->analyses->add($analyse);
+        }
+
         if ($analyse->getDeck() !== $this) {
             $analyse->setDeck($this);
         }
+
+        return $this;
+    }
+
+    public function removeAnalyse(DeckAnalyse $analyse): static
+    {
+        $this->analyses->removeElement($analyse);
 
         return $this;
     }

@@ -16,10 +16,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The Core side owns the dispatch and the upsert, nothing else — so these tests check
- * that it picks the analyser of the deck's game, that a second run rewrites the same row
- * instead of creating a new one, and that a game without an analyser fails loudly rather
- * than storing an empty analysis.
+ * The Core side owns the dispatch and the versioning, nothing else — so these tests check
+ * that it picks the analyser of the deck's game, that a second run **appends** a version
+ * rather than overwriting one (and that `--replace` does the opposite), that the algorithm
+ * version and the composition snapshot are carried through, and that a game without an
+ * analyser fails loudly rather than storing an empty analysis.
  */
 final class DeckAnalyseServiceTest extends TestCase
 {
@@ -36,6 +37,26 @@ final class DeckAnalyseServiceTest extends TestCase
         self::assertSame(['source' => 'from-riftbound'], $analyse->getOpeningHandProbabilities());
         self::assertSame($deck, $analyse->getDeck());
         self::assertNotNull($analyse->getComputedAt());
+        self::assertSame(1, $analyse->getVersion(), 'A deck with no history starts at 1.');
+    }
+
+    /**
+     * The algorithm version is read off the analyser, not off the result: it describes the
+     * code that ran, not one of its outputs, and a plugin that had to pass it on every call
+     * could forget to.
+     */
+    public function test_it_stamps_the_analyser_algorithm_version_and_card_snapshot(): void
+    {
+        $deck = $this->deck('riftbound');
+        $service = $this->service(
+            [$this->analyser('riftbound', 'from-riftbound')],
+            $this->entityManagerWriting(),
+        );
+
+        $analyse = $service->analyse($deck);
+
+        self::assertSame('9.9-from-riftbound', $analyse->getAlgorithmVersion());
+        self::assertSame(['main' => ['card-1' => 3]], $analyse->getCards());
     }
 
     public function test_it_passes_the_caller_parameters_to_the_analyser(): void
@@ -51,20 +72,66 @@ final class DeckAnalyseServiceTest extends TestCase
         self::assertSame(['openingHandSize' => 7], $analyse->getParameters());
     }
 
-    public function test_it_updates_the_analysis_already_attached_to_the_deck(): void
+    /**
+     * The default is a log, not an upsert: an existing analysis is left exactly as it was and
+     * a new row is written beside it. This is the behaviour that makes a game 1 and a
+     * post-sideboard analysis of the same deck coexist.
+     */
+    public function test_it_appends_a_version_instead_of_overwriting_the_previous_one(): void
     {
         $deck = $this->deck('riftbound');
-        $existing = (new DeckAnalyse())->setDeck($deck)->setOpeningHandProbabilities(['stale' => true]);
-        $deck->setAnalyse($existing);
+        $existing = (new DeckAnalyse())->setVersion(3)->setOpeningHandProbabilities(['stale' => true]);
+        $deck->addAnalyse($existing);
+
+        $service = $this->service(
+            [$this->analyser('riftbound', 'recomputed')],
+            $this->entityManagerWriting(),
+            nextVersion: 4,
+        );
+        $analyse = $service->analyse($deck);
+
+        self::assertNotSame($existing, $analyse);
+        self::assertSame(4, $analyse->getVersion());
+        self::assertSame(['source' => 'recomputed'], $analyse->getOpeningHandProbabilities());
+        self::assertSame(['stale' => true], $existing->getOpeningHandProbabilities(), 'v3 is untouched.');
+        self::assertCount(2, $deck->getAnalyses());
+    }
+
+    /**
+     * `--replace` is the explicit opposite: the newest version is rewritten in place, its
+     * number kept, and no row is added.
+     */
+    public function test_it_rewrites_the_newest_version_when_asked_to_replace(): void
+    {
+        $deck = $this->deck('riftbound');
+        $existing = (new DeckAnalyse())->setVersion(3)->setOpeningHandProbabilities(['stale' => true]);
+        $deck->addAnalyse($existing);
 
         $service = $this->service(
             [$this->analyser('riftbound', 'recomputed')],
             $this->entityManagerWriting(),
         );
-        $analyse = $service->analyse($deck);
+        $analyse = $service->analyse($deck, null, replace: true);
 
         self::assertSame($existing, $analyse);
+        self::assertSame(3, $analyse->getVersion(), 'Replacing keeps the number it replaces.');
         self::assertSame(['source' => 'recomputed'], $analyse->getOpeningHandProbabilities());
+        self::assertCount(1, $deck->getAnalyses());
+    }
+
+    /**
+     * Replacing a deck that has no history is not an error and not a no-op: there is simply
+     * nothing to replace, so the run starts the history at 1.
+     */
+    public function test_replacing_a_deck_without_history_writes_the_first_version(): void
+    {
+        $deck = $this->deck('riftbound');
+        $service = $this->service(
+            [$this->analyser('riftbound', 'first')],
+            $this->entityManagerWriting(),
+        );
+
+        self::assertSame(1, $service->analyse($deck, null, replace: true)->getVersion());
     }
 
     public function test_it_fails_when_no_analyser_supports_the_game(): void
@@ -87,12 +154,17 @@ final class DeckAnalyseServiceTest extends TestCase
     /**
      * @param list<DeckAnalyseInterface> $analysers
      */
-    private function service(array $analysers, EntityManagerInterface $entityManager): DeckAnalyseService
-    {
+    private function service(
+        array $analysers,
+        EntityManagerInterface $entityManager,
+        int $nextVersion = 1,
+    ): DeckAnalyseService {
         $repository = $this->createMock(DeckAnalyseRepository::class);
 
-        // A deck that was never persisted has no row to look up.
-        $repository->expects(self::never())->method('findOneByDeck');
+        // A deck that was never persisted has no row to look up — the in-memory collection
+        // answers both the latest-version lookup and the numbering.
+        $repository->expects(self::never())->method('findLatestByDeck');
+        $repository->method('nextVersionFor')->willReturn($nextVersion);
 
         return new DeckAnalyseService($entityManager, $repository, $analysers);
     }
@@ -127,6 +199,11 @@ final class DeckAnalyseServiceTest extends TestCase
                 return $game->getSlug() === $this->gameSlug;
             }
 
+            public function algorithmVersion(): string
+            {
+                return '9.9-' . $this->marker;
+            }
+
             public function analyse(Deck $deck, array $parameters = []): DeckAnalyseResult
             {
                 return new DeckAnalyseResult(
@@ -153,6 +230,7 @@ final class DeckAnalyseServiceTest extends TestCase
                     legendProfile: [],
                     battlefieldSelection: [],
                     maxUses: [],
+                    cards: ['main' => ['card-1' => 3]],
                     parameters: $parameters,
                 );
             }

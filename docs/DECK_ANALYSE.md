@@ -30,8 +30,9 @@ Le Core ne connaît ni les runes, ni les mulligans ; le plugin ne connaît pas D
 DeckAnalyseService (Core)                     RiftboundDeckAnalyse (Plugin)
   │                                             │
   ├─ résout l'analyseur via Game::getSlug()  ───┤ supports(Game)
+  ├─ lit algorithmVersion()                  ───┤ algorithmVersion() → '1.0'
   ├─ appelle analyse(Deck, parameters)       ───┤ analyse() → DeckAnalyseResult
-  ├─ upsert DeckAnalyse (create ou update)      │     │ résout les paramètres,
+  ├─ écrit la version max+1 (ou remplace)       │     │ résout les paramètres,
   ├─ setComputedAt(now)                         │     │ parcourt le deck une fois,
   └─ persist + flush                            │     │ délègue — ne calcule rien
                                                 │     ▼
@@ -41,10 +42,11 @@ DeckAnalyseService (Core)                     RiftboundDeckAnalyse (Plugin)
 
 | Fichier | Rôle |
 |---|---|
-| `src/Core/Deck/Service/DeckAnalyseService.php` | Point d'entrée global : dispatch + upsert + flush |
+| `src/Core/Deck/Service/DeckAnalyseService.php` | Point d'entrée global : dispatch + versionnage + flush |
 | `src/Core/Contract/DeckAnalyseInterface.php` | Contrat par jeu, taggé `app.deck_analyse` via `#[AutoconfigureTag]` |
-| `src/Core/Deck/Analysis/DeckAnalyseResult.php` | DTO de retour (22 payloads + paramètres) |
-| `src/Core/Deck/Entity/DeckAnalyse.php` | Entité, `OneToOne` vers `Deck`, 24 colonnes `json` |
+| `src/Core/Deck/Analysis/DeckAnalyseResult.php` | DTO de retour (22 payloads + snapshot + paramètres) |
+| `src/Core/Deck/Entity/DeckAnalyse.php` | Entité, `ManyToOne` vers `Deck`, 25 colonnes `json` + `version` |
+| `src/Command/AnalyseDecksCommand.php` | `app:deck:analyse` — la seule commande générique du projet |
 | `src/Core/Deck/Exception/UnsupportedDeckAnalyseException.php` | Aucun plugin ne réclame le jeu |
 | `src/Core/Math/Hypergeometric.php` | Primitives mathématiques, sans état, sans vocabulaire de jeu |
 | `src/Repository/DeckAnalyseRepository.php` | `findOneByDeck()` — toute la surface de requête |
@@ -60,6 +62,7 @@ DeckAnalyseService (Core)                     RiftboundDeckAnalyse (Plugin)
 | `migrations/Version20260803160000.php` | Colonne `deck_analyse.power_balance` |
 | `migrations/Version20260803183000.php` | Colonnes `board_pressure`, `battlefield_selection` |
 | `migrations/Version20260803210000.php` | Colonnes `interaction_speed`, `combat_modifiers`, `legend_profile` |
+| `migrations/Version20260804090000.php` | Versionnage : `version`, `algorithm_version`, `cards` |
 
 L'implémentation Riftbound et ses fichiers sont listés dans
 [le README du plugin](../src/Plugin/Riftbound/document/deck-analyse/README.md).
@@ -110,12 +113,52 @@ payloads entièrement différents sans toucher au Core.
 **Le plugin ne persiste rien.** Il retourne un `DeckAnalyseResult`, le Core écrit. C'est ce
 qui permet de tester les KPI sans base de données.
 
+<a id="versionnage"></a>
+### Le versionnage — trois champs qui ne servent qu'ensemble
+
+`DeckAnalyse` était un `OneToOne` réécrit à chaque calcul. Deux choses étaient donc
+impossibles, et les deux existaient déjà dans le code : garder côte à côte l'analyse manche 1
+et l'analyse post-sideboard d'un même deck, et savoir si un nombre a bougé parce que le deck
+a changé ou parce que l'algorithme a changé.
+
+| Champ | Ce qu'il répond |
+|---|---|
+| `version` | Séquence **par deck**, à partir de 1. Unique avec `deck_id` |
+| `algorithmVersion` | Quel code a produit ces nombres — chaîne opaque, fournie par le plugin |
+| `cards` | Sur **quelle composition** ils ont été calculés, section par section |
+
+Aucun des trois ne suffit seul : un numéro de version sans snapshot est une étiquette sur une
+boîte vide, et un snapshot sans version d'algo ne distingue pas un deck modifié d'une formule
+corrigée.
+
+**Le Core ne dérive pas `cards` lui-même**, alors qu'il le pourrait — grouper `DeckCard` par
+section ne demande aucune connaissance de jeu. Il écrirait le deck *stocké*, alors que la
+seule chose qui vaille d'être écrite est le deck *analysé* : quand une substitution de
+sideboard a eu lieu, les deux diffèrent, et c'est précisément le cas où le snapshot sert.
+C'est donc le plugin qui le remplit.
+
+**Ajouter par défaut, remplacer sur demande.** Chaque appel écrit la version `max + 1` —
+sémantique de journal, rien n'est comparé ni deviné. `$replace` (option `--replace` de la
+commande) réécrit la dernière version à la place. La troisième voie possible, « ne créer une
+version que si quelque chose a changé », a été écartée : elle obligerait le Core à comparer
+des payloads qu'il n'a pas le droit d'interpréter, et l'appelant sait toujours laquelle des
+deux il voulait.
+
+`max + 1` est lu en base et non compté sur la collection : une version supprimée ne doit pas
+céder son numéro à une nouvelle. Sous écriture concurrente la lecture est sujette à une
+course, et c'est la contrainte d'unicité qui fait échouer le second écrivain bruyamment
+plutôt que réutiliser un numéro en silence — le bon compromis pour un outil local.
+
 ## 3. Ajouter un jeu
 
-1. Implémenter `DeckAnalyseInterface` — `supports(Game)` et `analyse(Deck, parameters)`.
+1. Implémenter `DeckAnalyseInterface` — `supports(Game)`, `algorithmVersion()` et
+   `analyse(Deck, parameters)`.
 2. La classe est découverte par le tag `app.deck_analyse` (`#[AutoconfigureTag]` sur
    l'interface), rien à déclarer.
-3. Remplir les 22 payloads de `DeckAnalyseResult` avec la forme voulue par le jeu.
+3. Remplir les 22 payloads de `DeckAnalyseResult`, plus le snapshot `cards`, avec la forme
+   voulue par le jeu.
+4. Rien d'autre : `app:deck:analyse` est générique et analysera le nouveau jeu sans
+   modification.
 
 `DeckAnalyseService` ne change jamais. `UnsupportedDeckAnalyseException` est levée si aucun
 plugin ne réclame le jeu du deck : c'est une erreur de configuration (plugin incomplet), pas
@@ -123,15 +166,42 @@ une erreur utilisateur — elle doit être bruyante plutôt que produire une ana
 
 ## 4. Utilisation
 
+### En ligne de commande
+
+```bash
+php bin/console app:deck:analyse                        # tous les decks, tous les jeux
+php bin/console app:deck:analyse --deck=12              # un seul deck, par id
+php bin/console app:deck:analyse --deck="Zed Champion Deck"   # ou par nom exact
+php bin/console app:deck:analyse --game=riftbound       # un jeu
+php bin/console app:deck:analyse --deck=12 --replace    # refaire la v3 au lieu d'écrire une v4
+php bin/console app:deck:analyse --deck=12 --on-the-draw
+```
+
+La commande vit dans `src/Command/` et non dans un plugin : `DeckAnalyseService` résout déjà
+l'analyseur depuis `Game::getSlug()`, donc elle ne nomme aucun jeu. Un deck qui échoue
+(jeu sans analyseur, substitution refusée) est signalé et enjambé — un lot complet renseigne
+quand même sur tous les autres.
+
+### En PHP
+
 ```php
 // Le service est autowiré ; l'analyseur du jeu est résolu depuis $deck->getGame().
-$analyse = $deckAnalyseService->analyse($deck);
+$analyse = $deckAnalyseService->analyse($deck);                    // écrit la version max+1
 
 // Avec des hypothèses explicites — les clés dépendent du jeu.
 $analyse = $deckAnalyseService->analyse($deck, ['onThePlay' => false]);
 
-$analyse->getParameters();   // les hypothèses effectives du calcul
+// Réécrire la dernière version au lieu d'en ajouter une.
+$analyse = $deckAnalyseService->analyse($deck, null, replace: true);
+
+$analyse->getVersion();           // 1, 2, 3… par deck
+$analyse->getAlgorithmVersion();  // '1.0' — quel code a produit ces nombres
+$analyse->getCards();             // la composition analysée, section => originId => copies
+$analyse->getParameters();        // les hypothèses effectives du calcul
 $analyse->getComputedAt();
+
+$deck->getLatestAnalyse();        // la plus récente
+$deck->getAnalyses();             // l'historique, plus récent d'abord
 ```
 
 Les payloads et leurs exemples réels sont documentés côté plugin :

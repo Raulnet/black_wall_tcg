@@ -35,8 +35,14 @@ final readonly class RiftboundDeckComposition
      * three provided is selected at setup — and `RiftboundBoardKpi::battlefieldSelection()`
      * is what turns that into a weight instead of an assumption.
      *
+     * `$runeCards` holds the same pile as `$runeSplit`, keyed by card rather than by
+     * colour. No KPI reads it — a rune is only ever a colour to them, which is why
+     * `$runeSplit` exists — but the composition snapshot stored on a `DeckAnalyse` has to
+     * name the actual cards, and a colour count cannot be turned back into them.
+     *
      * @param array<string, array{card: CardRiftbound, quantity: int}> $mainCards
      * @param array<string, int>                                       $runeSplit
+     * @param array<string, array{card: CardRiftbound, quantity: int}> $runeCards
      * @param array<string, array{card: CardRiftbound, quantity: int}> $sideboardCards
      * @param array<string, array{card: CardRiftbound, quantity: int}> $battlefields
      */
@@ -49,6 +55,7 @@ final readonly class RiftboundDeckComposition
         public ?CardRiftbound $chosenChampion = null,
         public array $sideboardCards = [],
         public array $battlefields = [],
+        public array $runeCards = [],
     ) {
     }
 }
