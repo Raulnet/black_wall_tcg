@@ -15,24 +15,31 @@ main deck (legend, chosen champion, battlefields) sont exclues : elles démarren
 pile piochable, une probabilité de pioche sur elles n'aurait pas de sens.
 
 **Le plugin ne persiste rien.** Il retourne un `DeckAnalyseResult`, le Core écrit. C'est ce
-qui permet de tester les 10 KPI sans base de données.
+qui permet de tester les 22 KPI sans base de données.
 
 **Colonnes `json` plutôt qu'une table normalisée.** La forme d'un payload appartient au
 plugin qui l'a produit (`.agent/database.md`) ; le Core la stocke et la rend telle quelle.
 
 **Le calcul est découpé par famille, pas par KPI.** `RiftboundDeckAnalyse` a longtemps porté
-les 10 KPI dans une seule classe, avec un dépassement assumé du seuil de 10 méthodes
+les 10 KPI d'alors dans une seule classe, avec un dépassement assumé du seuil de 10 méthodes
 publiques de `.agent/conventions.md`. À 1 381 lignes et 12 méthodes publiques la marge était
 consommée, et le découpage annoncé a été fait (2026-08-02) :
 
-| Classe | Lignes | Méthodes publiques |
+| Classe | Lignes | Méthodes publiques (constructeur inclus) |
 |---|---|---|
-| `RiftboundDeckAnalyse` | 148 | 2 |
-| `RiftboundAnalysisWindow` | 211 | 9 |
-| `RiftboundResourceKpi` | 478 | 4 |
-| `RiftboundDrawKpi` | 474 | 7 |
-| `RiftboundUsageBound` | 258 | 1 |
-| `RiftboundComboKpi` | 163 | 1 |
+| `RiftboundDeckAnalyse` | 155 | 3 |
+| `RiftboundAnalysisWindow` | 211 | 10 |
+| `RiftboundResourceKpi` | 910 | 9 |
+| `RiftboundDrawKpi` | 543 | 9 |
+| `RiftboundPermissionKpi` | 561 | 3 |
+| `RiftboundBoardKpi` | 515 | 4 |
+| `RiftboundUsageBound` | 258 | 2 |
+| `RiftboundComboKpi` | 230 | 2 |
+
+`RiftboundResourceKpi` et `RiftboundDrawKpi` sont **au plafond**, et c'est ce qui a décidé du
+rangement des KPI suivants : le [KPI 21](kpi-board.md#kpi-21) est parti chez `BoardKpi` (même
+population), les [KPI 20 et 22](kpi-permission.md) ont ouvert `PermissionKpi`. Le prochain KPI
+de ressources demandera de scinder `RiftboundResourceKpi`, pas d'y ajouter une méthode.
 
 **Une classe par KPI a été écartée** : 11 fichiers dont plusieurs de 40 lignes, et tous les
 helpers partagés auraient dû transiter par un collaborateur commun de toute façon — plus de

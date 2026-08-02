@@ -21,7 +21,8 @@
 | [`kpi-draw.md`](kpi-draw.md) | KPI 1, 2, 3, 5, 7, 9, 12, 14 — main deck seul | `RiftboundDrawKpi` |
 | [`kpi-resources.md`](kpi-resources.md) | KPI 4, 8, 10, 11, 13, 15, 16, 17 — main deck × rune deck | `RiftboundResourceKpi` |
 | [`kpi-combo.md`](kpi-combo.md) | KPI 6 — le seul qui raisonne sur des *groupes* | `RiftboundComboKpi` |
-| [`kpi-board.md`](kpi-board.md) | KPI 18, 19 — le **plateau** : Might et battlefields | `RiftboundBoardKpi` |
+| [`kpi-board.md`](kpi-board.md) | KPI 18, 19, 21 — le **plateau** : Might, battlefields, combat | `RiftboundBoardKpi` |
+| [`kpi-permission.md`](kpi-permission.md) | KPI 20, 22 — les **permissions** : tour adverse et Legend | `RiftboundPermissionKpi` |
 | [`usage-bound.md`](usage-bound.md) | `maxUses` : trash, récursion, Flow, Burn — **pas une probabilité** | `RiftboundUsageBound` |
 | [`limits.md`](limits.md) | Décisions de conception, points ouverts, boucles de ressources | — |
 | [`verification.md`](verification.md) | Comment c'est vérifié, et ce que ça a trouvé | — |
@@ -43,7 +44,9 @@ jamais choisi à l'estime. Les numéros de règle sont dans les docblocks du cod
 | Le Chosen Champion démarre en Champion Zone | 103.2.a.1, 133.4 | **La population piochable est 39**, pas 40 |
 | Le champion est jouable depuis cette zone | 108.3.d, 419.1.a | Coup garanti, hors probabilité (KPI 6 et 8) |
 | Il ne peut pas revenir en Champion Zone | 108.3.c | Le coup garanti est en réalité « au plus une fois » |
-| Rune Deck = exactement 12 cartes | 103.3.a | Population séparée pour le KPI 4 |
+| Le Champion Legend dicte la **Domain Identity** du deck | 103.1.b | Le plafond de couleur du [KPI 22](kpi-permission.md#kpi-22) |
+| Il reste en Legend Zone toute la partie, jamais pioché ni joué | 174.2, 174.2.b | Un moteur garanti hors probabilité |
+| Rune Deck = exactement 12 cartes, dans l'identité | 103.3.a, 103.3.a.1 | Population séparée pour le KPI 4 |
 | Chaque joueur pioche 4 | 116 | `openingHandSize = 4` |
 | Mulligan : jusqu'à 2 cartes mises de côté, repiochées, puis recyclées en fond de deck | 117.1–117.3 | `mulliganSize = 2` |
 | 1 pioche par tour | 413.2.a | `drawsPerTurn = 1` |
@@ -129,7 +132,7 @@ Quatre décisions valent d'être écrites, parce que chacune aurait pu se prendr
   `PROJECT_GUIDELINES.md` garde hors d'une couche offline déterministe. L'appelant énonce
   l'échange ; l'analyse répond sur le deck qui en résulte.
 - **Appliqué à la composition, avant tout KPI.** Sideboarder change le deck, pas une mesure
-  du deck. Les 20 KPI voient donc le deck post-side d'un coup, et aucun n'a besoin de savoir
+  du deck. Les 22 KPI voient donc le deck post-side d'un coup, et aucun n'a besoin de savoir
   que le concept existe.
 - **Rejet plutôt que clamp.** Entrer 4 copies quand le sideboard en tient 3 lève une
   `InvalidSideboardSubstitutionException`. Ramener silencieusement à 3 répondrait sur un
@@ -205,6 +208,47 @@ $analyse->getOpeningHandKeep();
 //                                       'inHand' => 0.242915, 'colour' => 0.772727,
 //                                       'probability' => 0.187707], …]], …]
 $analyse->getPlayability();
+
+// KPI 20 : ce que le deck peut faire au tour adverse. Valeur réelle mesurée sur « Zed » —
+// 4 copies ouvertes, aucune payable au T1, et pas une seule [Reaction] parmi elles.
+// ['openCopies' => 4, 'openShare' => 0.102564, 'reactionCopies' => 0, 'actionCopies' => 4,
+//  'abilityOpenCopies' => 2, 'cheapestCost' => 3, 'meanCost' => 3.0,
+//  'astCoverage' => ['cards' => 19, 'withAst' => 19],
+//  'byCard' => ['ven-008-166' => ['name' => 'Ruthless Strike', 'copies' => 3, 'cost' => 3,
+//                                 'keywords' => ['action'], 'scope' => 'card'],
+//               'ven-112-166' => ['name' => 'Zed, Without a Sound', 'copies' => 2,
+//                                 'cost' => 5, 'keywords' => ['action'],
+//                                 'scope' => 'ability'], …],
+//  'byTurn' => [1 => ['runesChannelled' => 2, 'affordableCopies' => 0,
+//                     'inHand' => 0.436165, 'payable' => 0.0],
+//               2 => ['runesChannelled' => 4, 'affordableCopies' => 4,
+//                     'inHand' => 0.502498, 'payable' => 0.502498], …]]
+$analyse->getInteractionSpeed();
+
+// KPI 21 : de combien le KPI 18 se trompe. Valeur réelle mesurée sur « Vi » :
+// ['unitCopies' => 25, 'printedMight' => 86, 'attackMight' => 104, 'defenceMight' => 86,
+//  'attackUplift' => 0.209302, 'defenceUplift' => 0.0, 'assaultCopies' => 8,
+//  'shieldCopies' => 0, 'mightyCopies' => 9,
+//  'becomesMightyAttacking' => 3, 'becomesMightyDefending' => 0,
+//  'byKeyword' => ['assault' => ['copies' => 8, 'cards' => 4, 'value' => 18],
+//                  'deflect' => ['copies' => 1, 'cards' => 1, 'value' => 1]],
+//  'astCoverage' => ['cards' => 14, 'withAst' => 14],
+//  'byTurn' => [1 => ['runesInPlay' => 2, 'reachableMight' => 2,
+//                     'reachableAttackMight' => 3, 'uplift' => 1], …]]
+$analyse->getCombatModifiers();
+
+// KPI 22 : l'identité et le moteur garanti. Valeur réelle mesurée sur « Zed » :
+// ['originId' => 'ven-143-166', 'name' => 'Master of Shadows', 'astAvailable' => true,
+//  'identityDomains' => ['chaos', 'fury'], 'championTags' => ['zed'],
+//  'championTagMatch' => true,
+//  'identity' => ['runeDeckSize' => 12, 'runesInIdentity' => 12, 'unusedDomains' => [],
+//                 'mainCopies' => 39, 'offIdentityCopies' => 0, 'offIdentityCards' => []],
+//  'abilities' => [['kind' => 'triggered', 'cost' => 0, 'exhausts' => false,
+//                   'permissiveKeywordIds' => [], 'availableFromTurn' => null],
+//                  ['kind' => 'activated', 'cost' => 0, 'exhausts' => true,
+//                   'permissiveKeywordIds' => ['action'], 'availableFromTurn' => 1]],
+//  'engineFromTurn' => 1, 'openAbilities' => 1]
+$analyse->getLegendProfile();
 
 // Axe séparé : une borne d'usage, pas une probabilité ([la borne d'usage](usage-bound.md)). `maxUses` à null = non bornée.
 // ['<originId>' => ['name' => 'Sai Scout', 'copies' => 3, 'recursionUses' => 3,

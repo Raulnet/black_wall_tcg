@@ -1,0 +1,186 @@
+# Les KPI de permission — `RiftboundPermissionKpi`
+
+> Famille de KPI de l'analyse de deck Riftbound. Voir
+> [`README.md`](README.md) pour le modèle de jeu et les paramètres,
+> [`../../../../../docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md) pour la couche générique.
+
+Les deux KPI qui lisent une **permission** plutôt qu'une pile. Toutes les autres familles
+posent la même question sous des formes différentes : qu'est-ce que j'aurai pioché, et
+puis-je le payer. Celles-ci posent une question que les règles tranchent **avant** qu'une
+carte soit tirée.
+
+| # | Méthode | Ce qu'elle répond |
+|---|---|---|
+| 20 | `interactionSpeed` | **Quand** puis-je agir — et notamment pendant le tour adverse |
+| 22 | `legendProfile` | Ce que le deck a le **droit** de contenir, et ce qu'il a **toujours** |
+
+**Le lien n'est pas une commodité de rangement, il est dans le règlement.** Les règles 806.1.a
+et 813.1.a énumèrent toutes deux « Cards, Rune Abilities, **Legend Abilities** or Permanent
+Abilities » comme les endroits où vit un mot-clé permissif — et le Legend de Shen dans le
+corpus est littéralement une ability `[Action]`. Les deux sujets sont dans la même phrase.
+
+Une famille à part plutôt que deux méthodes de plus sur `RiftboundResourceKpi` : cette
+classe est au plafond de `.agent/conventions.md`, la même raison qui avait fait sortir
+[`kpi-board.md`](kpi-board.md). Les mots-clés permissifs restants du corpus — Quick-Draw
+(819), Ambush (822) — atterriront ici quand ils seront modélisés.
+
+<a id="kpi-20"></a>
+## KPI 20 — le tour adverse existe
+
+Aucun autre KPI ne sait qu'un tour appartient à quelqu'un. Le [KPI 10](kpi-resources.md#kpi-10)
+demande si une carte est payable au tour T, la famille pioche si elle a été vue : les deux
+répondent pour un joueur qui agit **à son tour**, et c'était le seul mode du modèle. Or
+**146 cartes du corpus impriment** un mot-clé permissif (80 `[Action]`, 66 `[Reaction]`) et
+**55 de plus le portent sur une ability**, et un deck qui n'en tient aucun ne peut répondre à
+un sort, jamais, à aucun prix.
+
+Trois comptes, et la séparation compte :
+
+| Champ | Fenêtre |
+|---|---|
+| `reactionCopies` | `[Reaction]` — jouable pendant tout **Closed State**, sur le tour de n'importe qui (813.1.c.1) |
+| `actionCopies` | `[Action]` seul — jouable pendant les **Showdowns** uniquement (806.1.c.1) |
+| `abilityOpenCopies` | La permission est sur **l'ability**, pas sur la carte (806.1.a) |
+
+La règle 813.1.b fait de Reaction un sur-ensemble d'Action : une carte portant les deux est
+comptée **une fois**, sous la permission la plus large. `abilityOpenCopies` est à part parce
+que ce n'est pas de l'interaction en main — il faut que le permanent soit déjà sur le plateau.
+
+### `payable` est une borne haute, et c'est assumé
+
+Répondre au tour adverse demande que les runes soient encore **prêtes**. Un joueur qui a
+dépensé son propre tour n'a plus rien pour répondre. Garder des runes ouvertes est une
+décision, et cette couche n'en prend jamais — la même ligne que trace le
+[KPI 18](kpi-board.md#kpi-18) quand il refuse de choisir un plateau. `payable` se lit donc
+« le deck *aurait pu* répondre », pas « il a répondu ».
+
+La couleur est laissée de côté pour la raison qui la laisse de côté au [KPI 9](kpi-draw.md#kpi-9) :
+c'est une question sur un **ensemble** de cartes, et un ensemble n'a pas un domaine unique à
+confronter au rune deck. Le [KPI 10](kpi-resources.md#kpi-10) répond couleur par carte ; les deux
+se lisent ensemble.
+
+### Ce que ça donne sur le corpus
+
+| Deck | Copies ouvertes | Part | `[Reaction]` | Coût min | Coût moyen | T1 en main | T1 payable |
+|---|---|---|---|---|---|---|---|
+| Lux Infinite Combo | 12 | 0,308 | 11 | 1 | 1,25 | 0,860 | **0,860** |
+| Annie Proving Grounds | 14 | 0,359 | 5 | 1 | 2,21 | 0,908 | 0,829 |
+| **Lux Proving Grounds** | 14 | 0,359 | 6 | 1 | **4,36** | 0,908 | **0,345** |
+| Garen Proving Grounds | 11 | 0,282 | 3 | 2 | 3,91 | 0,829 | 0,345 |
+| Viktor Champion Deck | 13 | 0,333 | 8 | 1 | 2,77 | 0,886 | 0,588 |
+| Shen Champion Deck | 5 | 0,128 | 5 | 2 | 2,20 | 0,517 | 0,436 |
+| **Zed Champion Deck** | 4 | 0,103 | **0** | **3** | 3,00 | 0,436 | **0,000** |
+| Vi Champion Deck | 3 | 0,077 | 1 | 1 | 1,33 | 0,345 | 0,345 |
+
+**Les deux colonnes de droite sont le résultat qui justifie la séparation des lectures.** Le
+classement change complètement entre elles :
+
+- **Lux Proving Grounds** tient autant d'interaction qu'Annie — 14 copies, 0,908 d'en avoir une
+  au T1 — et n'en paie qu'un tiers, parce que son coût moyen est de **4,36 runes** pour les
+  2 du premier tour. Le plus gros écart du corpus, et il est invisible à une lecture « en
+  main » ;
+- **Zed** est le cas extrême : 4 copies ouvertes et **aucune payable au T1**, la moins chère
+  coûtant 3 runes. Une lecture « en main » seule aurait annoncé 0,436, soit une fois sur deux,
+  pour un deck qui ne peut structurellement rien faire ;
+- à l'inverse **Lux Infinite Combo** ne perd rien du tout : 12 copies à 1,25 de coût moyen,
+  toutes payables dès le T1. Les deux courbes sont confondues sur toute la fenêtre.
+
+Zed est aussi le seul deck du corpus à n'avoir **aucune** copie `[Reaction]` : ses 4 copies
+ouvertes sont des `[Action]`, donc suspendues à l'ouverture d'un Showdown.
+
+**Et c'est là que le KPI 22 répond au KPI 20 sur le même deck** : le Legend de Zed
+(`Master of Shadows`) porte `[Action][>] Disempower me, exhaust: Discard 1, then draw 1` —
+zéro rune, disponible dès le tour 1. Le deck n'a pas d'interaction en main au T1 ; il en a
+une en Legend Zone. Aucun des deux KPI ne le voit seul.
+
+<a id="kpi-22"></a>
+## KPI 22 — le Legend, plafond de tout le reste
+
+Le Champion Legend était la dernière chose que `RiftboundDeckComposition` transportait sans
+qu'aucun KPI la lise. Ce n'est pas un oubli d'échelle — il y en a exactement un par deck —
+mais de **nature** : il n'est jamais mélangé au deck (174.2), jamais joué (174.2.a), ne peut
+être tué ni déplacé (174.3, 174.4) et reste en Legend Zone toute la partie (174.2.b). Chaque
+famille ici échantillonne une pile, et le Legend n'est dans aucune pile.
+
+### L'identité
+
+Ses domaines sont la **Domain Identity** du deck (103.1.b.2), c'est-à-dire l'ensemble fermé
+auquel toute autre carte doit se conformer (103.1.b.1) et duquel le rune deck est tiré
+(103.3.a.1). Les [KPI 4](kpi-resources.md#kpi-4), [10](kpi-resources.md#kpi-10) et
+[15](kpi-resources.md#kpi-15) mesurent tous de la couleur contre le rune split sans jamais
+nommer le plafond dont ce split est tiré. C'est ici qu'il est nommé.
+
+Une carte mono-domaine est légale dans l'identité correspondante (103.1.b.3) ; une carte
+multi-domaines seulement si l'identité contient **tous** ses domaines (103.1.b.4) — le test
+est donc une inclusion, pas une intersection. Une carte sans domaine est dans toutes les
+identités, la même lecture que le `colourlessCopies` du KPI 15.
+
+**`unusedDomains` est la lecture qui mord** : un domaine de l'identité dont le rune deck ne
+stocke **aucune** rune. Toute carte exigeant du Power de cette couleur est alors impayable
+pour la partie entière — pas improbable, impayable — et aucune probabilité de cette analyse
+ne le montrerait : le KPI 10 rapporterait un terme `colour` à 0 sur chacune, séparément, sans
+jamais dire qu'elles partagent une cause.
+
+`offIdentityCopies` est **rapporté, pas appliqué**. Cette couche n'applique aucune règle de
+construction ([le sideboard](README.md#sideboard) le dit déjà), et la règle 103.1.b.5 autorise
+des effets de jeu à ajouter des cartes hors identité. Un compte non nul est un fait sur la
+liste, à charge du lecteur de le juger.
+
+### Le moteur
+
+Un Legend peut porter des abilities passives, déclenchées et activées (174.6 à 174.8), et une
+activée est un coup **répétable disponible dès le premier tour où son coût est couvert** — le
+même accès garanti que le Chosen Champion depuis la Champion Zone ([KPI 6](kpi-combo.md#kpi-6),
+[KPI 8](kpi-resources.md#kpi-8)), sauf que le Legend, lui, ne quitte jamais sa zone.
+
+`availableFromTurn` n'est calculé que pour les abilities **activées** : une déclenchée ou une
+passive n'a pas de coût que le joueur choisit de payer, « à partir de quel tour » n'est donc
+pas une question à son sujet, et le champ reste `null` plutôt que de deviner le tour 1.
+
+Le coût est `max(énergie, power)` pour la raison développée sur `getConvertedCost()` : la même
+rune paie les deux moitiés ([le coût en runes](kpi-resources.md#cout-en-runes)).
+
+### Ce que ça donne sur le corpus
+
+**Les 16 Legends sont bi-domaine**, sans exception, ce qui fixe l'identité à deux couleurs
+partout. Et sur les 15 decks complets :
+
+- `offIdentityCopies` vaut **0 partout** ;
+- `unusedDomains` est **vide partout**.
+
+Le corpus respecte donc intégralement 103.1.b et 103.3.a.1 — ce qui est la vérification que le
+mécanisme ne produit pas de faux positif, pas un résultat décevant.
+
+**Le seizième deck est l'exception, et elle est instructive.** `Yi Proving Grounds` ressort à
+`runesInIdentity: 0` et `offIdentityCopies: 36`, parce qu'il **n'a pas de Legend** : 4 lignes
+de sa liste ne correspondent à aucune carte importée, dont le Legend, et l'import le signale
+depuis toujours. Le KPI retrouve cette lacune par un chemin entièrement différent — il ne lit
+pas le rapport d'import, il constate qu'aucune carte n'est dans l'identité.
+
+Côté moteur, **5 Legends sur 16 portent une ability activée**, et toutes les cinq sont
+payables **dès le tour 1** :
+
+| Deck | Legend | `engineFromTurn` | `openAbilities` |
+|---|---|---|---|
+| Shen | Eye of Twilight | 1 | **1** |
+| Zed | Master of Shadows | 1 | **1** |
+| Viktor | Herald of the Arcane | 1 | 0 |
+| Lee Sin | Blind Monk | 1 | 0 |
+| Jayce | Defender of Tomorrow | 1 | 0 |
+
+Les 11 autres n'ont que du déclenché ou du passif. Deux Legends — Shen et Zed — portent en
+plus un mot-clé permissif sur cette ability : c'est de l'interaction que le deck tient **sans
+piocher**, et c'est le seul endroit de l'analyse où une telle chose apparaît.
+
+## Ce que les deux KPI ne disent pas
+
+- **Ce que fait l'ability.** Le KPI 22 rapporte le coût et le moment, jamais l'effet : celui-ci
+  vit dans l'AST, et savoir si l'activer vaut un tour est une décision.
+- **À quelle fréquence elle est payée.** La plupart des abilities de Legend coûtent un exhaust,
+  ce qui les limite à une fois par tour ; combien de tours elle est réellement activée est une
+  hypothèse stratégique, au même titre qu'`extraDrawsByTurn`.
+- **Si l'adversaire ouvre un Showdown.** `actionCopies` dépend d'une fenêtre que l'adversaire
+  contrôle en partie — le KPI compte la permission, pas les occasions de s'en servir.
+- **Les mots-clés permissifs conditionnels.** Les règles 806.4 et 813.4 laissent une passive
+  accorder Action ou Reaction sous condition ; la carte **n'a pas** le mot-clé tant que la
+  condition n'est pas vraie, et c'est de l'état de jeu. Seul le permissif imprimé est compté.

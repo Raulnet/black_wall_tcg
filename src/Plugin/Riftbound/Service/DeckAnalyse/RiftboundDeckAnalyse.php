@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Kpi\RiftboundAnalysisWindow;
 use App\Plugin\Riftbound\Kpi\RiftboundBoardKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundComboKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundDrawKpi;
+use App\Plugin\Riftbound\Kpi\RiftboundPermissionKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundResourceKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundUsageBound;
 
@@ -22,12 +23,14 @@ use App\Plugin\Riftbound\Kpi\RiftboundUsageBound;
  * The KPI live in `App\Plugin\Riftbound\Kpi\*`, split by **the population they sample**
  * rather than by what they mean:
  *
- * | Classe                  | KPI              | Population                      |
- * |-------------------------|------------------|---------------------------------|
- * | `RiftboundDrawKpi`      | 1,2,3,5,7,9,12   | main deck seul                  |
- * | `RiftboundResourceKpi`  | 4,8,10,11,13     | main deck × rune deck           |
- * | `RiftboundComboKpi`     | 6                | main deck, par groupes de cartes|
- * | `RiftboundUsageBound`   | maxUses          | ni l'un ni l'autre — pas une probabilité |
+ * | Classe                   | KPI                    | Population                     |
+ * |--------------------------|------------------------|--------------------------------|
+ * | `RiftboundDrawKpi`       | 1,2,3,5,7,9,12,14      | main deck seul                 |
+ * | `RiftboundResourceKpi`   | 4,8,10,11,13,15,16,17  | main deck × rune deck          |
+ * | `RiftboundComboKpi`      | 6                      | main deck, par groupes         |
+ * | `RiftboundBoardKpi`      | 18,19,21               | unités et battlefields         |
+ * | `RiftboundPermissionKpi` | 20,22                  | des permissions, aucune pile   |
+ * | `RiftboundUsageBound`    | maxUses                | ni l'un ni l'autre — pas une probabilité |
  *
  * That axis is not cosmetic: mixing the draw family and the resource family in one class is
  * how a colour-blind screw risk survived for as long as it did — KPI 4 measured the colours
@@ -97,6 +100,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         private readonly RiftboundComboKpi $comboKpi,
         private readonly RiftboundUsageBound $usageBound,
         private readonly RiftboundBoardKpi $boardKpi,
+        private readonly RiftboundPermissionKpi $permissionKpi,
         private readonly RiftboundSideboardSubstitution $sideboard,
     ) {
     }
@@ -138,6 +142,9 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
             powerBalance: $this->resourceKpi->powerBalance($composition, $window),
             boardPressure: $this->boardKpi->boardPressure($composition, $window),
             battlefieldSelection: $this->boardKpi->battlefieldSelection($composition, $window),
+            interactionSpeed: $this->permissionKpi->interactionSpeed($composition, $window),
+            combatModifiers: $this->boardKpi->combatModifiers($composition, $window),
+            legendProfile: $this->permissionKpi->legendProfile($composition, $window),
             maxUses: $this->usageBound->maxUses($composition, $window),
             parameters: $parameters,
         );

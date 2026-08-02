@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Kpi;
 
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
 
 /**
  * The KPI that read the **board** rather than the hand: what the deck can put in front of a
@@ -21,12 +22,51 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
  *
  * Its own class rather than a ninth method on `RiftboundResourceKpi`: that one is at the
  * ceiling `.agent/conventions.md` sets, and the split axis of `Kpi/` has always been the
- * population sampled. These two sample neither the hand nor the rune deck alone — one reads
- * the units against what a turn can pay for, the other reads the Battlefield section, which
+ * population sampled. These sample neither the hand nor the rune deck alone — two read the
+ * units against what a turn can pay for, the third reads the Battlefield section, which
  * nothing had ever read at all.
+ *
+ * KPI 21 joined KPI 18 here rather than starting a family of its own because it samples the
+ * *same* population — the deck's units — and exists to correct that KPI's own stated blind
+ * spot: KPI 18 declares Might "the stat combat resolves on" while reading only the printed
+ * value, and two keywords move it.
  */
 final class RiftboundBoardKpi
 {
+    /**
+     * A unit is **Mighty** while its Might is 5 or greater (rule 708), and *becomes* Mighty
+     * the moment it crosses that line from below (709). Several corpus cards trigger on the
+     * crossing rather than on the state — the Fiora legend channels a rune off it — which is
+     * why `combatModifiers()` reports the crossings and not only the count already above it.
+     */
+    private const MIGHTY_THRESHOLD = 5;
+
+    /**
+     * The keywords that change how combat resolves, and nothing else. Each is a Passive
+     * Ability keyword printed on units, and each is here because its own rule rewrites a step
+     * of combat:
+     *
+     * - `assault` (807.1.c) — "+X Might while I am an attacker";
+     * - `shield` (814.1.c) — "+X Might while I am a defender";
+     * - `tank` (815.1.b) and `backline` (826.3) — force a unit to be assigned lethal damage
+     *   first, respectively last;
+     * - `deflect` (809.1.c) — taxes the opponent's spells and abilities that target the unit.
+     *
+     * `ganking` (810) and `mighty` are deliberately absent. The first alters *movement*, not
+     * combat resolution; the second is not a keyword at all but a description of any unit at
+     * 5+ Might (707), which is why it is derived here from the Might rather than looked up.
+     */
+    private const COMBAT_KEYWORDS = ['assault', 'shield', 'tank', 'backline', 'deflect'];
+
+    /** The two of `COMBAT_KEYWORDS` that add Might, and the combat role each applies in. */
+    private const ASSAULT = 'assault';
+    private const SHIELD = 'shield';
+
+    public function __construct(
+        private readonly RiftboundRecursionProfiler $recursionProfiler,
+    ) {
+    }
+
     /**
      * KPI 18 — the Might the deck can field, and what it costs in runes.
      *
@@ -171,9 +211,223 @@ final class RiftboundBoardKpi
     }
 
     /**
-     * Main deck cards printing a Might, with the runes each demands.
+     * KPI 21 — the printed Might is not the Might that fights.
      *
-     * @return list<array{might: int, cost: int, copies: int}>
+     * KPI 18 sums `card_riftbound.might` and says combat resolves on it. That is the
+     * *neutral* reading, and two keywords make it wrong in both directions: Assault X is
+     * "+X Might while I am an attacker" (807.1.c) and Shield X is "+X Might while I am a
+     * defender" (814.1.c). A deck whose units carry them fields more Might than KPI 18
+     * credits it with — every turn it attacks, or every turn it defends, but never both,
+     * which is why the two are reported apart rather than added into one number.
+     *
+     * `attackUplift` and `defenceUplift` are the size of that correction as a share:
+     * `attackMight / printedMight − 1`. They are the only honest way to read KPI 18 alongside
+     * this one, and a deck at 0.00 on both is one for which KPI 18 was already exact.
+     *
+     * **The Mighty crossings are the reason this is not a footnote.** A unit is Mighty at
+     * 5+ Might (708) and *becomes* Mighty the moment it crosses from below (709), and corpus
+     * cards trigger on the crossing — the Fiora legend channels a rune off it. So a unit at
+     * 4 Might with Assault 1 is a Mighty unit on the turns it attacks, and no printed value
+     * says so. `becomesMightyAttacking` counts exactly those copies: printed under the
+     * threshold, over it once the keyword applies.
+     *
+     * The three keywords that do not touch Might are reported as counts in `byKeyword`, never
+     * folded into it: Tank (815.1.b) and Backline (826.3) reorder damage assignment, Deflect
+     * (809.1.c) taxes the opponent for targeting. They change who dies, not how much Might is
+     * on the table, and summing them into a Might figure would invent a currency.
+     *
+     * **What it is not.** Everything here is a printed characteristic. Assault and Shield are
+     * also handed out by spells at instant speed (807.2, 814.2 both describe summing granted
+     * instances) and that is board state, not composition — the same line KPI 18 draws. And
+     * as there, the numbers are about single cards, never a chosen board.
+     *
+     * `astCoverage` is the honest gap marker: a unit whose AST was never generated reads as
+     * carrying no keyword, which under-counts and never over-counts.
+     *
+     * @return array{
+     *     unitCopies: int,
+     *     printedMight: int,
+     *     assaultCopies: int,
+     *     shieldCopies: int,
+     *     attackMight: int,
+     *     defenceMight: int,
+     *     attackUplift: float,
+     *     defenceUplift: float,
+     *     mightyCopies: int,
+     *     becomesMightyAttacking: int,
+     *     becomesMightyDefending: int,
+     *     byKeyword: array<string, array{copies: int, cards: int, value: int}>,
+     *     astCoverage: array{cards: int, withAst: int},
+     *     byTurn: array<int, array{
+     *         runesInPlay: int,
+     *         reachableMight: int,
+     *         reachableAttackMight: int,
+     *         uplift: int
+     *     }>
+     * }
+     */
+    public function combatModifiers(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $units = array_map($this->withCombatKeywords(...), $this->units($composition, $window));
+
+        $totals = $this->combatTotals($units);
+        $printed = $totals['printedMight'];
+
+        return [
+            'unitCopies' => $totals['unitCopies'],
+            'printedMight' => $printed,
+            'assaultCopies' => $totals['assaultCopies'],
+            'shieldCopies' => $totals['shieldCopies'],
+            'attackMight' => $printed + $totals['assaultMight'],
+            'defenceMight' => $printed + $totals['shieldMight'],
+            'attackUplift' => $window->round($printed > 0 ? $totals['assaultMight'] / $printed : 0.0),
+            'defenceUplift' => $window->round($printed > 0 ? $totals['shieldMight'] / $printed : 0.0),
+            'mightyCopies' => $totals['mightyCopies'],
+            'becomesMightyAttacking' => $totals['becomesMightyAttacking'],
+            'becomesMightyDefending' => $totals['becomesMightyDefending'],
+            'byKeyword' => $totals['byKeyword'],
+            'astCoverage' => ['cards' => count($units), 'withAst' => $totals['withAst']],
+            'byTurn' => $this->combatByTurn($units, $window),
+        ];
+    }
+
+    /**
+     * One unit row, plus what its AST says about how it fights.
+     *
+     * @param array{might: int, cost: int, copies: int, card: CardRiftbound} $unit
+     *
+     * @return array{
+     *     might: int, cost: int, copies: int, assault: int, shield: int,
+     *     keywords: array<string, int>, astAvailable: bool
+     * }
+     */
+    private function withCombatKeywords(array $unit): array
+    {
+        $profile = $this->recursionProfiler->profile($unit['card']);
+
+        $keywords = [];
+        foreach (self::COMBAT_KEYWORDS as $keywordId) {
+            $value = $profile->keywordValue($keywordId);
+            if ($value > 0) {
+                $keywords[$keywordId] = $value;
+            }
+        }
+
+        return [
+            'might' => $unit['might'],
+            'cost' => $unit['cost'],
+            'copies' => $unit['copies'],
+            'assault' => $profile->keywordValue(self::ASSAULT),
+            'shield' => $profile->keywordValue(self::SHIELD),
+            'keywords' => $keywords,
+            'astAvailable' => $profile->astAvailable,
+        ];
+    }
+
+    /**
+     * @param list<array{
+     *     might: int, cost: int, copies: int, assault: int, shield: int,
+     *     keywords: array<string, int>, astAvailable: bool
+     * }> $units
+     *
+     * @return array{
+     *     unitCopies: int, printedMight: int, assaultMight: int, shieldMight: int,
+     *     assaultCopies: int, shieldCopies: int, mightyCopies: int,
+     *     becomesMightyAttacking: int, becomesMightyDefending: int, withAst: int,
+     *     byKeyword: array<string, array{copies: int, cards: int, value: int}>
+     * }
+     */
+    private function combatTotals(array $units): array
+    {
+        $t = array_fill_keys([
+            'unitCopies', 'printedMight', 'assaultMight', 'shieldMight', 'assaultCopies',
+            'shieldCopies', 'mightyCopies', 'becomesMightyAttacking', 'becomesMightyDefending',
+            'withAst',
+        ], 0);
+        $byKeyword = [];
+
+        foreach ($units as $unit) {
+            $copies = $unit['copies'];
+            $t['unitCopies'] += $copies;
+            $t['printedMight'] += $unit['might'] * $copies;
+            $t['assaultMight'] += $unit['assault'] * $copies;
+            $t['shieldMight'] += $unit['shield'] * $copies;
+            $t['assaultCopies'] += $unit['assault'] > 0 ? $copies : 0;
+            $t['shieldCopies'] += $unit['shield'] > 0 ? $copies : 0;
+            $t['withAst'] += $unit['astAvailable'] ? 1 : 0;
+
+            // Rule 709: only a unit printed *below* the threshold can become Mighty.
+            $mighty = $unit['might'] >= self::MIGHTY_THRESHOLD;
+            $t['mightyCopies'] += $mighty ? $copies : 0;
+            $crossings = [self::ASSAULT => 'becomesMightyAttacking', self::SHIELD => 'becomesMightyDefending'];
+            foreach ($crossings as $kw => $key) {
+                $crosses = !$mighty && $unit['might'] + $unit[$kw] >= self::MIGHTY_THRESHOLD;
+                $t[$key] += $crosses ? $copies : 0;
+            }
+
+            foreach ($unit['keywords'] as $keywordId => $value) {
+                $seen = $byKeyword[$keywordId] ?? ['copies' => 0, 'cards' => 0, 'value' => 0];
+                $byKeyword[$keywordId] = [
+                    'copies' => $seen['copies'] + $copies,
+                    'cards' => $seen['cards'] + 1,
+                    'value' => $seen['value'] + $value * $copies,
+                ];
+            }
+        }
+
+        ksort($byKeyword);
+
+        return [...$t, 'byKeyword' => $byKeyword];
+    }
+
+    /**
+     * The same threshold KPI 18 reports, read once neutrally and once as an attacker — so the
+     * turn where Assault buys a real reach is visible rather than inferred.
+     *
+     * @param list<array{
+     *     might: int, cost: int, copies: int, assault: int, shield: int,
+     *     keywords: array<string, int>, astAvailable: bool
+     * }> $units
+     *
+     * @return array<int, array{
+     *     runesInPlay: int, reachableMight: int, reachableAttackMight: int, uplift: int
+     * }>
+     */
+    private function combatByTurn(array $units, RiftboundAnalysisWindow $window): array
+    {
+        $byTurn = [];
+        foreach ($window->turns as $turn) {
+            $runesInPlay = $window->runesChannelled($turn);
+            $printed = 0;
+            $attacking = 0;
+
+            foreach ($units as $unit) {
+                if ($unit['cost'] > $runesInPlay) {
+                    continue;
+                }
+
+                $printed = max($printed, $unit['might']);
+                $attacking = max($attacking, $unit['might'] + $unit['assault']);
+            }
+
+            $byTurn[$turn] = [
+                'runesInPlay' => $runesInPlay,
+                'reachableMight' => $printed,
+                'reachableAttackMight' => $attacking,
+                'uplift' => $attacking - $printed,
+            ];
+        }
+
+        return $byTurn;
+    }
+
+    /**
+     * Main deck cards printing a Might, with the runes each demands. The card travels with
+     * the row because KPI 21 has to reach its AST; KPI 18 never looks at it.
+     *
+     * @return list<array{might: int, cost: int, copies: int, card: CardRiftbound}>
      */
     private function units(
         RiftboundDeckComposition $composition,
@@ -190,6 +444,7 @@ final class RiftboundBoardKpi
                 'might' => $might,
                 'cost' => $entry['card']->getConvertedCost(),
                 'copies' => $entry['quantity'],
+                'card' => $entry['card'],
             ];
         }
 
@@ -197,7 +452,7 @@ final class RiftboundBoardKpi
     }
 
     /**
-     * @param list<array{might: int, cost: int, copies: int}> $units
+     * @param list<array{might: int, cost: int, copies: int, card: CardRiftbound}> $units
      *
      * @return array<int, array{
      *     runesInPlay: int,

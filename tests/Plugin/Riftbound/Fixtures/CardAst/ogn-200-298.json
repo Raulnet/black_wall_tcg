@@ -1,0 +1,62 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-200-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 1,
+                    "domain": null
+                },
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "determiner": "self",
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [
+                "action"
+            ],
+            "effect": {
+                "kind": "create_token",
+                "token": {
+                    "cardTypeIds": [
+                        "unit"
+                    ],
+                    "might": 1
+                }
+            },
+            "useRestriction": null
+        },
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": {
+                "events": [
+                    "became_mighty"
+                ],
+                "logic": null,
+                "reference": null,
+                "filters": []
+            },
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "channel",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

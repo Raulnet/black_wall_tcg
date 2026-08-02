@@ -22,8 +22,9 @@ miroitent ce découpage sous `tests/Plugin/Riftbound/Service/{Domaine}/`.
 `Kpi/` est à part et volontairement hors de `Service/` : ce ne sont pas les services d'un
 domaine métier mais les **familles de calcul** de l'analyse de deck, découpées par la
 population qu'elles tirent (`DrawKpi` = main deck seul, `ResourceKpi` = main deck × rune
-deck, `ComboKpi` = groupes de cartes, `BoardKpi` = unités et battlefields, `UsageBound` =
-pas une probabilité), avec un
+deck, `ComboKpi` = groupes de cartes, `BoardKpi` = unités et battlefields,
+`PermissionKpi` = des permissions et aucune pile — tour adverse et Champion Legend,
+`UsageBound` = pas une probabilité), avec un
 `RiftboundAnalysisWindow` partagé qui porte l'unique définition de « cartes vues au tour T ».
 `Service/DeckAnalyse/RiftboundDeckAnalyse` est le seul point qui les connaît toutes. Détail
 et justification du découpage : `document/deck-analyse/README.md`, et `docs/DECK_ANALYSE.md`

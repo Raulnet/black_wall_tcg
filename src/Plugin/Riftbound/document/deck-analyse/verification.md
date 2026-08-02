@@ -5,7 +5,7 @@
 
 
 ```bash
-php bin/phpunit                                    # 104 tests, tous verts
+php bin/phpunit                                    # 136 tests, tous verts
 php bin/console lint:container                     # OK
 php bin/console debug:container --tag=app.deck_analyse
 make db && docker compose exec php php bin/console doctrine:schema:validate
@@ -75,6 +75,42 @@ que `CardAst.schema.json` respecte les contraintes des Structured Outputs d'Open
 un LLM — `OpenAiClient` n'a aucun appelant — et le `const` qu'il refusait est délibéré :
 c'est ainsi que le schéma épingle le `kind` de chaque nœud. Le test contraignait donc la
 conception du schéma au nom d'un consommateur qui n'existe plus.
+
+<a id="permissions"></a>
+## Ce que la vérification des KPI 20-22 a donné
+
+Les trois KPI de mots-clés ont été mesurés sur les 16 decks importés
+(`make db` puis lecture directe des payloads). Quatre résultats méritent d'être notés,
+dont deux sont des vérifications *négatives* — celles qui prouvent qu'un mécanisme ne se
+déclenche pas tout seul.
+
+- **`astCoverage` sort à 156/156 sur les unités du corpus** ([KPI 21](kpi-board.md#kpi-21)).
+  C'est la garantie que la sous-estimation structurelle du profileur — une carte sans AST lit
+  comme sans mot-clé — ne joue nulle part ici. Le champ reste rapporté : le jour où un set
+  arrive avant ses artefacts, le chiffre le dira au lieu de laisser croire à un deck sans
+  Assault.
+- **`offIdentityCopies` vaut 0 et `unusedDomains` est vide sur les 15 decks complets**
+  ([KPI 22](kpi-permission.md#kpi-22)). Le corpus respecte donc intégralement 103.1.b et
+  103.3.a.1, ce qui est la vérification que le test d'inclusion ne produit pas de faux
+  positif. Un mécanisme de conformité qui signalerait quelque chose partout ne mesurerait que
+  lui-même.
+- **Le seizième deck, `Yi Proving Grounds`, ressort à `runesInIdentity: 0` et
+  `offIdentityCopies: 36`** — parce qu'il n'a **pas de Legend** : 4 lignes de sa liste ne
+  correspondent à aucune carte importée, ce que `riftbound:decks:import` signale depuis
+  toujours. Le KPI retrouve la lacune par un chemin entièrement indépendant, sans lire le
+  rapport d'import. C'est le même genre de convergence que les trois KPI qui tombent d'accord
+  sur Jayce ([KPI 18](kpi-board.md#kpi-18)).
+- **Le KPI 20 sépare le corpus là où « en main » seul ne le séparait pas.** `Lux Proving
+  Grounds` tient autant d'interaction qu'`Annie` (14 copies, 0,908 d'en avoir une au T1) et
+  n'en paie que 0,345, son coût moyen étant de 4,36 runes ; `Zed` tombe à **0,000** payable au
+  T1. Les deux lectures ne se contentent pas de différer d'un peu — elles changent le
+  classement.
+
+Un cas particulier vaut d'être écrit parce qu'il n'était pas cherché : **Zed est le seul deck
+sans aucune copie `[Reaction]` et sans réponse payable au T1, et son Legend porte pourtant une
+ability `[Action]` à coût nul disponible dès le tour 1.** Les deux KPI répondent sur le même
+deck et aucun ne le voit seul — c'est précisément pour ça qu'ils sont dans la même famille
+([`kpi-permission.md`](kpi-permission.md)).
 
 <a id="bugs-trouves"></a>
 ## Quatre défauts trouvés par la vérification sur données réelles

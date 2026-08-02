@@ -2,6 +2,13 @@
     "schemaVersion": "2.127",
     "cardId": "ogn-001-298",
     "computedFromRulesTextHash": null,
-    "abilities": [],
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": null
+        }
+    ],
     "diagnostics": []
 }

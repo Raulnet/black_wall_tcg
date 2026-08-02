@@ -46,7 +46,71 @@ final class RiftboundRecursionProfiler
             unconditionalDraw: is_array($abilities) ? $this->collectUnconditionalDraw($abilities) : 0,
             conditionalDraw: is_array($abilities) && $this->hasConditionalDraw($abilities),
             astAvailable: $ast !== null,
+            printedKeywords: is_array($abilities) ? $this->collectPrintedKeywords($abilities) : [],
+            abilityKeywordIds: is_array($abilities) ? $this->collectAbilityKeywords($abilities) : [],
         );
+    }
+
+    /**
+     * The keywords the card **itself** carries, mapped to their printed value.
+     *
+     * Only the top-level abilities are read, and only those of kind `keyword`. That is the
+     * whole discriminator, and it is a narrow one on purpose: `keywordId` also appears on
+     * `additional_cost` and `alternate_play_cost` nodes (Accelerate, Repeat, Flow), which are
+     * costs the card may be played *for*, not abilities it has on the board. Anything nested
+     * deeper is inside an effect, where a keyword is being granted, required or checked
+     * rather than owned.
+     *
+     * The value is stored raw — `null` when the card prints the keyword without an X. Turning
+     * that into the 1 of rules 807.1.b.3 / 809.1.b.3 / 814.1.b.3 is
+     * `RiftboundCardProfile::keywordValue()`'s job, in one place rather than at every reader.
+     *
+     * @param array<array-key, mixed> $abilities
+     *
+     * @return array<string, int|null>
+     */
+    private function collectPrintedKeywords(array $abilities): array
+    {
+        $keywords = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'keyword') {
+                continue;
+            }
+
+            $keywordId = $ability['keywordId'] ?? null;
+            if (!is_string($keywordId)) {
+                continue;
+            }
+
+            $value = $ability['value'] ?? null;
+            $keywords[$keywordId] = is_int($value) ? $value : null;
+        }
+
+        return $keywords;
+    }
+
+    /**
+     * Permissive keywords carried by an ability rather than by the card (rules 806.1.a,
+     * 813.1.a). Collected wherever they sit, because an ability can be nested inside another.
+     *
+     * @param array<array-key, mixed> $abilities
+     *
+     * @return list<string>
+     */
+    private function collectAbilityKeywords(array $abilities): array
+    {
+        $carries = static fn (array $node): bool => isset($node['permissiveKeywordIds']);
+
+        $ids = [];
+        foreach ($this->findNodes($abilities, $carries) as $found) {
+            foreach ((array) $found['permissiveKeywordIds'] as $keywordId) {
+                if (is_string($keywordId)) {
+                    $ids[] = $keywordId;
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**

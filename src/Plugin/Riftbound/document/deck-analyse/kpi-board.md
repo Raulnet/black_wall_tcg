@@ -4,7 +4,7 @@
 > [`README.md`](README.md) pour le modèle de jeu et les paramètres,
 > [`../../../../../docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md) pour la couche générique.
 
-Les deux KPI qui lisent le **plateau** plutôt que la main. Toutes les autres familles
+Les KPI qui lisent le **plateau** plutôt que la main. Toutes les autres familles
 répondent à une question de ressources — ce qui est pioché, ce qui est payable, à quelle
 vitesse. Aucune ne touchait ce avec quoi la partie se gagne.
 
@@ -17,10 +17,16 @@ est de 8 (485.3), et le contrôle d'un battlefield se règle sur la somme des **
 | `CardRiftbound::$might` | Imprimé sur **630 cartes** du corpus, lu par **aucun** KPI — exactement la position de `getConvertedCost()` avant la courbe de coûts |
 | La section `battlefield` | La **dernière section** d'une deck list que rien ne lisait, le sideboard ayant cessé de l'être une migration plus tôt |
 
+Le [KPI 21](#kpi-21) a été ajouté ici plus tard, et pour une raison différente : il échantillonne
+la **même** population que le KPI 18 — les unités du deck — et existe pour corriger l'angle mort
+que le KPI 18 se donne à lui-même, en déclarant le Might « la statistique sur laquelle le combat
+se résout » tout en n'en lisant que la valeur imprimée.
+
 | # | Méthode | Ce qu'elle répond |
 |---|---|---|
 | 18 | `boardPressure` | **Quel corps le deck peut poser**, et ce qu'il coûte en runes |
 | 19 | `battlefieldSelection` | **Avec quel battlefield on va jouer**, et à quelle probabilité |
+| 21 | `combatModifiers` | **Le Might imprimé n'est pas celui qui se bat** — de combien le 18 se trompe |
 
 <a id="kpi-18"></a>
 ## KPI 18 — la pression au sol
@@ -110,3 +116,81 @@ lui-même, et son ability peut être raisonnée comme acquise.
 
 **Sur le corpus, les 16 decks apportent 3 battlefields distincts.** Aucun n'a fait ce choix :
 tous subissent la loterie complète.
+
+<a id="kpi-21"></a>
+## KPI 21 — le Might imprimé n'est pas le Might qui se bat
+
+Le [KPI 18](#kpi-18) somme `card_riftbound.might` et affirme que le combat se résout dessus.
+C'est la lecture **neutre**, et deux mots-clés la rendent fausse dans les deux sens :
+
+| Mot-clé | Règle | Effet |
+|---|---|---|
+| `Assault X` | 807.1.c | « While I am an attacker, I have +X [M] » |
+| `Shield X` | 814.1.c | « While I am a defender, I have +X [M] » |
+
+Le même deck a donc **trois totaux** selon le rôle, et le KPI 18 n'en rapporte qu'un.
+`attackMight` et `defenceMight` sont les deux autres ; `attackUplift` et `defenceUplift` sont
+l'écart en part du total imprimé — un deck à 0,00 sur les deux est un deck que le KPI 18
+décrivait déjà exactement.
+
+Les deux ne s'additionnent jamais : on attaque **ou** on défend, jamais les deux dans le même
+combat. Les rapporter séparément est ce qui empêche de croire à un total qui n'existe pas.
+
+Un `X` omis vaut **1** (807.1.b.3, 814.1.b.3) — l'artefact stocke l'omission en `null`, et
+`RiftboundCardProfile::keywordValue()` est le seul endroit qui la traduit.
+
+### Les franchissements de Mighty sont la vraie raison d'être du KPI
+
+Une unité **est** Mighty à 5 de Might ou plus (708) et **le devient** au moment où elle passe
+la ligne par en dessous (709). Ce n'est pas une étiquette : des cartes du corpus se
+déclenchent sur le franchissement — le Legend de Fiora channel une rune dessus. Donc une unité
+imprimée à 4 avec Assault 1 **est une unité Mighty les tours où elle attaque**, et aucune
+valeur imprimée ne le dit.
+
+`becomesMightyAttacking` compte exactement ces copies : sous le seuil à l'impression, au-dessus
+une fois le mot-clé appliqué. Une unité déjà Mighty en est exclue, parce que 709 l'exclut.
+
+### Les mots-clés qui ne touchent pas au Might
+
+Comptés dans `byKeyword`, **jamais** repliés dedans : Tank (815.1.b) et Backline (826.3)
+réordonnent l'assignation des dégâts, Deflect (809.1.c) taxe l'adversaire qui cible. Ils
+changent qui meurt, pas combien de Might est sur la table — les sommer dans un chiffre de
+Might inventerait une monnaie.
+
+`Ganking` (810) est délibérément absent : il modifie le **déplacement**, pas la résolution du
+combat. `Mighty` aussi, mais pour l'autre raison — ce n'est pas un mot-clé, c'est une
+description de toute unité à 5+ (707), donc il est **dérivé** du Might et non cherché dans un
+dictionnaire.
+
+### Ce que ça donne sur le corpus
+
+Copies portant chaque mot-clé, tous decks confondus : `assault` 23, `shield` 20, `tank` 19,
+`deflect` 6, `backline` 2. Et `astCoverage` sort à **156/156** — aucune unité du corpus n'est
+sans AST, donc rien n'est sous-compté ici.
+
+| Deck | Imprimé | Attaque | Défense | `attackUplift` | `defenceUplift` | Deviennent Mighty |
+|---|---|---|---|---|---|---|
+| **Vi Champion Deck** | 86 | **104** | 86 | **0,209** | 0,000 | **3** en attaque |
+| **Vex Champion Deck** | 79 | 79 | **87** | 0,000 | **0,101** | 0 |
+| Garen Proving Grounds | 101 | 110 | 105 | 0,089 | 0,040 | 0 |
+| Fiora Champion Deck | 59 | 63 | 59 | 0,068 | 0,000 | 2 en attaque |
+| Jinx Champion Deck | 91 | 97 | 91 | 0,066 | 0,000 | 0 |
+| Shen Champion Deck | 84 | 84 | 86 | 0,000 | 0,024 | 1 en défense |
+| Annie, Jayce, Lux ×3, Rumble, Zed | — | = imprimé | = imprimé | 0,000 | 0,000 | 0 |
+
+**Vi est le cas qui rend le KPI 18 faux d'un cinquième** : 86 de Might imprimé, 104 en attaque,
+et 3 copies qui deviennent Mighty en attaquant. Vex est le symétrique côté défense (+0,101).
+
+**Les decks choisissent un côté.** Sur 16 listes, une seule — Garen — a les deux uplifts non
+nuls, et encore, faiblement. Les autres sont soit à 0 sur les deux (6 decks, dont les 3 Lux et
+Zed : le KPI 18 les décrivait déjà exactement), soit clairement engagées d'un seul côté. Que
+le corpus se sépare aussi nettement sans qu'on le lui demande est le signe que la métrique
+mesure une intention de construction.
+
+### Ce que le KPI ne dit pas
+
+Tout ici est une caractéristique **imprimée**. Assault et Shield sont aussi distribués par des
+sorts à vitesse instantanée — 807.2 et 814.2 décrivent tous deux la somme des instances
+accordées —, et c'est de l'état de jeu, pas de la composition : la même ligne que trace le
+KPI 18. Et comme lui, tous les nombres portent sur des cartes seules, jamais sur un plateau
+choisi.

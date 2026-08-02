@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Exception\InvalidSideboardSubstitutionException;
 use App\Plugin\Riftbound\Kpi\RiftboundBoardKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundComboKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundDrawKpi;
+use App\Plugin\Riftbound\Kpi\RiftboundPermissionKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundResourceKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundUsageBound;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
@@ -57,6 +58,8 @@ final class RiftboundDeckAnalyseTest extends TestCase
     /** Battlefields: never drawn, but one of the three is selected at setup (485.5). */
     private const CLIMB = 'ogn-300-298';
     private const PAPERTREE = 'ogn-301-298';
+    /** The Champion Legend: never drawn, never played, and it dictates the Domain Identity. */
+    private const LEGEND = 'ogn-200-298';
 
     private RiftboundDeckAnalyse $analyser;
     private Deck $deck;
@@ -79,7 +82,12 @@ final class RiftboundDeckAnalyseTest extends TestCase
             new RiftboundResourceKpi($hypergeometric, $profiler),
             new RiftboundComboKpi($hypergeometric),
             new RiftboundUsageBound($profiler),
-            new RiftboundBoardKpi(),
+            new RiftboundBoardKpi($profiler),
+            new RiftboundPermissionKpi(
+                $hypergeometric,
+                $profiler,
+                new RiftboundCardAstReader(\dirname(__DIR__, 2) . '/Fixtures/CardAst'),
+            ),
             new RiftboundSideboardSubstitution(),
         );
         $this->deck = $this->buildDeck();
@@ -659,6 +667,246 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
+     * KPI 21 — the printed Might is not the Might that fights.
+     *
+     * The fixture prints 46 Might over 34 unit copies, which is all KPI 18 reports. Two
+     * keywords move it: Assault 2 on 3 Sai Scout and on 2 Annie is `3×2 + 2×2 = 10` extra
+     * Might while attacking (807.1.c), Shield with X omitted on the single Tibbers is 1 while
+     * defending (814.1.c, and 814.1.b.3 makes an omitted X equal 1). So the same deck fields
+     * 56 attacking, 47 defending, 46 at rest — and only the last of the three had a KPI.
+     *
+     * The uplifts are those deltas over the printed total: `10/46` and `1/46`.
+     */
+    public function test_it_corrects_the_printed_might_with_the_combat_keywords(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->combatModifiers;
+
+        self::assertSame(34, $result['unitCopies']);
+        self::assertSame(46, $result['printedMight']);
+
+        self::assertSame(5, $result['assaultCopies'], '3 Sai Scout + 2 Annie.');
+        self::assertSame(56, $result['attackMight'], '46 + (3 × 2) + (2 × 2).');
+        self::assertEqualsWithDelta(10 / 46, $result['attackUplift'], 1e-6);
+
+        self::assertSame(1, $result['shieldCopies']);
+        self::assertSame(47, $result['defenceMight'], 'Tibbers prints Shield without an X.');
+        self::assertEqualsWithDelta(1 / 46, $result['defenceUplift'], 1e-6);
+    }
+
+    /**
+     * KPI 21 — rule 708 makes a unit Mighty at 5+ Might and 709 makes it *become* Mighty on
+     * the crossing, which corpus cards trigger on. Only Tibbers is printed above the line;
+     * Annie sits at 3 and her Assault 2 takes her to exactly 5, so 2 copies of the deck are
+     * Mighty on the turns they attack and no printed value says so.
+     *
+     * Sai Scout is the negative case that matters: 2 + 2 = 4 never reaches the threshold, so
+     * carrying Assault is not what counts — crossing is.
+     */
+    public function test_it_counts_the_units_that_become_mighty_in_combat(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->combatModifiers;
+
+        self::assertSame(1, $result['mightyCopies'], 'Tibbers, printed at 6.');
+        self::assertSame(2, $result['becomesMightyAttacking'], 'Annie: 3 + 2 = 5.');
+        self::assertSame(
+            0,
+            $result['becomesMightyDefending'],
+            'Tibbers is the only Shield unit and it is already Mighty — 709 excludes it.',
+        );
+    }
+
+    /**
+     * KPI 21 — the keywords that do not touch Might are counted, never summed into it. Tank
+     * (815.1.b) reorders damage assignment and would be meaningless as a Might figure.
+     *
+     * `astCoverage` is the honest gap marker: the 28 filler copies have no generated AST, so
+     * they read as carrying no keyword. That under-counts and never over-counts.
+     */
+    public function test_it_counts_the_non_might_combat_keywords_apart(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->combatModifiers;
+
+        self::assertSame(['assault', 'shield', 'tank'], array_keys($result['byKeyword']));
+        self::assertSame(['copies' => 3, 'cards' => 1, 'value' => 3], $result['byKeyword']['tank']);
+        self::assertSame(10, $result['byKeyword']['assault']['value'], '3 × 2 + 2 × 2.');
+        self::assertSame(1, $result['byKeyword']['shield']['value'], 'An omitted X is 1.');
+
+        self::assertSame(['cards' => 4, 'withAst' => 3], $result['astCoverage']);
+    }
+
+    /**
+     * KPI 21 — the same threshold KPI 18 reports, read once neutrally and once as an
+     * attacker. At 2 runes only the two 1-cost units are payable, so the reach is Sai Scout's
+     * 2 Might — or 4 once its Assault applies. Annie arrives at 4 runes and takes the
+     * attacking reach to 5; Tibbers arrives at 6 runes with 6 printed Might and no Assault,
+     * which is where the two readings converge again.
+     */
+    public function test_it_reads_the_reachable_might_as_an_attacker(): void
+    {
+        $byTurn = $this->analyser->analyse($this->deck)->combatModifiers['byTurn'];
+
+        self::assertSame(2, $byTurn[1]['reachableMight']);
+        self::assertSame(4, $byTurn[1]['reachableAttackMight']);
+        self::assertSame(2, $byTurn[1]['uplift']);
+
+        self::assertSame(3, $byTurn[2]['reachableMight']);
+        self::assertSame(5, $byTurn[2]['reachableAttackMight']);
+
+        self::assertSame(6, $byTurn[3]['reachableMight'], 'Tibbers becomes payable at 6 runes.');
+        self::assertSame(0, $byTurn[3]['uplift'], 'The biggest body carries no Assault.');
+    }
+
+    /**
+     * KPI 20 — the deck's answers on the opponent's turn.
+     *
+     * Firestorm prints `[Reaction]` (3 copies) and so does Tibbers (1 copy): 4 open copies
+     * out of 40. Ionian Blade carries `[Action]` on an *ability* rather than on the card
+     * (806.1.a), which needs the gear on the board first — so its 3 copies are reported
+     * apart and never added to `openCopies`.
+     *
+     * Rule 813.1.b makes Reaction a superset of Action, so a card is counted once, under the
+     * widest permission it holds — `actionCopies` stays at 0 here rather than double-counting.
+     */
+    public function test_it_measures_what_the_deck_can_play_on_the_opponent_turn(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->interactionSpeed;
+
+        self::assertSame(4, $result['openCopies'], '3 Firestorm + 1 Tibbers.');
+        self::assertEqualsWithDelta(4 / 40, $result['openShare'], 1e-6);
+        self::assertSame(4, $result['reactionCopies']);
+        self::assertSame(0, $result['actionCopies']);
+        self::assertSame(3, $result['abilityOpenCopies'], 'Ionian Blade needs to be on the board.');
+
+        self::assertSame(2, $result['cheapestCost']);
+        self::assertEqualsWithDelta(11 / 4, $result['meanCost'], 1e-6, '(2 × 3 + 5 × 1) / 4.');
+        self::assertSame('card', $result['byCard'][self::FIRESTORM]['scope']);
+        self::assertSame('ability', $result['byCard'][self::BLADE]['scope']);
+    }
+
+    /**
+     * KPI 20 — holding an answer and being able to pay for it are two questions, and this is
+     * the only payload that separates them.
+     *
+     * At turn 1 the deck has seen 5 cards and channelled 2 runes: any of the 4 open copies
+     * may be in hand — `1 − C(36,5)/C(40,5)` — but Tibbers costs 5, so only the 3 Firestorm
+     * are payable, `1 − C(37,5)/C(40,5)`. By turn 3 the 6 runes cover both and the two
+     * readings collapse into one.
+     */
+    public function test_it_separates_holding_an_answer_from_paying_for_it(): void
+    {
+        $byTurn = $this->analyser->analyse($this->deck)->interactionSpeed['byTurn'];
+
+        self::assertSame(3, $byTurn[1]['affordableCopies'], 'Tibbers costs 5 for 2 runes.');
+        self::assertEqualsWithDelta(1 - 376992 / 658008, $byTurn[1]['inHand'], 1e-6);
+        self::assertEqualsWithDelta(1 - 435897 / 658008, $byTurn[1]['payable'], 1e-6);
+        self::assertLessThan($byTurn[1]['inHand'], $byTurn[1]['payable']);
+
+        self::assertSame(4, $byTurn[3]['affordableCopies']);
+        self::assertEqualsWithDelta(1 - 8347680 / 18643560, $byTurn[3]['inHand'], 1e-6);
+        self::assertSame($byTurn[3]['inHand'], $byTurn[3]['payable']);
+    }
+
+    /**
+     * KPI 22 — the Champion Legend dictates the deck's Domain Identity (103.1.b.2), the
+     * closed set of Domains every other card must abide by (103.1.b.1) and the rune deck is
+     * drawn from (103.3.a.1). Every colour payload works inside that ceiling without naming
+     * it; this is where it is named.
+     *
+     * The fixture Legend is `fury`/`chaos` and the rune deck is 6/6, so the whole rune deck
+     * is in identity. Sai Scout is `body` — 3 copies outside it, which is reported and not
+     * enforced: this layer applies no deck-construction rule.
+     */
+    public function test_it_reads_the_domain_identity_from_the_legend(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->legendProfile;
+
+        self::assertSame(self::LEGEND, $result['originId']);
+        self::assertSame(['fury', 'chaos'], $result['identityDomains']);
+        self::assertSame(12, $result['identity']['runesInIdentity']);
+        self::assertSame([], $result['identity']['unusedDomains']);
+
+        self::assertSame(40, $result['identity']['mainCopies']);
+        self::assertSame(3, $result['identity']['offIdentityCopies'], 'Sai Scout is a body card.');
+        self::assertSame([self::SAI_SCOUT => 'Sai Scout'], $result['identity']['offIdentityCards']);
+    }
+
+    /**
+     * KPI 22 — an identity Domain the rune deck stocks **no** rune of is the reading with
+     * teeth: every card demanding Power of it is uncastable for the whole game, not merely
+     * unlikely. No per-card probability attributes that to a single cause — KPI 10 would
+     * report a colour term of 0 on each of them separately.
+     *
+     * Overriding `runeSplit` rather than rebuilding a deck is the point: the split is a
+     * parameter precisely so a hypothetical build can be asked about.
+     */
+    public function test_it_flags_an_identity_domain_the_rune_deck_never_stocks(): void
+    {
+        $result = $this->analyser
+            ->analyse($this->deck, ['runeSplit' => ['fury' => 12]])
+            ->legendProfile
+        ;
+
+        self::assertSame(['chaos'], $result['identity']['unusedDomains']);
+        self::assertSame(12, $result['identity']['runesInIdentity'], 'All 12 are fury, still in identity.');
+    }
+
+    /**
+     * KPI 22 — the Legend is never drawn (174.2) and never leaves its zone (174.2.b), so an
+     * activated ability of its own is a repeatable play available from the first turn its
+     * cost is covered. The fixture asks 1 Energy, which 2 runes cover at turn 1.
+     *
+     * Its triggered ability has no cost the player chooses to pay, so "from which turn" is
+     * not a question about it and the field stays `null` rather than guessing turn 1.
+     *
+     * Rule 806.1.a puts permissive keywords on Legend Abilities explicitly, and this one
+     * carries `[Action]`: interaction the deck holds without drawing a card.
+     */
+    public function test_it_reads_the_legend_engine_and_its_earliest_turn(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->legendProfile;
+
+        self::assertTrue($result['astAvailable']);
+        self::assertCount(2, $result['abilities']);
+
+        $activated = $result['abilities'][0];
+        self::assertSame('activated', $activated['kind']);
+        self::assertSame(1, $activated['cost']);
+        self::assertTrue($activated['exhausts']);
+        self::assertSame(['action'], $activated['permissiveKeywordIds']);
+        self::assertSame(1, $activated['availableFromTurn']);
+
+        self::assertNull($result['abilities'][1]['availableFromTurn'], 'A trigger is not paid for.');
+        self::assertSame(1, $result['engineFromTurn']);
+        self::assertSame(1, $result['openAbilities']);
+    }
+
+    /**
+     * KPI 22 — rule 103.2.a.2: the Chosen Champion must carry a champion tag matching one on
+     * the Legend. Both sides of the fixture carry `Annie`.
+     *
+     * Removing the Legend answers `null` rather than `false` everywhere it cannot be known —
+     * a deck list missing its Legend is incomplete, not a deck that fails the check.
+     */
+    public function test_it_matches_the_chosen_champion_tag_against_the_legend(): void
+    {
+        self::assertTrue($this->analyser->analyse($this->deck)->legendProfile['championTagMatch']);
+
+        $deck = $this->buildDeck();
+        foreach ($deck->getDeckCards() as $deckCard) {
+            if ($deckCard->getSection() === 'legend') {
+                $deck->removeDeckCard($deckCard);
+            }
+        }
+
+        $result = $this->analyser->analyse($deck)->legendProfile;
+
+        self::assertNull($result['originId']);
+        self::assertNull($result['championTagMatch']);
+        self::assertSame([], $result['abilities']);
+        self::assertNull($result['engineFromTurn']);
+    }
+
+    /**
      * The sideboard is a reserve, not a pile: with no substitution declared, the analysis
      * is the game 1 configuration it has always been, and the 5 sideboard copies of the
      * fixture are invisible to every KPI.
@@ -839,7 +1087,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
         // Every main deck card costs 7, well past the 4 runes of turn 2.
         $this->addCard($deck, 'main', 40, 'ogn-900-298', 'Colossus', 5, 2, [$fury], ['unit']);
         $this->addCard($deck, 'main', 0, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion']);
-        $this->addCard($deck, 'champion', 1, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion'], 3);
+        $this->addCard($deck, 'champion', 1, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion'], 3, ['Annie']);
         $this->addCard($deck, 'rune', 12, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
 
         $result = $this->analyser->analyse($deck)->screwRisk;
@@ -1522,7 +1770,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
 
         $this->addCard($deck, 'main', 3, self::FIRESTORM, 'Firestorm', 2, 1, [$fury], ['spell']);
         $this->addCard($deck, 'main', 3, self::SAI_SCOUT, 'Sai Scout', 1, null, [$body], ['unit'], 2);
-        $this->addCard($deck, 'main', 2, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion'], 3);
+        $this->addCard($deck, 'main', 2, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion'], 3, ['Annie']);
         $this->addCard($deck, 'main', 1, self::TIBBERS, 'Tibbers', 5, 2, [$fury], ['unit', 'signature'], 6);
         $this->addCard($deck, 'main', 3, self::BLADE, 'Ionian Blade', 2, null, [$chaos], ['gear']);
         $this->addCard($deck, 'main', 28, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit'], 1);
@@ -1540,8 +1788,8 @@ final class RiftboundDeckAnalyseTest extends TestCase
         $this->addCard($deck, 'battlefield', 2, self::CLIMB, "Aspirant's Climb", null, null, [$fury], ['battlefield']);
         $this->addCard($deck, 'battlefield', 1, self::PAPERTREE, 'The Papertree', null, null, [$chaos], ['battlefield']);
 
-        $this->addCard($deck, 'legend', 1, 'ogn-200-298', 'Dark Child', null, null, [$fury], ['legend']);
-        $this->addCard($deck, 'champion', 1, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion'], 3);
+        $this->addCard($deck, 'legend', 1, self::LEGEND, 'Dark Child', null, null, [$fury, $chaos], ['legend'], null, ['Annie']);
+        $this->addCard($deck, 'champion', 1, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion'], 3, ['Annie']);
 
         return $deck;
     }
@@ -1611,6 +1859,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
         array $domains,
         array $classifications,
         ?int $might = null,
+        array $tags = [],
     ): void {
         $card = (new CardRiftbound())
             ->setMight($might)
@@ -1628,6 +1877,12 @@ final class RiftboundDeckAnalyseTest extends TestCase
                 $originIdOfClassification,
                 $index === 0 ? Classification::CATEGORY_CARD_TYPE : Classification::CATEGORY_SUPER_TYPE,
             ));
+        }
+
+        // Champion tags are their own category: rule 103.2.a.2 matches the Chosen Champion to
+        // the Legend on a tag, never on a card type.
+        foreach ($tags as $tag) {
+            $card->addClassification($this->classification($tag, Classification::CATEGORY_TAG));
         }
 
         $deckCard = (new DeckCard())

@@ -16,6 +16,25 @@ namespace App\Plugin\Riftbound\Service\DeckAnalyse;
 final readonly class RiftboundCardProfile
 {
     /**
+     * `$keywordIds` is the flat union — every keyword the card's own AST mentions, wherever
+     * it sits — and is what the usage bound reads. The two collections after it are the same
+     * information **split by where the keyword applies**, which the flat list cannot express
+     * and which two KPI need:
+     *
+     * - `$printedKeywords` — the keywords the card itself carries, i.e. its top-level
+     *   `keyword` abilities, mapped to their value. The value is the `X` of the parametrized
+     *   keywords ("Assault 2"), left at `null` when the card omits it — rules 807.1.b.3 and
+     *   814.1.b.3 make an omitted X mean 1, and it is the reader's job to say so rather than
+     *   this DTO's to invent a number the artifact does not hold.
+     * - `$abilityKeywordIds` — permissive keywords carried by an *ability* rather than by the
+     *   card (rules 806.1.a, 813.1.a list Legend and Permanent abilities beside cards). The
+     *   distinction is not cosmetic: `[Reaction]` on a card is something playable from hand
+     *   on the opponent's turn, `[Reaction]` on an activated ability needs the permanent to
+     *   already be on the board.
+     *
+     * Neither collection holds a keyword the card *grants* to something else: those sit
+     * under `grantedKeywordId` in the artifact, and granting Tank is not having it.
+     *
      * @param list<string>                  $cardTypeIds     printed card types (`unit`, `spell`, `gear`...)
      * @param list<string>                  $tagIds          slugified printed tags
      * @param list<string>                  $keywordIds      keywords found in the card's own AST
@@ -23,6 +42,8 @@ final readonly class RiftboundCardProfile
      * @param list<RiftboundTrashRecursion> $trashPlays      plays straight from the trash this card enables
      * @param int                           $unconditionalDraw cards drawn on resolution, no trigger, no cost
      * @param bool                          $conditionalDraw   the card also draws behind a trigger or a cost
+     * @param array<string, int|null>       $printedKeywords   keyword id => printed value, `null` when omitted
+     * @param list<string>                  $abilityKeywordIds permissive keywords carried by an ability
      */
     public function __construct(
         public string $originId,
@@ -34,7 +55,25 @@ final readonly class RiftboundCardProfile
         public int $unconditionalDraw,
         public bool $conditionalDraw,
         public bool $astAvailable,
+        public array $printedKeywords = [],
+        public array $abilityKeywordIds = [],
     ) {
+    }
+
+    /**
+     * The value of a printed parametrized keyword, `0` when the card does not carry it.
+     *
+     * An omitted `X` counts as 1 (rules 807.1.b.3 for Assault, 809.1.b.3 for Deflect,
+     * 814.1.b.3 for Shield): the artifact stores the omission as `null`, and this is the one
+     * place that turns it into the number the rules say it is.
+     */
+    public function keywordValue(string $keywordId): int
+    {
+        if (!array_key_exists($keywordId, $this->printedKeywords)) {
+            return 0;
+        }
+
+        return $this->printedKeywords[$keywordId] ?? 1;
     }
 
     /**

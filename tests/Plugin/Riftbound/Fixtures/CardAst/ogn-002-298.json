@@ -2,6 +2,19 @@
     "schemaVersion": "2.127",
     "cardId": "ogn-002-298",
     "computedFromRulesTextHash": null,
-    "abilities": [],
+    "abilities": [
+        {
+            "kind": "keyword",
+            "keywordId": "assault",
+            "value": 2,
+            "reminderText": null
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "tank",
+            "value": null,
+            "reminderText": null
+        }
+    ],
     "diagnostics": []
 }

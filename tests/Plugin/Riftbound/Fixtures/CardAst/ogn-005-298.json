@@ -21,6 +21,32 @@
                 }
             },
             "thenBanish": true
+        },
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "determiner": "self",
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [
+                "action"
+            ],
+            "effect": {
+                "kind": "action",
+                "effectId": "deal",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                }
+            },
+            "useRestriction": null
         }
     ],
     "diagnostics": []

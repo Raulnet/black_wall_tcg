@@ -8,9 +8,10 @@ use App\Repository\DeckAnalyseRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * The current analysis of one deck: twenty KPI payloads, the parameters they were
- * computed with, and when. Most are hypergeometric; `maxUses` is a bound and `runeEconomy`
- * a pair of thresholds, both of which say so on their own column.
+ * The current analysis of one deck: twenty-three KPI payloads, the parameters they were
+ * computed with, and when. Most are hypergeometric; `maxUses` is a bound, `runeEconomy` a
+ * pair of thresholds and `legendProfile` a set of permissions, each of which says so on its
+ * own column.
  *
  * One row per deck, overwritten at each recomputation — no history in this batch, hence
  * the `OneToOne`. The KPI live in JSON columns because their shape is owned by the game
@@ -461,6 +462,133 @@ class DeckAnalyse
     private array $battlefieldSelection = [];
 
     /**
+     * What the deck can do on the **opponent's** turn.
+     *
+     * Every other payload answers for a player acting on their own turn — that was the only
+     * mode the model had, while a deck holding no Permissive keyword cannot answer a spell at
+     * any price. `reactionCopies` is the widest permission (any Closed State on any turn),
+     * `actionCopies` the narrower one (Showdowns only), and `abilityOpenCopies` is kept apart
+     * because an ability's permission needs its permanent on the board first.
+     *
+     * `payable` is an **upper bound**: answering on the opponent's turn also needs the runes
+     * to still be ready, and holding them up is a decision this layer never takes.
+     *
+     * @var array{
+     *     openCopies: int,
+     *     openShare: float,
+     *     reactionCopies: int,
+     *     actionCopies: int,
+     *     abilityOpenCopies: int,
+     *     cheapestCost: int|null,
+     *     meanCost: float,
+     *     astCoverage: array{cards: int, withAst: int},
+     *     byCard: array<string, array{
+     *         name: string,
+     *         copies: int,
+     *         cost: int,
+     *         keywords: list<string>,
+     *         scope: string
+     *     }>,
+     *     byTurn: array<int, array{
+     *         runesChannelled: int,
+     *         affordableCopies: int,
+     *         inHand: float,
+     *         payable: float
+     *     }>
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $interactionSpeed = [];
+
+    /**
+     * The correction `boardPressure` needs: the printed Might is not the Might that fights.
+     *
+     * Assault adds X while a unit attacks, Shield adds X while it defends — so the same deck
+     * fields three different totals depending on the role, and the neutral one is the only
+     * one KPI 18 reports. `attackUplift` and `defenceUplift` are the size of the gap as a
+     * share of the printed total; a deck at 0.00 on both is one KPI 18 already described
+     * exactly.
+     *
+     * `becomesMightyAttacking` is the reading with consequences: a unit printed under 5 Might
+     * that crosses it once the keyword applies *becomes* Mighty, an event corpus cards trigger
+     * on. The keywords that reorder damage or tax targeting are counted in `byKeyword` and
+     * never folded into a Might figure.
+     *
+     * @var array{
+     *     unitCopies: int,
+     *     printedMight: int,
+     *     assaultCopies: int,
+     *     shieldCopies: int,
+     *     attackMight: int,
+     *     defenceMight: int,
+     *     attackUplift: float,
+     *     defenceUplift: float,
+     *     mightyCopies: int,
+     *     becomesMightyAttacking: int,
+     *     becomesMightyDefending: int,
+     *     byKeyword: array<string, array{copies: int, cards: int, value: int}>,
+     *     astCoverage: array{cards: int, withAst: int},
+     *     byTurn: array<int, array{
+     *         runesInPlay: int,
+     *         reachableMight: int,
+     *         reachableAttackMight: int,
+     *         uplift: int
+     *     }>
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $combatModifiers = [];
+
+    /**
+     * The Champion Legend: the permission the whole deck is built inside, and the one game
+     * object that is never drawn for.
+     *
+     * Its Domains are the deck's **Domain Identity** — the closed set every other card must
+     * abide by, and the ceiling the rune split of the colour payloads is drawn from without
+     * ever naming it. `unusedDomains` is the reading with teeth: an identity Domain the rune
+     * deck stocks none of makes every card demanding that colour uncastable for the whole
+     * game, a single cause no per-card probability would attribute.
+     *
+     * `offIdentityCopies` is reported, never enforced: this layer applies no
+     * deck-construction rule, and game effects can legitimately add cards outside the
+     * identity.
+     *
+     * The engine half is the Legend's own abilities: an activated one is repeatable from the
+     * first turn its cost is covered, the same guaranteed access the Chosen Champion has
+     * except the Legend never leaves its zone.
+     *
+     * @var array{
+     *     originId: string|null,
+     *     name: string|null,
+     *     astAvailable: bool,
+     *     identityDomains: list<string>,
+     *     championTags: list<string>,
+     *     championTagMatch: bool|null,
+     *     identity: array{
+     *         runeDeckSize: int,
+     *         runesInIdentity: int,
+     *         unusedDomains: list<string>,
+     *         mainCopies: int,
+     *         offIdentityCopies: int,
+     *         offIdentityCards: array<string, string>
+     *     },
+     *     abilities: list<array{
+     *         kind: string,
+     *         energy: int,
+     *         power: int,
+     *         cost: int,
+     *         exhausts: bool,
+     *         permissiveKeywordIds: list<string>,
+     *         availableFromTurn: int|null
+     *     }>,
+     *     engineFromTurn: int|null,
+     *     openAbilities: int
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $legendProfile = [];
+
+    /**
      * How many times a card can be *executed*, as opposed to how likely it is to be
      * *drawn* — a card returned from the trash is played again without being drawn again.
      *
@@ -880,6 +1008,60 @@ class DeckAnalyse
     public function setCostCurve(array $costCurve): static
     {
         $this->costCurve = $costCurve;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getInteractionSpeed(): array
+    {
+        return $this->interactionSpeed;
+    }
+
+    /**
+     * @param array<string, mixed> $interactionSpeed
+     */
+    public function setInteractionSpeed(array $interactionSpeed): static
+    {
+        $this->interactionSpeed = $interactionSpeed;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getCombatModifiers(): array
+    {
+        return $this->combatModifiers;
+    }
+
+    /**
+     * @param array<string, mixed> $combatModifiers
+     */
+    public function setCombatModifiers(array $combatModifiers): static
+    {
+        $this->combatModifiers = $combatModifiers;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getLegendProfile(): array
+    {
+        return $this->legendProfile;
+    }
+
+    /**
+     * @param array<string, mixed> $legendProfile
+     */
+    public function setLegendProfile(array $legendProfile): static
+    {
+        $this->legendProfile = $legendProfile;
 
         return $this;
     }

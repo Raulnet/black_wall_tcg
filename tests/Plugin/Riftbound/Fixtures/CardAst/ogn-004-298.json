@@ -4,6 +4,18 @@
     "computedFromRulesTextHash": null,
     "abilities": [
         {
+            "kind": "keyword",
+            "keywordId": "shield",
+            "value": null,
+            "reminderText": null
+        },
+        {
+            "kind": "keyword",
+            "keywordId": "reaction",
+            "value": null,
+            "reminderText": null
+        },
+        {
             "kind": "triggered",
             "permissiveKeywordIds": [],
             "trigger": {

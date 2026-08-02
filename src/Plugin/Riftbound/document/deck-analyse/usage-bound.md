@@ -69,7 +69,7 @@ La tentation évidente est d'ajouter des « copies virtuelles » : une carte ave
 compterait double. **C'est faux et ça contaminerait tous les autres KPI.** La loi
 hypergéométrique tire dans une population finie sans remise ; un second usage de la même
 copie physique n'est pas une seconde copie dans le deck. L'ajouter fausserait à la fois
-`K` (copies) et `N` (taille du deck) — or `mainDeckSize` est partagé par les 10 KPI, donc
+`K` (copies) et `N` (taille du deck) — or `mainDeckSize` est partagé par tous les KPI, donc
 l'erreur se propagerait à la consistance des runes, au flood, au screw risk et au reste.
 
 Et il n'existe pas de constante à mettre à la place : on pourrait croire qu'une carte Flow
@@ -350,7 +350,7 @@ Zed en fait un axe de construction assumé :
 Le couplage est le point : brûler remplit son propre trash, et Flow rend jouable ce qui
 s'y trouve. Death Mark fait les deux sur la même carte.
 
-**Ça ne change aucun des 10 KPI, et c'est démontrable.** L'ordre du deck est une
+**Ça ne change aucun KPI, et c'est démontrable.** L'ordre du deck est une
 permutation uniforme ; à séquence d'actions fixée jusqu'au tour T, `D` positions du dessus
 partent en main et `B` en trash. Par échangeabilité, la probabilité qu'une copie donnée
 soit dans les `D` cartes piochées vaut `D / 39` — **indépendante de `B`**. Brûler ne rend
