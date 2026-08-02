@@ -31,6 +31,8 @@ final class RiftboundDeckCompositionBuilder
         $runeDeckSize = 0;
         $legend = null;
         $champion = null;
+        $sideboardCards = [];
+        $battlefields = [];
 
         foreach ($deck->getDeckCards() as $deckCard) {
             $card = $deckCard->getCard();
@@ -42,7 +44,7 @@ final class RiftboundDeckCompositionBuilder
 
             switch ($deckCard->getSection()) {
                 case RiftboundDeckListParser::SECTIONS['maindeck']:
-                    $this->addMainCard($mainCards, $card, $quantity);
+                    $this->addCard($mainCards, $card, $quantity);
                     $mainDeckSize += $quantity;
                     break;
                 case RiftboundDeckListParser::SECTIONS['runes']:
@@ -56,6 +58,17 @@ final class RiftboundDeckCompositionBuilder
                 case RiftboundDeckListParser::SECTIONS['champion']:
                     $champion ??= $card;
                     break;
+                case RiftboundDeckListParser::SECTIONS['sideboard']:
+                    // Read, but never counted: the sideboard is a reserve, not a pile the
+                    // game draws from. Only a declared substitution can move a copy of it
+                    // into `$mainCards`.
+                    $this->addCard($sideboardCards, $card, $quantity);
+                    break;
+                case RiftboundDeckListParser::SECTIONS['battlefields']:
+                    // Never drawn, never channelled — but one of the three is selected at
+                    // setup (485.5), which is a draw all the same.
+                    $this->addCard($battlefields, $card, $quantity);
+                    break;
             }
         }
 
@@ -68,6 +81,8 @@ final class RiftboundDeckCompositionBuilder
             runeDeckSize: $runeDeckSize,
             championLegend: $legend,
             chosenChampion: $champion,
+            sideboardCards: $sideboardCards,
+            battlefields: $battlefields,
         );
     }
 
@@ -76,22 +91,22 @@ final class RiftboundDeckCompositionBuilder
      * index only guards deck + card + section), so quantities are summed rather than
      * overwritten.
      *
-     * @param array<string, array{card: CardRiftbound, quantity: int}> $mainCards
+     * @param array<string, array{card: CardRiftbound, quantity: int}> $cards
      */
-    private function addMainCard(array &$mainCards, CardRiftbound $card, int $quantity): void
+    private function addCard(array &$cards, CardRiftbound $card, int $quantity): void
     {
         $originId = $card->getOriginId() ?? '';
         if ($originId === '') {
             return;
         }
 
-        if (isset($mainCards[$originId])) {
-            $mainCards[$originId]['quantity'] += $quantity;
+        if (isset($cards[$originId])) {
+            $cards[$originId]['quantity'] += $quantity;
 
             return;
         }
 
-        $mainCards[$originId] = ['card' => $card, 'quantity' => $quantity];
+        $cards[$originId] = ['card' => $card, 'quantity' => $quantity];
     }
 
     private function runeColour(CardRiftbound $card): string

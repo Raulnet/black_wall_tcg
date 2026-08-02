@@ -10,15 +10,24 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
 
 /**
- * The three KPI that involve the **rune deck**: colour consistency, screw risk and
- * playability.
+ * The KPI that involve the **rune deck**: colour consistency, screw risk, playability, the
+ * keepable opening hand, the derived draw potential, the dominant colours, the speed and the
+ * Energy/Power balance.
  *
- * Paying for a card follows rule 164.2, and that rule is the reason these three belong
- * together: a basic rune does exactly one of two jobs — exhaust it to Add 1 Energy
- * (164.2.a, no Domain) or recycle it to Add 1 Power of its own Domain (164.2.b). A card
- * costing `E` Energy and `P` Power therefore needs `E + P` runes in total, of which at least
- * `P` carry one of its Domains. Both halves must hold, and they were computed by two
- * unrelated KPI that never met until `playability()` joined them
+ * Paying for a card follows rule 164.2, and that rule is the reason they belong
+ * together: a basic rune has two abilities — exhaust it to Add 1 Energy (164.2.a, no
+ * Domain) or **recycle** it to Add 1 Power of its own Domain (164.2.b).
+ *
+ * **The two are not exclusive over one payment.** Recycling is not exhausting, so a rune
+ * already exhausted for Energy can still be recycled for Power. A card costing `E` Energy
+ * and `P` Power therefore needs `max(E, P)` runes on the board — `getConvertedCost()` —
+ * of which at least `P` carry one of its Domains, those `P` leaving for the bottom of the
+ * Rune Deck (416.1.b). Power does not add to what a turn must supply; it costs runes
+ * *permanently*, which is a different currency. Reading it as `E + P` overstated every card
+ * carrying Power (`kpi-resources.md#cout-en-runes`).
+ *
+ * Both halves must hold, and they were computed by two unrelated KPI that never met until
+ * `playability()` joined them
  * (`src/Plugin/Riftbound/document/deck-analyse/kpi-resources.md#couleur-et-reductions`).
  *
  * Main deck and rune deck are two separate piles (rule 103.3), so a draw from one is
@@ -121,8 +130,11 @@ final class RiftboundResourceKpi
      *     P(playable) = P(≥1 copy among the cards seen) × P(≥P runes of its Domain)
      *
      * The number of runes channelled is not random (2 per turn, rule 315.3.b), so
-     * affordability is a fact, not a probability: below the total cost the answer is a flat
-     * 0, and `affordable` says which of the two walls the card is behind.
+     * affordability is a fact, not a probability: below `max(energy, power)` runes the answer
+     * is a flat 0, and `affordable` says which of the two walls the card is behind. `energy`
+     * and `power` stay in the payload separately because they are paid in different currencies
+     * — the first by exhausting, the second by recycling runes off the board for good — and a
+     * single number would hide that (see `getConvertedCost()`).
      *
      * `accessible` is the second half of the answer, and it only differs from `inHand` for a
      * card the trash does not bury. A Flow card is playable straight from there (rule 829.1),
@@ -179,6 +191,337 @@ final class RiftboundResourceKpi
         }
 
         return $playability;
+    }
+
+    /**
+     * KPI 15 — the deck's dominant colours, read as **demand against supply**.
+     *
+     * `.agent/ai.md` has promised "couleurs dominantes" in the deck profile since the start.
+     * KPI 4 only ever looked at the rune deck — what the deck *supplies*. This one adds what
+     * the main deck *asks for*, and the gap between the two is the number worth having.
+     *
+     * **Two readings of "dominant", and they disagree.** A card prints a Domain, and
+     * separately it may demand Power of it:
+     *
+     * - `printedCopies` — main deck copies carrying the Domain. What a player would call the
+     *   deck's colours;
+     * - `powerDemanded` — Σ copies × Power, counting only cards that actually require Power.
+     *   What the rune deck has to answer for.
+     *
+     * A card with 0 Power demands **no** colour even though it prints one — `Sai Scout` is a
+     * Body card the rune deck never has to support. Measured on the corpus the two readings
+     * genuinely rank differently: on `Shen`, `calm` leads on print (21 vs 19) while `order`
+     * leads on demand (8 vs 6). Reporting one alone would answer the other question wrongly,
+     * so both are kept, exactly as the cost curve keeps its histogram beside its expectation.
+     *
+     * `gap` is `supplyShare − demandShare`: negative means the Domain is under-served. It is
+     * a **diagnostic, not a prescription** — the rune deck holds exactly 12 cards (rule
+     * 103.3.a), so shares cannot be matched arbitrarily finely, and a small gap is normal.
+     *
+     * Distinct from `maxPowerDemand()`, used by KPI 4: that one asks "what is the single
+     * heaviest requirement of this colour" (a threshold), this one asks "how much of this
+     * colour does the deck need in total" (a mass).
+     *
+     * Known limitation, shared with `playability()`: a dual-Domain card counts its Power
+     * under **each** of its Domains, because the source data carries one Power figure and no
+     * per-Domain breakdown. See `kpi-resources.md#bi-domaines`.
+     *
+     * @return array{
+     *     colourlessCopies: int,
+     *     byDomain: array<string, array{
+     *         printedCopies: int,
+     *         powerDemanded: int,
+     *         demandShare: float,
+     *         runes: int,
+     *         supplyShare: float,
+     *         gap: float
+     *     }>
+     * }
+     */
+    /**
+     * KPI 17 — Energy against Power: not *how much* the deck costs, but **in which of the two
+     * currencies** it asks to be paid.
+     *
+     * The two are not interchangeable (rule 164.2, laid out on `getConvertedCost()`). Energy
+     * exhausts a rune, which readies again next turn: it is rent. Power **recycles** it to
+     * the bottom of the Rune Deck (416.1.b): it is capital, and the board shrinks by exactly
+     * that much until the rune is channelled back. Every other KPI reads the two as one
+     * number; this one is the only place the distinction is the answer.
+     *
+     * **The rate is what matters, and the rules fix both sides of it.** Each turn a player
+     * draws 1 card (413.2.a) and channels 2 runes (315.3.b). So the board absorbs
+     * `runesPerTurn` recycled runes per turn, indefinitely, and the card drawn each turn asks
+     * on average for `powerDemanded / mainDeckSize` of them. `attritionPressure` is the ratio
+     * of the two:
+     *
+     * - **above 1** — casting everything drawn recycles runes faster than they come back. The
+     *   board shrinks, and the big cards get *harder* to reach the more of them are played.
+     * - **near 0** — the deck never recycles. Runes accumulate and stay, and once
+     *   `curveClearedTurn` (KPI 16) has passed there is nothing left to spend them on: the
+     *   idle end of the same axis.
+     *
+     * `recoveryTurns` is the other half of the story and is not an average at all: after
+     * paying the deck's heaviest Power cost, that is how many turns of channelling it takes
+     * to put those runes back on the board — `ceil(heaviestRecycle / runesPerTurn)`. A deck
+     * can have a comfortable pressure and still stall on one card that empties a third of its
+     * board at once, which is why the tail is reported beside the rate.
+     *
+     * **Distinct from `domainBalance()` (KPI 15)**, which splits the same Power total by
+     * *colour* and matches it against the rune split. That one asks "which runes"; this one
+     * asks "how fast do I lose them". Sharing an input does not make them one question.
+     *
+     * `byPower` is a histogram of printed Power, on the same principle as the cost curve: the
+     * printed values, never a banding the rules do not carry.
+     *
+     * @return array{
+     *     energyDemanded: int,
+     *     powerDemanded: int,
+     *     powerShare: float,
+     *     zeroPowerCopies: int,
+     *     byPower: array<int, int>,
+     *     heaviestRecycle: int,
+     *     recoveryTurns: int,
+     *     runeDeckTurnover: float,
+     *     sustainablePerTurn: int,
+     *     attritionPressure: float
+     * }
+     */
+    public function powerBalance(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $energy = 0;
+        $power = 0;
+        $byPower = [];
+
+        foreach ($window->targetCards($composition) as $entry) {
+            $copies = $entry['quantity'];
+            $cardPower = $entry['card']->getPower() ?? 0;
+
+            $energy += ($entry['card']->getEnergy() ?? 0) * $copies;
+            $power += $cardPower * $copies;
+            $byPower[$cardPower] = ($byPower[$cardPower] ?? 0) + $copies;
+        }
+
+        ksort($byPower);
+
+        $printed = $energy + $power;
+        $perTurn = max(1, (int) $window->parameters['runesPerTurn']);
+        $heaviest = $byPower === [] ? 0 : (int) max(array_keys($byPower));
+        $drawnPower = $window->mainDeckSize > 0
+            ? $power / $window->mainDeckSize * $window->parameters['drawsPerTurn']
+            : 0.0;
+
+        return [
+            'energyDemanded' => $energy,
+            'powerDemanded' => $power,
+            'powerShare' => $window->round($printed > 0 ? $power / $printed : 0.0),
+            'zeroPowerCopies' => $byPower[0] ?? 0,
+            'byPower' => $byPower,
+            'heaviestRecycle' => $heaviest,
+            'recoveryTurns' => (int) ceil($heaviest / $perTurn),
+            'runeDeckTurnover' => $window->round(
+                $window->runeDeckSize > 0 ? $power / $window->runeDeckSize : 0.0,
+            ),
+            'sustainablePerTurn' => $perTurn,
+            'attritionPressure' => $window->round($drawnPower / $perTurn),
+        ];
+    }
+
+    public function domainBalance(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $printed = [];
+        $demanded = [];
+        $colourless = 0;
+
+        foreach ($window->targetCards($composition) as $entry) {
+            $card = $entry['card'];
+            $power = $card->getPower() ?? 0;
+            $domains = $window->domainIds($card);
+
+            if ($domains === [] || $power <= 0) {
+                $colourless += $entry['quantity'];
+            }
+
+            foreach ($domains as $domain) {
+                $printed[$domain] = ($printed[$domain] ?? 0) + $entry['quantity'];
+                if ($power > 0) {
+                    $demanded[$domain] = ($demanded[$domain] ?? 0) + $entry['quantity'] * $power;
+                }
+            }
+        }
+
+        $totalDemand = array_sum($demanded);
+        $totalRunes = array_sum($window->runeSplit);
+
+        $byDomain = [];
+        foreach (array_unique([...array_keys($printed), ...array_keys($window->runeSplit)]) as $domain) {
+            $runes = (int) ($window->runeSplit[$domain] ?? 0);
+            $demandShare = $totalDemand > 0 ? ($demanded[$domain] ?? 0) / $totalDemand : 0.0;
+            $supplyShare = $totalRunes > 0 ? $runes / $totalRunes : 0.0;
+
+            $byDomain[$domain] = [
+                'printedCopies' => $printed[$domain] ?? 0,
+                'powerDemanded' => $demanded[$domain] ?? 0,
+                'demandShare' => $window->round($demandShare),
+                'runes' => $runes,
+                'supplyShare' => $window->round($supplyShare),
+                'gap' => $window->round($supplyShare - $demandShare),
+            ];
+        }
+
+        ksort($byDomain);
+
+        return ['colourlessCopies' => $colourless, 'byDomain' => $byDomain];
+    }
+
+    /**
+     * KPI 16 — how far up its own cost curve the deck can reach, turn by turn, and how much
+     * of the hand is stranded above it.
+     *
+     * `.agent/ai.md` has asked the deck profile for a "vitesse" since the project started,
+     * beside the mana curve (KPI 14) and the dominant colours (KPI 15) which now exist. This
+     * is that axis, and it is deliberately **not** a 0-to-1 score: no rule supplies a scale
+     * on which 0.7 would mean anything, and inventing one is the heuristic
+     * `docs/PROJECT_GUIDELINES.md` forbids. The unit the rules supply is the turn, so the
+     * answer is a turn.
+     *
+     * **It reads the tail of the curve, not its mean — and that distinction is why the KPI
+     * exists at all.** The first shape tried here compared the runes spendable through turn T
+     * against the total cost drawn by then. It ranked the corpus perfectly and was worthless:
+     * demand is `mean × cardsSeen(T)` and the budget does not depend on the deck, so the
+     * whole answer was reproducible from `costCurve.mean` with no deck in hand. A deck is not
+     * slow because its average card is dear; it is slow because its *expensive* cards sit
+     * dead in hand while the cheap ones are long since played.
+     *
+     * Two exact readings, no probability and no decision:
+     *
+     * - `reachableCost` — the highest printed cost the deck runs that turn T can pay for.
+     *   A rune channelled at turn `t` stays in play and readies every turn, so turn T offers
+     *   all the runes channelled by then (2 per turn, rule 315.3.b, plus one on turn 1 on the
+     *   draw, 485.7, capped at the 12 of 103.3.a). A card asks for `max(energy, power)` runes
+     *   — `getConvertedCost()`, and **not** their sum: recycling for Power is not exhausting,
+     *   so the same runes pay both (rule 164.2, detailed on `getConvertedCost()`). A card of
+     *   cost `c` is payable exactly when `c <= runesInPlay`.
+     * - `strandedCopies` — the expected number of cards in hand costing strictly more than
+     *   that, i.e. `Σ over costs > runesInPlay of copies × seen / N`. The same linear
+     *   expectation KPI 14 uses, summed over the upper tail only.
+     *
+     * `curveClearedTurn` is the first turn no card of the deck is individually out of reach.
+     * It depends on the **most expensive card**, so two decks of identical mean cost separate
+     * here as soon as one of them runs a top end — which is exactly the information the mean
+     * destroys. `null` means the deck never gets there inside the window.
+     *
+     * `beyondRuneDeck` is the boundary check: the Rune Deck holds exactly 12 cards (103.3.a)
+     * and nothing channels a thirteenth, so a card needing more runes than that would be
+     * unpayable at any turn of any game rather than merely slow. **It counts 0 on the whole
+     * corpus**, the heaviest card in it needing exactly 12 (`Elder Dragon`, 12 Energy and
+     * 4 Power, paid with twelve runes of which four are then recycled). It is kept as a guard
+     * on that ceiling, not as a finding — an earlier `E + P` reading made it fire on three
+     * real cards, which is how the cost model was caught being wrong.
+     *
+     * **What it is not.** It never claims a card is *played*: choosing which cards to cast
+     * under a budget is a decision, and this layer takes none. Stranded means "cannot be paid
+     * for on its own this turn", not "would not have been played anyway". Domains are ignored
+     * too — a card can be reachable here and still uncastable for want of the right colour,
+     * which is `playability()`'s question, and `screwRisk()` answers whether the hand is
+     * blocked outright.
+     *
+     * @return array{
+     *     curveClearedTurn: int|null,
+     *     maxCost: int,
+     *     beyondRuneDeck: int,
+     *     byTurn: array<int, array{
+     *         runesInPlay: int,
+     *         reachableCost: int|null,
+     *         strandedCopies: float,
+     *         strandedShare: float
+     *     }>
+     * }
+     */
+    public function runeEconomy(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $byCost = [];
+        foreach ($window->targetCards($composition) as $entry) {
+            $cost = $entry['card']->getConvertedCost();
+            $byCost[$cost] = ($byCost[$cost] ?? 0) + $entry['quantity'];
+        }
+
+        ksort($byCost);
+        $costs = array_keys($byCost);
+        $maxCost = $costs === [] ? 0 : (int) max($costs);
+
+        $beyondRuneDeck = 0;
+        foreach ($byCost as $cost => $copies) {
+            if ($cost > $window->runeDeckSize) {
+                $beyondRuneDeck += $copies;
+            }
+        }
+
+        $byTurn = [];
+        $curveClearedTurn = null;
+
+        foreach ($window->turns as $turn) {
+            $runesInPlay = $window->runesChannelled($turn);
+            if ($curveClearedTurn === null && $costs !== [] && $runesInPlay >= $maxCost) {
+                $curveClearedTurn = $turn;
+            }
+
+            $byTurn[$turn] = $this->strandedHand($byCost, $window, $turn, $runesInPlay);
+        }
+
+        return [
+            'curveClearedTurn' => $curveClearedTurn,
+            'maxCost' => $maxCost,
+            'beyondRuneDeck' => $beyondRuneDeck,
+            'byTurn' => $byTurn,
+        ];
+    }
+
+    /**
+     * The upper tail of the hand at that turn: what turn T cannot pay for, and what share of
+     * the hand that is.
+     *
+     * `strandedShare` divides by the cards **seen**, capped at the deck size — past exhaustion
+     * (KPI 12) there is nothing left to draw and the share stops moving, rather than being
+     * diluted by draws that cannot happen.
+     *
+     * @param array<int, int> $byCost printed cost => copies, ascending
+     *
+     * @return array{runesInPlay: int, reachableCost: int|null, strandedCopies: float, strandedShare: float}
+     */
+    private function strandedHand(
+        array $byCost,
+        RiftboundAnalysisWindow $window,
+        int $turn,
+        int $runesInPlay,
+    ): array {
+        $seen = min($window->cardsSeen($turn), $window->mainDeckSize);
+        $reachable = null;
+        $stranded = 0;
+
+        foreach ($byCost as $cost => $copies) {
+            if ($cost <= $runesInPlay) {
+                $reachable = $cost;
+
+                continue;
+            }
+
+            $stranded += $copies;
+        }
+
+        $expected = $window->mainDeckSize > 0 ? $stranded * $seen / $window->mainDeckSize : 0.0;
+
+        return [
+            'runesInPlay' => $runesInPlay,
+            'reachableCost' => $reachable,
+            'strandedCopies' => $window->round($expected),
+            'strandedShare' => $window->round($seen > 0 ? $expected / $seen : 0.0),
+        ];
     }
 
     /**

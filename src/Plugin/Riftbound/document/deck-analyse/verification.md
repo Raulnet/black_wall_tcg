@@ -5,13 +5,13 @@
 
 
 ```bash
-php bin/phpunit                                    # 95 tests, tous verts
+php bin/phpunit                                    # 104 tests, tous verts
 php bin/console lint:container                     # OK
 php bin/console debug:container --tag=app.deck_analyse
 make db && docker compose exec php php bin/console doctrine:schema:validate
 ```
 
-- **73 tests dédiés** (13 + 4 + 45 + 11) : `HypergeometricTest` (dont le cas de référence
+- **82 tests dédiés** (13 + 4 + 51 + 11 + 3) : `HypergeometricTest` (dont le cas de référence
   40 cartes / 3 copies / main de 4 ≈ 27,73 %), `DeckAnalyseServiceTest` (dispatch, upsert,
   échec bruyant), `RiftboundDeckAnalyseTest` (un test par KPI + la borne d'usage),
   `RiftboundRecursionProfilerTest` (lecture d'AST et matching). **Chaque valeur attendue
@@ -77,10 +77,35 @@ c'est ainsi que le schéma épingle le `kind` de chaque nœud. Le test contraign
 conception du schéma au nom d'un consommateur qui n'existe plus.
 
 <a id="bugs-trouves"></a>
-## Deux bugs trouvés par la vérification sur données réelles
+## Quatre défauts trouvés par la vérification sur données réelles
 
-Les tests unitaires passaient dans les deux cas ; c'est le passage sur le vrai corpus, puis
-une remarque sur la Champion Zone, qui les ont révélés.
+Les tests unitaires passaient dans les quatre cas — ils vérifiaient une arithmétique correcte
+sur un modèle faux. Ce sont le passage sur le vrai corpus et **deux relectures des règles par
+le propriétaire du projet** qui les ont révélés.
+
+0. **Le coût d'une carte était lu `énergie + power` au lieu de `max(énergie, power)`** —
+   l'erreur la plus coûteuse de cette couche, présente depuis `getConvertedCost()` et
+   propagée dans **cinq KPI** (8, 10, 11, 14, 16). Recycler une rune pour du Power n'est pas
+   l'épuiser : les mêmes runes paient les deux moitiés du coût
+   ([le coût en runes](kpi-resources.md#cout-en-runes)). Conséquences mesurées : le sommet du
+   corpus passe d'un fantôme à 16 à un réel à 12, plus aucune carte n'est structurellement
+   impayable (`beyondRuneDeck` tombe de 3 cartes à 0), et `affordable` avance d'un tour sur
+   toutes les cartes qui portent du Power.
+
+   **Ce que ça dit de la méthode** : aucun test, aucune mesure de corpus et aucune relecture
+   de code ne l'aurait attrapé, parce que tout était cohérent avec la définition posée au
+   départ. Seule la confrontation à la règle elle-même — 164.2.b n'a pas de symbole `[E]`,
+   et 414.1.b n'interdit que d'épuiser deux fois — pouvait le faire. Les KPI dérivés d'une
+   règle doivent citer la règle **et** son mécanisme, pas seulement son numéro : le docblock
+   fautif citait bien « 164.2 » tout en en tirant la mauvaise conclusion.
+
+3. **Le KPI 16 était, dans sa première version, `costCurve.mean` déguisé.** Il comparait les
+   runes cumulées au coût cumulé tiré ; or la demande vaut `moyenne × cardsSeen(T)` et le
+   budget ne dépend pas du deck, donc le classement des 16 decks se reproduisait **à partir
+   des seules moyennes, sans le corpus**. Trouvé en rejouant le classement dans un script de
+   trois lignes, pas en relisant le code — un KPI redondant passe tous les tests unitaires.
+   Refait sur la queue de la distribution ([`kpi-resources.md#kpi-16`](kpi-resources.md#kpi-16)),
+   où Viktor (moyenne la plus basse du corpus) déverrouille deux tours après Shen.
 
 1. **KPI 6 sous-estimait les combos d'un facteur 3 à 10** en tirant au sort le champion
    alors qu'il est en Champion Zone. Au T1, Fiora est passée de 0,3843 à 0,7937 ; Jinx de

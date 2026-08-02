@@ -9,6 +9,7 @@ use App\Core\Deck\Analysis\DeckAnalyseResult;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Kpi\RiftboundAnalysisWindow;
+use App\Plugin\Riftbound\Kpi\RiftboundBoardKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundComboKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundDrawKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundResourceKpi;
@@ -56,7 +57,8 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
     /**
      * Rules-grounded defaults; a caller override always wins. `targetCards`, `combos` and
      * `roles` left empty mean "derive them from the deck" rather than "compute nothing";
-     * `extraDrawsByTurn` and `burnByTurn` left empty mean "none", never "a sensible amount".
+     * `extraDrawsByTurn`, `burnByTurn` and `sideboard` left empty mean "none", never "a
+     * sensible amount".
      *
      * `consistencyThreshold` is the one number here that no rule dictates. It sits at 0.5 —
      * the point where a card is more likely held than not — because the 0.85 it started at
@@ -77,6 +79,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         'burnByTurn' => [],
         'runesPerTurn' => 2,
         'extraRuneOnTheDraw' => 1,
+        'battlefieldsInPlay' => 2,
         'maxCopies' => 3,
         'consistencyThreshold' => 0.5,
         'floodThreshold' => 2,
@@ -84,6 +87,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         'targetCards' => [],
         'combos' => [],
         'roles' => [],
+        'sideboard' => [],
     ];
 
     public function __construct(
@@ -92,6 +96,8 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         private readonly RiftboundResourceKpi $resourceKpi,
         private readonly RiftboundComboKpi $comboKpi,
         private readonly RiftboundUsageBound $usageBound,
+        private readonly RiftboundBoardKpi $boardKpi,
+        private readonly RiftboundSideboardSubstitution $sideboard,
     ) {
     }
 
@@ -102,7 +108,13 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
 
     public function analyse(Deck $deck, array $parameters = []): DeckAnalyseResult
     {
-        $composition = $this->compositionBuilder->build($deck);
+        // The substitution runs before anything reads the deck: sideboarding changes the
+        // deck, not one measurement of it, so every KPI below and every derived parameter
+        // (deck size, rune split) must see the post-sideboard composition.
+        $composition = $this->sideboard->apply(
+            $this->compositionBuilder->build($deck),
+            is_array($parameters['sideboard'] ?? null) ? $parameters['sideboard'] : [],
+        );
         $parameters = $this->resolveParameters($composition, $parameters);
         $window = RiftboundAnalysisWindow::fromParameters($parameters);
 
@@ -120,6 +132,12 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
             openingHandKeep: $this->resourceKpi->openingHandKeep($composition, $window),
             deckExhaustion: $this->drawKpi->deckExhaustion($window),
             drawPotential: $this->resourceKpi->drawPotential($composition, $window),
+            costCurve: $this->drawKpi->costCurve($composition, $window),
+            domainBalance: $this->resourceKpi->domainBalance($composition, $window),
+            runeEconomy: $this->resourceKpi->runeEconomy($composition, $window),
+            powerBalance: $this->resourceKpi->powerBalance($composition, $window),
+            boardPressure: $this->boardKpi->boardPressure($composition, $window),
+            battlefieldSelection: $this->boardKpi->battlefieldSelection($composition, $window),
             maxUses: $this->usageBound->maxUses($composition, $window),
             parameters: $parameters,
         );

@@ -143,6 +143,12 @@ final class DeckAnalyseServiceTest extends TestCase
                     openingHandKeep: [],
                     deckExhaustion: [],
                     drawPotential: [],
+                    costCurve: [],
+                    domainBalance: [],
+                    runeEconomy: [],
+                    powerBalance: [],
+                    boardPressure: [],
+                    battlefieldSelection: [],
                     maxUses: [],
                     parameters: $parameters,
                 );

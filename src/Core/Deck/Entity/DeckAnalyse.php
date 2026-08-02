@@ -8,8 +8,9 @@ use App\Repository\DeckAnalyseRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * The current hypergeometric analysis of one deck: nine KPI payloads, the parameters they
- * were computed with, and when.
+ * The current analysis of one deck: twenty KPI payloads, the parameters they were
+ * computed with, and when. Most are hypergeometric; `maxUses` is a bound and `runeEconomy`
+ * a pair of thresholds, both of which say so on their own column.
  *
  * One row per deck, overwritten at each recomputation — no history in this batch, hence
  * the `OneToOne`. The KPI live in JSON columns because their shape is owned by the game
@@ -118,14 +119,15 @@ class DeckAnalyse
     private array $redundancyThresholds = [];
 
     /**
-     * Probability of holding at least one card of each group of a pair simultaneously,
-     * turn by turn (inclusion-exclusion). A `guaranteed` group is one the game hands the
-     * player for free — it is never drawn for.
+     * Probability of holding at least one card of **every** group of a combo simultaneously,
+     * turn by turn (inclusion-exclusion over the subsets of groups). Any number of groups:
+     * a pair is the two-group case. The groups are disjoint — the analyser makes them so,
+     * by declaration order. A `guaranteed` group is one the game hands the player for free
+     * (the Chosen Champion in its zone) — it is never drawn for.
      *
      * @var list<array{
      *     name: string,
-     *     groupA: array{cards: list<string>, copies: int, guaranteed: bool},
-     *     groupB: array{cards: list<string>, copies: int, guaranteed: bool},
+     *     groups: list<array{cards: list<string>, copies: int, guaranteed: bool}>,
      *     byTurn: array<int, float>
      * }>
      */
@@ -280,6 +282,183 @@ class DeckAnalyse
      */
     #[ORM\Column]
     private array $drawPotential = [];
+
+    /**
+     * The cost curve — the deck profile's long-promised "courbe de mana" — and what it means
+     * for the hand actually held.
+     *
+     * `byCost` is descriptive: copies per converted cost, plus the `mean` that says "fast" or
+     * "top-heavy" in one glance. `expectedInHandByTurn` is the probabilistic half, and the one
+     * no other payload carries: the screw risk answers *whether* the hand is blank, this
+     * answers **what kind of hand** it is. Buckets are the printed costs, never an invented
+     * cheap/mid/expensive banding.
+     *
+     * @var array{
+     *     mean: float,
+     *     byCost: array<int, int>,
+     *     expectedInHandByTurn: array<int, array<int, float>>
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $costCurve = [];
+
+    /**
+     * The deck's dominant colours, read as **demand against supply**: what the main deck asks
+     * for, what the rune deck provides, and the gap.
+     *
+     * "Dominant" has two answers and they disagree. `printedCopies` is what a player calls the
+     * deck's colours; `powerDemanded` is what the rune deck must actually answer for, counting
+     * only cards that require Power — a 0-Power card demands no colour even though it prints
+     * one. Both are kept because on real decks they rank differently.
+     *
+     * `gap` is `supplyShare − demandShare`, negative when a Domain is under-served. A
+     * diagnostic, not a prescription: the rune deck holds exactly 12 cards, so shares cannot
+     * be matched finely and a small gap is normal.
+     *
+     * @var array{
+     *     colourlessCopies: int,
+     *     byDomain: array<string, array{
+     *         printedCopies: int,
+     *         powerDemanded: int,
+     *         demandShare: float,
+     *         runes: int,
+     *         supplyShare: float,
+     *         gap: float
+     *     }>
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $domainBalance = [];
+
+    /**
+     * The deck's **speed**: how far up its own cost curve it can reach turn by turn, and how
+     * much of the hand is stranded above that reach.
+     *
+     * Deliberately not a 0-to-1 score, although that is the shape the design docs asked for:
+     * no rule supplies a scale on which 0.7 would mean anything. The unit the rules supply is
+     * the turn, so the answer is a turn — `curveClearedTurn`, the first one where no card of
+     * the deck is individually out of reach. `null` means it never happens inside the window,
+     * which is itself the answer for a top-heavy deck.
+     *
+     * It reads the **tail** of the curve, not its mean: `curveClearedTurn` turns on the most
+     * expensive card, and `strandedCopies` on everything above the current budget. Two decks
+     * of identical average cost separate here as soon as one runs a top end.
+     *
+     * `beyondRuneDeck` counts the copies costing more than the whole 12-card rune deck: those
+     * are not slow, they are unpayable from runes in any game, and only a cost reduction can
+     * ever cast them. It is what separates "never inside the window" from "never at all".
+     *
+     * Stranded means "cannot be paid for on its own this turn", never "would not have been
+     * played": choosing what to cast under a budget is a decision, and this layer takes none.
+     * Domains are ignored too — that is `playability`'s question.
+     *
+     * @var array{
+     *     curveClearedTurn: int|null,
+     *     maxCost: int,
+     *     beyondRuneDeck: int,
+     *     byTurn: array<int, array{
+     *         runesInPlay: int,
+     *         reachableCost: int|null,
+     *         strandedCopies: float,
+     *         strandedShare: float
+     *     }>
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $runeEconomy = [];
+
+    /**
+     * Energy against Power: not how much the deck costs, but **in which of the two currencies**
+     * it asks to be paid.
+     *
+     * They are not interchangeable. Energy exhausts a rune, which readies again next turn —
+     * rent. Power recycles it to the bottom of the Rune Deck — capital, and the board shrinks
+     * by that much until it is channelled back. Every other payload reads the two as one
+     * number; this is the only place the distinction is the answer.
+     *
+     * `attritionPressure` compares the two rates the rules fix: the card drawn each turn asks
+     * on average for `powerDemanded / deckSize` runes to be recycled, and 2 runes are
+     * channelled back each turn. Above 1, casting everything drawn shrinks the board faster
+     * than it refills; near 0, the deck never recycles and its runes end up idle.
+     *
+     * `recoveryTurns` is the tail rather than the rate: after the deck's single heaviest Power
+     * cost, how many turns of channelling it takes to restore the board.
+     *
+     * Distinct from `domainBalance`, which splits the same Power total by colour: that one
+     * asks *which* runes, this one asks *how fast they are lost*.
+     *
+     * @var array{
+     *     energyDemanded: int,
+     *     powerDemanded: int,
+     *     powerShare: float,
+     *     zeroPowerCopies: int,
+     *     byPower: array<int, int>,
+     *     heaviestRecycle: int,
+     *     recoveryTurns: int,
+     *     runeDeckTurnover: float,
+     *     sustainablePerTurn: int,
+     *     attritionPressure: float
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $powerBalance = [];
+
+    /**
+     * What the deck can put in front of a Battlefield: the Might it fields, and what that
+     * costs in runes.
+     *
+     * Points are scored by conquering or holding Battlefields, and who controls one is
+     * settled on summed Might — so this is the only payload that touches the stat the game is
+     * won with. `reachableMight` and `bestRatio` are thresholds and turn on the tail of the
+     * (cost, Might) distribution; `expectedMightInHand` is descriptive and says no more than
+     * the mean, kept beside them and labelled rather than mistaken for a discriminator.
+     *
+     * `guaranteedMight` is the Chosen Champion's, apart because that copy is never drawn for.
+     *
+     * Every number is about single cards: a real board is a subset chosen under a budget,
+     * which is a decision this layer never takes.
+     *
+     * @var array{
+     *     unitCopies: int,
+     *     totalMight: int,
+     *     meanMight: float,
+     *     mightPerRune: float,
+     *     byMight: array<int, int>,
+     *     guaranteedMight: int|null,
+     *     guaranteedFromTurn: int|null,
+     *     byTurn: array<int, array{
+     *         runesInPlay: int,
+     *         reachableMight: int,
+     *         bestRatio: float,
+     *         expectedMightInHand: float
+     *     }>
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $boardPressure = [];
+
+    /**
+     * Which Battlefield the deck will actually play with.
+     *
+     * A player brings three and **one is selected at random** at setup, the other two removed
+     * for the game. So a Battlefield's ability is not a property of the deck but a
+     * one-in-three property — and several in the corpus are recurring engines ("when you hold
+     * here, draw 1"), which reading as always present would overstate threefold.
+     *
+     * Weights only: what a Battlefield does lives in its rules text, and whether it is held
+     * is board state rather than composition. `certain` is true when the section holds a
+     * single distinct card — the deck removed the variance itself.
+     *
+     * @var array{
+     *     provided: int,
+     *     selected: int,
+     *     inPlay: int,
+     *     certain: bool,
+     *     byCard: array<string, array{name: string, copies: int, probability: float}>
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $battlefieldSelection = [];
 
     /**
      * How many times a card can be *executed*, as opposed to how likely it is to be
@@ -593,6 +772,114 @@ class DeckAnalyse
     public function setDrawPotential(array $drawPotential): static
     {
         $this->drawPotential = $drawPotential;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getDomainBalance(): array
+    {
+        return $this->domainBalance;
+    }
+
+    /**
+     * @param array<string, mixed> $domainBalance
+     */
+    public function setDomainBalance(array $domainBalance): static
+    {
+        $this->domainBalance = $domainBalance;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getRuneEconomy(): array
+    {
+        return $this->runeEconomy;
+    }
+
+    /**
+     * @param array<string, mixed> $runeEconomy
+     */
+    public function setRuneEconomy(array $runeEconomy): static
+    {
+        $this->runeEconomy = $runeEconomy;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getPowerBalance(): array
+    {
+        return $this->powerBalance;
+    }
+
+    /**
+     * @param array<string, mixed> $powerBalance
+     */
+    public function setPowerBalance(array $powerBalance): static
+    {
+        $this->powerBalance = $powerBalance;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getBoardPressure(): array
+    {
+        return $this->boardPressure;
+    }
+
+    /**
+     * @param array<string, mixed> $boardPressure
+     */
+    public function setBoardPressure(array $boardPressure): static
+    {
+        $this->boardPressure = $boardPressure;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getBattlefieldSelection(): array
+    {
+        return $this->battlefieldSelection;
+    }
+
+    /**
+     * @param array<string, mixed> $battlefieldSelection
+     */
+    public function setBattlefieldSelection(array $battlefieldSelection): static
+    {
+        $this->battlefieldSelection = $battlefieldSelection;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getCostCurve(): array
+    {
+        return $this->costCurve;
+    }
+
+    /**
+     * @param array<string, mixed> $costCurve
+     */
+    public function setCostCurve(array $costCurve): static
+    {
+        $this->costCurve = $costCurve;
 
         return $this;
     }

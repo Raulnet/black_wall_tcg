@@ -11,6 +11,8 @@ use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
 use App\Core\Math\Hypergeometric;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Exception\InvalidSideboardSubstitutionException;
+use App\Plugin\Riftbound\Kpi\RiftboundBoardKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundComboKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundDrawKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundResourceKpi;
@@ -19,6 +21,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckAnalyse;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundSideboardSubstitution;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -49,6 +52,11 @@ final class RiftboundDeckAnalyseTest extends TestCase
     private const PROGRESS = 'ogn-013-298';
     /** Draw 3 behind a combat trigger — deliberately not counted. */
     private const TRIGGERED_DRAW = 'ogn-014-298';
+    /** Sideboard only: never in a population until a substitution brings it in. */
+    private const TURN_TO_DUST = 'ogn-015-298';
+    /** Battlefields: never drawn, but one of the three is selected at setup (485.5). */
+    private const CLIMB = 'ogn-300-298';
+    private const PAPERTREE = 'ogn-301-298';
 
     private RiftboundDeckAnalyse $analyser;
     private Deck $deck;
@@ -71,6 +79,8 @@ final class RiftboundDeckAnalyseTest extends TestCase
             new RiftboundResourceKpi($hypergeometric, $profiler),
             new RiftboundComboKpi($hypergeometric),
             new RiftboundUsageBound($profiler),
+            new RiftboundBoardKpi(),
+            new RiftboundSideboardSubstitution(),
         );
         $this->deck = $this->buildDeck();
     }
@@ -331,11 +341,12 @@ final class RiftboundDeckAnalyseTest extends TestCase
 
         self::assertCount(1, $result);
         self::assertSame('champion_gear', $result[0]['name']);
-        self::assertSame([self::ANNIE], $result[0]['groupA']['cards']);
-        self::assertSame(2, $result[0]['groupA']['copies']);
-        self::assertTrue($result[0]['groupA']['guaranteed']);
-        self::assertSame(3, $result[0]['groupB']['copies']);
-        self::assertFalse($result[0]['groupB']['guaranteed']);
+        self::assertCount(2, $result[0]['groups']);
+        self::assertSame([self::ANNIE], $result[0]['groups'][0]['cards']);
+        self::assertSame(2, $result[0]['groups'][0]['copies']);
+        self::assertTrue($result[0]['groups'][0]['guaranteed']);
+        self::assertSame(3, $result[0]['groups'][1]['copies']);
+        self::assertFalse($result[0]['groups'][1]['guaranteed']);
 
         self::assertEqualsWithDelta(1 - 435897 / 658008, $result[0]['byTurn'][1], 1e-6);
     }
@@ -349,18 +360,409 @@ final class RiftboundDeckAnalyseTest extends TestCase
         $result = $this->analyser->analyse($this->deck, [
             'combos' => [[
                 'name' => 'scout_blade',
-                'groupA' => [self::SAI_SCOUT],
-                'groupB' => [self::BLADE],
+                'groups' => [[self::SAI_SCOUT], [self::BLADE]],
             ]],
         ])->comboProbabilities;
 
-        self::assertFalse($result[0]['groupA']['guaranteed']);
-        self::assertFalse($result[0]['groupB']['guaranteed']);
+        self::assertFalse($result[0]['groups'][0]['guaranteed']);
+        self::assertFalse($result[0]['groups'][1]['guaranteed']);
 
         // Sai Scout has 3 copies and the blade 3, so C(37,5) appears twice and C(34,5)
         // covers holding neither.
         $expected = (658008 - 435897 - 435897 + 278256) / 658008;
         self::assertEqualsWithDelta($expected, $result[0]['byTurn'][1], 1e-6);
+    }
+
+    /**
+     * KPI 6 — three groups, the chain length `docs/PROJECT_GUIDELINES.md` §5.5 asks for and
+     * the pair form could not express. The 2^3 subsets of the general formula, all three
+     * groups holding 3 copies:
+     * (C(40,5) − 3·C(37,5) + 3·C(34,5) − C(31,5)) / C(40,5) = 15174 / 658008.
+     *
+     * Barely 2 % on turn 1 against 17 % for the pair — assembling a third piece is not a
+     * correction to a two-card combo, it is a different deck.
+     */
+    public function test_a_combo_of_three_groups_uses_the_general_inclusion_exclusion(): void
+    {
+        $result = $this->analyser->analyse($this->deck, [
+            'combos' => [[
+                'name' => 'firestorm_scout_blade',
+                'groups' => [[self::FIRESTORM], [self::SAI_SCOUT], [self::BLADE]],
+            ]],
+        ])->comboProbabilities;
+
+        self::assertCount(3, $result[0]['groups']);
+        self::assertEqualsWithDelta(15174 / 658008, $result[0]['byTurn'][1], 1e-6);
+    }
+
+    /**
+     * KPI 6 — a card named in two groups is kept by the first one only. Without that, the
+     * subset sums of the inclusion-exclusion would count its copies twice and the result
+     * would be wrong silently, the number staying inside `[0, 1]`.
+     *
+     * Here the second group keeps the blade alone, so the pair is 6 copies against 3:
+     * (C(40,5) − C(34,5) − C(37,5) + C(31,5)) / C(40,5) = 113766 / 658008.
+     */
+    public function test_overlapping_groups_are_made_disjoint_by_declaration_order(): void
+    {
+        $result = $this->analyser->analyse($this->deck, [
+            'combos' => [[
+                'name' => 'overlapping',
+                'groups' => [
+                    [self::FIRESTORM, self::SAI_SCOUT],
+                    [self::SAI_SCOUT, self::BLADE],
+                ],
+            ]],
+        ])->comboProbabilities;
+
+        self::assertSame([self::FIRESTORM, self::SAI_SCOUT], $result[0]['groups'][0]['cards']);
+        self::assertSame(6, $result[0]['groups'][0]['copies']);
+        self::assertSame([self::BLADE], $result[0]['groups'][1]['cards']);
+        self::assertSame(3, $result[0]['groups'][1]['copies']);
+
+        self::assertEqualsWithDelta(113766 / 658008, $result[0]['byTurn'][1], 1e-6);
+    }
+
+    /**
+     * KPI 6 — a group left with nothing after deduplication drops the whole combo rather
+     * than reporting on the groups that survived: that number would answer a question
+     * nobody asked.
+     */
+    public function test_a_combo_whose_group_is_fully_claimed_is_dropped(): void
+    {
+        $result = $this->analyser->analyse($this->deck, [
+            'combos' => [[
+                'name' => 'swallowed',
+                'groups' => [[self::FIRESTORM, self::BLADE], [self::BLADE]],
+            ]],
+        ])->comboProbabilities;
+
+        self::assertSame([], $result);
+    }
+
+    /**
+     * KPI 16 — the fixture curve is `1 => 31, 2 => 6, 3 => 2, 5 => 1` in runes needed
+     * (`max(energy, power)`). Turn 1 offers 2 runes, so the 3 copies costing 3 or more are
+     * stranded: `3 × 5 / 40 = 0,375` card of the 5 seen. Turn 2 offers 4 and only the single
+     * 5-cost Tibbers stays out of reach.
+     */
+    public function test_it_calculates_the_stranded_hand(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->runeEconomy;
+
+        self::assertSame(5, $result['maxCost']);
+        self::assertSame(0, $result['beyondRuneDeck'], 'Nothing costs more than the 12-rune deck.');
+
+        self::assertSame(2, $result['byTurn'][1]['runesInPlay']);
+        self::assertSame(2, $result['byTurn'][1]['reachableCost']);
+        self::assertEqualsWithDelta(3 * 5 / 40, $result['byTurn'][1]['strandedCopies'], 1e-6);
+        self::assertEqualsWithDelta(3 / 40, $result['byTurn'][1]['strandedShare'], 1e-6);
+
+        self::assertSame(3, $result['byTurn'][2]['reachableCost']);
+        self::assertEqualsWithDelta(1 * 6 / 40, $result['byTurn'][2]['strandedCopies'], 1e-6);
+    }
+
+    /**
+     * KPI 16 — the curve is cleared when the runes in play cover the **most expensive** card,
+     * not the average one: 6 runes on turn 3 against the 5-rune Tibbers. Nothing is stranded
+     * from there on.
+     */
+    public function test_the_curve_is_cleared_by_the_most_expensive_card(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->runeEconomy;
+
+        self::assertSame(3, $result['curveClearedTurn']);
+        self::assertSame(5, $result['byTurn'][3]['reachableCost']);
+        self::assertSame(0.0, $result['byTurn'][3]['strandedCopies']);
+        self::assertSame(0.0, $result['byTurn'][6]['strandedShare']);
+    }
+
+    /**
+     * KPI 16 — a window ending before the curve is cleared answers `null` rather than the
+     * last turn it looked at. For a top-heavy deck that is the honest answer.
+     */
+    public function test_a_curve_never_cleared_inside_the_window_is_null(): void
+    {
+        $result = $this->analyser->analyse($this->deck, ['turns' => [1, 2]])->runeEconomy;
+
+        self::assertNull($result['curveClearedTurn']);
+    }
+
+    /**
+     * KPI 16 — the extra rune of the player on the draw (485.7) buys a whole turn here: 5
+     * runes on turn 2 instead of 4 covers the 5-rune Tibbers, so the curve clears at turn 2
+     * rather than 3. One rune moving the answer is the point — the reading is a threshold on
+     * the tail, not an average that would absorb it.
+     */
+    public function test_the_extra_rune_on_the_draw_can_clear_the_curve_a_turn_earlier(): void
+    {
+        $result = $this->analyser->analyse($this->deck, ['onThePlay' => false])->runeEconomy;
+
+        self::assertSame(3, $result['byTurn'][1]['runesInPlay']);
+        self::assertSame(2, $result['curveClearedTurn']);
+    }
+
+    /**
+     * KPI 17 — the fixture prints 54 Energy and 7 Power over its 40 copies (3 Firestorm and
+     * 2 Annie at 1 Power, 1 Tibbers at 2). Power is a ninth of the printed cost, and 34 of
+     * the 40 copies never recycle a rune at all.
+     *
+     * The histogram is on printed Power for the same reason the cost curve is on printed
+     * cost: banding it would be a judgement the rules do not carry.
+     */
+    public function test_it_balances_energy_against_power(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->powerBalance;
+
+        self::assertSame(54, $result['energyDemanded']);
+        self::assertSame(7, $result['powerDemanded']);
+        self::assertEqualsWithDelta(7 / 61, $result['powerShare'], 1e-6);
+        self::assertSame([0 => 34, 1 => 5, 2 => 1], $result['byPower']);
+        self::assertSame(34, $result['zeroPowerCopies']);
+        self::assertEqualsWithDelta(7 / 12, $result['runeDeckTurnover'], 1e-6);
+    }
+
+    /**
+     * KPI 17 — the pressure compares two rates the rules fix and nothing else: the card drawn
+     * each turn (413.2.a) asks on average for `7 / 40` runes to be recycled, and 2 runes are
+     * channelled back each turn (315.3.b). At 0,0875 this deck reclaims its board more than
+     * ten times faster than it spends it — the idle end of the axis, not the stalling one.
+     */
+    public function test_the_attrition_pressure_compares_two_rates_the_rules_fix(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->powerBalance;
+
+        self::assertSame(2, $result['sustainablePerTurn']);
+        self::assertEqualsWithDelta((7 / 40) / 2, $result['attritionPressure'], 1e-6);
+    }
+
+    /**
+     * KPI 17 — `recoveryTurns` reads the **tail**, not the rate: it is the single heaviest
+     * Power cost of the deck divided by the channelling rate, i.e. how long the board stays
+     * short after paying it. Halving the rate doubles it, while the pressure only doubles —
+     * the two answer different questions on the same rune flow.
+     */
+    public function test_recovery_turns_reads_the_heaviest_cost_not_the_average(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->powerBalance;
+
+        self::assertSame(2, $result['heaviestRecycle'], 'Tibbers asks for 2 Fury Power.');
+        self::assertSame(1, $result['recoveryTurns']);
+
+        $slower = $this->analyser->analyse($this->deck, ['runesPerTurn' => 1])->powerBalance;
+
+        self::assertSame(2, $slower['recoveryTurns']);
+        self::assertEqualsWithDelta(7 / 40, $slower['attritionPressure'], 1e-6);
+    }
+
+    /**
+     * KPI 18 — the fixture fields 34 unit copies for 46 Might over 42 runes: 3 Sai Scout at
+     * 2 Might for 1 rune, 2 Annie at 3 for 3, 1 Tibbers at 6 for 5, 28 filler at 1 for 1.
+     *
+     * A unit is identified by **printing a Might**, not by a classification: the blade and
+     * Firestorm carry none and are absent from every number here, though the deck holds 40
+     * copies in all.
+     */
+    public function test_it_measures_the_might_the_deck_can_field(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->boardPressure;
+
+        self::assertSame(34, $result['unitCopies'], 'The 6 spell and gear copies are not bodies.');
+        self::assertSame(46, $result['totalMight']);
+        self::assertEqualsWithDelta(46 / 34, $result['meanMight'], 1e-6);
+        self::assertEqualsWithDelta(46 / 42, $result['mightPerRune'], 1e-6);
+        self::assertSame([1 => 28, 2 => 3, 3 => 2, 6 => 1], $result['byMight']);
+    }
+
+    /**
+     * KPI 18 — size and efficiency are two different readings, and this fixture separates
+     * them cleanly. The reachable Might climbs 2 → 3 → 6 as the runes cover Annie then
+     * Tibbers, while the best ratio never moves off the Sai Scout: 2 Might for 1 rune beats
+     * everything the deck can play later, Tibbers included at 6 for 5.
+     *
+     * A deck can therefore raise its ceiling without ever improving its rate, which is what
+     * a single "board" number would hide.
+     */
+    public function test_the_reachable_might_and_the_best_ratio_are_different_readings(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->boardPressure;
+
+        self::assertSame([2, 3, 6], [
+            $result['byTurn'][1]['reachableMight'],
+            $result['byTurn'][2]['reachableMight'],
+            $result['byTurn'][3]['reachableMight'],
+        ]);
+
+        foreach ([1, 2, 3] as $turn) {
+            self::assertEqualsWithDelta(2.0, $result['byTurn'][$turn]['bestRatio'], 1e-6);
+        }
+
+        self::assertEqualsWithDelta(46 * 5 / 40, $result['byTurn'][1]['expectedMightInHand'], 1e-6);
+    }
+
+    /**
+     * KPI 18 — the Chosen Champion is a body the hand never has to supply (108.3.d, 419.1.a),
+     * so its Might is reported apart from the drawn distribution rather than folded into it.
+     * Annie costs 3 runes, which turn 2 covers.
+     */
+    public function test_the_chosen_champion_might_is_reported_apart(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->boardPressure;
+
+        self::assertSame(3, $result['guaranteedMight']);
+        self::assertSame(2, $result['guaranteedFromTurn']);
+    }
+
+    /**
+     * KPI 19 — rule 485.5: three Battlefields are provided and **one is selected at random**
+     * at setup, the other two removed. The fixture provides 2 copies of one name and 1 of
+     * another, so the weights are 2/3 and 1/3 — the selection is uniform over the three
+     * physical cards, not over the distinct names.
+     *
+     * The Duel puts 2 Battlefields on the table (485.4), one from each player: `inPlay` is
+     * the mode's count, `selected` is the single one this deck contributes.
+     */
+    public function test_it_weights_the_battlefield_selection(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->battlefieldSelection;
+
+        self::assertSame(3, $result['provided']);
+        self::assertSame(1, $result['selected']);
+        self::assertSame(2, $result['inPlay']);
+        self::assertFalse($result['certain']);
+
+        self::assertEqualsWithDelta(2 / 3, $result['byCard'][self::CLIMB]['probability'], 1e-6);
+        self::assertEqualsWithDelta(1 / 3, $result['byCard'][self::PAPERTREE]['probability'], 1e-6);
+        self::assertSame('The Papertree', $result['byCard'][self::PAPERTREE]['name']);
+    }
+
+    /**
+     * KPI 19 — a deck running three copies of one Battlefield has removed the variance
+     * itself: the selection is still random, but its outcome is known. `certain` is what
+     * lets a caller reason on that ability as a given instead of weighting it by a third.
+     */
+    public function test_a_single_battlefield_name_makes_the_selection_certain(): void
+    {
+        $deck = $this->buildDeck();
+        foreach ($deck->getDeckCards() as $deckCard) {
+            if ($deckCard->getSection() === 'battlefield'
+                && $deckCard->getCard()->getOriginId() === self::PAPERTREE) {
+                $deck->removeDeckCard($deckCard);
+            }
+        }
+
+        $result = $this->analyser->analyse($deck)->battlefieldSelection;
+
+        self::assertTrue($result['certain']);
+        self::assertSame(2, $result['provided'], 'The remaining line still holds its 2 copies.');
+        self::assertSame(1.0, $result['byCard'][self::CLIMB]['probability']);
+    }
+
+    /**
+     * The sideboard is a reserve, not a pile: with no substitution declared, the analysis
+     * is the game 1 configuration it has always been, and the 5 sideboard copies of the
+     * fixture are invisible to every KPI.
+     */
+    public function test_the_sideboard_is_invisible_without_a_substitution(): void
+    {
+        $result = $this->analyser->analyse($this->deck);
+
+        self::assertSame(40, $result->parameters['mainDeckSize']);
+        self::assertArrayNotHasKey(self::TURN_TO_DUST, $result->openingHandProbabilities);
+        self::assertSame(3, $result->openingHandProbabilities[self::FIRESTORM]['copies']);
+    }
+
+    /**
+     * A substitution is applied to the composition, before any KPI reads it — so the swap
+     * shows up in every payload at once, not in one of them. Three fillers out, three
+     * copies of a sideboard-only card in: the deck stays at 40 and the newcomer answers
+     * the same 1 − C(37,4)/C(40,4) any 3-copy card does.
+     */
+    public function test_a_substitution_swaps_the_main_deck_before_any_kpi_runs(): void
+    {
+        $result = $this->analyser->analyse($this->deck, [
+            'sideboard' => [
+                'out' => [self::FILLER => 3],
+                'in' => [self::TURN_TO_DUST => 3],
+            ],
+        ]);
+
+        self::assertSame(40, $result->parameters['mainDeckSize']);
+        self::assertSame(3, $result->openingHandProbabilities[self::TURN_TO_DUST]['copies']);
+        self::assertSame(25, $result->openingHandProbabilities[self::FILLER]['copies']);
+        self::assertEqualsWithDelta(
+            1 - 66045 / 91390,
+            $result->openingHandProbabilities[self::TURN_TO_DUST]['probability'],
+            1e-6,
+        );
+    }
+
+    /**
+     * Nothing forces a swap to be even: rule 103.2 only asks for at least 40 cards, and no
+     * rule of this document names the sideboard at all. An uneven substitution is therefore
+     * applied as declared, and the deck size that follows is the one every KPI uses.
+     */
+    public function test_an_uneven_substitution_changes_the_deck_size(): void
+    {
+        $result = $this->analyser->analyse($this->deck, [
+            'sideboard' => [
+                'out' => [self::FILLER => 3],
+                'in' => [self::TURN_TO_DUST => 1],
+            ],
+        ]);
+
+        self::assertSame(38, $result->parameters['mainDeckSize']);
+    }
+
+    /**
+     * Cards leave before cards enter, so the same card can be swapped against itself
+     * without the two counts interfering: 3 copies out (main deck emptied of it, the
+     * sideboard now holding 5), then 2 back in.
+     */
+    public function test_copies_leave_before_copies_enter(): void
+    {
+        $result = $this->analyser->analyse($this->deck, [
+            'sideboard' => [
+                'out' => [self::FIRESTORM => 3],
+                'in' => [self::FIRESTORM => 2],
+            ],
+        ]);
+
+        self::assertSame(39, $result->parameters['mainDeckSize']);
+        self::assertSame(2, $result->openingHandProbabilities[self::FIRESTORM]['copies']);
+    }
+
+    /**
+     * A card swapped out entirely disappears from the deck rather than lingering at 0
+     * copies — and the consequence reaches the KPI that reason on sets: cutting the only
+     * gear leaves the default champion × gear combo with nothing to pair.
+     */
+    public function test_a_card_swapped_out_entirely_leaves_every_payload(): void
+    {
+        $result = $this->analyser->analyse($this->deck, [
+            'sideboard' => ['out' => [self::BLADE => 3], 'in' => [self::TURN_TO_DUST => 3]],
+        ]);
+
+        self::assertArrayNotHasKey(self::BLADE, $result->openingHandProbabilities);
+        self::assertSame([], $result->comboProbabilities);
+    }
+
+    /** More copies than the sideboard holds describes a deck the player could not build. */
+    public function test_a_substitution_the_sideboard_cannot_supply_is_rejected(): void
+    {
+        $this->expectException(InvalidSideboardSubstitutionException::class);
+
+        $this->analyser->analyse($this->deck, [
+            'sideboard' => ['out' => [self::FILLER => 4], 'in' => [self::TURN_TO_DUST => 4]],
+        ]);
+    }
+
+    /** Same on the other side: the main deck holds a single Tibbers, so 2 cannot leave. */
+    public function test_a_substitution_the_main_deck_cannot_supply_is_rejected(): void
+    {
+        $this->expectException(InvalidSideboardSubstitutionException::class);
+
+        $this->analyser->analyse($this->deck, ['sideboard' => ['out' => [self::TIBBERS => 2]]]);
     }
 
     /**
@@ -378,13 +780,19 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * KPI 8 — turn 1 channels 2 runes, which pays for the 34 copies costing 2 or less
-     * (Sai Scout, the blade, the filler). Holding none of them among 5 cards seen is
-     * C(6,5)/C(40,5) = 6/658008.
+     * KPI 8 — turn 1 channels 2 runes, which pays for every card needing 2 runes or fewer.
+     * A card needs `max(energy, power)` runes, not their sum (`getConvertedCost()`), so that
+     * covers 37 copies: 34 colourless ones (Sai Scout, the blade, the filler) plus the
+     * 3 Firestorm, which ask for 2 Energy **and** 1 Fury Power — both paid by the same two
+     * runes, one of which is recycled.
      *
-     * None of those three prints a Power cost, so no rune split can take them away and the
-     * expectation collapses back to a plain count — the turn where the colour-aware
-     * computation must give exactly the colour-blind answer.
+     * Firestorm is the one that depends on the split, so the expectation is
+     * `34 + 3 × P(≥1 Fury among 2 runes) = 34 + 3 × (1 − C(6,2)/C(12,2)) = 34 + 3 × 51/66`.
+     *
+     * The hand is only stuck under the splits that leave Firestorm unpayable: with no Fury
+     * rune, 6 copies are out of reach and holding none of the other 34 among 5 cards seen is
+     * `C(6,5)/C(40,5)`. With a Fury rune only Annie and Tibbers are out, and 5 cards cannot
+     * all come from 3 copies.
      */
     public function test_it_calculates_the_screw_risk(): void
     {
@@ -392,15 +800,18 @@ final class RiftboundDeckAnalyseTest extends TestCase
 
         self::assertSame(2, $result[1]['resources']);
         self::assertSame(5, $result[1]['cardsSeen']);
-        self::assertSame(34.0, $result[1]['playableCopies']);
-        self::assertEqualsWithDelta(6 / 658008, $result[1]['probability'], 1e-6);
+        self::assertEqualsWithDelta(34 + 3 * (51 / 66), $result[1]['playableCopies'], 1e-6);
+        // 2.07e-6 before the payload's 6-decimal rounding, so the delta cannot be tighter
+        // than that rounding — the formula is the assertion, the stored number is its echo.
+        self::assertEqualsWithDelta((15 / 66) * 6 / 658008, $result[1]['probability'], 1e-6);
     }
 
     /**
      * KPI 8 — the Chosen Champion is a play the hand does not have to provide (rules
-     * 108.3.d, 419.1.a). Annie costs 3 energy + 1 fury power, so she is out of reach on
-     * turn 1 (2 runes) and affordable from turn 2 (4 runes) — but only when at least one
-     * of those 4 runes is a Fury one: 1 − C(6,4)/C(12,4) = 1 − 15/495 = 32/33.
+     * 108.3.d, 419.1.a). Annie costs 3 Energy and 1 Fury Power, so she needs
+     * `max(3, 1) = 3` runes: out of reach on turn 1 (2 runes), affordable from turn 2
+     * (4 runes) — but only when at least one of those 4 is a Fury one, since that is the
+     * rune recycled for her Power: 1 − C(6,4)/C(12,4) = 1 − 15/495 = 32/33.
      *
      * That gap is the whole point of the KPI 4 × KPI 2 join: before it, "affordable" and
      * "payable" were the same word.
@@ -428,7 +839,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
         // Every main deck card costs 7, well past the 4 runes of turn 2.
         $this->addCard($deck, 'main', 40, 'ogn-900-298', 'Colossus', 5, 2, [$fury], ['unit']);
         $this->addCard($deck, 'main', 0, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion']);
-        $this->addCard($deck, 'champion', 1, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion']);
+        $this->addCard($deck, 'champion', 1, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion'], 3);
         $this->addCard($deck, 'rune', 12, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
 
         $result = $this->analyser->analyse($deck)->screwRisk;
@@ -455,7 +866,9 @@ final class RiftboundDeckAnalyseTest extends TestCase
         $result = $this->analyser->analyse($this->deck, ['onThePlay' => false])->screwRisk;
 
         self::assertSame(3, $result[1]['resources']);
-        self::assertEqualsWithDelta(34 + 3 * (10 / 11), $result[1]['playableCopies'], 1e-6);
+        // The third rune also brings Annie (3 runes) into reach, so 5 copies now hang on
+        // holding a Fury rune rather than 3.
+        self::assertEqualsWithDelta(34 + 5 * (10 / 11), $result[1]['playableCopies'], 1e-6);
     }
 
     /**
@@ -465,10 +878,14 @@ final class RiftboundDeckAnalyseTest extends TestCase
      * Turn 1 channels 2 runes: below the total cost, so a flat 0 — affordability is not a
      * probability, the rules fix how many runes are on the board.
      *
-     * Turn 2 channels 4 runes and sees 6 cards:
-     *   inHand = 1 − C(37,6)/C(40,6) = 1 − 2324784/3838380
-     *   colour = 1 − C(6,4)/C(12,4) = 1 − 15/495 = 32/33
+     * Firestorm costs 2 Energy and 1 Fury Power, i.e. `max(2, 1) = 2` runes: the very two
+     * runes of turn 1 pay it, one of them recycled for the Power. Turn 1 sees 5 cards:
+     *   inHand = 1 − C(37,5)/C(40,5)
+     *   colour = 1 − C(6,2)/C(12,2) = 51/66
      * and the two multiply because the main deck and the rune deck are separate piles.
+     *
+     * Turn 2 keeps the same card affordable with 4 runes, where the colour becomes
+     * 1 − C(6,4)/C(12,4) = 32/33 — affordability stops moving, the colour keeps improving.
      */
     public function test_it_calculates_the_playability(): void
     {
@@ -480,14 +897,14 @@ final class RiftboundDeckAnalyseTest extends TestCase
         self::assertSame(['fury'], $firestorm['domains']);
         self::assertSame(6, $firestorm['runesInDomain']);
 
-        self::assertFalse($firestorm['byTurn'][1]['affordable']);
-        self::assertSame(0.0, $firestorm['byTurn'][1]['probability']);
+        $inHand = 1 - 435897 / 658008;
+        self::assertTrue($firestorm['byTurn'][1]['affordable']);
+        self::assertEqualsWithDelta($inHand, $firestorm['byTurn'][1]['inHand'], 1e-6);
+        self::assertEqualsWithDelta(51 / 66, $firestorm['byTurn'][1]['colour'], 1e-6);
+        self::assertEqualsWithDelta($inHand * (51 / 66), $firestorm['byTurn'][1]['probability'], 1e-6);
 
-        $inHand = 1 - 2324784 / 3838380;
         self::assertTrue($firestorm['byTurn'][2]['affordable']);
-        self::assertEqualsWithDelta($inHand, $firestorm['byTurn'][2]['inHand'], 1e-6);
         self::assertEqualsWithDelta(32 / 33, $firestorm['byTurn'][2]['colour'], 1e-6);
-        self::assertEqualsWithDelta($inHand * (32 / 33), $firestorm['byTurn'][2]['probability'], 1e-6);
     }
 
     /**
@@ -515,10 +932,14 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * KPI 10 — a card asking for more of a Domain than the deck can channel that turn is
-     * unplayable however good the draw is. Tibbers needs 2 Fury Power on top of 5 Energy:
-     * 7 runes in total, i.e. turn 4 at the earliest, and 2 of the 8 channelled must be
-     * Fury — 1 − [C(6,8−0)·0 … ] which the tail of the law gives as 1 − P(0 fury) − P(1 fury).
+     * KPI 10 — affordability and colour are two different walls, and a card can clear the
+     * first while still leaning on the second. Tibbers costs 5 Energy and 2 Fury Power, so it
+     * needs `max(5, 2) = 5` runes — turn 3, not turn 4: the two runes recycled for its Power
+     * are among the five exhausted for its Energy.
+     *
+     * At turn 3 the colour still bites: 2 of the 6 runes channelled must be Fury, which the
+     * tail of the law gives as 1 − P(0 Fury) − P(1 Fury) = 1 − 1/924 − 36/924 = 887/924. By
+     * turn 4, 8 runes of 12 cannot avoid holding 2 Fury among only 6 chaos, so it is certain.
      */
     public function test_a_card_can_be_affordable_and_still_miss_its_colour(): void
     {
@@ -526,8 +947,9 @@ final class RiftboundDeckAnalyseTest extends TestCase
 
         $tibbers = $result[self::TIBBERS];
         self::assertSame(2, $tibbers['power']);
-        self::assertFalse($tibbers['byTurn'][3]['affordable'], '6 runes on turn 3, cost is 7.');
-        self::assertTrue($tibbers['byTurn'][4]['affordable']);
+        self::assertFalse($tibbers['byTurn'][2]['affordable'], '4 runes on turn 2, it needs 5.');
+        self::assertTrue($tibbers['byTurn'][3]['affordable']);
+        self::assertEqualsWithDelta(887 / 924, $tibbers['byTurn'][3]['colour'], 1e-6);
 
         // 8 runes of 12 drawn, 6 fury: missing both would need 7+ of the 6 chaos runes,
         // so the colour is certain from that turn on — the honest answer, not a rounding.
@@ -613,9 +1035,11 @@ final class RiftboundDeckAnalyseTest extends TestCase
      * KPI 11 — the mulligan decision, on the four cards of rule 116 and not on the five
      * `cardsSeen(1)` the screw risk counts: the keep is decided before the first draw.
      *
-     * At 2 runes only the 34 copies costing 2 or less are payable (Sai Scout, the blade, the
-     * filler), and none of them prints a Power cost, so no rune split can take them away:
-     *   keepable = 1 − C(6,4)/C(40,4) = 1 − 15/91390 = 0.999836
+     * At 2 runes, 37 of the 40 copies are payable — 34 colourless ones plus the 3 Firestorm,
+     * whose 2 Energy and 1 Fury Power are both covered by two runes. Only a split with no
+     * Fury rune at all (probability C(6,2)/C(12,2) = 15/66) drops Firestorm and leaves a hand
+     * of 4 able to whiff:
+     *   keepable = 1 − (15/66) × C(6,4)/C(40,4) = 1 − (15/66) × 15/91390 = 0.999963
      *
      * The mulligan buys almost nothing here, and that is the point of reporting the gain: a
      * curve this low is a deck you essentially never mulligan, which is a fact about the deck
@@ -628,7 +1052,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
         self::assertSame('at_least_one_playable_card', $result['criterion']);
         self::assertSame(4, $result['openingHandSize']);
         self::assertSame(2, $result['resources']);
-        self::assertEqualsWithDelta(1 - 15 / 91390, $result['keepable'], 1e-6);
+        self::assertEqualsWithDelta(1 - (15 / 66) * (15 / 91390), $result['keepable'], 1e-6);
         self::assertSame(0.0, $result['gain'][0], 'Swapping nothing buys nothing.');
         self::assertLessThan(0.001, $result['gain'][2]);
     }
@@ -784,6 +1208,126 @@ final class RiftboundDeckAnalyseTest extends TestCase
 
         self::assertSame(0, $result['ceiling']);
         self::assertSame([], $result['byCard']);
+    }
+
+    /**
+     * KPI 14 — la courbe promise depuis le début par `.agent/ai.md`.
+     *
+     * Le coût converti est le nombre de runes exigées, `max(énergie, power)` — pas leur
+     * somme : recycler pour le power n'est pas épuiser, les mêmes runes paient les deux
+     * (164.2, détaillé sur `getConvertedCost()`). Le deck fixture se range donc ainsi :
+     *
+     *   coût 1 : 3 Sai Scout + 28 filler        = 31
+     *   coût 2 : 3 lames + 3 Firestorm (E2 P1)  =  6
+     *   coût 3 : 2 Annie (E3 P1)                =  2
+     *   coût 5 : 1 Tibbers (E5 P2)              =  1
+     *
+     * moyenne = (31×1 + 6×2 + 2×3 + 1×5) / 40 = 54/40 = 1.35
+     */
+    public function test_it_draws_the_cost_curve(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->costCurve;
+
+        self::assertSame([1 => 31, 2 => 6, 3 => 2, 5 => 1], $result['byCost']);
+        self::assertSame(54 / 40, $result['mean']);
+        self::assertSame(40, array_sum($result['byCost']), 'La courbe couvre tout le main deck.');
+    }
+
+    /**
+     * KPI 14 — la lecture hypergéométrique, celle qu'aucune autre charge utile ne porte. Le
+     * KPI 8 dit *si* la main est bloquée ; celui-ci dit **quelle main** on tient.
+     *
+     * Espérance pour un seuil de `k` copies dans `N` cartes avec `d` vues : `k × d / N`.
+     * Au T1, 5 cartes vues sur 40 : les 31 cartes à coût 1 donnent 31 × 5/40 = 3.875.
+     *
+     * L'invariant qui compte est la somme : les espérances par coût doivent totaliser
+     * exactement les cartes vues, sur chaque tour. Si elles dérivent, c'est que la
+     * distribution ne décrit plus la même main.
+     */
+    public function test_the_expected_hand_composition_sums_to_the_cards_seen(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->costCurve;
+
+        self::assertEqualsWithDelta(31 * 5 / 40, $result['expectedInHandByTurn'][1][1], 1e-6);
+
+        foreach ([1 => 5, 2 => 6, 3 => 7, 4 => 8, 5 => 9, 6 => 10] as $turn => $seen) {
+            self::assertEqualsWithDelta(
+                $seen,
+                array_sum($result['expectedInHandByTurn'][$turn]),
+                1e-6,
+                "Tour {$turn} : la somme des espérances doit valoir les cartes vues.",
+            );
+        }
+    }
+
+    /**
+     * KPI 14 — les seuils sont les coûts imprimés, jamais un regroupement
+     * pas-cher/moyen/cher : `getConvertedCost()` est un entier, et le bander serait un
+     * jugement que les règles ne portent pas. Un coût absent du deck est absent de la courbe,
+     * pas présent à zéro.
+     */
+    public function test_the_curve_holds_printed_costs_and_no_invented_banding(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->costCurve;
+
+        self::assertArrayNotHasKey(0, $result['byCost'], 'Aucune carte à coût 0 dans ce deck.');
+        self::assertArrayNotHasKey(4, $result['byCost']);
+        self::assertArrayNotHasKey(6, $result['byCost']);
+        self::assertSame([1, 2, 3, 5], array_keys($result['byCost']), 'Trié, et creux là où le deck est creux.');
+    }
+
+    /**
+     * KPI 15 — demande contre offre. Le deck fixture :
+     *
+     *   fury  : Firestorm 3×1 + Annie 2×1 + Tibbers 1×2 = 7 de power exigé
+     *   chaos : la lame et le filler n'ont aucun power    = 0
+     *   body  : Sai Scout n'a aucun power                 = 0
+     *
+     * `fury` prend donc 100 % de la demande alors que le rune deck est à 6/6, soit 50 %
+     * d'offre : un écart de −0,5. Et `chaos` fournit 50 % pour une demande nulle : +0,5.
+     */
+    public function test_it_balances_the_colour_demand_against_the_rune_supply(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->domainBalance;
+
+        $fury = $result['byDomain']['fury'];
+        self::assertSame(7, $fury['powerDemanded'], '3×1 + 2×1 + 1×2.');
+        self::assertSame(1.0, $fury['demandShare'], 'Seul domaine à exiger du power.');
+        self::assertSame(0.5, $fury['supplyShare'], '6 runes fury sur 12.');
+        self::assertSame(-0.5, $fury['gap'], 'Sous-servi : la demande dépasse l\'offre.');
+
+        self::assertSame(0.5, $result['byDomain']['chaos']['gap'], 'Sur-servi symétriquement.');
+    }
+
+    /**
+     * KPI 15 — **la raison d'être des deux lectures** : elles ne classent pas pareil.
+     *
+     * `Sai Scout` imprime `body` mais n'exige aucun power : le rune deck n'a jamais à le
+     * soutenir. Il compte donc dans `printedCopies` — c'est bien une couleur du deck pour un
+     * joueur — et pour rien dans `powerDemanded`. Ne garder qu'une des deux lectures
+     * répondrait faux à l'autre question.
+     */
+    public function test_a_card_without_power_prints_a_colour_but_demands_none(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->domainBalance;
+
+        $body = $result['byDomain']['body'];
+        self::assertSame(3, $body['printedCopies'], 'Les 3 Sai Scout impriment bien body…');
+        self::assertSame(0, $body['powerDemanded'], '…sans rien exiger.');
+        self::assertSame(0, $body['runes'], 'Et le deck ne joue aucune rune body.');
+    }
+
+    /**
+     * KPI 15 — une carte sans exigence de couleur est comptée à part plutôt que noyée : elle
+     * est jouable quelle que soit la répartition des runes, ce qui est une propriété du deck
+     * et non un manque. 31 des 40 cartes du fixture sont dans ce cas.
+     */
+    public function test_it_counts_the_cards_that_demand_no_colour_at_all(): void
+    {
+        $result = $this->analyser->analyse($this->deck)->domainBalance;
+
+        // Sai Scout 3 + la lame 3 + le filler 28 = 34, tous à power 0.
+        self::assertSame(34, $result['colourlessCopies']);
     }
 
     /**
@@ -977,17 +1521,27 @@ final class RiftboundDeckAnalyseTest extends TestCase
         $body = $this->domain('body');
 
         $this->addCard($deck, 'main', 3, self::FIRESTORM, 'Firestorm', 2, 1, [$fury], ['spell']);
-        $this->addCard($deck, 'main', 3, self::SAI_SCOUT, 'Sai Scout', 1, null, [$body], ['unit']);
-        $this->addCard($deck, 'main', 2, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion']);
-        $this->addCard($deck, 'main', 1, self::TIBBERS, 'Tibbers', 5, 2, [$fury], ['unit', 'signature']);
+        $this->addCard($deck, 'main', 3, self::SAI_SCOUT, 'Sai Scout', 1, null, [$body], ['unit'], 2);
+        $this->addCard($deck, 'main', 2, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion'], 3);
+        $this->addCard($deck, 'main', 1, self::TIBBERS, 'Tibbers', 5, 2, [$fury], ['unit', 'signature'], 6);
         $this->addCard($deck, 'main', 3, self::BLADE, 'Ionian Blade', 2, null, [$chaos], ['gear']);
-        $this->addCard($deck, 'main', 28, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit']);
+        $this->addCard($deck, 'main', 28, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit'], 1);
 
         $this->addCard($deck, 'rune', 6, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
         $this->addCard($deck, 'rune', 6, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
 
+        // A reserve no KPI reads until a substitution is declared: 3 copies of a card the
+        // main deck does not hold, and 2 more of one it does.
+        $this->addCard($deck, 'sideboard', 3, self::TURN_TO_DUST, 'Turn to Dust', 2, null, [$chaos], ['spell']);
+        $this->addCard($deck, 'sideboard', 2, self::FIRESTORM, 'Firestorm', 2, 1, [$fury], ['spell']);
+
+        // Rule 485.5: three provided, one selected at random. Two distinct names and a
+        // doubled one, so the weights are not all equal.
+        $this->addCard($deck, 'battlefield', 2, self::CLIMB, "Aspirant's Climb", null, null, [$fury], ['battlefield']);
+        $this->addCard($deck, 'battlefield', 1, self::PAPERTREE, 'The Papertree', null, null, [$chaos], ['battlefield']);
+
         $this->addCard($deck, 'legend', 1, 'ogn-200-298', 'Dark Child', null, null, [$fury], ['legend']);
-        $this->addCard($deck, 'champion', 1, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion']);
+        $this->addCard($deck, 'champion', 1, self::ANNIE, 'Annie, Fiery', 3, 1, [$fury], ['unit', 'champion'], 3);
 
         return $deck;
     }
@@ -1056,8 +1610,10 @@ final class RiftboundDeckAnalyseTest extends TestCase
         ?int $power,
         array $domains,
         array $classifications,
+        ?int $might = null,
     ): void {
         $card = (new CardRiftbound())
+            ->setMight($might)
             ->setEnergy($energy)
             ->setPower($power)
         ;

@@ -24,8 +24,21 @@ final readonly class RiftboundDeckComposition
      * at least 40), `$runeSplit` maps a domain origin id to its runes, and
      * `$runeDeckSize` is the pile of rule 103.3.a: exactly 12.
      *
+     * `$sideboardCards` is **not a population**: no KPI reads it, nothing is ever drawn
+     * from it. It is carried here only so a caller-declared substitution can be checked
+     * against what the deck actually holds in reserve
+     * (`RiftboundSideboardSubstitution`) — an unchecked substitution would silently
+     * analyse a deck the player could not build.
+     *
+     * `$battlefields` is not a population either: a Battlefield is never drawn and never
+     * channelled. It is carried because rule 485.5 still makes it a random draw — one of the
+     * three provided is selected at setup — and `RiftboundBoardKpi::battlefieldSelection()`
+     * is what turns that into a weight instead of an assumption.
+     *
      * @param array<string, array{card: CardRiftbound, quantity: int}> $mainCards
      * @param array<string, int>                                       $runeSplit
+     * @param array<string, array{card: CardRiftbound, quantity: int}> $sideboardCards
+     * @param array<string, array{card: CardRiftbound, quantity: int}> $battlefields
      */
     public function __construct(
         public array $mainCards,
@@ -34,6 +47,8 @@ final readonly class RiftboundDeckComposition
         public int $runeDeckSize,
         public ?CardRiftbound $championLegend = null,
         public ?CardRiftbound $chosenChampion = null,
+        public array $sideboardCards = [],
+        public array $battlefields = [],
     ) {
     }
 }

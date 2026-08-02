@@ -40,14 +40,16 @@ final class RiftboundDeckListParser
      * games. The main-deck half of that adaptation simply lives in the tournament rules
      * rather than in this document.
      *
-     * That is why the cards are imported rather than dropped — and also why they can never
-     * enter a population here: `RiftboundDeckCompositionBuilder` reads only `maindeck`,
-     * `runes`, `legend` and `champion`, so a sideboard card is never drawn, never channelled
-     * and never counted by a KPI.
+     * That is why the cards are imported rather than dropped. They still never enter a
+     * population on their own — `RiftboundDeckCompositionBuilder` counts only `maindeck`,
+     * `runes`, `legend` and `champion` — but a caller-declared substitution can now move a
+     * copy into the main deck before the KPI run, which is how the games 2-3 configuration
+     * is analysed (`RiftboundSideboardSubstitution`, and
+     * `src/Plugin/Riftbound/document/deck-analyse/README.md#sideboard`).
      *
-     * The consequence for the analysis is stated once, in `src/Plugin/Riftbound/document/deck-analyse/limits.md#pistes`: a
-     * stored `DeckAnalyse` describes the **game 1** configuration. Games 2 and 3 are a
-     * different deck, so one analysis per deck cannot describe a match.
+     * What remains open is storage, not computation: `DeckAnalyse` is `OneToOne`, so a
+     * post-sideboard analysis overwrites the game 1 one
+     * (`src/Plugin/Riftbound/document/deck-analyse/limits.md#pistes`).
      */
     public const UNGROUNDED_SECTIONS = ['sideboard'];
 

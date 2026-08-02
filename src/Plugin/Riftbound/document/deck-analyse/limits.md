@@ -104,19 +104,20 @@ couche de simulation (`GameSimulator`) pourrait un jour la remplacer par une vra
   effets de pioche typés avec leur déclencheur : un futur `CardKnowledge` pourrait produire
   une estimation *dérivée et explicable* d'`extraDrawsByTurn` plutôt qu'un nombre saisi à
   la main. C'est du ressort de la couche au-dessus, et c'est la première étape de [« État des données »](usage-bound.md#flow).
-- **Historiser les analyses — et le sideboard en fait une nécessité, pas un confort.**
-  Aujourd'hui `OneToOne` : une seule analyse courante par deck. Or une partie se joue en
-  **Best of 3** (règle 486 : premier à deux Game Wins) et le sideboard sert à adapter le deck
-  **entre les manches**. Une analyse stockée décrit donc la **manche 1** ; les manches 2 et 3
-  portent sur un deck différent, que rien ne mesure. Il faudrait un `OneToMany` + une clé de
-  configuration (« pré-side » / « post-side vs archétype X »), et un moyen d'exprimer une
-  substitution — les paramètres actuels savent rejouer une analyse sur une taille de deck
-  hypothétique, pas échanger deux cartes.
+- **Historiser les analyses — le sideboard en fait une nécessité, pas un confort.**
+  La substitution est désormais **calculable** ([`sideboard`](README.md#sideboard)) : on sait
+  produire les KPI de la manche 2. Ce qui manque, c'est de pouvoir en **garder** plusieurs.
+  L'entité est `OneToOne` : une seule analyse courante par deck, donc analyser post-side
+  écrase la manche 1. Or une partie se joue en **Best of 3** (règle 486 : premier à deux Game
+  Wins). Il faudrait un `OneToMany` + une clé de configuration (« pré-side » / « post-side vs
+  archétype X ») — un travail de persistance, plus de calcul.
   Ça touche aussi les hypothèses par défaut : `onThePlay` est fixé alors qu'en Bo3 le
   perdant choisit généralement de commencer la manche suivante, et les Battlefields tournent
   d'une manche à l'autre (486.5) — sans effet ici, l'analyse ne les modélise pas.
-  C'est la porte d'entrée de la couche 4 « Matchup & meta » de `PROJECT_GUIDELINES.md`, qui
-  nomme explicitement le sideboard.
+  **Ce qu'aucune donnée ne dira jamais : quelles cartes entrer.** C'est une lecture du
+  matchup, donc de la couche 4 « Matchup & meta » de `PROJECT_GUIDELINES.md`, qui nomme
+  explicitement le sideboard. La substitution reste une entrée de l'appelant, au même titre
+  qu'`extraDrawsByTurn`.
 - **Extraire les KPI en classes dédiées** (`App\Plugin\Riftbound\Kpi\*`) si l'un d'eux
   grossit — les signatures ont été pensées pour que ce soit un déplacement, pas une
   réécriture.

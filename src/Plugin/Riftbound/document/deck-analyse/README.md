@@ -18,9 +18,10 @@
 
 | Fichier | Contenu | Classe |
 |---|---|---|
-| [`kpi-draw.md`](kpi-draw.md) | KPI 1, 2, 3, 5, 7, 9, 12 — main deck seul | `RiftboundDrawKpi` |
-| [`kpi-resources.md`](kpi-resources.md) | KPI 4, 8, 10, 11, 13 — main deck × rune deck | `RiftboundResourceKpi` |
+| [`kpi-draw.md`](kpi-draw.md) | KPI 1, 2, 3, 5, 7, 9, 12, 14 — main deck seul | `RiftboundDrawKpi` |
+| [`kpi-resources.md`](kpi-resources.md) | KPI 4, 8, 10, 11, 13, 15, 16, 17 — main deck × rune deck | `RiftboundResourceKpi` |
 | [`kpi-combo.md`](kpi-combo.md) | KPI 6 — le seul qui raisonne sur des *groupes* | `RiftboundComboKpi` |
+| [`kpi-board.md`](kpi-board.md) | KPI 18, 19 — le **plateau** : Might et battlefields | `RiftboundBoardKpi` |
 | [`usage-bound.md`](usage-bound.md) | `maxUses` : trash, récursion, Flow, Burn — **pas une probabilité** | `RiftboundUsageBound` |
 | [`limits.md`](limits.md) | Décisions de conception, points ouverts, boucles de ressources | — |
 | [`verification.md`](verification.md) | Comment c'est vérifié, et ce que ça a trouvé | — |
@@ -86,12 +87,14 @@ valeur effective — une analyse se relit toujours avec les hypothèses qui l'on
 | `burnByTurn` | `[]` | Cumulatif, cartes brûlées (règle 440) — **voir [Burn](usage-bound.md#burn)** |
 | `runesPerTurn` | `2` | Règle 315.3.b |
 | `extraRuneOnTheDraw` | `1` | Règle 485.7 |
+| `battlefieldsInPlay` | `2` | Règle 485.4 — le Battlefield Count du Duel, les autres modes diffèrent |
 | `maxCopies` | `3` | Règle 103.2.b |
 | `consistencyThreshold` | `0.5` | Seul défaut qu'aucune règle ne dicte — [le seuil de consistance](limits.md#seuil-de-consistance) |
 | `floodThreshold` / `floodThresholds` | `2` / `[]` | Seuil global, puis surcharges par carte |
 | `targetCards` | `[]` | Vide ⇒ toutes les cartes distinctes du main deck |
-| `combos` | `[]` | Vide ⇒ paire champion × gear dérivée |
+| `combos` | `[]` | `[['name' => …, 'groups' => [[id, …], …]]]`, N groupes — vide ⇒ paire champion × gear dérivée |
 | `roles` | `[]` | Vide ⇒ dérivé des classifications |
+| `sideboard` | `[]` | `['out' => [id => n], 'in' => [id => n]]` — la manche 2 d'un match, [ci-dessous](#sideboard) |
 | `mainDeckSize` / `runeDeckSize` / `runeSplit` | dérivés du deck | Surchargeables pour tester un build hypothétique |
 
 `extraDrawsByTurn` et `burnByTurn` sont des **entrées de l'appelant, pas des dérivations**.
@@ -101,6 +104,57 @@ may… », « when you hold here ») : estimer combien se déclenchent au tour 3
 stratégique, et la coder en dur serait exactement l'heuristique inventée que
 `PROJECT_GUIDELINES.md` interdit. Laissés vides, ils veulent dire « aucune pioche
 supplémentaire » et « aucun burn », jamais « une valeur par défaut raisonnable ».
+
+<a id="sideboard"></a>
+## `sideboard` — analyser la manche 2
+
+```php
+'sideboard' => [
+    'out' => ['ogn-207-298' => 3],  // copies retirées du main deck
+    'in'  => ['ogn-231-298' => 3],  // copies entrées depuis le sideboard
+],
+```
+
+Jusqu'ici une analyse stockée décrivait la **manche 1**, et rien d'autre : le
+`RiftboundDeckCompositionBuilder` ne lisait que `maindeck`, `runes`, `legend` et `champion`,
+donc une carte de sideboard n'était jamais piochée, jamais channelée, jamais comptée. Or la
+règle 486 fait du 1v1 (Match) un **Best of 3** et le sideboard est la façon d'adapter le deck
+entre les manches : la *majorité* d'un match était analysée comme si c'était la manche 1.
+
+Quatre décisions valent d'être écrites, parce que chacune aurait pu se prendre autrement :
+
+- **Un paramètre, pas une dérivation.** Les Core Rules ne nomment pas le sideboard
+  (`RiftboundDeckListParser::UNGROUNDED_SECTIONS`) et rien n'y dit quelles cartes entrer
+  contre quel adversaire — c'est une lecture de matchup, exactement le jugement que
+  `PROJECT_GUIDELINES.md` garde hors d'une couche offline déterministe. L'appelant énonce
+  l'échange ; l'analyse répond sur le deck qui en résulte.
+- **Appliqué à la composition, avant tout KPI.** Sideboarder change le deck, pas une mesure
+  du deck. Les 20 KPI voient donc le deck post-side d'un coup, et aucun n'a besoin de savoir
+  que le concept existe.
+- **Rejet plutôt que clamp.** Entrer 4 copies quand le sideboard en tient 3 lève une
+  `InvalidSideboardSubstitutionException`. Ramener silencieusement à 3 répondrait sur un
+  autre deck que celui demandé, sans le dire — et tout l'intérêt de ces nombres est qu'on
+  puisse les lire tels quels. En revanche la **légalité du résultat** n'est pas vérifiée
+  (dépasser les 3 copies de 103.2.b, changer la taille du deck) : l'analyseur n'applique
+  aucune règle de construction, commencer par celle-ci serait incohérent.
+- **Main deck seulement.** Aucun sideboard du corpus ne contient de rune, et la moitié
+  « runes » d'un build hypothétique est déjà atteignable par `runeSplit` — un second
+  mécanisme pour la même chose serait une seconde façon de dire la même chose.
+
+Les cartes sortent **avant** que les cartes entrent, et les copies sorties retournent au
+sideboard : `out: [X => 3], in: [X => 2]` laisse donc 2 copies de X, pas 5.
+
+Mesuré sur les deux decks Lux, en entrant `Cull the Weak` (la pièce qui déclenche le
+Deathknell d'Ekko) contre `Stupefy` :
+
+| | manche 1 | post-side, T4 | post-side, T6 |
+|---|---|---|---|
+| Lux Infinite Combo (3 copies) | boucle à 4 pièces inassemblable | 0,042 | 0,098 |
+| Lux Infinite 1 (2 copies) | boucle à 4 pièces inassemblable | 0,030 | 0,072 |
+
+La boucle complète n'existe *pas* en manche 1 — la combo est écartée faute de pièce — et
+devient mesurable après side. Le garde-fou a d'ailleurs servi tout de suite : demander
+3 `Cull the Weak` sur Lux Infinite 1 lève l'exception, ce deck n'en tient que 2.
 
 <a id="utilisation"></a>
 ## Utilisation

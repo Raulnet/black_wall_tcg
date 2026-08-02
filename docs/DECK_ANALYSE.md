@@ -3,7 +3,7 @@
 > État : **implémenté et vérifié**. Dernière mise à jour : 2026-08-02.
 >
 > Ce document décrit la partie du lot qui **ne connaît aucun jeu**. Tout ce qui est propre à
-> Riftbound — le modèle de jeu, les 13 KPI, les paramètres ancrés dans les règles, la borne
+> Riftbound — le modèle de jeu, les 15 KPI, les paramètres ancrés dans les règles, la borne
 > d'usage, les limites — vit à côté du règlement qu'il cite, dans
 > [`src/Plugin/Riftbound/document/deck-analyse/`](../src/Plugin/Riftbound/document/deck-analyse/README.md).
 >
@@ -43,8 +43,8 @@ DeckAnalyseService (Core)                     RiftboundDeckAnalyse (Plugin)
 |---|---|
 | `src/Core/Deck/Service/DeckAnalyseService.php` | Point d'entrée global : dispatch + upsert + flush |
 | `src/Core/Contract/DeckAnalyseInterface.php` | Contrat par jeu, taggé `app.deck_analyse` via `#[AutoconfigureTag]` |
-| `src/Core/Deck/Analysis/DeckAnalyseResult.php` | DTO de retour (13 payloads + paramètres) |
-| `src/Core/Deck/Entity/DeckAnalyse.php` | Entité, `OneToOne` vers `Deck`, 14 colonnes `json` |
+| `src/Core/Deck/Analysis/DeckAnalyseResult.php` | DTO de retour (15 payloads + paramètres) |
+| `src/Core/Deck/Entity/DeckAnalyse.php` | Entité, `OneToOne` vers `Deck`, 16 colonnes `json` |
 | `src/Core/Deck/Exception/UnsupportedDeckAnalyseException.php` | Aucun plugin ne réclame le jeu |
 | `src/Core/Math/Hypergeometric.php` | Primitives mathématiques, sans état, sans vocabulaire de jeu |
 | `src/Repository/DeckAnalyseRepository.php` | `findOneByDeck()` — toute la surface de requête |
@@ -54,6 +54,8 @@ DeckAnalyseService (Core)                     RiftboundDeckAnalyse (Plugin)
 | `migrations/Version20260802161000.php` | Colonne `deck_analyse.opening_hand_keep` |
 | `migrations/Version20260802231500.php` | Colonne `deck_analyse.deck_exhaustion` |
 | `migrations/Version20260802234500.php` | Colonne `deck_analyse.draw_potential` |
+| `migrations/Version20260803001500.php` | Colonne `deck_analyse.cost_curve` |
+| `migrations/Version20260803003000.php` | Colonne `deck_analyse.domain_balance` |
 
 L'implémentation Riftbound et ses fichiers sont listés dans
 [le README du plugin](../src/Plugin/Riftbound/document/deck-analyse/README.md).
@@ -89,8 +91,10 @@ autre jeu aurait une pitch zone ou ses ressources dans le deck principal. Faire 
 « rune » dans le Core violerait `.agent/architecture.md`.
 
 Le découpage en sections est du même ordre : `main`, `rune`, `legend` et `champion` entrent
-dans une population, `battlefield` et `sideboard` non. Le Core ne fait que stocker la chaîne
-dans `DeckCard::$section` — c'est le plugin qui sait laquelle se pioche.
+dans une population, `battlefield` et `sideboard` non — ce dernier n'y entrant que si
+l'appelant déclare une substitution, ce qui est encore une notion que seul le plugin
+interprète. Le Core ne fait que stocker la chaîne dans `DeckCard::$section` — c'est le
+plugin qui sait laquelle se pioche.
 
 ### Ce que le Core ne stocke pas
 
@@ -107,7 +111,7 @@ qui permet de tester les KPI sans base de données.
 1. Implémenter `DeckAnalyseInterface` — `supports(Game)` et `analyse(Deck, parameters)`.
 2. La classe est découverte par le tag `app.deck_analyse` (`#[AutoconfigureTag]` sur
    l'interface), rien à déclarer.
-3. Remplir les 13 payloads de `DeckAnalyseResult` avec la forme voulue par le jeu.
+3. Remplir les 15 payloads de `DeckAnalyseResult` avec la forme voulue par le jeu.
 
 `DeckAnalyseService` ne change jamais. `UnsupportedDeckAnalyseException` est levée si aucun
 plugin ne réclame le jeu du deck : c'est une erreur de configuration (plugin incomplet), pas

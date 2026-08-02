@@ -4,7 +4,7 @@
 > [`README.md`](README.md) pour le modèle de jeu et les paramètres,
 > [`../../../../../docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md) pour la couche générique.
 
-Les sept KPI qui tirent dans le **main deck seul**. Aucun ne regarde une rune : ce sont tous
+Les huit KPI qui tirent dans le **main deck seul**. Aucun ne regarde une rune : ce sont tous
 un `atLeastOne`/`atLeast` sur `mainDeckSize` et `cardsSeen()`. Ceux qui croisent le rune deck
 sont dans [`kpi-resources.md`](kpi-resources.md).
 
@@ -17,6 +17,7 @@ sont dans [`kpi-resources.md`](kpi-resources.md).
 | 7 | `floodRisk` | P(plus de copies utiles que nécessaire → cartes mortes) |
 | 9 | `roleDensity` | P(≥1 carte de chaque rôle fonctionnel) par tour |
 | 12 | `deckExhaustion` | Ce qu'il reste du deck, et **le tour où tous les autres cessent de dire vrai** |
+| 14 | `costCurve` | **La courbe de coûts**, et la composition attendue de la main |
 
 <a id="kpi-1"></a>
 ## KPI 1 — main d'ouverture
@@ -110,3 +111,53 @@ sur les 16 decks aux paramètres par défaut, **aucun** ne s'épuise (29 cartes 
 sur 39). Le KPI est neutre quand il doit l'être. Il ne bouge que par `extraDrawsByTurn` — et
 c'est le sujet de [les boucles de ressources](limits.md#boucles-de-ressources) : sur un deck construit pour se vider, ce paramètre cesse d'être une
 hypothèse d'appelant.
+
+<a id="kpi-14"></a>
+## KPI 14 — la courbe de coûts
+
+`.agent/ai.md` et `.agent/roadmap.md` promettent une « courbe de mana » dans le profil de deck
+depuis le début du projet, et `.agent/plugin.md` précise que `getConvertedCost(): int` existe
+sur chaque entité carte **précisément pour qu'un analyseur puisse la tracer sans connaître le
+format de coût du jeu**. Le crochet était là, la courbe non.
+
+Deux lectures, parce qu'un histogramme n'est pas une probabilité et que c'est le métier de
+cette couche :
+
+- **`byCost` + `mean`** — descriptif, et c'est ce que les docs de conception demandaient : ce
+  qui dit « deck rapide » ou « deck lourd » d'un coup d'œil ;
+- **`expectedInHandByTurn`** — la lecture hypergéométrique, et la seule qui n'existait nulle
+  part. Le [KPI 8](kpi-resources.md#kpi-8) répond « ma main est-elle bloquée » et « combien de
+  copies payables le deck contient » ; aucun ne disait **quelle main** on tient.
+
+Pour un seuil de `k` copies dans `N` cartes avec `d` cartes vues, l'espérance en main vaut
+`k × d / N` — linéaire, exacte, sans combinatoire. Elle somme exactement à `d` sur l'ensemble
+des seuils, et **c'est cet invariant qu'un test épingle** : si les espérances dérivent, c'est
+que la distribution ne décrit plus la même main.
+
+Les seuils sont les **coûts imprimés**, jamais un regroupement pas-cher/moyen/cher :
+`getConvertedCost()` est un entier et le bander serait un jugement que les règles ne portent
+pas. Un coût absent du deck est absent de la courbe, pas présent à zéro.
+
+### Ce que ça donne sur le corpus
+
+> Les coûts sont en **runes exigées**, `max(énergie, power)` — voir
+> [le coût en runes](kpi-resources.md#cout-en-runes).
+
+| Deck | Coût moyen | Cartes ≤ 2 attendues en main au T1 (sur 5) |
+|---|---|---|
+| Lux Infinite Combo | **2,90** | **3,08** (62 %) |
+| Shen | 2,79 | 2,56 (51 %) |
+| **Jayce Aurora** | **4,10** | **2,44** (49 %) |
+| Vex | 2,90 | 2,18 (44 %) |
+| Vi, Zed, Rumble | 3,26 / 3,28 | 1,92 (38 %) |
+| Lux Proving Grounds | 4,26 | 1,15 (23 %) |
+| Garen Proving Grounds | 3,92 | **0,77** (15 %) |
+
+Les deux colonnes **ne classent pas dans le même ordre**, et c'est l'intérêt d'avoir gardé les
+deux. Jayce a le coût moyen le plus élevé du corpus et une main de départ dans la moyenne
+haute : il est bimodal — beaucoup de petites cartes, et un `Elder Dragon` à 12 runes tout en
+haut. Vex a le même coût moyen que Lux Infinite Combo (2,90) pour deux tiers seulement de ses
+cartes bon marché en main. La moyenne seule aurait rangé ces decks à l'envers.
+
+Garen est le cas franc : **0,77 carte jouable tôt attendue en main**, ce qui recoupe son
+[`keepable` de 0,50](kpi-resources.md#kpi-11), le plus mauvais du corpus.
