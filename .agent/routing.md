@@ -33,11 +33,35 @@ dédié (`CardListFilter`, `DeckListFilter`) qui **valide contre ses propres lis
 blanches** — c'est ce même objet qui fournit les `<option>` du formulaire, donc une clé de
 tri inconnue ne peut jamais atteindre le query builder.
 
+### Le jeu courant est en session, tout le reste est dans l'URL
+
+`App\Core\Game\Context\CurrentGame` porte le jeu sélectionné dans la navbar
+(`docs/getdesign.md` §8.2). C'est la **seule** chose que ce projet garde en session côté
+navigation, et elle obéit à une règle unique, écrite une fois et appliquée par tous les
+contrôleurs rattachés à un jeu :
+
+| L'URL dit | Effet |
+|---|---|
+| `?game=1` | le jeu 1 devient courant, et le reste |
+| `?game=0`, `?game=` | le contexte est vidé — « tous les jeux », explicitement |
+| rien | le jeu courant s'applique par défaut |
+
+**L'URL l'emporte toujours et met le contexte à jour, jamais l'inverse** : un lien, un
+signet ou une adresse collée doit montrer ce qu'il annonce. Le jeu résolu repasse ensuite
+par l'objet de filtre de la page, de sorte qu'un jeu hérité de la session produise la même
+puce supprimable et le même compteur « N of TOTAL » qu'un jeu saisi — §8.2 prévient du coût
+de cette mémorisation (des listes implicitement filtrées) et c'est là qu'il se paie.
+
+Conséquence à ne pas oublier en écrivant un lien : **`path('app_card_index')` ne vide plus
+la liste de ses critères**, puisque l'absence de `game` signifie désormais « applique le
+contexte ». Un bouton « tout effacer » et la croix d'une puce doivent passer `game: 0`.
+
 **Le règlement fait exception, et c'est délibéré.** `/rules` porte bien un `?game=`, mais le
-jeu n'y est pas un critère : c'est l'identité du document. Le paramètre est optionnel et se
-résout au seul jeu dont le règlement est chargé, pour que `/rules/103.2.b` reste l'URL
-courte et citable que décrit `docs/getdesign.md` §12.6 — une règle se cite par son numéro,
-jamais par un identifiant de ligne.
+jeu n'y est pas un critère : c'est l'identité du document. Un contexte vide n'y donne donc
+pas une page vide mais le règlement par défaut — `103.2.b` existe dans les trois documents
+et n'y dit pas la même chose, « tous les jeux » n'y est pas une réponse. Le paramètre reste
+optionnel pour que `/rules/103.2.b` demeure l'URL courte et citable de §12.6 : une règle se
+cite par son numéro, jamais par un identifiant de ligne.
 
 Conséquence recherchée : une liste filtrée est une URL partageable, et une page peut en
 pré-sélectionner une autre par un simple lien — la fiche d'un jeu envoie vers

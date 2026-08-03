@@ -3,6 +3,10 @@
 > État : **socle implémenté** — étapes 1–8, 8bis, 11–13 et 13ter du plan §18. Restent ouverts :
 > le rail latéral (§9.2), les symboles de domaine (§20), les onglets secondaires de la fiche de
 > deck (§9.4, §12.3), la recherche par besoin (§11) et les petits multiples par domaine (§12.4).
+> Le **jeu courant** de §8.2 n'est plus une hypothèse : il est en session
+> (`Core\Game\Context\CurrentGame`), le sélecteur de la navbar le fixe et les écrans
+> rattachés à un jeu l'appliquent par défaut. Le rail latéral §9.2, qui l'attendait, devient
+> faisable.
 > Dernière mise à jour : 2026-08-03.
 >
 > Le règlement (§12.5-12.6, étape 13ter) est en place — `/rules`, `/rules/{numéro}` et

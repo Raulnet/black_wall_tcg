@@ -64,7 +64,8 @@
                     <div class="col-12 d-flex gap-2">
                         <button type="submit" class="btn btn-primary">Apply filters</button>
                         {% if filter.isActive %}
-                            <a class="btn btn-outline-secondary" href="{{ path('app_deck_index') }}">
+                            {# `game: 0` : sans paramètre, le jeu courant se réappliquerait (§8.2). #}
+                            <a class="btn btn-outline-secondary" href="{{ path('app_deck_index', { game: 0 }) }}">
                                 Reset
                             </a>
                         {% endif %}
@@ -161,7 +162,8 @@
                                     <div class="rb-empty rb-empty--filtered">
                                         <p class="rb-empty__title">No deck matches</p>
                                         <p class="rb-empty__text">The filters above narrowed the list to nothing.</p>
-                                        <a class="btn btn-primary" href="{{ path('app_deck_index') }}">Clear the filters</a>
+                                        <a class="btn btn-primary"
+                                           href="{{ path('app_deck_index', { game: 0 }) }}">Clear the filters</a>
                                     </div>
                                 {% else %}
                                     <div class="rb-empty">

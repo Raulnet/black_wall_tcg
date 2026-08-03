@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.145"
+                "2.146"
             ]
         },
         "cardId": {
@@ -3041,7 +3041,26 @@
                     "const": "repeat"
                 },
                 "times": {
-                    "$ref": "#/$defs/ValueNode"
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ValueNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Nullable since schema 2.146: a repetition can be bounded by a CONDITION instead of a count, in which case `until` carries it and this is null. Exactly one of the two is ever set."
+                },
+                "until": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ConditionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Added (schema 2.146) for Dazzling Aurora (ogn-160-298): 'reveal cards from the top of your Main Deck UNTIL YOU REVEAL A UNIT.' The repetition has no count - it runs until the condition holds, which is checked AFTER each iteration (the card reveals at least one card, and stops on the first unit, which is therefore revealed). Without it the whole clause sat in the reveal node's _unparsedContext: a card that reveals an unspecified number of unspecified cards. Key omitted entirely for the ordinary counted form."
                 },
                 "effect": {
                     "$ref": "#/$defs/EffectNode"

@@ -94,7 +94,10 @@
 
                 {# « Tout effacer » dès deux critères — §10.2. #}
                 {% if chips|length > 1 %}
-                    <a class="btn btn-link btn-sm" href="{{ path('app_card_index') }}">Clear all</a>
+                    {# `game: 0` et non une url nue : sans paramètre, le jeu courant se réappliquerait
+                       et le bouton paraîtrait sans effet (cf. `CardFilterChip::without`). #}
+                    <a class="btn btn-link btn-sm"
+                       href="{{ path('app_card_index', { game: 0 }) }}">Clear all</a>
                 {% endif %}
             </div>
         </div>
@@ -237,7 +240,8 @@
                         {{ chips|length }} filter(s) active:
                         {% for chip in chips %}{{ chip.key|lower }} {{ chip.value }}{{ not loop.last ? ' · ' }}{% endfor %}
                     </p>
-                    <a class="btn btn-primary" href="{{ path('app_card_index') }}">Clear the filters</a>
+                    <a class="btn btn-primary"
+                       href="{{ path('app_card_index', { game: 0 }) }}">Clear the filters</a>
                 </div>
             {% else %}
                 <div class="rb-empty">

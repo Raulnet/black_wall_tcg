@@ -1687,7 +1687,11 @@ final class TargetPhraseParser
             // itself never becomes a filter - it becomes the exclusion, which is a slot that
             // CAN hold a binding.
             if ($targetsFilter === null
-                && array_slice($canonicalWords, $pos + 2) === ['it', 'and', 'no', 'other', 'friendly', 'unit']
+                // "friendly" canonicalises to the Player token 'you', not to 'friendly' - the
+                // trap this file records for "enemy"/'opponent' and "exhausted"/'exhaust',
+                // sprung here once more. Written against the surface spelling this matched
+                // nothing at all.
+                && array_slice($canonicalWords, $pos + 2) === ['it', 'and', 'no', 'other', 'you', 'unit']
             ) {
                 $friendlyUnits = [
                     'cardTypeIds' => ['unit'],
@@ -2040,6 +2044,9 @@ final class TargetPhraseParser
         // card sets it (Sandswept Tomb, ven-164-166).
         if ($targetsFilter !== null) {
             $filter['targetsFilter'] = $targetsFilter;
+        }
+        if ($lacksTargetsFilter !== null) {
+            $filter['lacksTargetsFilter'] = $lacksTargetsFilter;
         }
 
         $target = [
