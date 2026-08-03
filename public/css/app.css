@@ -259,13 +259,15 @@ button[data-rename-trigger] {
     cursor: text;
 }
 
-/* Le « − » d'une vignette du panneau Deck, en pendant du « + » du catalogue. Il
-   se pose en bas à gauche : le coin haut-droit porte déjà l'ajout, et le bas-droit
-   la pastille de quantité du thème. */
+/* Le « − » d'une vignette du panneau Deck, en pendant du « + » du catalogue. Il se
+   pose en haut à gauche, **sur la même ligne que le « + »** du coin haut-droit :
+   les deux moitiés d'un même réglage se lisent d'un seul coup d'œil, alors qu'un
+   « − » relégué en bas se cherchait. Le bas-droit reste à la pastille de quantité
+   du thème, qu'aucun des deux boutons ne doit recouvrir. */
 .rb-card-tile__remove {
     position: absolute;
     left: var(--rb-sp-1);
-    bottom: var(--rb-sp-1);
+    top: var(--rb-sp-1);
     z-index: 1;
     background: var(--rb-void);
     border: 1px solid var(--rb-line-strong);

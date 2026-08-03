@@ -91,9 +91,8 @@ function grid(root, catalog, filters) {
 
         writeHighlighted(tile.querySelector('.rb-card-tile__name'), card.name, filters.q);
 
-        const cost = tile.querySelector('.rb-card-tile__cost');
-        cost.textContent = card.cost;
-        cost.setAttribute('aria-label', `Cost ${card.cost}`);
+        // Le coût n'est pas écrit sur la vignette : il est déjà imprimé sur l'illustration,
+        // au même endroit. Il reste dans la vue table (colonne « Cost »).
 
         // La teinte du survol suit le domaine de la carte, via la variable que le thème lit.
         if (card.domains.length > 0) {

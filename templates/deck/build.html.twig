@@ -304,7 +304,11 @@
                 <span class="rb-card-tile__bar">
                     <span class="rb-card-tile__name"></span>
                 </span>
-                <span class="rb-card-tile__cost"></span>
+                {#
+                    Pas de pastille de coût ici : l'illustration est la carte imprimée, qui
+                    porte déjà son coût au même endroit — la pastille se posait dessus. La
+                    vue table garde sa colonne « Cost ».
+                #}
                 <button type="button" class="rb-btn-icon rb-card-tile__add" data-step="1"
                         aria-label="Add to deck" title="Add to deck">+</button>
             </a>
