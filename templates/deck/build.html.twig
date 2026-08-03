@@ -242,16 +242,6 @@
                     {#
                         Les trois vues de §12.3. Liste par défaut : c'est celle qui sert à
                         vérifier une composition, les deux autres à reconnaître et à exporter.
-
-                        La quatrième — Analyse — ne montre plus les cartes du tout : elle
-                        **déplace** le panneau d'analyse dans cette colonne, qui est plus large
-                        que la sienne. C'est `layout.js` qui la réalise, avec le même nœud
-                        déplacé que pour les paliers de largeur : deux rendus de la même
-                        analyse divergeraient dès la première mutation.
-
-                        Elle est masquée sous 1200 px, où les onglets fixes offrent déjà une
-                        analyse pleine largeur — l'y proposer viderait l'onglet Analyse de son
-                        contenu, puisqu'un nœud ne peut être qu'à un endroit.
                     #}
                     <div class="rb-viewswitch" role="group" aria-label="Deck view">
                         <button type="button" class="rb-viewswitch__btn" data-deckview="list"
@@ -260,8 +250,6 @@
                                 aria-pressed="false">Grid</button>
                         <button type="button" class="rb-viewswitch__btn" data-deckview="text"
                                 aria-pressed="false">Text</button>
-                        <button type="button" class="rb-viewswitch__btn" data-deckview="analysis"
-                                data-deckview-analysis aria-pressed="false">Analysis</button>
                     </div>
                 </div>
 
@@ -285,9 +273,6 @@
                 <div data-deckpanel></div>
                 {# La vue Texte est le format d'import : le seul export qui revient sans perte. #}
                 <pre class="rb-decktext" data-decktext hidden></pre>
-                {# L'accueil du panneau d'analyse en vue Analyse. Vide le reste du temps :
-                   c'est `layout.js` qui y déplace le nœud, et lui seul. #}
-                <div data-analysis-inline hidden></div>
             </aside>
 
             {#

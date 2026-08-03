@@ -234,17 +234,6 @@ button.rb-ruleref {
     .rb-deck-layout--build {
         grid-template-columns: minmax(520px, 1fr) 400px 360px;
     }
-
-    /*
-     * Vue Analyse : le panneau d'analyse est déplacé dans la colonne Deck, et sa colonne
-     * est masquée. Sans cette règle la piste de 360 px resterait réservée — une piste de
-     * grille existe indépendamment de ce qu'elle contient — et laisserait un vide à droite
-     * que rien n'expliquerait. Seule `grid-template-columns` est redéfinie : gouttières,
-     * colonne collante et repli continuent de suivre le thème.
-     */
-    [data-deckview="analysis"] .rb-deck-layout--build {
-        grid-template-columns: minmax(520px, 1fr) 400px;
-    }
 }
 
 /* Tranche médiane : deux colonnes, l'analyse est passée en offcanvas par

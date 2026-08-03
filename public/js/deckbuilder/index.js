@@ -66,19 +66,13 @@ function boot(shell) {
         syncViewButtons(shell, state.view, '[data-view]');
         syncViewButtons(shell, state.deckView, '[data-deckview]');
 
-        // Trois contenus possibles pour la colonne Deck, un seul visible : les cartes, le
-        // texte d'export, ou l'analyse. Cette dernière n'est pas rendue ici — `layout.js` y
-        // déplace le panneau existant, seul propriétaire de son emplacement, et **répond** si
-        // le déplacement a bien eu lieu : sous 1200 px il n'a pas lieu, et masquer les cartes
-        // sur la seule foi de la vue laisserait une colonne vide.
-        const inlined = layout.place(state.deckView);
-
-        deckText.hidden = state.deckView !== 'text';
-        panel.hidden = state.deckView === 'text' || inlined;
-
         if (state.deckView === 'text') {
+            deckText.hidden = false;
+            panel.hidden = true;
             deckpanel.renderText(deckText, state.deck);
-        } else if (!inlined) {
+        } else {
+            deckText.hidden = true;
+            panel.hidden = false;
             deckpanel.render(panel, shell, state);
         }
 

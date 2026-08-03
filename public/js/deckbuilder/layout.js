@@ -11,13 +11,6 @@
  * recréer à chaque franchissement de palier lui ferait perdre son état — et surtout, il
  * repartirait de zéro pendant qu'on redimensionne, ce qui ferait clignoter des chiffres
  * qui n'ont pas changé.
- *
- * C'est aussi pourquoi la **vue Analyse** du panneau Deck est réalisée ici et pas ailleurs :
- * elle est un placement de plus du même nœud, dans une colonne plus large. Un module qui
- * aurait rendu l'analyse une seconde fois dans le panneau Deck aurait produit deux vues
- * divergeant dès la première mutation, et deux jeux d'identifiants dans le même document.
- *
- * Le placement dépend donc de **deux** entrées, le palier et la vue, et d'elles seules.
  */
 
 /** Les deux seuils du §3.2. Ils doivent rester identiques à ceux de `app.css`. */
@@ -29,8 +22,6 @@ let shell = null;
 let offcanvas = null;
 let offcanvasBody = null;
 let current = null;
-/** La vue du panneau Deck retenue au dernier placement, pour la même raison que `current`. */
-let currentView = 'list';
 
 /**
  * Le palier, calculé **à chaque appel** plutôt que retenu depuis deux `MediaQueryList`
@@ -72,50 +63,14 @@ export function tier() {
     return current;
 }
 
-/**
- * Rejoue le placement pour une vue du panneau Deck, et **répond si l'analyse a bien été
- * placée dans la colonne Deck**.
- *
- * Cette réponse est ce qui empêche une colonne vide : sous 1200 px la vue Analyse ne
- * s'applique pas (les onglets ont déjà le nœud), et un appelant qui aurait masqué les cartes
- * sur la seule foi de `deckView === 'analysis'` n'aurait plus rien affiché du tout. La
- * question « où est le panneau » n'a qu'un propriétaire, et c'est lui qui répond.
- *
- * Appelée à chaque rendu plutôt qu'au seul changement de vue : `apply()` sort immédiatement
- * quand rien n'a bougé, et l'appelant n'a donc pas à savoir si la vue vient de changer — une
- * connaissance qu'il aurait fallu maintenir en double.
- */
-export function place(view) {
-    if (shell) {
-        apply(view);
-    }
-
-    return inlined();
-}
-
-/**
- * L'analyse occupe-t-elle la colonne Deck en ce moment ?
- *
- * Pas exportée : `place()` renvoie déjà la réponse, et une seconde porte d'entrée sur le même
- * état inviterait un appelant à la lire sans avoir rejoué le placement.
- */
-function inlined() {
-    return currentView === 'analysis' && current !== 'compact';
-}
-
-function apply(view = currentView) {
+function apply() {
     const next = measure();
-    // Sortir tôt quand **ni** le palier **ni** la vue n'ont bougé : `resize` se déclenche des
-    // dizaines de fois par geste, et déplacer un nœud pour rien fait perdre le focus qu'il
-    // contient.
-    if (next === current && view === currentView) {
+    if (next === current) {
         return;
     }
 
     current = next;
-    currentView = view;
     shell.dataset.tier = next;
-    shell.dataset.deckview = view;
 
     const host = shell.querySelector('[data-analysis-host]');
     const column = shell.querySelector('[data-panel="analysis"]');
@@ -126,19 +81,9 @@ function apply(view = currentView) {
     // disposition restait bloquée sur le palier précédent sans rien signaler.
     const analysis = document.querySelector('[data-analysis]');
 
-    const inline = shell.querySelector('[data-analysis-inline]');
-    // La vue Analyse ne s'offre pas en tranche compacte : les onglets fixes y donnent déjà
-    // une analyse pleine largeur, et lui prendre le nœud viderait l'onglet Analyse.
-    const inlineHere = inlined();
-
-    // `appendChild` déplace le nœud existant, il n'en crée pas un second. Trois destinations
-    // possibles, une seule à la fois : la colonne Deck (vue Analyse), l'offcanvas (tranche
-    // médiane), ou sa propre colonne.
-    if (inlineHere) {
-        inline.appendChild(analysis);
-        column.hidden = true;
-        offcanvas?.hide();
-    } else if (next === 'medium') {
+    // En tranche médiane, le conteneur va dans l'offcanvas ; ailleurs il revient dans sa
+    // colonne. `appendChild` déplace le nœud existant, il n'en crée pas un second.
+    if (next === 'medium') {
         ensureOffcanvas();
         offcanvasBody.appendChild(analysis);
         column.hidden = true;
@@ -148,11 +93,7 @@ function apply(view = currentView) {
         offcanvas?.hide();
     }
 
-    inline.hidden = !inlineHere;
-    // En vue Analyse le panneau est déjà sous les yeux : proposer de l'ouvrir en tiroir
-    // afficherait un bouton qui ne ferait rien de visible.
-    shell.querySelector('[data-analysis-toggle]').hidden = next !== 'medium' || inlineHere;
-    shell.querySelector('[data-deckview-analysis]').hidden = next === 'compact';
+    shell.querySelector('[data-analysis-toggle]').hidden = next !== 'medium';
     shell.querySelector('[data-tabs]').hidden = next !== 'compact';
 
     if (next === 'compact') {
@@ -161,7 +102,7 @@ function apply(view = currentView) {
         // Hors du mode onglets, tous les panneaux sont visibles en même temps : c'est tout
         // l'intérêt d'avoir la place.
         shell.querySelectorAll('[data-panel]').forEach((panel) => {
-            panel.hidden = panel.dataset.panel === 'analysis' && (next === 'medium' || inlineHere);
+            panel.hidden = panel.dataset.panel === 'analysis' && next === 'medium';
         });
     }
 }

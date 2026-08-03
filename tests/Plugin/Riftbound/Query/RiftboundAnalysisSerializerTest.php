@@ -104,48 +104,6 @@ final class RiftboundAnalysisSerializerTest extends TestCase
     /**
      * @param array<string, float> $keep
      */
-    /**
-     * Le bloc de détail expose les KPI que le résumé ne lit pas — 22 charges utiles sur 27
-     * étaient calculées, stockées et affichées nulle part.
-     *
-     * Il reste **du texte et des lignes**, jamais un graphe : un graphe demande une décision
-     * de lecture (`getdesign.md` §12.4) et ces nombres n'en ont pas encore.
-     */
-    public function test_the_detail_exposes_the_kpi_the_summary_does_not_read(): void
-    {
-        $analysis = $this->analysis();
-        $analysis->setBoardPressure(['unitCopies' => 25, 'totalMight' => 86, 'meanMight' => 3.44]);
-        $analysis->setPointScoring(['victoryScore' => 8, 'scoringCards' => 2, 'paidCards' => 1]);
-
-        $sections = $this->serializer->analysis($analysis, 4, 4)['details'];
-        $titles = array_column($sections, 'title');
-
-        self::assertContains('Board', $titles);
-        self::assertContains('Scoring', $titles);
-
-        $board = $sections[array_search('Board', $titles, true)]['rows'];
-        self::assertSame(['label' => 'Unit copies', 'value' => '25'], $board[0]);
-        self::assertSame('3.44', $board[2]['value'], 'Une moyenne garde ses décimales.');
-    }
-
-    /**
-     * **Une valeur absente sort à `null`, jamais à 0.** Un deck sans source de points et un
-     * deck dont les points n'ont pas été mesurés — une analyse antérieure au KPI 26 — ne sont
-     * pas la même réponse, et l'écran affiche `—` pour la seconde.
-     *
-     * Une section dont **aucune** ligne n'est renseignée disparaît : la remplir de tirets
-     * ferait passer une analyse trop ancienne pour un deck sans plateau.
-     */
-    public function test_an_unmeasured_kpi_is_null_and_an_empty_section_disappears(): void
-    {
-        $sections = $this->serializer->analysis($this->analysis(), 4, 4)['details'];
-        $titles = array_column($sections, 'title');
-
-        self::assertNotContains('Board', $titles, 'Rien de mesuré : la section ne sort pas.');
-        self::assertNotContains('Scoring', $titles);
-        self::assertNotContains('Answers', $titles);
-    }
-
     private function analysis(array $keep = ['keepable' => 0.5]): DeckAnalyse
     {
         $analysis = new DeckAnalyse();

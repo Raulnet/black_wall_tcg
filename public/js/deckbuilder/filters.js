@@ -68,7 +68,7 @@ export function viewFromLocation(fallback) {
 export function deckViewFromLocation(fallback) {
     const view = new URLSearchParams(window.location.search).get('deckview');
 
-    return ['list', 'grid', 'text', 'analysis'].includes(view) ? view : fallback;
+    return ['list', 'grid', 'text'].includes(view) ? view : fallback;
 }
 
 /**
