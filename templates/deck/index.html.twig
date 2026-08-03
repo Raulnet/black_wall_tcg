@@ -3,7 +3,10 @@
 {% block title %}Decks{% endblock %}
 
 {% block body %}
-    {{ include('_navbar.html.twig', { active: 'deck' }) }}
+    {# Même contrat que la liste de cartes : le sélecteur refiltre la liste, il ne la quitte pas. #}
+    {{ include('_navbar.html.twig', {
+        active: 'deck', currentGame: game, gameRoute: 'app_deck_index', gameClearable: true,
+    }) }}
 
     <main class="container py-5">
         {# En-tête de page §8.3 : titre, compteur, actions — même ordre partout. #}

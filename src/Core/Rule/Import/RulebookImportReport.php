@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Service\RuleImport;
+namespace App\Core\Rule\Import;
 
 /**
  * What one import wrote, and what it could not.
@@ -54,4 +54,13 @@ final class RulebookImportReport
      * @var list<array{line: int, content: string}>
      */
     public array $unrecognisedLines = [];
+
+    /**
+     * Lines the document holds outside its numbering — preamble, appendix, glossary.
+     *
+     * A count and not a list: this is nominal content that a table keyed by rule number
+     * cannot store, and it is reported so that "42 lines were not imported" is a fact the
+     * reader is told rather than one they could only discover by counting.
+     */
+    public int $proseLines = 0;
 }

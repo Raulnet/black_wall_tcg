@@ -36,12 +36,22 @@ use Twig\TwigFilter;
  */
 final class RuleTextExtension extends AbstractExtension
 {
-    /** `_Example:_` (231×) and `_Examples:_` (6×) open a block that runs to the end of the line. */
-    private const EXAMPLE = '/_Examples?:_\s*/';
+    /**
+     * What opens an example block — and it is not one spelling but three, which is why this
+     * pattern is wider than the obvious one.
+     *
+     * Riftbound writes `_Example:_` 237 times… and plain `Example:` 17 more, plus a
+     * `Example:_` with an unbalanced underscore. Magic writes `Example:` bare, 277 times, on
+     * its own line. Matching only the italicised form — which is what "the" Riftbound
+     * convention looks like until you count — left those 17 rules rendering their example
+     * inline, doubling the perceived length of the rule it illustrates: exactly the effect
+     * §12.5 pulls examples out of the sentence to avoid.
+     */
+    private const EXAMPLE = '/_Examples?:_\s*|(?<![A-Za-z_])Examples?:_?\s*/u';
 
-    private const BOLD = '/\*\*(.+?)\*\*/s';
+    private const BOLD = '/\*\*(.+?)\*\*/su';
 
-    private const ITALIC = '/_(.+?)_/s';
+    private const ITALIC = '/_(.+?)_/su';
 
     public function __construct(
         private readonly UrlGeneratorInterface $urlGenerator,
@@ -128,7 +138,7 @@ final class RuleTextExtension extends AbstractExtension
         $game = $rule?->getGame();
 
         return (string) preg_replace_callback(
-            '/(?<![A-Za-z0-9])(rules?\s+)(\d+(?:\.[0-9a-z]+)*)/i',
+            '/(?<![A-Za-z0-9])(rules?\s+)(\d+(?:\.[0-9a-z]+)*)/iu',
             function (array $matches) use ($resolved, $game): string {
                 if (!in_array($matches[2], $resolved, true)) {
                     return $matches[0];

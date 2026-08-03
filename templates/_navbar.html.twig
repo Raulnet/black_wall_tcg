@@ -11,17 +11,33 @@
 
     `sticky-top` : c'est le seul repère de contexte de l'application, il ne défile pas.
 
-    Deux écarts assumés avec §9.1 :
-    - **Pas de `.rb-nav-badge`.** Elle doit porter un nombre menant à l'écran de diagnostics
-      (archétype F), qui n'existe pas encore. Une pastille qui ne mène nulle part est pire
-      que pas de pastille.
-    - **Le sélecteur de jeu navigue, il ne persiste rien.** §8.2 le décrit comme le contexte
-      courant de l'application ; il n'y a pas encore de notion de jeu courant en session, et
-      l'inventer ici en cacherait le coût (rail contextuel, listes implicitement filtrées).
-      En attendant, il affiche le jeu de la page courante et mène à la fiche des autres.
+    Un écart assumé avec §9.1 : **pas de `.rb-nav-badge`**. Elle doit porter un nombre menant
+    à l'écran de diagnostics (archétype F), qui n'existe pas encore — une pastille qui ne mène
+    nulle part est pire que pas de pastille.
+
+    **Le sélecteur porte le jeu courant, et il le retient** (§8.2). Chaque écran rattaché à un
+    jeu passe son `gameRoute` : changer de jeu y rejoue la même page pour l'autre jeu au lieu
+    de partir sur sa fiche, et `App\Core\Game\Context\CurrentGame` mémorise le choix pour
+    les écrans suivants. Les deux moitiés comptent — sans la première, le sélecteur quitte ce
+    qu'on regardait ; sans la seconde, il faut le rechoisir à chaque écran.
+
+    Le coût de la mémorisation est réel et §8.2 le nomme : une liste implicitement filtrée. Il
+    se paie là où le filtre se voit — le jeu retenu passe par l'objet de filtre de la page,
+    donc il apparaît en puce supprimable et dans le compteur « N of TOTAL », et ce sélecteur
+    le nomme en permanence.
+
+    `games` et `gameClearable` s'écrasent pour la même raison de justesse locale : le
+    règlement n'y liste que les jeux qui en ont un chargé (sinon on navigue vers une page
+    vide) et n'offre pas « All games » (un numéro de règle n'a pas de sens hors d'un
+    règlement) ; les listes de cartes et de decks, elles, ont besoin de pouvoir revenir à
+    l'inter-jeux.
 #}
 {% set active = active|default('') %}
-{% set games = available_games() %}
+{# `navGames` et non `games` : réassigner une variable qu'on teste dans la même
+   expression fait échouer le test `defined` de Twig. #}
+{% set navGames = games is defined and games is not empty ? games : available_games() %}
+{% set gameRoute = gameRoute|default('app_game_show') %}
+{% set gameClearable = gameClearable|default(false) %}
 {% set currentGame = currentGame|default(null) %}
 
 <nav class="navbar navbar-expand-lg sticky-top">
@@ -37,14 +53,29 @@
             <a class="rb-gamepick dropdown-toggle" href="#" role="button"
                data-bs-toggle="dropdown" aria-expanded="false">
                 <span class="rb-gamepick__key">Game</span>
-                {{ currentGame ? currentGame.name : (games|length == 1 ? games|first.name : 'All games') }}
+                {{ currentGame ? currentGame.name : (navGames|length == 1 ? navGames|first.name : 'All games') }}
             </a>
             <ul class="dropdown-menu">
                 <li><h6 class="dropdown-header">Available games</h6></li>
-                {% for game in games %}
+                {#
+                    Sortir du contexte, là où « aucun jeu » veut dire quelque chose. `game=0`
+                    plutôt qu'un paramètre absent : absent signifie « applique le contexte »,
+                    il faut donc une façon de dire « je n'en veux pas » que l'URL porte
+                    explicitement — et qui reste partageable.
+                #}
+                {% if gameClearable %}
+                    <li>
+                        <a class="dropdown-item {{ currentGame ? '' : 'active' }}"
+                           href="{{ path(gameRoute, { game: 0 }) }}">All games</a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                {% endif %}
+                {% for game in navGames %}
                     <li>
                         <a class="dropdown-item {{ currentGame and currentGame.id == game.id ? 'active' : '' }}"
-                           href="{{ path('app_game_show', { id: game.id }) }}">{{ game.name }}</a>
+                           href="{{ gameRoute == 'app_game_show'
+                               ? path('app_game_show', { id: game.id })
+                               : path(gameRoute, { game: game.id }) }}">{{ game.name }}</a>
                     </li>
                 {% endfor %}
                 <li><hr class="dropdown-divider"></li>

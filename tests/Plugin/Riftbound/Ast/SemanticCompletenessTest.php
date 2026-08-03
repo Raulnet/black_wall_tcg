@@ -783,6 +783,109 @@ final class SemanticCompletenessTest extends TestCase
     }
 
     /**
+     * `Shadow Order Disciple` — "you may [Burn 1] TO give me +1 [M] this turn."
+     *
+     * Burning existed as an effect and not as a cost, so the clause parsed as a bare burn and
+     * lost the purpose clause: milling yourself for nothing.
+     */
+    public function test_burn_can_be_paid_as_a_cost(): void
+    {
+        $gate = $this->collect(
+            $this->assemble('ven-095-166')['abilities'],
+            static fn (array $n): bool => ($n['kind'] ?? null) === 'cost_gated',
+        )[0] ?? null;
+
+        self::assertNotNull($gate);
+        self::assertSame('burn', $gate['cost']['kind'] ?? null);
+        self::assertSame('might', $gate['then']['attribute'] ?? null);
+    }
+
+    /**
+     * `Brush` — "you may replace this WITH THE BATTLEFIELD IT REPLACED."
+     *
+     * Which battlefield a token displaced is state the game must track for rule 187.8's swap
+     * to be playable at all, so the relation exists and only its name was missing. The
+     * previous schema comment concluded the clause was inexpressible — a claim about the
+     * schema, read as one about the game.
+     */
+    public function test_a_token_can_name_the_object_it_replaced(): void
+    {
+        $node = $this->firstActionWithId('unl-t03', 'replace');
+
+        self::assertSame(['role' => 'replaced_by_self'], $node['replacement']['reference'] ?? null);
+        self::assertSame([], $node['_unparsedContext']);
+    }
+
+    /**
+     * `Switcheroo` — "Swap the Might of TWO UNITS AT THE SAME BATTLEFIELD this turn."
+     *
+     * Two defects in one clause. The stat is the head noun of the phrase, so the generic
+     * target parse failed and the only swap node in the corpus published `target: null,
+     * attribute: null` — a swap that swaps nothing. And "the same battlefield" here names no
+     * antecedent: it is a constraint the two chosen units place on each other, which used to
+     * resolve to the selection's own binding, i.e. "at the location of themselves".
+     */
+    public function test_swap_reads_its_stat_and_its_pair(): void
+    {
+        $node = $this->firstActionWithId('sfd-145-221', 'swap_values');
+
+        self::assertSame('might', $node['attribute']);
+        self::assertSame(2, $node['target']['quantity']['amount'] ?? null);
+        self::assertContains('is_at_same_location', $node['target']['filter']['namedConditions'] ?? []);
+        self::assertNull($node['target']['zone']['location'] ?? null);
+        self::assertSame([], $node['_unparsedContext']);
+    }
+
+    /**
+     * `Riposte` — "Choose a friendly unit and a spell. Counter THAT SPELL and give THAT UNIT
+     * +[M] equal to THAT SPELL'S ENERGY COST this turn."
+     *
+     * Two defects again, and they compounded. The grant has no number — the number is what
+     * the trailing phrase computes — so the whole second conjunct was dropped. And with two
+     * Chooses the antecedent passes refuse as ambiguous, which is right in general and wrong
+     * here: each pronoun names its own card type, and each type matches one Choose.
+     */
+    public function test_two_chooses_are_told_apart_by_the_type_each_pronoun_names(): void
+    {
+        $abilities = $this->assemble('sfd-206-221')['abilities'];
+        $chooses = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'choose');
+        $counter = $this->collect($abilities, static fn (array $n): bool => ($n['effectId'] ?? null) === 'counter')[0];
+        $grant = $this->collect(
+            $abilities,
+            static fn (array $n): bool => ($n['kind'] ?? null) === 'modifier' && ($n['attribute'] ?? null) === 'might',
+        )[0];
+
+        [$unit, $spell] = [$chooses[0]['target']['bindingId'], $chooses[1]['target']['bindingId']];
+        self::assertSame($spell, $counter['target']['reference']['targetBindingId'] ?? null);
+        self::assertSame($unit, $grant['target']['reference']['targetBindingId'] ?? null);
+        self::assertSame('energy_cost', $grant['amount']['stat'] ?? null);
+        self::assertSame($spell, $grant['amount']['of']['reference']['targetBindingId'] ?? null);
+    }
+
+    /**
+     * `Tricksy Tentacles` — "Move any number of enemy units WITH THE SAME CONTROLLER AND A
+     * TOTAL MIGHT OF 8 OR LESS to A SINGLE LOCATION."
+     *
+     * Three qualifiers in one phrase, and each blocked the next: the "and a total Might of"
+     * spelling was unwired (only "with total Might" was), so the filter and the destination
+     * behind it were both lost. Both "same controller" and "single" describe a GROUP sharing
+     * something with itself — there is no object to point at, which is why the controller
+     * reference could never resolve.
+     */
+    public function test_a_group_can_share_a_controller_and_a_destination_with_itself(): void
+    {
+        $node = $this->firstActionWithId('unl-054-219', 'move');
+        $filter = $node['target']['filter'];
+
+        self::assertContains('is_same_controller', $filter['namedConditions'] ?? []);
+        self::assertArrayNotHasKey('controllerRef', $filter);
+        self::assertSame('sum', $filter['statComparisons'][0]['left']['aggregation'] ?? null);
+        self::assertSame(8, $filter['statComparisons'][0]['right']['amount'] ?? null);
+        self::assertSame('battlefield', $node['toZone']['zoneId'] ?? null);
+        self::assertSame([], $node['_unparsedContext']);
+    }
+
+    /**
      * Collects every node of an ALREADY-ASSEMBLED ability tree that matches a predicate.
      *
      * The companion to nodesMatching(), and the difference matters: that one assembles the

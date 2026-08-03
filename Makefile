@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create rules-import decks-import vendor-install load-fixtures ast-report ast-gaps ast-generate
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create rules-import rules-import-all decks-import vendor-install load-fixtures ast-report ast-gaps ast-generate
 
 GAME ?= riftbound
 # Rows listed by `make ast-report`; the aggregates above them are never truncated.
@@ -33,6 +33,7 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	$(MAKE) load-fixtures
 	$(MAKE) game-create GAME=$(GAME)
 	$(MAKE) rules-import GAME=$(GAME)
+	$(MAKE) rules-import-all
 	$(MAKE) decks-import GAME=$(GAME)
 
 ## db-reset: Reset the database (schema + fixtures + cards + decks)
@@ -64,6 +65,16 @@ game-create: ## Create a game, its CardSets and import its cards (usage: make ga
 # rules browser silently mixing two revisions of the game.
 rules-import: ## Import a game's rulebook as GameRule/GameRuleText rows (usage: make rules-import GAME=riftbound)
 	docker compose exec php php bin/console $(GAME):rules:import
+
+## rules-import-all: Import the rulebooks of the games that have one but no card corpus
+# Magic and Cyberpunk are rulebook-only plugins: no `{game}:game:create`, so their import
+# creates the `game` row itself. Cyberpunk is the one game whose two languages are both
+# loaded — its English and French documents are index-for-index identical, where Riftbound's
+# French trails its English by 346 numbers and therefore stays out.
+rules-import-all: ## Import the Magic and Cyberpunk rulebooks (rulebook-only plugins)
+	docker compose exec php php bin/console magic:rules:import
+	docker compose exec php php bin/console cyberpunk:rules:import
+	docker compose exec php php bin/console cyberpunk:rules:import --locale=fr_FR
 
 ## decks-import: Import a game's deck lists as Deck/DeckCard rows (usage: make decks-import GAME=riftbound)
 # Requires `game-create` first: deck lines are matched against the imported cards by name.

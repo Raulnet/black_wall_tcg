@@ -110,6 +110,86 @@ final class EffectWrapperParser
             }
         }
 
+        // "This turn, double a unit's Might AND GIVE IT \":rb_rune_rainbow::rb_rune_rainbow::
+        // Ready me.\"" (Dominus ven-142-166) - an Activated ability handed to another object
+        // by an EFFECT clause. StaticAbilityParser already builds exactly this node for the
+        // static spelling ("Units here have '[Exhaust]: Gain 1 XP.'"), and the branch above
+        // does it for a granted TRIGGERED ability; the "give <target> '<cost>: <effect>'"
+        // spelling had no reader at all, so the card doubled a unit's Might and said nothing
+        // about the ability that is the other half of what it does.
+        //
+        // Read BEFORE punctuation is stripped, for the same reason the `have` branch is: the
+        // COLON is what separates cost from effect, and it is punctuation. The first Symbol
+        // token is where the target phrase ends and the cost begins - a cost is symbols, a
+        // target phrase is not.
+        // "You may HIDE AN ADDITIONAL CARD HERE." (Bandle Tree ogn-278-298) - reads like an
+        // instruction and is a permission: hiding is capped per player, and this battlefield
+        // raises the cap by one at its own location. Read as an effect it became an `optional`
+        // hide with no object and the whole predicate in _unparsedContext.
+        //
+        // Matched against the ENTIRE clause, not as a phrase-table prefix, and that is the
+        // point. Routing subjectless "you may …" sentences to PermissionModifierParser in
+        // general was tried first and reverted: its catalogue matches by PREFIX, so "You may
+        // play cards FROM YOUR TRASH" (Blade of the Ruined King ven-022-166) matched
+        // `play_cards` and silently dropped the zone that is the whole point of the ability -
+        // a permission node carries no `_unparsedContext`, so the loss would have been
+        // invisible to every report. An exact match cannot do that.
+        $wholeClause = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            array_values(array_filter(
+                $clauseTokens,
+                static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+            )),
+        );
+        if ($wholeClause === ['you', 'may', 'hide', 'a', 'additional', 'card', 'here']) {
+            return [
+                'kind' => 'modifier',
+                'layer' => 'ability',
+                'operation' => 'grant_permission',
+                'target' => TargetNodeFactory::forReference(['role' => 'controller']),
+                'attribute' => null,
+                'amount' => null,
+                'grantedKeywordId' => null,
+                'permissionId' => 'hide_additional_card_here',
+                'duration' => ['kind' => 'permanent', 'condition' => null],
+            ];
+        }
+
+        // "PLAY ME ONLY TO A BATTLEFIELD YOU CONQUERED THIS TURN." (Perched Grimwyrm
+        // sfd-015-221) - an imperative sentence that is a play restriction, which the
+        // permission grammar cannot reach because that one keys on a modal ("can't", "may")
+        // and this has none. Read as an effect it became a `play` action targeting the source,
+        // i.e. "play me" as an instruction the card gives itself, with the entire restriction
+        // in _unparsedContext.
+        //
+        // Inverted to the restriction the card's own reminder text states - "(You can't play
+        // me anywhere else.)" - because "only to X" has no positive form in the permission
+        // catalogue. Exact whole-clause match, same discipline as the entry above and for the
+        // same reason: a permission node carries no _unparsedContext, so a partial match here
+        // would lose the qualifier invisibly.
+        if ($wholeClause === ['play', 'me', 'only', 'to', 'a', 'battlefield zone', 'you', 'conquer', 'this turn']) {
+            return [
+                'kind' => 'modifier',
+                'layer' => 'ability',
+                'operation' => 'restrict_permission',
+                'target' => TargetNodeFactory::forReference(['role' => 'self']),
+                'attribute' => null,
+                'amount' => null,
+                'grantedKeywordId' => null,
+                'permissionId' => 'play_to_battlefield_not_conquered_this_turn',
+                'duration' => ['kind' => 'permanent', 'condition' => null],
+            ];
+        }
+
+        if ($firstNonPunctIndex !== null
+            && mb_strtolower($clauseTokens[$firstNonPunctIndex]->canonical ?? $clauseTokens[$firstNonPunctIndex]->raw) === 'give'
+        ) {
+            $granted = $this->tryParseGrantedActivatedAbility(array_slice($clauseTokens, $firstNonPunctIndex + 1));
+            if ($granted !== null) {
+                return $granted;
+            }
+        }
+
         // Punctuation is stripped as always EXCEPT the '-' debuff sign (see
         // ModifierGrantParser::stripPunctuationKeepSigns's docblock - losing
         // it here silently inverted every "-N <stat>" grant into 'increase').
@@ -2241,6 +2321,80 @@ final class EffectWrapperParser
      *     with punctuation intact (quote marks carry no token at all - the
      *     Lexer drops them silently, same as every other stray punctuation)
      */
+    /**
+     * "give it \"<cost>: <effect>\"" - an Activated ability granted to another object.
+     *
+     * The quote marks carry no token (the Lexer drops them like other stray punctuation), so
+     * what identifies the granted text is the COLON, exactly as it does for the static
+     * spelling in StaticAbilityParser. The node built here is that method's, field for field.
+     *
+     * The granted effect goes through ActionEffectParser rather than the sequence parser -
+     * this class cannot depend on the latter without a cycle - so a granted ability whose
+     * effect is more than one action is refused rather than half-read.
+     *
+     * @param list<LexicalToken> $tokens everything after the leading "give"
+     *
+     * @return array<string, mixed>|null a ModifierEffectNode, or null if this is not that shape
+     */
+    private function tryParseGrantedActivatedAbility(array $tokens): ?array
+    {
+        $colonAt = null;
+        $symbolAt = null;
+        foreach ($tokens as $index => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ':') {
+                $colonAt = $index;
+                break;
+            }
+            if ($symbolAt === null && $token->type === LexicalTokenType::Symbol) {
+                $symbolAt = $index;
+            }
+        }
+        if ($colonAt === null || $symbolAt === null || $symbolAt === 0) {
+            return null;
+        }
+
+        $targetWords = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            array_values(array_filter(
+                array_slice($tokens, 0, $symbolAt),
+                static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+            )),
+        );
+        $targetMatch = $this->targetParser->parse($targetWords);
+        if ($targetMatch === null || $targetMatch['consumed'] !== count($targetWords)) {
+            return null;
+        }
+
+        $costs = $this->costParser->parse(array_slice($tokens, $symbolAt, $colonAt - $symbolAt));
+        if ($costs === [] || ($costs[0]['kind'] ?? null) === 'unresolved') {
+            return null;
+        }
+
+        $effect = $this->actionParser->parse(array_slice($tokens, $colonAt + 1));
+        if (($effect['kind'] ?? null) !== 'action') {
+            return null;
+        }
+
+        return [
+            'kind' => 'modifier',
+            'layer' => 'ability',
+            'operation' => 'grant_ability',
+            'target' => $targetMatch['target'],
+            'attribute' => null,
+            'amount' => null,
+            'grantedKeywordId' => null,
+            'grantedAbility' => [
+                'kind' => 'activated',
+                'costs' => $costs,
+                'costModifiers' => [],
+                'permissiveKeywordIds' => [],
+                'effect' => $effect,
+            ],
+            'grantedAbilityPool' => null,
+            'duration' => ['kind' => 'permanent', 'condition' => null],
+        ];
+    }
+
     private function tryParseGrantedTriggeredAbility(array $tokens): ?array
     {
         $nonPunct = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));

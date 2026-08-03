@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.140';
+    private const SCHEMA_VERSION = '2.145';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -1410,7 +1410,12 @@ final class AstAssembler
             // since PlayCostAbilityParser already resolves that pattern
             // before this fallback is ever reached.
             $effect = $this->sequenceParser->parse($tokens);
-            if (in_array($effect['kind'] ?? null, ['action', 'sequence', 'conditional', 'for_each', 'optional', 'cost_gated', 'would_instead', 'delayed', 'choose_option', 'choose'], true)) {
+            // 'modifier' added to the list for Bandle Tree (ogn-278-298): "You may hide an
+            // additional card here" resolves to a permission, which is a ModifierEffectNode,
+            // and this list rejected it - so a sentence the grammar had just read correctly
+            // came back UNRESOLVED. StaticAbilityNode.modifier accepts an EffectNode, and a
+            // modifier is one; nothing else in the union needed changing.
+            if (in_array($effect['kind'] ?? null, ['action', 'sequence', 'conditional', 'for_each', 'optional', 'cost_gated', 'would_instead', 'delayed', 'choose_option', 'choose', 'modifier'], true)) {
                 // Wrapped in a StaticAbilityNode (condition=null, modifier=
                 // effect) rather than returned bare - AbilityNode's oneOf has
                 // no member for a bare EffectNode at the TOP level, only

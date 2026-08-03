@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Game;
 use App\Repository\CardSetRepository;
 use App\Repository\DeckRepository;
@@ -26,14 +27,19 @@ final class GameController extends AbstractController
         ]);
     }
 
+    /**
+     * Opening a game's page is the most explicit choice of context there is, so it sets it
+     * (§8.2): the cards and decks lists reached from here are already scoped to this game.
+     */
     #[Route('/{id}', name: 'app_game_show', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function show(
         Game $game,
         CardSetRepository $cardSetRepository,
         DeckRepository $deckRepository,
+        CurrentGame $currentGame,
     ): Response {
         return $this->render('game/show.html.twig', [
-            'game' => $game,
+            'game' => $currentGame->remember($game),
             'cardSets' => $cardSetRepository->findByGameOrderedByName($game),
             'deckCount' => $deckRepository->countByGame($game),
         ]);

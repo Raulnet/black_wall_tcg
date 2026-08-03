@@ -39,7 +39,11 @@ Read the relevant one before touching anything under `src/Core/Deck/`, `src/Core
 `src/Plugin/Riftbound/Kpi/`. Cross-references between them use **named anchors**
 (`usage-bound.md#flow`), not section numbers — numbers have drifted twice.
 
-Only the Riftbound plugin exists today (`src/Plugin/` holds nothing else), and the "Core"
+Riftbound is the only plugin with real code. Two others exist as **rulebooks only** —
+`src/Plugin/Magic/` and `src/Plugin/CyberpunkTCG/` hold a `document/` folder and a thirty-line
+import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
+That is enough to give them a `game` row and a navigable rulebook, and it is deliberately the
+first thing a new game ships (`.agent/plugin.md`). The "Core"
 (`src/Core`) is intentionally minimal/generic — game logic must never leak into it. Its
 contracts are `DeckAnalyseInterface`, `JsonSchemaValidatorInterface` and the stateless
 `Hypergeometric`.
@@ -62,6 +66,17 @@ both.
 | Plugin | Règlement | Index | Guide de recherche |
 |---|---|---|---|
 | Riftbound | `document/RiftboundCoreRules_en_EN.md` (2 484 l.) | `document/RULES_INDEX.md` | `src/Plugin/Riftbound/CLAUDE.md` |
+| Magic | `document/magic_comp_rules_2020260619.txt` (9 367 l.) | — | — |
+| Cyberpunk TCG | `document/CyberpunkTCG_CoreRules_EN.md` (835 l.) | — | — |
+
+Les deux derniers n'ont **ni index ni guide de recherche** : personne ne travaille encore
+contre eux. Ils sont en base (`make db`) et se consultent par `/rules` ou
+`/api/rules/{jeu}/{numéro}`, ce qui est le bon accès tant qu'il n'y a pas de code à écrire
+contre. Le jour où l'un devient un chantier, il lui faut ses trois fichiers comme Riftbound,
+pas une extension de cette section. Attention pour Cyberpunk : son règlement est une
+restitution **non officielle** du Gameplay Guide, et les règles qu'il a dû extrapoler portent
+`**[E]**` dans leur propre texte — ne jamais citer une règle `[E]` comme si elle faisait
+autorité.
 
 Two consequences worth stating, because both have been got wrong before:
 
@@ -129,7 +144,10 @@ make ast-gaps                  # full gap report written to var/cardast-gaps.md
 # Wired into `make db` after `riftbound:game:create`. Idempotent.
 php bin/console riftbound:rules:import
 php bin/console riftbound:rules:import --locale=fr_FR --dry-run   # translation only, not wired in
-make rules-import
+php bin/console magic:rules:import                                # 3 153 rules, its own parser
+php bin/console cyberpunk:rules:import                            # and `--locale=fr_FR`, aligned
+make rules-import GAME=riftbound
+make rules-import-all                                             # magic + cyberpunk (en + fr)
 
 # Normalize raw cards.json into cards.normalized.json (does not overwrite cards.json)
 php bin/console app:riftbound:cards:normalize

@@ -91,12 +91,24 @@ final readonly class CardFilterChip
     }
 
     /**
+     * La même query string sans ce critère — la cible de la croix.
+     *
+     * **Le jeu est le seul critère qu'on ne peut pas retirer en l'omettant.** Depuis que le
+     * sélecteur de la navbar mémorise un jeu courant (`Core\Game\Context\CurrentGame`, §8.2),
+     * une URL sans `game` ne veut plus dire « aucun jeu » mais « applique le contexte » : la
+     * croix rechargerait donc la liste avec le même jeu, et la puce paraîtrait ne rien faire.
+     * Elle passe `game=0`, la façon explicite de dire « aucun », qui vide aussi le contexte.
+     *
      * @param array<string, int|string> $query
      * @return array<string, int|string>
      */
     private static function without(array $query, string $parameter): array
     {
         unset($query[$parameter]);
+
+        if ($parameter === 'game') {
+            $query['game'] = 0;
+        }
 
         return $query;
     }

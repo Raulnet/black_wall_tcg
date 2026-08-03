@@ -2254,6 +2254,15 @@ final class ActionEffectParser
             $pos++;
         }
 
+        // "Move any number of enemy units … TO A SINGLE LOCATION." (Tricksy Tentacles
+        // unl-054-219) - the fourth word in this adjective slot, and the only one that adds
+        // nothing: "single" says every moved unit ends up at the SAME place, which one
+        // `toZone` on one action already says. It sat unread and stranded the destination
+        // behind it, so the card moved units nowhere.
+        if (($canonicalWords[$pos] ?? null) === 'single') {
+            $pos++;
+        }
+
         // "move it to A DIFFERENT battlefield" (Imposing Challenger unl-105-219),
         // "...to a different LOCATION" (Evelynn, Entrancing unl-141-219) - a
         // destination defined by what it is NOT: the place the moved object is

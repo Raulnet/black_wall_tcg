@@ -197,13 +197,13 @@ trajectoire, pour savoir si l'effort paie encore :
 
 | | départ | après la 1re série | après la 2e série | après la 3e série (2026-08-03) |
 |---|---|---|---|---|
-| Cartes perdant du texte | 252 / 1 180 (21,4 %) | 179 (15,2 %) | 97 (8,2 %) | **17 (1,4 %)** |
-| Nœuds | 290 | 196 | 106 | **18** |
-| Références pendantes | 49 | 37 | 21 | **3** |
+| Cartes perdant du texte | 252 / 1 180 (21,4 %) | 179 (15,2 %) | 97 (8,2 %) | **12 (1,0 %)** |
+| Nœuds | 290 | 196 | 106 | **12** |
+| Références pendantes | 49 | 37 | 21 | **1** |
 | Sites de rejet volontaire | — | 3 | 0 | 0 |
 | Nœuds non résolus | 0 | 0 | 0 | 0 |
 
-`report-gaps` compte donc **20 lignes** au total, contre 217 au début de la 2e série.
+`report-gaps` compte donc **13 lignes** au total, contre 217 au début de la 2e série.
 
 ### Ce que la 2e série a coûté à ce tableau lui-même
 
@@ -277,6 +277,24 @@ des règles de grammaire déjà connues à un endroit qu'elles n'atteignaient pa
 - **`?? null === null` ne peut pas détecter un null.** Une référence pendante *est* un null ;
   la forme coalescente ne distingue pas « la clef vaut null » de « la clef est absente » et la
   branche ne s'allume jamais. `array_key_exists`, partout où l'on cherche un pendant.
+- **Deux `Choose` ne sont pas forcément ambigus.** Le refus « exactement un Choose » est juste
+  en général et faux quand chaque pronom porte son propre discriminateur : « Counter THAT
+  SPELL and give THAT UNIT… » (Riposte) nomme le **type de carte** à chaque fois, et chaque
+  type ne correspond qu'à un seul Choose. Même raisonnement que la séparation lieu/objet, un
+  cran plus haut : ce n'est pas la fente qui décide, c'est le filtre que la référence porte
+  déjà.
+
+Six ajouts de vocabulaire, chacun pour une phrase que le corpus écrit et que rien ne savait
+dire : `location_of_event_param` et `replaced_by_self` (rôles), `is_at_same_location` et
+`is_same_controller` (conditions nommées), `BurnCostNode`,
+`ActionEffectNode.replacesPrevious`. Schéma **2.141**.
+
+Les deux conditions nommées sortent du même constat, et c'est peut-être le plus réutilisable
+de la série : **un groupe qui partage quelque chose avec lui-même n'a pas d'antécédent**.
+« deux unités **au même** champ de bataille », « des unités **avec le même** contrôleur » — le
+pipeline écrivait une référence pendante qui ne pouvait jamais se résoudre, parce que l'objet
+qu'elle cherchait n'existe pas dans la phrase. Le déterminant est ce qui tranche : au
+singulier ces mêmes mots désignent bien un objet déjà nommé, et la référence reste.
 
 <a id="antecedents"></a>
 ## 7. Les antécédents de pronom — ce qui est câblé et ce qui ne l'est pas

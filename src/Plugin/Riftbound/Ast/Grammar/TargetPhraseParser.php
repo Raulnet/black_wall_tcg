@@ -1460,6 +1460,38 @@ final class TargetPhraseParser
             $pos += 2;
         }
 
+        // "deal 1 to a unit at a battlefield I MOVED TO OR FROM." (Akali, Deadly Weapon
+        // ven-021-166 and its variant) - a relative clause naming the battlefield by the
+        // triggering event's own parameters. `move_completed` declares `to_location` and
+        // `from_location` separately, correctly, and the card accepts EITHER: a disjunction,
+        // which is what `eventParams` (schema 2.142) exists to write. Left unread, the whole
+        // clause sat in the deal node's _unparsedContext and the damage could land at any
+        // battlefield on the board.
+        //
+        // "moved" canonicalises to the Action `move`, so the tail is matched on canonicals -
+        // the surface spelling would match nothing, as it did not for "exhausted"/'exhaust'.
+        // "I" stays an uncanonicalised Word.
+        if ($zone !== null && ($zone['location'] ?? null) === null
+            && ($canonicalWords[$pos] ?? null) === 'i' && ($canonicalWords[$pos + 1] ?? null) === 'move'
+        ) {
+            $directions = [];
+            $at = $pos + 2;
+            while (in_array($canonicalWords[$at] ?? null, ['to', 'from', 'or', 'and'], true)) {
+                if (in_array($canonicalWords[$at], ['to', 'from'], true)) {
+                    $directions[] = $canonicalWords[$at] . '_location';
+                }
+                $at++;
+            }
+            if ($directions !== []) {
+                $zone['location'] = TargetNodeFactory::forReference(
+                    count($directions) === 1
+                        ? ['role' => 'event_param', 'eventParam' => $directions[0]]
+                        : ['role' => 'event_param', 'eventParams' => $directions],
+                );
+                $pos = $at;
+            }
+        }
+
         // "a unit AT A BATTLEFIELD or a gear" (Fading Memories ogn-180-298,
         // the only corpus card with this shape) - a second TYPE alternative
         // can follow the location qualifier consumed just above, which the
@@ -1631,6 +1663,7 @@ final class TargetPhraseParser
         // Guarded on the inner parse consuming everything it was handed: a partial match
         // would leave half a clause behind and claim the other half, which is worse than not
         // matching.
+        $lacksTargetsFilter = null;
         if ($targetsFilter === null && array_slice($canonicalWords, $pos, 2) === ['that', 'choose']) {
             $chosenWords = array_slice($canonicalWords, $pos + 2);
             $chosenMatch = $chosenWords === [] ? null : $this->parse($chosenWords);
@@ -1639,6 +1672,41 @@ final class TargetPhraseParser
             ) {
                 $targetsFilter = $chosenMatch['target']['filter'];
                 $pos += 2 + $chosenMatch['consumed'];
+            }
+
+            // "Counter an enemy spell or ability that chooses IT AND NO OTHER FRIENDLY UNIT."
+            // (Repulse unl-106-219) - the chosen object is named by a PRONOUN, which the
+            // recursion above cannot turn into a filter (a SelectorFilterNode has no way to
+            // say "is the object bound to X"), so the whole relative clause was dropped and
+            // the card countered any enemy spell at all.
+            //
+            // Written as the pair the sentence is: at least one friendly unit is chosen
+            // (`targetsFilter`), and no friendly unit OTHER than the bound one is
+            // (`lacksTargetsFilter`, schema 2.145, with the exclusion carrying the binding).
+            // Together those say the chosen friendly units are exactly that one. The pronoun
+            // itself never becomes a filter - it becomes the exclusion, which is a slot that
+            // CAN hold a binding.
+            if ($targetsFilter === null
+                && array_slice($canonicalWords, $pos + 2) === ['it', 'and', 'no', 'other', 'friendly', 'unit']
+            ) {
+                $friendlyUnits = [
+                    'cardTypeIds' => ['unit'],
+                    'tags' => [],
+                    'lacksTags' => [],
+                    'controller' => 'friendly',
+                    'namedConditions' => [],
+                    'lacksNamedConditions' => [],
+                    'hasKeywordIds' => [],
+                    'excludes' => null,
+                    'statComparisons' => [],
+                    'hasNamedTag' => null,
+                ];
+                $targetsFilter = $friendlyUnits;
+                $lacksTargetsFilter = [
+                    ...$friendlyUnits,
+                    'excludes' => ['role' => 'target_binding', 'targetBindingId' => null],
+                ];
+                $pos = $count;
             }
         }
 
@@ -1674,7 +1742,24 @@ final class TargetPhraseParser
             && ($canonicalWords[$pos + 3] ?? null) === 'controller'
         ) {
             $controller = null;
-            $controllerRef = ['role' => 'target_binding', 'targetBindingId' => null];
+            // "move ANY NUMBER OF enemy units WITH THE SAME CONTROLLER…" (Tricksy Tentacles
+            // unl-054-219) - on a GROUP there is no object to point at: the constraint is one
+            // the members put on each other, exactly as "at the same battlefield" is on the
+            // same card family. Left as a dangling reference it could never resolve, because
+            // the antecedent it wanted does not exist in the sentence.
+            //
+            // The other two cards keep `controllerRef`: "an Equipment with the same
+            // controller" (Relentless Pursuit) and "a unit AND an Equipment with the same
+            // controller" (Angle Shot) both name a singular candidate sharing with something
+            // the sentence already picked. Same test as `is_at_same_location`: the group is
+            // what changes the meaning.
+            if (in_array($determinerWord, ['any', 'each', 'all', 'at_least'], true)) {
+                if (!in_array('is_same_controller', $namedConditions, true)) {
+                    $namedConditions[] = 'is_same_controller';
+                }
+            } else {
+                $controllerRef = ['role' => 'target_binding', 'targetBindingId' => null];
+            }
             $pos += 4;
         }
 
@@ -1698,26 +1783,45 @@ final class TargetPhraseParser
         // the sum ACROSS the selection: four 1 [M] units satisfy a total of 4, and reading it
         // per-candidate would be strictly stricter than the card. `determiner` is what tells
         // the two apart, and 'sum' (schema 2.135) is what says which one is meant.
-        $totalMightAt = ($canonicalWords[$pos] ?? null) === 'with' && ($canonicalWords[$pos + 1] ?? null) === 'total'
-            ? $pos + 2
-            : null;
-        if ($totalMightAt !== null && ($canonicalWords[$totalMightAt] ?? null) === 'might'
-            && ctype_digit($canonicalWords[$totalMightAt + 1] ?? '')
-            && ($canonicalWords[$totalMightAt + 2] ?? null) === 'or'
-            && in_array($canonicalWords[$totalMightAt + 3] ?? null, ['less', 'more'], true)
+        // Three spellings of the one phrase, and the comment above named Tricksy Tentacles as
+        // covered while only the first was wired - so that card kept losing its filter AND
+        // its destination behind it:
+        //   "WITH TOTAL MIGHT 4 or less"        (Fox-Fire, Decree of Discord)
+        //   "AND A TOTAL MIGHT OF 8 or less"    (Tricksy Tentacles unl-054-219)
+        // The connector may be "and" because the phrase can follow another qualifier ("with
+        // the same controller AND a total Might of 8 or less"); "a" and "of" are optional
+        // filler either way. Requiring the word "total" immediately after is what keeps the
+        // "and" opening from swallowing an ordinary coordination.
+        $totalMightAt = null;
+        if (in_array($canonicalWords[$pos] ?? null, ['with', 'and'], true)) {
+            $afterConnector = ($canonicalWords[$pos + 1] ?? null) === 'a' ? $pos + 2 : $pos + 1;
+            if (($canonicalWords[$afterConnector] ?? null) === 'total') {
+                $totalMightAt = $afterConnector + 1;
+            }
+        }
+        $totalAmountAt = null;
+        if ($totalMightAt !== null && ($canonicalWords[$totalMightAt] ?? null) === 'might') {
+            $totalAmountAt = ($canonicalWords[$totalMightAt + 1] ?? null) === 'of'
+                ? $totalMightAt + 2
+                : $totalMightAt + 1;
+        }
+        if ($totalAmountAt !== null
+            && ctype_digit($canonicalWords[$totalAmountAt] ?? '')
+            && ($canonicalWords[$totalAmountAt + 1] ?? null) === 'or'
+            && in_array($canonicalWords[$totalAmountAt + 2] ?? null, ['less', 'more'], true)
         ) {
             $isGroup = in_array($determinerWord, ['any', 'each', 'all', 'at_least'], true);
             $statComparisons[] = [
                 'kind' => 'comparison',
-                'operator' => $canonicalWords[$totalMightAt + 3] === 'less' ? 'less_than_or_equal' : 'greater_than_or_equal',
+                'operator' => $canonicalWords[$totalAmountAt + 2] === 'less' ? 'less_than_or_equal' : 'greater_than_or_equal',
                 'left' => [
                     'kind' => 'stat_ref', 'stat' => 'might',
                     'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
                     'aggregation' => $isGroup ? 'sum' : null,
                 ],
-                'right' => ['kind' => 'constant', 'amount' => (int) $canonicalWords[$totalMightAt + 1]],
+                'right' => ['kind' => 'constant', 'amount' => (int) $canonicalWords[$totalAmountAt]],
             ];
-            $pos = $totalMightAt + 4;
+            $pos = $totalAmountAt + 3;
         }
 
         // "any number of enemy units here EACH WITH 5 [M] OR LESS" (Corrupted Dragon

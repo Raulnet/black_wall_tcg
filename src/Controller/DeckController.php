@@ -8,6 +8,7 @@ use App\Core\Contract\DeckLegalityInterface;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Query\DeckAnalysisSummary;
 use App\Core\Deck\Query\DeckListFilter;
+use App\Core\Game\Context\CurrentGame;
 use App\Repository\DeckAnalyseRepository;
 use App\Repository\DeckCardRepository;
 use App\Repository\DeckRepository;
@@ -34,9 +35,14 @@ final class DeckController extends AbstractController
         DeckRepository $deckRepository,
         DeckCardRepository $deckCardRepository,
         GameRepository $gameRepository,
+        CurrentGame $currentGame,
     ): Response {
+        // Same contract as the cards list: the url wins, the session fills in, and the
+        // resolved game goes through the filter so it stays visible as a criterion (§8.2).
+        $currentGameEntity = $currentGame->apply($request);
+
         $filter = DeckListFilter::fromQuery(
-            $request->query->get('game'),
+            $currentGameEntity?->getId(),
             $request->query->get('q'),
             $request->query->get('ownership'),
             $request->query->get('sort'),
@@ -49,6 +55,9 @@ final class DeckController extends AbstractController
             'summaries' => $deckCardRepository->summarizeDecks($decks),
             'games' => $gameRepository->findAllOrderedByName(),
             'filter' => $filter,
+            // Null on a cross-game list — a state this page legitimately has, and the one the
+            // selector renders as "All games".
+            'game' => $currentGameEntity,
         ]);
     }
 
@@ -70,6 +79,7 @@ final class DeckController extends AbstractController
         DeckCardRepository $deckCardRepository,
         DeckAnalyseRepository $analyseRepository,
         DeckLegalityInterface $legality,
+        CurrentGame $currentGame,
     ): Response {
         $sections = $deckCardRepository->findByDeckGroupedBySection($deck);
         $analysis = $analyseRepository->findLatestByDeck($deck);
@@ -77,7 +87,8 @@ final class DeckController extends AbstractController
 
         return $this->render('deck/show.html.twig', [
             'deck' => $deck,
-            'game' => $deck->getGame(),
+            // Opening a deck sets the context, like opening a card does.
+            'game' => $currentGame->remember($deck->getGame()),
             'sections' => $sections,
             'legality' => $legality->checks($deck, $sections),
             // Pas d'analyse = pas de colonne inventée : la vue affiche l'état « jamais

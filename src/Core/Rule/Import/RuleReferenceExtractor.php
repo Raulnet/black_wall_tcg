@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Service\RuleImport;
+namespace App\Core\Rule\Import;
 
 /**
  * Finds the rules a rule cites.
@@ -34,7 +34,7 @@ final class RuleReferenceExtractor
      * to see a boundary at. With `\b` this pattern matches 9 citations out of 201, all of
      * them the inline ones, and the miss is silent.
      */
-    private const REFERENCE = '/(?<![A-Za-z0-9])rules?\s+(\d+(?:\.[0-9a-z]+)*)/i';
+    private const REFERENCE = '/(?<![A-Za-z0-9])rules?\s+(\d+(?:\.[0-9a-z]+)*)/iu';
 
     /**
      * Cited indexes, in reading order, without duplicates.

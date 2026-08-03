@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Plugin\Riftbound\Service\RuleImport;
+namespace App\Tests\Core\Rule\Import;
 
-use App\Plugin\Riftbound\Service\RuleImport\RulebookParser;
-use App\Plugin\Riftbound\Service\RuleImport\RuleReferenceExtractor;
+use App\Core\Rule\Import\NumberedMarkdownRulebookParser;
+use App\Core\Rule\Import\RuleReferenceExtractor;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -91,8 +91,8 @@ final class RuleReferenceExtractorTest extends TestCase
      */
     public function test_it_finds_every_citation_of_the_real_rulebook(): void
     {
-        $document = (string) file_get_contents(\dirname(__DIR__, 5) . self::DOCUMENT);
-        $parsed = (new RulebookParser())->parse($document);
+        $document = (string) file_get_contents(\dirname(__DIR__, 4) . self::DOCUMENT);
+        $parsed = (new NumberedMarkdownRulebookParser())->parse($document);
 
         $total = 0;
         foreach ($parsed->rules as $entry) {

@@ -15,7 +15,14 @@
     posé dans un diagnostic ne doit pas faire perdre le règlement de vue.
 #}
 {% block body %}
-    {{ include('_navbar.html.twig', { active: 'rule', currentGame: game }) }}
+    {#
+        Le sélecteur de jeu renvoie vers le NAVIGATEUR de l'autre jeu, pas vers cette page :
+        un numéro de règle n'a pas de sens d'un règlement à l'autre — `103.2.b` existe dans
+        les trois et n'y dit pas la même chose.
+    #}
+    {{ include('_navbar.html.twig', {
+        active: 'rule', currentGame: game, games: rulebooks, gameRoute: 'app_rule_index',
+    }) }}
 
     <main class="container-fluid px-4 py-4">
         <nav aria-label="breadcrumb">

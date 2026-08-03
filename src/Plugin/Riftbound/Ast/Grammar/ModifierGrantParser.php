@@ -260,11 +260,19 @@ final class ModifierGrantParser
             $i++;
         }
 
-        if ($i >= $count || $tokens[$i]->type !== LexicalTokenType::Number) {
-            return null;
+        // "give that unit +[Might] EQUAL TO THAT SPELL'S ENERGY COST this turn." (Riposte
+        // sfd-206-221) - a stat grant with NO number at all, because the number is what the
+        // trailing phrase computes. This check used to demand one and bail, so the whole
+        // second half of the card's only sentence was dropped and the "that unit" it grants
+        // to was never bound to anything.
+        //
+        // Left null here and required below: a missing count is only acceptable when the
+        // dynamic amount is actually found, so a genuinely malformed grant still fails.
+        $amount = null;
+        if ($i < $count && $tokens[$i]->type === LexicalTokenType::Number) {
+            $amount = $tokens[$i]->numericValue ?? 1;
+            $i++;
         }
-        $amount = $tokens[$i]->numericValue ?? 1;
-        $i++;
 
         if ($i >= $count) {
             return null;
@@ -319,6 +327,24 @@ final class ModifierGrantParser
         // companion top-level ReplacementAbilityNode instead. No bail-out
         // needed here anymore; kept as a historical note since this was
         // previously where the compound silently would have gone wrong.
+
+        if ($amount === null) {
+            $dynamic = $this->matchEqualToPossessedStat($restWords);
+            if ($dynamic === null) {
+                return null;
+            }
+
+            return [
+                'kind' => 'modifier',
+                'layer' => 'arithmetic',
+                'operation' => $isDecrease ? 'decrease' : 'increase',
+                'target' => $target,
+                'attribute' => $attribute,
+                'amount' => $dynamic,
+                'grantedKeywordId' => null,
+                'duration' => $duration,
+            ];
+        }
 
         $amountValue = $minimum !== null || $maximum !== null
             ? ['kind' => 'range', 'amount' => ['kind' => 'constant', 'amount' => $amount], 'minimum' => $minimum, 'maximum' => $maximum]
@@ -413,6 +439,57 @@ final class ModifierGrantParser
         }
 
         return $grants;
+    }
+
+    /**
+     * "EQUAL TO THAT SPELL'S ENERGY COST" - a grant amount read off another object's stat.
+     *
+     * The possessor is parsed by TargetPhraseParser like any other phrase, so "that spell"
+     * arrives as a dangling reference the sequence's antecedent pass binds to the Choose that
+     * named it - the amount and the counter on Riposte (sfd-206-221) then point at the same
+     * spell, which is what makes the card's two halves one sentence.
+     *
+     * "Energy cost"/"Power cost" are two tokens (a Resource and the plain word "cost") and
+     * fold onto the single stat names `energy_cost`/`power_cost` that `stat_ref` already uses
+     * everywhere else; "Might" is one token and needs no folding.
+     *
+     * @param list<string> $restWords canonicals after the granted stat, punctuation removed
+     *
+     * @return array<string, mixed>|null a ValueNode, or null if this is not that phrase
+     */
+    private function matchEqualToPossessedStat(array $restWords): ?array
+    {
+        if (array_slice($restWords, 0, 2) !== ['equal', 'to']) {
+            return null;
+        }
+
+        $phrase = array_slice($restWords, 2);
+        // A trailing window belongs to the grant, not to the amount; the caller has already
+        // read it into $duration.
+        if (in_array(end($phrase), ['this turn', 'this combat'], true)) {
+            array_pop($phrase);
+        }
+
+        $stat = null;
+        if (end($phrase) === 'cost' && in_array(prev($phrase), ['energy', 'power'], true)) {
+            $stat = current($phrase) . '_cost';
+            $phrase = array_slice($phrase, 0, count($phrase) - 2);
+        } elseif (end($phrase) === 'might') {
+            $stat = 'might';
+            $phrase = array_slice($phrase, 0, count($phrase) - 1);
+        }
+        if ($stat === null || $phrase === []) {
+            return null;
+        }
+
+        $last = count($phrase) - 1;
+        $phrase[$last] = preg_replace("/(?:'s|’s)$/u", '', $phrase[$last]) ?? $phrase[$last];
+        $match = $this->targetParser->parse($phrase);
+        if ($match === null || $match['consumed'] !== count($phrase)) {
+            return null;
+        }
+
+        return ['kind' => 'stat_ref', 'stat' => $stat, 'of' => $match['target'], 'aggregation' => null];
     }
 
     /**

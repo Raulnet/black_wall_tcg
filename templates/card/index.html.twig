@@ -3,7 +3,19 @@
 {% block title %}Cards{% endblock %}
 
 {% block body %}
-    {{ include('_navbar.html.twig', { active: 'card', currentGame: game }) }}
+    {#
+        `gameRoute` : changer de jeu dans le sélecteur rejoue **cette** liste pour l'autre
+        jeu (`/cards?game=2`) au lieu de partir sur la fiche du jeu. Sans lui, le sélecteur
+        de contexte ne changeait pas le contexte de la page qu'on regardait.
+
+        Il ne porte que le jeu : les autres critères appartiennent au jeu qu'on quitte — un
+        set ou un domaine de Riftbound ne veut rien dire dans un autre jeu, et les garder
+        donnerait une liste vide sans dire pourquoi. Le retour à la liste inter-jeux est
+        dans la barre de filtres (« All games »), là où vivent les critères.
+    #}
+    {{ include('_navbar.html.twig', {
+        active: 'card', currentGame: game, gameRoute: 'app_card_index', gameClearable: true,
+    }) }}
 
     {#
         Full width, unlike every other page of the site: the grid is 12 tiles per row, and

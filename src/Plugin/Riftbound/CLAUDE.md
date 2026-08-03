@@ -15,10 +15,17 @@ suit le chemin (`App\Plugin\Riftbound\Service\{Domaine}`) :
 | `Service/CardImport/` | Import du corpus de cartes et miroir des images (`riftbound:game:create`) |
 | `Service/DeckImport/` | Lecture des listes de decks `Resources/Decks/*.txt` et résolution en `Deck`/`DeckCard` (`riftbound:decks:import`) |
 | `Service/DeckAnalyse/` | KPI hypergéométriques, borne d'usage et lecture des artefacts CardAst (`document/deck-analyse/`) |
-| `Service/RuleImport/` | Lecture de `document/RiftboundCoreRules_*.md` vers `game_rules`/`game_rule_texts` (`riftbound:rules:import`) |
 
 Un nouveau service va dans le domaine qu'il sert, pas à la racine de `Service/`. Les tests
 miroitent ce découpage sous `tests/Plugin/Riftbound/Service/{Domaine}/`.
+
+**L'import du règlement n'est pas là**, et c'est volontaire : il vit dans
+`src/Core/Rule/Import/`. Le document Riftbound n'est pas écrit dans un format Riftbound —
+le règlement Cyberpunk déclare dans son propre préambule reprendre celui-ci, donc le
+parseur porte le nom du **format** (`NumberedMarkdownRulebookParser`) et sert les deux jeux.
+Le laisser ici aurait obligé le plugin Cyberpunk à importer une classe d'un autre plugin,
+la seule dépendance que `.agent/plugin.md` interdit. Ne subsiste côté Riftbound que
+`Command/RiftboundImportRulesCommand` : quatre déclarations sur son propre document.
 
 `Kpi/` est à part et volontairement hors de `Service/` : ce ne sont pas les services d'un
 domaine métier mais les **familles de calcul** de l'analyse de deck, découpées par la

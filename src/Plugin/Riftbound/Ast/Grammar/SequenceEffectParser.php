@@ -305,6 +305,13 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $swapPlaces = $this->tryParseReciprocalMove($sentence);
+            if ($swapPlaces !== null) {
+                $steps = [...$steps, ...$swapPlaces];
+                $i++;
+                continue;
+            }
+
             if ($i + 1 < $count && $this->looksLikeCostGateStart($sentence)) {
                 $next = $this->stripLeadingThen($sentences[$i + 1]);
                 if ($this->isIfYouDo($next)) {
@@ -435,6 +442,33 @@ final class SequenceEffectParser
 
             $chooseThenAction = $this->tryParseTwoClausesJoinedByAnd($sentence);
             if ($chooseThenAction !== null) {
+                // "THIS TURN, double a unit's Might and give it '[Rainbow][Rainbow]: Ready
+                // me.'" (Dominus ven-142-166) - a leading window scopes the WHOLE sentence,
+                // so it belongs to every clause the split produced. The generic path applies
+                // it near the bottom of this loop; this branch `continue`s well before that,
+                // so both halves came out with no window at all and the granted ability read
+                // as permanent - a spell that hands out an ability forever.
+                //
+                // `permanent` counts as unstated, not as a competing claim: no clause in the
+                // corpus says "permanently", so that value is what a parser emits for the
+                // ABSENCE of a window - and a sentence opening with "This turn," is the
+                // presence of one. A clause carrying a window it read for itself
+                // (`this_turn`, `this_combat`) keeps it.
+                if ($hasLeadingThisTurn) {
+                    $chooseThenAction = array_map(
+                        static function (array $step): array {
+                            if (in_array($step['kind'] ?? null, ['action', 'modifier'], true)
+                                && in_array($step['duration']['kind'] ?? null, [null, 'permanent'], true)
+                            ) {
+                                $step['duration'] = ['kind' => 'this_turn', 'condition' => null];
+                            }
+
+                            return $step;
+                        },
+                        $chooseThenAction,
+                    );
+                }
+
                 // "The next time it would die this turn, HEAL IT, EXHAUST IT, AND RECALL IT
                 // instead." (Tactical Retreat unl-175-219) - this branch splits the sentence
                 // into several steps and continues, so the generic path's wrapper never sees
@@ -717,6 +751,21 @@ final class SequenceEffectParser
         $placeAntecedentBindingId = count($placeChooseBindingIds) === 1 ? $placeChooseBindingIds[0] : null;
         if ($placeAntecedentBindingId !== null) {
             $objectChooseBindingIds = array_values(array_diff($objectChooseBindingIds, $placeChooseBindingIds));
+        }
+
+        // "Choose A FRIENDLY UNIT and A SPELL. Counter THAT SPELL and give THAT UNIT +[M]
+        // equal to THAT SPELL's Energy cost this turn." (Riposte sfd-206-221) - two object
+        // Chooses, which the count test below refuses as ambiguous. They are not ambiguous
+        // here either: each pronoun names its own CARD TYPE, and each type matches exactly
+        // one of the Chooses. The card says which it means in as many words.
+        //
+        // Same shape as the place/object split just above - a pronoun that carries its own
+        // discriminator is not competing - but keyed on the type the reference already
+        // filters for rather than on the slot it sits in. Runs before the count test, and
+        // takes nothing it cannot decide: a reference with no type filter, or one whose type
+        // matches two Chooses, is left for the passes below to refuse as before.
+        if (count($objectChooseBindingIds) > 1) {
+            $steps = $this->fillDanglingBindingsByCardType($steps, $objectChooseBindingIds);
         }
 
         $antecedentBindingId = count($objectChooseBindingIds) === 1 ? $objectChooseBindingIds[0] : null;
@@ -1371,6 +1420,176 @@ final class SequenceEffectParser
         }
 
         return $withSubject;
+    }
+
+    /**
+     * "Move me and a Shadow Clone you control TO EACH OTHER'S LOCATIONS."
+     *
+     * (Zed, Without a Sound ven-112-166 and its variant.) A reciprocal move: two objects
+     * exchange places. Read as an ordinary move it lost everything after "me" - the card
+     * moved Zed to nowhere and never mentioned the clone.
+     *
+     * Written out as the TWO moves it is, using the vocabulary rule 811.1.d.2 already has for
+     * exactly this exchange: Tideturner's "Move me to its location AND IT TO MY ORIGINAL
+     * LOCATION" is the same effect spelled long, and `self_before_move` (a snapshot of where
+     * the source was before an earlier step in the same effect displaced it) exists for its
+     * second half. So this is not a new concept, only a compact spelling of one - which is
+     * why it is expanded here rather than given a node of its own.
+     *
+     * Order matters and is not arbitrary: the source moves FIRST, to the other object's live
+     * location, and the other object then moves to where the source WAS. Reversed, both
+     * would end up in the same place.
+     *
+     * @param list<LexicalToken> $sentence
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function tryParseReciprocalMove(array $sentence): ?array
+    {
+        $words = array_values(array_filter(
+            $sentence,
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        if (array_slice($canon, 0, 3) !== ['move', 'me', 'and']
+            || array_slice($canon, -3) !== ['each', "other's", 'locations']
+        ) {
+            return null;
+        }
+
+        $phrase = array_slice($canon, 3, count($canon) - 6);
+        if (($phrase[count($phrase) - 1] ?? null) === 'to') {
+            array_pop($phrase);
+        }
+        $match = $this->targetParser->parse($phrase);
+        if ($match === null || $match['consumed'] !== count($phrase)) {
+            return null;
+        }
+
+        $partner = $match['target'];
+        $partner['bindingId'] ??= 'binding_' . $this->nextBindingId++;
+
+        return [
+            $this->moveTo(
+                TargetNodeFactory::forReference(['role' => 'self']),
+                ['role' => 'location_of_binding', 'targetBindingId' => $partner['bindingId']],
+            ),
+            $this->moveTo($partner, ['role' => 'self_before_move']),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $target
+     * @param array<string, mixed> $locationReference
+     *
+     * @return array<string, mixed>
+     */
+    private function moveTo(array $target, array $locationReference): array
+    {
+        return [
+            'kind' => 'action',
+            'effectId' => 'move',
+            'amount' => null,
+            'target' => $target,
+            'source' => null,
+            'fromZone' => null,
+            'toZone' => [
+                'zoneId' => 'battlefield',
+                'owner' => null,
+                'location' => TargetNodeFactory::forReference($locationReference),
+            ],
+            'resource' => null,
+            'domain' => null,
+            'attribute' => null,
+            'attributeB' => null,
+            'enterExhausted' => null,
+            'ignoresCost' => null,
+            'costReduction' => null,
+            '_unparsedContext' => [],
+        ];
+    }
+
+    /**
+     * Binds each dangling reference to the Choose whose CARD TYPE it names.
+     *
+     * Only acts where the answer is forced: the reference must carry exactly one card type,
+     * and exactly one of the candidate Chooses must select that type. Everything else is left
+     * dangling for the ordinary passes, which refuse ambiguity on purpose.
+     *
+     * @param list<array<string, mixed>> $steps
+     * @param list<string>               $candidateBindingIds
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function fillDanglingBindingsByCardType(array $steps, array $candidateBindingIds): array
+    {
+        $typeOf = [];
+        foreach ($candidateBindingIds as $bindingId) {
+            $types = $this->cardTypesOfBinding($steps, $bindingId);
+            if (count($types) !== 1) {
+                continue;
+            }
+            $typeOf[$types[0]] = isset($typeOf[$types[0]]) ? null : $bindingId;
+        }
+        $typeOf = array_filter($typeOf, static fn (?string $id): bool => $id !== null);
+        if ($typeOf === []) {
+            return $steps;
+        }
+
+        $visit = function ($node) use (&$visit, $typeOf) {
+            if (!is_array($node)) {
+                return $node;
+            }
+
+            $filter = $node['filter'] ?? null;
+            $reference = $node['reference'] ?? null;
+            if (is_array($filter) && is_array($reference)
+                && ($reference['role'] ?? null) === 'target_binding'
+                && array_key_exists('targetBindingId', $reference) && $reference['targetBindingId'] === null
+                && count($filter['cardTypeIds'] ?? []) === 1
+                && isset($typeOf[$filter['cardTypeIds'][0]])
+            ) {
+                $node['reference']['targetBindingId'] = $typeOf[$filter['cardTypeIds'][0]];
+
+                return $node;
+            }
+
+            foreach ($node as $key => $value) {
+                $node[$key] = $visit($value);
+            }
+
+            return $node;
+        };
+
+        return array_map(static fn (array $step): array => $visit($step), $steps);
+    }
+
+    /**
+     * The card types the TargetNode carrying a given bindingId selects.
+     *
+     * @param array<string, mixed>|mixed $node
+     *
+     * @return list<string>
+     */
+    private function cardTypesOfBinding($node, string $bindingId): array
+    {
+        if (!is_array($node)) {
+            return [];
+        }
+
+        if (($node['bindingId'] ?? null) === $bindingId && is_array($node['filter'] ?? null)) {
+            return array_values($node['filter']['cardTypeIds'] ?? []);
+        }
+
+        foreach ($node as $value) {
+            $found = $this->cardTypesOfBinding($value, $bindingId);
+            if ($found !== []) {
+                return $found;
+            }
+        }
+
+        return [];
     }
 
     /**
@@ -5228,6 +5447,7 @@ final class SequenceEffectParser
     private function tryParseTwoClausesJoinedByAnd(array $sentence): ?array
     {
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+
         $canonicalWords = array_map(
             static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
             $words,
@@ -5380,6 +5600,37 @@ final class SequenceEffectParser
                 array_slice($words, $andIndex + 1),
                 $first['fromZone'],
             ) ?? $second;
+        }
+
+        // "double a unit's Might AND GIVE IT \"[Rainbow][Rainbow]: Ready me.\"" (Dominus
+        // ven-142-166) - the halves above are cut from `$words`, which has had PUNCTUATION
+        // FILTERED OUT, and the granted ability's cost/effect boundary is a COLON. So the
+        // clause arrived at the wrapper already stripped of the one character that identifies
+        // it, and no branch could ever have matched.
+        //
+        // Retried on the ORIGINAL sentence, and only after the filtered attempt failed, so
+        // every clause that already parses keeps its exact path. The split point is found by
+        // counting non-punctuation tokens up to the connector - the two views of the sentence
+        // agree on everything except the punctuation itself.
+        if (($second['kind'] ?? null) === 'unresolved') {
+            $rawIndex = null;
+            $seen = 0;
+            foreach ($sentence as $index => $token) {
+                if ($token->type === LexicalTokenType::Punctuation) {
+                    continue;
+                }
+                if ($seen === $andIndex) {
+                    $rawIndex = $index;
+                    break;
+                }
+                $seen++;
+            }
+            if ($rawIndex !== null) {
+                $retry = $this->wrapperParser->parse(array_slice($sentence, $rawIndex + 1));
+                if (($retry['kind'] ?? null) !== 'unresolved') {
+                    $second = $retry;
+                }
+            }
         }
 
         if (($first['kind'] ?? null) === 'unresolved' || ($second['kind'] ?? null) === 'unresolved') {

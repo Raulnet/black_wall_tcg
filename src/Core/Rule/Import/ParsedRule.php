@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Service\RuleImport;
+namespace App\Core\Rule\Import;
 
 use App\Core\Rule\Entity\RuleKind;
 

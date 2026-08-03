@@ -26,7 +26,7 @@ multi-format demanderait une table `card_legality` clefée par (carte, format).
 
 Comme la banlist, **tout TCG a un règlement numéroté** — `game_rules` vit donc dans
 `src/Core/Rule/`, et le parsing du document d'un jeu donné reste dans son plugin
-(`Plugin/Riftbound/Service/RuleImport/`).
+(`Core/Rule/Import/`, un parseur par **format** de document — deux formats pour trois jeux).
 
 Deux tables et non une, parce que structure et traduction n'ont pas la même durée de vie :
 le document français de Riftbound traduit une révision plus ancienne (2 045 lignes de règle
@@ -40,9 +40,23 @@ sur la question qu'un numéro ne doit jamais rendre ambiguë : qui est le parent
   chiffres et lettres au même niveau et ne trie donc pas — l'ordre du document, si.
 - `game_rule_texts` — un texte par langue, avec les marques markdown du document intactes.
 
-Les deux sont **entièrement dérivées** : `riftbound:rules:import` les reconstruit depuis le
+Les deux sont **entièrement dérivées** : `{jeu}:rules:import` les reconstruit depuis le
 document, aucune donnée n'y est saisie à la main. C'est ce qui rend les rétroliens sûrs à
 dénormaliser en JSON — rien d'autre que l'import ne les écrit.
+
+Trois règlements sont chargés par `make db`, et leurs chiffres disent pourquoi le modèle est
+en deux tables :
+
+| Jeu | Parties | Sections | Règles | Renvois | Langues |
+|---|---|---|---|---|---|
+| Riftbound | 4 | 45 | 2 332 | 201 | `en_EN` |
+| Magic | 9 | 147 | 3 153 | 1 033 | `en_EN` |
+| Cyberpunk TCG | 8 | 51 | 501 | 96 | `en_EN` + `fr_FR` |
+
+Cyberpunk est le seul jeu dont les deux langues sont chargées : ses documents anglais et
+français sont identiques numéro pour numéro (560 entrées de part et d'autre, zéro écart).
+Le français de Riftbound, lui, porte 346 numéros que l'anglais n'a pas — même modèle, deux
+issues opposées, ce que la colonne `locale` unique aurait rendu indistinguable.
 
 ## Champs JSON
 

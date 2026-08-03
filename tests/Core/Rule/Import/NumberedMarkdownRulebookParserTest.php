@@ -2,33 +2,42 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Plugin\Riftbound\Service\RuleImport;
+namespace App\Tests\Core\Rule\Import;
 
 use App\Core\Rule\Entity\RuleKind;
-use App\Plugin\Riftbound\Service\RuleImport\ParsedRule;
-use App\Plugin\Riftbound\Service\RuleImport\RulebookParser;
+use App\Core\Rule\Import\ParsedRule;
+use App\Core\Rule\Import\NumberedMarkdownRulebookParser;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The rulebook is a document produced outside this project and replaced wholesale at every
- * revision. The failure mode of its importer is therefore never a crash — it is reading
+ * A rulebook is a document produced outside this project and replaced wholesale at every
+ * revision. The failure mode of its parser is therefore never a crash — it is reading
  * 2 300 lines out of 2 484 and reporting success, leaving a browser that looks complete and
  * has holes in it.
  *
- * So the first test is a **census against the real document**: every line accounted for,
- * nothing unrecognised, every parent resolving. If a future revision changes a heading level
- * or a numbering habit, that is what catches it — not a hand-written fixture, which by
- * construction only contains the forms we already knew about.
+ * So the backbone of this class is a **census against the real documents**: every line
+ * accounted for, nothing unrecognised, every parent resolving. A future revision that
+ * changes a heading level or a numbering habit fails here — where a hand-written fixture
+ * could not, since by construction it only contains the forms we already knew about.
+ *
+ * Two documents, because this parser serves a format and not a game: the Riftbound Core
+ * Rules and the Cyberpunk TCG Core Rules, the latter written in the same format on purpose.
+ * Their two censuses differ in a way worth pinning — Cyberpunk carries a preamble, a
+ * glossary and two appendices that hold no rule number at all, and Riftbound carries none.
  */
-final class RulebookParserTest extends TestCase
+final class NumberedMarkdownRulebookParserTest extends TestCase
 {
     private const DOCUMENT = '/src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md';
 
-    private RulebookParser $parser;
+    private const CYBERPUNK_EN = '/src/Plugin/CyberpunkTCG/document/CyberpunkTCG_CoreRules_EN.md';
+
+    private const CYBERPUNK_FR = '/src/Plugin/CyberpunkTCG/document/CyberpunkTCG_ReglesCompletes_FR.md';
+
+    private NumberedMarkdownRulebookParser $parser;
 
     protected function setUp(): void
     {
-        $this->parser = new RulebookParser();
+        $this->parser = new NumberedMarkdownRulebookParser();
     }
 
     public function test_it_accounts_for_every_line_of_the_real_rulebook(): void
@@ -44,6 +53,105 @@ final class RulebookParserTest extends TestCase
         // designed the browser against.
         self::assertSame(['part' => 4, 'section' => 45, 'rule' => 2332], $kinds);
         self::assertSame([], $result->unrecognised);
+    }
+
+    public function test_it_accounts_for_every_line_of_the_cyberpunk_rulebook(): void
+    {
+        $result = $this->parser->parse($this->read(self::CYBERPUNK_EN));
+
+        $kinds = ['part' => 0, 'section' => 0, 'rule' => 0];
+        foreach ($result->rules as $entry) {
+            ++$kinds[$entry->kind->value];
+        }
+
+        self::assertSame(['part' => 8, 'section' => 51, 'rule' => 501], $kinds);
+        self::assertSame([], $result->unrecognised);
+        // Preamble, `## 900. Glossary` and the two appendices: content the document holds
+        // outside its numbering, counted rather than listed so the report stays readable.
+        self::assertSame(76, $result->prose);
+    }
+
+    /**
+     * **The property the two-table model rests on.**
+     *
+     * `GameRule` holds the structure once and each language attaches its wording to it,
+     * which is only worth anything if a translation can actually attach. Cyberpunk's two
+     * documents were written together and are index-for-index identical, so its French
+     * import matches 560 entries and creates nothing — the opposite of Riftbound's French,
+     * which carries 346 numbers the English does not and stays out of `make db` for it.
+     *
+     * If this ever fails, `make db` is loading a French text onto an English structure that
+     * has moved under it, and the browser will show two revisions of the game at once.
+     */
+    public function test_the_cyberpunk_translation_is_aligned_with_its_reference(): void
+    {
+        $english = $this->parser->parse($this->read(self::CYBERPUNK_EN));
+        $french = $this->parser->parse($this->read(self::CYBERPUNK_FR));
+
+        $indexOf = static fn (array $entries): array => array_map(
+            static fn (ParsedRule $entry): string => $entry->ruleIndex,
+            $entries,
+        );
+
+        self::assertSame($indexOf($english->rules), $indexOf($french->rules));
+    }
+
+    /**
+     * The regression guard for the `★` trap.
+     *
+     * Without the `u` modifier, PCRE's `\R` matches the byte `0x85` — the third byte of
+     * `★` U+2605 (`e2 98 85`), which the Cyberpunk rules print for Street Cred. A byte-mode
+     * split cut those lines in half mid-character, and nothing said so until Postgres
+     * rejected the insert with "invalid byte sequence for encoding UTF8", three layers away
+     * from the cause.
+     */
+    public function test_it_does_not_split_a_line_inside_a_multibyte_character(): void
+    {
+        $result = $this->parser->parse("#### 100. Section\n101. A cost of ★★ Street Cred is required.\n");
+
+        self::assertSame('A cost of ★★ Street Cred is required.', $this->entry($result->rules, '101')->text);
+
+        foreach ($this->parser->parse($this->read(self::CYBERPUNK_EN))->rules as $entry) {
+            self::assertTrue(
+                mb_check_encoding($entry->text, 'UTF-8'),
+                sprintf('Rule %s was cut mid-character.', $entry->ruleIndex),
+            );
+        }
+    }
+
+    /**
+     * A heading opens a window in which prose is content; the first rule under it closes the
+     * window, and from then on prose is an anomaly worth reporting.
+     *
+     * The distinction is what lets `## 900. Glossary` — a *numbered* heading holding 35
+     * unnumbered term definitions — be skipped quietly while a stray line between two rules
+     * still raises.
+     */
+    public function test_prose_is_content_under_a_heading_and_an_anomaly_between_rules(): void
+    {
+        $result = $this->parser->parse(<<<'MD'
+            #### 900. Glossary
+
+            **ADRENALINE.** Keyword. This Unit can attack the turn it's played.
+
+            #### 100. Section
+
+            An introductory sentence before the first rule.
+
+            101. A rule.
+
+            A line that has no business being here.
+            MD);
+
+        self::assertSame(['900', '100', '101'], array_map(
+            static fn (ParsedRule $entry): string => $entry->ruleIndex,
+            $result->rules,
+        ));
+        self::assertSame(2, $result->prose);
+        self::assertSame(
+            [['line' => 11, 'content' => 'A line that has no business being here.']],
+            $result->unrecognised,
+        );
     }
 
     /**
@@ -204,7 +312,12 @@ final class RulebookParserTest extends TestCase
 
     private function document(): string
     {
-        return (string) file_get_contents(\dirname(__DIR__, 5) . self::DOCUMENT);
+        return $this->read(self::DOCUMENT);
+    }
+
+    private function read(string $path): string
+    {
+        return (string) file_get_contents(\dirname(__DIR__, 4) . $path);
     }
 
     /**

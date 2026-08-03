@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Core\Card\Entity\Card;
 use App\Core\Card\Query\CardFilterChip;
 use App\Core\Card\Query\CardListFilter;
+use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Game;
 use App\Repository\CardRepository;
 use App\Repository\CardSetRepository;
@@ -35,8 +36,13 @@ final class CardController extends AbstractController
         GameRepository $gameRepository,
         DomainRepository $domainRepository,
         ClassificationRepository $classificationRepository,
+        CurrentGame $currentGame,
     ): Response {
-        $filter = CardListFilter::fromQuery($request->query->all());
+        // The game comes from the url when it names one, from the session otherwise (§8.2).
+        // It goes back **through the filter** rather than around it, so a game inherited from
+        // the context produces the same removable chip and the same "N of 1181" counter as
+        // one the reader picked here — an implicit filter has to look like a filter.
+        $filter = CardListFilter::fromQuery($currentGame->applyToQuery($request));
         $cardSet = $filter->cardSetId !== null ? $cardSetRepository->find($filter->cardSetId) : null;
 
         $games = $gameRepository->findAllOrderedByName();
@@ -58,7 +64,10 @@ final class CardController extends AbstractController
                 'domain' => $this->labels($domains),
                 'type' => $this->labels(array_merge(...array_values($classificationGroups) ?: [[]])),
             ]),
-            'game' => $this->resolveGame($filter, $gameRepository, $cardSet?->getGame()),
+            // A set names its game, so arriving by a set link switches the context to it.
+            'game' => $currentGame->remember(
+                $this->resolveGame($filter, $gameRepository, $cardSet?->getGame()),
+            ),
             'cardSet' => $cardSet,
             'games' => $games,
             'cardSetGroups' => $cardSetGroups,
@@ -90,11 +99,13 @@ final class CardController extends AbstractController
      * plugin, hence the delegated panel in `card/show.html.twig`.
      */
     #[Route('/{id}', name: 'app_card_show', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function show(Card $card): Response
+    public function show(Card $card, CurrentGame $currentGame): Response
     {
         return $this->render('card/show.html.twig', [
             'card' => $card,
-            'game' => $card->getGame(),
+            // Opening a card is as explicit a choice of game as using the selector: the list
+            // you go back to should be that game's, not the one you came from.
+            'game' => $currentGame->remember($card->getGame()),
         ]);
     }
 

@@ -53,23 +53,49 @@ class GameRepository extends ServiceEntityRepository
     }
 
     /**
-     * The first game whose rulebook has been imported — what `/rules` shows when the URL
-     * names no game.
+     * Every game whose rulebook has been imported — the rules browser's game switcher, and
+     * the source of its default, which is the **first** of this list.
      *
-     * Deliberately not "the first game": a game with no rules would render an empty browser
-     * with a working table of contents holding nothing, which reads as a bug rather than as
-     * the missing import it is. The rules live in their own tables, so this is a join and
-     * not a collection count.
+     * Deliberately not "every game": one with no rules would render an empty browser with a
+     * working table of contents holding nothing, which reads as a bug rather than as the
+     * missing import it is. The rules live in their own tables, so this is a join and not a
+     * collection count.
+     *
+     * **Games with a card corpus come first, and that is the whole point of the ordering.**
+     * Alphabetical alone made `/rules` open on Cyberpunk — correct, stable, and useless: the
+     * game being worked on is the one that has cards, decks and generated knowledge behind
+     * it, not the one whose name sorts first. This says so in a way no game name is hardcoded
+     * into: a rulebook-only plugin (`.agent/plugin.md`) sorts after one with a corpus, and the
+     * day a second game gets cards the two settle by name.
+     *
+     * `DISTINCT` because the join multiplies each game by its thousands of rules — which is
+     * also why the card counts come from a second query and the ordering is finished in PHP:
+     * joining the cards as well would multiply every count by that game's rule total, and
+     * `SELECT DISTINCT` forbids ordering on a subquery it does not select. Two small queries
+     * on a three-row table, against one that would silently rank games by
+     * `cards × rules`.
+     *
+     * @return Game[]
      */
-    public function findFirstWithRules(): ?Game
+    public function findAllWithRules(): array
     {
-        return $this->createQueryBuilder('g')
+        $games = $this->createQueryBuilder('g')
+            ->distinct()
             ->innerJoin(GameRule::class, 'r', Join::WITH, 'r.game = g')
             ->orderBy('g.name', 'ASC')
-            ->setMaxResults(1)
             ->getQuery()
-            ->getOneOrNullResult()
+            ->getResult()
         ;
+
+        $cardCounts = $this->countCardsGroupedByGame();
+
+        usort($games, static function (Game $a, Game $b) use ($cardCounts): int {
+            $corpus = ($cardCounts[(int) $b->getId()] ?? 0) <=> ($cardCounts[(int) $a->getId()] ?? 0);
+
+            return $corpus !== 0 ? $corpus : ((string) $a->getName() <=> (string) $b->getName());
+        });
+
+        return $games;
     }
 
     /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Service\RuleImport;
+namespace App\Core\Rule\Import;
 
 use App\Core\Game\Entity\Game;
 use App\Core\Rule\Entity\GameRule;
@@ -30,24 +30,30 @@ final class RulebookImporter
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly GameRuleRepository $ruleRepository,
-        private readonly RulebookParser $parser,
         private readonly RuleReferenceExtractor $referenceExtractor,
     ) {
     }
 
     /**
+     * The parser is an argument and not a constructor dependency: one importer serves the
+     * three rulebooks of this repository, which are two different document formats. Injecting
+     * one parser would have meant one importer per format, and the importer knows nothing
+     * about formats — it consumes `ParsedRule` and writes rows.
+     *
      * @param bool $reference true for the locale that owns the structure
      */
     public function import(
+        RulebookParserInterface $parser,
         string $contents,
         Game $game,
         string $locale,
         bool $reference,
     ): RulebookImportReport {
-        $parsed = $this->parser->parse($contents);
+        $parsed = $parser->parse($contents);
 
         $report = new RulebookImportReport();
         $report->unrecognisedLines = $parsed->unrecognised;
+        $report->proseLines = $parsed->prose;
 
         $known = $this->existingRules($game);
         $seen = [];

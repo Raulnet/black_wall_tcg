@@ -1550,7 +1550,7 @@ src/
 ├─ Api/RuleController.php                    → GET /api/rules/{jeu}/{numéro}
 ├─ Controller/RuleController.php             → /rules et /rules/{numéro}
 ├─ Plugin/Riftbound/Service/RiftboundDeckLegality.php  → les numéros de règle, côté plugin
-├─ Plugin/Riftbound/Service/RuleImport/      → lit le document, extrait les 201 renvois
+├─ Core/Rule/Import/                         → lit les règlements, extrait les renvois
 ├─ Plugin/Riftbound/Service/CardAstPipelineHealth.php  → lit var/cardast-run.json
 ├─ Twig/RuleTextExtension.php                → markdown du règlement → HTML (§12.5)
 └─ Twig/NavigationExtension.php              → les jeux du sélecteur de contexte (§9.1)

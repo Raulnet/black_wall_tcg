@@ -11,7 +11,9 @@
     largeur confortable — or c'est la seule chose que cette page existe pour montrer.
 #}
 {% block body %}
-    {{ include('_navbar.html.twig', { active: 'rule', currentGame: game }) }}
+    {{ include('_navbar.html.twig', {
+        active: 'rule', currentGame: game, games: rulebooks, gameRoute: 'app_rule_index',
+    }) }}
 
     <main class="container-fluid px-4 py-4">
         <nav aria-label="breadcrumb">
@@ -25,12 +27,22 @@
         </nav>
 
         <div class="rb-pagehead">
-            <h1 class="rb-pagehead__title">Rules</h1>
+            <h1 class="rb-pagehead__title">{{ game.name }} rules</h1>
             <span class="rb-pagehead__count">{{ total }}</span>
             <div class="rb-pagehead__meta">
-                <span class="rb-label">{{ game.name }}</span>
                 <span class="rb-label">{{ locale }}</span>
             </div>
+            {#
+                **Aucun sélecteur de règlement ici**, et c'en est un choix : changer de jeu
+                est un changement de contexte, et le contexte vit dans la navbar (§9.1 —
+                `.rb-pagehead` ne porte que les actions sur l'objet de la page). La navbar
+                reste sur le règlement quand on y change de jeu, donc un second menu en
+                doublerait un qui marche.
+
+                Le titre nomme le jeu parce que l'URL peut n'en nommer aucun : la page en
+                choisit alors un, et un défaut muet serait exactement ce qui a fait croire
+                que le règlement de Cyberpunk était le seul chargé.
+            #}
         </div>
 
         <div class="rb-rulebrowser">

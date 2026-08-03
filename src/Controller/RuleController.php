@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Game;
 use App\Core\Rule\Entity\GameRule;
 use App\Core\Rule\Entity\GameRuleText;
@@ -43,8 +44,10 @@ final class RuleController extends AbstractController
         Request $request,
         GameRepository $gameRepository,
         GameRuleRepository $ruleRepository,
+        CurrentGame $currentGame,
     ): Response {
-        $game = $this->resolveGame($request, $gameRepository);
+        $rulebooks = $gameRepository->findAllWithRules();
+        $game = $this->resolveGame($request, $currentGame, $rulebooks);
         if ($game === null) {
             return $this->render('rule/empty.html.twig');
         }
@@ -62,6 +65,7 @@ final class RuleController extends AbstractController
         return $this->render('rule/index.html.twig', [
             'game' => $game,
             'currentGame' => $game,
+            'rulebooks' => $rulebooks,
             'locale' => $locale,
             'contents' => $contents,
             'section' => $section,
@@ -88,8 +92,10 @@ final class RuleController extends AbstractController
         GameRepository $gameRepository,
         GameRuleRepository $ruleRepository,
         RulePointFactory $rulePointFactory,
+        CurrentGame $currentGame,
     ): Response {
-        $game = $this->resolveGame($request, $gameRepository);
+        $rulebooks = $gameRepository->findAllWithRules();
+        $game = $this->resolveGame($request, $currentGame, $rulebooks);
         $locale = GameRuleText::DEFAULT_LOCALE;
         $rule = $game === null ? null : $ruleRepository->findOneByIndex($game, $index, $locale);
 
@@ -109,6 +115,7 @@ final class RuleController extends AbstractController
         return $this->render('rule/show.html.twig', [
             'game' => $game,
             'currentGame' => $game,
+            'rulebooks' => $rulebooks,
             'locale' => $locale,
             'point' => $point,
             'trail' => $point->path($rulePointFactory->headings($game, $rule, $locale)),
@@ -121,16 +128,34 @@ final class RuleController extends AbstractController
      *
      * The rulebook is not a filtered list: the game is the identity of the document, not a
      * criterion over it. It still travels in the query string so that `/rules/103.2.b` stays
-     * the short, quotable URL §12.6 writes — with one game imported, which is the case
-     * today, the parameter never has to be typed at all.
+     * the short, quotable URL §12.6 writes.
+     *
+     * Three answers, in order: the url, then the current game (§8.2), then a default.
+     *
+     * **The rulebook is the one screen where "all games" is not an answer.** A cards list can
+     * legitimately span games; a rulebook cannot — `103.2.b` exists in all three documents and
+     * says something different in each. So a cleared context does not empty this page, it
+     * falls through to the default; and a current game with no rulebook loaded does the same
+     * rather than showing an empty table of contents.
+     *
+     * That default is the **first game with a card corpus**, not the first alphabetically:
+     * sorting by name alone opened `/rules` on Cyberpunk — correct, stable, and wrong in
+     * practice, since the game being worked on is the one that has cards and decks. The
+     * ordering says so without naming a game (`GameRepository::findAllWithRules()`).
+     *
+     * @param Game[] $rulebooks games whose rulebook is loaded
      */
-    private function resolveGame(Request $request, GameRepository $gameRepository): ?Game
+    private function resolveGame(Request $request, CurrentGame $currentGame, array $rulebooks): ?Game
     {
-        $gameId = $request->query->getInt('game');
+        $chosen = $currentGame->apply($request);
 
-        return $gameId > 0
-            ? $gameRepository->find($gameId)
-            : $gameRepository->findFirstWithRules();
+        foreach ($rulebooks as $rulebook) {
+            if ($chosen !== null && $rulebook->getId() === $chosen->getId()) {
+                return $rulebook;
+            }
+        }
+
+        return $rulebooks[0] ?? null;
     }
 
     /**
