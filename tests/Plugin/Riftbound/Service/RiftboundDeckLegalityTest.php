@@ -7,7 +7,9 @@ namespace App\Tests\Plugin\Riftbound\Service;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Deck\Legality\LegalityCheck;
+use App\Core\Game\Entity\Domain;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Service\DeckBuild\RiftboundDomainIdentity;
 use App\Plugin\Riftbound\Service\RiftboundDeckLegality;
 use PHPUnit\Framework\TestCase;
 
@@ -122,12 +124,91 @@ final class RiftboundDeckLegalityTest extends TestCase
     }
 
     /**
+     * `103.1.b` — l'identité de domaine. La ligne doit **nommer les coupables** : c'est ce
+     * qui permet à l'écran de mener jusqu'à eux, et une contrainte qui dit seulement « une
+     * carte est hors identité » sur un deck de 56 cartes n'aide personne.
+     */
+    public function test_the_domain_identity_line_names_the_cards_at_fault(): void
+    {
+        $deck = new Deck();
+        // La section compte : `RiftboundDomainIdentity` ne lit l'identité que sur la ligne
+        // `legend`, donc une ligne sans section ne dicte rien du tout.
+        $legend = $this->domainCard('A Legend', ['fury', 'chaos'], 1)->setSection('legend');
+        $deck->addDeckCard($legend);
+
+        $offender = $this->domainCard('Mind spell', ['mind'], 2);
+        $offender->getCard()->setName('Off identity');
+
+        $check = $this->find($this->checksFor([
+            'legend' => [$legend],
+            'main' => [$offender, $this->domainCard('Fury unit', ['fury'], 3)],
+        ], $deck), 'Domain Identity');
+
+        self::assertSame(LegalityCheck::FAIL, $check->status);
+        self::assertSame('103.1.b', $check->rule);
+        self::assertSame([$offender->getCard()->getId()], $check->cardIds);
+    }
+
+    /** Sans Legend il n'y a pas d'identité : la ligne disparaît plutôt que d'accuser à vide. */
+    public function test_there_is_no_identity_line_without_a_legend(): void
+    {
+        $checks = $this->checksFor(['main' => [$this->domainCard('Anything', ['mind'], 1)]]);
+
+        foreach ($checks as $check) {
+            self::assertStringNotContainsString('Domain Identity', $check->label);
+        }
+    }
+
+    /**
+     * `103.4.c` — pas deux Battlefields du même nom. La contrainte s'applique toujours en
+     * Duel, où il en faut trois (485.4.a).
+     */
+    public function test_two_battlefields_of_the_same_name_fail(): void
+    {
+        // Aiguille précise : « Battlefield » seul attraperait d'abord la ligne de *taille*
+        // (485.4.a), qui passe ici puisque 2 + 1 font bien trois.
+        $check = $this->find(
+            $this->checksFor(['battlefield' => [$this->line('The Arena', 2), $this->line('Void Gate', 1)]]),
+            'duplicated',
+        );
+
+        self::assertSame(LegalityCheck::FAIL, $check->status);
+        self::assertSame('103.4.c', $check->rule);
+    }
+
+    /**
+     * `825` — **Unique** : un seul exemplaire, quel que soit ce que `103.2.b` autoriserait
+     * par ailleurs. Le mot-clé est repéré sur sa forme entre crochets, celle du corpus.
+     */
+    public function test_a_unique_card_in_two_copies_fails(): void
+    {
+        $unique = $this->domainCard('Singular Relic', [], 7);
+        $unique->setQuantity(2);
+        $unique->getCard()->setRulesText('[Unique] (Your deck can have only 1 card with this name.)');
+
+        $check = $this->find($this->checksFor(['main' => [$unique]]), 'Unique');
+
+        self::assertSame(LegalityCheck::FAIL, $check->status);
+        self::assertSame('825', $check->rule);
+        self::assertSame([7], $check->cardIds);
+    }
+
+    /** Aucune carte Unique dans le deck : pas de ligne « rien à signaler » à faire lire. */
+    public function test_no_unique_line_when_no_unique_card_is_present(): void
+    {
+        foreach ($this->checksFor(['main' => $this->lines(3)]) as $check) {
+            self::assertStringNotContainsString('Unique', $check->label);
+        }
+    }
+
+    /**
      * @param array<string, DeckCard[]> $sections
      * @return LegalityCheck[]
      */
-    private function checksFor(array $sections): array
+    private function checksFor(array $sections, ?Deck $deck = null): array
     {
-        return (new RiftboundDeckLegality())->checks(new Deck(), $sections);
+        return (new RiftboundDeckLegality(new RiftboundDomainIdentity()))
+            ->checks($deck ?? new Deck(), $sections);
     }
 
     /** @param LegalityCheck[] $checks */
@@ -154,5 +235,35 @@ final class RiftboundDeckLegalityTest extends TestCase
         $card->setName($name);
 
         return (new DeckCard())->setCard($card)->setQuantity($quantity);
+    }
+
+    /**
+     * Une ligne dont la carte porte des domaines **et un id**.
+     *
+     * L'id est indispensable : les lignes de la checklist désignent les coupables par id, et
+     * des entités non persistées en ont toutes `null` — deux cartes différentes deviendraient
+     * alors indistinguables, et le test passerait en ne prouvant rien.
+     *
+     * @param list<string> $domains
+     */
+    private function domainCard(string $name, array $domains, int $id): DeckCard
+    {
+        $card = new CardRiftbound();
+        $card->setName($name);
+
+        foreach ($domains as $slug) {
+            $domain = new Domain();
+            $domain->setOriginId($slug);
+            $domain->setName(ucfirst($slug));
+            $card->addDomain($domain);
+        }
+
+        // `Card::$id` est privé et sans setter — normal pour une clé générée. La réflexion
+        // est ici le moindre mal : l'alternative serait un test d'intégration avec une base
+        // pour vérifier une règle qui n'a pourtant besoin d'aucune persistance.
+        $reflection = new \ReflectionProperty(\App\Core\Card\Entity\Card::class, 'id');
+        $reflection->setValue($card, $id);
+
+        return (new DeckCard())->setCard($card)->setQuantity(1);
     }
 }

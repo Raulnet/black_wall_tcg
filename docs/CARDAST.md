@@ -197,13 +197,18 @@ trajectoire, pour savoir si l'effort paie encore :
 
 | | départ | après la 1re série | après la 2e série | après la 3e série (2026-08-03) |
 |---|---|---|---|---|
-| Cartes perdant du texte | 252 / 1 180 (21,4 %) | 179 (15,2 %) | 97 (8,2 %) | **12 (1,0 %)** |
-| Nœuds | 290 | 196 | 106 | **12** |
-| Références pendantes | 49 | 37 | 21 | **1** |
+| Cartes perdant du texte | 252 / 1 180 (21,4 %) | 179 (15,2 %) | 97 (8,2 %) | **0** |
+| Nœuds | 290 | 196 | 106 | **0** |
+| Références pendantes | 49 | 37 | 21 | **0** |
 | Sites de rejet volontaire | — | 3 | 0 | 0 |
 | Nœuds non résolus | 0 | 0 | 0 | 0 |
 
-`report-gaps` compte donc **13 lignes** au total, contre 217 au début de la 2e série.
+**`report-gaps` renvoie zéro sur ses neuf catégories**, contre 217 lignes au début de la 2e
+série. `--fail-on-find` sort donc en 0, ce qui en fait un garde-fou utilisable en CI — et,
+comme `report-unresolved` avant lui, **un rapport à zéro ne crédite plus rien** : il ne peut
+qu'attraper une régression. La métrique qui bouge est désormais celle qu'aucun rapport ne
+produit — la justesse sémantique — et le seul instrument qui la mesure est
+`SemanticCompletenessTest`, qui affirme des **valeurs**.
 
 ### Ce que la 2e série a coûté à ce tableau lui-même
 
@@ -226,15 +231,12 @@ reproduira :
   pas. Ce refus est la fonctionnalité — c'est lui qui a empêché « move an enemy unit to that
   battlefield » de désigner une unité.
 
-Ce qui reste n'est toujours pas une liste de trous mais **des chantiers de modélisation** :
-
-| Chantier | Taille | Nature |
-|---|---|---|
-| **Destinations disjonctives** | ~6 | « to a location where there's a unit with the same controller », « to the location of the unit you exhausted to pay for this ability » : la destination est décrite par une relation, pas par un filtre. `ZoneRefNode.location` prend un `TargetNode`, qui ne sait pas dire « le lieu de X » |
-| **Sélections corrélées** | ~4 | « move X and a Shadow Clone **to each other's locations** », « each of up to two units » : deux objets dont les destinations dépendent l'une de l'autre. Aucune forme du schéma ne lie deux cibles entre elles |
-| **Montants dynamiques restants** | ~4 | « equal to my Assault » (un mot-clé, pas une stat), « equal to the damage marked on it » (pas de `ValueNode` pour les dégâts marqués) |
-| **Coûts comparés à un objet** | ~4 | « that costs no more Energy and no more Power than the killed unit », « Might up to 1 more than the killed unit » : `statComparisons` sait comparer à `self`/`it`, pas à un objet d'un pas antérieur |
-| Sélection hors forme `fromAmong` | ~5 | inchangé — voir §7 |
+Les « chantiers de modélisation » que cette section listait — destinations disjonctives,
+sélections corrélées, montants dynamiques, coûts comparés à un objet, sélection hors forme
+`fromAmong` — **sont fermés**. Ce qu'il faut en retenir n'est pas la liste mais ce qui les a
+débloqués : dans presque tous les cas, la phrase était déjà exprimable et personne ne l'avait
+lue. Six ajouts de vocabulaire ont suffi pour l'ensemble ; le reste était de la grammaire
+placée au mauvais endroit.
 
 **`gain_point` a disparu du rapport** (20 nœuds) : le mot « point » n'était pas du bruit à
 ignorer mais un nom de mesure que seule l'orthographe « gain » consommait ; « score » passait
@@ -277,6 +279,17 @@ des règles de grammaire déjà connues à un endroit qu'elles n'atteignaient pa
 - **`?? null === null` ne peut pas détecter un null.** Une référence pendante *est* un null ;
   la forme coalescente ne distingue pas « la clef vaut null » de « la clef est absente » et la
   branche ne s'allume jamais. `array_key_exists`, partout où l'on cherche un pendant.
+- **Une virgule peut séparer deux instructions, pas seulement deux compléments.** « Each
+  player looks at the top 5 cards…, chooses one, then recycles the rest » est *une* phrase et
+  *trois* ordres. Le chemin qui retire le sujet travaille sur une liste de tokens dont la
+  ponctuation a déjà été filtrée : les virgules avaient disparu avant que quoi que ce soit
+  puisse les voir. Corrigé comme une **normalisation de phrase** (on recopie le sujet et on
+  découpe), pas comme un nouveau chemin d'analyse — les clauses rejoignent ainsi la machinerie
+  de vivier existante au lieu d'en demander une seconde copie.
+- **Un groupe qui « garde le reste » ne garde pas le reste d'un vivier.** « Each player chooses
+  2 units, 2 gear, 2 runes, and 2 cards in their hands. Recycle **the rest**. » n'a pas de
+  vivier unique : le reste se **distribue** sur les quatre choix. Une fois vu, il s'écrit avec
+  `excludes`, qui existait déjà.
 - **Deux `Choose` ne sont pas forcément ambigus.** Le refus « exactement un Choose » est juste
   en général et faux quand chaque pronom porte son propre discriminateur : « Counter THAT
   SPELL and give THAT UNIT… » (Riposte) nomme le **type de carte** à chaque fois, et chaque
@@ -284,10 +297,16 @@ des règles de grammaire déjà connues à un endroit qu'elles n'atteignaient pa
   cran plus haut : ce n'est pas la fente qui décide, c'est le filtre que la référence porte
   déjà.
 
-Six ajouts de vocabulaire, chacun pour une phrase que le corpus écrit et que rien ne savait
-dire : `location_of_event_param` et `replaced_by_self` (rôles), `is_at_same_location` et
-`is_same_controller` (conditions nommées), `BurnCostNode`,
-`ActionEffectNode.replacesPrevious`. Schéma **2.141**.
+Onze ajouts de vocabulaire au total, chacun pour une phrase que le corpus écrit et que rien
+ne savait dire : `location_of_event_param`, `replaced_by_self` et `eventParams` (références),
+`is_at_same_location`, `is_same_controller` et `is_chosen_champion` (conditions nommées),
+`BurnCostNode`, `ActionEffectNode.replacesPrevious`, `SelectorFilterNode.lacksTargetsFilter`,
+`RepeatEffectNode.until`, et deux `permissionId`. Schéma **2.147**.
+
+Trois d'entre eux sont des **duals** d'un champ existant (`lacksTargetsFilter` de
+`targetsFilter`, `is_at_same_location` de `is_different_location`, `until` de `times`) : quand
+une phrase ne rentre pas, regarder d'abord si le schéma dit déjà l'inverse — le contraire d'un
+champ est presque toujours moins cher qu'un concept neuf.
 
 Les deux conditions nommées sortent du même constat, et c'est peut-être le plus réutilisable
 de la série : **un groupe qui partage quelque chose avec lui-même n'a pas d'antécédent**.

@@ -13,6 +13,16 @@
         <div class="rb-pagehead">
             <h1 class="rb-pagehead__title">Decks</h1>
             <span class="rb-pagehead__count">{{ decks|length }}</span>
+            {#
+                Un formulaire et non un lien : la route crée une ligne en base, et un `GET`
+                qui écrit se déclenche au préchargement du navigateur. L'action reste cachée
+                aux visiteurs anonymes, qui n'ont pas de deck à eux.
+            #}
+            {% if app.user %}
+                <form method="post" action="{{ path('app_deck_new') }}" class="rb-pagehead__actions">
+                    <button type="submit" class="btn btn-primary btn-sm">New deck</button>
+                </form>
+            {% endif %}
         </div>
 
         {#
@@ -97,7 +107,7 @@
         } %}
 
         <div class="rb-table-wrap rb-table-wrap--auto">
-            <table class="table rb-table">
+            <table class="table rb-table" data-deck-list>
                 <caption class="visually-hidden">Decks, all games together</caption>
                 <thead>
                     <tr>
@@ -117,6 +127,9 @@
                                 Cards
                             </a>
                         </th>
+                        {# Actions du propriétaire. La colonne n'existe que pour quelqu'un de
+                           connecté : sinon elle serait vide sur toutes les lignes. #}
+                        {% if app.user %}<th scope="col">Actions</th>{% endif %}
                     </tr>
                 </thead>
                 <tbody>
@@ -153,6 +166,28 @@
                             </td>
                             <td class="rb-num">{{ summary.lines }}</td>
                             <td class="rb-num">{{ summary.copies }}</td>
+                            {% if app.user %}
+                                <td class="rb-rowactions">
+                                    {#
+                                        Seul le propriétaire voit ces actions, et un deck
+                                        préconstruit n'en a jamais : il est reconstruit par
+                                        `{jeu}:decks:import`, donc l'éditer serait perdu et
+                                        le supprimer ne durerait que jusqu'au prochain import.
+                                        Le serveur refuse de toute façon — c'est la même
+                                        règle dite deux fois, pas une seule.
+                                    #}
+                                    {% if deck.owner and deck.owner == app.user and not deck.imported %}
+                                        <a class="btn btn-secondary btn-sm"
+                                           href="{{ path('app_deck_build', { id: deck.id }) }}">Build</a>
+                                        <button type="button" class="rb-btn-icon"
+                                                data-delete-deck="{{ deck.id }}"
+                                                data-deck-name="{{ deck.name }}"
+                                                data-deck-cards="{{ summary.copies }}"
+                                                aria-label="Delete {{ deck.name }}"
+                                                title="Delete {{ deck.name }}">&times;</button>
+                                    {% endif %}
+                                </td>
+                            {% endif %}
                         </tr>
                     {% else %}
                         {# Le `thead` reste affiché : il dit ce que la table contiendrait. #}
@@ -184,4 +219,12 @@
     <footer class="container border-top py-4">
         <p class="text-body-secondary mb-0">Black Wall TCG — personal R&amp;D project.</p>
     </footer>
+{% endblock %}
+
+{% block javascripts %}
+    {% if app.user %}
+        {# Chargé seulement pour quelqu'un de connecté : sans propriétaire, aucun bouton de
+           suppression n'est rendu et le script n'aurait rien à écouter. #}
+        <script type="module" src="/js/deck-list.js"></script>
+    {% endif %}
 {% endblock %}

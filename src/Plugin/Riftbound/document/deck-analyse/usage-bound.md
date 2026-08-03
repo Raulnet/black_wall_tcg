@@ -180,10 +180,27 @@ Rumble Champion Deck (8 sur 19, play depuis le trash), Shen Champion Deck (4 sur
 Zed Champion Deck (3 sur 19, Flow). Les 8 autres ont `maxUses == copies` partout — la borne
 est neutre quand le deck n'a ni enabler ni Flow, ce qui est le comportement attendu.
 
-**Aucun deck du corpus n'est non borné** : les 3 cartes qui se rejouent elles-mêmes et
-`Endless Riches` ne sont dans aucune liste préconstruite. Le chemin `maxUses => null` est
-donc couvert par des fixtures, pas encore observé en vrai — exactement la situation où était
-Flow avant l'arrivée des decks Vendetta.
+**Le chemin non borné est enfin observé en vrai** (mesuré le 2026-08-03, deck `Endless
+Jinx`). Il est resté le dernier mode d'un KPI à n'exister qu'en fixture, exactement là où
+était Flow avant les decks Vendetta — et le premier deck à le déclencher répond de la façon
+la plus radicale possible :
+
+| | Valeur |
+|---|---|
+| Cartes distinctes du main deck | 16 |
+| Cartes à `maxUses: null` | **16 — toutes** |
+| Dont `selfLooping` | 1 (`Super Mega Death Rocket!`) |
+
+**Trois `Endless Riches` suffisent à faire sauter le plafond du deck entier** : la permission
+« you may play cards from your trash » n'a ni filtre ni compte, donc elle ne borne plus une
+carte mais la liste. C'est ce que la charge utile est censée dire, et c'est la première fois
+qu'un vrai deck le dit.
+
+`Super Mega Death Rocket!` est le second axe, et il vaut d'être lu à part : il se rejoue
+lui-même sans que rien ne le bannisse (`selfLooping: true`, `selfReplayable: false` — ce n'est
+pas Flow, dont la 829.1.b bannit justement la copie rejouée). Sa borne serait `null` même sans
+`Endless Riches` — ce que la permission générale masque ici, puisque tout l'est déjà. Un deck
+qui jouerait le Rocket **sans** la permission reste donc la mesure isolée qui manque.
 
 <a id="flow"></a>
 ## État des données (mesuré, 2026-08-02)
@@ -312,11 +329,15 @@ que la seule qualité de l'AST : `RiftboundRecursionProfilerTest` a échoué au 
 et a nommé les trois cartes. Voir `docs/CLAUDE_CODE_HANDOFF.md#metrique` pour la mesure
 avant/après.
 
-**Aucun des 16 decks importés ne joue ces trois cartes**, donc aucune borne mesurée en
-[la mesure sur le corpus](usage-bound.md#corpus) ne bouge — exactement la même situation que
-`ven-103-166` plus haut, et la même leçon : le trou était réel et gratuit à corriger tant
-qu'aucun deck ne l'exerçait. Il serait devenu coûteux et invisible au premier deck qui joue
-Spectral Matron.
+**Une des trois est jouée, et c'est ce qui rend le cas instructif** (correction du
+2026-08-03 : cette section affirmait le contraire, en contradiction avec
+[la mesure sur le corpus](usage-bound.md#corpus) quelques paragraphes plus haut). `Rumble,
+Hotheaded` est dans le Rumble Champion Deck, et c'est exactement la carte qui y débloque les
+8 bornes non triviales mesurées : la borne de ce deck **était** sous-estimée en silence, elle
+ne l'est plus. Les deux autres — `Spectral Matron` et l'impression alternative de Rumble — ne
+sont dans aucune liste, donc pour elles la leçon reste celle de `ven-103-166` plus haut : le
+trou était gratuit à corriger tant qu'aucun deck ne l'exerçait, et serait devenu coûteux et
+invisible au premier qui l'aurait fait.
 
 **Le cas `self` a forcé une correction sur le `return` aussi.** Une carte qui se ramène
 elle-même depuis le trash n'a **pas de borne** : rien ne la bannit, donc le cycle

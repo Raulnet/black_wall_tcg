@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Kpi\RiftboundComboKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundDrawKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundPermissionKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundResourceKpi;
+use App\Plugin\Riftbound\Kpi\RiftboundSupplyKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundUsageBound;
 
 /**
@@ -27,9 +28,10 @@ use App\Plugin\Riftbound\Kpi\RiftboundUsageBound;
  * | Classe                   | KPI                    | Population                     |
  * |--------------------------|------------------------|--------------------------------|
  * | `RiftboundDrawKpi`       | 1,2,3,5,7,9,12,14      | main deck seul                 |
- * | `RiftboundResourceKpi`   | 4,8,10,11,13,15,16,17  | main deck × rune deck          |
+ * | `RiftboundResourceKpi`   | 4,8,10,11,15,16,17     | main deck × rune deck          |
+ * | `RiftboundSupplyKpi`     | 13,27                  | ce que le deck se fournit      |
  * | `RiftboundComboKpi`      | 6                      | main deck, par groupes         |
- * | `RiftboundBoardKpi`      | 18,19,21,23,24         | unités et battlefields         |
+ * | `RiftboundBoardKpi`      | 18,19,21,23,24,26      | unités et battlefields         |
  * | `RiftboundPermissionKpi` | 20,22,25               | des permissions, aucune pile   |
  * | `RiftboundUsageBound`    | maxUses                | ni l'un ni l'autre — pas une probabilité |
  *
@@ -72,8 +74,25 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
      * - `1.1` — KPI 23 (removal), 24 (tokens) and 25 (legality). Minor: no existing answer
      *   moved, three payloads appeared, so a 1.0 and a 1.1 analysis stay comparable on the
      *   22 KPI they share.
+     * - `2.0` — KPI 26 (points scored off a Battlefield), **and a corrected KPI 13**. The
+     *   major is for the correction, not for the addition: `drawPotential` used to skip any
+     *   draw whose clause the grammar had left half-parsed, a guard that went inert the day
+     *   the corpus reached zero unparsed context. The clauses came back, "draw 1 for each
+     *   battlefield you or allies control" was counted as a flat 1, and `Right of Conquest`
+     *   doubled its stated draw. Scaled draws are now read as what they are — a number only
+     *   the board knows — and reported as `scaledCards` rather than guessed at, so a 1.x and
+     *   a 2.x `drawPotential` are **not** comparable.
+     *   The same major also carries the Battlefields the **main deck** makes: `Baron Nashor`
+     *   adds one to the board and `Green Father` swaps the scored one, so `tokenPressure`
+     *   stopped counting a Battlefield token as a body and `battlefieldSelection` stopped
+     *   answering with the setup count alone (`maxInPlay`, `certain`).
+     * - `2.1` — KPI 27 (the resources the deck adds to its own Rune Pool) and the
+     *   `extraRunesByTurn` input it exists beside. Minor: at the default empty input no stored
+     *   number moves, because `runesChannelled()` adds zero. It is the rune twin of the
+     *   draw pair that has existed since 1.0, and its absence made a deck holding nine `Seal
+     *   of Focus` read exactly like a deck holding none.
      */
-    public const ALGORITHM_VERSION = '1.1';
+    public const ALGORITHM_VERSION = '2.1';
 
     /** The section ids of the stored composition snapshot, in deck-list order. */
     private const SNAPSHOT_SECTIONS = ['legend', 'champion', 'main', 'rune', 'battlefield', 'sideboard'];
@@ -81,8 +100,10 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
     /**
      * Rules-grounded defaults; a caller override always wins. `targetCards`, `combos` and
      * `roles` left empty mean "derive them from the deck" rather than "compute nothing";
-     * `extraDrawsByTurn`, `burnByTurn` and `sideboard` left empty mean "none", never "a
-     * sensible amount".
+     * `extraDrawsByTurn`, `extraRunesByTurn`, `burnByTurn` and `sideboard` left empty mean
+     * "none", never "a sensible amount". The two draw/rune inputs are **not** written the same
+     * way: cards seen accumulate, the Rune Pool empties every turn (rule 167), so
+     * `extraRunesByTurn` is a rate per turn where `extraDrawsByTurn` is a running total.
      *
      * `consistencyThreshold` is the one number here that no rule dictates. It sits at 0.5 —
      * the point where a card is more likely held than not — because the 0.85 it started at
@@ -101,9 +122,11 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         'drawsPerTurn' => 1,
         'extraDrawsByTurn' => [],
         'burnByTurn' => [],
+        'extraRunesByTurn' => [],
         'runesPerTurn' => 2,
         'extraRuneOnTheDraw' => 1,
         'battlefieldsInPlay' => 2,
+        'victoryScore' => 8,
         'maxCopies' => 3,
         'consistencyThreshold' => 0.5,
         'floodThreshold' => 2,
@@ -122,6 +145,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         private readonly RiftboundUsageBound $usageBound,
         private readonly RiftboundBoardKpi $boardKpi,
         private readonly RiftboundPermissionKpi $permissionKpi,
+        private readonly RiftboundSupplyKpi $supplyKpi,
         private readonly RiftboundSideboardSubstitution $sideboard,
     ) {
     }
@@ -161,7 +185,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
             playability: $this->resourceKpi->playability($composition, $window),
             openingHandKeep: $this->resourceKpi->openingHandKeep($composition, $window),
             deckExhaustion: $this->drawKpi->deckExhaustion($window),
-            drawPotential: $this->resourceKpi->drawPotential($composition, $window),
+            drawPotential: $this->supplyKpi->drawPotential($composition, $window),
             costCurve: $this->drawKpi->costCurve($composition, $window),
             domainBalance: $this->resourceKpi->domainBalance($composition, $window),
             runeEconomy: $this->resourceKpi->runeEconomy($composition, $window),
@@ -174,6 +198,8 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
             removalDensity: $this->boardKpi->removalDensity($composition, $window),
             tokenPressure: $this->boardKpi->tokenPressure($composition, $window),
             legality: $this->permissionKpi->legality($composition, $window),
+            pointScoring: $this->boardKpi->pointScoring($composition, $window),
+            runePotential: $this->supplyKpi->runePotential($composition, $window),
             maxUses: $this->usageBound->maxUses($composition, $window),
             cards: $this->snapshot($composition),
             parameters: $parameters,

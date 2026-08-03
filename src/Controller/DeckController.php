@@ -9,10 +9,17 @@ use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Query\DeckAnalysisSummary;
 use App\Core\Deck\Query\DeckListFilter;
 use App\Core\Game\Context\CurrentGame;
+use App\Core\Game\Entity\Classification;
+use App\Plugin\Riftbound\Query\RiftboundCatalogFilter;
+use App\Repository\CardSetRepository;
+use App\Repository\ClassificationRepository;
 use App\Repository\DeckAnalyseRepository;
 use App\Repository\DeckCardRepository;
 use App\Repository\DeckRepository;
+use App\Repository\DomainRepository;
 use App\Repository\GameRepository;
+use App\User\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,6 +30,9 @@ final class DeckController extends AbstractController
 {
     /** Les trois vues de la composition (§12.3) ; la première est la vue par défaut. */
     private const VIEWS = ['list', 'grid', 'text'];
+
+    /** Le seul plugin qui expose un catalogue — voir `build()`. */
+    private const BUILDABLE_GAME = 'riftbound';
 
     /**
      * Decks collection, all games together. The filters are read from the query string,
@@ -95,6 +105,102 @@ final class DeckController extends AbstractController
             // analysé » avec la commande, comme l'impose §14.3 pour un artefact absent.
             'analysis' => $analysis !== null ? DeckAnalysisSummary::fromAnalysis($analysis) : null,
             'view' => in_array($view, self::VIEWS, true) ? $view : self::VIEWS[0],
+        ]);
+    }
+
+    /**
+     * Crée un brouillon vide et ouvre le builder dessus.
+     *
+     * **`POST` et non `GET`**, contrairement au `/decks/new` de la spécification : une route
+     * qui écrit en base ne peut pas être un `GET`, que les navigateurs déclenchent au
+     * préchargement d'un lien et que n'importe quel crawler suivrait. Le lien qui y mène est
+     * donc un petit formulaire, pas un `<a>`.
+     *
+     * Le deck naît **avec un propriétaire** : c'est ce qui le distingue des seize listes
+     * préconstruites, qu'aucune écriture ne doit atteindre (`Deck::$imported`).
+     */
+    #[Route('/new', name: 'app_deck_new', methods: ['POST'])]
+    public function create(
+        Request $request,
+        GameRepository $gameRepository,
+        EntityManagerInterface $entityManager,
+        CurrentGame $currentGame,
+    ): Response {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            return $this->redirectToRoute('app_login');
+        }
+
+        $game = $gameRepository->findOneBy(['slug' => self::BUILDABLE_GAME]);
+        if ($game === null) {
+            throw $this->createNotFoundException('No Riftbound game — run `make db` first.');
+        }
+
+        $deck = new Deck();
+        $deck->setName($this->draftName($request));
+        $deck->setGame($game);
+        $deck->setOwner($user);
+
+        $entityManager->persist($deck);
+        $entityManager->flush();
+
+        $currentGame->remember($game);
+
+        return $this->redirectToRoute('app_deck_build', ['id' => $deck->getId()]);
+    }
+
+    /** Un nom donné, sinon un nom neutre : un deck sans nom ne se retrouve pas dans une liste. */
+    private function draftName(Request $request): string
+    {
+        $name = trim((string) $request->request->get('name', ''));
+
+        return $name !== '' ? mb_substr($name, 0, 255) : 'New deck';
+    }
+
+    /**
+     * Deck builder — `docs/getdesign.md` §8.1, archétype composite : un catalogue à gauche,
+     * l'objet en cours d'édition à droite.
+     *
+     * **Le jeu n'est pas un segment d'url**, contrairement au `/{game}/decks/{id}/build` que
+     * la spécification proposait : `.agent/routing.md` en fait une affaire de session et de
+     * query string, et il est de toute façon plus sûr de le lire sur le deck — un deck *a*
+     * un jeu, il ne le choisit pas.
+     *
+     * La coque est volontairement vide de cartes : tout ce que l'écran affiche est chargé en
+     * async par `public/js/deckbuilder/`. Ce qui est rendu ici, ce sont les **vocabulaires
+     * fermés** (domaines, types, sets) dont les boutons-bascule ont besoin, et les
+     * `<template>` que le JS clone — jamais du HTML construit par concaténation.
+     */
+    #[Route('/{id}/build', name: 'app_deck_build', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function build(
+        Deck $deck,
+        CardSetRepository $cardSetRepository,
+        DomainRepository $domainRepository,
+        ClassificationRepository $classificationRepository,
+        CurrentGame $currentGame,
+    ): Response {
+        $game = $deck->getGame();
+
+        // Un seul plugin sert un catalogue aujourd'hui, et l'écran le dit plutôt que de
+        // rendre une coque qui resterait vide sans expliquer pourquoi (`.agent/plugin.md`).
+        if ($game?->getSlug() !== self::BUILDABLE_GAME) {
+            throw $this->createNotFoundException(
+                sprintf('No deck builder for "%s" yet.', $game?->getSlug() ?? 'unknown game'),
+            );
+        }
+
+        $classifications = $classificationRepository->findAllGroupedByCategory();
+
+        return $this->render('deck/build.html.twig', [
+            'deck' => $deck,
+            'game' => $currentGame->remember($game),
+            'domains' => $domainRepository->findAllOrderedByName(),
+            // Seuls les types de carte alimentent les boutons-bascule : les super-types et
+            // les 200 tags ne sont pas un groupe de six valeurs fermées (`getdesign.md`
+            // §10.2), ils demanderaient un autre contrôle.
+            'cardTypes' => $classifications[Classification::CATEGORY_CARD_TYPE] ?? [],
+            'cardSets' => $cardSetRepository->findBy(['game' => $game], ['name' => 'ASC']),
+            'costCeiling' => RiftboundCatalogFilter::COST_CEILING,
         ]);
     }
 }

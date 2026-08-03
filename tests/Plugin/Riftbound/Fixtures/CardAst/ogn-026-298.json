@@ -1,0 +1,28 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-026-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "triggered",
+            "trigger": {
+                "events": [
+                    "held"
+                ],
+                "reference": {
+                    "role": "self"
+                }
+            },
+            "effect": {
+                "kind": "action",
+                "effectId": "add_resource",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "resource": "power"
+            }
+        }
+    ],
+    "diagnostics": []
+}

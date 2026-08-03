@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Kpi;
 
 use App\Core\Math\Hypergeometric;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardProfile;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
 
@@ -31,6 +32,12 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
  * *same* population — the deck's units — and exists to correct that KPI's own stated blind
  * spot: KPI 18 declares Might "the stat combat resolves on" while reading only the printed
  * value, and two keywords move it.
+ *
+ * KPI 26 is the one that reads **all four sections at once** — main deck, Chosen Champion,
+ * Champion Legend and Battlefields — and it belongs here for the same reason as the rest: it
+ * measures the way the game ends. Every other KPI of this class assumes points come from
+ * standing on a Battlefield; that one measures the cards that score without doing so, which
+ * is the same question read from the other side.
  */
 final class RiftboundBoardKpi
 {
@@ -176,11 +183,37 @@ final class RiftboundBoardKpi
      * the deck has removed the variance itself, and its Battlefield ability can be reasoned
      * on as a given.
      *
+     * **`inPlay` is a setup count, not a constant, and the main deck can change it.** Rule
+     * 485.4 puts two Battlefields on the table in a Duel, which is what the parameter says —
+     * but `Baron Nashor` adds the Baron Pit **token** to the board as it is played, and that
+     * is a third one. Points are scored one per Battlefield held per turn (469.2), so a deck
+     * that can add a Battlefield can score on a table the rules never set up; reading `inPlay`
+     * as the whole answer would miss it entirely. `tokenBattlefields` counts those copies, and
+     * `maxInPlay` is what the table can reach once they resolve.
+     *
+     * `replacementBattlefields` is the other half, and it moves no count: `Green Father` swaps
+     * the Battlefield just scored for a Brush token. The *number* is unchanged, the ability on
+     * the table is not — so a KPI announcing "the Battlefield this deck will play with" must
+     * not read as certain when the deck can swap it mid-game. Six corpus cards between the two,
+     * and no KPI saw either shape before.
+     *
+     * **Both are looked for in every section, not in the main deck.** `Green Father` is a
+     * Champion Legend: it never leaves its zone (174.2), is never drawn, and acts all game.
+     * A scan of the drawn pile alone answered `0` on a deck built around it — the same
+     * wrong-population mistake `tokenPressure()` made with the Baron Pit, one layer up.
+     * `guaranteedMaker` says the maker is one of those, because "one copy in forty" and
+     * "always on the table" are not the same claim.
+     *
      * @return array{
      *     provided: int,
      *     selected: int,
      *     inPlay: int,
+     *     maxInPlay: int,
+     *     tokenBattlefields: int,
+     *     replacementBattlefields: int,
+     *     guaranteedMaker: bool,
      *     certain: bool,
+     *     astCoverage: array{cards: int, withAst: int},
      *     byCard: array<string, array{name: string, copies: int, probability: float}>
      * }
      */
@@ -202,14 +235,85 @@ final class RiftboundBoardKpi
             ];
         }
 
+        $makers = $this->battlefieldMakers($composition, $window);
+        $inPlay = (int) $window->parameters['battlefieldsInPlay'];
+
         return [
             'provided' => $provided,
             // Rule 485.5: exactly one of the three reaches the table, whatever the count.
             'selected' => $provided > 0 ? 1 : 0,
-            'inPlay' => (int) $window->parameters['battlefieldsInPlay'],
-            'certain' => count($byCard) === 1,
+            'inPlay' => $inPlay,
+            // One added Battlefield, however many copies can add it: `Baron Nashor` adds the
+            // Baron Pit "if it's not there already", so copies are redundancy, not a fourth
+            // Battlefield. A card adding an unconditional one would need this reread.
+            'maxInPlay' => $inPlay + ($makers['added'] > 0 ? 1 : 0),
+            'tokenBattlefields' => $makers['added'],
+            'replacementBattlefields' => $makers['replaced'],
+            // True when a maker sits outside the drawn pile — a Legend or the Chosen Champion,
+            // neither of which is ever drawn (174.2, 103.2.a.1). `Green Father` is exactly
+            // that, and a count alone would read it as one copy among forty.
+            'guaranteedMaker' => $makers['guaranteed'],
+            'certain' => count($byCard) === 1 && $makers['replaced'] === 0,
+            'astCoverage' => ['cards' => $makers['cardsRead'], 'withAst' => $makers['withAst']],
             'byCard' => $byCard,
         ];
+    }
+
+    /**
+     * Main deck copies that add a Battlefield to the board, or replace one with a token.
+     *
+     * @return array{added: int, replaced: int, cardsRead: int, withAst: int}
+     */
+    private function battlefieldMakers(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $totals = ['added' => 0, 'replaced' => 0, 'guaranteed' => false, 'cardsRead' => 0, 'withAst' => 0];
+
+        foreach ($this->sectionedCards($composition, $window) as $section => $pile) {
+            foreach ($pile as $entry) {
+                ++$totals['cardsRead'];
+                $profile = $this->recursionProfiler->profile($entry['card']);
+                $totals['withAst'] += $profile->astAvailable ? 1 : 0;
+
+                $makes = false;
+                foreach (['added', 'replaced'] as $kind) {
+                    $makes = $makes || $profile->battlefieldTokens[$kind] > 0;
+                    $totals[$kind] += $profile->battlefieldTokens[$kind] > 0 ? $entry['quantity'] : 0;
+                }
+
+                $totals['guaranteed'] = $totals['guaranteed'] || ($makes && $section !== 'main');
+            }
+        }
+
+        return $totals;
+    }
+
+    /**
+     * Every section that can hold a card doing something, keyed by section.
+     *
+     * Written once because reading only the main deck is the mistake this class has now made
+     * twice: `Green Father` is a **Champion Legend** that swaps the Battlefield it just
+     * scored, and a KPI scanning the drawn pile alone reports zero on the very card a deck is
+     * built around. The Legend never leaves its zone (174.2) and the Chosen Champion starts
+     * outside the deck (103.2.a.1) — neither is ever drawn, and both act all game.
+     *
+     * The main deck goes through `targetCards()` so a caller restricting the analysis to a few
+     * cards still restricts this; the other sections hold one pile each and are read whole.
+     *
+     * @return array<string, array<string, array{card: CardRiftbound, quantity: int}>>
+     */
+    private function sectionedCards(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $piles = ['main' => $window->targetCards($composition), 'battlefield' => $composition->battlefields];
+
+        foreach (['champion' => $composition->chosenChampion, 'legend' => $composition->championLegend] as $s => $c) {
+            $piles[$s] = $c === null ? [] : [(string) $c->getOriginId() => ['card' => $c, 'quantity' => 1]];
+        }
+
+        return $piles;
     }
 
     /**
@@ -506,7 +610,7 @@ final class RiftboundBoardKpi
             'counterCopies' => $answers['counterCopies'],
             'byEffect' => $byEffect,
             'astCoverage' => ['cards' => $answers['cardsRead'], 'withAst' => $answers['withAst']],
-            'byTurn' => $this->removalByTurn($answers['cards'], $copies, $window),
+            'byTurn' => $this->inHandByTurn($answers['cards'], $copies, $window),
         ];
     }
 
@@ -576,6 +680,274 @@ final class RiftboundBoardKpi
     }
 
     /**
+     * KPI 26 — the points the deck scores **without conquering or holding**.
+     *
+     * The game is won at 8 Victory Score (rule 194.3) and points normally come from taking or
+     * keeping a Battlefield (469.2) — which is what KPI 18 and 19 measure, and what every
+     * other KPI of this class ultimately serves. But 22 corpus cards score a point *directly*,
+     * and until this KPI nothing read them: the one route to victory that does not go through
+     * a body standing on a Battlefield was invisible to an analysis of 25 KPI.
+     *
+     * **`offBattlefieldCopies` is the number to read.** A point behind "when I conquer"
+     * (Tryndamere, Nasus, Swain) is a bonus on the normal route, not an alternative to it —
+     * the Battlefield still has to be taken. A point behind an activated cost (`Renata Glasc`
+     * pays 4 Energy, 4 Mind runes and exhausts), a Phase starting (`Bottled Constellation`
+     * kills three friendlies at the start of the Main Phase) or a movement (`Yasuo` on his
+     * third move of a turn) is scored on an empty board if the resources are there. The split
+     * is `RiftboundRecursionProfiler::BATTLEFIELD_BOUND_EVENTS`, grounded in the Scoring
+     * events of the rules rather than in a reading of the card.
+     *
+     * **Three populations, three kinds of certainty**, and mixing them into one count would
+     * be the sign error this KPI is most exposed to:
+     *
+     * - the **main deck** copies are drawn for, so they carry the usual `inHand` / `payable`
+     *   pair — `byTurn` is about those and nothing else;
+     * - the **Chosen Champion** and the **Champion Legend** are never drawn (103.2.a.1,
+     *   174.2): their points are `guaranteedPoints`, the same free access `boardPressure()`
+     *   reports as `guaranteedMight`;
+     * - a **Battlefield** is a one-in-three draw at setup (485.5), so its points are weighted
+     *   by that probability — `battlefieldPoints` is an expectation, not a count. Reading a
+     *   Battlefield's ability as always present overstates the deck by a factor of three,
+     *   which is the whole reason KPI 19 exists.
+     *
+     * `symmetricCards` counts the sources that score for **every** player (`The Arena's
+     * Greatest`): they are excluded from every total above, because a point both players get
+     * moves the clock without moving the race — but a deck that shortens the game for both is
+     * saying something, so the count is reported rather than dropped.
+     *
+     * **`paidCards` is the difference the ability kind hides.** `Power Nexus` scores "when you
+     * hold here" in the same words as `Ahri, Alluring` — and first demands 4 Power, every time.
+     * 4 of the corpus's 24 sources sit behind a payment, and a point that must be bought is not
+     * the point a total of "1" suggests. What it costs is left to the card: a Power, three
+     * friendly units killed and an exhaust are not summable into one number, and inventing a
+     * currency to compare them is the mistake `combatModifiers()` avoids around Tank.
+     *
+     * `winConditionCards` is kept strictly apart: `The Grand Plaza` and `Gutter Palace` end
+     * the game outright on a board condition rather than on Victory Score, and adding an
+     * outright win into a point total would invent a currency — the same line
+     * `combatModifiers()` draws around Tank and Backline.
+     *
+     * **What it is not.** It counts what one resolution scores, never how often the trigger
+     * fires: `Renata Glasc` scores 1 point *per activation*, and how many activations a game
+     * affords is a play decision this layer never takes. It also says nothing about the extra
+     * turns of `Time Warp` — an extra turn is an extra chance to hold, which converts to
+     * points only through a board state. And a point **denied** is out of scope: one corpus
+     * card (`ven-053-166`) replaces the opponent's first scores with a draw, which the AST
+     * models as a replacement of the event rather than as a `gain_point`, so no count here
+     * sees it.
+     *
+     * @return array{
+     *     victoryScore: int,
+     *     scoringCards: int,
+     *     scoringCopies: int,
+     *     offBattlefieldCopies: int,
+     *     scoringShare: float,
+     *     guaranteedPoints: int,
+     *     battlefieldPoints: float,
+     *     symmetricCards: int,
+     *     winConditionCards: int,
+     *     paidCards: int,
+     *     byKind: array<string, int>,
+     *     bySection: array<string, int>,
+     *     byCard: array<string, array{
+     *         name: string,
+     *         section: string,
+     *         copies: int,
+     *         points: int,
+     *         kind: string,
+     *         battlefieldBound: bool,
+     *         paid: bool,
+     *         scope: string,
+     *         probability: float|null
+     *     }>,
+     *     astCoverage: array{cards: int, withAst: int},
+     *     byTurn: array<int, array{
+     *         runesInPlay: int,
+     *         affordableCopies: int,
+     *         inHand: float,
+     *         payable: float
+     *     }>
+     * }
+     */
+    public function pointScoring(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $sources = $this->scoringSources($composition, $window);
+
+        $totals = array_fill_keys(['copies', 'offBattlefield', 'symmetric', 'wins', 'paid'], 0);
+        $byKind = [];
+        $bySection = [];
+        $guaranteed = 0;
+        $battlefieldPoints = 0.0;
+        $drawn = [];
+
+        foreach ($sources['byCard'] as $card) {
+            $bySection[$card['section']] = ($bySection[$card['section']] ?? 0) + $card['copies'];
+            $totals['wins'] += $card['winConditions'];
+
+            if ($card['scope'] === 'symmetric') {
+                ++$totals['symmetric'];
+
+                continue;
+            }
+
+            $byKind[$card['kind']] = ($byKind[$card['kind']] ?? 0) + $card['copies'];
+            $totals['paid'] += $card['paid'] ? 1 : 0;
+
+            match ($card['section']) {
+                'main' => $drawn[] = $card,
+                'battlefield' => $battlefieldPoints += $card['points'] * ($card['probability'] ?? 0.0),
+                default => $guaranteed += $card['points'],
+            };
+        }
+
+        foreach ($drawn as $card) {
+            $totals['copies'] += $card['copies'];
+            $totals['offBattlefield'] += $card['battlefieldBound'] ? 0 : $card['copies'];
+        }
+
+        ksort($byKind);
+        ksort($bySection);
+
+        return [
+            'victoryScore' => (int) $window->parameters['victoryScore'],
+            'scoringCards' => count($sources['byCard']),
+            'scoringCopies' => $totals['copies'],
+            'offBattlefieldCopies' => $totals['offBattlefield'],
+            'scoringShare' => $window->round(
+                $window->mainDeckSize > 0 ? $totals['copies'] / $window->mainDeckSize : 0.0,
+            ),
+            'guaranteedPoints' => $guaranteed,
+            'battlefieldPoints' => $window->round($battlefieldPoints),
+            'symmetricCards' => $totals['symmetric'],
+            'winConditionCards' => $totals['wins'],
+            'paidCards' => $totals['paid'],
+            'byKind' => $byKind,
+            'bySection' => $bySection,
+            'byCard' => array_map(
+                static fn (array $card): array => [
+                    'name' => $card['name'],
+                    'section' => $card['section'],
+                    'copies' => $card['copies'],
+                    'points' => $card['points'],
+                    'kind' => $card['kind'],
+                    'battlefieldBound' => $card['battlefieldBound'],
+                    'paid' => $card['paid'],
+                    'scope' => $card['scope'],
+                    'probability' => $card['probability'],
+                ],
+                $sources['byCard'],
+            ),
+            'astCoverage' => ['cards' => $sources['cardsRead'], 'withAst' => $sources['withAst']],
+            'byTurn' => $this->inHandByTurn($drawn, $totals['copies'], $window),
+        ];
+    }
+
+    /**
+     * Every card of the deck that scores, whichever section it sits in — the only KPI here
+     * that reads all four, because a point is worth the same wherever it comes from while the
+     * *certainty* of reaching it is not.
+     *
+     * A card is kept when it scores for its controller, for every player, or when it wins the
+     * game outright. `probability` is the setup weight of rule 485.5 for a Battlefield and
+     * `null` everywhere else — `null` rather than `1.0` so a reader cannot mistake a certainty
+     * for a computed probability.
+     *
+     * @return array{
+     *     byCard: array<string, array{
+     *         name: string, section: string, copies: int, points: int, kind: string,
+     *         battlefieldBound: bool, scope: string, probability: float|null,
+     *         winConditions: int, cost: int
+     *     }>,
+     *     cardsRead: int,
+     *     withAst: int
+     * }
+     */
+    private function scoringSources(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $battlefields = 0;
+        foreach ($composition->battlefields as $entry) {
+            $battlefields += $entry['quantity'];
+        }
+
+        $piles = $this->sectionedCards($composition, $window);
+
+        $byCard = [];
+        $cardsRead = 0;
+        $withAst = 0;
+
+        foreach ($piles as $section => $pile) {
+            foreach ($pile as $originId => $entry) {
+                ++$cardsRead;
+                $profile = $this->recursionProfiler->profile($entry['card']);
+                $withAst += $profile->astAvailable ? 1 : 0;
+
+                if ($profile->pointGains === [] && $profile->winConditions === 0) {
+                    continue;
+                }
+
+                $byCard[(string) $originId] = [
+                    ...$this->scoringShape($profile),
+                    'name' => $window->cardName($entry['card'], (string) $originId),
+                    'section' => $section,
+                    'copies' => $entry['quantity'],
+                    'winConditions' => $profile->winConditions,
+                    'cost' => $entry['card']->getConvertedCost(),
+                    'probability' => $section === 'battlefield' && $battlefields > 0
+                        ? $window->round($entry['quantity'] / $battlefields)
+                        : null,
+                ];
+            }
+        }
+
+        return ['byCard' => $byCard, 'cardsRead' => $cardsRead, 'withAst' => $withAst];
+    }
+
+    /**
+     * The scoring facts of one card, collapsed to one row: the points it scores per
+     * resolution, the ability kind that scores them, and whether a Battlefield is required.
+     *
+     * A card carrying several point sources — `Draven, Audacious` has two, one of which scores
+     * for an *opponent* and is dropped by the profiler — takes the most permissive reading of
+     * each axis: any source reachable off a Battlefield makes the card an off-Battlefield one.
+     * A win-condition-only card (`The Grand Plaza`) scores no point and says so with `0`.
+     *
+     * @return array{points: int, kind: string, battlefieldBound: bool, scope: string, paid: bool}
+     */
+    private function scoringShape(RiftboundCardProfile $profile): array
+    {
+        // A card whose every source is symmetric scores nothing *for this player*; the rest of
+        // the row then describes those symmetric sources, since they are all it has.
+        $scope = $profile->pointGains !== [] && $profile->scoredPoints() === 0 ? 'symmetric' : 'self';
+
+        $kinds = [];
+        $bound = null;
+        $paid = null;
+        foreach ($profile->pointGains as $gain) {
+            if ($gain['scope'] !== $scope) {
+                continue;
+            }
+
+            $kinds[] = $gain['kind'];
+            // "All of them", not "any of them": `paid` must mean "this card never gives the
+            // point away", the stronger claim. A card with one free source is not a paid one.
+            $bound = ($bound ?? true) && $gain['battlefieldBound'];
+            $paid = ($paid ?? true) && $gain['paid'];
+        }
+
+        return [
+            'points' => $profile->scoredPoints(),
+            'kind' => $kinds === [] ? 'win_condition' : implode('+', array_values(array_unique($kinds))),
+            'battlefieldBound' => $bound ?? false,
+            'scope' => $scope,
+            'paid' => $paid ?? false,
+        ];
+    }
+
+    /**
      * Main deck cards carrying at least one enemy-facing removal effect.
      *
      * @return array{
@@ -628,13 +1000,18 @@ final class RiftboundBoardKpi
     }
 
     /**
-     * @param list<array{copies: int, cost: int, effects: list<string>, unconditional: bool}> $cards
+     * The two questions no single payload answered — is one of these cards in hand by turn T,
+     * and can that turn pay for it — over any set of main deck rows carrying a cost and a copy
+     * count. Shared by KPI 23 and KPI 26 so the pair keeps meaning the same thing in both:
+     * `payable` is the joint reading and `inHand` its ceiling, colour left to `playability()`.
+     *
+     * @param list<array{copies: int, cost: int, ...}> $cards
      *
      * @return array<int, array{
      *     runesInPlay: int, affordableCopies: int, inHand: float, payable: float
      * }>
      */
-    private function removalByTurn(array $cards, int $copies, RiftboundAnalysisWindow $window): array
+    private function inHandByTurn(array $cards, int $copies, RiftboundAnalysisWindow $window): array
     {
         $byTurn = [];
         foreach ($window->turns as $turn) {

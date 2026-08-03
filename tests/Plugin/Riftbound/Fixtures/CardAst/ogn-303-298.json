@@ -1,0 +1,26 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-303-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "triggered",
+            "trigger": {
+                "events": [
+                    "held"
+                ],
+                "reference": {
+                    "role": "controller"
+                }
+            },
+            "effect": {
+                "kind": "action",
+                "effectId": "win_game",
+                "source": {
+                    "role": "controller"
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

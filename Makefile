@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create rules-import rules-import-all decks-import vendor-install load-fixtures ast-report ast-gaps ast-generate
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test test-db vendor-install load-fixtures ast-report ast-gaps ast-generate
 
 GAME ?= riftbound
 # Rows listed by `make ast-report`; the aggregates above them are never truncated.
@@ -32,6 +32,7 @@ db: ## Drop, recreate the database, run all Doctrine migrations and load fixture
 	docker compose exec php php bin/console doctrine:migrations:migrate --no-interaction
 	$(MAKE) load-fixtures
 	$(MAKE) game-create GAME=$(GAME)
+	$(MAKE) card-thumbnails
 	$(MAKE) rules-import GAME=$(GAME)
 	$(MAKE) rules-import-all
 	$(MAKE) decks-import GAME=$(GAME)
@@ -56,6 +57,15 @@ docker-logs: ## Follow logs of all running Docker containers
 ## game-create: Create a game, its CardSets and import its cards (usage: make game-create GAME=riftbound)
 game-create: ## Create a game, its CardSets and import its cards (usage: make game-create GAME=riftbound)
 	docker compose exec php php bin/console $(GAME):game:create
+
+## card-thumbnails: Generate the catalogue-sized WebP of every mirrored Riftbound card image
+# Requires `game-create` first: it is what puts the source PNGs on disk. Idempotent and
+# cheap to re-run (existing files are skipped) — a full backfill is ~24 s for 1181 cards.
+# The deck builder catalogue depends on it: sixty printed-size PNGs would be 28 MB a page,
+# the same page in thumbnails is under 1 MB. A missing thumbnail is not fatal, the
+# catalogue just falls back to the full image.
+card-thumbnails: ## Generate the Riftbound card thumbnails used by the deck builder catalogue
+	docker compose exec php php bin/console riftbound:cards:thumbnails
 
 ## rules-import: Import a game's rulebook as GameRule/GameRuleText rows (usage: make rules-import GAME=riftbound)
 # Requires `game-create` first: the rules hang off a game. Runs before `decks-import` only
@@ -85,6 +95,23 @@ decks-import: ## Import a game's deck lists as Deck/DeckCard rows (usage: make d
 ### card-import: Import cards into the database via the card:dump command
 #card-import: ## Import cards into the database via the card:dump command
 #	docker compose exec php php bin/console card:dump
+
+## test: Run the PHPUnit suite
+# `APP_ENV=test` is passed explicitly and it is not redundant: the php container exports
+# `APP_ENV=dev`, which wins over the `force="true"` of `phpunit.dist.xml`. Without it the
+# functional tests die on `framework.test is not set to true`, an error that names none of
+# this. Unit tests do not care — which is why nobody noticed until the first WebTestCase.
+test: ## Run the PHPUnit suite
+	docker compose exec -e APP_ENV=test php php bin/phpunit $(ARGS)
+
+## test-db: Create, migrate and seed the separate test database used by functional tests
+# Doctrine derives `black_wall_tcg_test` from the `_test` suffix in the test environment, so
+# functional tests never touch the development data. Seeding is ~2 s: the card images are
+# already mirrored, so `game:create` only writes rows. Re-runnable.
+test-db: ## Create, migrate and seed the test database
+	docker compose exec -e APP_ENV=test php php bin/console doctrine:database:create --if-not-exists --no-interaction
+	docker compose exec -e APP_ENV=test php php bin/console doctrine:migrations:migrate --no-interaction
+	docker compose exec -e APP_ENV=test php php bin/console $(GAME):game:create
 
 ## vendor-install: Install PHP dependencies via Composer inside the php container
 vendor-install: ## Install PHP dependencies via Composer inside the php container

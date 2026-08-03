@@ -30,8 +30,8 @@ along the same Core/plugin line the code follows:
 - `docs/DECK_ANALYSE.md` — the **generic** layer: the `DeckAnalyseInterface` contract, the
   `DeckAnalyse` entity, `Hypergeometric`, and how to add a game. No rune, no rule number.
 - `src/Plugin/Riftbound/document/deck-analyse/` — everything **Riftbound**, sitting next to
-  the rulebook it cites (`RiftboundCoreRules_en_EN.md`): the game model, the 25 KPI split by
-  family (`kpi-draw`, `kpi-resources`, `kpi-combo`, `kpi-board`, `kpi-permission`), the usage
+  the rulebook it cites (`RiftboundCoreRules_en_EN.md`): the game model, the 27 KPI split by
+  family (`kpi-draw`, `kpi-resources`, `kpi-supply`, `kpi-combo`, `kpi-board`, `kpi-permission`), the usage
   bound (`usage-bound.md`), the open questions (`limits.md`) and how it is verified
   (`verification.md`).
 

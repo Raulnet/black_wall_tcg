@@ -1,0 +1,30 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-302-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "triggered",
+            "trigger": {
+                "events": [
+                    "held"
+                ],
+                "reference": {
+                    "role": "controller"
+                }
+            },
+            "effect": {
+                "kind": "action",
+                "effectId": "gain_point",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "source": {
+                    "role": "controller"
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

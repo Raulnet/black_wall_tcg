@@ -825,14 +825,28 @@ EN-TÊTE DE DECK   nom · domaines · Legend · légalité (checklist) · action
 ┌──────────────────────────────────────┬───────────────────────────┐
 │ COMPOSITION                          │ ANALYSE (COLLANTE)        │
 │   bascule Grille · Liste · Texte     │   2 KPI de tête           │
-│   1. Legend            1/1   r.173   │   Courbe de coût          │
-│   2. Battlefields      3/3   r.169   │   Équilibre de domaine    │
-│   3. Rune deck       12/12   r.160   │   Main d'ouverture        │
-│   4. Main deck       40/40   r.101.2 │   Santé (épuisement…)     │
-│   5. Sideboard        8/10   §20     │   Petits multiples        │
+│   1. Legend            1/1   103.1   │   Courbe de coût          │
+│   2. Champion          1/1   103.2.a │   Équilibre de domaine    │
+│   3. Battlefields      3/3   485.4.a │   Main d'ouverture        │
+│   4. Rune deck       12/12   103.3.a │   Santé (épuisement…)     │
+│   5. Main deck        ≥ 40   103.2   │   Petits multiples        │
+│   6. Sideboard        8/—    §20     │                           │
 └──────────────────────────────────────┴───────────────────────────┘
 ONGLETS   Analyse complète · Synergies · Parties · Versions
 ```
+
+Les numéros ci-dessus ont été **relus dans `RiftboundCoreRules_en_EN.md`** (2026-08-03) et
+remplacent les `r.173 / r.169 / r.160 / r.101.2` de la rédaction initiale, qui ne
+correspondaient à aucune règle du document. Trois écarts comptent plus que le renumérotage :
+
+- **Le Chosen Champion est un groupe à part entière** (`103.2.a`) et il est **compté dans les
+  40** (`103.2` : « A Main Deck of at least 40 cards: A Chosen Champion Unit, as well as… »).
+  Le corpus le range dans sa propre section — 39 + 1 — donc n'afficher que `main` montrerait
+  39/40 et déclarerait illégal chaque deck préconstruit du jeu.
+- **Le main deck est un plancher**, « at least 40 », pas une taille exacte : le compteur s'écrit
+  `≥ 40` et un deck de 42 cartes est légal.
+- **Le nombre de Battlefields vient du mode de jeu** (`103.4.a`), pas de la construction. Les
+  trois viennent de `485.4.a`, la règle du Duel — le seul mode que ce projet couvre.
 
 #### L'ordre des groupes n'est pas graphique
 
@@ -882,16 +896,38 @@ sa cause : il faut deviner quelle contrainte est violée. `.rb-legality` liste c
 avec son état et **le numéro de règle exact** :
 
 ```
-✓ Main deck 40 / 40                              101.2
-✓ Rune deck 12 / 12                              101.4
-✕ Battlefield « The Arena's Greatest » banni     484
-! Sideboard 8 / 10                               §20 — à confirmer
+✓ Main deck 41 (≥ 40)                            103.2
+✓ Rune deck 12 / 12                              103.3.a
+✕ Battlefield « The Arena's Greatest » banni     103.2.e
+✕ « Gust » hors identité de domaine (Fury/Order) 103.1.b
+! Sideboard 8 — aucune règle trouvée             §20 — à confirmer
 ✓ Contrainte Unique respectée                    825
 ```
 
 C'est l'application directe du principe §2.3 de `PROJECT_GUIDELINES.md` : une contrainte sans
 numéro de règle est une hypothèse, et doit s'afficher comme telle — d'où la ligne `!` sur le
-sideboard, dont la règle exacte est une question ouverte (§20).
+sideboard, dont le règlement ne parle **nulle part** (zéro occurrence, vérifié deux fois).
+
+**L'identité de domaine est la contrainte structurante, et elle manquait à cette liste.**
+`103.1.b` : toute carte du deck doit respecter la Domain Identity dictée par le Champion Legend
+— une carte multi-domaine n'est permise que dans une identité qui contient **tous** ses domaines
+(`103.1.b.4`), et la règle est rappelée séparément pour le rune deck (`103.3.a.1`) et les
+battlefields (`103.4.b`). Mesuré sur le corpus : les Legends portent deux domaines, donc poser
+un Legend rend **inéligibles les deux tiers des cartes** (403 sur 1181 pour `fury + order`).
+Ce n'est donc pas seulement une ligne de checklist, c'est le filtre par défaut du catalogue de
+construction.
+
+Deux autres contraintes du règlement, longtemps absentes de toute vérification, sont désormais
+dans la checklist : `103.4.c` (pas deux battlefields de même nom) et `825` (**Unique**, qui est
+littéralement une *Deck Constraint Permission*). La seconde repère le mot-clé sur sa forme
+**entre crochets** — `[Unique]`, la façon dont le corpus écrit tous ses mots-clés — parce que
+l'index faisant autorité (`KeywordDictionary.json`, artefacts CardAst) n'est pas en base et que
+l'y lire obligerait une vérification d'écran à ouvrir 1181 fichiers.
+
+**Une ligne en échec nomme ses coupables.** Chaque contrainte qui peut désigner des cartes porte
+leurs identifiants, ce qui rend son libellé cliquable jusqu'à la ligne fautive du panneau Deck ;
+une contrainte de taille, elle, n'accuse personne en particulier et reste du texte — un bouton
+sans destination est pire qu'une absence de bouton.
 
 #### Onglets secondaires
 
@@ -1592,9 +1628,14 @@ Marquées comme telles plutôt qu'implémentées comme réglées (principe §2.3
 - **Teintes exactes des six domaines** — les couleurs canoniques (rouge/vert/bleu/orange/jaune/
   violet) sont confirmées, mais les hex de §2.4 sont une adaptation néon contrainte par le
   contraste, pas les valeurs officielles. À recaler sur les visuels de rune officiels lorsqu'un
-  référentiel fiable existe. Note liée : `recherche-de-cartes-par-fonctionnement.md` signale que
-  **seul l'id `fury` est confirmé** côté données — les cinq autres ids sont à vérifier avant de
-  câbler les classes `.rb-domain--*`.
+  référentiel fiable existe.
+
+  **Les ids, eux, ne sont plus une hypothèse** (vérifiés en base le 2026-08-03) : la table
+  `domain` en porte **sept**, `chaos`, `mind`, `body`, `calm`, `fury`, `order` — et
+  `colorless`. Les six premiers ont leur classe `.rb-domain--*` ; **`colorless` n'en a pas**.
+  Il correspond à ce que le règlement appelle « no domain » (`163.1.a`), il couvre 78 cartes du
+  corpus, et n'étant contraint par aucune identité de domaine il est toujours éligible — donc
+  il lui faut un rendu neutre, pas une septième teinte qui le ferait passer pour un domaine.
 - **Rendu des symboles de domaine** — dépend de `SymbolDictionary.json` ; le format (police
   d'icônes, SVG inline, sprite) n'est pas tranché. Le SVG inline est le seul qui hérite de
   `currentColor` sans contournement (§12.2).

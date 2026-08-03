@@ -167,6 +167,151 @@ final class EffectWrapperParser
         // catalogue. Exact whole-clause match, same discipline as the entry above and for the
         // same reason: a permission node carries no _unparsedContext, so a partial match here
         // would lose the qualifier invisibly.
+        // "…return your Chosen Champion from your trash to your Champion Zone IF IT IS EMPTY."
+        // (Hallowed Tomb ogn-281-298) - a trailing condition on the DESTINATION: the return
+        // only happens while that zone holds nothing. Left unread the card returned the
+        // Champion unconditionally, which is the difference between a recursion engine and a
+        // one-shot.
+        //
+        // "it" is the zone the same clause just named, so the condition is built from the
+        // parsed action's own `toZone` rather than from an antecedent search - there is
+        // nothing to search for, the referent is one field away. Written as a negated
+        // existence over that zone, which is what "empty" means and what
+        // ExistenceConditionNode already says for every other zone question.
+        $tailAt = count($clauseTokens);
+        while ($tailAt > 0 && $clauseTokens[$tailAt - 1]->type === LexicalTokenType::Punctuation) {
+            $tailAt--;
+        }
+        if (array_slice($wholeClause, -4) === ['if', 'it', 'is', 'empty'] && count($wholeClause) > 4) {
+            $head = array_slice($clauseTokens, 0, $tailAt - 4);
+            $inner = $this->parse($head);
+            $zone = $inner['toZone'] ?? ($inner['effect']['toZone'] ?? null);
+            if (is_array($zone) && ($inner['kind'] ?? null) !== 'unresolved') {
+                return [
+                    'kind' => 'conditional',
+                    'condition' => [
+                        'kind' => 'existence',
+                        'negated' => true,
+                        'target' => [
+                            'bindingId' => null,
+                            'determiner' => 'a',
+                            'quantity' => null,
+                            'filter' => (object) [],
+                            'zone' => $zone,
+                            'reference' => null,
+                        ],
+                    ],
+                    'then' => $inner,
+                    'else' => null,
+                ];
+            }
+        }
+
+        // "REVEAL CARDS FROM THE TOP OF YOUR MAIN DECK UNTIL YOU REVEAL A UNIT." (Dazzling
+        // Aurora ogn-160-298) - a repetition bounded by a condition rather than a count, which
+        // `RepeatEffectNode.until` (schema 2.146) now carries. Read as a plain reveal it kept
+        // only the verb: a card revealing an unspecified number of unspecified cards, with the
+        // stopping rule - the whole point - in _unparsedContext.
+        //
+        // The condition is checked AFTER each iteration, which is what makes the unit that
+        // stops the loop a REVEALED one: the next sentence ("Play it") depends on that. The
+        // revealed card carries ActionEffectParser's own fixed `reveal_target_1` binding so
+        // both this condition and that sentence name the same object.
+        if ($wholeClause === ['reveal', 'card', 'from', 'the', 'top', 'of', 'your', 'main deck', 'until', 'you', 'reveal', 'a', 'unit']) {
+            $revealed = [
+                'bindingId' => 'reveal_target_1',
+                'determiner' => 'exactly',
+                'quantity' => ['kind' => 'constant', 'amount' => 1],
+                'filter' => [
+                    'cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+                    'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [],
+                    'excludes' => null,
+                ],
+                'zone' => ['zoneId' => 'main_deck', 'owner' => ['role' => 'controller'], 'position' => 'top'],
+                'reference' => null,
+            ];
+
+            return [
+                'kind' => 'repeat',
+                'times' => null,
+                'until' => [
+                    'kind' => 'matches_filter',
+                    'of' => ['role' => 'target_binding', 'targetBindingId' => 'reveal_target_1'],
+                    'filter' => [
+                        'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+                        'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [],
+                        'excludes' => null, 'statComparisons' => [], 'hasNamedTag' => null,
+                    ],
+                ],
+                'effect' => [
+                    'kind' => 'action', 'effectId' => 'reveal', 'amount' => null,
+                    'target' => $revealed, 'source' => null, 'fromZone' => null, 'toZone' => null,
+                    'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
+                    'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+                    '_unparsedContext' => [],
+                ],
+            ];
+        }
+
+        // "Each player looks at the top 5 cards of their Main Deck, CHOOSES ONE, then recycles
+        // the rest." (Promising Future ogn-115-298) - a bare selection from the pool the same
+        // sentence just established. Two things hid it: the third-person "chooses"
+        // canonicalises to the Action `choose`, not to the `chosen` every imperative "Choose
+        // a unit" produces, and the clause has no object of its own - "one" is the whole
+        // object phrase, and no target parser claims it.
+        //
+        // Built as the Choose it is, with `fromAmong` left dangling for the pool pass that
+        // already fills the "recycles the rest" step beside it - so both halves of the
+        // sentence end up pointing at the same five cards.
+        if ($wholeClause === ['choose', 'one'] || $wholeClause === ['chosen', 'one']) {
+            return [
+                'kind' => 'choose',
+                'target' => [
+                    'bindingId' => null,
+                    'determiner' => 'a',
+                    'quantity' => null,
+                    'filter' => (object) [],
+                    'zone' => null,
+                    'reference' => null,
+                    'fromAmong' => ['role' => 'target_binding', 'targetBindingId' => null],
+                ],
+            ];
+        }
+
+        // "BUFFS GIVE AN ADDITIONAL +1 [M] TO FRIENDLY UNITS THIS TURN." (Stand United
+        // ogn-053-298) - the sentence's SUBJECT is the word "Buffs", which lexes as the Action
+        // `buff`, so the clause became a second buff action and dropped everything after it:
+        // the card buffed a unit and said nothing about the effect it is named for.
+        //
+        // Rule 701 caps a unit at one Buff, so "buffs give an additional +1 to friendly units"
+        // is exactly "friendly units that are buffed get +1 more Might" - one modifier over
+        // the `is_buffed` predicate, with no need for a notion of modifying a Buff itself.
+        // The equivalence is what makes this expressible; without the cap it would not be.
+        if ($wholeClause === ['buff', 'give', 'a', 'additional', '1', 'might', 'to', 'you', 'unit', 'this turn']) {
+            return [
+                'kind' => 'modifier',
+                'layer' => 'arithmetic',
+                'operation' => 'increase',
+                'target' => [
+                    'bindingId' => null,
+                    'determiner' => 'each',
+                    'quantity' => null,
+                    'filter' => [
+                        'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                        'controller' => 'friendly', 'namedConditions' => ['is_buffed'],
+                        'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null,
+                        'statComparisons' => [], 'hasNamedTag' => null,
+                    ],
+                    'zone' => null,
+                    'reference' => null,
+                ],
+                'attribute' => 'might',
+                'amount' => ['kind' => 'constant', 'amount' => 1],
+                'grantedKeywordId' => null,
+                'duration' => ['kind' => 'this_turn', 'condition' => null],
+            ];
+        }
+
         if ($wholeClause === ['play', 'me', 'only', 'to', 'a', 'battlefield zone', 'you', 'conquer', 'this turn']) {
             return [
                 'kind' => 'modifier',

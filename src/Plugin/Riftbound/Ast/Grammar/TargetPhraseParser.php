@@ -101,6 +101,23 @@ final class TargetPhraseParser
             ];
         }
 
+        // "Starting with the next player, each player plays THOSE CARDS, ignoring Energy
+        // costs." (Promising Future ogn-115-298) - the plural demonstrative, pointing back at
+        // the cards each player chose a sentence earlier. Semantically "them" with its noun
+        // spelled out, which is why it resolves to the same dangling binding the PRONOUNS
+        // table produces - but it is two tokens, and that table is keyed on one, so the phrase
+        // matched nothing and the play node lost both its object and the cost waiver behind
+        // it.
+        //
+        // `determiner: 'each'` rather than 'self': the referent is a set, one card per player,
+        // and every one of them is played.
+        if (array_slice($canonicalWords, 0, 2) === ['those', 'card']) {
+            $target = TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]);
+            $target['determiner'] = 'each';
+
+            return ['target' => $target, 'consumed' => 2];
+        }
+
         if (isset(self::PRONOUNS[$canonicalWords[0]])) {
             $role = self::PRONOUNS[$canonicalWords[0]];
             $reference = $role === 'target_binding'
@@ -769,6 +786,21 @@ final class TargetPhraseParser
         $domainIds = [];
         $includesAbilities = false;
         $bareTokenAsNoun = false;
+
+        // "return YOUR CHOSEN CHAMPION from your trash…" (Hallowed Tomb ogn-281-298) - a two
+        // word name for a STATUS, not a zone: rule 103.2.a.3 says a player's Chosen Champion
+        // is the card picked at deck building "and also any Champion Unit with the same name
+        // … in their Main Deck, their hand, their trash, or on the board". So it is a
+        // predicate on a unit, which is what `is_chosen_champion` (schema 2.147) says.
+        //
+        // Neither word could do it alone: "chosen" is the Target token every "the chosen unit"
+        // produces, "Champion" is a plain Word, and the pair matched no branch at all - the
+        // whole phrase failed and took the return's zones down with it.
+        $isChosenChampion = array_slice($canonicalWords, $pos, 2) === ['chosen', 'champion'];
+        if ($isChosenChampion) {
+            $namedConditions[] = 'is_chosen_champion';
+            $pos += 2;
+        }
         if ($pos < $count && isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]])) {
             // "Your tokens enter ready." (Renata Glasc, Industrialist) -
             // "token" used as a bare NOUN (no "unit"/"gear" follows), unlike
@@ -975,7 +1007,13 @@ final class TargetPhraseParser
                 $pos++;
             }
         }
-        $matchedAnyObjectWord = $tags !== [] || $bareTokenAsNoun || $headIsAnyObject;
+        // `$isChosenChampion` joins the three flags below rather than setting the head
+        // words itself: both this variable and `$cardTypeIds` are (re)initialised between
+        // that branch and here, so writing them there was dead by the time it mattered.
+        $matchedAnyObjectWord = $tags !== [] || $bareTokenAsNoun || $headIsAnyObject || $isChosenChampion;
+        if ($isChosenChampion) {
+            $cardTypeIds[] = 'unit';
+        }
         while ($pos < $count) {
             $word = $canonicalWords[$pos] === 'battlefield zone' ? 'battlefield' : rtrim($canonicalWords[$pos], 's');
             // "battlefield" ALWAYS canonicalizes to 'battlefield zone', not

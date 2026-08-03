@@ -139,6 +139,8 @@ final class DeckAnalyseService
             ->setRemovalDensity($result->removalDensity)
             ->setTokenPressure($result->tokenPressure)
             ->setLegality($result->legality)
+            ->setPointScoring($result->pointScoring)
+            ->setRunePotential($result->runePotential)
             ->setMaxUses($result->maxUses)
             ->setCards($result->cards)
             ->setParameters($result->parameters)

@@ -107,7 +107,7 @@ saturent à 1,0 et la ligne se lit comme un deck extraordinairement consistant.
 l'analyse est vrai.
 
 `exhaustionTurn` vaut `null` quand la fenêtre n'y arrive jamais, ce qui est le cas ordinaire :
-sur les 16 decks aux paramètres par défaut, **aucun** ne s'épuise (29 cartes restantes au T6
+sur les 18 listes aux paramètres par défaut, **aucune** ne s'épuise (29 cartes restantes au T6
 sur 39). Le KPI est neutre quand il doit l'être. Il ne bouge que par `extraDrawsByTurn` — et
 c'est le sujet de [les boucles de ressources](limits.md#boucles-de-ressources) : sur un deck construit pour se vider, ce paramètre cesse d'être une
 hypothèse d'appelant.

@@ -260,6 +260,293 @@ final class RiftboundRecursionProfilerTest extends TestCase
     }
 
     /**
+     * A draw whose **size** is board state is not one card.
+     *
+     * These three cards were skipped wholesale until the corpus reached zero unparsed
+     * context: the grammar dropped their qualifying clause, and a guard here skipped anything
+     * half-parsed. The clause came back, the guard went inert, and each scaled draw started
+     * counting as a flat 1 — `Right of Conquest` announced four cards of draw potential where
+     * the guaranteed part is one. That is the direction `drawPotential` must never lie in.
+     */
+    public function test_a_scaled_draw_is_reported_rather_than_counted_as_one(): void
+    {
+        $profiler = $this->corpusProfiler();
+
+        // "Draw 1, then draw 1 for each battlefield you or allies control" — the first draw
+        // is a fact, the second is the board's answer, and in a Duel its floor is zero.
+        $conquest = $profiler->profile($this->card('unl-015-219', []));
+        self::assertSame(1, $conquest->unconditionalDraw);
+        self::assertTrue($conquest->scaledDraw);
+
+        // "Draw 1 for each of your Mighty units" — nothing guaranteed at all.
+        $strength = $profiler->profile($this->card('sfd-106-221', []));
+        self::assertSame(0, $strength->unconditionalDraw);
+        self::assertTrue($strength->scaledDraw);
+
+        // "Look at the top 2 cards of your Main Deck. Draw one and recycle the other" — no
+        // `amount` node, but the target names a fixed quantity, so it is countable.
+        $calledShot = $profiler->profile($this->card('sfd-122-221', []));
+        self::assertSame(1, $calledShot->unconditionalDraw);
+        self::assertFalse($calledShot->scaledDraw);
+
+        // "Draw any you did not play this way" — between zero and two, i.e. unknown.
+        self::assertTrue($profiler->profile($this->card('sfd-188-221', []))->scaledDraw);
+
+        // A plain "Draw 4" stays a plain 4.
+        self::assertSame(4, $profiler->profile($this->card('ogn-201-298', []))->unconditionalDraw);
+
+        self::assertSame(
+            ['sfd-106-221', 'sfd-188-221', 'unl-015-219'],
+            $this->allScaledDrawCards($profiler, $this->corpusDir()),
+            'The corpus scaled-draw cards changed — update src/Plugin/Riftbound/document/deck-analyse/kpi-resources.md#kpi-13.',
+        );
+    }
+
+    /**
+     * The point-scoring cards of the real corpus, and **who** each of them scores for.
+     *
+     * `source` is the whole difficulty of KPI 26. `Draven, Audacious` scores a point for its
+     * controller when it wins a combat *and* lets a chosen opponent score when it dies — read
+     * without the source, the second one would be counted as an upside, which is the same
+     * false friend `banish` was for the removal count. `The Arena's Greatest` gives everyone a
+     * point and is neither.
+     */
+    public function test_the_real_corpus_still_exposes_its_point_scoring_cards(): void
+    {
+        $profiler = $this->corpusProfiler();
+
+        // Origin id => [points scored for the controller, points reachable off a Battlefield].
+        $expected = [
+            'ogn-034-298' => [1, 0],      // Tryndamere — when I conquer
+            'ogn-066-298' => [1, 0],      // Ahri — when I hold
+            'ogn-066a-298' => [1, 0],
+            'ogn-205-298' => [1, 1],      // Yasuo — the third time I move in a turn
+            'ogn-205a-298' => [1, 1],
+            'ogn-290-298' => [0, 0],      // The Arena's Greatest — every player scores
+            'sfd-088-221' => [1, 1],      // Renata Glasc — an activated cost, no combat
+            'sfd-088a-221' => [1, 1],
+            'sfd-148-221' => [1, 0],      // Draven — combat won; the death trigger is theirs
+            'sfd-148a-221' => [1, 0],
+            'sfd-214-221' => [1, 0],      // Power Nexus — when you hold here
+            'sfd-235-221' => [1, 1],      // Yasuo, Unleashed printing
+            'sfd-235-star-221' => [1, 1],
+            'unl-177-219' => [1, 0],      // Ivern — when I conquer or hold
+            'unl-177a-219' => [1, 0],
+            'ven-046-166' => [1, 0],      // Nasus — Empowered, when I conquer
+            'ven-046a-166' => [1, 0],
+            'ven-065-166' => [1, 0],      // Swain — when I conquer
+            'ven-067-166' => [1, 1],      // Bottled Constellation — start of your Main Phase
+            'ven-138-166' => [1, 0],      // Shen — when I hold
+            'ven-138a-166' => [1, 0],
+            'ven-173-166' => [1, 0],      // Swain, Vendetta printing
+        ];
+
+        foreach ($expected as $originId => [$scored, $offBattlefield]) {
+            $profile = $profiler->profile($this->card($originId, []));
+
+            self::assertSame($scored, $profile->scoredPoints(), $originId);
+            self::assertSame($offBattlefield, $profile->scoredPoints(true), $originId);
+        }
+
+        // Draven carries two `gain_point` nodes and only one of them is his controller's.
+        self::assertCount(1, $profiler->profile($this->card('sfd-148-221', []))->pointGains);
+
+        // Winning outright is not a point, and is never summed with one.
+        foreach (['ogn-293-298', 'unl-088-219'] as $originId) {
+            $profile = $profiler->profile($this->card($originId, []));
+
+            self::assertSame(1, $profile->winConditions, $originId);
+            self::assertSame([], $profile->pointGains, $originId);
+        }
+
+        self::assertSame(
+            array_keys($expected),
+            $this->allPointScoringCards($profiler, $this->corpusDir()),
+            'The corpus point-scoring cards changed — update src/Plugin/Riftbound/document/deck-analyse/kpi-board.md#kpi-26.',
+        );
+    }
+
+    /**
+     * The six cards that touch the Battlefields themselves, and the line between them.
+     *
+     * `Baron Nashor` **adds** the Baron Pit token to the board — a third Battlefield on a
+     * table rule 485.4 sets up with two, i.e. a scoring surface (469.2) the setup never dealt.
+     * `Green Father` **replaces** the Battlefield just scored with a Brush token, which moves
+     * no count and changes which ability is on the table.
+     *
+     * The Baron Pit is also the reason the token walk had to learn a type: it is a place to
+     * stand, not something standing, and KPI 24 counted it as a body.
+     */
+    public function test_the_real_corpus_still_exposes_its_battlefield_makers(): void
+    {
+        $profiler = $this->corpusProfiler();
+
+        foreach (['unl-147-219', 'unl-147a-219', 'unl-238-219'] as $originId) {
+            $profile = $profiler->profile($this->card($originId, []));
+
+            self::assertSame(1, $profile->battlefieldTokens['added'], $originId);
+            self::assertSame(0, $profile->battlefieldTokens['replaced'], $originId);
+            self::assertSame([], $profile->tokens, $originId . ': a Battlefield is not a body.');
+        }
+
+        foreach (['unl-195-219', 'unl-233-219', 'unl-233-star-219'] as $originId) {
+            $profile = $profiler->profile($this->card($originId, []));
+
+            self::assertSame(0, $profile->battlefieldTokens['added'], $originId);
+            self::assertSame(1, $profile->battlefieldTokens['replaced'], $originId);
+        }
+
+        // Nothing else in the corpus touches a Battlefield: a card that starts doing so
+        // changes how many surfaces a deck can score on, silently.
+        $found = [];
+        foreach (glob($this->corpusDir() . '/*.json') ?: [] as $path) {
+            $originId = basename($path, '.json');
+            $tokens = $profiler->profile($this->card($originId, []))->battlefieldTokens;
+            if ($tokens['added'] > 0 || $tokens['replaced'] > 0) {
+                $found[] = $originId;
+            }
+        }
+        sort($found);
+
+        self::assertSame(
+            ['unl-147-219', 'unl-147a-219', 'unl-195-219', 'unl-233-219', 'unl-233-star-219', 'unl-238-219'],
+            $found,
+            'The corpus Battlefield makers changed — update src/Plugin/Riftbound/document/deck-analyse/kpi-board.md#kpi-19.',
+        );
+    }
+
+    /**
+     * The 42 cards that add a resource to the Rune Pool, and the three flags that decide what
+     * a KPI may do with them.
+     *
+     * `add_resource` was read by nothing until KPI 27: channelling is a flat 2 per turn
+     * (315.3.b) and these cards put Energy or Power on top of it (166.1, 168), so a deck
+     * holding nine `Seal of Focus` read exactly like a deck holding none.
+     */
+    public function test_the_real_corpus_still_exposes_its_resource_sources(): void
+    {
+        $profiler = $this->corpusProfiler();
+
+        // A gear paying with an exhaust: it readies every Awaken Phase, so it is a **rate**.
+        $seal = $profiler->profile($this->card('ogn-081-298', []))->resourceSources;
+        self::assertCount(1, $seal);
+        self::assertTrue($seal[0]['repeatable'], 'Exhaust on an activated ability.');
+        self::assertFalse($seal[0]['restricted']);
+        self::assertFalse($seal[0]['conditional']);
+        self::assertSame('calm', $seal[0]['domain'], 'A Calm rune is not a Mind rune.');
+
+        // The Ornn legend adds a Power that pays for gear and nothing else.
+        $ornn = $profiler->profile($this->card('sfd-189-221', []))->resourceSources;
+        self::assertTrue($ornn[0]['restricted'], 'Its useRestriction earmarks it at gear.');
+        self::assertNull($ornn[0]['domain'], 'Rainbow: no domain, and not six of them.');
+
+        // "When I hold, add a rune at the start of your next Main Phase" — the board first.
+        $sentinel = $profiler->profile($this->card('unl-087-219', []))->resourceSources;
+        self::assertTrue($sentinel[0]['conditional']);
+        self::assertFalse($sentinel[0]['repeatable']);
+
+        // The same card, two printings, two AST shapes for the same sentence: "Use only to
+        // play spells" becomes a `useRestriction`, "Spend this Energy only to play spells" a
+        // `restrict_permission` modifier beside the effect. Reading one shape credited three
+        // decks with free Energy that only ever pays for spells.
+        foreach (['ogs-014-024', 'ven-sp6-006'] as $printing) {
+            $lux = $profiler->profile($this->card($printing, []))->resourceSources;
+
+            self::assertCount(1, $lux, $printing);
+            self::assertTrue($lux[0]['restricted'], $printing . ': both printings say spells only.');
+            self::assertSame(2, $lux[0]['amount'], $printing);
+        }
+
+        $found = [];
+        $restricted = [];
+        foreach (glob($this->corpusDir() . '/*.json') ?: [] as $path) {
+            $originId = basename($path, '.json');
+            $sources = $profiler->profile($this->card($originId, []))->resourceSources;
+            if ($sources === []) {
+                continue;
+            }
+
+            $found[] = $originId;
+            foreach ($sources as $source) {
+                if ($source['restricted']) {
+                    $restricted[] = $originId;
+
+                    break;
+                }
+            }
+        }
+
+        self::assertCount(
+            42,
+            $found,
+            'The corpus resource sources changed — update src/Plugin/Riftbound/document/deck-analyse/kpi-supply.md#kpi-27.',
+        );
+        // Twelve, not thirteen: `Platewyrm Egg` carries a `useRestriction` too, but on its
+        // Empower ability ("use only if not Empowered") rather than on the one adding the
+        // rune. The restriction is read per **ability** for exactly that reason — a card-level
+        // reading would call its rune earmarked when nothing earmarks it.
+        self::assertCount(12, $restricted, 'Seven cards write the restriction one way, five the other.');
+    }
+
+    /**
+     * @return list<string> sorted origin ids of every card with an unconditional scaled draw
+     */
+    private function allScaledDrawCards(RiftboundRecursionProfiler $profiler, string $corpusDir): array
+    {
+        $found = [];
+        foreach (glob($corpusDir . '/*.json') ?: [] as $path) {
+            $originId = basename($path, '.json');
+            if ($profiler->profile($this->card($originId, []))->scaledDraw) {
+                $found[] = $originId;
+            }
+        }
+        sort($found);
+
+        return $found;
+    }
+
+    /**
+     * @return list<string> sorted origin ids of every card scoring a point for somebody
+     */
+    private function allPointScoringCards(RiftboundRecursionProfiler $profiler, string $corpusDir): array
+    {
+        $found = [];
+        foreach (glob($corpusDir . '/*.json') ?: [] as $path) {
+            $originId = basename($path, '.json');
+            if ($profiler->profile($this->card($originId, []))->pointGains !== []) {
+                $found[] = $originId;
+            }
+        }
+        sort($found);
+
+        return $found;
+    }
+
+    /**
+     * The profiler pointed at the **generated** artifacts rather than at the fixtures.
+     *
+     * Skipping is the honest outcome on a fresh clone: the artifacts are gitignored, and
+     * asserting on an empty corpus would report "these cards disappeared", a very different
+     * and misleading failure.
+     */
+    private function corpusProfiler(): RiftboundRecursionProfiler
+    {
+        $corpusDir = $this->corpusDir();
+        if (glob($corpusDir . '/*.json') === []) {
+            self::markTestSkipped(
+                'No generated CardAst artifacts - run `php bin/console riftbound:ast:generate` first.',
+            );
+        }
+
+        return new RiftboundRecursionProfiler(new RiftboundCardAstReader($corpusDir));
+    }
+
+    private function corpusDir(): string
+    {
+        return \dirname(__DIR__, 5) . '/src/Plugin/Riftbound/Resources/Knowledge/CardAst';
+    }
+
+    /**
      * @return list<string> sorted origin ids of every card playing something from the trash
      */
     private function allTrashPlayCards(RiftboundRecursionProfiler $profiler, string $corpusDir): array

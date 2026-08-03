@@ -121,3 +121,140 @@
    sous n'importe quelle identité, ce qui est une information de construction. Elles
    prennent le gris de trait — le seul « non-domaine » du vocabulaire de couleur. */
 .rb-stackbar__seg--colorless { background: var(--rb-line-strong); color: var(--rb-text); }
+
+/* ----------------------------------------------------------------------------
+ * Deck builder — les trois ajouts que le thème ne couvre pas.
+ *
+ * Le thème habille la vignette, la ligne de liste et le bouton d'icône ; il ne
+ * connaît pas l'écran de construction, où une vignette doit porter une action et
+ * où une mutation non confirmée doit se voir. Rien ici ne redéfinit une règle du
+ * thème : on ajoute une position et un état, on ne repeint pas.
+ * -------------------------------------------------------------------------- */
+
+/* Le « + » d'une vignette de catalogue. La vignette reste un lien vers la fiche —
+   c'est un bouton *dans* le lien, donc il lui faut sa propre couche. */
+.rb-card-tile__add {
+    position: absolute;
+    right: var(--rb-sp-1);
+    top: var(--rb-sp-1);
+    z-index: 1;
+    background: var(--rb-void);
+    border: 1px solid var(--rb-line-strong);
+    /* 24 px est le plancher de cible de pointage de §17-6, pas une valeur choisie. */
+    min-width: 24px;
+    min-height: 24px;
+    opacity: .45;
+    transition: opacity var(--rb-dur-fast) var(--rb-ease);
+}
+
+/* Toujours dans le DOM, atténué : un bouton créé au survol est inatteignable au
+   clavier. Il devient plein au survol de la vignette **et** au focus, sinon la
+   navigation au clavier le traverserait sans qu'il apparaisse. */
+.rb-card-tile:hover .rb-card-tile__add,
+.rb-card-tile:focus-within .rb-card-tile__add,
+.rb-card-tile__add:focus-visible { opacity: 1; }
+
+/* Mutation non confirmée. L'opacité seule ne porte rien : elle accompagne le
+   compteur qui a déjà bougé, elle ne le remplace pas. */
+.is-pending { opacity: .6; }
+
+/* Le catalogue reste affiché pendant un rechargement plutôt que de se vider — le
+   clignotement est plus désagréable que l'attente (§14.1). */
+.is-loading { opacity: .6; }
+
+/* Le libellé d'une ligne de légalité devient un bouton quand elle sait nommer la carte
+   fautive. `.rb-hit__name` est une classe de texte : elle ne dit rien du bouton que le
+   navigateur habille par défaut, d'où la remise à plat ci-dessous. Le focus reste visible,
+   c'est le thème qui le donne. */
+button.rb-hit__name,
+button.rb-ruleref {
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+}
+
+/* La puce de règle garde son cadre : c'est ce qui la fait lire comme une citation
+   ouvrable, et le thème le dessine déjà. On ne remet à plat que le bouton. */
+button.rb-ruleref {
+    background: var(--rb-surface-3);
+    border: 1px solid var(--rb-line-strong);
+    padding: 0 5px;
+}
+
+/* ----------------------------------------------------------------------------
+ * Survol croisé composition ↔ analyse (getdesign.md §12.4).
+ *
+ * Le thème définit `.is-dimmed` pour la fiche de deck ; il ne connaît pas le
+ * builder, où l'atténuation doit aussi porter sur les segments de la barre
+ * empilée. Une seule propriété est touchée — l'opacité — pour que la couleur du
+ * domaine et sa lisibilité continuent de suivre le thème.
+ * -------------------------------------------------------------------------- */
+[data-analysis] .is-dimmed { opacity: .25; }
+[data-analysis] .rb-bar,
+[data-analysis] .rb-stackbar__seg { transition: opacity var(--rb-dur-fast) var(--rb-ease); }
+
+/* `prefers-reduced-motion` : aucune animation, y compris celle-ci (§17). L'état
+   reste lisible — c'est la *transition* qui disparaît, pas l'atténuation. */
+@media (prefers-reduced-motion: reduce) {
+    [data-analysis] .rb-bar,
+    [data-analysis] .rb-stackbar__seg { transition: none; }
+}
+
+/* ----------------------------------------------------------------------------
+ * Cibles de pointage du builder (getdesign.md §17-6 : ≥ 24 px).
+ *
+ * Deux contrôles passaient sous le plancher et aucun des deux n'est du thème :
+ * le bouton de coût « 0 », dont le libellé d'un seul caractère ne remplit pas
+ * les 24 px, et la case à cocher de Bootstrap, fixée à 1 em. On agrandit la
+ * cible sans toucher à la typographie ni aux couleurs.
+ * -------------------------------------------------------------------------- */
+/* Sélecteur d'attribut plutôt qu'un sélecteur d'identifiant : le contrôle de non-régression
+   des couleurs lit un `dec` initial comme une valeur hexadécimale valide et remonte alors un
+   faux positif. Il est sans conséquence, mais un garde-fou qui produit du bruit finit par ne
+   plus être lu — on écrit donc le sélecteur autrement plutôt que d'apprendre à ignorer sa
+   sortie. */
+[data-filter="cost"] { min-width: 24px; }
+[data-deck-writable] .form-check-input { min-width: 24px; min-height: 24px; }
+
+/* ----------------------------------------------------------------------------
+ * Les trois paliers du deck builder (getdesign.md §3.2).
+ *
+ * Le thème dessine `.rb-deck-layout` pour la **fiche** de deck : deux colonnes,
+ * `1fr 380px`, repliées en une seule sous 1200 px. L'écran de construction en a
+ * trois, et la surcharge ne redéfinit donc que `grid-template-columns` — le
+ * reste (gouttières, colonne collante, repli) continue de suivre le thème.
+ *
+ * Les largeurs viennent de §3.2 : catalogue au moins 520 px parce qu'en dessous
+ * la grille de vignettes tombe à trois colonnes, deck 400, analyse 360.
+ * -------------------------------------------------------------------------- */
+@media (min-width: 1600px) {
+    .rb-deck-layout--build {
+        grid-template-columns: minmax(520px, 1fr) 400px 360px;
+    }
+}
+
+/* Tranche médiane : deux colonnes, l'analyse est passée en offcanvas par
+   `layout.js` et sa colonne est masquée. La règle du thème s'applique telle
+   quelle, on ne la réécrit pas. */
+
+/* Sous 1200 px le thème passe déjà en colonne unique ; les onglets se chargent
+   de n'en montrer qu'un à la fois, donc rien à ajouter sur la grille. */
+
+/* La bascule d'analyse porte son état en texte, jamais par la seule couleur : la
+   pastille n'est qu'un rappel visuel de ce que le libellé dit déjà. */
+.rb-analysis-toggle { font-variant-numeric: tabular-nums; }
+
+/* Nom de deck éditable en place : le bouton doit se lire comme le titre qu'il
+   remplace, pas comme un bouton posé dessus. */
+button[data-rename-trigger] {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: text;
+}

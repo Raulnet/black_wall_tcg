@@ -33,6 +33,40 @@ final class RiftboundDeckListParser
     ];
 
     /**
+     * Section id => the header **as printed** in `Resources/Decks/*.txt`.
+     *
+     * `SECTIONS` cannot serve on its own: reading is case- and space-insensitive
+     * (`resolveSection()` folds `Main Deck`, `maindeck` and `MAINDECK` together), so
+     * reversing it would export `Maindeck:` where every file on disk says `MainDeck:`. The
+     * deck builder's text view is meant to be *identical* to those files, and the pair lives
+     * here so that adding a section cannot update one direction and forget the other.
+     */
+    public const HEADERS = [
+        'legend' => 'Legend',
+        'champion' => 'Champion',
+        'main' => 'MainDeck',
+        'battlefield' => 'Battlefields',
+        'rune' => 'Runes',
+        'sideboard' => 'Sideboard',
+    ];
+
+    /**
+     * The order the sections appear in on disk — **not** the order the builder displays
+     * them in.
+     *
+     * The two are genuinely different and both are right. The deck panel shows groups in
+     * the setup order of rule 110 (Legend, Champion, Battlefields, Runes, Main), because
+     * that is the order a deck is put into play. The files, uniformly across all sixteen,
+     * put the Main Deck third. Since the text view exists to be pasted back in, it follows
+     * the files — so an export reads like the lists already in the repository instead of
+     * like a second dialect of the same format.
+     *
+     * The parser itself does not care about section order; this is about the export being
+     * recognisable, not about it being parseable.
+     */
+    public const EXPORT_ORDER = ['legend', 'champion', 'main', 'battlefield', 'rune', 'sideboard'];
+
+    /**
      * `sideboard` is the one section id the Core Rules do not name (verified twice). It is
      * not an export artefact though: it is how a player adapts the deck **between the games
      * of a match** — rule 486 defines 1v1 (Match) as a Best of 3, first to two Game Wins,

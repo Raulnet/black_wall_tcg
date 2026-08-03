@@ -66,11 +66,15 @@ final class RiftboundDeckImporter
      */
     private function importDeck(string $name, array $lines, Game $game, RiftboundDeckImportReport $report): void
     {
-        $deck = $this->deckRepository->findOneBy(['game' => $game, 'name' => $name]);
+        // `imported => true` is part of the match, not just of the insert: without it, a
+        // player who names a deck after a preconstructed one would have it rewritten from
+        // the file on the next `make db`, silently and with nothing in the diff.
+        $deck = $this->deckRepository->findOneBy(['game' => $game, 'name' => $name, 'imported' => true]);
         if ($deck === null) {
             $deck = new Deck();
             $deck->setName($name);
             $deck->setGame($game);
+            $deck->setImported(true);
             $this->entityManager->persist($deck);
             $report->decksCreated++;
         } else {

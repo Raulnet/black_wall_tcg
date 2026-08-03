@@ -3,7 +3,7 @@
 > État : **implémenté et vérifié**. Dernière mise à jour : 2026-08-02.
 >
 > Ce document décrit la partie du lot qui **ne connaît aucun jeu**. Tout ce qui est propre à
-> Riftbound — le modèle de jeu, les 25 KPI, les paramètres ancrés dans les règles, la borne
+> Riftbound — le modèle de jeu, les 27 KPI, les paramètres ancrés dans les règles, la borne
 > d'usage, les limites — vit à côté du règlement qu'il cite, dans
 > [`src/Plugin/Riftbound/document/deck-analyse/`](../src/Plugin/Riftbound/document/deck-analyse/README.md).
 >
@@ -44,8 +44,8 @@ DeckAnalyseService (Core)                     RiftboundDeckAnalyse (Plugin)
 |---|---|
 | `src/Core/Deck/Service/DeckAnalyseService.php` | Point d'entrée global : dispatch + versionnage + flush |
 | `src/Core/Contract/DeckAnalyseInterface.php` | Contrat par jeu, taggé `app.deck_analyse` via `#[AutoconfigureTag]` |
-| `src/Core/Deck/Analysis/DeckAnalyseResult.php` | DTO de retour (25 payloads + snapshot + paramètres) |
-| `src/Core/Deck/Entity/DeckAnalyse.php` | Entité, `ManyToOne` vers `Deck`, 28 colonnes `json` + `version` |
+| `src/Core/Deck/Analysis/DeckAnalyseResult.php` | DTO de retour (27 payloads + snapshot + paramètres) |
+| `src/Core/Deck/Entity/DeckAnalyse.php` | Entité, `ManyToOne` vers `Deck`, 30 colonnes `json` + `version` |
 | `src/Command/AnalyseDecksCommand.php` | `app:deck:analyse` — la seule commande générique du projet |
 | `src/Core/Deck/Exception/UnsupportedDeckAnalyseException.php` | Aucun plugin ne réclame le jeu |
 | `src/Core/Math/Hypergeometric.php` | Primitives mathématiques, sans état, sans vocabulaire de jeu |
@@ -64,6 +64,8 @@ DeckAnalyseService (Core)                     RiftboundDeckAnalyse (Plugin)
 | `migrations/Version20260803210000.php` | Colonnes `interaction_speed`, `combat_modifiers`, `legend_profile` |
 | `migrations/Version20260804090000.php` | Versionnage : `version`, `algorithm_version`, `cards` |
 | `migrations/Version20260804140000.php` | Colonnes `removal_density`, `token_pressure`, `legality` |
+| `migrations/Version20260805120000.php` | Colonne `deck_analyse.point_scoring` |
+| `migrations/Version20260805180000.php` | Colonne `deck_analyse.rune_potential` |
 
 L'implémentation Riftbound et ses fichiers sont listés dans
 [le README du plugin](../src/Plugin/Riftbound/document/deck-analyse/README.md).

@@ -1,0 +1,39 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-025-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "determiner": "self"
+                    }
+                }
+            ],
+            "effect": {
+                "kind": "action",
+                "effectId": "add_resource",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "resource": "power"
+            },
+            "useRestriction": {
+                "kind": "use_restriction",
+                "purposes": [
+                    {
+                        "action": "play",
+                        "cardTypeIds": [
+                            "gear"
+                        ]
+                    }
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}

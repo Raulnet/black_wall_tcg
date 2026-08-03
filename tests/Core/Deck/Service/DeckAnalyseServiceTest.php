@@ -232,6 +232,8 @@ final class DeckAnalyseServiceTest extends TestCase
                     removalDensity: [],
                     tokenPressure: [],
                     legality: [],
+                    pointScoring: [],
+                    runePotential: [],
                     maxUses: [],
                     cards: ['main' => ['card-1' => 3]],
                     parameters: $parameters,

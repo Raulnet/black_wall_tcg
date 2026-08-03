@@ -105,6 +105,8 @@ final class SequenceEffectParser
             return $special;
         }
 
+        $sentences = $this->expandCommaSeparatedVerbClauses($sentences);
+
         $steps = [];
         /** @var list<string> bindings minted by a Choose that picks a PLAYER, not an object */
         $playerChooseBindingIds = [];
@@ -1109,6 +1111,8 @@ final class SequenceEffectParser
             );
         }
 
+        $steps = $this->expandRemainderOverSeveralChoices($steps);
+
         // A "fill anything still dangling with `self` when an earlier step targets the source"
         // fallback belongs HERE by shape - "Choose a player. They gain control of THIS and
         // recall IT" (Glowstone ven-133-166) means the source both times - but NOT by timing,
@@ -1420,6 +1424,183 @@ final class SequenceEffectParser
         }
 
         return $withSubject;
+    }
+
+    /**
+     * "Each player chooses 2 units, 2 gear, 2 runes, and 2 cards in their hands. RECYCLE THE
+     * REST." (Divine Judgment ogn-244-298)
+     *
+     * "The rest" normally names the remainder of ONE pool, and `fromAmong` points at it. Here
+     * there are FOUR selections and four implicit pools, so no single node can be the pool -
+     * the reference stayed dangling, and the card's whole second sentence said nothing.
+     *
+     * Rewritten as the four instructions it is: for each selection, everything matching THAT
+     * selection's own filter except what was chosen from it. `excludes` with
+     * role='target_binding' is the schema's existing way to say that, so nothing new is
+     * needed - what was missing was the observation that "the rest" distributes over the
+     * choices rather than naming a fifth thing.
+     *
+     * Deliberately narrow: it runs only on a remainder step that no pool pass could fill,
+     * beside two or more Chooses that each carry a real filter. A single-pool card never
+     * reaches it, and neither does a card whose "the rest" already resolved.
+     *
+     * @param list<array<string, mixed>> $steps
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function expandRemainderOverSeveralChoices(array $steps): array
+    {
+        $selections = [];
+        $collect = static function ($node) use (&$collect, &$selections): void {
+            if (!is_array($node)) {
+                return;
+            }
+            // A zone counts as a discriminator as much as a card type does: the fourth
+            // selection on Divine Judgment is "2 CARDS IN THEIR HANDS", whose filter names no
+            // type at all - requiring one dropped it, and the hand cards silently stopped
+            // being recycled while the other three categories were.
+            if (($node['kind'] ?? null) === 'choose'
+                && is_string($node['target']['bindingId'] ?? null)
+                && is_array($node['target']['filter'] ?? null)
+                && (($node['target']['filter']['cardTypeIds'] ?? []) !== []
+                    || is_array($node['target']['zone'] ?? null))
+            ) {
+                $selections[] = $node['target'];
+            }
+            foreach ($node as $value) {
+                $collect($value);
+            }
+        };
+        $collect($steps);
+        if (count($selections) < 2) {
+            return $steps;
+        }
+
+        $expanded = [];
+        foreach ($steps as $step) {
+            $remainder = $step['target'] ?? null;
+            $isRemainder = ($step['kind'] ?? null) === 'action'
+                && is_array($remainder)
+                && ($remainder['determiner'] ?? null) === 'each'
+                && ($remainder['fromAmong']['role'] ?? null) === 'target_binding'
+                && array_key_exists('targetBindingId', $remainder['fromAmong'])
+                && $remainder['fromAmong']['targetBindingId'] === null;
+            if (!$isRemainder) {
+                $expanded[] = $step;
+
+                continue;
+            }
+
+            foreach ($selections as $selection) {
+                $perType = $step;
+                unset($perType['target']['fromAmong']);
+                $perType['target']['filter'] = [
+                    ...$selection['filter'],
+                    'excludes' => ['role' => 'target_binding', 'targetBindingId' => $selection['bindingId']],
+                ];
+                $perType['target']['zone'] = $selection['zone'] ?? null;
+                $expanded[] = $perType;
+            }
+        }
+
+        return $expanded;
+    }
+
+    /**
+     * Splits "SUBJECT verbs A, verbs B, then verbs C." into three sentences sharing SUBJECT.
+     *
+     * "Each player LOOKS AT the top 5 cards of their Main Deck, CHOOSES ONE, then RECYCLES
+     * THE REST." (Promising Future ogn-115-298) - one sentence, three instructions. Only the
+     * first was ever read: the loop below hands whole sentences to one parser each, and the
+     * subject-stripping path works on a punctuation-FILTERED token list, so the commas that
+     * separate the clauses are gone before anything can act on them.
+     *
+     * Done as a SENTENCE-LEVEL normalisation rather than a new parse path, and that is the
+     * point: "chooses one" and "recycles the rest" are pool anaphora that only the loop's own
+     * machinery resolves (isChoose, the `fromAmong` pool passes, the bare-"one" expansion).
+     * Splitting the sentence hands each clause to that machinery as if the card had printed
+     * three sentences; parsing them here instead would need a second copy of all of it.
+     *
+     * The subject is COPIED onto each new sentence, because the clauses share it and each
+     * parser expects to find one. A clause must open with a verb (behind an optional "then")
+     * to count - a comma inside a single clause ("a unit, a gear, and a rune") never does.
+     *
+     * @param list<list<LexicalToken>> $sentences
+     *
+     * @return list<list<LexicalToken>>
+     */
+    private function expandCommaSeparatedVerbClauses(array $sentences): array
+    {
+        $expanded = [];
+        foreach ($sentences as $sentence) {
+            $subjectMatch = $this->subjectParser->parse($sentence);
+            $clauses = $subjectMatch === null
+                ? null
+                : $this->splitVerbClausesAfterSubject($sentence, $subjectMatch['consumed']);
+            if ($clauses === null) {
+                $expanded[] = $sentence;
+
+                continue;
+            }
+
+            [$subjectTokens, $bodies] = $clauses;
+            foreach ($bodies as $position => $body) {
+                $expanded[] = $position === 0 ? [...$subjectTokens, ...$body] : [...$subjectTokens, ...$body];
+            }
+        }
+
+        return $expanded;
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     *
+     * @return array{0: list<LexicalToken>, 1: list<list<LexicalToken>>}|null
+     */
+    private function splitVerbClausesAfterSubject(array $sentence, int $subjectConsumed): ?array
+    {
+        $start = null;
+        $seen = 0;
+        foreach ($sentence as $index => $token) {
+            if ($token->type === LexicalTokenType::Punctuation) {
+                continue;
+            }
+            if ($seen === $subjectConsumed) {
+                $start = $index;
+                break;
+            }
+            $seen++;
+        }
+        if ($start === null) {
+            return null;
+        }
+
+        $bodies = [[]];
+        foreach (array_slice($sentence, $start) as $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                $bodies[] = [];
+
+                continue;
+            }
+            $bodies[count($bodies) - 1][] = $token;
+        }
+        $bodies = array_values(array_filter($bodies, static fn (array $b): bool => $b !== []));
+        if (count($bodies) < 2) {
+            return null;
+        }
+
+        foreach ($bodies as $position => $body) {
+            $body = $this->stripLeadingThen($body);
+            if ($body === []) {
+                return null;
+            }
+            if ($position > 0 && !in_array($body[0]->type, [LexicalTokenType::Action, LexicalTokenType::Modifier], true)) {
+                return null;
+            }
+            $bodies[$position] = $body;
+        }
+
+        return [array_slice($sentence, 0, $start), $bodies];
     }
 
     /**
@@ -1962,6 +2143,14 @@ final class SequenceEffectParser
         }
         if ($kind === 'cost_gated') {
             return $this->findAlreadyBoundBindingId($step['then'] ?? null);
+        }
+        // "reveal cards … until you reveal a unit. PLAY IT, ignoring its cost…" (Dazzling
+        // Aurora ogn-160-298) - the object the next sentence is about is bound inside the
+        // repetition's body. A `repeat` is a wrapper around one effect exactly as `cost_gated`
+        // is, so it is descended for the same reason: the binding is one step down, not one
+        // sentence away.
+        if ($kind === 'repeat') {
+            return $this->findAlreadyBoundBindingId($step['effect'] ?? null);
         }
         if ($kind === 'sequence') {
             foreach ($step['steps'] ?? [] as $innerStep) {

@@ -1,0 +1,45 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-021-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "condition": null,
+            "effect": {
+                "kind": "sequence",
+                "steps": [
+                    {
+                        "kind": "create_token",
+                        "bindingId": "pit_battlefield",
+                        "token": {
+                            "cardTypeIds": [
+                                "battlefield"
+                            ],
+                            "name": "Baron Pit"
+                        },
+                        "destination": {
+                            "zoneId": "board"
+                        },
+                        "onlyIfAbsent": true
+                    },
+                    {
+                        "kind": "create_token",
+                        "token": {
+                            "cardTypeIds": [
+                                "unit"
+                            ],
+                            "tags": [],
+                            "might": 2,
+                            "domains": [],
+                            "entersReady": false,
+                            "grantedKeywordIds": []
+                        }
+                    }
+                ]
+            }
+        }
+    ],
+    "diagnostics": []
+}

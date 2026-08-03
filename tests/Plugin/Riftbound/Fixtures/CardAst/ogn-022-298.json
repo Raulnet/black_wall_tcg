@@ -1,0 +1,56 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-022-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "triggered",
+            "trigger": {
+                "events": [
+                    "conquered",
+                    "held"
+                ],
+                "logic": "or",
+                "reference": {
+                    "role": "controller"
+                }
+            },
+            "effect": {
+                "kind": "cost_gated",
+                "cost": {
+                    "kind": "exhaust",
+                    "target": {
+                        "determiner": "self",
+                        "reference": {
+                            "role": "self"
+                        }
+                    }
+                },
+                "then": {
+                    "kind": "action",
+                    "effectId": "replace",
+                    "target": {
+                        "determiner": "a",
+                        "filter": {
+                            "cardTypeIds": [
+                                "battlefield"
+                            ]
+                        },
+                        "reference": {
+                            "role": "event_param",
+                            "eventParam": "battlefield"
+                        }
+                    },
+                    "replacement": {
+                        "cardTypeIds": [
+                            "battlefield"
+                        ],
+                        "entersReady": true,
+                        "name": "Brush"
+                    }
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

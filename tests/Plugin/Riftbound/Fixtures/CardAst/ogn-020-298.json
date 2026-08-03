@@ -1,0 +1,31 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-020-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "triggered",
+            "trigger": {
+                "events": [
+                    "beginning_phase_started"
+                ],
+                "reference": {
+                    "role": "each_player"
+                }
+            },
+            "effect": {
+                "kind": "action",
+                "effectId": "gain_point",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                },
+                "source": {
+                    "role": "event_param",
+                    "eventParam": "player"
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}

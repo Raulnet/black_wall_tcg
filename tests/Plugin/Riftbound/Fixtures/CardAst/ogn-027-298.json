@@ -1,0 +1,22 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-027-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [],
+            "condition": null,
+            "effect": {
+                "kind": "action",
+                "effectId": "add_resource",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 2
+                },
+                "resource": "power"
+            }
+        }
+    ],
+    "diagnostics": []
+}

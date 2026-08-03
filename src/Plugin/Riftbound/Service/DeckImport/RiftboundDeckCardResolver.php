@@ -82,6 +82,48 @@ final class RiftboundDeckCardResolver
     }
 
     /**
+     * Le nom connu le plus proche d'un nom introuvable — « vouliez-vous dire *Yasuo* ? ».
+     *
+     * Une erreur d'import qui dit seulement « carte introuvable » laisse comparer soixante
+     * lignes à un corpus de 1181 cartes à l'œil. La suggestion est ce qui transforme le
+     * rapport en correction.
+     *
+     * Levenshtein, avec un seuil **relatif à la longueur du nom** : une distance fixe
+     * proposerait n'importe quoi pour « Ivy » et rien du tout pour
+     * « Bloodharbor Ripper ». Au-delà d'un tiers du nom, on préfère ne rien suggérer —
+     * une mauvaise suggestion coûte plus cher que pas de suggestion.
+     */
+    public function suggest(string $name): ?string
+    {
+        $needle = $this->key($name);
+        $budget = (int) max(2, floor(mb_strlen($needle) / 3));
+        $best = null;
+        $bestDistance = PHP_INT_MAX;
+
+        foreach (array_keys($this->byName) as $candidate) {
+            // `levenshtein` est en O(n·m) et le corpus fait ~1000 noms : on écarte d'abord
+            // sur la longueur, ce qui évite la quasi-totalité des comparaisons.
+            if (abs(mb_strlen($candidate) - mb_strlen($needle)) > $budget) {
+                continue;
+            }
+
+            $distance = levenshtein($needle, $candidate);
+            if ($distance < $bestDistance) {
+                $bestDistance = $distance;
+                $best = $candidate;
+            }
+        }
+
+        if ($best === null || $bestDistance > $budget) {
+            return null;
+        }
+
+        // Le nom tel qu'il est imprimé, pas la clé minuscule : c'est ce que l'utilisateur
+        // doit recopier dans sa liste.
+        return (string) $this->preferred($this->byName[$best])->getName();
+    }
+
+    /**
      * `<champion>, <title>`: keep the cards tagged with the champion whose own title
      * matches, the printed name being either `<title>`, `<title> - Starter` or
      * `<short champion>, <title>`.

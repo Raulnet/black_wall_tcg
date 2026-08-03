@@ -26,17 +26,28 @@
                 "kind": "action",
                 "effectId": "draw",
                 "amount": {
-                    "kind": "constant",
-                    "amount": 1
+                    "kind": "binary",
+                    "op": "multiply",
+                    "left": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "right": {
+                        "kind": "count",
+                        "of": {
+                            "bindingId": null,
+                            "determiner": "each",
+                            "filter": {
+                                "cardTypeIds": [
+                                    "battlefield"
+                                ],
+                                "controller": "friendly"
+                            }
+                        }
+                    }
                 },
                 "target": null,
-                "_unparsedContext": [
-                    "for",
-                    "each",
-                    "battlefield",
-                    "you",
-                    "control"
-                ]
+                "_unparsedContext": []
             }
         }
     ],

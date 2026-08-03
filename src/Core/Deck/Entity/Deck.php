@@ -38,6 +38,35 @@ class Deck
     private ?User $owner = null;
 
     /**
+     * Concurrency token, incremented by every mutation and echoed in `If-Match`.
+     *
+     * Starts at 1, not 0: over the wire a missing header and a zero look alike, and the one
+     * thing this field must never do is let "I did not send a revision" pass for "I read
+     * revision 0".
+     */
+    #[ORM\Column(options: ['default' => 1])]
+    private int $revision = 1;
+
+    /**
+     * Null while the deck has never been edited here — which is the true answer for the
+     * preconstructed lists, rather than a creation date we would have had to invent.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $updatedAt = null;
+
+    /**
+     * Produced by `{game}:decks:import` from `Resources/Decks/*.txt`, and therefore
+     * **derived data**: the importer rewrites its lines on every `make db`.
+     *
+     * The flag exists so that the two kinds of deck cannot be confused. The importer only
+     * matches its own rows, so naming a personal deck after a preconstructed one is
+     * harmless; and the builder refuses to write to an imported deck, because any edit would
+     * be reverted at the next reset without a conflict and without a trace in the diff.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $imported = false;
+
+    /**
      * Owning side is `DeckCard::$deck`; entries are removed with the deck itself.
      *
      * @var Collection<int, DeckCard>
@@ -101,6 +130,41 @@ class Deck
     public function setGame(?Game $game): static
     {
         $this->game = $game;
+
+        return $this;
+    }
+
+    public function getRevision(): int
+    {
+        return $this->revision;
+    }
+
+    /**
+     * Bumps the revision and stamps the edit — the two always move together, so no caller
+     * can bump one and forget the other and leave a deck whose token says it changed while
+     * its timestamp says it did not.
+     */
+    public function touch(): static
+    {
+        $this->revision++;
+        $this->updatedAt = new \DateTimeImmutable();
+
+        return $this;
+    }
+
+    public function getUpdatedAt(): ?\DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    public function isImported(): bool
+    {
+        return $this->imported;
+    }
+
+    public function setImported(bool $imported): static
+    {
+        $this->imported = $imported;
 
         return $this;
     }

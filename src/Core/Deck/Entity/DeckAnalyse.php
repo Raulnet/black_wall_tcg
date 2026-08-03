@@ -98,6 +98,20 @@ class DeckAnalyse
     private array $parameters = [];
 
     /**
+     * `Deck::$revision` at the moment of the run — which state of the deck was measured.
+     *
+     * Not in `$parameters`, deliberately: that column holds the analyser's own assumptions
+     * and is overwritten from its result on every run, while a revision is not an assumption
+     * of the maths but the identity of the input.
+     *
+     * Null on every analysis produced before decks had revisions. It reads as "undated",
+     * which is the honest answer — inventing a number there would make a stale analysis
+     * look fresh, the one failure §6.1 exists to prevent.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?int $deckRevision = null;
+
+    /**
      * Probability of holding at least one copy in the opening hand.
      *
      * @var array<string, array{name: string, copies: int, probability: float}> keyed by card origin id
@@ -311,16 +325,19 @@ class DeckAnalyse
      * How much extra draw the deck supplies on its own, **derived** from the generated AST
      * rather than assumed — the part of `extraDrawsByTurn` that is not a caller hypothesis.
      *
-     * `ceiling` counts only draw that resolves on play with no trigger and no cost.
-     * `conditionalCards` counts the cards whose draw was deliberately *not* counted, so the
-     * ceiling is never read as the deck's whole draw. It is a ceiling, not a schedule: it does
-     * not feed `parameters.extraDrawsByTurn`, because spreading it over turns would assume
-     * each spell is played the moment it is affordable — a play decision.
+     * `ceiling` counts only draw that resolves on play with no trigger and no cost. Two
+     * counters say what was deliberately left out of it, so it is never read as the deck's
+     * whole draw: `conditionalCards` for the draws behind a trigger or an activation cost, and
+     * `scaledCards` for the unconditional ones whose *size* is board state ("draw 1 for each
+     * battlefield you or allies control", whose floor in a Duel is zero). It is a ceiling, not
+     * a schedule: it does not feed `parameters.extraDrawsByTurn`, because spreading it over
+     * turns would assume each spell is played the moment it is affordable — a play decision.
      *
      * @var array{
      *     ceiling: int,
      *     derivedFrom: string,
      *     conditionalCards: int,
+     *     scaledCards: int,
      *     byCard: array<string, array{
      *         name: string,
      *         copies: int,
@@ -499,11 +516,21 @@ class DeckAnalyse
      * is board state rather than composition. `certain` is true when the section holds a
      * single distinct card — the deck removed the variance itself.
      *
+     * `inPlay` is what the setup puts on the table (485.4), and the **main deck can change
+     * it**: `Baron Nashor` adds the Baron Pit token to the board as it is played, a third
+     * Battlefield to score on (`tokenBattlefields`, `maxInPlay`). `Green Father` swaps the
+     * Battlefield just scored for a Brush token instead, which moves no count but makes the
+     * selection something other than certain (`replacementBattlefields`).
+     *
      * @var array{
      *     provided: int,
      *     selected: int,
      *     inPlay: int,
+     *     maxInPlay: int,
+     *     tokenBattlefields: int,
+     *     replacementBattlefields: int,
      *     certain: bool,
+     *     astCoverage: array{cards: int, withAst: int},
      *     byCard: array<string, array{name: string, copies: int, probability: float}>
      * }|array{}
      */
@@ -723,6 +750,97 @@ class DeckAnalyse
     private array $legality = [];
 
     /**
+     * KPI 26 — the points the deck scores without conquering or holding a Battlefield.
+     *
+     * The game ends on Victory Score (rule 194.3) and points normally come from taking or
+     * keeping a Battlefield (469.2), which every other board KPI assumes. This one reads the
+     * cards that score directly, and separates the two things that look alike:
+     * `offBattlefieldCopies` counts the sources reachable without contesting anything (an
+     * activated cost, a Phase starting, a unit moving), while a point behind "when I conquer"
+     * is a bonus on the normal route and is not counted there.
+     *
+     * The three populations are kept apart because their certainty is not the same: main deck
+     * copies are drawn for (`byTurn`), the Chosen Champion and the Legend are always available
+     * (`guaranteedPoints`), and a Battlefield is a one-in-three setup draw of rule 485.5
+     * (`battlefieldPoints`, an expectation).
+     *
+     * `symmetricCards` are the sources that score for **every** player, excluded from the
+     * totals and reported apart; `winConditionCards` end the game outright on a board
+     * condition and are never summed into a point total.
+     *
+     * @var array{
+     *     victoryScore: int,
+     *     scoringCards: int,
+     *     scoringCopies: int,
+     *     offBattlefieldCopies: int,
+     *     scoringShare: float,
+     *     guaranteedPoints: int,
+     *     battlefieldPoints: float,
+     *     symmetricCards: int,
+     *     winConditionCards: int,
+     *     byKind: array<string, int>,
+     *     bySection: array<string, int>,
+     *     byCard: array<string, array{
+     *         name: string,
+     *         section: string,
+     *         copies: int,
+     *         points: int,
+     *         kind: string,
+     *         battlefieldBound: bool,
+     *         scope: string,
+     *         probability: float|null
+     *     }>,
+     *     astCoverage: array{cards: int, withAst: int},
+     *     byTurn: array<int, array{
+     *         runesInPlay: int,
+     *         affordableCopies: int,
+     *         inHand: float,
+     *         payable: float
+     *     }>
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $pointScoring = [];
+
+    /**
+     * KPI 27 — the resources the deck adds to its own Rune Pool, derived from the AST.
+     *
+     * The rune twin of `drawPotential`, on the currency nothing measured: channelling is a flat
+     * 2 per turn (rule 315.3.b) while 42 corpus cards **add** Energy or Power on top of it
+     * (166.1, 168). A deck holding nine `Seal of Focus` read exactly like one holding none.
+     *
+     * `perTurnCeiling` and `oneShotTotal` are two numbers on purpose: an activated ability
+     * paying with an exhaust readies every turn, a spell adds once, and summing a rate with a
+     * total would name a quantity the game does not have. `restrictedPerTurn` is kept out of
+     * both — the Ornn legend adds a Power that only pays for gear — and `guaranteedPerTurn` is
+     * the share coming from the Legend or the Chosen Champion, which no draw has to find.
+     *
+     * @var array{
+     *     perTurnCeiling: int,
+     *     oneShotTotal: int,
+     *     guaranteedPerTurn: int,
+     *     restrictedPerTurn: int,
+     *     conditionalCards: int,
+     *     derivedFrom: string,
+     *     byDomain: array<string, int>,
+     *     byCard: array<string, array{
+     *         name: string,
+     *         section: string,
+     *         copies: int,
+     *         perCopy: int,
+     *         repeatable: bool,
+     *         restricted: bool,
+     *         conditional: bool,
+     *         domains: list<string>,
+     *         affordableFromTurn: int|null
+     *     }>,
+     *     astCoverage: array{cards: int, withAst: int}
+     * }|array{}
+     */
+    #[ORM\Column]
+    private array $runePotential = [];
+
+    /**
      * How many times a card can be *executed*, as opposed to how likely it is to be
      * *drawn* — a card returned from the trash is played again without being drawn again.
      *
@@ -831,6 +949,18 @@ class DeckAnalyse
     /**
      * @return array<string, mixed>
      */
+    public function getDeckRevision(): ?int
+    {
+        return $this->deckRevision;
+    }
+
+    public function setDeckRevision(?int $deckRevision): static
+    {
+        $this->deckRevision = $deckRevision;
+
+        return $this;
+    }
+
     public function getParameters(): array
     {
         return $this->parameters;
@@ -1292,6 +1422,42 @@ class DeckAnalyse
     public function setLegality(array $legality): static
     {
         $this->legality = $legality;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getPointScoring(): array
+    {
+        return $this->pointScoring;
+    }
+
+    /**
+     * @param array<string, mixed> $pointScoring
+     */
+    public function setPointScoring(array $pointScoring): static
+    {
+        $this->pointScoring = $pointScoring;
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getRunePotential(): array
+    {
+        return $this->runePotential;
+    }
+
+    /**
+     * @param array<string, mixed> $runePotential
+     */
+    public function setRunePotential(array $runePotential): static
+    {
+        $this->runePotential = $runePotential;
 
         return $this;
     }

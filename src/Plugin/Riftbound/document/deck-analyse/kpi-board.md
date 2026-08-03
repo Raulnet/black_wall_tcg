@@ -25,10 +25,11 @@ se résout » tout en n'en lisant que la valeur imprimée.
 | # | Méthode | Ce qu'elle répond |
 |---|---|---|
 | 18 | `boardPressure` | **Quel corps le deck peut poser**, et ce qu'il coûte en runes |
-| 19 | `battlefieldSelection` | **Avec quel battlefield on va jouer**, et à quelle probabilité |
+| 19 | `battlefieldSelection` | **Avec quel battlefield on va jouer**, à quelle probabilité, et combien de surfaces le deck peut mettre en jeu |
 | 21 | `combatModifiers` | **Le Might imprimé n'est pas celui qui se bat** — de combien le 18 se trompe |
 | 23 | `removalDensity` | **Ce que le deck retire du plateau d'en face** |
 | 24 | `tokenPressure` | **Les corps qui ne sont jamais piochés** — ce que le 18 ne voit pas |
+| 26 | `pointScoring` | **Les points marqués sans conquérir ni tenir** — l'autre route vers la victoire |
 
 <a id="kpi-18"></a>
 ## KPI 18 — la pression au sol
@@ -116,8 +117,62 @@ deck jouant 2 exemplaires d'un battlefield et 1 d'un autre est à 2/3 contre 1/3
 passe à vrai quand la section ne tient qu'un seul nom — le deck a supprimé la variance
 lui-même, et son ability peut être raisonnée comme acquise.
 
-**Sur le corpus, les 16 decks apportent 3 battlefields distincts.** Aucun n'a fait ce choix :
+**Sur le corpus, les 18 listes apportent 3 battlefields distincts.** Aucun n'a fait ce choix :
 tous subissent la loterie complète.
+
+### Le main deck peut ajouter un battlefield, et `inPlay` ne le disait pas
+
+`inPlay` valait le paramètre `battlefieldsInPlay` — 2 en Duel (485.4) — comme si le nombre de
+surfaces était fixé au setup. Il ne l'est pas : **`Baron Nashor` ajoute le token battlefield
+`Baron Pit` au plateau** en étant joué, s'il n'y est pas déjà. Or les points se marquent **un
+par battlefield tenu et par tour** (469.2) : une surface de plus est un point de plus par tour,
+sur une table que le setup n'a jamais distribuée. Aucun KPI ne le voyait.
+
+Six cartes du corpus touchent aux battlefields eux-mêmes, et la ligne entre les deux formes
+compte :
+
+| Forme | Cartes | Effet sur le compte | Champ |
+|---|---|---|---|
+| **Ajout** | `Baron Nashor` (×3 impressions) | +1 surface — `create_token` de type `battlefield` vers `board` | `tokenBattlefields`, `maxInPlay` |
+| **Remplacement** | `Green Father` (×3 impressions) | aucun — le battlefield qu'on vient de scorer devient un token `Brush` | `replacementBattlefields`, `certain` |
+
+Les copies sont de la **redondance, pas des surfaces** : le token est ajouté « if it's not
+there already », donc `maxInPlay` monte de 1 quel que soit le nombre de copies. Une carte qui
+en ajouterait un inconditionnellement demanderait de relire ce calcul.
+
+Le remplacement ne bouge aucun compte et c'est précisément pourquoi il lui faut son propre
+champ : un deck qui n'apporte qu'un seul nom de battlefield n'est plus pour autant en train de
+jouer une ability **connue**, puisqu'il peut l'échanger en cours de partie. `certain` répond
+désormais de ça — sinon il promettait quelque chose que le deck peut défaire.
+
+### Ce que ça donne sur le corpus
+
+Le correctif a d'abord été écrit **sans** deck pour le déclencher — les 16 decks d'alors
+sortaient à zéro partout, et le chemin n'était vérifié que sur fixture. Un 17ᵉ deck construit
+autour de la carte (`Baron Do Mf Things`, 2 `Baron Nashor`) a été importé juste après, et c'est
+lui qui le mesure :
+
+| Deck | `maxInPlay` | `tokenBattlefields` | `replacementBattlefields` | `guaranteedMaker` |
+|---|---|---|---|---|
+| `Baron Do Mf Things` | **3** | 2 | 0 | `false` |
+| `Best Of Ivern Rqutrecht` | 2 | 0 | **1** | **`true`** |
+
+Le Baron ajoute une surface que le setup n'a pas distribuée ; ses deux copies sont de la
+redondance, pas une 4ᵉ surface. Ivern n'en ajoute aucune mais peut échanger celle qu'il vient
+de scorer, et il le peut **à chaque partie** — d'où `guaranteedMaker`.
+
+Les 17 autres listes restent à `maxInPlay: 2` sans faiseur d'aucune sorte.
+
+### Le faiseur se cherche dans toutes les sections, pas dans la pioche
+
+`Green Father` est un **Champion Legend** : il ne quitte jamais sa zone (174.2), n'est jamais
+pioché, et agit toute la partie. La première version de ce KPI ne balayait que le main deck et
+répondait donc **0** sur un deck construit autour de lui — la même erreur de population que
+`tokenPressure` avec le Baron Pit, un étage plus haut, et trouvée de la même façon : en
+important le deck qui l'exerce.
+
+`guaranteedMaker` distingue les deux situations, parce que « une copie sur quarante » et
+« toujours sur la table » ne sont pas la même affirmation.
 
 <a id="kpi-21"></a>
 ## KPI 21 — le Might imprimé n'est pas le Might qui se bat
@@ -228,7 +283,7 @@ unités **alliées** comme *coût* pour marquer un point, et payer un coût n'es
 
 ### Conditionnel contre inconditionnel
 
-Même discriminant que le [KPI 13](kpi-resources.md#kpi-13) : un effet dans un `spell_effect`
+Même discriminant que le [KPI 13](kpi-supply.md#kpi-13) : un effet dans un `spell_effect`
 sans condition se résout dès que la carte est jouée ; derrière un déclencheur ou un coût
 d'activation, il peut ne jamais partir. `unconditionalCopies` est le nombre à lire.
 
@@ -286,7 +341,18 @@ créent un.
 La lecture qui compte est `guaranteedTokens` : les tokens créés en jouant la carte et rien de
 plus. Le reste est `conditionalTokens`, rapporté à côté et jamais additionné — un token
 derrière « quand je conquiers » est un token qui peut ne jamais exister, la même ligne que
-tracent les [KPI 13](kpi-resources.md#kpi-13) et [23](#kpi-23).
+tracent les [KPI 13](kpi-supply.md#kpi-13) et [23](#kpi-23).
+
+**Un token battlefield n'est pas un corps**, et le comptage l'oubliait : la marche des tokens
+prenait tout nœud `create_token`, donc `Baron Nashor` — dont l'unique token est le `Baron Pit`
+— se lisait comme une carte posant un corps qu'elle ne pose pas. Un battlefield est un
+**endroit où se tenir**, pas quelque chose qui s'y tient ; il est compté par le
+[KPI 19](#kpi-19), le KPI qui parle du nombre de surfaces.
+
+**Le défaut attendait le premier deck Baron Nashor, et il est arrivé.** Mesuré sur
+`Baron Do Mf Things` : l'ancienne marche donnait `tokenCards: 1, tokenCopies: 2` — deux corps
+que le KPI 18 « ne verrait pas » alors que la carte n'en pose aucun. Le deck sort désormais à
+`tokenCards: 0`, ce qui est la vérité : ses 75 de Might imprimé n'ont aucun renfort en tokens.
 
 `tokenMight` ne somme que les tokens qui impriment un corps : 39 des 94 du corpus sont du gear
 ou n'ont pas de Might, et les compter pour 0 tirerait vers le bas une moyenne où ils n'ont
@@ -335,3 +401,112 @@ répétables — le Legend de Viktor fabrique un Recruit à chaque tour où son 
 sont bornés par des tours et des paiements, c'est-à-dire par une décision, pas par une
 composition. Se lit à côté d'`engineFromTurn` du [KPI 22](kpi-permission.md#kpi-22), pas à sa
 place.
+
+<a id="kpi-26"></a>
+## KPI 26 — les points hors battlefield
+
+La partie se gagne à **8 points de Victory Score** (194.3) et les points viennent normalement
+de conquérir ou de tenir (469.2) — ce que mesurent les [KPI 18](#kpi-18) et [19](#kpi-19), et
+ce que suppose tout le reste de cette famille. Or **22 cartes du corpus marquent un point
+directement**, et rien ne les lisait : la seule route vers la victoire qui ne passe pas par un
+corps posé sur un battlefield était invisible à une analyse de 25 KPI.
+
+### `offBattlefieldCopies` est le chiffre à lire
+
+Un point derrière « quand je conquiers » n'est pas une alternative à la route normale, c'en est
+un **bonus** : le battlefield doit toujours être pris. Un point derrière un coût activé, un
+début de phase ou un déplacement se marque sur un plateau vide si les ressources sont là. La
+coupure est l'ensemble `BATTLEFIELD_BOUND_EVENTS` du profileur — `conquered` et `held`, que le
+règlement et `EventDictionary.json` typent tous deux `SCORING`, plus les deux issues de combat,
+un combat n'ayant lieu qu'à un battlefield. Une ability **sans déclencheur** — activée,
+statique — n'est bornée par rien : personne n'a besoin de disputer quoi que ce soit pour en
+payer le coût.
+
+Sur le corpus, 7 sources sur 22 franchissent cette barre :
+
+| Carte | Forme | Pourquoi elle est hors battlefield |
+|---|---|---|
+| `Renata Glasc, Mastermind` (×2 impressions) | activée | 4 énergie, 4 runes Mind, exhaust — un moteur payé, pas gagné |
+| `Yasuo, Windrider` (×4 impressions) | déclenchée | au **troisième déplacement** du tour (`move_completed`) |
+| `Bottled Constellation` | déclenchée | au début de **votre** Main Phase, en tuant 3 alliés |
+
+Les 15 autres — Tryndamere, Ahri, Ivern, Nasus, Swain, Shen, Draven, `Power Nexus` — marquent
+derrière un conquer, un hold ou un combat gagné.
+
+### Trois populations, trois certitudes différentes
+
+Les additionner serait l'erreur que ce KPI existe pour éviter :
+
+| Source | Certitude | Champ |
+|---|---|---|
+| Main deck | pioché, donc probabiliste | `byTurn` (`inHand` / `payable`, comme le [KPI 23](#kpi-23)) |
+| Chosen Champion, Champion Legend | jamais pioché (103.2.a.1, 174.2) | `guaranteedPoints` |
+| Battlefield | **un tiers** (485.5) | `battlefieldPoints`, une espérance et non un compte |
+
+Lire l'ability d'un battlefield comme toujours présente surestime le deck d'un facteur trois,
+ce qui est exactement la raison d'être du [KPI 19](#kpi-19).
+
+### Les deux faux amis, et ils auraient été comptés
+
+`source` porte **qui** marque, et c'est toute la difficulté :
+
+- `Draven, Audacious` marque un point pour son contrôleur quand il gagne un combat, **et**
+  laisse un adversaire choisi en marquer un quand il meurt. Compter le second serait une
+  erreur de signe — le même piège que `banish` pour le [KPI 23](#kpi-23) ;
+- `The Arena's Greatest` donne un point à **chaque** joueur. Ni un avantage ni rien :
+  `symmetricCards` le compte à part, hors de tous les totaux, parce qu'un deck qui raccourcit
+  la partie pour les deux camps dit quelque chose.
+
+`winConditionCards` est tenu strictement à l'écart : `The Grand Plaza` et `Gutter Palace`
+gagnent **sur une condition de plateau**, pas sur le Victory Score, et additionner une victoire
+sèche à un total de points inventerait une monnaie — la même ligne que trace le
+[KPI 21](#kpi-21) autour de Tank et Backline.
+
+### `paidCards` — la différence que le type de capacité ne dit pas
+
+`Power Nexus` marque « when you hold here », dans les mêmes mots qu'`Ahri, Alluring` — et exige
+d'abord **4 Power, à chaque fois**. Le type de capacité ne les sépare pas : les deux sont
+`triggered`. C'est le nœud `cost_gated` de l'AST qui le dit, et sans lui les deux cartes se
+lisaient comme la même.
+
+**4 des 24 sources du corpus sont derrière un paiement** : `Power Nexus` (4 Power),
+`Bottled Constellation` (tuer 3 alliés), et les 2 impressions de `Renata Glasc` (4 Energy,
+4 runes Mind, exhaust). Ce que ça coûte reste sur la carte : une Power, trois unités tuées et
+un exhaust ne s'additionnent pas, et inventer une monnaie pour les comparer serait précisément
+l'erreur que le [KPI 21](#kpi-21) évite autour de Tank.
+
+### Ce que ça donne sur le corpus
+
+Six decks sur vingt ont une source de points, et **chaque champ de la charge utile est
+exercé par au moins un** — un KPI uniformément nul n'aurait vérifié que lui-même :
+
+| Deck | Source | Ce qu'il allume |
+|---|---|---|
+| **Lux Infinite Combo** | `Renata Glasc` en main | `offBattlefieldCopies: 1`, `paidCards: 1` |
+| **Orn Power Nexus 9 Seals** | `Power Nexus` + 3 `Ahri, Alluring` | `battlefieldPoints: 0,333`, `scoringCopies: 3`, `paidCards: 1` |
+| **Shen Champion Deck** | Shen en Champion Zone | `guaranteedPoints: 1`, mais lié au hold |
+| **Annie Proving Grounds** | `The Arena's Greatest` | `symmetricCards: 1`, aucun total touché |
+| **Garen Proving Grounds**, **Viktor Champion Deck** | `The Grand Plaza` | `winConditionCards: 1`, zéro point |
+
+`battlefieldPoints` a été le dernier champ à rester nul sur tout le corpus, et il l'est resté
+jusqu'au deck Orn : c'est le seul qui joue un battlefield marquant pour son **seul**
+contrôleur. Les quatorze autres listes sortent à zéro partout, et c'est une information — elles
+n'ont aucune route alternative vers les 8 points.
+
+### Ce que le KPI ne dit pas
+
+**La route qu'il ne mesure pas, et qui est réelle : ajouter un battlefield.** Les points se
+marquent un par battlefield tenu et par tour (469.2), donc `Baron Nashor`, qui pose une surface
+de plus, est un moteur de points sans porter le moindre `gain_point`. Ce n'est pas un oubli
+mais un partage : combien de surfaces le deck peut mettre en jeu est la réponse du
+[KPI 19](#kpi-19) (`maxInPlay`), et tenir l'une d'elles est de l'état de plateau, pas de la
+composition. Les deux se lisent ensemble.
+
+Pour le reste, il compte ce qu'**une** résolution marque, jamais combien de fois le déclencheur part : Renata
+marque 1 point **par activation**, et le nombre d'activations qu'une partie autorise est une
+décision de jeu que cette couche ne prend pas. Il ne dit rien non plus des tours
+supplémentaires de `Time Warp` — un tour de plus est une chance de plus de tenir, ce qui ne se
+convertit en points qu'à travers un état de plateau. Et un point **refusé** est hors de portée :
+une carte du corpus (`ven-053-166`) remplace les premiers scores adverses par une pioche, ce
+que l'AST modélise comme un remplacement d'**événement** et non comme un `gain_point` — aucun
+compte ici ne le voit.

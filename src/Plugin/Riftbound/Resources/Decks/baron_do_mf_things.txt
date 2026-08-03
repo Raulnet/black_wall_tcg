@@ -1,0 +1,38 @@
+Legend:
+1 Miss Fortune, Bounty Hunter
+
+Champion:
+1 Miss Fortune, Captain
+
+MainDeck:
+3 Challenge
+3 Mobilize
+3 Catalyst of Aeons
+3 Dazzling Aurora
+3 Stacked Deck
+3 Mindsplitter
+3 Elder Dragon
+2 Ride the Wind
+2 Punch First
+2 Last Rites
+2 Lunar Boon
+2 Abandon
+2 Scryer's Bloom
+2 Bone Skewer
+2 Heedless Resurrection
+2 Baron Nashor
+
+Battlefields:
+1 Aspirant's Climb
+1 Forgotten Monument
+1 The Papertree
+
+Runes:
+7 Body Rune
+5 Chaos Rune
+
+Sideboard:
+2 Confront
+2 Unyielding Spirit
+2 Sabotage
+2 Repulse

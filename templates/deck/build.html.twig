@@ -1,0 +1,357 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Building {{ deck.name }}{% endblock %}
+
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'deck', currentGame: game }) }}
+
+    {#
+        Pleine largeur comme la grille de cartes : `getdesign.md` §8.2 autorise explicitement
+        cet écart à la largeur maximale pour une grille, et le shell (navbar, fil d'Ariane,
+        pagehead) reste en place.
+
+        `data-*` porte les seules données d'amorçage : l'endpoint et le deck. Tout le reste
+        est chargé en async (`.agent/routing.md`, coque mince).
+    #}
+    <main class="container-fluid px-4 py-5"
+          id="deckbuilder"
+          data-deck-id="{{ deck.id }}"
+          data-game-slug="{{ game.slug }}"
+          {# Un deck importé est reconstruit à chaque `make db` : l'écran le dit plutôt que
+             de laisser cliquer sur des boutons dont chaque appel finira en 403. #}
+          data-deck-writable="{{ deck.imported ? '0' : '1' }}"
+          data-catalog-url="{{ path('api_card_catalog', { gameSlug: game.slug }) }}">
+
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ path('app_deck_index') }}">Decks</a></li>
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_deck_show', { id: deck.id }) }}">{{ deck.name }}</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">Building</li>
+            </ol>
+        </nav>
+
+        <div class="rb-pagehead">
+            {#
+                Nom éditable **en place** (§3.3-2) : un bouton qui devient un champ, validé au
+                `blur`, annulé par `Échap`. Pas de modale — renommer est un geste d'un mot, et
+                une modale coûte deux clics de plus qu'elle n'en économise.
+
+                Le `<h1>` reste le titre de la page quoi qu'il arrive : c'est lui que la
+                navigation par titres d'un lecteur d'écran suit.
+            #}
+            <h1 class="rb-pagehead__title">
+                {% if deck.imported %}
+                    {{ deck.name }}
+                {% else %}
+                    <button type="button" class="rb-cell-link" data-rename-trigger
+                            aria-label="Rename this deck">{{ deck.name }}</button>
+                    <input type="text" class="form-control" data-rename-input hidden
+                           value="{{ deck.name }}" maxlength="255" aria-label="Deck name">
+                {% endif %}
+            </h1>
+            {# « 38 of 1181 » rend visible qu'un filtre est posé sur le catalogue (§10.2). #}
+            <span class="rb-pagehead__count" data-count>
+                <span data-count-filtered>—</span> <span class="rb-unit">of <span data-count-total>—</span></span>
+            </span>
+            <div class="rb-pagehead__meta">
+                <span class="rb-label">{{ game.name }}</span>
+                {# Identité de domaine (103.1.b) : ce qui rend les deux tiers du corpus
+                   inéligibles dès qu'un Legend est posé. #}
+                <span data-identity></span>
+                {# État d'enregistrement (§9.4) — reflète la requête en cours, pas un
+                   minuteur : il n'y a pas d'autosave, la persistance est l'effet du clic. #}
+                <span class="rb-label" data-save-state data-state="saved">✓ saved</span>
+
+                {#
+                    Bascule de l'analyse, visible seulement dans la tranche 1200–1600 px où la
+                    colonne devient un offcanvas. **Elle porte l'état** : sans lui, on oublie
+                    qu'une analyse existe, et pire, on oublie qu'elle est périmée (§3.2).
+                #}
+                <button type="button" class="btn btn-secondary btn-sm rb-analysis-toggle"
+                        data-analysis-toggle hidden>Analysis</button>
+            </div>
+        </div>
+
+        {#
+            Sous 1200 px, les trois panneaux deviennent des onglets **fixes** — jamais un
+            carrousel (§9.4). Chacun porte son compteur, sinon un onglet fermé cache à la fois
+            son contenu et le fait qu'il a quelque chose à dire.
+        #}
+        <div class="rb-brackets" role="tablist" aria-label="Deck builder panels" data-tabs hidden>
+            <button type="button" role="tab" data-tab="catalog" aria-selected="true">
+                Catalogue <span class="rb-num" data-tab-count="catalog">—</span>
+            </button>
+            <button type="button" role="tab" data-tab="deck" aria-selected="false">
+                Deck <span class="rb-num" data-tab-count="deck">—</span>
+            </button>
+            <button type="button" role="tab" data-tab="analysis" aria-selected="false">
+                Analysis <span class="rb-num" data-tab-count="analysis">—</span>
+            </button>
+        </div>
+
+        {% if deck.imported %}
+            <div class="rb-diag rb-diag--warning">
+                This deck comes from <code>Resources/Decks</code> and is rebuilt on every
+                <code>make db</code>. It is read-only here — any edit would be reverted without a trace.
+            </div>
+        {% endif %}
+
+        {# Coupure réseau : bandeau persistant, jamais une divergence silencieuse (§9.4). #}
+        <div class="rb-diag rb-diag--error" data-offline hidden role="alert">
+            Offline — changes are queued and will be replayed when the connection returns.
+        </div>
+
+        {#
+            Trois paliers, pas davantage (§3.2), tenus par `app.css` et `layout.js` :
+            ≥ 1600 px trois colonnes · 1200–1600 deux colonnes + analyse en offcanvas ·
+            < 1200 colonne unique et onglets fixes.
+        #}
+        <div class="rb-deck-layout rb-deck-layout--build" data-layout>
+            <section aria-labelledby="catalog-title" data-panel="catalog">
+                <h2 class="rb-hud-title" id="catalog-title">Catalogue</h2>
+
+                <div class="rb-filterbar">
+                    <div class="rb-filterbar__row">
+                        {#
+                            Pas de bouton « Rechercher » : la frappe déclenche la requête après
+                            250 ms (§10.3). `type="search"` donne la croix native de vidage.
+                        #}
+                        <label class="visually-hidden" for="catalog-search">Search a card</label>
+                        <input type="search" class="form-control form-control-sm" id="catalog-search"
+                               data-filter="q" placeholder="Search a card or its rules text"
+                               autocomplete="off">
+
+                        <div class="rb-viewswitch" role="group" aria-label="Catalogue view">
+                            <button type="button" class="rb-viewswitch__btn" data-view="grid"
+                                    aria-pressed="true" title="Grid view (g)">Grid</button>
+                            <button type="button" class="rb-viewswitch__btn" data-view="table"
+                                    aria-pressed="false" title="Table view (t)">Table</button>
+                        </div>
+                    </div>
+
+                    {#
+                        Six valeurs fermées → des boutons-bascule, pas un `select` : §10.2 en
+                        fait un downgrade, et un `select` ne permet pas « Fury et Order ».
+                        `aria-pressed` porte l'état, la classe ne fait que le peindre.
+                    #}
+                    <div class="rb-filterbar__row" role="group" aria-label="Domains">
+                        <span class="rb-label">Domain</span>
+                        {% for domain in domains %}
+                            <button type="button" class="rb-domain rb-domain--{{ domain.originId }}"
+                                    data-filter="domain" data-value="{{ domain.id }}" aria-pressed="false">
+                                <span class="rb-domain__symbol" aria-hidden="true">{{ domain.name|first }}</span>
+                                {{ domain.name }}
+                            </button>
+                        {% endfor %}
+                    </div>
+
+                    <div class="rb-filterbar__row" role="group" aria-label="Card types">
+                        <span class="rb-label">Type</span>
+                        {% for type in cardTypes %}
+                            <button type="button" class="btn btn-secondary btn-sm"
+                                    data-filter="type" data-value="{{ type.id }}" aria-pressed="false">
+                                {{ type.name }}
+                            </button>
+                        {% endfor %}
+                    </div>
+
+                    {#
+                        Le dernier bouton est un plafond (« 6+ ») et non une valeur : le corpus
+                        monte à 12, mais la queue au-delà de 6 tiendrait en six boutons presque
+                        vides. Un curseur ne permettrait pas non plus « 2 et 5 ».
+                    #}
+                    <div class="rb-filterbar__row" role="group" aria-label="Costs">
+                        <span class="rb-label">Cost</span>
+                        {% for cost in 0..costCeiling %}
+                            {#
+                                Le chiffre seul est ambigu hors contexte : un lecteur d'écran
+                                qui traverse la barre annonce « 2, bouton » sans dire de quoi.
+                                L'étiquette le nomme, et le `title` fait de même à la souris.
+                            #}
+                            <button type="button" class="btn btn-secondary btn-sm"
+                                    data-filter="cost" data-value="{{ cost }}" aria-pressed="false"
+                                    aria-label="Cost {{ cost }}{{ cost == costCeiling ? ' or more' : '' }}"
+                                    title="Cost {{ cost }}{{ cost == costCeiling ? ' or more' : '' }}">
+                                {{ cost }}{{ cost == costCeiling ? '+' : '' }}
+                            </button>
+                        {% endfor %}
+                    </div>
+
+                    <div class="rb-filterbar__row">
+                        <label class="visually-hidden" for="catalog-set">Set</label>
+                        <select class="form-select form-select-sm w-auto" id="catalog-set" data-filter="set">
+                            <option value="">Every set</option>
+                            {% for set in cardSets %}
+                                <option value="{{ set.id }}">{{ set.name }}</option>
+                            {% endfor %}
+                        </select>
+
+                        <label class="visually-hidden" for="catalog-sort">Sort</label>
+                        <select class="form-select form-select-sm w-auto" id="catalog-sort" data-filter="sort">
+                            {% for value, label in constant('App\\Plugin\\Riftbound\\Query\\RiftboundCatalogFilter::SORTS') %}
+                                <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="catalog-legal" data-filter="legal">
+                            <label class="form-check-label" for="catalog-legal">Legal only</label>
+                        </div>
+
+                        {#
+                            Identité de domaine (103.1.b). Coché par défaut dès qu'un Legend
+                            est posé, et **décochable** : poser un Legend rend les deux tiers
+                            du corpus inéligibles, ce qu'il faut appliquer par défaut sans
+                            pour autant empêcher de regarder ce qui existe ailleurs.
+
+                            Masqué tant qu'aucun Legend n'est choisi : une case à cocher sans
+                            effet possible est un contrôle qui ment.
+                        #}
+                        <div class="form-check" data-identity-filter hidden>
+                            <input class="form-check-input" type="checkbox" id="catalog-identity" checked>
+                            <label class="form-check-label" for="catalog-identity">
+                                Legend's domains only
+                            </label>
+                        </div>
+                    </div>
+
+                    {# Les puces des critères actifs : la seule chose qui explique une liste courte. #}
+                    <div class="rb-filterbar__row" data-chips></div>
+                </div>
+
+                {#
+                    `aria-live="polite"` : sans elle, filtrer ne change rien à l'endroit du
+                    focus et reste inaudible pour un lecteur d'écran (§8.7).
+                #}
+                <p class="visually-hidden" role="status" aria-live="polite" data-status></p>
+
+                <div data-catalog aria-busy="false"></div>
+
+                <nav class="rb-filterbar__row mt-4" aria-label="Catalogue pages" data-pager hidden>
+                    <button type="button" class="btn btn-secondary btn-sm" data-page="previous">Previous</button>
+                    <span class="rb-pagination-range" data-range></span>
+                    <button type="button" class="btn btn-secondary btn-sm" data-page="next">Next</button>
+                </nav>
+            </section>
+
+            <aside class="rb-deck-aside" data-panel="deck">
+                <div class="rb-filterbar__row">
+                    <h2 class="rb-hud-title mb-0">Deck</h2>
+                    {#
+                        Les trois vues de §12.3. Liste par défaut : c'est celle qui sert à
+                        vérifier une composition, les deux autres à reconnaître et à exporter.
+                    #}
+                    <div class="rb-viewswitch" role="group" aria-label="Deck view">
+                        <button type="button" class="rb-viewswitch__btn" data-deckview="list"
+                                aria-pressed="true">List</button>
+                        <button type="button" class="rb-viewswitch__btn" data-deckview="grid"
+                                aria-pressed="false">Grid</button>
+                        <button type="button" class="rb-viewswitch__btn" data-deckview="text"
+                                aria-pressed="false">Text</button>
+                    </div>
+                </div>
+
+                {#
+                    Une seule action primaire dans l'en-tête (§3.3-5) ; le reste vit dans un
+                    menu. `Vider` est destructif — il passe par une confirmation qui énumère
+                    ce qui sera détruit, jamais par un clic direct.
+                #}
+                <div class="rb-formbar">
+                    <button type="button" class="btn btn-secondary btn-sm" data-open-import>Import</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-copy-text>Copy list</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-clear-deck>Clear</button>
+                    {% if not deck.imported %}
+                        {# Supprimer est irréversible et n'a rien à faire à côté des actions
+                           courantes : il est en dernier, et il confirme en nommant le deck. #}
+                        <button type="button" class="btn btn-secondary btn-sm rb-rail rb-rail--danger"
+                                data-delete-deck>Delete deck</button>
+                    {% endif %}
+                </div>
+
+                <div data-deckpanel></div>
+                {# La vue Texte est le format d'import : le seul export qui revient sans perte. #}
+                <pre class="rb-decktext" data-decktext hidden></pre>
+            </aside>
+
+            {#
+                L'analyse est **pendant** la construction, pas après : c'est en construisant
+                qu'on règle une courbe. Troisième colonne au-delà de 1600 px ; en dessous,
+                `layout.js` déplace ce même conteneur dans l'offcanvas ou sous l'onglet, sans
+                jamais le reconstruire — un panneau recréé perdrait son état à chaque
+                changement de largeur.
+            #}
+            <aside class="rb-deck-aside" data-panel="analysis" aria-labelledby="analysis-title">
+                <h2 class="rb-hud-title" id="analysis-title">Analysis</h2>
+                <div data-analysis-host><div data-analysis></div></div>
+            </aside>
+        </div>
+
+        {#
+            Les gabarits clonés par le JS. Ils vivent ici plutôt que dans une chaîne
+            JavaScript pour une raison de sécurité, pas de style : un nom de carte est de la
+            donnée serveur, et rien de ce que le JS insère ne passe par `innerHTML`.
+        #}
+        {#
+            La vignette reste un vrai lien vers la fiche ; l'ajout est un **bouton distinct**
+            à l'intérieur. Faire de la vignette entière un bouton d'ajout retirerait le seul
+            chemin vers la carte, et un `Ctrl+clic` n'ouvrirait plus rien.
+        #}
+        <template data-template="tile">
+            <a class="rb-card-tile" href="#">
+                <img class="rb-card-tile__art d-block w-100" alt="" loading="lazy" decoding="async">
+                <span class="rb-card-tile__bar">
+                    <span class="rb-card-tile__name"></span>
+                </span>
+                <span class="rb-card-tile__cost"></span>
+                <button type="button" class="rb-btn-icon rb-card-tile__add" data-step="1"
+                        aria-label="Add to deck" title="Add to deck">+</button>
+            </a>
+        </template>
+
+        {#
+            Ligne du panneau Deck. Les boutons `−`/`+` sont **toujours dans le DOM** et
+            atténués, jamais créés au survol : un bouton qui n'existe qu'au survol est
+            inatteignable au clavier (§15.2).
+        #}
+        <template data-template="deckline">
+            <div class="rb-cardline" tabindex="0">
+                <span class="rb-rowactions">
+                    <button type="button" class="rb-btn-icon" data-step="-1">−</button>
+                    <span class="rb-num" data-cell="qty"></span>
+                    <button type="button" class="rb-btn-icon" data-step="1">+</button>
+                </span>
+                <span class="rb-num" data-cell="cost"></span>
+                <span data-cell="name"></span>
+                <span data-cell="domains"></span>
+            </div>
+        </template>
+
+        <template data-template="row">
+            <tr>
+                {# Le lien est dans la PREMIÈRE colonne, et jamais un `onclick` sur `<tr>` (§15.2). #}
+                <th scope="row"><a class="rb-cell-link" href="#"></a></th>
+                <td class="rb-num" data-cell="cost"></td>
+                <td data-cell="type"></td>
+                <td data-cell="domains"></td>
+                <td class="rb-num" data-cell="might"></td>
+                <td data-cell="set"></td>
+                <td class="rb-rowactions" data-cell="add"></td>
+            </tr>
+        </template>
+
+        <template data-template="chip">
+            <span class="rb-filter-chip">
+                <span class="rb-filter-chip__key"></span>
+                <span data-chip-value></span>
+                <button type="button" class="rb-filter-chip__x">&times;</button>
+            </span>
+        </template>
+    </main>
+{% endblock %}
+
+{% block javascripts %}
+    {# Modules ES natifs : aucune chaîne de build dans ce projet (`.agent/frontend.md`). #}
+    <script type="module" src="/js/deckbuilder/index.js"></script>
+{% endblock %}

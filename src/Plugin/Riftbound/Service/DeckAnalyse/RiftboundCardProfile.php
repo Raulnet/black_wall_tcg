@@ -52,6 +52,20 @@ final readonly class RiftboundCardProfile
      *                                                         without them ever being drawn
      * @param int                           $counters          `counter` effects the card holds —
      *                                                         an answer to a spell, not to a body
+     * @param bool                          $scaledDraw        an unconditional draw whose size is
+     *                                                         board state, so uncountable here
+     * @param list<array{points: int, kind: string, scope: string, battlefieldBound: bool, paid: bool}> $pointGains
+     *                                                         points this card scores for its
+     *                                                         controller, or for every player
+     * @param int                           $winConditions     `win_game` effects — an end of the
+     *                                                         game, never summed with points
+     * @param array{added: int, replaced: int} $battlefieldTokens Battlefields this card puts on
+     *                                                         the board, or swaps one for — a
+     *                                                         place to stand, never a body
+     * @param list<array{amount: int, resource: string, domain: string|null, repeatable: bool, restricted: bool, conditional: bool}> $resourceSources
+     *                                                         Energy or Power this card adds to
+     *                                                         the Rune Pool (166.1), never
+     *                                                         channelled from the Rune Deck
      */
     public function __construct(
         public string $originId,
@@ -68,7 +82,35 @@ final readonly class RiftboundCardProfile
         public array $removal = [],
         public array $tokens = [],
         public int $counters = 0,
+        public bool $scaledDraw = false,
+        public array $pointGains = [],
+        public int $winConditions = 0,
+        public array $battlefieldTokens = ['added' => 0, 'replaced' => 0],
+        public array $resourceSources = [],
     ) {
+    }
+
+    /**
+     * Points one resolution scores for **this** player. A symmetric source (`The Arena's
+     * Greatest` gives everyone a point) is left out: both players advance, so it moves the
+     * clock without moving the race, and folding it in would read as an advantage.
+     */
+    public function scoredPoints(bool $offBattlefieldOnly = false): int
+    {
+        $points = 0;
+        foreach ($this->pointGains as $gain) {
+            if ($gain['scope'] !== 'self') {
+                continue;
+            }
+
+            if ($offBattlefieldOnly && $gain['battlefieldBound']) {
+                continue;
+            }
+
+            $points += $gain['points'];
+        }
+
+        return $points;
     }
 
     /**

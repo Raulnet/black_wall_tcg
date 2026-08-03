@@ -886,6 +886,168 @@ final class SemanticCompletenessTest extends TestCase
     }
 
     /**
+     * `Akali, Deadly Weapon` — "deal 1 to a unit at a battlefield I MOVED TO OR FROM."
+     *
+     * `move_completed` declares `to_location` and `from_location` separately - correctly,
+     * they are different places - and the card accepts either. A single-valued `eventParam`
+     * cannot say that, so the whole relative clause was dropped and the damage could land at
+     * any battlefield on the board.
+     */
+    public function test_a_place_can_be_either_of_two_event_parameters(): void
+    {
+        $node = $this->firstActionWithId('ven-021-166', 'deal_damage');
+
+        self::assertSame(
+            ['role' => 'event_param', 'eventParams' => ['to_location', 'from_location']],
+            $node['target']['zone']['location']['reference'] ?? null,
+        );
+    }
+
+    /**
+     * `Zed, Without a Sound` — "Move me and a Shadow Clone you control TO EACH OTHER'S
+     * LOCATIONS."
+     *
+     * A reciprocal move, written out as the two moves rule 811.1.d.2 already spells long for
+     * Tideturner. Order is load-bearing: the source moves to the clone's live location first,
+     * the clone then moves to where the source WAS (`self_before_move`) - reversed, both would
+     * end up in the same place.
+     */
+    public function test_a_reciprocal_move_is_two_moves_in_the_right_order(): void
+    {
+        $moves = $this->collect(
+            $this->assemble('ven-112-166')['abilities'],
+            static fn (array $n): bool => ($n['effectId'] ?? null) === 'move',
+        );
+
+        self::assertCount(2, $moves);
+        self::assertSame(['role' => 'self'], $moves[0]['target']['reference'] ?? null);
+        self::assertSame('location_of_binding', $moves[0]['toZone']['location']['reference']['role'] ?? null);
+        self::assertSame(
+            $moves[0]['toZone']['location']['reference']['targetBindingId'],
+            $moves[1]['target']['bindingId'] ?? null,
+        );
+        self::assertSame(['role' => 'self_before_move'], $moves[1]['toZone']['location']['reference'] ?? null);
+    }
+
+    /**
+     * `Dominus` — "This turn, double a unit's Might AND GIVE IT '[Rainbow][Rainbow]: Ready
+     * me.'"
+     *
+     * Two failures at once. The clause halves are cut from a punctuation-FILTERED token list,
+     * and the granted ability's cost/effect boundary is a COLON - so the clause reached the
+     * wrapper already stripped of the one character identifying it. And the leading window
+     * scopes both halves, which the split branch never applied: the grant read as permanent, a
+     * spell handing out an ability forever.
+     */
+    public function test_a_granted_ability_survives_the_and_split_with_its_window(): void
+    {
+        $grant = $this->collect(
+            $this->assemble('ven-142-166')['abilities'],
+            static fn (array $n): bool => ($n['operation'] ?? null) === 'grant_ability',
+        )[0] ?? null;
+
+        self::assertNotNull($grant);
+        self::assertSame('activated', $grant['grantedAbility']['kind'] ?? null);
+        self::assertSame('ready', $grant['grantedAbility']['effect']['effectId'] ?? null);
+        self::assertCount(2, $grant['grantedAbility']['costs']);
+        self::assertSame(['kind' => 'this_turn', 'condition' => null], $grant['duration'] ?? null);
+    }
+
+    /**
+     * `Repulse` — "Counter an enemy spell or ability THAT CHOOSES IT AND NO OTHER FRIENDLY
+     * UNIT."
+     *
+     * The chosen object is named by a pronoun, and a SelectorFilterNode cannot say "is the
+     * object bound to X" - so the relative clause was dropped and the card countered any enemy
+     * spell at all. Written as the pair it is: at least one friendly unit is chosen, and none
+     * other than the bound one.
+     */
+    public function test_a_targets_filter_can_be_bounded_from_both_sides(): void
+    {
+        $abilities = $this->assemble('unl-106-219')['abilities'];
+        $counter = $this->collect($abilities, static fn (array $n): bool => ($n['effectId'] ?? null) === 'counter')[0];
+        $chosen = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'choose')[0];
+        $filter = $counter['target']['filter'];
+
+        self::assertSame('friendly', $filter['targetsFilter']['controller'] ?? null);
+        self::assertSame(
+            $chosen['target']['bindingId'],
+            $filter['lacksTargetsFilter']['excludes']['targetBindingId'] ?? null,
+        );
+        self::assertSame([], $counter['_unparsedContext']);
+    }
+
+    /**
+     * `Dazzling Aurora` — "reveal cards from the top of your Main Deck UNTIL YOU REVEAL A
+     * UNIT. Play it…"
+     *
+     * A repetition bounded by a condition rather than a count. The stopping rule is what makes
+     * the next sentence's "it" a unit, so losing it lost both.
+     */
+    public function test_a_repetition_can_be_bounded_by_a_condition(): void
+    {
+        $abilities = $this->assemble('ogn-160-298')['abilities'];
+        $repeat = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'repeat')[0];
+        $play = $this->collect($abilities, static fn (array $n): bool => ($n['effectId'] ?? null) === 'play')[0];
+
+        self::assertNull($repeat['times']);
+        self::assertSame('matches_filter', $repeat['until']['kind'] ?? null);
+        self::assertSame(['unit'], $repeat['until']['filter']['cardTypeIds'] ?? null);
+        self::assertSame(
+            $repeat['effect']['target']['bindingId'],
+            $play['target']['reference']['targetBindingId'] ?? null,
+        );
+    }
+
+    /**
+     * `Promising Future` — "Each player LOOKS AT the top 5 cards of their Main Deck, CHOOSES
+     * ONE, then RECYCLES THE REST. … each player plays THOSE CARDS, ignoring Energy costs."
+     *
+     * One sentence, three instructions, separated by commas the subject-stripping path had
+     * already filtered away - so only the first verb was ever read. Split into three, the
+     * pool machinery resolves "one" and "the rest" by itself.
+     */
+    public function test_a_comma_separated_verb_list_is_three_instructions(): void
+    {
+        $abilities = $this->assemble('ogn-115-298')['abilities'];
+        $chosen = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'choose')[0] ?? null;
+        $recycle = $this->collect($abilities, static fn (array $n): bool => ($n['effectId'] ?? null) === 'recycle')[0] ?? null;
+        $play = $this->collect($abilities, static fn (array $n): bool => ($n['effectId'] ?? null) === 'play')[0] ?? null;
+
+        self::assertNotNull($chosen);
+        self::assertSame('reveal_target_1', $chosen['target']['fromAmong']['targetBindingId'] ?? null);
+        self::assertSame('reveal_target_1', $recycle['target']['fromAmong']['targetBindingId'] ?? null);
+        self::assertSame('each', $play['target']['determiner'] ?? null);
+        // 'energy', not 'all' - the card's own reminder says "They must still pay Power
+        // costs."
+        self::assertSame('energy', $play['ignoresCost'] ?? null);
+    }
+
+    /**
+     * `Divine Judgment` — "Each player chooses 2 units, 2 gear, 2 runes, and 2 cards in their
+     * hands. RECYCLE THE REST."
+     *
+     * "The rest" normally names the remainder of ONE pool. With four selections there is no
+     * single pool, so the reference stayed dangling - and the fix is the observation that the
+     * remainder DISTRIBUTES over the choices rather than naming a fifth thing.
+     */
+    public function test_a_remainder_distributes_over_several_choices(): void
+    {
+        $abilities = $this->assemble('ogn-244-298')['abilities'];
+        $chooses = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'choose');
+        $recycles = $this->collect($abilities, static fn (array $n): bool => ($n['effectId'] ?? null) === 'recycle');
+
+        self::assertCount(4, $chooses);
+        self::assertCount(4, $recycles);
+        foreach ($recycles as $index => $recycle) {
+            self::assertSame(
+                $chooses[$index]['target']['bindingId'],
+                $recycle['target']['filter']['excludes']['targetBindingId'] ?? null,
+            );
+        }
+    }
+
+    /**
      * Collects every node of an ALREADY-ASSEMBLED ability tree that matches a predicate.
      *
      * The companion to nodesMatching(), and the difference matters: that one assembles the

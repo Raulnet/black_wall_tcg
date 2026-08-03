@@ -93,8 +93,17 @@ final readonly class RiftboundAnalysisWindow
     }
 
     /**
-     * Runes channelled by the end of turn `$turn`, capped by the size of the rune deck:
-     * 2 per turn, plus one on turn 1 for the player on the draw (rule 485.7).
+     * The resources turn `$turn` can spend: the runes channelled by then, plus whatever the
+     * caller says the deck **adds** to its Rune Pool that turn.
+     *
+     * Channelling is 2 per turn (315.3.b), one more on turn 1 for the player on the draw
+     * (485.7), and capped by the rune deck — 315.3.b.1 channels "as many as possible" when
+     * fewer than 2 remain.
+     *
+     * **The cap belongs to channelling alone.** A card that says "[Add] a Power" never touches
+     * the Rune Deck: rule 166.1 puts it straight into the Rune Pool, and 168 makes every "Add"
+     * ability that mechanism. So added resources sit *on top of* the cap rather than under it,
+     * and a deck can spend more than 12 in a turn.
      */
     public function runesChannelled(int $turn): int
     {
@@ -103,7 +112,27 @@ final readonly class RiftboundAnalysisWindow
             $channelled += $this->parameters['extraRuneOnTheDraw'];
         }
 
-        return min($channelled, $this->runeDeckSize);
+        return min($channelled, $this->runeDeckSize) + $this->resourcesAdded($turn);
+    }
+
+    /**
+     * Resources the deck adds to its Rune Pool **on** turn `$turn` — the twin of
+     * `extraDrawsByTurn`, and a caller input for exactly the same reason: `Seal of Focus`
+     * exhausts for a Calm rune every turn it is in play, but *whether it is in play by turn 3*
+     * is a play decision, and deriving one here would be the invented heuristic
+     * `docs/PROJECT_GUIDELINES.md` forbids. `runePotential()` (KPI 27) measures what the deck
+     * could supply; turning that into a schedule stays the caller's call.
+     *
+     * **It is a rate, not a cumulation, and that is where it differs from `extraDrawsByTurn`.**
+     * Cards seen accumulate; the Rune Pool does not — rule 167 empties it at the start of each
+     * Main Phase and at the end of each turn, and 167.1 loses whatever was unspent. So
+     * `[3 => 2]` means "two extra resources available **on** turn 3", not "two more from turn 3
+     * onwards". A steady Seal is written `[2 => 1, 3 => 1, 4 => 1, …]`, deliberately: a deck
+     * that stops holding its Seal stops adding, and a cumulative reading could not say so.
+     */
+    public function resourcesAdded(int $turn): int
+    {
+        return max(0, (int) ($this->parameters['extraRunesByTurn'][$turn] ?? 0));
     }
 
     /**

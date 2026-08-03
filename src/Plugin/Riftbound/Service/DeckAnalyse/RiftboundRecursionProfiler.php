@@ -28,6 +28,34 @@ final class RiftboundRecursionProfiler
     /** See `collectRemoval()` for why `banish` and `counter` are not in this list. */
     private const REMOVAL_EFFECTS = ['kill', 'deal_damage', 'stun'];
 
+    /**
+     * The events that only happen **at a Battlefield**, and therefore make a point scored
+     * behind them a bonus on the normal route rather than an alternative to it.
+     *
+     * `conquered` and `held` are the two the rules call Scoring events (469.2, and the
+     * `SCORING` type of `Resources/Knowledge/EventDictionary.json`); the two combat outcomes
+     * are here because a combat only ever takes place at a Battlefield, so a point behind one
+     * still requires committing a board there. Everything else — a Phase starting, a unit
+     * moving, an ability being activated — is reachable without contesting anything, which is
+     * the whole distinction `pointScoring()` (KPI 26) exists to draw.
+     */
+    private const BATTLEFIELD_BOUND_EVENTS = ['conquered', 'held', 'combat_won', 'combat_lost'];
+
+    /** Scoring effects: a point (194.3, 469.2) and an outright win, never summed together. */
+    private const POINT_EFFECT = 'gain_point';
+    private const WIN_EFFECT = 'win_game';
+
+    /**
+     * Effects that put Energy or Power in the controller's **Rune Pool** (rules 166.1, 168).
+     *
+     * `channel` is deliberately out. It takes a rune **from the Rune Deck** (315.3.b, 430) and
+     * therefore spends the same 12-card pile the analysis already models, where `add_resource`
+     * creates a resource on top of it. Counting both as "extra runes" would double-count a
+     * channel that merely happens earlier, which is a tempo effect this static layer does not
+     * read.
+     */
+    private const RESOURCE_EFFECT = 'add_resource';
+
     public function __construct(
         private readonly RiftboundCardAstReader $reader,
     ) {
@@ -48,13 +76,304 @@ final class RiftboundRecursionProfiler
             trashPlays: is_array($abilities) ? $this->collectTrashPlays($abilities) : [],
             unconditionalDraw: is_array($abilities) ? $this->collectUnconditionalDraw($abilities) : 0,
             conditionalDraw: is_array($abilities) && $this->hasConditionalDraw($abilities),
+            scaledDraw: is_array($abilities) && $this->hasScaledDraw($abilities),
             astAvailable: $ast !== null,
             printedKeywords: is_array($abilities) ? $this->collectPrintedKeywords($abilities) : [],
             abilityKeywordIds: is_array($abilities) ? $this->collectAbilityKeywords($abilities) : [],
             removal: is_array($abilities) ? $this->collectRemoval($abilities) : [],
             tokens: is_array($abilities) ? $this->collectTokens($abilities) : [],
             counters: is_array($abilities) ? $this->countCounters($abilities) : 0,
+            pointGains: is_array($abilities) ? $this->collectPointGains($abilities) : [],
+            winConditions: is_array($abilities) ? $this->countWinConditions($abilities) : 0,
+            battlefieldTokens: is_array($abilities)
+                ? $this->collectBattlefieldTokens($abilities)
+                : ['added' => 0, 'replaced' => 0],
+            resourceSources: is_array($abilities) ? $this->collectResourceSources($abilities) : [],
         );
+    }
+
+    /**
+     * The resources this card adds to its controller's Rune Pool, and under what conditions.
+     *
+     * Three flags, and each one exists because the corpus writes a card that would otherwise
+     * be read as something it is not:
+     *
+     * - **`repeatable`** — an `activated` ability whose cost includes an exhaust. Permanents
+     *   ready every Awaken Phase, so `Seal of Focus` adds a Calm rune *every turn* it stands,
+     *   where a spell adds once. A rate and a total are not the same number and must not meet.
+     * - **`restricted`** — the ability carries a `useRestriction`: the Ornn legend adds a Power
+     *   that pays for **gear and nothing else**. Reading it as free resource would overstate
+     *   every curve it touches.
+     * - **`conditional`** — the resource sits behind a trigger ("when I hold, add a rune"), so
+     *   the board has to cooperate first. Same discriminator as `collectUnconditionalDraw()`.
+     *
+     * The domain is carried as written, `null` for a rainbow source. Spreading a rainbow over
+     * the six domains would invent six sources from one.
+     *
+     * @param array<array-key, mixed> $abilities
+     *
+     * @return list<array{amount: int, resource: string, domain: string|null, repeatable: bool, restricted: bool, conditional: bool}>
+     */
+    private function collectResourceSources(array $abilities): array
+    {
+        $sources = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability)) {
+                continue;
+            }
+
+            $this->walkResourceSources($ability, $ability, $sources);
+        }
+
+        return $sources;
+    }
+
+    /**
+     * A `static` ability can carry an `activated` one inside its modifier — `Honeyfruit` gains
+     * a second, larger resource ability at 6 XP — so the ability that *owns* the effect is
+     * tracked separately from the top-level one as the walk descends.
+     *
+     * @param mixed                   $node
+     * @param array<array-key, mixed> $owner the nearest enclosing ability
+     * @param list<array{amount: int, resource: string, domain: string|null, repeatable: bool, restricted: bool, conditional: bool}> $sources
+     */
+    private function walkResourceSources($node, array $owner, array &$sources): void
+    {
+        if (!is_array($node)) {
+            return;
+        }
+
+        if (array_is_list($node)) {
+            foreach ($node as $child) {
+                $this->walkResourceSources($child, $owner, $sources);
+            }
+
+            return;
+        }
+
+        if (isset($node['kind']) && in_array($node['kind'], ['activated', 'triggered', 'spell_effect'], true)) {
+            $owner = $node;
+        }
+
+        if (($node['effectId'] ?? null) === self::RESOURCE_EFFECT) {
+            $amount = $node['amount'] ?? null;
+            $resource = $node['resource'] ?? null;
+            $domain = $node['domain'] ?? null;
+
+            $sources[] = [
+                'amount' => is_array($amount) && ($amount['kind'] ?? null) === 'constant'
+                    ? max(1, (int) ($amount['amount'] ?? 1))
+                    : 1,
+                'resource' => is_string($resource) ? $resource : 'power',
+                'domain' => is_string($domain) ? $domain : null,
+                'repeatable' => ($owner['kind'] ?? null) === 'activated' && $this->exhausts($owner),
+                'restricted' => $this->restrictsAddedResource($owner),
+                'conditional' => ($owner['kind'] ?? null) === 'triggered',
+            ];
+        }
+
+        foreach ($node as $child) {
+            $this->walkResourceSources($child, $owner, $sources);
+        }
+    }
+
+    /**
+     * Whether the resource this ability adds may only pay for certain things.
+     *
+     * **The corpus writes that restriction two ways, and reading only one is how three cards
+     * passed for free resource.** The same `Lux, Crownguard` says "Use only to play spells" on
+     * one printing and "Spend this Energy only to play spells" on another; the grammar parses
+     * the first into a `useRestriction` on the ability and the second into a
+     * `restrict_permission` modifier standing beside the effect. Same card, same sentence, two
+     * shapes — 7 corpus cards use the first, 6 the second, and the second half was invisible.
+     *
+     * @param array<array-key, mixed> $ability
+     */
+    private function restrictsAddedResource(array $ability): bool
+    {
+        if (isset($ability['useRestriction'])) {
+            return true;
+        }
+
+        $restricts = static fn (array $n): bool => ($n['permissionId'] ?? null) === 'spend_added_resource';
+
+        return $this->findNodes($ability, $restricts) !== [];
+    }
+
+    /**
+     * Whether an activated ability pays with an exhaust — what makes it once per turn rather
+     * than as often as the resources allow.
+     *
+     * @param array<array-key, mixed> $ability
+     */
+    private function exhausts(array $ability): bool
+    {
+        foreach ((array) ($ability['costs'] ?? []) as $cost) {
+            if (is_array($cost) && ($cost['kind'] ?? null) === 'exhaust') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The points this card scores, and for whom.
+     *
+     * **`source` is the whole difficulty, and ignoring it would have counted a drawback as an
+     * upside** — the same false friend `collectRemoval()` found in `banish`. A `gain_point`
+     * node names the player who scores, and the corpus writes three different answers:
+     *
+     * - `controller` (or no `source` at all, the implicit form of an activated ability) —
+     *   the point is mine, and it is counted;
+     * - `event_param` / `each_player` — `The Arena's Greatest` gives a point to *every*
+     *   player at the start of their first Beginning Phase. It is counted as `symmetric`,
+     *   because a point both players get is not an advantage, and dropping it silently would
+     *   hide a Battlefield that changes the clock for both;
+     * - anything else — `Draven, Audacious` lets a **chosen opponent** score when he dies in
+     *   combat. Counting that as scoring would be a straight sign error.
+     *
+     * `battlefieldBound` says whether the point still requires conquering, holding or winning
+     * a combat; see `BATTLEFIELD_BOUND_EVENTS`. `kind` is the ability kind, because an
+     * `activated` point is bought with resources and can repeat, while a `triggered` one waits
+     * for the game to produce its event.
+     *
+     * **`paid` is the distinction the ability kind misses.** `Power Nexus` scores "when you
+     * hold here" exactly like `Ahri, Alluring` does — except it first demands 4 Power, every
+     * single time, and the AST says so with a `cost_gated` node wrapping the effect. Reported
+     * as one point each, the two read as the same card. 4 of the corpus's 24 point sources are
+     * behind a payment (`Power Nexus`, `Bottled Constellation` killing three friendlies, and
+     * the two printings of `Renata Glasc`), and a KPI that sums points must not present a
+     * bought point as a free one.
+     *
+     * @param array<array-key, mixed> $abilities
+     *
+     * @return list<array{points: int, kind: string, scope: string, battlefieldBound: bool, paid: bool}>
+     */
+    private function collectPointGains(array $abilities): array
+    {
+        $gains = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability)) {
+                continue;
+            }
+
+            $bound = $this->isBattlefieldBound($ability);
+            $kind = (string) ($ability['kind'] ?? 'unknown');
+            // An activated ability *is* its cost (rule 108.1): paying is how it happens at all.
+            $this->walkPointGains($ability, $bound, $kind, $kind === 'activated', $gains);
+        }
+
+        return $gains;
+    }
+
+    /**
+     * Walks for `gain_point` nodes while carrying whether a cost stands between the trigger and
+     * the point — a `cost_gated` node anywhere above it.
+     *
+     * @param mixed                                                                              $node
+     * @param list<array{points: int, kind: string, scope: string, battlefieldBound: bool, paid: bool}> $gains
+     */
+    private function walkPointGains($node, bool $bound, string $kind, bool $paid, array &$gains): void
+    {
+        if (!is_array($node)) {
+            return;
+        }
+
+        if (array_is_list($node)) {
+            foreach ($node as $child) {
+                $this->walkPointGains($child, $bound, $kind, $paid, $gains);
+            }
+
+            return;
+        }
+
+        $paid = $paid || ($node['kind'] ?? null) === 'cost_gated';
+
+        if (($node['effectId'] ?? null) === self::POINT_EFFECT) {
+            $scope = $this->scoringScope($node);
+            if ($scope !== null) {
+                $amount = $node['amount'] ?? null;
+                $gains[] = [
+                    'points' => is_array($amount) && ($amount['kind'] ?? null) === 'constant'
+                        ? max(1, (int) ($amount['amount'] ?? 1))
+                        : 1,
+                    'kind' => $kind,
+                    'scope' => $scope,
+                    'battlefieldBound' => $bound,
+                    'paid' => $paid,
+                ];
+            }
+        }
+
+        foreach ($node as $child) {
+            $this->walkPointGains($child, $bound, $kind, $paid, $gains);
+        }
+    }
+
+    /**
+     * `self` when the controller scores, `symmetric` when every player does, `null` when
+     * somebody else does — the last one is dropped rather than counted.
+     *
+     * @param array<array-key, mixed> $node
+     */
+    private function scoringScope(array $node): ?string
+    {
+        $source = $node['source'] ?? null;
+        if (!is_array($source)) {
+            // An activated ability's "Score 1 point" names nobody: the player paying the cost
+            // is the one who scores (rule 108.1 — you activate your own abilities).
+            return 'self';
+        }
+
+        return match ($source['role'] ?? null) {
+            'controller', 'self' => 'self',
+            'each_player', 'event_param' => 'symmetric',
+            default => null,
+        };
+    }
+
+    /**
+     * Whether the ability's trigger only fires at a Battlefield. An ability with no trigger at
+     * all — activated, static — is not bound by construction: nothing has to be contested for
+     * its cost to be paid.
+     *
+     * @param array<array-key, mixed> $ability
+     */
+    private function isBattlefieldBound(array $ability): bool
+    {
+        $carriesEvents = static fn (array $n): bool => isset($n['events']) && is_array($n['events']);
+
+        foreach ($this->findNodes($ability, $carriesEvents) as $node) {
+            foreach ($node['events'] as $event) {
+                if (is_string($event) && in_array($event, self::BATTLEFIELD_BOUND_EVENTS, true)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * `win_game` effects — counted, never added to the points. Winning outright is not eight
+     * points quickly, it is a different end of the game (rule 194.3 ends it on Victory Score,
+     * these end it on a board condition), and summing the two would invent a currency.
+     *
+     * @param array<array-key, mixed> $abilities
+     */
+    private function countWinConditions(array $abilities): int
+    {
+        $wins = static fn (array $n): bool => ($n['effectId'] ?? null) === self::WIN_EFFECT;
+
+        $count = 0;
+        foreach ($this->findNodes($abilities, $wins) as $node) {
+            if ($this->scoringScope($node) === 'self') {
+                ++$count;
+            }
+        }
+
+        return $count;
     }
 
     /**
@@ -151,6 +470,12 @@ final class RiftboundRecursionProfiler
      * *cards*. A deck whose engine makes three 1-Might tokens a turn reads as having none of
      * them.
      *
+     * **A Battlefield token is not a body and is excluded here.** `Baron Nashor` adds the
+     * Baron Pit to the board: that is a *place to stand*, not something standing, and counting
+     * it among the bodies would inflate a board-pressure correction with a card that adds none.
+     * It is collected by `collectBattlefieldTokens()` instead, which is what
+     * `battlefieldSelection()` (KPI 19) reads — the KPI about how many Battlefields there are.
+     *
      * `might` stays `null` when the artifact carries none — 39 of the 94 corpus tokens are
      * gear or have no printed body — rather than being defaulted to 0, which would let a
      * gear token dilute an average Might it has no business being in.
@@ -212,7 +537,7 @@ final class RiftboundRecursionProfiler
             }
         }
 
-        if (($node['kind'] ?? null) === 'create_token') {
+        if (($node['kind'] ?? null) === 'create_token' && !$this->isBattlefieldToken($node)) {
             $token = $node['token'] ?? [];
             $might = is_array($token) ? ($token['might'] ?? null) : null;
             $entry = [
@@ -229,6 +554,49 @@ final class RiftboundRecursionProfiler
         foreach ($node as $child) {
             $this->walkTokens($child, $conditional, $multiplier, $tokens);
         }
+    }
+
+    /**
+     * The Battlefields this card puts on the board, or swaps one for.
+     *
+     * Six corpus cards do it, and no KPI saw either of them: three printings of `Baron Nashor`
+     * **add** the Baron Pit if it is not already there, three of `Green Father` **replace** the
+     * Battlefield just scored with a Brush token. Both matter to `battlefieldSelection()` and
+     * for different reasons — a Duel puts two Battlefields in play (485.4) and points are
+     * scored one per Battlefield held per turn (469.2), so an added one is an extra point every
+     * turn it is kept, while a replaced one changes which ability is on the table without
+     * changing the count.
+     *
+     * `added` is the only one that moves a number; `replaced` is reported so that a KPI
+     * announcing "the Battlefield this deck will play with" is not read as certain when the
+     * deck can swap it mid-game.
+     *
+     * @param array<array-key, mixed> $abilities
+     *
+     * @return array{added: int, replaced: int}
+     */
+    private function collectBattlefieldTokens(array $abilities): array
+    {
+        $creates = fn (array $n): bool => ($n['kind'] ?? null) === 'create_token'
+            && $this->isBattlefieldToken($n);
+
+        $replaces = static fn (array $n): bool => ($n['effectId'] ?? null) === 'replace'
+            && in_array('battlefield', (array) (($n['replacement'] ?? [])['cardTypeIds'] ?? []), true);
+
+        return [
+            'added' => count($this->findNodes($abilities, $creates)),
+            'replaced' => count($this->findNodes($abilities, $replaces)),
+        ];
+    }
+
+    /**
+     * @param array<array-key, mixed> $node a `create_token` node
+     */
+    private function isBattlefieldToken(array $node): bool
+    {
+        $token = $node['token'] ?? null;
+
+        return is_array($token) && in_array('battlefield', (array) ($token['cardTypeIds'] ?? []), true);
     }
 
     /**
@@ -343,7 +711,10 @@ final class RiftboundRecursionProfiler
             }
 
             $unconditional = ($ability['kind'] ?? null) === 'spell_effect' && empty($ability['condition']);
-            if (!$unconditional && $this->drawAmount($ability) > 0) {
+            // The *presence* of a draw node, not its size: "when you conquer here, draw 1 for
+            // each other battlefield" is a draw this analysis leaves out, and a size of `null`
+            // must not make it vanish from the count of what was left out.
+            if (!$unconditional && $this->drawNodes($ability) !== []) {
                 return true;
             }
         }
@@ -352,42 +723,105 @@ final class RiftboundRecursionProfiler
     }
 
     /**
-     * Cards drawn by one resolution of this ability. A `draw` node with no explicit amount
-     * means one card, which is how the corpus writes the bare "Draw." form.
+     * Cards drawn by one resolution of this ability, counting only the draws whose size is
+     * **fixed**. A scaled one contributes nothing here and is reported by
+     * `hasScaledDraw()` instead.
      *
      * @param array<array-key, mixed> $node
      */
     private function drawAmount(array $node): int
     {
         $total = 0;
-        foreach ($this->findNodes($node, static fn (array $n): bool => ($n['effectId'] ?? null) === 'draw') as $draw) {
-            // A draw whose own clause was only partly parsed is NOT something a static
-            // reading may call unconditional. Three corpus cards sit in a `spell_effect`
-            // with no `condition` field — so this method used to count them at face value —
-            // while the words that qualify them were dropped into `_unparsedContext`:
-            //
-            //   "Draw 1, then draw 1 FOR EACH BATTLEFIELD YOU OR ALLIES CONTROL"
-            //       (Right of Conquest) — the second draw is scaled, not a flat 1
-            //   "...draw ANY YOU DID NOT PLAY THIS WAY"   (Void Rush)
-            //   "Draw ONE and recycle the other"          (Called Shot)
-            //
-            // Skipping them keeps `drawPotential` (KPI 13) the **floor** it documents itself
-            // as being. Counting them made it lie upwards, which is the one direction that
-            // payload must never lie: a caller reads it as "at least this much".
-            //
-            // Per node, not per card: Right of Conquest's first "Draw 1" is genuinely
-            // unconditional and still counts.
-            if (($draw['_unparsedContext'] ?? []) !== []) {
-                continue;
-            }
-
-            $amount = $draw['amount'] ?? null;
-            $total += is_array($amount) && ($amount['kind'] ?? null) === 'constant'
-                ? max(1, (int) ($amount['amount'] ?? 1))
-                : 1;
+        foreach ($this->drawNodes($node) as $draw) {
+            $total += $this->drawNodeAmount($draw) ?? 0;
         }
 
         return $total;
+    }
+
+    /**
+     * How many cards one `draw` node draws, or `null` when that number is **board state**.
+     *
+     * Three corpus cards used to be skipped wholesale by a `_unparsedContext !== []` guard
+     * here, because the words qualifying their draw had been dropped by the grammar. That
+     * guard went inert when the corpus reached zero unparsed context (`docs/CARDAST.md`), and
+     * its disappearance is exactly the kind of silent change a richer AST causes: the clauses
+     * came back, the counting rule that handled them did not exist, and `Right of Conquest`
+     * jumped from 2 to 4 cards of draw potential on the strength of a scaled draw counted as
+     * a flat 1.
+     *
+     * So the amount is read rather than assumed:
+     *
+     * - a **constant** amount is that number — "Draw 2";
+     * - a **computed** one is `null`: "draw 1 for each battlefield you or allies control"
+     *   (Right of Conquest) draws as many cards as the board allows, and in a Duel that
+     *   floor is zero, not one;
+     * - **no** amount but a target picking a fixed quantity out of a pool is that quantity —
+     *   "Look at the top 2 cards, draw one" (Called Shot) draws one;
+     * - **no** amount and a pool-wide determiner is `null` too: "draw any you did not play
+     *   this way" (Void Rush) draws between zero and two;
+     * - **no** amount and no pool is the bare "Draw." form, worth one card.
+     *
+     * @param array<array-key, mixed> $draw
+     */
+    private function drawNodeAmount(array $draw): ?int
+    {
+        $amount = $draw['amount'] ?? null;
+        if (is_array($amount)) {
+            return ($amount['kind'] ?? null) === 'constant' ? max(1, (int) ($amount['amount'] ?? 1)) : null;
+        }
+
+        $target = $draw['target'] ?? null;
+        if (!is_array($target)) {
+            return 1;
+        }
+
+        $quantity = $target['quantity'] ?? null;
+        if (is_array($quantity) && ($quantity['kind'] ?? null) === 'constant') {
+            return max(1, (int) ($quantity['amount'] ?? 1));
+        }
+
+        // `each` over a revealed pool, `all`, "any you did not play" — a count only the board
+        // knows. `self` and a bare target are the single card the clause names.
+        return in_array($target['determiner'] ?? null, ['each', 'all', 'any'], true) ? null : 1;
+    }
+
+    /**
+     * Whether an unconditional ability holds a draw whose size `drawPotential()` could not
+     * count. Reported so the ceiling is read as "plus an unknown amount" rather than as a
+     * total — the same stance `conditionalDraw` takes about the draws behind a trigger.
+     *
+     * @param array<array-key, mixed> $abilities
+     */
+    private function hasScaledDraw(array $abilities): bool
+    {
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'spell_effect') {
+                continue;
+            }
+
+            if (!empty($ability['condition'])) {
+                continue;
+            }
+
+            foreach ($this->drawNodes($ability) as $draw) {
+                if ($this->drawNodeAmount($draw) === null) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<array-key, mixed> $node
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private function drawNodes(array $node): array
+    {
+        return $this->findNodes($node, static fn (array $n): bool => ($n['effectId'] ?? null) === 'draw');
     }
 
     /**

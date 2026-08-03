@@ -15,7 +15,7 @@ main deck (legend, chosen champion, battlefields) sont exclues : elles démarren
 pile piochable, une probabilité de pioche sur elles n'aurait pas de sens.
 
 **Le plugin ne persiste rien.** Il retourne un `DeckAnalyseResult`, le Core écrit. C'est ce
-qui permet de tester les 25 KPI sans base de données.
+qui permet de tester les 27 KPI sans base de données.
 
 **Colonnes `json` plutôt qu'une table normalisée.** La forme d'un payload appartient au
 plugin qui l'a produit (`.agent/database.md`) ; le Core la stocke et la rend telle quelle.
@@ -36,10 +36,18 @@ consommée, et le découpage annoncé a été fait (2026-08-02) :
 | `RiftboundUsageBound` | 258 | 2 |
 | `RiftboundComboKpi` | 230 | 2 |
 
-`RiftboundResourceKpi` et `RiftboundDrawKpi` sont **au plafond**, et c'est ce qui a décidé du
+`RiftboundResourceKpi` et `RiftboundDrawKpi` étaient **au plafond**, et c'est ce qui a décidé du
 rangement des KPI suivants : le [KPI 21](kpi-board.md#kpi-21) est parti chez `BoardKpi` (même
 population), les [KPI 20 et 22](kpi-permission.md) ont ouvert `PermissionKpi`. Le prochain KPI
 de ressources demandera de scinder `RiftboundResourceKpi`, pas d'y ajouter une méthode.
+
+**C'est arrivé (2026-08-03), et la coupure n'est pas celle qu'on aurait devinée.** Le
+[KPI 27](kpi-supply.md#kpi-27) est ce prochain KPI de ressources ; plutôt que de le poser
+ailleurs au hasard, il a emmené le [KPI 13](kpi-supply.md#kpi-13) avec lui dans
+`RiftboundSupplyKpi`. Les deux répondent à la **même** question sur deux monnaies — ce que le
+deck se fournit tout seul, et donc la part d'`extraDrawsByTurn` et d'`extraRunesByTurn` qui
+n'est pas une hypothèse. Les séparer aurait été la coupure arbitraire ; `RiftboundResourceKpi`
+redescend à 7 KPI.
 
 **Une classe par KPI a été écartée** : 11 fichiers dont plusieurs de 40 lignes, et tous les
 helpers partagés auraient dû transiter par un collaborateur commun de toute façon — plus de
@@ -135,14 +143,16 @@ couche de simulation (`GameSimulator`) pourrait un jour la remplacer par une vra
   rien ne *lit* l'entité : l'API `GET /api/deck/{id}/analyse` et la vue Twig restent à faire,
   et c'est là que le choix d'une version (`?version=2`, ou la dernière par défaut) devra être
   tranché côté lecture.
-- **Les points hors battlefield — le prochain KPI évident, et il n'est pas fait.** La partie
-  se gagne à 8 points de Victory Score (194.3) et les points viennent normalement de tenir ou
-  de conquérir (469.2), ce que mesurent les [KPI 18](kpi-board.md#kpi-18) et
-  [19](kpi-board.md#kpi-19). Or **11 cartes du corpus portent un effet `gain_point`** et en
-  donnent un directement, plusieurs d'entre elles étant des Chosen Champions — donc garantis,
-  hors probabilité, comme le coup gratuit que comptent déjà les KPI 6 et 8. C'est la seule
-  route alternative vers la victoire et rien ne la mesure. Le repérage est fait, le KPI ne
-  l'est pas.
+- **Les points hors battlefield — fait (2026-08-03), et le corpus avait doublé entre-temps.**
+  C'est le [KPI 26](kpi-board.md#kpi-26). Le repérage notait « 11 cartes portent un effet
+  `gain_point` » ; après la troisième série de corrections de grammaire elles sont **22**, et
+  deux `win_game` s'y ajoutent. Ce qui restait à trancher n'était pas le comptage mais deux
+  distinctions que le repérage ne voyait pas : `source` dit **qui** marque (une carte laisse un
+  adversaire choisi marquer, une autre fait marquer tout le monde), et un point derrière un
+  conquer n'est pas une route alternative mais un bonus sur la route normale.
+  **Ce qui reste ouvert** : le point *refusé*. `ven-053-166` remplace les premiers scores de
+  chaque joueur par une pioche, ce que l'AST modélise comme un remplacement d'événement et non
+  comme un `gain_point` — l'horloge de l'adversaire est un axe qu'aucun KPI ne lit.
 - **Modes de jeu autres que le Duel** : les paramètres existent déjà (`drawsPerTurn`,
   `onThePlay`), mais la suppression de la première pioche des modes FFA n'est pas modélisée.
 
@@ -252,7 +262,7 @@ Mesuré sur `Lux Infinite Combo` avec son propre profil de pioche — `Progress 
 | `[4 => 20, 5 => 30, 6 => 30]` | **T5** | T4 |
 
 Soit exactement le « tour 4 ou 5 » que décrit le pilote, encadré par les deux lectures de son
-moteur de pioche. Aux paramètres par défaut, aucun des 16 decks ne s'épuise — le KPI reste
+moteur de pioche. Aux paramètres par défaut, aucune des 18 listes ne s'épuise — le KPI reste
 muet tant qu'on ne lui donne pas le profil de pioche réel, ce qui est le comportement voulu.
 
 #### Et pourquoi « tour 4 ou 5 » : l'horloge est celle de l'adversaire

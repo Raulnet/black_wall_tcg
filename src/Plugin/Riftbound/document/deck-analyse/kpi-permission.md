@@ -217,7 +217,7 @@ demanderait une table `card_legality` clefée par (carte, format).
 
 ### Ce que ça donne sur le corpus
 
-**Les 16 decks sont légaux, `bannedCopies` vaut 0 partout.** C'est le résultat attendu — rien
+**Les 18 listes sont légales, `bannedCopies` vaut 0 partout.** C'est le résultat attendu — rien
 n'a jamais été marqué interdit — et c'est la vérification que le mécanisme ne signale pas
 quelque chose tout seul, du même genre que l'`offIdentityCopies` à zéro du KPI 22. Un
 contrôle de légalité qui trouverait une infraction partout ne mesurerait que lui-même.

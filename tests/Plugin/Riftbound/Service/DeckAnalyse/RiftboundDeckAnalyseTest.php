@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Kpi\RiftboundComboKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundDrawKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundPermissionKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundResourceKpi;
+use App\Plugin\Riftbound\Kpi\RiftboundSupplyKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundUsageBound;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckAnalyse;
@@ -60,6 +61,34 @@ final class RiftboundDeckAnalyseTest extends TestCase
     private const PAPERTREE = 'ogn-301-298';
     /** The Champion Legend: never drawn, never played, and it dictates the Domain Identity. */
     private const LEGEND = 'ogn-200-298';
+    /** KPI 27 — the Seal shape: a gear exhausting for one Calm rune, every turn. */
+    private const CALM_SEAL = 'ogn-023-298';
+    /** KPI 27 — the same, rainbow: keyed `any` rather than spread over six domains. */
+    private const RIFT_SPRING = 'ogn-024-298';
+    /** KPI 27 — guaranteed **and** earmarked: a Legend whose rune only pays for gear. */
+    private const FORGE_LEGEND = 'ogn-025-298';
+    /** KPI 27 — behind a trigger: the board has to cooperate first. */
+    private const HOLD_FOUNTAIN = 'ogn-026-298';
+    /** KPI 27 — a spell: adds once, so a total and never a rate. */
+    private const SUDDEN_WEALTH = 'ogn-027-298';
+    /** KPI 19 — the Baron Nashor shape: a **Battlefield** token added to the board. */
+    private const PIT_WARDEN = 'ogn-021-298';
+    /** KPI 19 — the Green Father shape: the scored Battlefield swapped for a token one. */
+    private const GROVE_KEEPER = 'ogn-022-298';
+    /** KPI 26 — an activated cost buys the point, so no Battlefield has to be contested. */
+    private const MASTERMIND = 'ogn-016-298';
+    /** KPI 26 — the point is real but it still needs the Battlefield taken. */
+    private const CONQUEROR = 'ogn-017-298';
+    /** KPI 26 — a Chosen Champion that scores: never drawn, so the point is guaranteed. */
+    private const SCORING_CHAMPION = 'ogn-018-298';
+    /** KPI 26 — a **chosen opponent** scores. Counting it would be a sign error. */
+    private const PARTING_GIFT = 'ogn-019-298';
+    /** KPI 26 — every player scores: it moves the clock without moving the race. */
+    private const SHARED_GLORY = 'ogn-020-298';
+    /** KPI 26 — a Battlefield scoring for whoever holds it, one in three reaching the table. */
+    private const POWER_WELL = 'ogn-302-298';
+    /** KPI 26 — a Battlefield ending the game outright, which is not a point. */
+    private const GRAND_HALL = 'ogn-303-298';
 
     private RiftboundDeckAnalyse $analyser;
     private Deck $deck;
@@ -88,6 +117,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
                 $profiler,
                 new RiftboundCardAstReader(\dirname(__DIR__, 2) . '/Fixtures/CardAst'),
             ),
+            new RiftboundSupplyKpi($profiler),
             new RiftboundSideboardSubstitution(),
         );
         $this->deck = $this->buildDeck();
@@ -667,6 +697,76 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
+     * KPI 19 — the main deck can put a **third** Battlefield on a table rule 485.4 sets up
+     * with two.
+     *
+     * `Baron Nashor` adds the Baron Pit token to the board as it is played. Points are scored
+     * one per Battlefield held per turn (469.2), so that is a scoring surface the setup never
+     * dealt, and `inPlay` alone — a parameter — cannot show it. Copies are redundancy rather
+     * than more Battlefields: the token is added "if it's not there already".
+     */
+    public function test_a_main_deck_card_can_add_a_battlefield_to_the_board(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithBattlefieldMakers())->battlefieldSelection;
+
+        self::assertSame(2, $result['inPlay'], 'What rule 485.4 sets up.');
+        self::assertSame(3, $result['maxInPlay'], 'Plus the Baron Pit, however many copies add it.');
+        self::assertSame(2, $result['tokenBattlefields'], 'Both copies can add it.');
+    }
+
+    /**
+     * KPI 19 — replacing a Battlefield moves no count, and that is exactly why it needs its
+     * own field: `Green Father` swaps the Battlefield just scored for a Brush token, so a deck
+     * whose Battlefield section holds a single name is no longer playing a *known* ability.
+     * `certain` has to answer for that, or it promises something the deck can undo.
+     */
+    public function test_replacing_a_battlefield_is_not_adding_one(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithBattlefieldMakers())->battlefieldSelection;
+
+        self::assertSame(3, $result['replacementBattlefields']);
+        self::assertFalse(
+            $result['certain'],
+            'One Battlefield name, but the deck can swap it for a token one.',
+        );
+        self::assertSame(1.0, $result['byCard'][self::CLIMB]['probability'], 'The section is a single name.');
+    }
+
+    /**
+     * KPI 19 — the maker is looked for in **every** section, not in the drawn pile.
+     *
+     * `Green Father` is a Champion Legend: it never leaves its zone (174.2), is never drawn,
+     * and can swap the Battlefield it just scored every single game. A scan of the main deck
+     * alone answered `0` on a deck built around it — the wrong-population mistake this class
+     * had already made once with the Baron Pit. `guaranteedMaker` is what separates "one copy
+     * in forty" from "always on the table".
+     */
+    public function test_a_legend_that_swaps_a_battlefield_is_not_invisible(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithLegendBattlefieldMaker())->battlefieldSelection;
+
+        self::assertSame(1, $result['replacementBattlefields'], 'The Legend, which no draw reaches.');
+        self::assertTrue($result['guaranteedMaker']);
+        self::assertSame(2, $result['maxInPlay'], 'Replacing is not adding: the table keeps two.');
+    }
+
+    /**
+     * KPI 24 — a Battlefield token is a **place to stand**, not something standing.
+     *
+     * The token walk used to count every `create_token` node, so `Baron Nashor` — whose only
+     * token is the Baron Pit — read as a card putting a body on the board it puts none on.
+     * The fixture card creates both, and only the unit may be counted.
+     */
+    public function test_a_battlefield_token_is_not_a_body(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithBattlefieldMakers())->tokenPressure;
+
+        self::assertSame(1, $result['tokenCards'], 'Only the card making a unit token.');
+        self::assertSame(2, $result['tokenCopies'], 'Its 2 copies, and not the Baron Pit.');
+        self::assertSame(4, $result['tokenMight'], '2 copies × a 2-Might unit token.');
+    }
+
+    /**
      * KPI 21 — the printed Might is not the Might that fights.
      *
      * The fixture prints 46 Might over 34 unit copies, which is all KPI 18 reports. Two
@@ -1043,27 +1143,181 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * KPI 13 — a draw whose own clause was only partly parsed is not something a static
-     * reading may call unconditional.
+     * KPI 13 — a draw whose **size** is board state is not one card.
      *
-     * Three corpus cards sit in a `spell_effect` with no `condition` — so the profiler used
-     * to count them at face value — while the words qualifying them were dropped:
-     * "draw 1 **for each battlefield you or allies control**" (Right of Conquest),
-     * "draw **any you did not play this way**" (Void Rush), "Draw **one**" (Called Shot).
+     * "Draw 1 for each battlefield you control" is unconditional and still uncountable: in a
+     * Duel the deck may control none, so its floor is zero. This used to be handled by
+     * accident — the grammar dropped the qualifying clause and the profiler skipped anything
+     * half-parsed — and the day the corpus reached zero unparsed context that guard went
+     * inert and the scaled draw started counting as a flat 1, doubling `Right of Conquest`.
      *
-     * `drawPotential` documents itself as a **floor**; counting those made it lie upwards,
-     * the one direction it must not. The fixture card draws 4 unconditionally and then draws
-     * again behind a lost scaling clause: only the 4 may be counted.
+     * The fixture mirrors the shape the grammar produces today: a plain "Draw 4" and a second
+     * draw whose amount is a `count` over the battlefields. Only the 4 may be counted, and
+     * `scaledCards` says the rest was left out rather than absent.
      */
-    public function test_a_draw_with_lost_qualifying_text_is_not_counted_as_unconditional(): void
+    public function test_a_draw_scaled_on_the_board_is_reported_rather_than_counted(): void
     {
         $result = $this->analyser->analyse($this->deckWithDrawSpells())->drawPotential;
 
-        // The fixture card holds two draws in the same unconditional `spell_effect`: a plain
-        // "Draw 4", and a second one whose "for each battlefield you control" was dropped.
-        // Only the first may be counted — 4 per copy, never 5.
         self::assertSame(4, $result['byCard'][self::PROGRESS]['drawPerCopy']);
         self::assertSame(12, $result['ceiling'], '3 copies × 4, the scaled draw excluded.');
+        self::assertSame(1, $result['scaledCards'], 'The card is named as holding a draw not counted.');
+    }
+
+    /**
+     * KPI 26 — a point scored off a Battlefield is not the same thing as a point scored on
+     * one, and the whole KPI is that distinction.
+     *
+     * The fixture deck holds both: `Mastermind` buys its point with an activated cost, so it
+     * scores on an empty board, while `Conquering Hero` needs the Battlefield taken first —
+     * which is the route KPI 18 and 19 already measure. Only the first counts as an
+     * alternative.
+     */
+    public function test_it_separates_the_points_that_need_no_battlefield(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithPointSources())->pointScoring;
+
+        self::assertSame(8, $result['victoryScore'], 'Rule 194.3, and a caller may override it.');
+        self::assertSame(5, $result['scoringCopies'], '2 Mastermind + 3 Conquering Hero.');
+        self::assertSame(2, $result['offBattlefieldCopies'], 'Only the activated one.');
+        self::assertEqualsWithDelta(5 / 40, $result['scoringShare'], 1e-6);
+
+        self::assertSame(['activated' => 2, 'triggered' => 6, 'win_condition' => 1], $result['byKind']);
+        self::assertTrue($result['byCard'][self::CONQUEROR]['battlefieldBound']);
+        self::assertFalse($result['byCard'][self::MASTERMIND]['battlefieldBound']);
+    }
+
+    /**
+     * KPI 26 — three populations, three kinds of certainty, and summing them would be the
+     * mistake this payload exists to avoid.
+     *
+     * The Chosen Champion is never drawn (103.2.a.1) and is playable straight from its zone,
+     * so its point is a fact about the deck — the same free access `boardPressure()` reports
+     * as `guaranteedMight`. A Battlefield is a one-in-three draw at setup (485.5), so its
+     * point is an expectation: two copies of `Power Well` among three provided is 2/3 of a
+     * point, not one.
+     */
+    public function test_it_weighs_a_guaranteed_point_apart_from_a_battlefield_one(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithPointSources())->pointScoring;
+
+        self::assertSame(1, $result['guaranteedPoints'], 'The Chosen Champion scores on a hold.');
+        self::assertEqualsWithDelta(2 / 3, $result['battlefieldPoints'], 1e-6);
+        self::assertEqualsWithDelta(2 / 3, $result['byCard'][self::POWER_WELL]['probability'], 1e-6);
+        self::assertNull(
+            $result['byCard'][self::SCORING_CHAMPION]['probability'],
+            'A certainty is null, never a probability of 1.',
+        );
+
+        self::assertSame(['battlefield' => 3, 'champion' => 1, 'main' => 7], $result['bySection']);
+    }
+
+    /**
+     * KPI 26 — the two false friends, both of which would have been counted by a reading that
+     * only looked for `gain_point`.
+     *
+     * `Parting Gift` lets a **chosen opponent** score when it dies: counting that as scoring
+     * would be a straight sign error, the same trap `banish` was for the removal count. And
+     * `Shared Glory` scores for *every* player, which is neither an advantage nor nothing — it
+     * stays out of every total and is reported on its own.
+     */
+    public function test_a_point_scored_by_somebody_else_is_not_the_decks_point(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithPointSources())->pointScoring;
+
+        self::assertArrayNotHasKey(self::PARTING_GIFT, $result['byCard'], 'The opponent scores it.');
+
+        self::assertSame(1, $result['symmetricCards']);
+        self::assertSame('symmetric', $result['byCard'][self::SHARED_GLORY]['scope']);
+        self::assertSame(0, $result['byCard'][self::SHARED_GLORY]['points'], 'Everyone scoring is not scoring.');
+
+        // Winning outright ends the game on a board condition rather than on Victory Score,
+        // so it is counted apart and never added into a point total.
+        self::assertSame(1, $result['winConditionCards']);
+        self::assertSame(0, $result['byCard'][self::GRAND_HALL]['points']);
+    }
+
+    /**
+     * KPI 26 — `byTurn` is about the **drawn** population only, and asks the same pair as
+     * KPI 23: is one of these copies in hand, and can this turn pay for it.
+     *
+     * Turn 1 sees 5 cards of 40 and channels 2 runes. The 5 scoring copies may be in hand —
+     * `1 − C(35,5)/C(40,5)` — but `Mastermind` costs 4, so only the 3 `Conquering Hero`
+     * copies are payable: `1 − C(37,5)/C(40,5)`. Turn 2 channels 4 and the two readings meet.
+     */
+    public function test_it_separates_holding_a_scoring_card_from_paying_for_it(): void
+    {
+        $byTurn = $this->analyser->analyse($this->deckWithPointSources())->pointScoring['byTurn'];
+
+        self::assertSame(3, $byTurn[1]['affordableCopies'], 'Mastermind costs 4 for 2 runes.');
+        self::assertEqualsWithDelta(1 - 324632 / 658008, $byTurn[1]['inHand'], 1e-6);
+        self::assertEqualsWithDelta(1 - 435897 / 658008, $byTurn[1]['payable'], 1e-6);
+
+        self::assertSame(5, $byTurn[2]['affordableCopies']);
+        self::assertSame($byTurn[2]['inHand'], $byTurn[2]['payable']);
+    }
+
+    /**
+     * KPI 27 — a repeatable source is a **rate** and a spell is a **total**, and the two are
+     * never summed.
+     *
+     * `Seal of Focus` exhausts for a rune every turn it stands — a permanent readies at every
+     * Awaken Phase — while a spell adds once and is gone. One number for both would name a
+     * quantity the game does not have, so the payload carries two.
+     */
+    public function test_it_separates_a_repeatable_resource_from_a_one_shot_one(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithResourceSources())->runePotential;
+
+        self::assertSame(5, $result['perTurnCeiling'], '3 Calm Seals + 2 rainbow springs.');
+        self::assertSame(4, $result['oneShotTotal'], '2 spells adding 2 each, counted apart.');
+        self::assertSame(['any' => 2, 'calm' => 3], $result['byDomain'], 'A rainbow is `any`, not six.');
+    }
+
+    /**
+     * KPI 27 — the two sources that must stay out of the ceiling, for opposite reasons.
+     *
+     * The Legend's rune is **earmarked**: `useRestriction` limits it to paying for gear, so
+     * counting it as free resource would overstate every curve it touches — the `banish`
+     * lesson of KPI 23 on the resource axis. `Hold Fountain` is **conditional**: the board has
+     * to cooperate before it adds anything.
+     */
+    public function test_a_restricted_or_conditional_resource_is_not_in_the_ceiling(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithResourceSources())->runePotential;
+
+        self::assertSame(1, $result['restrictedPerTurn'], 'The Legend pays for gear only.');
+        self::assertSame(1, $result['conditionalCards'], 'Hold Fountain waits for a hold.');
+        self::assertSame(
+            0,
+            $result['guaranteedPerTurn'],
+            'The only guaranteed source is restricted, so it is in neither the ceiling nor here.',
+        );
+
+        // It is still *reported*, with what makes it unusable as a free rune.
+        self::assertSame('legend', $result['byCard'][self::FORGE_LEGEND]['section']);
+        self::assertTrue($result['byCard'][self::FORGE_LEGEND]['restricted']);
+    }
+
+    /**
+     * `extraRunesByTurn` is a **rate**, not a running total, and that is where it differs from
+     * `extraDrawsByTurn`. Rule 167 empties the Rune Pool at the start of each Main Phase and
+     * 167.1 loses whatever was unspent, so "2 on turn 3" says nothing about turn 4.
+     *
+     * It is also **not capped by the rune deck**: 315.3.b.1 caps *channelling* at what the
+     * Rune Deck still holds, while an added resource never passes through it (166.1). Turn 6
+     * channels the last of the 12 runes and can still spend more.
+     */
+    public function test_added_resources_are_a_per_turn_rate_on_top_of_the_channel_cap(): void
+    {
+        $result = $this->analyser
+            ->analyse($this->deck, ['extraRunesByTurn' => [3 => 2, 6 => 3]])
+            ->runeEconomy;
+
+        self::assertSame(4, $result['byTurn'][2]['runesInPlay'], 'Untouched: nothing declared for turn 2.');
+        self::assertSame(8, $result['byTurn'][3]['runesInPlay'], '6 channelled + 2 added.');
+        self::assertSame(8, $result['byTurn'][4]['runesInPlay'], 'The pool emptied: no carry over.');
+        self::assertSame(15, $result['byTurn'][6]['runesInPlay'], '12 is the channel cap, not the ceiling.');
     }
 
     /**
@@ -2118,6 +2372,114 @@ final class RiftboundDeckAnalyseTest extends TestCase
         $this->addCard($deck, 'main', 35, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit']);
         $this->addCard($deck, 'rune', 6, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
         $this->addCard($deck, 'rune', 6, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
+
+        return $deck;
+    }
+
+    /**
+     * A deck holding one of every scoring shape KPI 26 has to tell apart: a point bought with
+     * an activated cost, a point behind a conquer, a point scored by a **chosen opponent**, a
+     * point scored by everyone, a scoring Chosen Champion, a scoring Battlefield and a
+     * Battlefield that wins outright.
+     */
+    private function deckWithPointSources(): Deck
+    {
+        $deck = (new Deck())->setName('Score engine')->setGame((new Game())->setSlug('riftbound'));
+        $chaos = $this->domain('chaos');
+        $fury = $this->domain('fury');
+
+        $this->addCard($deck, 'main', 2, self::MASTERMIND, 'Mastermind', 4, null, [$chaos], ['unit'], 2);
+        $this->addCard($deck, 'main', 3, self::CONQUEROR, 'Conquering Hero', 2, null, [$fury], ['unit'], 3);
+        $this->addCard($deck, 'main', 2, self::PARTING_GIFT, 'Parting Gift', 2, null, [$chaos], ['unit'], 2);
+        $this->addCard($deck, 'main', 2, self::SHARED_GLORY, 'Shared Glory', 2, null, [$chaos], ['spell']);
+        $this->addCard($deck, 'main', 31, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit'], 1);
+
+        $this->addCard($deck, 'rune', 6, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
+        $this->addCard($deck, 'rune', 6, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
+
+        // Three provided, one selected (485.5): the doubled name is two thirds of the weight.
+        $this->addCard($deck, 'battlefield', 2, self::POWER_WELL, 'Power Well', null, null, [$fury], ['battlefield']);
+        $this->addCard($deck, 'battlefield', 1, self::GRAND_HALL, 'Grand Hall', null, null, [$chaos], ['battlefield']);
+
+        $this->addCard(
+            $deck,
+            'champion',
+            1,
+            self::SCORING_CHAMPION,
+            'Kinkou Sentinel',
+            3,
+            null,
+            [$fury],
+            ['unit', 'champion'],
+            3,
+            ['Shen'],
+        );
+
+        return $deck;
+    }
+
+    /**
+     * A deck holding the two Battlefield shapes of the corpus: one card that **adds** a
+     * Battlefield token to the board (`Baron Nashor`) and one that **replaces** the scored
+     * Battlefield with a token one (`Green Father`). Its Battlefield section runs a single
+     * name, so `certain` has something to be wrong about.
+     */
+    private function deckWithBattlefieldMakers(): Deck
+    {
+        $deck = (new Deck())->setName('Baron pit')->setGame((new Game())->setSlug('riftbound'));
+        $chaos = $this->domain('chaos');
+        $fury = $this->domain('fury');
+
+        $this->addCard($deck, 'main', 2, self::PIT_WARDEN, 'Pit Warden', 5, null, [$fury], ['unit'], 5);
+        $this->addCard($deck, 'main', 3, self::GROVE_KEEPER, 'Grove Keeper', 3, null, [$fury], ['unit'], 2);
+        $this->addCard($deck, 'main', 35, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit'], 1);
+
+        $this->addCard($deck, 'rune', 6, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
+        $this->addCard($deck, 'rune', 6, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
+
+        $this->addCard($deck, 'battlefield', 3, self::CLIMB, "Aspirant's Climb", null, null, [$fury], ['battlefield']);
+
+        return $deck;
+    }
+
+    /**
+     * The same maker, moved to the Legend Zone: the deck a main-deck-only scan could not see.
+     */
+    private function deckWithLegendBattlefieldMaker(): Deck
+    {
+        $deck = (new Deck())->setName('Green father')->setGame((new Game())->setSlug('riftbound'));
+        $chaos = $this->domain('chaos');
+        $fury = $this->domain('fury');
+
+        $this->addCard($deck, 'main', 40, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit'], 1);
+        $this->addCard($deck, 'rune', 12, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
+        $this->addCard($deck, 'battlefield', 3, self::CLIMB, "Aspirant's Climb", null, null, [$fury], ['battlefield']);
+        $this->addCard($deck, 'legend', 1, self::GROVE_KEEPER, 'Grove Keeper', null, null, [$fury], ['legend']);
+
+        return $deck;
+    }
+
+    /**
+     * One deck holding every resource shape KPI 27 has to tell apart: a repeatable coloured
+     * source, a repeatable rainbow one, a one-shot spell, a conditional trigger, and a Legend
+     * whose rune is earmarked.
+     */
+    private function deckWithResourceSources(): Deck
+    {
+        $deck = (new Deck())->setName('Seals')->setGame((new Game())->setSlug('riftbound'));
+        $calm = $this->domain('calm');
+        $chaos = $this->domain('chaos');
+
+        $this->addCard($deck, 'main', 3, self::CALM_SEAL, 'Calm Seal', 0, 1, [$calm], ['gear']);
+        $this->addCard($deck, 'main', 2, self::RIFT_SPRING, 'Rift Spring', 2, null, [$chaos], ['gear']);
+        $this->addCard($deck, 'main', 2, self::SUDDEN_WEALTH, 'Sudden Wealth', 1, null, [$chaos], ['spell']);
+        $this->addCard($deck, 'main', 1, self::HOLD_FOUNTAIN, 'Hold Fountain', 3, null, [$calm], ['gear']);
+        $this->addCard($deck, 'main', 32, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit'], 1);
+
+        $this->addCard($deck, 'rune', 6, 'ogn-102-298', 'Calm Rune', null, null, [$calm], ['rune']);
+        $this->addCard($deck, 'rune', 6, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
+
+        $this->addCard($deck, 'legend', 1, self::FORGE_LEGEND, 'Forge Legend', null, null, [$calm], ['legend']);
 
         return $deck;
     }

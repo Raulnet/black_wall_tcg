@@ -5,14 +5,14 @@
 
 
 ```bash
-php bin/phpunit                                    # 149 tests, tous verts
+php bin/phpunit                                    # 323 tests, tous verts
 php bin/console lint:container                     # OK
 php bin/console debug:container --tag=app.deck_analyse
 make db && docker compose exec php php bin/console doctrine:schema:validate
 docker compose exec php php bin/console app:deck:analyse --game=riftbound
 ```
 
-- **124 tests dédiés** (13 + 7 + 93 + 11) : `HypergeometricTest` (dont le cas de référence
+- **132 tests dédiés** (13 + 7 + 99 + 13) : `HypergeometricTest` (dont le cas de référence
   40 cartes / 3 copies / main de 4 ≈ 27,73 %), `DeckAnalyseServiceTest` (dispatch,
   versionnage, échec bruyant), `RiftboundDeckAnalyseTest` (un test par KPI, la borne d'usage
   et le snapshot de composition), `RiftboundRecursionProfilerTest` (lecture d'AST et
@@ -36,7 +36,7 @@ docker compose exec php php bin/console app:deck:analyse --game=riftbound
   s'est produit à l'arrivée de Vendetta ([« État des données »](usage-bound.md#flow)).
 - `doctrine:schema:validate` : base en phase avec le mapping ⇒ la migration écrite à la
   main est correcte, `make db-diff` ne produirait rien.
-- Les 16 decks ont été analysés sans erreur, et **aucun ne s'épuise aux paramètres par
+- Les 18 listes ont été analysées sans erreur, et **aucune ne s'épuise aux paramètres par
   défaut** (KPI 12) : la borne de validité couvre toute la fenêtre partout, ce qui est la
   vérification que ce KPI ne se déclenche pas tout seul. Il ne bouge qu'en lui donnant le
   profil de pioche d'un deck qui creuse ([les boucles de ressources](limits.md#boucles-de-ressources)).
@@ -151,6 +151,164 @@ Un effet de bord vaut d'être noté : les analyses de version 1 portent `algorit
 et celles de version 2 `1.1`. La colonne fait exactement ce pour quoi elle a été ajoutée —
 dire qu'un écart entre deux versions vient du code et non du deck — dès le premier lot qui la
 suit.
+
+<a id="kpi-26"></a>
+## Le KPI 26 et la régression qu'il a fait sortir (2026-08-03)
+
+Le [KPI 26](kpi-board.md#kpi-26) a été écrit **après** que le pipeline CardAst soit passé à
+zéro sur ses neuf catégories de `report-gaps`. La repasse des 16 decks sur les artefacts
+enrichis est ce qui a produit les deux résultats ci-dessous, et l'ordre compte : le second
+n'aurait été trouvé par aucun test.
+
+**Ce que l'enrichissement de l'AST a déplacé : exactement une valeur sur 16 decks.** Un
+`diff` colonne par colonne entre l'analyse d'avant (v1, 2026-08-02) et celle d'après montre
+neuf charges utiles dérivées de l'AST identiques partout — `max_uses`, `combo_probabilities`,
+`interaction_speed`, `combat_modifiers`, `legend_profile`, `removal_density`,
+`token_pressure`, `board_pressure` — et **un seul écart** : le `draw_potential` de Vi, passé
+de 2 à 4. C'était une régression, pas un gain : « draw 1 for each battlefield you or allies
+control » était compté pour 1 depuis que la clause avait cessé d'être perdue
+([KPI 13](kpi-supply.md#kpi-13)). Corrigé, mesuré, et figé par un test qui balaie le corpus
+entier pour les trois cartes concernées.
+
+La leçon est celle du KPI 24 une deuxième fois, dans l'autre sens : **un KPI dérivé de l'AST ne
+vaut que ce que vaut l'AST, et un AST qui s'améliore peut casser une valeur juste**. Un garde-fou
+écrit contre un défaut du pipeline devient inerte le jour où le défaut disparaît — sans erreur,
+sans test rouge, sans trace dans le diff.
+
+**Ce que le KPI 26 a trouvé sur le corpus**, en relisant les lignes `deck_analyse` écrites par
+`app:deck:analyse` :
+
+- **5 decks sur 16 ont une source de points, et les quatre natures possibles sont
+  représentées** : une carte de main deck hors battlefield (`Renata Glasc` chez Lux Infinite
+  Combo), un Chosen Champion garanti (Shen), une source symétrique (`The Arena's Greatest`
+  chez Annie) et deux victoires sèches (`The Grand Plaza` chez Garen et Viktor). Un KPI
+  uniformément nul sur le corpus n'aurait vérifié que lui-même ;
+- **`battlefieldPoints` vaut 0 partout**, et c'est un vrai zéro : aucun deck du corpus ne joue
+  de battlefield marquant pour son seul contrôleur. Le chemin pondéré au tiers est donc
+  vérifié sur fixture (2 copies sur 3 fournies ⇒ 2/3 de point), pas sur le corpus ;
+- **`source` a écarté une carte que le repérage comptait** : `Draven, Audacious` porte deux
+  nœuds `gain_point` dont l'un fait marquer un **adversaire choisi**. Le compter aurait été une
+  erreur de signe, la même que `banish` pour le KPI 23 — et c'est la quatrième fois que le
+  dépouillement du corpus attrape ce genre de faux ami avant le code.
+
+**Un troisième défaut est sorti de la relecture, et il ne venait ni de l'AST ni du KPI 26 :
+le main deck peut ajouter un battlefield.** `Baron Nashor` met le token `Baron Pit` sur le
+plateau (3 impressions), `Green Father` remplace le battlefield qu'on vient de scorer par un
+token `Brush` (3 impressions). Deux KPI répondaient à côté :
+
+- le [KPI 24](kpi-board.md#kpi-24) comptait le `Baron Pit` comme un **corps**, la marche des
+  tokens ne lisant pas le type. Un battlefield est un endroit où se tenir, pas quelque chose
+  qui s'y tient ;
+- le [KPI 19](kpi-board.md#kpi-19) donnait `inPlay` depuis le paramètre `battlefieldsInPlay`,
+  comme si le nombre de surfaces était fixé au setup — alors qu'une surface de plus vaut un
+  point de plus par tour (469.2), et que `certain` promettait une ability connue à un deck
+  capable de l'échanger en cours de partie.
+
+Les deux correctifs ont été écrits **sans deck pour les déclencher** : les 16 decks d'alors
+ne jouaient aucune des six cartes, donc aucune valeur stockée n'était fausse — et c'est
+exactement pourquoi rien ne l'avait signalé. Ils sont vérifiés sur fixtures (`ogn-021-298`,
+`ogn-022-298`), et le corpus est figé par un balayage qui échouera le jour où une septième
+carte touchera aux battlefields.
+
+**Un 17ᵉ deck a été importé juste après, construit autour de la carte** (`Baron Do Mf Things`,
+2 `Baron Nashor`), et il transforme le préventif en mesuré :
+
+- [KPI 19](kpi-board.md#kpi-19) : `maxInPlay: 3` contre `inPlay: 2`, `tokenBattlefields: 2`.
+  Seul deck du corpus pouvant marquer sur une troisième surface ;
+- [KPI 24](kpi-board.md#kpi-24) : l'ancienne marche des tokens donnait `tokenCards: 1,
+  tokenCopies: 2` sur ce deck — deux corps imaginaires. Il sort à **0**, ce qui est vrai : ses
+  75 de Might imprimé n'ont aucun renfort en tokens ;
+- [KPI 26](kpi-board.md#kpi-26) sort à zéro sur ce deck, et c'est le partage voulu : sa route
+  alternative est une **surface de plus**, pas un `gain_point`. Les deux KPI se lisent ensemble.
+
+**Une 19ᵉ liste a trouvé le défaut suivant, et c'est le même** (`Best Of Ivern Rqutrecht`,
+2026-08-03). Le KPI 19 corrigé la veille ne balayait que le **main deck** : `Green Father` est
+un Champion Legend, jamais pioché, qui échange le battlefield qu'il vient de scorer — le KPI
+répondait `replacementBattlefields: 0` sur un deck construit autour de lui. Corrigé en lisant
+les quatre sections, comme le [KPI 26](kpi-board.md#kpi-26) le faisait déjà, et le champ
+`guaranteedMaker` sépare désormais « une copie sur quarante » de « toujours sur la table ».
+
+C'est la **troisième fois en deux jours** qu'un KPI se trompe de population, et les trois fois
+c'est un deck importé qui l'a dit, jamais un test : la fixture vérifie le calcul, elle ne
+vérifie pas qu'on regarde au bon endroit. Le corpus est l'instrument de cette question-là.
+
+**La 20ᵉ liste a fermé le dernier champ nul et ouvert une quatrième correction**
+(`Orn Power Nexus 9 Seals`). `battlefieldPoints` était resté à 0 sur tout le corpus faute d'un
+deck jouant un battlefield qui marque pour son seul contrôleur ; il sort à **0,333** — le poids
+d'un tiers de la 485.5 appliqué à un point, exactement ce que le champ promettait.
+
+Ce deck a aussi montré ce que le KPI taisait : `Power Nexus` marque « when you hold here » dans
+les **mêmes mots** qu'`Ahri, Alluring`, que ce deck joue aussi en 3 exemplaires — sauf qu'il
+exige 4 Power à chaque fois. Les deux sortaient `points: 1, kind: triggered`, indiscernables.
+Le nœud `cost_gated` de l'AST portait la différence depuis le début ; `paidCards` la lit
+désormais, et compte 4 sources payantes sur les 24 du corpus.
+
+**Quatre decks importés, quatre défauts trouvés**, dont trois qu'aucun test ne pouvait voir
+parce qu'ils portaient sur la population lue ou sur une distinction non faite, jamais sur une
+arithmétique fausse.
+
+Les invariants du corpus tiennent à 18 listes : aucune ne s'épuise dans la fenêtre, toutes
+sont légales, `astCoverage` reste à 100 %, et les 18 apportent bien 3 battlefields.
+
+<a id="non-borne"></a>
+## Le dernier mode de `maxUses`, observé en vrai (2026-08-03)
+
+Le chemin `maxUses => null` était le seul mode d'un KPI à n'exister qu'en fixture — la même
+situation que Flow avant les decks Vendetta. Une 18ᵉ liste (`Endless Jinx`) l'exerce, et de la
+façon la plus franche : **16 cartes distinctes, 16 bornes nulles**. Trois `Endless Riches`
+suffisent, la permission « you may play cards from your trash » n'ayant ni filtre ni compte ;
+elle ne borne pas une carte, elle dé-borne la liste. `Super Mega Death Rocket!` y ajoute le
+second axe (`selfLooping: true`, `selfReplayable: false` — ce n'est pas Flow, que la 829.1.b
+bannit justement).
+
+Ce que ça laisse ouvert : le Rocket **sans** la permission générale. Ici tout est déjà non
+borné, donc sa boucle propre est mesurée mais masquée ; un deck qui le jouerait seul isolerait
+le second axe, comme Shen/Zed avaient isolé Flow de la récursion.
+
+<a id="kpi-27"></a>
+## La monnaie que rien ne mesurait (2026-08-03)
+
+La 20ᵉ liste (`Orn Power Nexus 9 Seals`) tient **9 Seals et 3 Honeyfruit**. Chacune s'épuise
+pour une ressource, chaque tour. L'analyse lui répondait `runesInPlay: 6` au tour 3 — le même
+chiffre qu'à un deck n'en tenant aucune.
+
+**L'asymétrie était structurelle, pas un oubli local.** Le côté pioche était traité deux fois :
+un paramètre d'appelant (`extraDrawsByTurn`) et une mesure dérivée (le KPI 13). Le côté runes
+n'avait **ni l'un ni l'autre** — `runesPerTurn` était un taux fixe, et `add_resource`, porté par
+**42 cartes du corpus**, ne figurait dans aucun des 8 identifiants d'effet que la couche lisait.
+Onze des vingt listes en tiennent au moins une copie, donc onze analyses sous-estimaient
+silencieusement ce que leur deck peut payer.
+
+Les deux manques sont comblés symétriquement : `extraRunesByTurn` et le
+[KPI 27](kpi-supply.md#kpi-27). Deux choses ont dû être tranchées sur les règles plutôt que par
+analogie :
+
+- **le paramètre est un taux, pas un cumul.** `extraDrawsByTurn` s'accumule parce que les cartes
+  vues s'accumulent ; le Rune Pool, lui, se vide au début de chaque Main Phase et l'inutilisé
+  est perdu (167, 167.1). Copier la forme de son jumeau aurait été le piège ;
+- **il ne passe pas sous le plafond du rune deck.** La 315.3.b.1 plafonne le *channel* à ce que
+  le Rune Deck contient encore ; une ressource **ajoutée** ne traverse jamais cette pile (166.1),
+  donc elle s'empile par-dessus les 12.
+
+**Et le KPI a trouvé un défaut d'AST en s'exécutant.** `Lux, Crownguard` écrit sa restriction
+« only to play spells » de deux façons selon l'impression, et la grammaire en produit deux
+formes : une `useRestriction` sur l'ability, ou un modificateur `restrict_permission` posé à
+côté de l'effet. Ne lire que la première créditait les **trois decks Lux** d'Energy libre :
+
+| Deck | avant | après |
+|---|---|---|
+| Lux Proving Grounds | 4 libres | **0 libre, 4 fléchées** |
+| Lux Infinite 1 | 5 libres | **3 libres, 2 fléchées** |
+| Lux Infinite Combo | 2 libres | **0 libre, 2 fléchées** |
+
+Ces decks n'ont donc pas de rampe générale : leur moteur ne paie **que des sorts**, ce qui est
+exactement cohérent avec les boucles décrites dans [`limits.md`](limits.md#boucles-de-ressources)
+et qu'une lecture naïve aurait pris pour de l'accélération universelle.
+
+Dernier point, et c'est ce qui a fixé la granularité : la restriction se lit **par capacité**.
+`Platewyrm Egg` porte aussi une `useRestriction`, mais sur son ability Empower ; une lecture par
+carte aurait déclaré sa rune fléchée alors que rien ne la flèche. Le compte passe de 13 à 12,
+et les 12 sont les bons.
 
 <a id="versionnage"></a>
 ## Le versionnage, vérifié en base

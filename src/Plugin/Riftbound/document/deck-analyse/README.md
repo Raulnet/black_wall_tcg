@@ -1,8 +1,12 @@
 # Analyse de deck Riftbound
 
-> État : **implémenté et vérifié sur le corpus** (16 decks : 13 préconstruits, dont les 2
-> Vendetta Shen et Zed, plus 3 listes de joueur — 2 Lux combo et 1 Jayce Aurora).
-> Dernière mise à jour : 2026-08-02.
+> État : **implémenté et vérifié sur le corpus** (18 listes : 13 préconstruites, dont les 2
+> Vendetta Shen et Zed, plus 5 listes de joueur — 2 Lux combo, 1 Jayce Aurora, 1 Baron Nashor
+> (le seul qui ajoute un battlefield au plateau) et 1 Endless Jinx (le seul dont la borne
+> d'usage est non bornée de bout en bout).
+> Dernière mise à jour : 2026-08-03 — ajout du [KPI 26](kpi-board.md#kpi-26) (points hors
+> battlefield) et correction du [KPI 13](kpi-supply.md#kpi-13) sur les pioches mises à
+> l'échelle, `ALGORITHM_VERSION` en **2.0**.
 >
 > La couche **générique** (contrat Core ↔ plugin, entité, primitives mathématiques) est
 > décrite dans [`docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md). Ce dossier-ci
@@ -19,9 +23,10 @@
 | Fichier | Contenu | Classe |
 |---|---|---|
 | [`kpi-draw.md`](kpi-draw.md) | KPI 1, 2, 3, 5, 7, 9, 12, 14 — main deck seul | `RiftboundDrawKpi` |
-| [`kpi-resources.md`](kpi-resources.md) | KPI 4, 8, 10, 11, 13, 15, 16, 17 — main deck × rune deck | `RiftboundResourceKpi` |
+| [`kpi-resources.md`](kpi-resources.md) | KPI 4, 8, 10, 11, 15, 16, 17 — main deck × rune deck | `RiftboundResourceKpi` |
+| [`kpi-supply.md`](kpi-supply.md) | KPI 13, 27 — ce que le deck **se fournit** : pioche et ressources | `RiftboundSupplyKpi` |
 | [`kpi-combo.md`](kpi-combo.md) | KPI 6 — le seul qui raisonne sur des *groupes* | `RiftboundComboKpi` |
-| [`kpi-board.md`](kpi-board.md) | KPI 18, 19, 21, 23, 24 — le **plateau** : Might, battlefields, combat, réponses, tokens | `RiftboundBoardKpi` |
+| [`kpi-board.md`](kpi-board.md) | KPI 18, 19, 21, 23, 24, 26 — le **plateau** : Might, battlefields, combat, réponses, tokens, points | `RiftboundBoardKpi` |
 | [`kpi-permission.md`](kpi-permission.md) | KPI 20, 22, 25 — les **permissions** : tour adverse, Legend, légalité | `RiftboundPermissionKpi` |
 | [`usage-bound.md`](usage-bound.md) | `maxUses` : trash, récursion, Flow, Burn — **pas une probabilité** | `RiftboundUsageBound` |
 | [`limits.md`](limits.md) | Décisions de conception, points ouverts, boucles de ressources | — |
@@ -88,6 +93,7 @@ valeur effective — une analyse se relit toujours avec les hypothèses qui l'on
 | `drawsPerTurn` | `1` | Règle 413.2.a |
 | `extraDrawsByTurn` | `[]` | Cumulatif : `[3 => 2, 6 => 5]` |
 | `burnByTurn` | `[]` | Cumulatif, cartes brûlées (règle 440) — **voir [Burn](usage-bound.md#burn)** |
+| `extraRunesByTurn` | `[]` | **Par tour, pas cumulatif** — le Rune Pool se vide (167). Ressources ajoutées, hors channel |
 | `runesPerTurn` | `2` | Règle 315.3.b |
 | `extraRuneOnTheDraw` | `1` | Règle 485.7 |
 | `battlefieldsInPlay` | `2` | Règle 485.4 — le Battlefield Count du Duel, les autres modes diffèrent |
@@ -132,7 +138,7 @@ Quatre décisions valent d'être écrites, parce que chacune aurait pu se prendr
   `PROJECT_GUIDELINES.md` garde hors d'une couche offline déterministe. L'appelant énonce
   l'échange ; l'analyse répond sur le deck qui en résulte.
 - **Appliqué à la composition, avant tout KPI.** Sideboarder change le deck, pas une mesure
-  du deck. Les 25 KPI voient donc le deck post-side d'un coup, et aucun n'a besoin de savoir
+  du deck. Les 27 KPI voient donc le deck post-side d'un coup, et aucun n'a besoin de savoir
   que le concept existe.
 - **Rejet plutôt que clamp.** Entrer 4 copies quand le sideboard en tient 3 lève une
   `InvalidSideboardSubstitutionException`. Ramener silencieusement à 3 répondrait sur un
@@ -290,11 +296,30 @@ $analyse->getRemovalDensity();
 //  'byMight' => [3 => 7], 'printedMight' => 42, 'mightUplift' => 0.5]
 $analyse->getTokenPressure();
 
-// KPI 25 : la légalité. Les 16 decks du corpus sortent tous à `legal => true`.
+// KPI 25 : la légalité. Les 18 listes du corpus sortent toutes à `legal => true`.
 // ['legal' => true, 'format' => null, 'bannedCopies' => 0, 'bannedCards' => [],
 //  'bySection' => ['legend' => 0, 'champion' => 0, 'main' => 0, 'rune' => 0,
 //                  'battlefield' => 0, 'sideboard' => 0]]
 $analyse->getLegality();
+
+// KPI 26 : les points marqués sans conquérir ni tenir. Valeur réelle mesurée sur
+// « Lux Infinite Combo » — 1 copie de Renata Glasc, dont l'ability activée est la seule
+// source de points hors battlefield du corpus, et qui n'est payable qu'au T3.
+// ['victoryScore' => 8, 'scoringCards' => 1, 'scoringCopies' => 1,
+//  'offBattlefieldCopies' => 1, 'scoringShare' => 0.025641,
+//  'guaranteedPoints' => 0, 'battlefieldPoints' => 0.0,
+//  'symmetricCards' => 0, 'winConditionCards' => 0,
+//  'byKind' => ['activated' => 1], 'bySection' => ['main' => 1],
+//  'byCard' => ['sfd-088-221' => ['name' => 'Renata Glasc, Mastermind', 'section' => 'main',
+//                                 'copies' => 1, 'points' => 1, 'kind' => 'activated',
+//                                 'battlefieldBound' => false, 'scope' => 'self',
+//                                 'probability' => null]],
+//  'astCoverage' => ['cards' => 23, 'withAst' => 23],
+//  'byTurn' => [1 => ['runesInPlay' => 2, 'affordableCopies' => 0,
+//                     'inHand' => 0.128205, 'payable' => 0.0],
+//               3 => ['runesInPlay' => 6, 'affordableCopies' => 1,
+//                     'inHand' => 0.179487, 'payable' => 0.179487], …]]
+$analyse->getPointScoring();
 
 // Axe séparé : une borne d'usage, pas une probabilité ([la borne d'usage](usage-bound.md)). `maxUses` à null = non bornée.
 // ['<originId>' => ['name' => 'Sai Scout', 'copies' => 3, 'recursionUses' => 3,

@@ -1,0 +1,26 @@
+{
+    "schemaVersion": "2.131",
+    "cardId": "ogn-016-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "resource",
+                    "resource": "energy",
+                    "amount": 4
+                }
+            ],
+            "effect": {
+                "kind": "action",
+                "effectId": "gain_point",
+                "amount": {
+                    "kind": "constant",
+                    "amount": 1
+                }
+            }
+        }
+    ],
+    "diagnostics": []
+}
