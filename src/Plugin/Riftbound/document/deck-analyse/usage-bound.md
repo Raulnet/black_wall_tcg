@@ -425,10 +425,19 @@ Ce que ça change est ailleurs, et c'est **implémenté** dans le KPI 10 :
   `PROJECT_GUIDELINES.md` interdit. `burnByTurn` vide ⇒ `accessible == inHand` partout : son
   absence veut dire « pas de burn », jamais « un peu de burn par défaut ».
 
-Ordre de grandeur, sur un 3-of au T1 (5 cartes vues sur 40) : `inHand` vaut 0,3376 et
-`accessible` monte à 0,6302 si 6 cartes ont été brûlées. Pour une carte Flow, brûler
-**double presque** l'accès — ce qui explique que le deck Zed traite l'auto-meule comme une
-ressource et non comme un coût.
+Ordre de grandeur, sur un 3-of au T1 (5 cartes vues sur **39**, la population piochable de
+[le modèle de jeu](README.md#modele) — le Chosen Champion n'est pas dans la pile, 103.2.a.1) :
+`inHand` vaut 0,3452 et `accessible` monte à 0,6415 si 6 cartes ont été brûlées. Pour une
+carte Flow, brûler **double presque** l'accès — ce qui explique que le deck Zed traite
+l'auto-meule comme une ressource et non comme un coût.
+
+> **Ces deux nombres étaient faux jusqu'au 2026-08-04, et l'erreur est instructive.** Ils
+> annonçaient 0,3376 et 0,6302, c'est-à-dire la même formule calculée sur **40** cartes : le
+> paragraphe qui les précède écrit pourtant `D / 39` trois fois. Le code, lui, n'a jamais eu
+> ce défaut — `accessible` tire de `$window->mainDeckSize` comme tout le reste. C'était donc
+> une valeur rédigée à la main plutôt que mesurée, exactement le cas que
+> [la remesure](verification.md#remesure) existe désormais pour attraper : un chiffre publié
+> sans mesure n'est pas documenté, il est promis.
 
 Une réserve qui reste : la fenêtre T1–T6 encaisse jusqu'à 10 pioches, et un deck Zed qui
 brûle agressivement y ajoute une dizaine de cartes. On reste sous les 39, donc hors burn out

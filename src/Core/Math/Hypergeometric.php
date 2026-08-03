@@ -14,8 +14,16 @@ namespace App\Core\Math;
  *
  * The vocabulary below is the generic one: a `population` of items among which `wanted`
  * are the ones we care about, and `drawn` items taken out of it.
+ *
+ * **Not `final`, and only for one reason:** the population a caller samples is the single
+ * assumption that decides whether every probability above it is right, and it is invisible
+ * in the result — 3 copies out of 39 and out of 40 both return a plausible number. Leaving
+ * this class open lets a test observe the populations a whole analysis actually sampled
+ * instead of re-deriving them (`RiftboundDrawablePopulationTest`). Nothing in `src/` extends
+ * it, and nothing should: it is stateless, and a subclass that changed a result would make
+ * two callers disagree on the same law.
  */
-final class Hypergeometric
+class Hypergeometric
 {
     /**
      * Binomial coefficient C(n, k), computed multiplicatively rather than through

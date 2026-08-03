@@ -62,6 +62,7 @@ se lisent ensemble.
 
 ### Ce que ça donne sur le corpus
 
+<!-- remeasure: interactionSpeed | deck=0 | openCopies=1 | openShare=2 | reactionCopies=3 | cheapestCost=4 | meanCost=5 | byTurn.1.inHand=6 | byTurn.1.payable=7 -->
 | Deck | Copies ouvertes | Part | `[Reaction]` | Coût min | Coût moyen | T1 en main | T1 payable |
 |---|---|---|---|---|---|---|---|
 | Lux Infinite Combo | 12 | 0,308 | 11 | 1 | 1,25 | 0,860 | **0,860** |
@@ -158,20 +159,28 @@ de sa liste ne correspondent à aucune carte importée, dont le Legend, et l'imp
 depuis toujours. Le KPI retrouve cette lacune par un chemin entièrement différent — il ne lit
 pas le rapport d'import, il constate qu'aucune carte n'est dans l'identité.
 
-Côté moteur, **5 Legends sur 16 portent une ability activée**, et toutes les cinq sont
+Côté moteur, **7 Legends sur 20 portent une ability activée**, et toutes les sept sont
 payables **dès le tour 1** :
 
+<!-- remeasure: legendProfile | deck=0 | engineFromTurn=2 | openAbilities=3 -->
 | Deck | Legend | `engineFromTurn` | `openAbilities` |
 |---|---|---|---|
-| Shen | Eye of Twilight | 1 | **1** |
-| Zed | Master of Shadows | 1 | **1** |
-| Viktor | Herald of the Arcane | 1 | 0 |
-| Lee Sin | Blind Monk | 1 | 0 |
-| Jayce | Defender of Tomorrow | 1 | 0 |
+| Shen Champion Deck | Eye of Twilight | 1 | **1** |
+| Zed Champion Deck | Master of Shadows | 1 | **1** |
+| Orn Power Nexus 9 Seals | Fire Below the Mountain | 1 | **1** |
+| Viktor Champion Deck | Herald of the Arcane | 1 | 0 |
+| Lee Sin Champion Deck | Blind Monk | 1 | 0 |
+| Jayce Aurora Blue 1 | Defender of Tomorrow | 1 | 0 |
+| Baron Do Mf Things | Bounty Hunter | 1 | 0 |
 
-Les 11 autres n'ont que du déclenché ou du passif. Deux Legends — Shen et Zed — portent en
-plus un mot-clé permissif sur cette ability : c'est de l'interaction que le deck tient **sans
-piocher**, et c'est le seul endroit de l'analyse où une telle chose apparaît.
+Les 13 autres n'ont que du déclenché ou du passif. Trois Legends — Shen, Zed et Orn —
+portent en plus un mot-clé permissif sur cette ability : c'est de l'interaction que le deck
+tient **sans piocher**, et c'est le seul endroit de l'analyse où une telle chose apparaît.
+
+> Ce tableau tenait 5 lignes sur les 16 premières listes ; les quatre listes importées
+> depuis en ont apporté deux de plus, dont la troisième ability permissive du corpus. Que
+> « toutes payables dès le tour 1 » ait survécu à cet élargissement est un vrai résultat —
+> ce n'était pas un artefact des seize.
 
 ## Ce que les deux KPI ne disent pas
 

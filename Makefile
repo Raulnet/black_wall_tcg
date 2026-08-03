@@ -92,6 +92,13 @@ rules-import-all: ## Import the Magic and Cyberpunk rulebooks (rulebook-only plu
 decks-import: ## Import a game's deck lists as Deck/DeckCard rows (usage: make decks-import GAME=riftbound)
 	docker compose exec php php bin/console $(GAME):decks:import
 
+## deck-remeasure: Re-measure the deck-analysis values published in the documentation
+# Needs the corpus in the database (`make db`) and the CardAst artifacts on disk
+# (`make ast-generate`): it reads today's corpus, not the last stored analysis. `--fail-on-drift`
+# is what makes it a guard rather than a report — see document/deck-analyse/verification.md.
+deck-remeasure: ## Re-measure the deck-analysis values published in the documentation
+	docker compose exec php php bin/console riftbound:deck-analyse:remeasure --fail-on-drift $(ARGS)
+
 ### card-import: Import cards into the database via the card:dump command
 #card-import: ## Import cards into the database via the card:dump command
 #	docker compose exec php php bin/console card:dump

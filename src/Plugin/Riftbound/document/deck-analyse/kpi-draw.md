@@ -143,13 +143,15 @@ pas. Un coût absent du deck est absent de la courbe, pas présent à zéro.
 > Les coûts sont en **runes exigées**, `max(énergie, power)` — voir
 > [le coût en runes](kpi-resources.md#cout-en-runes).
 
+<!-- remeasure: costCurve | deck=0 | mean=1 -->
 | Deck | Coût moyen | Cartes ≤ 2 attendues en main au T1 (sur 5) |
 |---|---|---|
 | Lux Infinite Combo | **2,90** | **3,08** (62 %) |
-| Shen | 2,79 | 2,56 (51 %) |
-| **Jayce Aurora** | **4,10** | **2,44** (49 %) |
-| Vex | 2,90 | 2,18 (44 %) |
-| Vi, Zed, Rumble | 3,26 / 3,28 | 1,92 (38 %) |
+| Shen Champion Deck | 2,79 | 2,56 (51 %) |
+| **Jayce Aurora Blue 1** | **4,10** | **2,44** (49 %) |
+| Vex Champion Deck | 2,90 | 2,18 (44 %) |
+| Vi Champion Deck, Rumble Champion Deck | 3,26 | 1,92 (38 %) |
+| Zed Champion Deck | 3,28 | 1,92 (38 %) |
 | Lux Proving Grounds | 4,26 | 1,15 (23 %) |
 | Garen Proving Grounds | 3,92 | **0,77** (15 %) |
 

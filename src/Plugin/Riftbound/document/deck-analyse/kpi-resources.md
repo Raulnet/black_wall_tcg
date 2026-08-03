@@ -260,11 +260,12 @@ est l'espérance linéaire du [KPI 14](kpi-draw.md#kpi-14), sommée sur la seule
 
 ### Ce que ça donne sur le corpus
 
+<!-- remeasure: runeEconomy | deck=0 | costCurve:mean=1 | maxCost=2 | curveClearedTurn=3 | byTurn.1.strandedCopies=4 | byTurn.3.strandedCopies=5 -->
 | Deck | Coût moyen | Coût max | `clear` | Échouées T1 | T3 |
 |---|---|---|---|---|---|
-| Shen | 2,79 | 5 | **T3** | 2,44 | 0,00 |
+| Shen Champion Deck | 2,79 | 5 | **T3** | 2,44 | 0,00 |
 | **Garen Proving Grounds** | **3,92** | 6 | **T3** | 4,23 | 0,00 |
-| Vex | 2,90 | 7 | T4 | 2,82 | 0,18 |
+| Vex Champion Deck | 2,90 | 7 | T4 | 2,82 | 0,18 |
 | **Lux Infinite Combo** | **2,90** | 9 | **T5** | 1,92 | 0,18 |
 | Yi Proving Grounds | 3,83 | 9 | T5 | 2,64 | 0,97 |
 | Jayce Aurora Blue 1 | 4,10 | 12 | T6 | 2,56 | 1,44 |
@@ -337,15 +338,16 @@ est rapportée à côté du taux.
 
 ### Ce que ça donne sur le corpus
 
+<!-- remeasure: powerBalance | deck=0 | energyDemanded=1 | powerDemanded=2 | powerShare%=3 | heaviestRecycle=4 | recoveryTurns=5 | runeDeckTurnover=6 | attritionPressure=7 | runeEconomy:curveClearedTurn=8 -->
 | Deck | E | P | part P | `max` | `rec` | rotation | pression | `clear` |
 |---|---|---|---|---|---|---|---|---|
 | **Jayce Aurora Blue 1** | 160 | 33 | **17 %** | **4** | **2** | **2,75** | **0,423** | **T6** |
 | Lux Infinite 1 | 139 | 28 | 17 % | 4 | 2 | 2,33 | 0,359 | T5 |
-| Fiora | 115 | 24 | 17 % | 2 | 1 | 2,00 | 0,308 | T4 |
-| Viktor | 109 | 12 | 10 % | **3** | **2** | 1,00 | 0,154 | T3 |
+| Fiora Champion Deck | 115 | 24 | 17 % | 2 | 1 | 2,00 | 0,308 | T4 |
+| Viktor Champion Deck | 109 | 12 | 10 % | **3** | **2** | 1,00 | 0,154 | T3 |
 | Lux Infinite Combo | 113 | 11 | 9 % | **3** | **2** | 0,92 | 0,141 | T5 |
-| **Zed** | 128 | 7 | **5 %** | 1 | 1 | 0,58 | **0,090** | **T3** |
-| **Lee Sin** | 135 | 6 | **4 %** | 1 | 1 | **0,50** | **0,077** | T5 |
+| **Zed Champion Deck** | 128 | 7 | **5 %** | 1 | 1 | 0,58 | **0,090** | **T3** |
+| **Lee Sin Champion Deck** | 135 | 6 | **4 %** | 1 | 1 | **0,50** | **0,077** | T5 |
 
 Les deux extrémités de l'axe sont exactement celles qu'on attend :
 

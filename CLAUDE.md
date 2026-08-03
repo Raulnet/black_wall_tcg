@@ -149,6 +149,14 @@ php bin/console cyberpunk:rules:import                            # and `--local
 make rules-import GAME=riftbound
 make rules-import-all                                             # magic + cyberpunk (en + fr)
 
+# Re-measure the deck-analysis numbers the documentation publishes, against the corpus as it
+# stands now. The unit tests run on fixtures on purpose, so nothing else checks those numbers:
+# a CardAst grammar fix has already moved a published value with no test going red. Needs the
+# corpus in the database and the CardAst artifacts on disk.
+php bin/console riftbound:deck-analyse:remeasure
+php bin/console riftbound:deck-analyse:remeasure --coverage   # what no tag measures
+make deck-remeasure                                           # the same, with --fail-on-drift
+
 # Normalize raw cards.json into cards.normalized.json (does not overwrite cards.json)
 php bin/console app:riftbound:cards:normalize
 

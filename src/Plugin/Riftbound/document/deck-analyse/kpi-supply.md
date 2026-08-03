@@ -70,17 +70,18 @@ les runes channelées par tour sont fixées par la 315.3.b) ; ce qu'on en fait r
 l'hypothèse de l'appelant, à énoncer.
 
 La couleur n'est pas reprise ici : savoir si les domaines suivent est la réponse du
-[KPI 10](#kpi-10) pour cette même carte, et la dupliquer laisserait les deux diverger.
+[KPI 10](kpi-resources.md#kpi-10) pour cette même carte, et la dupliquer laisserait les deux diverger.
 
 ### Ce que ça donne sur le corpus
 
+<!-- remeasure: drawPotential | deck=0 | ceiling=1 -->
 | Deck | Plafond | Cartes | % du deck |
 |---|---|---|---|
 | Lux Infinite 1 | **+30** | 5 | 77 % |
 | Lux Infinite Combo | **+28** | 5 | 72 % |
 | Yi Proving Grounds | +14 | 3 | 36 % |
-| Rumble | +12 | 4 | 31 % |
-| Jayce Aurora | +11 | 4 | 28 % |
+| Rumble Champion Deck | +12 | 4 | 31 % |
+| Jayce Aurora Blue 1 | +11 | 4 | 28 % |
 | *médiane du corpus* | **+3** | 1 | 8 % |
 | Zed Champion Deck | **+0** | 0 | — |
 
@@ -152,6 +153,7 @@ qui ajoute la rune. Une lecture par carte l'aurait déclarée fléchée sans que
 
 ### Ce que ça donne sur le corpus
 
+<!-- remeasure: runePotential | deck=0 | perTurnCeiling=1 | restrictedPerTurn=2 -->
 | Deck | Taux/tour | Fléchées | Couleurs |
 |---|---|---|---|
 | **Orn Power Nexus 9 Seals** | **11** | 1 (Ornn, gear) | `any` 5, `calm` 3, `mind` 3 |

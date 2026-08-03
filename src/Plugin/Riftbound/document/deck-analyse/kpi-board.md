@@ -57,11 +57,12 @@ coup gratuit que comptent déjà les [KPI 6](kpi-combo.md#kpi-6) et [8](kpi-reso
 
 ### Ce que ça donne sur le corpus
 
+<!-- remeasure: boardPressure | deck=0 | unitCopies=1 | totalMight=2 | meanMight=3 | mightPerRune=4 | byTurn.1.reachableMight=5 | byTurn.2.reachableMight=6 | byTurn.3.reachableMight=7 -->
 | Deck | Unités | Might | moy | M/rune | portée T1 | T2 | T3 |
 |---|---|---|---|---|---|---|---|
-| Viktor | 19 | 63 | 3,32 | **1,03** | 2 | 6 | 6 |
-| Zed | 30 | 103 | 3,43 | 0,99 | 2 | 4 | 5 |
-| Shen | 27 | 84 | 3,11 | 0,97 | 2 | 6 | 6 |
+| Viktor Champion Deck | 19 | 63 | 3,32 | **1,03** | 2 | 6 | 6 |
+| Zed Champion Deck | 30 | 103 | 3,43 | 0,99 | 2 | 4 | 5 |
+| Shen Champion Deck | 27 | 84 | 3,11 | 0,97 | 2 | 6 | 6 |
 | Lux Infinite Combo | 15 | 38 | 2,53 | **0,78** | 1 | 3 | 5 |
 | **Jayce Aurora Blue 1** | **5** | 42 | **8,40** | 0,82 | **0** | **0** | **0** |
 
@@ -152,6 +153,7 @@ sortaient à zéro partout, et le chemin n'était vérifié que sur fixture. Un 
 autour de la carte (`Baron Do Mf Things`, 2 `Baron Nashor`) a été importé juste après, et c'est
 lui qui le mesure :
 
+<!-- remeasure: battlefieldSelection | deck=0 | maxInPlay=1 | tokenBattlefields=2 | replacementBattlefields=3 -->
 | Deck | `maxInPlay` | `tokenBattlefields` | `replacementBattlefields` | `guaranteedMaker` |
 |---|---|---|---|---|
 | `Baron Do Mf Things` | **3** | 2 | 0 | `false` |
@@ -225,24 +227,41 @@ Copies portant chaque mot-clé, tous decks confondus : `assault` 23, `shield` 20
 `deflect` 6, `backline` 2. Et `astCoverage` sort à **156/156** — aucune unité du corpus n'est
 sans AST, donc rien n'est sous-compté ici.
 
+<!-- remeasure: combatModifiers | deck=0 | printedMight=1 | attackMight=2 | defenceMight=3 | attackUplift=4 | defenceUplift=5 -->
 | Deck | Imprimé | Attaque | Défense | `attackUplift` | `defenceUplift` | Deviennent Mighty |
 |---|---|---|---|---|---|---|
 | **Vi Champion Deck** | 86 | **104** | 86 | **0,209** | 0,000 | **3** en attaque |
 | **Vex Champion Deck** | 79 | 79 | **87** | 0,000 | **0,101** | 0 |
+| **Orn Power Nexus 9 Seals** | 40 | 40 | **46** | 0,000 | **0,150** | **3** en défense |
+| **Best Of Ivern Rqutrecht** | 75 | 78 | 84 | 0,040 | **0,120** | 0 |
 | Garen Proving Grounds | 101 | 110 | 105 | 0,089 | 0,040 | 0 |
+| Yi Proving Grounds | 83 | 83 | 89 | 0,000 | 0,072 | 0 |
 | Fiora Champion Deck | 59 | 63 | 59 | 0,068 | 0,000 | 2 en attaque |
-| Jinx Champion Deck | 91 | 97 | 91 | 0,066 | 0,000 | 0 |
+| Jinx Champion Deck Origin | 91 | 97 | 91 | 0,066 | 0,000 | 0 |
+| Lux Proving Grounds | 79 | 82 | 79 | 0,038 | 0,000 | 0 |
+| Viktor Champion Deck | 63 | 63 | 65 | 0,000 | 0,032 | 0 |
+| Lee Sin Champion Deck | 104 | 104 | 107 | 0,000 | 0,029 | 0 |
 | Shen Champion Deck | 84 | 84 | 86 | 0,000 | 0,024 | 1 en défense |
-| Annie, Jayce, Lux ×3, Rumble, Zed | — | = imprimé | = imprimé | 0,000 | 0,000 | 0 |
+| Annie Proving Grounds, Baron Do Mf Things, Endless Jinx, Jayce Aurora Blue 1, Lux Infinite 1, Lux Infinite Combo, Rumble Champion Deck, Zed Champion Deck | — | = imprimé | = imprimé | 0,000 | 0,000 | 0 |
 
 **Vi est le cas qui rend le KPI 18 faux d'un cinquième** : 86 de Might imprimé, 104 en attaque,
-et 3 copies qui deviennent Mighty en attaquant. Vex est le symétrique côté défense (+0,101).
+et 3 copies qui deviennent Mighty en attaquant. Vex est le symétrique côté défense (+0,101),
+et Orn le dépasse depuis (+0,150, dont 3 copies qui deviennent Mighty en défendant).
 
-**Les decks choisissent un côté.** Sur 16 listes, une seule — Garen — a les deux uplifts non
-nuls, et encore, faiblement. Les autres sont soit à 0 sur les deux (6 decks, dont les 3 Lux et
-Zed : le KPI 18 les décrivait déjà exactement), soit clairement engagées d'un seul côté. Que
-le corpus se sépare aussi nettement sans qu'on le lui demande est le signe que la métrique
-mesure une intention de construction.
+**Les decks choisissent un côté, mais moins nettement qu'on l'a d'abord écrit.** Sur 20
+listes, deux ont les deux uplifts non nuls — Garen et `Best Of Ivern Rqutrecht` —, huit sont
+à 0 sur les deux, et les dix autres sont engagées d'un seul côté. Que le corpus se sépare
+sans qu'on le lui demande reste le signe que la métrique mesure une intention de
+construction, mais « une seule liste sur seize a les deux » était une affirmation de corpus,
+pas une propriété du KPI, et quatre listes de plus l'ont défaite.
+
+> **Ce tableau était faux, et c'est [la remesure](verification.md#remesure) qui l'a dit
+> (2026-08-04).** Il datait des 16 premières listes, et `Lux Proving Grounds` y figurait dans
+> la ligne « tout à zéro » alors qu'il sort à `attackUplift` 0,038 — une valeur que rien ne
+> contredisait, puisque aucun test ne lit le corpus réel. Les quatre listes importées depuis
+> n'y avaient jamais été ajoutées. Le premier écart est une erreur, le second un retard : la
+> commande voit le premier et ne voit pas le second, ce que
+> [la roadmap](roadmap.md#etape-0) note comme la limite connue de ce garde.
 
 ### Ce que le KPI ne dit pas
 
@@ -296,6 +315,7 @@ le plafond ; la couleur est laissée au [KPI 10](kpi-resources.md#kpi-10).
 90 copies de réponse sur les 16 decks, dont 69 inconditionnelles. Par effet :
 `deal_damage` 61, `kill` 15, `stun` 15. `astCoverage` sort à **100 % partout**.
 
+<!-- remeasure: removalDensity | deck=0 | removalCopies=1 | unconditionalCopies=2 | removalShare=3 -->
 | Deck | Copies | dont incond. | Part | Composition |
 |---|---|---|---|---|
 | Annie Proving Grounds | 11 | 9 | 0,282 | `deal_damage` |
@@ -362,6 +382,7 @@ montre.
 
 ### Ce que ça donne sur le corpus
 
+<!-- remeasure: tokenPressure | deck=0 | tokenCopies=1 | tokenMight=2 | mightUplift=3 -->
 | Deck | Copies token | Might token | `mightUplift` |
 |---|---|---|---|
 | **Jayce Aurora Blue 1** | 7 | 21 | **+0,500** |
@@ -371,7 +392,7 @@ montre.
 | Garen Proving Grounds | 18 | 18 | +0,178 |
 | Viktor Champion Deck | 5 | 9 | +0,143 |
 | **Zed Champion Deck** | 3 | **0** | 0,000 — que du gear |
-| Annie, Jinx, Lee Sin, Lux PG, Yi | 0 | 0 | 0,000 |
+| Annie Proving Grounds, Jinx Champion Deck Origin, Lee Sin Champion Deck, Lux Proving Grounds, Yi Proving Grounds | 0 | 0 | 0,000 |
 
 **Jayce est le résultat qui corrige un diagnostic antérieur.** Trois KPI convergeaient pour
 dire que ce deck ne dispute pas les battlefields — 5 unités seulement, aucune posable avant le

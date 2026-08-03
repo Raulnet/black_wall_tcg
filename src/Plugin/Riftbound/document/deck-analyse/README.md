@@ -1,12 +1,12 @@
 # Analyse de deck Riftbound
 
-> État : **implémenté et vérifié sur le corpus** (18 listes : 13 préconstruites, dont les 2
-> Vendetta Shen et Zed, plus 5 listes de joueur — 2 Lux combo, 1 Jayce Aurora, 1 Baron Nashor
-> (le seul qui ajoute un battlefield au plateau) et 1 Endless Jinx (le seul dont la borne
-> d'usage est non bornée de bout en bout).
-> Dernière mise à jour : 2026-08-03 — ajout du [KPI 26](kpi-board.md#kpi-26) (points hors
-> battlefield) et correction du [KPI 13](kpi-supply.md#kpi-13) sur les pioches mises à
-> l'échelle, `ALGORITHM_VERSION` en **2.0**.
+> État : **implémenté et vérifié sur le corpus** (20 listes : 13 préconstruites, dont les 2
+> Vendetta Shen et Zed, plus 7 listes de joueur — 2 Lux combo, 1 Jayce Aurora, 1 Baron Nashor
+> (le seul qui ajoute un battlefield au plateau), 1 Endless Jinx (le seul dont la borne
+> d'usage est non bornée de bout en bout), 1 Ivern et 1 Orn.
+> Dernière mise à jour : 2026-08-04 — [étape 0](roadmap.md#etape-0) : la population piochable
+> a son garde paramétré, et les chiffres publiés dans ces documents sont remesurés par
+> commande (`make deck-remeasure`), ce qui en a corrigé cinq.
 >
 > La couche **générique** (contrat Core ↔ plugin, entité, primitives mathématiques) est
 > décrite dans [`docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md). Ce dossier-ci
@@ -32,6 +32,7 @@
 | [`usage-bound.md`](usage-bound.md) | `maxUses` : trash, récursion, Flow, Burn — **pas une probabilité** | `RiftboundUsageBound` |
 | [`limits.md`](limits.md) | Décisions de conception, points ouverts, boucles de ressources | — |
 | [`verification.md`](verification.md) | Comment c'est vérifié, et ce que ça a trouvé | — |
+| [`roadmap.md`](roadmap.md) | Les étapes 0 à 6, ce qui est livré et ce qui ne l'est pas | — |
 
 **Le découpage suit la population tirée, pas le sens des KPI**, exactement comme le code.
 Ce n'est pas cosmétique : mélanger la famille « pioche » et la famille « ressources » dans
@@ -39,6 +40,7 @@ une seule classe est *comment* un screw risk daltonien a survécu longtemps — 
 mesurait les couleurs d'un côté, le KPI 8 les ignorait de l'autre, et rien ne rendait la
 couture visible ([`kpi-resources.md`](kpi-resources.md#couleur-et-reductions)).
 
+<a id="modele"></a>
 ## Le modèle de jeu, et d'où il vient
 
 Tout défaut ci-dessous est tiré de `src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md`,
@@ -297,7 +299,7 @@ $analyse->getRemovalDensity();
 //  'byMight' => [3 => 7], 'printedMight' => 42, 'mightUplift' => 0.5]
 $analyse->getTokenPressure();
 
-// KPI 25 : la légalité. Les 18 listes du corpus sortent toutes à `legal => true`.
+// KPI 25 : la légalité. Les 20 listes du corpus sortent toutes à `legal => true`.
 // ['legal' => true, 'format' => null, 'bannedCopies' => 0, 'bannedCards' => [],
 //  'bySection' => ['legend' => 0, 'champion' => 0, 'main' => 0, 'rune' => 0,
 //                  'battlefield' => 0, 'sideboard' => 0]]

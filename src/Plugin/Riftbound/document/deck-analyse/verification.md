@@ -5,20 +5,72 @@
 
 
 ```bash
-php bin/phpunit                                    # 323 tests, tous verts
+php bin/phpunit                                    # 440 tests, tous verts
 php bin/console lint:container                     # OK
 php bin/console debug:container --tag=app.deck_analyse
 make db && docker compose exec php php bin/console doctrine:schema:validate
 docker compose exec php php bin/console app:deck:analyse --game=riftbound
+make deck-remeasure                                # les chiffres de ces documents
 ```
 
-- **132 tests dédiés** (13 + 7 + 99 + 13) : `HypergeometricTest` (dont le cas de référence
-  40 cartes / 3 copies / main de 4 ≈ 27,73 %), `DeckAnalyseServiceTest` (dispatch,
+<a id="remesure"></a>
+## La remesure : ce que la suite de tests ne peut pas voir
+
+Tous les tests ci-dessous portent sur des **fixtures**, et c'est délibéré — un test dont le
+résultat dépend d'artefacts CardAst régénérés n'est pas un test. Mais la contrepartie est un
+angle mort exact : **les chiffres publiés dans ces documents ne sont contrôlés par rien**.
+`kpi-board.md` ([KPI 24](kpi-board.md#kpi-24)) et `kpi-supply.md` ([KPI 13](kpi-supply.md#kpi-13))
+racontent tous deux le même accident — un correctif de grammaire qui a déplacé une valeur
+publiée sans qu'un seul test bouge.
+
+`riftbound:deck-analyse:remeasure` ferme ce trou. Il relit les tableaux de ces documents,
+recalcule chaque valeur sur le corpus **courant** et signale les écarts :
+
+```bash
+docker compose exec php php bin/console riftbound:deck-analyse:remeasure
+docker compose exec php php bin/console riftbound:deck-analyse:remeasure --fail-on-drift
+docker compose exec php php bin/console riftbound:deck-analyse:remeasure --coverage
+docker compose exec php php bin/console riftbound:deck-analyse:remeasure --format=json --output=var/remeasure.json
+```
+
+Une valeur n'est mesurable que si son tableau porte une balise, juste au-dessus de lui :
+
+```markdown
+<!-- remeasure: tokenPressure | deck=0 | tokenCopies=1 | mightUplift=3 -->
+```
+
+`tokenPressure` est une propriété de `DeckAnalyseResult`, les autres paires associent un
+chemin pointé dans ce payload à un **indice de colonne**. Trois conventions, apprises en
+balisant les tableaux existants :
+
+- une colonne peut viser un **autre** payload (`costCurve:mean=1`) — certains tableaux
+  comparent délibérément deux KPI côte à côte, et les scinder abîmerait le document pour
+  plaire à l'outil ;
+- un `%` final (`powerShare%=3`) dit que la colonne imprime un pourcentage là où le payload
+  porte une fraction ;
+- une ligne **en italique** ne nomme aucun deck et est sautée (`*médiane du corpus*`). Le gras
+  n'a pas ce sens : les tableaux s'en servent pour pointer un deck, qui reste un deck.
+
+**La tolérance est la précision publiée, jamais une tolérance choisie ici.** Un tableau qui
+imprime `+0,500` affirme trois décimales : comparer à six signalerait un écart que son lecteur
+ne peut pas voir, comparer à deux en cacherait un qu'il verrait.
+
+Ce que la commande **ne** voit pas, et il faut le savoir avant de s'y fier : elle vérifie ce
+qui est publié, pas ce qui manque. Un tableau écrit sur 16 listes et jamais complété depuis
+reste vert tant que ses 16 lignes sont exactes — c'est ainsi que le tableau du
+[KPI 21](kpi-board.md#kpi-21) a gardé quatre decks de retard tout en étant juste. `--coverage`
+donne l'autre moitié de l'honnêteté : combien de colonnes de corpus ne sont mesurées par
+personne (aujourd'hui **47 sur 61**, le reste étant de la prose ou une somme de deux champs).
+
+- **180 tests dédiés** (13 + 7 + 106 + 15 + 31 + 8) : `HypergeometricTest` (dont le cas de
+  référence 40 cartes / 3 copies / main de 4 ≈ 27,73 %), `DeckAnalyseServiceTest` (dispatch,
   versionnage, échec bruyant), `RiftboundDeckAnalyseTest` (un test par KPI, la borne d'usage
   et le snapshot de composition), `RiftboundRecursionProfilerTest` (lecture d'AST et
-  matching). **Chaque valeur attendue
-  est écrite à la main en coefficients binomiaux dans le commentaire du test** — asserter
-  contre une valeur produite par le code ne prouverait que sa cohérence avec lui-même.
+  matching), `RiftboundDrawablePopulationTest` ([la population piochable](roadmap.md#etape-0)),
+  `RiftboundDocumentedValueReaderTest` (la lecture des balises de remesure). **Chaque valeur
+  attendue est écrite à la main en coefficients binomiaux dans le commentaire du test** —
+  asserter contre une valeur produite par le code ne prouverait que sa cohérence avec
+  lui-même.
 - Les KPI probabilistes sont testés sur des **fixtures AST contrôlées**
   (`tests/Plugin/Riftbound/Fixtures/CardAst/`) et non sur le corpus réel, pour que le
   résultat ne dépende pas de l'état des artefacts générés. **Ces fixtures doivent avoir la
@@ -36,27 +88,42 @@ docker compose exec php php bin/console app:deck:analyse --game=riftbound
   s'est produit à l'arrivée de Vendetta ([« État des données »](usage-bound.md#flow)).
 - `doctrine:schema:validate` : base en phase avec le mapping ⇒ la migration écrite à la
   main est correcte, `make db-diff` ne produirait rien.
-- Les 18 listes ont été analysées sans erreur, et **aucune ne s'épuise aux paramètres par
+- Les 20 listes ont été analysées sans erreur, et **aucune ne s'épuise aux paramètres par
   défaut** (KPI 12) : la borne de validité couvre toute la fenêtre partout, ce qui est la
   vérification que ce KPI ne se déclenche pas tout seul. Il ne bouge qu'en lui donnant le
   profil de pioche d'un deck qui creuse ([les boucles de ressources](limits.md#boucles-de-ressources)).
 - **Le KPI 11 est le premier à vraiment séparer les decks du corpus.** Là où
   `requiredCopies` donne le même chiffre partout et `medianTurn` le même T4, `keepable`
-  s'étale de 0,50 à 0,94 :
+  s'étale de 0,50 à 0,98 sur les 20 listes :
 
+  <!-- remeasure: openingHandKeep | deck=0 | playableCopies=1 | keepable=2 | gain.2=3 -->
   | Deck | Copies payables au T1 | `keepable` | Gain d'un mulligan de 2 |
   |---|---|---|---|
+  | Lux Infinite Combo | 24,00 | **0,9834** | +0,0151 |
+  | Best Of Ivern Rqutrecht | 22,59 | 0,9737 | +0,0228 |
   | Annie Proving Grounds | 19,00 | 0,9411 | +0,0470 |
-  | Shen Champion Deck | 15,55 | 0,8819 | +0,0819 |
-  | Rumble Champion Deck | 14,00 | 0,8462 | +0,0995 |
-  | Zed / Fiora / Viktor | 12,00 | 0,7866 | +0,1226 |
+  | Shen Champion Deck | 18,86 | 0,9375 | +0,0489 |
+  | Viktor Champion Deck | 17,41 | 0,9127 | +0,0633 |
+  | Fiora Champion Deck | 15,77 | 0,8861 | +0,0795 |
+  | Rumble Champion Deck | 14,77 | 0,8652 | +0,0906 |
+  | Zed Champion Deck | 14,55 | 0,8589 | +0,0932 |
+  | Orn Power Nexus 9 Seals | 12,27 | 0,7781 | +0,1167 |
   | Lux Proving Grounds | 9,00 | 0,6668 | +0,1512 |
   | Garen Proving Grounds | 6,00 | **0,5025** | **+0,1580** |
 
   Les deux colonnes varient **en sens inverse**, ce qui est la vérification de bon sens du
   modèle : plus la courbe basse d'un deck est faible, plus le mulligan lui rapporte. Garen
-  garde sa main une fois sur deux et gagne trois fois plus à mulligan qu'Annie.
-- **`keepableWithChampion` égale `keepable` sur les 13 decks** : aucun Chosen Champion du
+  garde sa main une fois sur deux et gagne dix fois plus à mulligan que Lux Infinite Combo.
+
+  > **Cinq de ces lignes étaient périmées, et c'est [la remesure](#remesure) qui l'a dit
+  > (2026-08-04).** Shen était publié à 15,55 copies payables et sort à 18,86 ; Zed, Fiora et
+  > Viktor étaient regroupés sur un `0,7866` qu'aucun des trois ne vaut plus. Toutes les
+  > corrections vont dans le même sens et ont la même cause : le correctif
+  > [« ne demande aucun Power » n'est pas « incolore »](#incolore) a rendu payables des
+  > cartes qu'un `$power <= 0` écartait. Le tableau n'avait jamais été remesuré après, et
+  > **rien ne pouvait le signaler** — les tests du KPI 11 portent sur une fixture, pas sur le
+  > corpus. C'est précisément le trou que cette commande ferme.
+- **`keepableWithChampion` égale `keepable` sur les 20 decks** : aucun Chosen Champion du
   corpus n'est payable avec 2 runes. Le champ n'est pas mort pour autant — c'est le même
   écart que le KPI 8 mesure à partir du tour où le champion devient abordable — mais au T1 il
   ne sauve personne, et le dire évite de croire que la Champion Zone rattrape une main morte
@@ -91,12 +158,12 @@ déclenche pas tout seul.
   comme sans mot-clé — ne joue nulle part ici. Le champ reste rapporté : le jour où un set
   arrive avant ses artefacts, le chiffre le dira au lieu de laisser croire à un deck sans
   Assault.
-- **`offIdentityCopies` vaut 0 et `unusedDomains` est vide sur les 15 decks complets**
+- **`offIdentityCopies` vaut 0 et `unusedDomains` est vide sur les 19 decks complets**
   ([KPI 22](kpi-permission.md#kpi-22)). Le corpus respecte donc intégralement 103.1.b et
   103.3.a.1, ce qui est la vérification que le test d'inclusion ne produit pas de faux
   positif. Un mécanisme de conformité qui signalerait quelque chose partout ne mesurerait que
   lui-même.
-- **Le seizième deck, `Yi Proving Grounds`, ressort à `runesInIdentity: 0` et
+- **Le seul deck incomplet, `Yi Proving Grounds`, ressort à `runesInIdentity: 0` et
   `offIdentityCopies: 36`** — parce qu'il n'a **pas de Legend** : 4 lignes de sa liste ne
   correspondent à aucune carte importée, ce que `riftbound:decks:import` signale depuis
   toujours. Le KPI retrouve la lacune par un chemin entièrement indépendant, sans lire le
@@ -247,7 +314,7 @@ désormais, et compte 4 sources payantes sur les 24 du corpus.
 parce qu'ils portaient sur la population lue ou sur une distinction non faite, jamais sur une
 arithmétique fausse.
 
-Les invariants du corpus tiennent à 18 listes : aucune ne s'épuise dans la fenêtre, toutes
+Les invariants du corpus tiennent à 20 listes : aucune ne s'épuise dans la fenêtre, toutes
 sont légales, `astCoverage` reste à 100 %, et les 18 apportent bien 3 battlefields.
 
 <a id="non-borne"></a>

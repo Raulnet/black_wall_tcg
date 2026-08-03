@@ -20,9 +20,23 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
 final readonly class RiftboundDeckComposition
 {
     /**
-     * Drawable cards are keyed by origin id; `$mainDeckSize` counts copies (rule 103.2:
-     * at least 40), `$runeSplit` maps a domain origin id to its runes, and
-     * `$runeDeckSize` is the pile of rule 103.3.a: exactly 12.
+     * Drawable cards are keyed by origin id; `$runeSplit` maps a domain origin id to its
+     * runes, and `$runeDeckSize` is the pile of rule 103.3.a: exactly 12.
+     *
+     * **`$mainDeckSize` is the one drawable population of this plugin, and it is 39, not 40.**
+     * Rule 103.2 builds a Main Deck of at least 40 cards *including* the Chosen Champion, but
+     * 103.2.a.1 sets that copy aside in the Champion Zone before the first draw: it is never
+     * in the pile, and a hypergeometric drawing from 40 would be answering a question no game
+     * ever asks. The exclusion is structural rather than subtracted — the deck lists give the
+     * Champion its own section (`RiftboundDeckListParser::SECTIONS['champion']`), and only the
+     * `maindeck` section feeds this counter — so there is no "minus one" anywhere to forget.
+     * A second copy of the same card listed in the main deck is counted, and correctly so: it
+     * is drawn like any other.
+     *
+     * Every KPI samples this number or `$runeDeckSize`, never a population of its own, and
+     * `RiftboundDrawablePopulationTest` enforces exactly that by watching each
+     * `Hypergeometric` call of every public KPI method — including those of a KPI that does
+     * not exist yet.
      *
      * `$sideboardCards` is **not a population**: no KPI reads it, nothing is ever drawn
      * from it. It is carried here only so a caller-declared substitution can be checked

@@ -262,7 +262,7 @@ Mesuré sur `Lux Infinite Combo` avec son propre profil de pioche — `Progress 
 | `[4 => 20, 5 => 30, 6 => 30]` | **T5** | T4 |
 
 Soit exactement le « tour 4 ou 5 » que décrit le pilote, encadré par les deux lectures de son
-moteur de pioche. Aux paramètres par défaut, aucune des 18 listes ne s'épuise — le KPI reste
+moteur de pioche. Aux paramètres par défaut, aucune des 20 listes ne s'épuise — le KPI reste
 muet tant qu'on ne lui donne pas le profil de pioche réel, ce qui est le comportement voulu.
 
 #### Et pourquoi « tour 4 ou 5 » : l'horloge est celle de l'adversaire
