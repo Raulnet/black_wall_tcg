@@ -1,0 +1,21 @@
+{#
+    Le rail des sept familles.
+
+    **La population est affichée sous chaque nom**, dans le rail comme dans les titres de
+    section, et ce n'est pas un sous-titre décoratif : c'est la frontière qui rend visible une
+    couture entre deux KPI qui échantillonnent la même chose. Un rail qui n'annoncerait que
+    « Pioche · 8 » laisserait croire à un classement thématique.
+
+    Le compte vient de l'index et non des cartes rendues : une combo non déclarée ne retire
+    pas un KPI du modèle, elle le laisse sans valeur.
+#}
+<nav class="rb-famrail" aria-label="Familles de KPI">
+    <div class="rb-hud-title">Familles</div>
+    {% for family in families %}
+        <a class="rb-famrail__link" href="#{{ family.anchor }}">
+            <span class="rb-famrail__name">{{ family.name }}</span>
+            <span class="rb-famrail__n">{{ family.count }}</span>
+            <span class="rb-famrail__pop">{{ family.population }}</span>
+        </a>
+    {% endfor %}
+</nav>

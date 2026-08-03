@@ -15,9 +15,10 @@
     place sert à l'état d'analyse et à sa date, c'est-à-dire à savoir si les chiffres
     affichés sont encore vrais.
 
-    Les onglets secondaires de §12.3 (`Analyse complète`, `Synergies`, `Parties`,
-    `Versions`) ne sont pas là : aucun de ces écrans n'existe, et un onglet qui ne mène
-    nulle part coûte plus cher qu'un onglet absent.
+    Des onglets secondaires de §12.3 (`Analyse complète`, `Synergies`, `Parties`,
+    `Versions`), seule `Analyse complète` mène quelque part — `/decks/{id}/analyse`, §12.7 —
+    et elle est donc un lien de l'en-tête, pas un onglet. Les trois autres écrans n'existent
+    pas, et un onglet qui ne mène nulle part coûte plus cher qu'un onglet absent.
 #}
 {% block body %}
     {{ include('_navbar.html.twig', { active: 'deck', currentGame: game }) }}
@@ -55,11 +56,21 @@
             </div>
 
             {#
-                Une action, et une seule, alignée à droite (§8.3). Elle est secondaire :
-                quitter le deck n'est pas ce qu'on vient faire sur cet écran, et un bouton
-                primaire ici entrerait en concurrence avec la bascule de vue juste dessous.
+                Deux actions, alignées à droite (§8.3), toutes deux secondaires : ni quitter
+                le deck ni ouvrir l'analyse complète n'est ce qu'on vient faire sur cet écran,
+                et un bouton primaire ici entrerait en concurrence avec la bascule de vue
+                juste dessous.
+
+                « Analyse complète » est le lien que §12.3 réservait à un onglet secondaire.
+                Il n'existait pas tant que la page n'existait pas — un lien qui ne mène nulle
+                part coûte plus cher qu'un lien absent — et il apparaît maintenant qu'elle
+                existe, sous forme d'un lien plutôt que d'une barre d'onglets dont il serait
+                le seul membre.
             #}
             <div class="rb-deckhead__actions">
+                <a class="btn btn-secondary" href="{{ path('app_deck_analyse', { id: deck.id }) }}">
+                    Analyse complète
+                </a>
                 <a class="btn btn-secondary" href="{{ path('app_card_index', { game: game.id }) }}">
                     Browse cards
                 </a>

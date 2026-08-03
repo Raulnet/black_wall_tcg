@@ -1,0 +1,27 @@
+{#
+    Les hypothèses d'appelant, sous les yeux (§12.7).
+
+    « Les mêmes paramètres donnent les mêmes nombres, et les paramètres sont sous les yeux » —
+    c'est ce qui rend le déterminisme palpable plutôt que déclaratif. Ce sont les valeurs
+    **effectives du calcul stocké**, relues sur la ligne d'analyse, et non des valeurs par
+    défaut réaffichées : une analyse se lit toujours avec les hypothèses qui l'ont produite.
+
+    `consistencyThreshold` porte `rb-param--live` parce que c'est la seule hypothèse dont
+    §12.7 autorise qu'une valeur dépende — les autres sont des faits du calcul, pas des seuils
+    d'appréciation. Il n'y a pas de bouton « Modifier & relancer » ici : le recalcul passe par
+    le tiroir d'état du constructeur, et un second chemin d'écriture sur une page en lecture
+    seule serait un deuxième endroit où la même décision se prend.
+#}
+{% if parameters is not empty %}
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+        <span class="rb-label">Hypothèses de ce calcul</span>
+        <div class="rb-params">
+            {% for parameter in parameters %}
+                <span class="rb-param{{ parameter.live ? ' rb-param--live' : '' }}">
+                    <span class="rb-param__key">{{ parameter.key }}</span>
+                    <span class="rb-param__val">{{ parameter.value }}</span>
+                </span>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}

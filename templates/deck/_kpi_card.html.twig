@@ -1,0 +1,77 @@
+{#
+    Une carte KPI — l'anatomie de §12.7, dans l'ordre exact qu'elle fixe.
+
+    Numéro en gouttière · **nom de méthode** (c'est lui l'identifiant stable, pas le titre
+    français) · titre court · la question reprise mot pour mot de `KPI_INDEX.md` · la valeur ·
+    la sparkline · le pied avec les paramètres dont il dépend, les numéros de règle et le
+    fichier de famille.
+
+    **C'est un `<article>` et non un lien.** La maquette en fait un `<a>` vers le tiroir de
+    détail, qui est le deuxième des trois niveaux de §12.7 et n'existe pas encore : un lien
+    qui ne mène nulle part coûte plus cher qu'un lien absent — c'est la raison qui a écarté
+    les onglets secondaires de la fiche de deck.
+
+    Une carte **sans valeur reste une carte** : elle garde son numéro et sa question, et
+    affiche son absence. La supprimer ferait croire que le KPI n'existe pas, alors qu'il n'a
+    rien à mesurer.
+#}
+<article class="rb-kpi{{ card.meta ? ' rb-kpi--meta' : '' }}" id="{{ card.anchor }}">
+    <div class="rb-kpi__head">
+        <span class="rb-kpi__num">#{{ card.number }}</span>
+        <span class="rb-kpi__method">{{ card.method }}</span>
+    </div>
+    <div class="rb-kpi__title">{{ card.title }}</div>
+    <p class="rb-kpi__q">{{ card.question }}</p>
+
+    <div class="rb-kpi__value{{ card.meta ? ' rb-kpi__value--meta' : '' }}">
+        {% if card.value is null %}
+            <span class="rb-kpi__absent">non mesuré</span>
+        {% else %}
+            {{ card.value }}{% if card.unit %} <span class="rb-unit">{{ card.unit }}</span>{% endif %}
+        {% endif %}
+    </div>
+
+    {% if card.sparkline %}
+        {#
+            `aria-hidden` : la courbe ne porte aucune information que la valeur et la note ne
+            portent pas déjà. L'annoncer point par point à un lecteur d'écran ajouterait du
+            bruit sans rien apprendre (§17-2 : le graphique accompagne le texte, il ne le
+            remplace pas).
+        #}
+        <svg class="rb-spark" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
+            {% if card.sparkline.beyondX is not null %}
+                {# La zone au-delà de l'horizon : hachurée, jamais masquée. #}
+                <rect class="rb-spark__beyond" x="{{ card.sparkline.beyondX }}" y="0"
+                      width="{{ 200 - card.sparkline.beyondX }}" height="40"/>
+            {% endif %}
+            <line class="rb-spark__grid" x1="0" y1="39" x2="200" y2="39"/>
+            <polyline class="rb-spark__line" points="{{ card.sparkline.points }}"/>
+            {% if card.sparkline.beyondPoints %}
+                <polyline class="rb-spark__linebeyond" points="{{ card.sparkline.beyondPoints }}"/>
+            {% endif %}
+            {% if card.sparkline.dotX is not null %}
+                {# Point terminal seul étiqueté, posé sur la dernière valeur encore valide. #}
+                <circle class="rb-spark__dot" cx="{{ card.sparkline.dotX }}"
+                        cy="{{ card.sparkline.dotY }}" r="2.5"/>
+            {% endif %}
+        </svg>
+    {% endif %}
+
+    {% if card.note %}
+        <p class="rb-kpi__note">{{ card.note }}</p>
+    {% endif %}
+
+    <div class="rb-kpi__foot">
+        {% if card.notInjected %}
+            <span class="rb-kpi__warn">non injecté</span>
+        {% elseif card.meta %}
+            <span class="rb-kpi__warn">méta-KPI · borne les 26 autres</span>
+        {% else %}
+            <span>
+                {% for rule in card.rules %}<span class="rb-ruleref">{{ rule }}</span> {% endfor %}
+                {% for parameter in card.params %}<code>{{ parameter }}</code> {% endfor %}
+            </span>
+        {% endif %}
+        <span class="ms-auto rb-ruleref">{{ card.document }}</span>
+    </div>
+</article>

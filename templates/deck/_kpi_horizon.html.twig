@@ -1,0 +1,28 @@
+{#
+    Le bandeau d'horizon — le KPI 12 promu au rang de chrome (§12.7).
+
+    Il ouvre la page parce qu'il **borne toutes les autres** : au-delà de `validThroughTurn`,
+    la pile est épuisée, la règle 431.2 recycle le trash en une population différente, et
+    toute probabilité de pioche devient une fiction qui sature silencieusement à 1,0 en ayant
+    l'air d'un deck très consistant.
+
+    C'est aussi pourquoi les colonnes au-delà sont hachurées et **jamais masquées** : masquer
+    mentirait par omission sur ce que le calcul continue de produire, alors que hachurer dit
+    « ceci sature par épuisement de la pile, pas par le deck ».
+#}
+<div class="rb-horizon mb-3">
+    <span class="rb-label rb-label--wide">Horizon de validité</span>
+    <span class="rb-horizon__value">
+        {{ horizon.validThrough ? 'tour ' ~ horizon.validThrough : 'non calculé' }}
+    </span>
+    <span class="rb-horizon__note">
+        {% if horizon.exhaustion %}
+            La pile de {{ horizon.mainDeckSize }} cartes est épuisée au tour {{ horizon.exhaustion }} :
+            au-delà, les probabilités de pioche portent sur une pile qui n'existe plus.
+        {% else %}
+            Pile de {{ horizon.mainDeckSize }} cartes, jamais épuisée dans la fenêtre analysée —
+            les colonnes au-delà de l'horizon sont hachurées, jamais masquées.
+        {% endif %}
+    </span>
+    <span class="rb-ruleref ms-auto">KPI 12 · deckExhaustion</span>
+</div>

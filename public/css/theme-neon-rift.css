@@ -2012,3 +2012,154 @@ tr:focus-within .rb-rowactions .btn,
   background: var(--rb-surface-2); border-left: 3px solid var(--rb-primary);
   font-size: var(--rb-fs-sm);
 }
+
+/* ============================================================================
+ * 26. ANALYSE DE DECK — les 27 KPI (§12.7)
+ *
+ * Trois affirmations de KPI_INDEX.md commandent tout ce qui suit :
+ *  1. « Le découpage suit la population tirée, pas le thème » → le groupement de
+ *     l'interface est celui du code, jamais un regroupement thématique.
+ *  2. « Le KPI 12 dit jusqu'à quel tour les 26 autres disent vrai » → l'horizon
+ *     est du CHROME, pas une ligne parmi 27.
+ *  3. « Aucun KPI ne porte de seuil ni de couleur » → aucune valeur n'est
+ *     colorée tant qu'un seuil explicite n'est pas affiché à côté.
+ * ========================================================================== */
+
+/* --- Bandeau d'horizon : la borne de validité de TOUTE la page ------------ */
+.rb-horizon {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-sp-3);
+  padding: var(--rb-sp-3) var(--rb-sp-4);
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-line-strong);
+  border-left: 3px solid var(--rb-warning);
+}
+.rb-horizon__value { font-family: var(--rb-font-mono); font-size: 1.25rem; color: var(--rb-warning); }
+.rb-horizon__note { font-size: var(--rb-fs-sm); color: var(--rb-text-muted); }
+
+/* --- Bandeau de paramètres : les hypothèses d'appelant, visibles ---------- */
+.rb-params { display: flex; flex-wrap: wrap; gap: var(--rb-sp-2); align-items: center; }
+.rb-param {
+  display: inline-flex; align-items: baseline; gap: 4px;
+  padding: 2px var(--rb-sp-2);
+  background: var(--rb-surface-3);
+  border: 1px solid var(--rb-line);
+  clip-path: var(--rb-cut-path-sm);
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-label);
+}
+.rb-param__key { color: var(--rb-text-muted); }
+.rb-param__val { color: var(--rb-info); }
+/* Un KPI qui dépend d'un paramètre le porte, pour qu'on sache quoi bouger */
+.rb-param--live { border-color: var(--rb-info); }
+
+/* --- Rail des 7 familles ------------------------------------------------- */
+.rb-famrail { position: sticky; top: 72px; align-self: start; }
+.rb-famrail__link {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px var(--rb-sp-2);
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  border-left: 2px solid transparent;
+  color: var(--rb-text-muted); text-decoration: none;
+}
+.rb-famrail__link:hover { background: var(--rb-surface-2); color: var(--rb-text); }
+.rb-famrail__link.active { border-left-color: var(--rb-primary); color: var(--rb-primary);
+  background: var(--rb-surface-2); }
+.rb-famrail__name { font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-sm); text-transform: uppercase; letter-spacing: var(--rb-track-btn); }
+.rb-famrail__n { font-family: var(--rb-font-mono); font-size: var(--rb-fs-label); color: var(--rb-text-dim); }
+/* La population est affichée sous chaque famille : c'est la frontière qui rend
+   visible une couture entre deux KPI qui échantillonnent la même chose. */
+.rb-famrail__pop { grid-column: 1 / -1; font-size: .6875rem; color: var(--rb-text-dim);
+  font-family: var(--rb-font-mono); }
+
+/* --- Carte KPI ----------------------------------------------------------- */
+.rb-kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--rb-sp-3); }
+.rb-kpi {
+  display: grid; gap: var(--rb-sp-2);
+  padding: var(--rb-sp-3);
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-line);
+  clip-path: var(--rb-cut-path-md);
+  text-decoration: none; color: inherit;
+  transition: border-color var(--rb-dur-fast) var(--rb-ease);
+}
+.rb-kpi:hover, .rb-kpi:focus-visible { border-color: var(--rb-primary); color: inherit; }
+.rb-kpi__head { display: flex; align-items: baseline; gap: var(--rb-sp-2); }
+.rb-kpi__num { font-family: var(--rb-font-mono); font-size: var(--rb-fs-label);
+  color: var(--rb-text-dim); flex: 0 0 auto; }
+.rb-kpi__method { font-family: var(--rb-font-mono); font-size: var(--rb-fs-sm); color: var(--rb-info); }
+.rb-kpi__title { font-family: var(--rb-font-chrome); font-weight: 600; font-size: var(--rb-fs-h3); }
+/* La question du KPI, reprise mot pour mot de KPI_INDEX.md — c'est la
+   définition, la reformuler la ferait diverger. */
+.rb-kpi__q { font-size: var(--rb-fs-sm); color: var(--rb-text-muted); margin: 0; }
+.rb-kpi__value { font-family: var(--rb-font-mono); font-size: 1.5rem; line-height: 1.1; }
+.rb-kpi__foot { display: flex; align-items: center; gap: var(--rb-sp-2); margin-top: auto;
+  font-size: var(--rb-fs-label); color: var(--rb-text-dim); }
+
+/* Le méta-KPI 12 : épinglé, traitement distinct */
+.rb-kpi--meta { border-color: var(--rb-warning); border-left-width: 3px; }
+
+/* --- Sparkline ----------------------------------------------------------- */
+/* Marque fine, axes récessifs, étiquetage direct du SEUL point terminal. */
+.rb-spark { display: block; width: 100%; height: 40px; overflow: visible; }
+.rb-spark__line { fill: none; stroke: var(--rb-info); stroke-width: 2; }
+.rb-spark__area { fill: color-mix(in srgb, var(--rb-info) 14%, transparent); stroke: none; }
+.rb-spark__dot  { fill: var(--rb-info); }
+.rb-spark__grid { stroke: var(--rb-line); stroke-width: 1; }      /* solide, jamais pointillé */
+/* Au-delà de l'horizon : la zone est ATTÉNUÉE, jamais masquée — masquer serait
+   mentir par omission sur ce que le calcul continue de produire. */
+.rb-spark__beyond { fill: var(--rb-surface-2); opacity: .55; }
+.rb-spark__linebeyond { fill: none; stroke: var(--rb-text-dim); stroke-width: 2; opacity: .5; }
+
+/* --- Série par tour, en table -------------------------------------------- */
+.rb-turnseries th.is-beyond, .rb-turnseries td.is-beyond {
+  color: var(--rb-text-dim);
+  background: repeating-linear-gradient(135deg,
+    transparent 0 5px, color-mix(in srgb, var(--rb-text-dim) 10%, transparent) 5px 6px);
+}
+.rb-turnseries .rb-horizon-mark { border-left: 2px solid var(--rb-warning); }
+
+/* --- KPI en tension : deux réponses, deux questions ---------------------- */
+/* Sans cette mention, un lecteur qui voit deux Might différents croit à un bug. */
+.rb-tension {
+  display: grid; gap: var(--rb-sp-2);
+  padding: var(--rb-sp-3);
+  background: var(--rb-surface-1);
+  border-left: 3px solid var(--rb-info);
+  font-size: var(--rb-fs-sm);
+}
+.rb-tension__pair { display: flex; flex-wrap: wrap; gap: var(--rb-sp-2); align-items: baseline; }
+
+/* --- Borne d'usage : son propre axe, jamais moyennée avec les autres ------ */
+.rb-bound {
+  display: flex; align-items: baseline; gap: var(--rb-sp-3);
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  border-bottom: 1px solid var(--rb-line);
+}
+.rb-bound__n { font-family: var(--rb-font-mono); font-variant-numeric: tabular-nums;
+  margin-left: auto; }
+/* null = NON BORNÉE, jamais « — » ni 0 : la distinction avec « non calculée »
+   doit rester lisible à l'écran comme elle l'est dans le payload. */
+.rb-bound__n--unbounded { color: var(--rb-info); font-family: var(--rb-font-chrome);
+  font-weight: 600; text-transform: uppercase; letter-spacing: var(--rb-track-label);
+  font-size: var(--rb-fs-label); }
+
+/* --- Mesuré mais non injecté (KPI 13 et 27) ------------------------------ */
+/* « Aucun des deux n'alimente son paramètre » — sans marque, on croit que si. */
+.rb-notinjected {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-sp-2);
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  background: color-mix(in srgb, var(--rb-warning) 8%, transparent);
+  border-left: 3px solid var(--rb-warning);
+  font-size: var(--rb-fs-sm);
+}
+
+/* --- Tiroir d'analyse ---------------------------------------------------- */
+/* Un KPI en détail, pas « toutes les analyses » : le tiroir est le pendant du
+   point de règle (§12.6), la page reste le lieu du parcours des 27. */
+[data-bs-theme="neon-rift"] .rb-kpi-drawer.offcanvas {
+  --bs-offcanvas-width: 560px;
+  --bs-offcanvas-bg: var(--rb-surface-1);
+  --bs-offcanvas-border-color: var(--rb-line-strong);
+  border-left: 3px solid var(--rb-primary);
+}
+.rb-kpi-drawer__head { display: grid; gap: 4px; padding-bottom: var(--rb-sp-3);
+  border-bottom: 1px solid var(--rb-line-strong); }

@@ -204,6 +204,52 @@ button.rb-ruleref {
 }
 
 /* ----------------------------------------------------------------------------
+ * Page d'analyse — les sept classes que la maquette portait en `style=""`.
+ *
+ * `/design/kpi.html` habille sept endroits par des attributs `style` inline —
+ * la population d'une famille, le chiffre du méta-KPI, le « vs » d'une tension…
+ * `.agent/frontend.md` les interdit dans un template, et le thème ne les couvre
+ * pas parce qu'ils sont propres à cette page. Ils deviennent donc des classes
+ * ici, à l'identique : **aucune ne redéfinit une règle du thème**, chacune
+ * n'ajoute qu'une couleur ou une taille prise dans les tokens `--rb-*`.
+ * -------------------------------------------------------------------------- */
+
+/* La population tirée, à côté du titre de famille. Elle annule l'interlettrage
+   de `.rb-num`, qui est calibré pour un compteur et non pour une phrase. */
+.rb-kpi__pop { color: var(--rb-text-dim); letter-spacing: 0; }
+
+/* Orange d'avertissement sur le méta-KPI et sur « non injecté ». C'est la seule
+   couleur autorisée en dehors du cyan des séries : le KPI 12 *est* une borne, et
+   « non injecté » *est* une mise en garde — ni l'un ni l'autre n'est une
+   appréciation de la valeur, que §12.7 interdit de colorer. */
+.rb-kpi__warn,
+.rb-kpi__value--meta { color: var(--rb-warning); }
+
+/* La note sous la valeur : elle nomme la carte ou le domaine d'où sort un
+   extremum. Sans elle, un chiffre issu d'une charge utile par carte serait
+   invérifiable. Même registre que `.rb-kpi__q`, en plus discret. */
+.rb-kpi__note {
+    margin: 0;
+    font-size: var(--rb-fs-label);
+    color: var(--rb-text-dim);
+}
+
+/* Une valeur absente n'est pas un zéro. Elle se lit en chrome et non en mono,
+   pour qu'on ne la prenne pas un instant pour un nombre. */
+.rb-kpi__absent {
+    font-family: var(--rb-font-chrome);
+    font-size: var(--rb-fs-sm);
+    color: var(--rb-text-dim);
+}
+
+.rb-tension__vs { color: var(--rb-text-dim); }
+
+/* Le libellé d'un bandeau qui ouvre la page porte un interlettrage plus large
+   que celui d'une puce de formulaire — c'est le seul écart, hérité de la
+   maquette. */
+.rb-label--wide { letter-spacing: .12em; }
+
+/* ----------------------------------------------------------------------------
  * Cibles de pointage du builder (getdesign.md §17-6 : ≥ 24 px).
  *
  * Deux contrôles passaient sous le plancher et aucun des deux n'est du thème :

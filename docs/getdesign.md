@@ -29,9 +29,10 @@
 > `public/css/theme-neon-rift.css` (implémentation, resynchronisée telle quelle),
 > `public/css/app.css` (les rares ajouts applicatifs, pour ne pas forker le thème),
 > `public/css/fonts.css` + `public/fonts/` (polices auto-hébergées, régénérées par
-> `tools/design/fetch-fonts.py`), et les six maquettes servies par l'application :
+> `tools/design/fetch-fonts.py`), et les sept maquettes servies par l'application :
 > `/design/demo.html`, `/design/home.html`, `/design/deck.html`, `/design/rules.html`,
-> `/design/form-kit.html`, `/design/nav-table-kit.html`. `tools/design/contrast.py` est
+> `/design/kpi.html`, `/design/form-kit.html`, `/design/nav-table-kit.html`.
+> `tools/design/contrast.py` est
 > **absent du dépôt** : la table §3 est reprise telle quelle, non revérifiée ici.
 
 **Sommaire.** §1–7 : le système (tokens, typo, formes, mapping Bootstrap). §8–14 : les écrans
@@ -1119,6 +1120,137 @@ sideboard).
 dans le document — par exemple une contrainte supposée comme le sideboard 8/10 — la puce affiche
 `§20` (l'hypothèse ouverte) et non un faux numéro de règle. Inventer un numéro plausible est
 exactement ce que §2.3 interdit.
+
+### 12.7 Analyse de deck — les 27 KPI
+
+Maquette de référence : **`kpi.html`**. Source : `document/deck-analyse/KPI_INDEX.md`.
+
+#### Page ou tiroir ? Les deux, avec des rôles disjoints
+
+C'est la question à trancher avant tout le reste, et la réponse n'est pas « l'un ou l'autre » :
+**27 KPI dans un tiroir de 560 px sont illisibles**, et une page qu'il faut ouvrir pour vérifier
+une seule probabilité fait perdre le contexte du deck. Trois niveaux, chacun avec un périmètre
+strict :
+
+| Niveau | Contenu | Ouvert depuis |
+|---|---|---|
+| **Colonne collante** de la fiche de deck (§12.3) | 4 à 6 KPI de tête | Toujours visible |
+| **Tiroir** (`offcanvas` 560 px) | **UN** KPI, complet | N'importe où : colonne, page, carte |
+| **Page** `/decks/{id}/analyse` | Les 27, groupés par famille | Onglet « Analyse complète » |
+
+**Le tiroir n'est pas « voir toutes les analyses ».** C'est le pendant exact du point de règle
+(§12.6) : même composant, deux conteneurs, un objet à la fois. Confondre les deux produit un
+tiroir surchargé qu'on ne lit pas et une page qu'on n'ouvre jamais.
+
+#### Le groupement est celui du code, pas un thème
+
+> « Le découpage suit la population tirée, pas le thème : c'est cette frontière-là qui rend
+> visible une couture entre deux KPI qui échantillonnent la même chose. »
+
+Les 7 familles de l'interface sont donc exactement celles du code, et **chacune affiche sa
+population sous son nom** — dans le rail comme dans les titres de section :
+
+| Famille | Population | KPI |
+|---|---|---|
+| Pioche | main deck seul | 8 |
+| Ressources | main deck × rune deck | 7 |
+| Auto-fourniture | ce que le deck s'apporte | 2 |
+| Combo | main deck, par groupes | 1 |
+| Plateau | unités et battlefields | 6 |
+| Permissions | aucune pile tirée | 3 |
+| Borne d'usage | ni l'une ni l'autre | — |
+
+Regrouper par « consistance / vitesse / pression » serait plus vendeur et **effacerait exactement
+ce que le découpage sert à voir**. C'est le même principe qu'en §12.3 pour l'ordre des groupes de
+cartes : la structure de l'interface est celle du modèle, pas une mise en scène par-dessus.
+
+#### Le KPI 12 devient du chrome, pas une ligne parmi 27
+
+> « Le KPI 12 est le méta-KPI. Il dit jusqu'à quel tour les 26 autres disent vrai : au-delà de
+> `validThroughTurn`, la pile est épuisée et toute probabilité de pioche devient une fiction. »
+
+Un KPI qui borne la validité de tous les autres ne peut pas être une carte parmi les autres.
+Trois traitements, à appliquer partout où une série par tour s'affiche :
+
+1. **Bandeau d'horizon** (`.rb-horizon`) en tête de page et de tiroir — « ces chiffres disent
+   vrai jusqu'au tour 14 », avec le lien vers le KPI 12.
+2. **Les colonnes au-delà de l'horizon sont hachurées, jamais masquées.** Masquer serait mentir
+   par omission sur ce que le calcul continue de produire ; hachurer dit « ceci sature à 1,0 par
+   épuisement de la pile, pas par le deck ». Même traitement sur les sparklines
+   (`.rb-spark__beyond` + tracé atténué).
+3. **La carte du KPI 12 est épinglée en tête de sa famille** (`.rb-kpi--meta`, rail
+   `--rb-warning`) — elle reste dans « Pioche », parce que c'est sa population, mais elle se
+   distingue.
+
+C'est la traduction directe de `clampDrawn()` documenté dans `DECK_ANALYSE.md` : « passé
+l'épuisement, les probabilités saturent silencieusement à 1,0 ». L'interface doit rendre ce
+silence bruyant.
+
+#### Aucune valeur n'est colorée
+
+> « Aucun KPI ne porte de seuil ni de couleur. […] Colorer sans seuil reviendrait à inventer le
+> seuil. »
+
+Cette règle vient du modèle, pas du design — elle confirme §15.3 et la ferme. Conséquences :
+
+- Les seules couleurs de la page sont **l'orange de l'horizon** (le KPI 12 *est* une borne, pas
+  une appréciation) et **le cyan des séries** (une teinte, une série).
+- **Une exception, encadrée** : `consistencyThreshold` est une hypothèse d'appelant. Un KPI qui
+  en dépend peut être coloré **à condition que le seuil soit affiché à côté** (`.rb-param--live`)
+  et que la couleur dise seulement « au-dessus / en dessous du seuil *que vous avez fixé* ».
+- Le jour où un corpus fixera des seuils métier, la coloration s'ajoutera **avec son seuil
+  visible** — jamais en dur dans le CSS.
+
+#### Les hypothèses d'appelant sont visibles et modifiables
+
+`getParameters()` existe déjà côté modèle. Le bandeau `.rb-params` affiche les hypothèses
+effectives du calcul (`onThePlay`, `consistencyThreshold`, `extraDrawsByTurn`,
+`extraRunesByTurn`) avec un bouton **« Modifier & relancer »**. Chaque KPI qui dépend d'un
+paramètre le porte dans son pied, pour qu'on sache quoi bouger plutôt que de chercher.
+
+C'est ce qui rend le déterminisme palpable : les mêmes paramètres donnent les mêmes nombres, et
+les paramètres sont sous les yeux.
+
+#### « Mesuré, non injecté » — le piège des KPI 13 et 27
+
+> « Aucun des deux n'alimente son paramètre : étaler un potentiel sur les tours supposerait qu'on
+> joue la carte dès qu'elle est payable, ce qui est une décision. »
+
+Sans marque explicite, un lecteur qui voit « le deck peut piocher 6 cartes tout seul » croira que
+les autres KPI en tiennent compte. Ils n'en tiennent pas compte. La famille Auto-fourniture porte
+donc un bandeau `.rb-notinjected` et chaque carte la mention « non injecté », avec une action
+**« Reporter dans les paramètres… »** qui pré-remplit `extraDrawsByTurn` — et qui rend le geste
+volontaire, tracé, réversible, au lieu d'une injection implicite.
+
+#### Les contradictions assumées sont montrées
+
+> « Deux KPI se contredisent parfois, et c'est voulu. […] Réconcilier de force ferait répondre
+> faux à l'une des questions. »
+
+Un lecteur qui voit deux Might différents pour le même deck conclut à un bug. Les paires en
+tension (`#18` vs `#21`, et les deux lectures de `#15`) sont donc **appariées explicitement**
+dans un bloc `.rb-tension` : les deux valeurs côte à côte, et la phrase qui dit pourquoi l'écart
+*est* l'information. Ne jamais les afficher loin l'une de l'autre sans cette mention.
+
+#### La borne d'usage a son propre axe
+
+`maxUses` n'entre pas dans la grille des 27 : pas de pourcentage, pas de jauge, pas de sparkline,
+et surtout **aucune moyenne avec les autres**. Bloc dédié, valeurs entières alignées à droite.
+
+**`null` s'affiche « non bornée », jamais « — » ni « 0 ».** `null` signifie non bornée, jamais
+« non calculée » : la distinction est sémantique dans le payload, elle doit rester lisible à
+l'écran. Un tiret laisserait croire à une absence de calcul.
+
+#### Anatomie d'une carte KPI (`.rb-kpi`)
+
+Numéro en gouttière mono · **nom de méthode** en mono `--rb-info` (c'est l'identifiant stable,
+pas le titre français) · titre court en français · **la question, reprise mot pour mot de
+`KPI_INDEX.md`** — la reformuler la ferait diverger de la définition · la valeur · une sparkline
+· le pied : paramètres dont il dépend, numéros de règle, lien vers son fichier de famille.
+
+Sparkline : marque fine 2 px, une seule série, axe de base en hairline solide, **point terminal
+seul étiqueté** — jamais un nombre sur chaque point. La zone au-delà de l'horizon est grisée et
+le tracé y passe en `--rb-text-dim`.
 
 ### 12.4 Fiche d'édition et fiche de jeu
 

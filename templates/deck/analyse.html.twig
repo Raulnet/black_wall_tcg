@@ -1,0 +1,129 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Analyse — {{ deck.name }}{% endblock %}
+
+{#
+    Analyse complète — `docs/getdesign.md` §12.7, maquette `/design/kpi.html`.
+
+    Le troisième des trois niveaux de lecture, et le seul dont le périmètre soit « tout » :
+    la colonne collante de la fiche de deck en montre quatre à six, le tiroir en montre **un**
+    en détail, cette page les parcourt tous. Confondre les trois produirait un tiroir
+    surchargé qu'on ne lit pas et une page qu'on n'ouvre jamais.
+
+    Trois règles du modèle commandent tout ce qui suit, et aucune n'est négociable ici :
+
+    1. **Le groupement est celui du code, pas un thème.** Les sept familles sont les sept
+       populations tirées, et chacune affiche la sienne sous son nom. Regrouper par
+       « consistance / vitesse / pression » serait plus vendeur et effacerait exactement ce
+       que le découpage sert à voir.
+    2. **Le KPI 12 est du chrome.** Il borne la validité des vingt-six autres, donc il ouvre
+       la page en bandeau et se distingue dans sa famille — il n'est pas une carte parmi les
+       autres.
+    3. **Aucune valeur n'est colorée.** Les seules couleurs sont l'orange de l'horizon (une
+       borne, pas une appréciation) et le cyan des séries. Colorer sans seuil reviendrait à
+       inventer le seuil.
+#}
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'deck', currentGame: game }) }}
+
+    <main class="container-fluid px-4 py-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ path('app_deck_index') }}">Decks</a></li>
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_deck_show', { id: deck.id }) }}">{{ deck.name }}</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">Analyse</li>
+            </ol>
+        </nav>
+
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">Analyse — {{ deck.name }}</h1>
+            {% if page %}
+                <span class="rb-pagehead__count">{{ page.total }} KPI</span>
+            {% endif %}
+            <div class="rb-pagehead__meta">
+                {% if analysis %}
+                    {#
+                        La fraîcheur n'est pas décorative : un chiffre dont on ne sait pas s'il
+                        est encore vrai est pire qu'un chiffre absent (§6.1). La révision
+                        analysée et la version d'algorithme sont là pour séparer « le deck a
+                        changé » de « le code a changé ».
+                    #}
+                    <span class="rb-label">calculé {{ analysis.computedAt|date('Y-m-d H:i') }}</span>
+                    <span class="rb-label">v{{ analysis.version }} · {{ analysis.algorithmVersion }}</span>
+                    {% if stale %}
+                        <span class="rb-label rb-rail rb-rail--danger">périmée — le deck a bougé depuis</span>
+                    {% endif %}
+                {% endif %}
+                <span class="rb-label">déterministe</span>
+            </div>
+            <div class="rb-pagehead__actions">
+                <a class="btn btn-secondary btn-sm" href="{{ path('app_deck_build', { id: deck.id }) }}">
+                    Construire
+                </a>
+            </div>
+        </div>
+
+        {% if not page %}
+            {#
+                Jamais analysé n'est pas une erreur : c'est l'état d'un deck qu'on vient de
+                créer. §14.3 impose de nommer la commande plutôt que d'afficher une page vide.
+            #}
+            <div class="rb-diag rb-diag--warning">
+                Ce deck n'a jamais été analysé. Lancer
+                <code>php bin/console app:deck:analyse {{ deck.id }}</code>, ou recalculer depuis
+                le tiroir d'état du <a href="{{ path('app_deck_build', { id: deck.id }) }}">constructeur</a>.
+            </div>
+        {% else %}
+            {{ include('deck/_kpi_horizon.html.twig', { horizon: page.horizon }) }}
+            {{ include('deck/_kpi_params.html.twig', { parameters: page.parameters }) }}
+
+            <div class="row g-4">
+                <div class="col-lg-3 col-xl-2">
+                    {{ include('deck/_kpi_rail.html.twig', { families: page.families }) }}
+                </div>
+
+                <div class="col-lg-9 col-xl-10">
+                    {% for family in page.families %}
+                        {% if family.key != 'bound' %}
+                            <section id="{{ family.anchor }}" class="mb-5">
+                                <div class="rb-hud-title">
+                                    {{ family.name }}
+                                    <span class="rb-num rb-kpi__pop">
+                                        {{ family.population }} · {{ family.cards|length }} KPI
+                                    </span>
+                                </div>
+
+                                {% if family.key == 'supply' %}
+                                    {#
+                                        « Mesuré, non injecté ». Sans cette marque, un lecteur qui
+                                        voit « le deck peut piocher 6 cartes tout seul » croira que
+                                        les autres KPI en tiennent compte. Ils n'en tiennent pas
+                                        compte, et le dire est la seule façon de ne pas mentir.
+                                    #}
+                                    <div class="rb-notinjected mb-3">
+                                        <strong class="rb-kpi__warn">Mesuré, non injecté.</strong>
+                                        <span>Ces deux KPI n'alimentent pas <code>extraDrawsByTurn</code> /
+                                            <code>extraRunesByTurn</code> : étaler un potentiel sur les tours
+                                            supposerait qu'on joue la carte dès qu'elle est payable — une
+                                            décision, pas un calcul.</span>
+                                    </div>
+                                {% endif %}
+
+                                <div class="rb-kpi-grid">
+                                    {% for card in family.cards %}
+                                        {{ include('deck/_kpi_card.html.twig', { card: card }) }}
+                                    {% endfor %}
+                                </div>
+                            </section>
+                        {% endif %}
+                    {% endfor %}
+
+                    {{ include('deck/_kpi_tensions.html.twig', { tensions: page.tensions }) }}
+                    {{ include('deck/_kpi_bound.html.twig', { rows: page.bound, families: page.families }) }}
+                </div>
+            </div>
+        {% endif %}
+    </main>
+{% endblock %}

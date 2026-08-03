@@ -1,0 +1,37 @@
+{#
+    La borne d'usage — `maxUses`, sur son propre axe (§12.7).
+
+    Elle n'entre pas dans la grille des vingt-sept : pas de pourcentage, pas de jauge, pas de
+    sparkline, et surtout **aucune moyenne avec les autres**. Elle compte des *exécutions* et
+    non des pioches — une carte ramenée du trash est rejouée sans être tirée à nouveau — donc
+    la comparer à une probabilité n'aurait aucun sens dimensionnel.
+
+    **`null` s'affiche « non bornée », jamais « — » ni « 0 ».** La distinction est sémantique
+    dans la charge utile et doit rester lisible à l'écran : un tiret laisserait croire à une
+    absence de calcul, un zéro à une carte injouable.
+#}
+{% set bound = families|filter(family => family.key == 'bound')|first %}
+<section id="{{ bound ? bound.anchor : 'famille-bound' }}" class="mb-5">
+    <div class="rb-hud-title">
+        Borne d'usage
+        <span class="rb-num rb-kpi__pop">hors numérotation · pas une probabilité</span>
+    </div>
+
+    <div class="rb-frame"><div class="rb-frame__body">
+        {% if rows is empty %}
+            <p class="rb-kpi__note mb-0">
+                Aucune carte du deck n'a de borne calculée : il faut les artefacts CardAst
+                (<code>php bin/console riftbound:ast:generate</code>) pour savoir ce qui se rejoue.
+            </p>
+        {% else %}
+            {% for row in rows %}
+                <div class="rb-bound">
+                    <span>{{ row.name }} <span class="rb-cardline__id">{{ row.note }}</span></span>
+                    <span class="rb-bound__n{{ row.unbounded ? ' rb-bound__n--unbounded' : '' }}">
+                        {{ row.bound }}
+                    </span>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div></div>
+</section>

@@ -10,6 +10,7 @@ use App\Core\Deck\Query\DeckAnalysisSummary;
 use App\Core\Deck\Query\DeckListFilter;
 use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Classification;
+use App\Plugin\Riftbound\Query\Kpi\RiftboundKpiPage;
 use App\Plugin\Riftbound\Query\RiftboundCatalogFilter;
 use App\Repository\CardSetRepository;
 use App\Repository\ClassificationRepository;
@@ -201,6 +202,42 @@ final class DeckController extends AbstractController
             'cardTypes' => $classifications[Classification::CATEGORY_CARD_TYPE] ?? [],
             'cardSets' => $cardSetRepository->findBy(['game' => $game], ['name' => 'ASC']),
             'costCeiling' => RiftboundCatalogFilter::COST_CEILING,
+        ]);
+    }
+
+    /**
+     * Analyse complète — les vingt-sept KPI, groupés par famille (`getdesign.md` §12.7).
+     *
+     * **Une page et non un tiroir**, et c'est le point tranché avant tous les autres : vingt-
+     * sept KPI dans un offcanvas de 560 px sont illisibles, tandis qu'une page qu'il faut
+     * ouvrir pour vérifier une seule probabilité fait perdre le contexte du deck. Les deux
+     * existent donc avec des périmètres disjoints — ici, le parcours des vingt-sept.
+     *
+     * **Rien n'est recalculé.** La page rend la dernière analyse stockée telle qu'elle a été
+     * produite, avec les paramètres qui l'ont produite : c'est ce qui rend le déterminisme
+     * vérifiable, et c'est aussi pourquoi un `GET` peut la servir sans effet de bord. Le
+     * recalcul reste l'affaire de `POST /api/decks/{id}/analysis`.
+     *
+     * Jamais analysé n'est pas une erreur mais l'état d'un deck qu'on vient de créer : le
+     * gabarit affiche la commande à lancer, comme §14.3 l'impose pour un artefact absent.
+     */
+    #[Route('/{id}/analyse', name: 'app_deck_analyse', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function analyse(
+        Deck $deck,
+        DeckAnalyseRepository $analyseRepository,
+        RiftboundKpiPage $page,
+        CurrentGame $currentGame,
+    ): Response {
+        $analysis = $analyseRepository->findLatestByDeck($deck);
+
+        return $this->render('deck/analyse.html.twig', [
+            'deck' => $deck,
+            'game' => $currentGame->remember($deck->getGame()),
+            'analysis' => $analysis,
+            // Périmée dès que le deck a bougé depuis le calcul. Des chiffres légèrement
+            // anciens et **marqués comme tels** valent mieux qu'un trou (§6.1).
+            'stale' => $analysis !== null && $analysis->getDeckRevision() !== $deck->getRevision(),
+            'page' => $analysis === null ? null : $page->build($analysis),
         ]);
     }
 }

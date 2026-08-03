@@ -1,0 +1,26 @@
+{#
+    Les contradictions assumées, appariées (§12.7).
+
+    « Deux KPI se contredisent parfois, et c'est voulu. […] Réconcilier de force ferait
+    répondre faux à l'une des questions. » Le problème n'est donc pas la contradiction, c'est
+    de la découvrir sans explication : un lecteur qui voit deux Might différents pour le même
+    deck conclut à un bug et cesse de faire confiance au reste de la page.
+
+    Les deux valeurs sont donc **côte à côte**, avec la phrase qui dit pourquoi l'écart *est*
+    l'information. Ne jamais les afficher loin l'une de l'autre sans cette mention.
+#}
+{% if tensions is not empty %}
+    <section class="mb-5">
+        <div class="rb-hud-title">Réponses divergentes — voulues</div>
+        {% for tension in tensions %}
+            <div class="rb-tension{{ loop.last ? '' : ' mb-2' }}">
+                <div class="rb-tension__pair">
+                    <span class="rb-kpi__method">{{ tension.left }}</span>
+                    <span class="rb-tension__vs">vs</span>
+                    <span class="rb-kpi__method">{{ tension.right }}</span>
+                </div>
+                <span>{{ tension.explanation }}</span>
+            </div>
+        {% endfor %}
+    </section>
+{% endif %}
