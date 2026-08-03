@@ -22,6 +22,7 @@
 
 | Fichier | Contenu | Classe |
 |---|---|---|
+| [`KPI_INDEX.md`](KPI_INDEX.md) | **Les 27 KPI en une page** : une ligne chacun, et vers quel fichier aller | — |
 | [`kpi-draw.md`](kpi-draw.md) | KPI 1, 2, 3, 5, 7, 9, 12, 14 — main deck seul | `RiftboundDrawKpi` |
 | [`kpi-resources.md`](kpi-resources.md) | KPI 4, 8, 10, 11, 15, 16, 17 — main deck × rune deck | `RiftboundResourceKpi` |
 | [`kpi-supply.md`](kpi-supply.md) | KPI 13, 27 — ce que le deck **se fournit** : pioche et ressources | `RiftboundSupplyKpi` |
