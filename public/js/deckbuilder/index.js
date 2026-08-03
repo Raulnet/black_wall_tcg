@@ -77,10 +77,13 @@ function boot(shell) {
         }
 
         deckpanel.renderHeader(shell, state.deck, state.saving);
-        // `[data-analysis]` est déplacé par `layout.js` selon la largeur : on le relit à
-        // chaque rendu plutôt que de garder la référence prise au démarrage, qui pointerait
-        // sur un nœud encore valide mais plus au bon endroit.
-        analysis.render(shell.ownerDocument.querySelector('[data-analysis]'), state);
+        // La légalité est rendue **hors** du panneau Deck : elle vit dans le tiroir, et son
+        // rendu ne doit donc pas dépendre de la vue choisie pour le deck.
+        deckpanel.renderLegality(document.querySelector('[data-legality]'), state.deck);
+        // `[data-analysis]` a été déplacé dans le tiroir par `layout.js` : on le relit sur le
+        // document à chaque rendu plutôt que de garder la référence prise au démarrage, qui
+        // pointerait sur un nœud encore valide mais plus au bon endroit.
+        analysis.render(document.querySelector('[data-analysis]'), state);
         layout.refresh(state);
         offlineBanner.hidden = !state.offline;
 
@@ -404,11 +407,22 @@ function boot(shell) {
     /**
      * Les deux actions de la checklist : lire la règle, et voir la carte fautive.
      *
-     * Par délégation sur le panneau, qui se reconstruit à chaque mutation — attacher les
+     * Par délégation, parce que la checklist se reconstruit à chaque mutation — attacher les
      * écouteurs aux boutons eux-mêmes les perdrait au premier ajout de carte.
+     *
+     * Sur le `document` et non sur le shell : la checklist et l'analyse vivent maintenant
+     * dans le tiroir, un offcanvas attaché au `<body>`, donc **hors du shell**. Écouter le
+     * shell rendait les deux boutons muets — c'est le piège que `[data-recompute]` avait
+     * déjà rencontré quand seul l'offcanvas de la tranche médiane existait.
      */
     function bindLegality(shell, panel, gameSlug) {
-        shell.addEventListener('click', (event) => {
+        document.addEventListener('click', (event) => {
+            if (event.target.closest('[data-recompute]')) {
+                analysisapi.runNow();
+
+                return;
+            }
+
             const rule = event.target.closest('[data-rule]');
             if (rule) {
                 event.preventDefault();
@@ -422,15 +436,10 @@ function boot(shell) {
             const accuser = event.target.closest('[data-focus-cards]');
             if (accuser) {
                 event.preventDefault();
+                // Le tiroir se referme d'abord : la ligne accuse une carte **de la page**, et
+                // défiler jusqu'à elle derrière le voile de l'offcanvas ne montrerait rien.
+                layout.closeDrawer();
                 deckpanel.focusCards(panel, accuser.dataset.focusCards.split(','));
-            }
-        });
-
-        // Sur le `document` et non sur le shell : en tranche médiane le panneau d'analyse
-        // vit dans un offcanvas attaché au `<body>`, donc hors du shell.
-        document.addEventListener('click', (event) => {
-            if (event.target.closest('[data-recompute]')) {
-                analysisapi.runNow();
             }
         });
     }

@@ -34,7 +34,6 @@ export function render(container, root, state) {
     const focus = describeFocus(container);
 
     clear(container);
-    container.appendChild(legality(root, deck.legality));
 
     deck.groups.forEach((group) => {
         container.appendChild(section(root, group, deck, pending, state.deckView));
@@ -75,11 +74,32 @@ function restoreFocus(container, focus) {
 }
 
 /**
+ * La checklist, rendue dans le **tiroir** et non plus en tête du panneau Deck.
+ *
+ * Son propre point d'entrée, pour deux raisons. La première est qu'elle a changé de
+ * logement : elle n'a plus de conteneur commun avec les groupes de cartes. La seconde est un
+ * défaut qu'elle avait là-bas — la vue Texte masque `[data-deckpanel]` et n'appelle pas
+ * `render`, donc **la légalité disparaissait dès qu'on affichait la liste en texte**, au
+ * moment précis où l'on s'apprête à la copier ailleurs.
+ *
+ * `deck` peut être absent au premier rendu : le tiroir reste vide plutôt que d'afficher un
+ * verdict sur un deck qu'on n'a pas encore reçu.
+ */
+export function renderLegality(container, deck) {
+    clear(container);
+
+    if (deck) {
+        container.appendChild(legality(deck.legality));
+    }
+}
+
+/**
  * La checklist : repliée à une ligne tant que tout passe, dépliée d'office dès qu'une
  * contrainte échoue et non refermable tant que l'échec dure — un deck illégal ne doit pas
- * pouvoir se cacher.
+ * pouvoir se cacher. Le tiroir ne change rien à cette règle : sa poignée porte le même
+ * verdict (`layout.refresh`), donc l'échec reste lisible sans l'ouvrir.
  */
-function legality(root, legality) {
+function legality(legality) {
     const box = document.createElement('details');
     box.className = 'rb-legality';
     const failing = legality.checks.some((check) => check.status === 'fail');

@@ -220,19 +220,56 @@ button.rb-ruleref {
 [data-deck-writable] .form-check-input { min-width: 24px; min-height: 24px; }
 
 /* ----------------------------------------------------------------------------
- * Les trois paliers du deck builder (getdesign.md §3.2).
+ * Les paliers du deck builder (getdesign.md §3.2).
  *
  * Le thème dessine `.rb-deck-layout` pour la **fiche** de deck : deux colonnes,
- * `1fr 380px`, repliées en une seule sous 1200 px. L'écran de construction en a
- * trois, et la surcharge ne redéfinit donc que `grid-template-columns` — le
- * reste (gouttières, colonne collante, repli) continue de suivre le thème.
+ * `1fr 380px`, repliées en une seule sous 1200 px. L'écran de construction garde
+ * cette forme et n'élargit que la colonne deck ; la surcharge ne redéfinit donc
+ * que `grid-template-columns` — le reste (gouttières, colonne collante, repli)
+ * continue de suivre le thème.
+ *
+ * **La troisième colonne a disparu.** L'analyse tenait 360 px en permanence et la
+ * checklist de légalité la moitié haute du panneau Deck, pour deux contenus qui
+ * commentent le deck sans qu'on agisse dessus. Ils sont passés dans le tiroir
+ * (`layout.js`), et la largeur récupérée revient au catalogue.
  *
  * Les largeurs viennent de §3.2 : catalogue au moins 520 px parce qu'en dessous
- * la grille de vignettes tombe à trois colonnes, deck 400, analyse 360.
+ * la grille de vignettes tombe à trois colonnes, deck 400.
  * -------------------------------------------------------------------------- */
 @media (min-width: 1600px) {
     .rb-deck-layout--build {
-        grid-template-columns: minmax(520px, 1fr) 400px 360px;
+        grid-template-columns: minmax(520px, 1fr) 400px;
+    }
+}
+
+/* Le nombre de vignettes par ligne du **catalogue** est compté, pas déduit.
+
+   Le thème remplit la ligne (`auto-fill`, plancher 112 px), ce qui est le bon
+   comportement d'une grille de cartes autonome mais pas d'une colonne dont la
+   largeur suit l'écran : à 1920 la colonne catalogue fait ~1080 px et en tient 8,
+   à 3840 elle en tiendrait 24 — des vignettes de plus en plus petites à mesure
+   que l'écran grandit, soit l'inverse de ce qu'on veut. On fixe donc le compte
+   par palier : 6 dès que la disposition à trois colonnes s'installe, 8 en 4K.
+
+   Portée volontairement réduite à `[data-panel="catalog"]` : la vue Grille du
+   panneau Deck partage `.rb-cardgrid` dans une colonne de 400 px, où 6 colonnes
+   n'auraient aucun sens, et `/cards` garde la grille du thème.
+
+   Les paliers sont en **pixels CSS**, pas en pixels physiques : une dalle 4K à
+   200 % d'agrandissement se déclare à 1920 et reçoit donc 6 colonnes — ce qui
+   donne bien la même taille apparente de vignette qu'un 1920 natif. */
+@media (min-width: 1600px) {
+    [data-panel="catalog"] .rb-cardgrid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+/* `minmax(0, …)` et non `1fr` seul : le plancher implicite d'un `1fr` est
+   `min-content`, qu'un nom de carte long suffirait à pousser au-delà de la
+   colonne, et le compte ne serait plus tenu. */
+@media (min-width: 3840px) {
+    [data-panel="catalog"] .rb-cardgrid {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
     }
 }
 
@@ -243,9 +280,11 @@ button.rb-ruleref {
 /* Sous 1200 px le thème passe déjà en colonne unique ; les onglets se chargent
    de n'en montrer qu'un à la fois, donc rien à ajouter sur la grille. */
 
-/* La bascule d'analyse porte son état en texte, jamais par la seule couleur : la
-   pastille n'est qu'un rappel visuel de ce que le libellé dit déjà. */
-.rb-analysis-toggle { font-variant-numeric: tabular-nums; }
+/* La bascule du tiroir porte ses deux états en texte, jamais par la seule couleur :
+   le rail rouge n'est qu'un rappel visuel de ce que « ✕ Illegal (2) » dit déjà.
+   Chiffres tabulaires pour que le compteur d'échecs ne fasse pas danser le libellé
+   à chaque carte ajoutée. */
+.rb-drawer-toggle { font-variant-numeric: tabular-nums; }
 
 /* Nom de deck éditable en place : le bouton doit se lire comme le titre qu'il
    remplace, pas comme un bouton posé dessus. */

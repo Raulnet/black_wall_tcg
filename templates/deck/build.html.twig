@@ -65,19 +65,30 @@
                 <span class="rb-label" data-save-state data-state="saved">✓ saved</span>
 
                 {#
-                    Bascule de l'analyse, visible seulement dans la tranche 1200–1600 px où la
-                    colonne devient un offcanvas. **Elle porte l'état** : sans lui, on oublie
-                    qu'une analyse existe, et pire, on oublie qu'elle est périmée (§3.2).
+                    Bascule du tiroir d'état — légalité **et** analyse. Contrairement à
+                    l'ancienne bascule d'analyse, elle est visible à toutes les largeurs :
+                    les deux panneaux sont désormais toujours derrière l'offcanvas.
+
+                    **Elle porte les deux états, et c'est la condition de tout le reste.**
+                    Ranger la checklist derrière un tiroir ne doit pas rendre un deck
+                    illégal silencieux : le libellé dit `✕ Illegal (N)` sans qu'on l'ouvre,
+                    et la même règle vaut pour une analyse périmée (§3.2). Un tiroir dont la
+                    poignée ne dit rien serait une régression, pas une simplification.
                 #}
-                <button type="button" class="btn btn-secondary btn-sm rb-analysis-toggle"
-                        data-analysis-toggle hidden>Analysis</button>
+                <button type="button" class="btn btn-secondary btn-sm rb-drawer-toggle"
+                        data-drawer-toggle aria-expanded="false">Deck status</button>
             </div>
         </div>
 
         {#
-            Sous 1200 px, les trois panneaux deviennent des onglets **fixes** — jamais un
+            Sous 1200 px, les panneaux **restants** deviennent des onglets fixes — jamais un
             carrousel (§9.4). Chacun porte son compteur, sinon un onglet fermé cache à la fois
             son contenu et le fait qu'il a quelque chose à dire.
+
+            Il n'y a plus d'onglet `Analysis` : l'analyse n'est plus un panneau de la page mais
+            le contenu du tiroir, atteint par la bascule ci-dessus, à toutes les largeurs. Deux
+            chemins vers le même panneau selon la largeur, c'était deux comportements à
+            expliquer pour un seul contenu.
         #}
         <div class="rb-brackets" role="tablist" aria-label="Deck builder panels" data-tabs hidden>
             <button type="button" role="tab" data-tab="catalog" aria-selected="true">
@@ -85,9 +96,6 @@
             </button>
             <button type="button" role="tab" data-tab="deck" aria-selected="false">
                 Deck <span class="rb-num" data-tab-count="deck">—</span>
-            </button>
-            <button type="button" role="tab" data-tab="analysis" aria-selected="false">
-                Analysis <span class="rb-num" data-tab-count="analysis">—</span>
             </button>
         </div>
 
@@ -104,9 +112,10 @@
         </div>
 
         {#
-            Trois paliers, pas davantage (§3.2), tenus par `app.css` et `layout.js` :
-            ≥ 1600 px trois colonnes · 1200–1600 deux colonnes + analyse en offcanvas ·
-            < 1200 colonne unique et onglets fixes.
+            Deux paliers, tenus par `app.css` et `layout.js` :
+            ≥ 1200 px deux colonnes (catalogue · deck) · < 1200 colonne unique et onglets
+            fixes. La troisième colonne a disparu — légalité et analyse sont dans le tiroir
+            à toutes les largeurs, cf. `[data-drawer]` plus bas.
         #}
         <div class="rb-deck-layout rb-deck-layout--build" data-layout>
             <section aria-labelledby="catalog-title" data-panel="catalog">
@@ -274,18 +283,27 @@
                 {# La vue Texte est le format d'import : le seul export qui revient sans perte. #}
                 <pre class="rb-decktext" data-decktext hidden></pre>
             </aside>
+        </div>
 
-            {#
-                L'analyse est **pendant** la construction, pas après : c'est en construisant
-                qu'on règle une courbe. Troisième colonne au-delà de 1600 px ; en dessous,
-                `layout.js` déplace ce même conteneur dans l'offcanvas ou sous l'onglet, sans
-                jamais le reconstruire — un panneau recréé perdrait son état à chaque
-                changement de largeur.
-            #}
-            <aside class="rb-deck-aside" data-panel="analysis" aria-labelledby="analysis-title">
-                <h2 class="rb-hud-title" id="analysis-title">Analysis</h2>
-                <div data-analysis-host><div data-analysis></div></div>
-            </aside>
+        {#
+            Le tiroir : légalité puis analyse, dans cet ordre — ce qui bloque avant ce qui
+            conseille.
+
+            Les deux sont là pour la même raison : ils **commentent** le deck sans qu'on
+            agisse sur eux. Les laisser en permanence dans la page coûtait une colonne
+            entière à droite et la moitié haute du panneau Deck, pour un contenu qu'on
+            consulte par à-coups. L'analyse reste **pendant** la construction, pas après —
+            c'est en construisant qu'on règle une courbe — mais à un clic, pas en permanence.
+
+            Rendu ici par le serveur puis **déplacé** dans l'offcanvas par `layout.js`, jamais
+            reconstruit : un panneau recréé perdrait son état, et l'analyse repartirait de
+            zéro en faisant clignoter des chiffres qui n'ont pas changé. `hidden` tient le
+            temps que le JS le déplace — sans lui, un chargement lent afficherait le tiroir à
+            plat en bas de page.
+        #}
+        <div data-drawer hidden>
+            <div data-legality></div>
+            <div data-analysis></div>
         </div>
 
         {#
