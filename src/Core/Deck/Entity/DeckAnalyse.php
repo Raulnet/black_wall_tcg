@@ -382,6 +382,12 @@ class DeckAnalyse
      * diagnostic, not a prescription: the rune deck holds exactly 12 cards, so shares cannot
      * be matched finely and a small gap is normal.
      *
+     * `colourlessCopies` counts copies carrying **no Domain**, and is normally 0: every
+     * colourless card in the game is a Battlefield, a token or a marker, none of which is ever
+     * drawn. It is not "cards demanding no Power" — that reading is `zeroPowerCopies` in
+     * `powerBalance`, and conflating the two put most of a deck in a "colorless" segment of
+     * the colour bar.
+     *
      * @var array{
      *     colourlessCopies: int,
      *     byDomain: array<string, array{

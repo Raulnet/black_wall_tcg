@@ -234,6 +234,17 @@ button.rb-ruleref {
     .rb-deck-layout--build {
         grid-template-columns: minmax(520px, 1fr) 400px 360px;
     }
+
+    /*
+     * Vue Analyse : le panneau d'analyse est déplacé dans la colonne Deck, et sa colonne
+     * est masquée. Sans cette règle la piste de 360 px resterait réservée — une piste de
+     * grille existe indépendamment de ce qu'elle contient — et laisserait un vide à droite
+     * que rien n'expliquerait. Seule `grid-template-columns` est redéfinie : gouttières,
+     * colonne collante et repli continuent de suivre le thème.
+     */
+    [data-deckview="analysis"] .rb-deck-layout--build {
+        grid-template-columns: minmax(520px, 1fr) 400px;
+    }
 }
 
 /* Tranche médiane : deux colonnes, l'analyse est passée en offcanvas par
@@ -258,3 +269,23 @@ button[data-rename-trigger] {
     text-align: left;
     cursor: text;
 }
+
+/* Le « − » d'une vignette du panneau Deck, en pendant du « + » du catalogue. Il
+   se pose en bas à gauche : le coin haut-droit porte déjà l'ajout, et le bas-droit
+   la pastille de quantité du thème. */
+.rb-card-tile__remove {
+    position: absolute;
+    left: var(--rb-sp-1);
+    bottom: var(--rb-sp-1);
+    z-index: 1;
+    background: var(--rb-void);
+    border: 1px solid var(--rb-line-strong);
+    min-width: 24px;
+    min-height: 24px;
+    opacity: .45;
+    transition: opacity var(--rb-dur-fast) var(--rb-ease);
+}
+
+.rb-card-tile:hover .rb-card-tile__remove,
+.rb-card-tile:focus-within .rb-card-tile__remove,
+.rb-card-tile__remove:focus-visible { opacity: 1; }

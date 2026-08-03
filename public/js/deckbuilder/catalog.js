@@ -77,6 +77,11 @@ function grid(root, catalog, filters) {
         // d'erreur, qui doit nommer la carte concernée plutôt que dire « une carte ».
         tile.dataset.cardId = card.id;
         tile.dataset.cardName = card.name;
+        // Ouvre l'aperçu **sans quitter l'écran** : quitter le builder pour regarder une
+        // carte fait perdre les filtres, la page et la place dans la grille. Le lien reste
+        // un vrai lien — `card-modal.js` n'intercepte que le clic gauche simple, donc
+        // Ctrl+clic ouvre toujours la fiche dans un onglet.
+        tile.dataset.cardPreview = `/cards/${card.id}/preview`;
 
         const art = tile.querySelector('.rb-card-tile__art');
         // La vignette quand elle existe, l'image imprimée sinon : un corpus importé avant
@@ -128,6 +133,8 @@ function table(root, catalog, filters) {
 
         const link = row.querySelector('.rb-cell-link');
         link.href = `/cards/${card.id}`;
+        link.dataset.cardPreview = `/cards/${card.id}/preview`;
+        link.dataset.cardName = card.name;
         writeHighlighted(link, card.name, filters.q);
 
         const add = document.createElement('button');

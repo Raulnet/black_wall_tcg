@@ -379,7 +379,7 @@ final class DeckBuildControllerTest extends WebTestCase
 
         $game = static::getContainer()->get(GameRepository::class)->findOneBy(['slug' => 'riftbound']);
         if ($game === null) {
-            self::markTestSkipped('No Riftbound game in the database — run `make test-db` first.');
+            self::markTestSkipped('No Riftbound game in the database — run `make db-test` first.');
         }
 
         $this->user = new User();

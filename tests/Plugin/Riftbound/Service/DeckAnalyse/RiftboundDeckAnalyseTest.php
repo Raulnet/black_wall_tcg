@@ -2106,16 +2106,25 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * KPI 15 — une carte sans exigence de couleur est comptée à part plutôt que noyée : elle
-     * est jouable quelle que soit la répartition des runes, ce qui est une propriété du deck
-     * et non un manque. 31 des 40 cartes du fixture sont dans ce cas.
+     * KPI 15 — **ne pas exiger de Power n'est pas être incolore**, et confondre les deux
+     * rendait ce compteur faux sur tout le corpus : 33 des 39 cartes du deck Lee Sin
+     * sortaient « colorless » parce qu'elles ne coûtent que de l'Energy, `Honeyfruit` (calm)
+     * et `World Atlas` (mind) parmi elles — et la barre de couleurs de la vue le montrait.
+     *
+     * Le fixture le fige : 34 de ses 40 copies sont à Power 0 et **toutes** portent un
+     * domaine, donc `colourlessCopies` vaut 0. La lecture « ne demande aucun Power » existe
+     * déjà, correctement nommée, dans `zeroPowerCopies` du KPI 17.
      */
-    public function test_it_counts_the_cards_that_demand_no_colour_at_all(): void
+    public function test_demanding_no_power_is_not_being_colourless(): void
     {
-        $result = $this->analyser->analyse($this->deck)->domainBalance;
+        $analyse = $this->analyser->analyse($this->deck);
 
-        // Sai Scout 3 + la lame 3 + le filler 28 = 34, tous à power 0.
-        self::assertSame(34, $result['colourlessCopies']);
+        self::assertSame(0, $analyse->domainBalance['colourlessCopies'], 'Tout le fixture a un domaine.');
+        self::assertSame(34, $analyse->powerBalance['zeroPowerCopies'], 'Sai Scout 3 + lame 3 + filler 28.');
+
+        // Et ces cartes-là impriment bien leur couleur, sans rien exiger du rune deck.
+        self::assertSame(3, $analyse->domainBalance['byDomain']['body']['printedCopies']);
+        self::assertSame(0, $analyse->domainBalance['byDomain']['body']['powerDemanded']);
     }
 
     /**

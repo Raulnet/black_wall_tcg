@@ -205,7 +205,18 @@ function list(root, group, pending) {
 
         line.querySelector('[data-cell="qty"]').textContent = card.quantity;
         line.querySelector('[data-cell="cost"]').textContent = card.cost;
-        line.querySelector('[data-cell="name"]').textContent = card.name;
+
+        // Le nom est un lien vers l'aperçu : c'est de là qu'on veut relire ce que fait une
+        // carte pendant qu'on décide de la garder, et y aller ne doit pas coûter l'écran.
+        const name = line.querySelector('[data-cell="name"]');
+        clear(name);
+        const link = document.createElement('a');
+        link.className = 'rb-cell-link';
+        link.href = `/cards/${card.id}`;
+        link.dataset.cardPreview = `/cards/${card.id}/preview`;
+        link.dataset.cardName = card.name;
+        link.textContent = card.name;
+        name.appendChild(link);
 
         const domains = line.querySelector('[data-cell="domains"]');
         card.domains.forEach((domain) => domains.appendChild(badge(domain)));
@@ -237,7 +248,23 @@ function grid(root, group, pending) {
         tile.href = `/cards/${card.id}`;
         tile.title = card.name;
         tile.dataset.cardId = card.id;
+        tile.dataset.cardName = card.name;
         tile.dataset.group = group.key;
+        tile.dataset.cardPreview = `/cards/${card.id}/preview`;
+
+        // **Le retrait manquait ici.** La vue Grille du deck partage le gabarit de vignette
+        // du catalogue, qui n'a qu'un `+` — logique quand on pioche dans un catalogue, faux
+        // dans un deck, où l'on retire au moins autant qu'on ajoute. Sans ce bouton, la
+        // seule façon de retirer une carte était de repasser en vue Liste, ce que rien
+        // n'indiquait.
+        const minus = document.createElement('button');
+        minus.type = 'button';
+        minus.className = 'rb-btn-icon rb-card-tile__remove';
+        minus.dataset.step = '-1';
+        minus.setAttribute('aria-label', `Remove one ${card.name}`);
+        minus.title = `Remove one ${card.name}`;
+        minus.textContent = '−';
+        tile.appendChild(minus);
 
         if (pending.has(`${card.id}:${group.key}`)) {
             tile.classList.add('is-pending');

@@ -15,7 +15,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * L'endpoint des KPI, et la garantie qui compte : **on ne rend jamais une analyse d'un état
  * périmé sans le dire**.
  *
- * Voir `CardCatalogControllerTest` pour la base de test et `make test-db`.
+ * Voir `CardCatalogControllerTest` pour la base de test et `make db-test`.
  */
 final class DeckAnalysisControllerTest extends WebTestCase
 {
@@ -142,7 +142,7 @@ final class DeckAnalysisControllerTest extends WebTestCase
 
         $game = static::getContainer()->get(GameRepository::class)->findOneBy(['slug' => 'riftbound']);
         if ($game === null) {
-            self::markTestSkipped('No Riftbound game in the database — run `make test-db` first.');
+            self::markTestSkipped('No Riftbound game in the database — run `make db-test` first.');
         }
 
         $deck = new Deck();

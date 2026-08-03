@@ -209,7 +209,13 @@ final class RiftboundResourceKpi
      *   What the rune deck has to answer for.
      *
      * A card with 0 Power demands **no** colour even though it prints one — `Sai Scout` is a
-     * Body card the rune deck never has to support. Measured on the corpus the two readings
+     * Body card the rune deck never has to support. That is a statement about `powerDemanded`
+     * and about nothing else: such a card still *prints* its Domain, and calling it colourless
+     * is what this KPI got wrong until 2026-08-03. `colourlessCopies` counts copies carrying
+     * **no Domain**, a set the corpus makes empty for any legal main deck — every colourless
+     * card in the game is a Battlefield, a token or a marker, and none of the three is ever
+     * drawn. The count is kept rather than dropped because "zero" is the answer, and an absent
+     * field would not say it. Measured on the corpus the two readings
      * genuinely rank differently: on `Shen`, `calm` leads on print (21 vs 19) while `order`
      * leads on demand (8 vs 6). Reporting one alone would answer the other question wrongly,
      * so both are kept, exactly as the cost curve keeps its histogram beside its expectation.
@@ -341,7 +347,13 @@ final class RiftboundResourceKpi
             $power = $card->getPower() ?? 0;
             $domains = $window->domainIds($card);
 
-            if ($domains === [] || $power <= 0) {
+            // **Carrying no Domain at all**, which is not the same thing as demanding no
+            // Power. The condition used to be `|| $power <= 0` and that made this counter
+            // false on every deck of the corpus: 33 of Lee Sin's 39 cards were reported
+            // colourless because they cost Energy only, `Honeyfruit` (calm) and `World Atlas`
+            // (mind) among them. A card that demands no Power is already counted, correctly
+            // named, by `powerBalance()`'s `zeroPowerCopies` (KPI 17).
+            if ($domains === []) {
                 $colourless += $entry['quantity'];
             }
 

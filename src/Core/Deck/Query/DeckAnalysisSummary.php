@@ -96,6 +96,12 @@ final readonly class DeckAnalysisSummary
      * en dernier. Les cartes sans domaine sont un segment à part et non un oubli — elles
      * sont jouables sous n'importe quelle identité, c'est une information de construction.
      *
+     * **Ce segment est normalement absent**, et c'est le bon comportement : toute carte
+     * incolore du jeu est un battlefield, un token ou un marqueur, et aucun des trois n'est
+     * pioché. Il est apparu sur tous les decks tant que le KPI 15 comptait « ne demande aucun
+     * Power » comme « incolore » — une carte Calm qui ne coûte que de l'Energy se retrouvait
+     * dans la barre des couleurs sous une teinte qu'elle n'a pas.
+     *
      * @param array<string, mixed> $balance
      * @return array<int, array{key: string, copies: int, share: float}>
      */

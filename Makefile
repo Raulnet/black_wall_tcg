@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test test-db vendor-install load-fixtures ast-report ast-gaps ast-generate
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test vendor-install load-fixtures ast-report ast-gaps ast-generate
 
 GAME ?= riftbound
 # Rows listed by `make ast-report`; the aggregates above them are never truncated.
@@ -96,22 +96,6 @@ decks-import: ## Import a game's deck lists as Deck/DeckCard rows (usage: make d
 #card-import: ## Import cards into the database via the card:dump command
 #	docker compose exec php php bin/console card:dump
 
-## test: Run the PHPUnit suite
-# `APP_ENV=test` is passed explicitly and it is not redundant: the php container exports
-# `APP_ENV=dev`, which wins over the `force="true"` of `phpunit.dist.xml`. Without it the
-# functional tests die on `framework.test is not set to true`, an error that names none of
-# this. Unit tests do not care — which is why nobody noticed until the first WebTestCase.
-test: ## Run the PHPUnit suite
-	docker compose exec -e APP_ENV=test php php bin/phpunit $(ARGS)
-
-## test-db: Create, migrate and seed the separate test database used by functional tests
-# Doctrine derives `black_wall_tcg_test` from the `_test` suffix in the test environment, so
-# functional tests never touch the development data. Seeding is ~2 s: the card images are
-# already mirrored, so `game:create` only writes rows. Re-runnable.
-test-db: ## Create, migrate and seed the test database
-	docker compose exec -e APP_ENV=test php php bin/console doctrine:database:create --if-not-exists --no-interaction
-	docker compose exec -e APP_ENV=test php php bin/console doctrine:migrations:migrate --no-interaction
-	docker compose exec -e APP_ENV=test php php bin/console $(GAME):game:create
 
 ## vendor-install: Install PHP dependencies via Composer inside the php container
 vendor-install: ## Install PHP dependencies via Composer inside the php container
@@ -152,12 +136,39 @@ ast-gaps: ## Write the full CardAst gap report to GAPS_FILE (default var/cardast
 php-sh:
 	docker compose exec php bash
 
-db-test:
+## db-test: Rebuild the separate test database used by the functional tests
+# Doctrine dérive `black_wall_tcg_test` du suffixe `_test` de l'environnement de test : les
+# tests fonctionnels ne touchent donc jamais aux données de développement. Elle n'existe pas
+# sur un clone frais — c'est cette cible qui la crée.
+#
+# Les quatre étapes, dans cet ordre et chacune pour une raison :
+#
+#   drop     — reconstruction complète plutôt qu'incrémentale : une base de test qui garde
+#              les lignes des exécutions précédentes finit par faire passer un test grâce à
+#              une donnée que personne n'a écrite exprès ;
+#   migrate  — le schéma vient des migrations, jamais d'un `schema:update`, sinon la base de
+#              test cesse d'éprouver ce que la production exécutera ;
+#   fixtures — les comptes locaux (`fixtures/user.yaml`), dont les tests de mutation ont
+#              besoin puisqu'écrire un deck demande un propriétaire ;
+#   game     — le corpus de cartes. Sans lui les tests qui le lisent se mettent en `skipped`,
+#              et une exécution verte ne prouve alors plus rien de ce qu'ils gardent.
+#
+# Environ deux secondes : les images sont déjà sur disque, `game:create` n'écrit que des
+# lignes. Les listes de decks ne sont **pas** importées — les tests créent les leurs, et un
+# jeu de données que personne ne lit est un jeu de données que personne ne maintient.
+db-test: ## Rebuild the test database (schema + fixtures + cards)
 	docker compose exec -e APP_ENV=test php php bin/console doctrine:database:drop --no-interaction --force --if-exists
 	docker compose exec -e APP_ENV=test php php bin/console doctrine:database:create --no-interaction --if-not-exists
 	docker compose exec -e APP_ENV=test php php bin/console doctrine:migrations:migrate --no-interaction
 	docker compose exec -e APP_ENV=test php php bin/console hautelook:fixtures:load --no-interaction
+	docker compose exec -e APP_ENV=test php php bin/console $(GAME):game:create
 
-test:
-	docker compose exec -e APP_ENV=test php php ./vendor/bin/phpunit
+## test: Run the PHPUnit suite
+# `APP_ENV=test` est passé explicitement et ce n'est pas redondant : le conteneur php
+# exporte `APP_ENV=dev`, qui l'emporte sur le `force="true"` de `phpunit.dist.xml`. Sans
+# lui, les tests fonctionnels meurent sur « framework.test is not set to true », une erreur
+# qui ne nomme rien de tout cela. Les tests unitaires, eux, s'en moquent — d'où le fait que
+# personne ne l'a vu avant le premier `WebTestCase`.
+test: ## Run the PHPUnit suite
+	docker compose exec -e APP_ENV=test php php ./vendor/bin/phpunit $(ARGS)
 

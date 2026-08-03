@@ -36,7 +36,7 @@ final class RiftboundImportReviewTest extends KernelTestCase
 
         $game = static::getContainer()->get(GameRepository::class)->findOneBy(['slug' => 'riftbound']);
         if ($game === null) {
-            self::markTestSkipped('No Riftbound corpus in the database — run `make test-db` first.');
+            self::markTestSkipped('No Riftbound corpus in the database — run `make db-test` first.');
         }
 
         $this->game = $game;

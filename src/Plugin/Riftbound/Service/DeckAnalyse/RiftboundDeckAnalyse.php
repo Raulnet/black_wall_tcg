@@ -91,8 +91,14 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
      *   number moves, because `runesChannelled()` adds zero. It is the rune twin of the
      *   draw pair that has existed since 1.0, and its absence made a deck holding nine `Seal
      *   of Focus` read exactly like a deck holding none.
+     * - `3.0` — `domainBalance.colourlessCopies` stopped counting cards that merely demand no
+     *   **Power**. It read `$domains === [] || $power <= 0`, so 33 of Lee Sin's 39 cards were
+     *   reported colourless for costing Energy only — and the deck view drew them as a
+     *   "colorless" segment of a colour bar. Major: the number moves on every deck of the
+     *   corpus, to the 0 it should always have been. The other reading already existed under
+     *   its own name in `powerBalance.zeroPowerCopies`.
      */
-    public const ALGORITHM_VERSION = '2.1';
+    public const ALGORITHM_VERSION = '3.0';
 
     /** The section ids of the stored composition snapshot, in deck-list order. */
     private const SNAPSHOT_SECTIONS = ['legend', 'champion', 'main', 'rune', 'battlefield', 'sideboard'];

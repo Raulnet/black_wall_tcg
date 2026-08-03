@@ -242,6 +242,16 @@
                     {#
                         Les trois vues de §12.3. Liste par défaut : c'est celle qui sert à
                         vérifier une composition, les deux autres à reconnaître et à exporter.
+
+                        La quatrième — Analyse — ne montre plus les cartes du tout : elle
+                        **déplace** le panneau d'analyse dans cette colonne, qui est plus large
+                        que la sienne. C'est `layout.js` qui la réalise, avec le même nœud
+                        déplacé que pour les paliers de largeur : deux rendus de la même
+                        analyse divergeraient dès la première mutation.
+
+                        Elle est masquée sous 1200 px, où les onglets fixes offrent déjà une
+                        analyse pleine largeur — l'y proposer viderait l'onglet Analyse de son
+                        contenu, puisqu'un nœud ne peut être qu'à un endroit.
                     #}
                     <div class="rb-viewswitch" role="group" aria-label="Deck view">
                         <button type="button" class="rb-viewswitch__btn" data-deckview="list"
@@ -250,6 +260,8 @@
                                 aria-pressed="false">Grid</button>
                         <button type="button" class="rb-viewswitch__btn" data-deckview="text"
                                 aria-pressed="false">Text</button>
+                        <button type="button" class="rb-viewswitch__btn" data-deckview="analysis"
+                                data-deckview-analysis aria-pressed="false">Analysis</button>
                     </div>
                 </div>
 
@@ -273,6 +285,9 @@
                 <div data-deckpanel></div>
                 {# La vue Texte est le format d'import : le seul export qui revient sans perte. #}
                 <pre class="rb-decktext" data-decktext hidden></pre>
+                {# L'accueil du panneau d'analyse en vue Analyse. Vide le reste du temps :
+                   c'est `layout.js` qui y déplace le nœud, et lui seul. #}
+                <div data-analysis-inline hidden></div>
             </aside>
 
             {#
@@ -341,6 +356,30 @@
             </tr>
         </template>
 
+        {#
+            Aperçu d'une carte **sans quitter l'écran**. Même composant et même script que la
+            fiche de deck : un aperçu qui existe en deux exemplaires finit par n'en avoir
+            qu'un de soigné. Le balisage reste un vrai lien vers `/cards/{id}`, donc sans
+            javascript — ou sur Ctrl+clic — on atterrit sur la fiche complète.
+        #}
+        <div class="modal fade" id="card-preview-modal" tabindex="-1"
+             aria-labelledby="card-preview-title" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="card-preview-title" data-card-preview-title></h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body" data-card-preview-body></div>
+                    <div class="modal-footer">
+                        <a class="btn btn-secondary btn-sm" href="{{ path('app_card_index') }}"
+                           data-card-preview-link>Open the full card page</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <template data-template="chip">
             <span class="rb-filter-chip">
                 <span class="rb-filter-chip__key"></span>
@@ -352,6 +391,8 @@
 {% endblock %}
 
 {% block javascripts %}
+    {# Amélioration progressive : sans ce script, les liens mènent à la fiche complète. #}
+    <script src="/js/card-modal.js" defer></script>
     {# Modules ES natifs : aucune chaîne de build dans ce projet (`.agent/frontend.md`). #}
     <script type="module" src="/js/deckbuilder/index.js"></script>
 {% endblock %}

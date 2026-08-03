@@ -15,6 +15,12 @@ import { clear } from './dom.js';
 /** Ordre fixe des domaines dans la barre empilée — il ne suit pas les quantités. */
 const DOMAIN_ORDER = ['fury', 'calm', 'mind', 'body', 'order', 'chaos', 'colorless'];
 
+/**
+ * L'ouverture du bloc de détail, retenue **hors** du store : c'est un état d'affichage local,
+ * pas un état du deck, et le faire transiter par le store le ferait voyager dans l'url.
+ */
+let expanded = false;
+
 export function render(container, state) {
     const { analysis, analysisPending } = state;
 
@@ -31,6 +37,74 @@ export function render(container, state) {
     container.appendChild(curve(analysis.curve));
     container.appendChild(domainBalance(analysis.domainBalance));
     analysis.meters.forEach((meter) => container.appendChild(gauge(meter)));
+
+    if ((analysis.details || []).length > 0) {
+        container.appendChild(details(analysis.details));
+    }
+}
+
+/**
+ * Le détail, replié.
+ *
+ * **Le résumé au-dessus lit 5 charges utiles sur 27** : le reste est calculé, stocké, et
+ * n'était affiché nulle part. Le déplier est une décision du lecteur, pas du panneau — la
+ * colonne est étroite et ces nombres répondent à des questions qu'on ne se pose pas à chaque
+ * carte ajoutée.
+ *
+ * `<details>` natif plutôt qu'un bouton et une classe : il porte déjà l'état ouvert/fermé, le
+ * clavier, et l'annonce du lecteur d'écran, et il reste ouvert sans JS si le script échoue.
+ * L'ouverture est conservée d'un rendu à l'autre parce que le panneau est reconstruit à chaque
+ * mutation du deck — sans ça, ajouter une carte le refermerait sous les doigts.
+ */
+function details(sections) {
+    const box = document.createElement('details');
+    box.className = 'rb-chart';
+    box.open = expanded;
+    box.addEventListener('toggle', () => {
+        expanded = box.open;
+    });
+
+    const label = document.createElement('summary');
+    label.className = 'rb-hud-title';
+    label.textContent = 'All KPI';
+    box.appendChild(label);
+
+    sections.forEach((group) => {
+        const heading = document.createElement('h4');
+        heading.className = 'rb-label';
+        heading.textContent = group.title;
+        box.appendChild(heading);
+
+        // `<dl>` de paires, mises en ligne par les **utilitaires Bootstrap** : le thème n'a
+        // pas de composant clef/valeur, et §13.2 veut qu'on épuise les utilitaires avant
+        // d'écrire du CSS. Le `<div>` intermédiaire est la forme HTML5 qui autorise à
+        // grouper un `dt` et son `dd`.
+        const list = document.createElement('dl');
+        list.className = 'mb-3';
+
+        group.rows.forEach((row) => {
+            const pair = document.createElement('div');
+            pair.className = 'd-flex justify-content-between gap-3';
+
+            const term = document.createElement('dt');
+            term.className = 'rb-label fw-normal';
+            term.textContent = row.label;
+
+            const value = document.createElement('dd');
+            value.className = 'mb-0 text-nowrap';
+            // `—` et non `0` : une valeur absente et une valeur nulle sont deux réponses
+            // différentes, et les confondre est ce qui fait lire un deck sans mesure comme un
+            // deck mesuré à zéro.
+            value.textContent = row.value === null ? '—' : row.value;
+
+            pair.append(term, value);
+            list.appendChild(pair);
+        });
+
+        box.appendChild(list);
+    });
+
+    return box;
 }
 
 /**

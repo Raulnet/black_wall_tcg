@@ -181,8 +181,17 @@ différemment — `calm` mène à l'impression (21 contre 19), `order` mène à 
 6). N'en garder qu'une répondrait faux à l'autre question, exactement comme la
 [courbe de coûts](kpi-draw.md#kpi-14) garde son histogramme à côté de son espérance.
 
-`colourlessCopies` compte à part les cartes sans exigence de couleur : elles sont jouables
-quelle que soit la répartition des runes, ce qui est une propriété du deck et non un manque.
+`colourlessCopies` compte les copies **ne portant aucun domaine**, et vaut donc normalement
+**0** : toute carte incolore du jeu est un battlefield, un token ou un marqueur, et aucun des
+trois n'est jamais pioché. Le champ est gardé plutôt que supprimé parce que zéro est la
+réponse, et qu'un champ absent ne la dirait pas.
+
+**Ce n'est pas « la carte n'exige aucun Power »**, et les confondre a rendu ce compteur faux
+sur tout le corpus jusqu'au 2026-08-03 : 33 des 39 cartes du deck Lee Sin en sortaient, parce
+qu'elles ne coûtent que de l'Energy — `Honeyfruit` est Calm, `World Atlas` est Mind. La barre
+de couleurs de la vue les dessinait sous une teinte qu'elles n'ont pas. Cette lecture-là existe
+déjà, correctement nommée, dans `zeroPowerCopies` du [KPI 17](#kpi-17) ; voir
+[la vérification](verification.md#incolore).
 
 ### L'écart
 

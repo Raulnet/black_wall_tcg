@@ -310,7 +310,47 @@ Dernier point, et c'est ce qui a fixé la granularité : la restriction se lit *
 carte aurait déclaré sa rune fléchée alors que rien ne la flèche. Le compte passe de 13 à 12,
 et les 12 sont les bons.
 
-<a id="versionnage"></a>
+<a id="incolore"></a>
+## « Ne demande aucun Power » n'est pas « incolore » (2026-08-03)
+
+Signalé depuis **la vue**, pas depuis les chiffres : la barre de couleurs d'un deck affichait
+un segment `colorless` massif. Le payload stocké du [KPI 15](kpi-resources.md#kpi-15) était
+pourtant propre — `byDomain` ne portait que les vraies couleurs — et la faute était dans un
+compteur voisin, `colourlessCopies`, dont la condition était :
+
+```php
+if ($domains === [] || $power <= 0) { $colourless += $entry['quantity']; }
+```
+
+Le `|| $power <= 0` classait comme incolore **toute carte ne coûtant que de l'Energy**. Mesuré
+sur le corpus avant correction :
+
+| Deck | « incolores » | dont réellement sans domaine |
+|---|---|---|
+| Lee Sin Champion Deck | 33 / 39 | **0** |
+| Zed Champion Deck | 32 / 39 | **0** |
+| Garen, Annie | 31 / 39 | **0** |
+
+`Honeyfruit` est Calm, `World Atlas` est Mind, `Consult the Past` est Mind — toutes rangées
+sous une teinte qu'elles n'ont pas. Après correction, `colourlessCopies` vaut **0 sur les
+21 decks**, et c'est la valeur juste : une requête sur le corpus le confirme, **aucune carte de
+deck n'est sans domaine**, et les 78 cartes incolores du jeu sont 66 battlefields, 10 tokens
+(`Bird`, `Recruit`, `Gold`) et 2 marqueurs (`Buff`, `XP Tracker`) — dont aucun n'est jamais
+pioché.
+
+La lecture que ce compteur croyait faire existait déjà, correctement nommée, à un KPI de là :
+`zeroPowerCopies` du [KPI 17](kpi-resources.md#kpi-17), qui donne exactement les 33, 32, 31 du
+tableau ci-dessus. Le défaut n'était donc pas un manque mais un **doublon mal nommé**.
+
+Deux choses valent d'être notées :
+
+- **c'est la vue qui a trouvé le bug, pas le corpus.** Les cinq défauts précédents venaient de
+  decks importés ; celui-ci n'apparaît qu'une fois les nombres *dessinés*. Une barre empilée
+  rend absurde ce qu'une colonne JSON rend seulement inexact ;
+- **le compteur est conservé à zéro plutôt que supprimé.** Zéro est la réponse, et un champ
+  absent ne la dirait pas — la même règle que les six sections toujours clefées du KPI 25.
+
+
 ## Le versionnage, vérifié en base
 
 Les tests unitaires couvrent l'ajout, le remplacement et le premier `--replace` sur un deck

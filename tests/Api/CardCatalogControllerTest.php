@@ -12,9 +12,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * Le contrat de `GET /api/{gameSlug}/cards`, vu du client.
  *
  * **Ces tests ont besoin de la base de test**, `black_wall_tcg_test`, que Doctrine dérive du
- * suffixe `_test` en environnement de test. Elle n'existait pas jusqu'ici — aucun test
- * fonctionnel n'avait encore été écrit — d'où la cible `make test-db`, qui la crée, la migre
- * et y importe le corpus (2 s, les images étant déjà sur disque).
+ * suffixe `_test` en environnement de test. Elle n'existe pas sur un clone frais : c'est
+ * `make db-test` qui la reconstruit — schéma par les migrations, comptes locaux par les
+ * fixtures, puis le corpus de cartes (~2 s, les images étant déjà sur disque).
  *
  * Le conteneur exportant `APP_ENV=dev`, le `force="true"` de `phpunit.dist.xml` ne suffit
  * pas : la commande doit passer `APP_ENV=test`, ce que fait `make test`. Lancer `php

@@ -44,7 +44,133 @@ final readonly class RiftboundAnalysisSerializer
             'curve' => $summary->costCurve,
             'domainBalance' => $summary->domainBalance,
             'meters' => $this->meters($summary),
+            'details' => $this->details($analysis),
         ];
+    }
+
+    /**
+     * Le détail, replié par défaut : les KPI que le résumé ne montre pas.
+     *
+     * **Le résumé lit 5 charges utiles sur 27.** Les 22 autres sont calculées, stockées, et
+     * n'étaient lues par personne — de la valeur payée et invisible. Ce bloc les expose sans
+     * toucher au résumé, qui reste ce qu'il est : les quelques nombres qu'on regarde en
+     * construisant. Le détail est ce qu'on ouvre quand une question précise se pose.
+     *
+     * **C'est ici et pas dans `DeckAnalysisSummary` parce que ces nombres sont du Riftbound
+     * pur** — du Might, des runes, des battlefields. Le Core stocke des charges utiles dont il
+     * ignore la forme (`.agent/database.md`) et le résumé générique ne parle que de ce que
+     * tout TCG a. Un `guaranteedPerTurn` dans le Core serait un concept de jeu remonté d'un
+     * étage.
+     *
+     * Chaque section est un titre et des lignes `label / value`, jamais un graphe : un graphe
+     * demande une décision de lecture (§12.4) et ces nombres n'en ont pas encore. Une valeur
+     * absente sort à `null` et s'affiche `—`, jamais 0 — un deck sans source de points et un
+     * deck dont on n'a pas mesuré les points ne sont pas la même chose.
+     *
+     * @return list<array{title: string, rows: list<array{label: string, value: string|null}>}>
+     */
+    private function details(DeckAnalyse $analysis): array
+    {
+        $draw = $analysis->getDrawPotential();
+        $rune = $analysis->getRunePotential();
+        $board = $analysis->getBoardPressure();
+        $combat = $analysis->getCombatModifiers();
+        $tokens = $analysis->getTokenPressure();
+        $removal = $analysis->getRemovalDensity();
+        $points = $analysis->getPointScoring();
+        $battlefields = $analysis->getBattlefieldSelection();
+        $legend = $analysis->getLegendProfile();
+        $speed = $analysis->getInteractionSpeed();
+
+        return array_values(array_filter([
+            $this->section('Self-supply', [
+                ['Extra draw, unconditional', self::count($draw, 'ceiling', 'cards')],
+                ['Cards drawing behind a trigger', self::count($draw, 'conditionalCards')],
+                ['Draws whose size is board state', self::count($draw, 'scaledCards')],
+                ['Resources added per turn', self::count($rune, 'perTurnCeiling')],
+                ['…of which guaranteed', self::count($rune, 'guaranteedPerTurn')],
+                ['…earmarked, out of the ceiling', self::count($rune, 'restrictedPerTurn')],
+            ]),
+            $this->section('Board', [
+                ['Unit copies', self::count($board, 'unitCopies')],
+                ['Printed Might', self::count($board, 'totalMight')],
+                ['Mean Might', self::number($board, 'meanMight')],
+                ['Might per rune', self::number($board, 'mightPerRune')],
+                ['Might attacking', self::count($combat, 'attackMight')],
+                ['Might defending', self::count($combat, 'defenceMight')],
+                ['Token bodies', self::count($tokens, 'tokenCopies')],
+                ['Token Might', self::count($tokens, 'tokenMight')],
+            ]),
+            $this->section('Answers', [
+                ['Removal copies', self::count($removal, 'removalCopies')],
+                ['…unconditional', self::count($removal, 'unconditionalCopies')],
+                ['Counterspells', self::count($removal, 'counterCopies')],
+                ['Playable on the opponent turn', self::count($speed, 'openCopies')],
+                ['Cheapest of those', self::count($speed, 'cheapestCost')],
+            ]),
+            $this->section('Scoring', [
+                ['Victory Score', self::count($points, 'victoryScore', 'points')],
+                ['Cards scoring a point', self::count($points, 'scoringCards')],
+                ['…without conquering or holding', self::count($points, 'offBattlefieldCopies')],
+                ['…that must be paid for', self::count($points, 'paidCards')],
+                ['Guaranteed points', self::count($points, 'guaranteedPoints')],
+                ['Battlefield points, weighted', self::number($points, 'battlefieldPoints')],
+                ['Outright win conditions', self::count($points, 'winConditionCards')],
+                ['Battlefields reachable', self::count($battlefields, 'maxInPlay')],
+                ['Legend engine from turn', self::count($legend, 'engineFromTurn')],
+            ]),
+        ]));
+    }
+
+    /**
+     * Une section, ou `null` si elle n'a rien à dire.
+     *
+     * Une section entièrement vide vient d'une analyse trop ancienne pour porter ces
+     * colonnes ; l'afficher pleine de tirets ferait passer une version pour un deck sans
+     * plateau.
+     *
+     * @param list<array{0: string, 1: string|null}> $rows
+     *
+     * @return array{title: string, rows: list<array{label: string, value: string|null}>}|null
+     */
+    private function section(string $title, array $rows): ?array
+    {
+        $filled = array_filter($rows, static fn (array $row): bool => $row[1] !== null);
+        if ($filled === []) {
+            return null;
+        }
+
+        return [
+            'title' => $title,
+            'rows' => array_map(
+                static fn (array $row): array => ['label' => $row[0], 'value' => $row[1]],
+                $rows,
+            ),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private static function count(array $payload, string $key, string $unit = ''): ?string
+    {
+        if (!array_key_exists($key, $payload) || $payload[$key] === null) {
+            return null;
+        }
+
+        return trim(((string) (int) $payload[$key]) . ' ' . $unit);
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private static function number(array $payload, string $key): ?string
+    {
+        if (!array_key_exists($key, $payload) || $payload[$key] === null) {
+            return null;
+        }
+
+        return number_format((float) $payload[$key], 2);
     }
 
     /**

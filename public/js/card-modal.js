@@ -39,6 +39,13 @@
             return;
         }
 
+        // Une vignette peut contenir ses propres commandes — les `−`/`+` du deck builder
+        // sont des `<button>` **dans** le lien. Sans cette garde, ajouter une carte ouvrirait
+        // aussi son aperçu : deux réponses à un seul clic, dont une que personne n'a demandée.
+        if (event.target.closest('button')) {
+            return;
+        }
+
         event.preventDefault();
         open(trigger);
     });
