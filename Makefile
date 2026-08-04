@@ -101,10 +101,12 @@ deck-remeasure: ## Re-measure the deck-analysis values published in the document
 
 ## kpi-coverage: Which closed-vocabulary mechanics no KPI payload ever mentions
 # The seam between the CardAst and the KPI, which had no guard: an artifact can represent a
-# mechanic perfectly and no KPI ever read it. `Empower` spent an edition there. Setting a
-# mechanic aside is allowed; setting it aside in silence is not — every one reported here
-# must have a line in document/deck-analyse/limits.md#mecaniques-ecartees.
-kpi-coverage: ## List the mechanics the KPI never surface (ARGS=--fail-on-uncovered for CI)
+# mechanic perfectly and no KPI ever read it. `Empower` spent an edition there. Reads the
+# THREE mechanic vocabularies (Keyword, Effect, Event = 114 entries) — reading only the first
+# was this guard's own bug, and it reported a quarter of the truth as the whole of it.
+# Setting a mechanic aside is allowed; setting it aside in silence is not — every family
+# reported here must have a line in document/deck-analyse/limits.md#mecaniques-ecartees.
+kpi-coverage: ## List the mechanics of the 3 closed vocabularies the KPI never surface
 	docker compose exec php php bin/console riftbound:kpi:coverage $(ARGS)
 
 ## deck-baseline: Regenerate the corpus baseline — the distribution of every KPI field

@@ -58,7 +58,30 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 )]
 final class RiftboundReportKpiCoverageCommand extends Command
 {
-    private const DICTIONARY = '/src/Plugin/Riftbound/Resources/Knowledge/KeywordDictionary.json';
+    /**
+     * Les trois vocabulaires fermés qui décrivent une **mécanique**, et la clef de leur liste.
+     *
+     * Il y en a trois et non un, et n'en auditer qu'un est l'erreur que cette commande a
+     * elle-même commise à sa première version : elle ne lisait que `KeywordDictionary`, soit
+     * **26 entrées sur 114**, et présentait ce quart comme « le vocabulaire fermé ». Le trou a
+     * été trouvé par un lecteur cherchant `[Burn]` dans le dictionnaire des mots-clés — où il
+     * n'a rien à faire : `Burn` est une **action de jeu** (règle 440), au même titre que `Stun`
+     * (423), `Buff` (426), `Add` (429) et `Predict` (436), et les actions vivent dans
+     * `EffectDictionary`. Un garde contre l'oubli qui oublie les trois quarts du vocabulaire
+     * est pire qu'aucun garde : il rassure.
+     *
+     * `TagDictionary` n'y est pas, et c'est délibéré : ses 117 entrées sont des **catégories de
+     * carte** (`Poro`, `Mech`, `Equipment`), pas des mécaniques. Elles sont déjà lues là où
+     * elles ont un sens — la dérivation des synergies de l'[étape 3](document/deck-analyse/roadmap.md#etape-3) —
+     * et les compter ici ferait passer 117 noms de créatures pour des mécaniques écartées.
+     */
+    private const DICTIONARIES = [
+        'KeywordDictionary' => 'keywords',
+        'EffectDictionary' => 'effects',
+        'EventDictionary' => 'events',
+    ];
+
+    private const KNOWLEDGE = '/src/Plugin/Riftbound/Resources/Knowledge';
     private const ARTIFACTS = '/src/Plugin/Riftbound/Resources/Knowledge/CardAst';
 
     public function __construct(
@@ -89,23 +112,25 @@ final class RiftboundReportKpiCoverageCommand extends Command
             return Command::FAILURE;
         }
 
-        $inArtifacts = $this->artifactCounts(array_keys($keywords));
-        $inPayloads = $this->payloadMentions(array_keys($keywords));
+        $ids = array_values(array_unique(array_column($keywords, 'id')));
+        $inArtifacts = $this->artifactCounts($ids);
+        $inPayloads = $this->payloadMentions($ids);
 
         $rows = [];
         $uncovered = [];
-        foreach ($keywords as $id => $name) {
-            $artifacts = $inArtifacts[$id] ?? 0;
-            $covered = ($inPayloads[$id] ?? 0) > 0;
+        foreach ($keywords as $key => $entry) {
+            $artifacts = $inArtifacts[$entry['id']] ?? 0;
+            $covered = ($inPayloads[$entry['id']] ?? 0) > 0;
             if ($artifacts > 0 && !$covered) {
-                $uncovered[] = $id;
+                $uncovered[] = $key;
             }
 
             $rows[] = [
-                'id' => $id,
-                'name' => $name,
+                'id' => $entry['id'],
+                'name' => $entry['name'],
+                'source' => $entry['source'],
                 'artifacts' => $artifacts,
-                'payloads' => $inPayloads[$id] ?? 0,
+                'payloads' => $inPayloads[$entry['id']] ?? 0,
                 'status' => $this->status($artifacts, $covered),
             ];
         }
@@ -140,8 +165,9 @@ final class RiftboundReportKpiCoverageCommand extends Command
     private function table(SymfonyStyle $io, array $rows, array $uncovered): string
     {
         $io->table(
-            ['Mot-clé', 'Nom', 'Cartes (artefacts)', 'Mentions (payloads)', 'État'],
+            ['Vocabulaire', 'Mécanique', 'Nom', 'Cartes (artefacts)', 'Mentions (payloads)', 'État'],
             array_map(static fn (array $r): array => [
+                $r['source'],
                 $r['id'],
                 $r['name'],
                 (string) $r['artifacts'],
@@ -150,8 +176,25 @@ final class RiftboundReportKpiCoverageCommand extends Command
             ], $rows),
         );
 
+        $bySource = [];
+        foreach ($rows as $row) {
+            $bySource[$row['source']]['total'] = ($bySource[$row['source']]['total'] ?? 0) + 1;
+            $bySource[$row['source']][$row['status']] = ($bySource[$row['source']][$row['status']] ?? 0) + 1;
+        }
+
+        foreach ($bySource as $source => $tally) {
+            $io->writeln(sprintf(
+                '%-10s %2d entrée(s) : %d lue(s), <comment>%d écartée(s)</comment>, %d hors artefacts',
+                $source,
+                $tally['total'],
+                $tally['lu'] ?? 0,
+                $tally['ÉCARTÉ'] ?? 0,
+                $tally['hors artefacts'] ?? 0,
+            ));
+        }
+
         $io->writeln(sprintf(
-            "\n%d mécanique(s) du vocabulaire fermé, %d <comment>écartée(s)</comment> — présentes dans les\n"
+            "\n%d mécanique(s) des trois vocabulaires fermés, %d <comment>écartée(s)</comment> — présentes dans les\n"
             . "artefacts et absentes de tout payload de KPI.\n"
             . "Écarter est permis ; écarter en silence ne l'est pas. Chacune doit avoir une ligne\n"
             . "dans document/deck-analyse/limits.md disant pourquoi.",
@@ -160,31 +203,47 @@ final class RiftboundReportKpiCoverageCommand extends Command
         ));
 
         return implode("\n", array_map(
-            static fn (array $r): string => sprintf('%s | %d | %d | %s', $r['id'], $r['artifacts'], $r['payloads'], $r['status']),
+            static fn (array $r): string => sprintf('%s | %s | %d | %d | %s', $r['source'], $r['id'], $r['artifacts'], $r['payloads'], $r['status']),
             $rows,
         ));
     }
 
     /**
-     * @return array<string, string> id => nom affiché
+     * Toutes les mécaniques des trois vocabulaires, chacune sachant d'où elle vient.
+     *
+     * Un identifiant peut vivre dans deux dictionnaires — `draw` est à la fois une action et
+     * un événement, `recycle` aussi — et la clef porte donc le vocabulaire : les deux entrées
+     * décrivent la même mécanique vue de deux côtés, et fusionner les deux effacerait
+     * lequel des deux le pipeline représente.
+     *
+     * @return array<string, array{id: string, name: string, source: string}>
      */
     private function keywords(): array
     {
-        $payload = json_decode((string) file_get_contents($this->projectDir . self::DICTIONARY), true);
-        if (!\is_array($payload) || !\is_array($payload['keywords'] ?? null)) {
-            return [];
-        }
+        $entries = [];
+        foreach (self::DICTIONARIES as $file => $key) {
+            $path = sprintf('%s%s/%s.json', $this->projectDir, self::KNOWLEDGE, $file);
+            $payload = json_decode((string) file_get_contents($path), true);
+            if (!\is_array($payload) || !\is_array($payload[$key] ?? null)) {
+                continue;
+            }
 
-        $keywords = [];
-        foreach ($payload['keywords'] as $keyword) {
-            if (\is_array($keyword) && \is_string($keyword['id'] ?? null)) {
-                $keywords[$keyword['id']] = (string) ($keyword['name'] ?? $keyword['id']);
+            foreach ($payload[$key] as $entry) {
+                if (!\is_array($entry) || !\is_string($entry['id'] ?? null)) {
+                    continue;
+                }
+
+                $entries[$file . ':' . $entry['id']] = [
+                    'id' => $entry['id'],
+                    'name' => (string) ($entry['name'] ?? $entry['id']),
+                    'source' => str_replace('Dictionary', '', $file),
+                ];
             }
         }
 
-        ksort($keywords);
+        ksort($entries);
 
-        return $keywords;
+        return $entries;
     }
 
     /**

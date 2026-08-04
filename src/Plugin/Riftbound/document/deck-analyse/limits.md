@@ -118,62 +118,83 @@ couche de simulation (`GameSimulator`) pourrait un jour la remplacer par une vra
 ## L'index des mécaniques écartées — écarter est permis, écarter en silence ne l'est pas
 
 ```bash
-php bin/console riftbound:kpi:coverage
+php bin/console riftbound:kpi:coverage      # make kpi-coverage
 ```
 
 **La couture que cette commande surveille n'avait aucun garde, et c'est la plus large du
 projet.** `report-gaps` surveille ce que la grammaire perd *en entrant* dans les artefacts ;
 `deck-analyse:remeasure` surveille ce que les documents publient. Entre les deux, personne ne
 regardait : un artefact peut représenter une mécanique parfaitement et **aucun KPI ne jamais la
-lire**. `Empower` y a passé une édition entière — 46 cartes, un moteur de Might écrit dans
-chaque artefact, et `attackUplift` répondant 0,000 sur un deck bâti dessus. Il a été trouvé par
-le guide d'un joueur, pas par le code.
+lire**. `Empower` y a passé une édition entière — 51 cartes, une capacité écrite dans chaque
+artefact, et `attackUplift` répondant 0,000 sur un deck bâti dessus.
 
 **Observé, jamais déclaré.** La couverture n'est pas une liste qu'on tient à jour : le corpus
-est analysé, les payloads sérialisés, et un mot-clé compte comme lu quand son identifiant
+est analysé, les payloads sérialisés, et une mécanique compte comme lue quand son identifiant
 **apparaît réellement** dedans. C'est le tour que `RecordingHypergeometric` joue déjà aux
-populations de tirage — regarder ce que le code fait, pas ce qu'un registre prétend. Une liste
-écrite à la main dériverait au premier KPI qui cesserait de lire quelque chose.
+populations de tirage. **Le tableau ci-dessous ne fait donc pas autorité — la commande le
+fait.** Ce document porte les *raisons* ; les chiffres se régénèrent.
 
-### Ce que ça donne (26 mécaniques du vocabulaire fermé)
+<a id="trois-vocabulaires"></a>
+### Trois vocabulaires, et l'erreur qu'a commise ce garde lui-même
 
-| État | Nb | Mots-clés |
+Sa première version ne lisait que `KeywordDictionary` et présentait ces 26 entrées comme « le
+vocabulaire fermé ». **C'était 23 % de la vérité.** Le trou a été trouvé par un lecteur
+cherchant `[Burn]` dans le dictionnaire des mots-clés — où il n'a rien à faire : `Burn` est une
+**action de jeu** (règle 440), comme `Stun` (423), `Buff` (426), `Add` (429) et `Predict` (436),
+et les actions vivent dans `EffectDictionary`.
+
+Un garde contre l'oubli qui oublie les trois quarts du vocabulaire est pire qu'aucun garde : il
+rassure.
+
+| Vocabulaire | Entrées | Lues | **Écartées** | Hors artefacts |
+|---|---|---|---|---|
+| `KeywordDictionary` | 26 | 9 | 13 | 4 |
+| `EffectDictionary` | 40 | 5 | **32** | 3 |
+| `EventDictionary` | 48 | 1 | **41** | 6 |
+| **Total** | **114** | **15** | **86** | 13 |
+
+`TagDictionary` n'y est pas, délibérément : ses 117 entrées sont des **catégories de carte**
+(`Poro`, `Mech`, `Equipment`), pas des mécaniques, et elles sont déjà lues là où elles ont un
+sens — la dérivation des synergies de l'[étape 3](roadmap.md#etape-3). Les compter ici ferait
+passer 117 noms de créatures pour des mécaniques écartées.
+
+<a id="familles-ecartees"></a>
+### Les 86 écartées, par famille et par raison
+
+Les énumérer une à une ferait une liste qui dérive à chaque régénération. Elles se rangent en
+quatre familles, et **la famille est la raison** :
+
+| Famille | Nb | Pourquoi elle est écartée | Exemples (cartes) |
+|---|---|---|---|
+| **Le jeu en cours de partie** | ~55 | La couche statique ne modélise **aucun tour joué**. `exhaust`, `ready`, `move`, `attach` décrivent ce qui arrive à un objet sur le plateau ; il n'y a pas de plateau ici. C'est le périmètre de l'[étape 6](roadmap.md#etape-6), pas une lacune de KPI | `exhaust` (172), `ready` (112), `move` (72), `attach` (55), `channel` (34) |
+| **Les déclencheurs** | ~30 | Un événement dit *quand* quelque chose se produit pendant une partie. Un KPI statique ne compte pas des occurrences, il compte des cartes — la conversion « ce deck a N cartes qui se déclenchent sur X » est possible mais n'a jamais été demandée par une question | `card_played` (220), `conquered` (74), `held` (55), `permanent_killed` (55) |
+| **Des mécaniques de deck, non modélisées** | 10 | Celles-ci **relèvent** d'un KPI et n'y sont pas. Ce sont les vraies candidates | voir ci-dessous |
+| **Doubles lectures** | — | Un identifiant peut vivre dans deux dictionnaires (`draw`, `recycle`, `banish`, `reveal` sont action **et** événement) : les deux entrées décrivent la même mécanique vue de deux côtés, et les fusionner effacerait lequel le pipeline représente | — |
+
+**Les dix qui méritent un KPI**, avec la raison de ne pas les avoir écrites :
+
+| Mécanique | Cartes | Pourquoi pas encore |
 |---|---|---|
-| **Lu** — l'AST le porte et un payload le mentionne | 9 | `action`, `reaction`, `assault`, `deflect`, `shield`, `tank`, `backline`, `flow`, `hidden` |
-| **Écarté** — l'AST le porte, aucun payload ne le mentionne | **12** | voir le tableau ci-dessous |
-| **Hors artefacts** — représenté sous une autre forme, ou absent du corpus | 5 | `deathknell`, `empowered`, `equip`, `level`, `mighty` |
-
-**« Hors artefacts » ne veut pas dire « perdu ».** `Deathknell` est écrit comme le déclencheur
-que la règle 808 en fait — `events: ["permanent_killed"]`, `reference.role: self` — et `Level`
-comme une comparaison sur les XP suivie d'un remplacement. Le sens est intégralement là ; c'est
-l'étiquette qui n'est pas émise, et c'est le bon choix : le vocabulaire fermé de sortie est
-celui des **événements**, pas celui des mots-clés.
-
-### Les douze écartées, et pourquoi
-
-| Mot-clé | Cartes | Pourquoi elle est écartée aujourd'hui |
-|---|---|---|
-| [`empower`](#empower) | 68 | **Le plus gros trou.** Un moteur de Might complet — section dédiée ci-dessous |
-| `ganking` | 53 | Modifie qui peut être choisi comme cible en combat : une **décision de combat**, pas une propriété de la liste |
-| `repeat` | 42 | Répète une capacité — multiplie un effet dont le KPI ne compte pas les résolutions |
-| `accelerate` | 39 | Coût additionnel optionnel qui change l'état d'entrée : une **décision payée**, comme `Empower` |
+| [`empower`](#empower) | 68 | Un changement d'état **payé** — le nombre de charges est une décision, pas une propriété. Section dédiée ci-dessous |
+| `ganking` | 53 | Modifie qui peut être choisi comme cible en combat : une décision de combat |
+| `recycle` | 51 | Remet des cartes en **fond** de deck — hors de portée sur 10 cartes vues, donc sans effet avant l'[étape 5](roadmap.md#etape-5) |
+| `repeat` | 42 | Répète une capacité : multiplie un effet dont aucun KPI ne compte les résolutions |
+| `accelerate` | 39 | Coût additionnel optionnel — une décision payée, comme `Empower` |
 | `temporary` | 28 | Une unité qui s'en va : le [KPI 18](kpi-board.md#kpi-18) compte des corps, pas leur durée de vie |
-| `ambush` | 23 | Permission de jeu en combat — proche du [KPI 20](kpi-permission.md#kpi-20), qui ne lit que `action` et `reaction` |
-| `weaponmaster` | 20 | Lié à l'équipement, dont rien n'est modélisé |
-| `hunt` | 15 | Déclencheur de recherche : relève de la pioche dérivée ([KPI 13](kpi-supply.md#kpi-13)) |
-| `vision` | 14 | Regarder sans piocher — ne change aucune population |
-| `quick_draw` | 6 | Ordre des dégâts en combat, comme la [réordonnancement du KPI 21](kpi-board.md#kpi-21) |
-| `legion` | 4 | Bonus conditionné par le plateau |
-| `unique` | 3 | **Faux écarté** : il *est* lu, par la [checklist de légalité](roadmap.md#etape-1) qui en fait la contrainte 825. Le payload l'écrit `uniqueNames`, donc l'observation ne le voit pas |
+| `predict` | 26 | Regarde et recycle : change l'ordre de la pile, pas sa composition |
+| `gain_xp` | 24 | Alimente `[Level]`, qu'aucun KPI ne lit non plus |
+| `burn` | 9 | Brûler alimente `burnByTurn`, une **hypothèse d'appelant** que rien ne dérive — voir [`usage-bound.md`](usage-bound.md#burn) |
+| `win_game` | 2 | **Faux écarté** : le [KPI 26](kpi-board.md#kpi-26) le compte, sous le nom `winConditionCards` |
 
-Le dernier est instructif et la limite est assumée : **la commande sur-signale**. Elle cherche
-l'identifiant tel quel, donc une mécanique lue et republiée sous un autre nom lui échappe.
-C'est un **filtre**, pas un verdict — et c'est précisément pourquoi chaque ligne atterrit ici,
-où elle est soit résolue (`unique`), soit datée d'une raison.
+Ce dernier illustre la limite du procédé, et elle est assumée : **la commande sur-signale**,
+parce qu'elle cherche l'identifiant tel quel. `unique` y paraissait écarté alors qu'il est lu
+par la [checklist de légalité](roadmap.md#etape-1) sous le nom `uniqueNames`. C'est un
+**filtre**, pas un verdict — raison de plus pour que chaque cas atterrisse ici, où il est soit
+résolu, soit daté d'une raison.
 
 **La règle qui gouverne ce tableau** : une mécanique peut rester écartée aussi longtemps qu'on
-veut, mais elle ne peut pas disparaître. Si `riftbound:kpi:coverage` en signale une qui n'a pas
-sa ligne ici, c'est le tableau qui est en retard, pas la commande.
+veut, mais elle ne peut pas disparaître. Si la commande en signale une famille que ce document
+ne nomme pas, c'est le document qui est en retard, pas la commande.
 
 <a id="empower"></a>
 ## `Empower` — 51 cartes, et ce que la mesure a corrigé de ma première lecture
