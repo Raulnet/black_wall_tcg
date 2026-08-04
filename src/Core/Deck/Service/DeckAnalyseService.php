@@ -68,6 +68,36 @@ final class DeckAnalyseService
     }
 
     /**
+     * The same analysis, **without writing a row**.
+     *
+     * It exists for the readers rather than the recorders: a corpus baseline analyses twenty
+     * decks to measure them and has nothing to remember afterwards, and `analyse()` would
+     * append twenty versions to the history each time it ran. The distinction is the same one
+     * `RiftboundDocumentedValueChecker` already makes for the remeasure command — compute
+     * today's answer, compare, throw it away — and pulling it up here is what keeps that
+     * choice from being re-implemented per plugin.
+     *
+     * @param array<string, mixed>|null $parameters overrides passed to the game analyser
+     *
+     * @throws UnsupportedDeckAnalyseException when the deck's game has no analyser
+     */
+    public function compute(Deck $deck, ?array $parameters = null): DeckAnalyseResult
+    {
+        return $this->resolveAnalyser($deck)->analyse($deck, $parameters ?? []);
+    }
+
+    /**
+     * Which KPI code answers for this deck's game — the string a baseline stores so a position
+     * read later can tell whether it is comparing two versions of the same question.
+     *
+     * @throws UnsupportedDeckAnalyseException when the deck's game has no analyser
+     */
+    public function algorithmVersionFor(Deck $deck): string
+    {
+        return $this->resolveAnalyser($deck)->algorithmVersion();
+    }
+
+    /**
      * @throws UnsupportedDeckAnalyseException
      */
     private function resolveAnalyser(Deck $deck): DeckAnalyseInterface

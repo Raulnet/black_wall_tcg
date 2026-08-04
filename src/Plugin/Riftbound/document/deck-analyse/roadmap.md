@@ -21,9 +21,9 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 |---|---|---|
 | [0](#etape-0) | Dette de cohérence : population piochable, remesure, garde paramétré | **livrée** (2026-08-04) |
 | [1](#etape-1) | Légalité structurelle en checklist, table `card_legality` | **livrée** (2026-08-04) |
-| [2](#etape-2) | Seuils **mesurés** sur le corpus (`corpusBaseline`) | à faire |
+| [2](#etape-2) | Seuils **mesurés** sur le corpus (`corpusBaseline`) | **livrée** (2026-08-04) |
 | [3](#etape-3) | Synergies dérivées de l'AST plutôt que déclarées | à faire |
-| [4](#etape-4) | Archétype comme prior déclaré, jamais comme verdict | bloquée par l'étape 2 |
+| [4](#etape-4) | Archétype comme prior déclaré, jamais comme verdict | débloquée par l'étape 2 |
 | [5](#etape-5) | Fenêtre d'analyse paramétrable au-delà de T1–T6 | à faire |
 | [6](#etape-6) | Simulation : mains, mulligan, puis parties | à faire |
 
@@ -181,21 +181,79 @@ banlist) est vérifié ailleurs, sur fixtures.
 6 listes portent un sideboard : toutes sortent en `open`, aucune en `pass`.
 
 <a id="etape-2"></a>
-## Étape 2 — des seuils mesurés, jamais choisis — à faire
+## Étape 2 — des seuils mesurés, jamais choisis — **livrée**
 
-Une **ligne de base de corpus** (`corpusBaseline`) versionnée : par KPI, la distribution
-observée (min, quartiles, max, effectif), avec sa date et son `schemaVersion`. Puis une
-lecture d'un deck **relative** à cette distribution, jamais absolue.
+Une **ligne de base de corpus** versionnée et datée : par champ de KPI, les valeurs observées,
+leurs cinq statistiques d'ordre, l'effectif, et la provenance de l'échantillon. Puis une lecture
+d'un deck **relative** à cette distribution, jamais absolue. Tout est dans le Core — rien de ce
+qui suit ne connaît une rune — et détaillé dans
+[`docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md#ligne-de-base) pour la mécanique,
+[`corpus-baseline.md`](corpus-baseline.md) pour ce que le corpus Riftbound a dit.
 
-Le corpus produit déjà des constantes que personne n'a soufflées : `bestRatio` plafonne à
-1,50 ([KPI 18](kpi-board.md#kpi-18)), aucune `attritionPressure` ne dépasse 1 (max 0,423,
-[KPI 17](kpi-resources.md#kpi-17)), `medianTurn` vaut T4 partout où il existe
-([KPI 2](kpi-draw.md#kpi-2)) — un seuil qui ne discrimine pas est une information sur le seuil.
+```bash
+make deck-baseline                            # resources/deck-baseline/riftbound.json
+make deck-position DECK="Zed Champion Deck"
+```
 
-Trois règles non négociables : le seuil est une **donnée** régénérable et datée, pas du code ;
-un percentile est un **fait**, pas un jugement ; l'**effectif** est publié avec le seuil — un
-quartile sur 20 listes préconstruites n'est pas un quartile sur le méta, et cette limite doit
-vivre dans la charge utile, pas seulement dans un document.
+### Ce qui est distribué, et pourquoi ce n'est pas « les 27 KPI »
+
+**680 chemins** sur les 25 809 champs numériques bruts d'une analyse. Les 25 129 écartés ne
+sont pas des champs : `cards` et `parameters` ne sont pas des KPI, une clef qui **nomme une
+carte** ne pose pas la même question à deux decks, une **position dans une liste** décrit une
+autre contrainte dès qu'on en insère une, et ce qui n'est ni nombre ni `null` n'a pas de
+quantile. C'est un filtre et non un registre écrit à la main, pour la raison qui a déjà décidé
+du lecteur de valeurs documentées : un registre serait une seconde copie, et une seconde copie
+dérive.
+
+### Trois règles, et ce qu'elles ont coûté
+
+1. **Le seuil est une donnée, pas du code.** Un fichier JSON suivi dans git, régénéré par
+   commande, portant sa date, son `schemaVersion`, son `algorithmVersion` et la liste nommée
+   des decks mesurés. Il est suivi et non jeté dans `var/` **parce que le diff est le garde** :
+   une distribution qui bouge sans qu'un deck soit ajouté signale un KPI qui a changé de
+   réponse — le silence que l'[étape 0.2](#etape-0) attrape un étage plus haut.
+2. **Un percentile est un fait, pas un jugement.** La sortie est un rang et son dénominateur.
+   Aucun champ `severity`, `status`, couleur ou note nulle part, et
+   `CorpusPositionReaderTest` vérifie cette **absence** — c'est le test qui protège la doctrine,
+   parce que le premier `severity` qu'on ajoutera paraîtra utile.
+3. **L'effectif est publié avec le seuil**, par chemin et non par corpus : un champ absent de
+   six decks a un effectif de 14, et compter les six manquants comme 0 publierait une médiane
+   fausse. La provenance de l'échantillon est dans le **fichier**, pas seulement ici.
+
+Les quantiles sont pris au **rang le plus proche** — chaque `q1`, `median`, `q3` publié est une
+valeur qu'un deck a produite. Les valeurs brutes sont stockées à côté du résumé, sans quoi
+« 18ᵉ sur 20 » ne serait pas dérivable de cinq nombres.
+
+### Une position ne se stocke pas
+
+Elle se calcule à la **lecture**, d'une analyse et du fichier. La stocker aurait recopié la
+ligne de base dans chaque ligne de `deck_analyse` et figé des rangs contre un corpus disparu à
+la régénération suivante. C'est un écart assumé au prompt d'origine, qui demandait un
+branchement dans les paramètres d'analyse : le prompt prévient lui-même qu'une consigne
+contredisant les trois interdits est la consigne qui a tort. Conséquence à assumer : **aucun
+rang n'est interrogeable en SQL**.
+
+### Ce que la ligne de base a trouvé
+
+- **220 champs sur 669 sont plats** (`min == max`) : un tiers de ce qu'on mesure ne distingue
+  aucun deck. C'est la moitié utile de la mesure — elle dit où il n'y a rien à colorer.
+- Le [KPI 5](kpi-draw.md#kpi-5) est **entièrement plat** : `requiredCopies` vaut 3 (le maximum
+  légal) sur les vingt decks du T4 au T6, et `null` avant — le seuil de consistance de 0,5 n'est
+  atteignable par aucun nombre de copies avant le T4.
+- **Une affirmation publiée est tombée** : `attritionPressure` était annoncée à un maximum de
+  0,423, mesurée à **0,577** (`Orn Power Nexus 9 Seals`, premier du corpus sur six des sept
+  champs du [KPI 17](kpi-resources.md#kpi-17)). Le tableau qui portait la phrase ne listait que
+  7 des 20 listes, donc `make deck-remeasure` restait vert : il vérifie ce qui est publié, pas
+  ce qui manque. C'est le trou que cette étape ferme.
+- **`bestRatio` plafonne toujours à 1,50** sur 20 listes comme sur 16
+  ([KPI 18](kpi-board.md#kpi-18)) — la constante tient.
+
+### Ce qui n'est pas livré
+
+La lecture n'est **pas branchée dans l'interface** : la page d'analyse affiche les 27 KPI sans
+les situer. Brancher 680 chemins sur les huit vues de `Query/Kpi/` demande de décider *quels*
+champs méritent d'être situés à l'écran, ce qui est une question de design et non de mesure —
+[`corpus-baseline.md`](corpus-baseline.md#ce-qui-reste) porte les trois points restants.
 
 <a id="etape-3"></a>
 ## Étape 3 — dériver les groupes de synergie — à faire
@@ -216,14 +274,16 @@ de `disjointGroups()` doit devenir **déterministe et documenté** — sinon la 
 deux probabilités selon l'ordre de balayage.
 
 <a id="etape-4"></a>
-## Étape 4 — archétype : un prior, pas un verdict — bloquée par l'étape 2
+## Étape 4 — archétype : un prior, pas un verdict — débloquée
 
 `getdesign.md` §12.3 traite déjà le Champion Legend comme le prior d'archétype et marque sa
 distribution comme **non calibrée**. Ce qui reste à faire est une classification qui **cite
 les KPI qui la produisent** et reste `null` quand aucune signature ne se dégage.
 
-Elle se calibre sur la ligne de base de l'étape 2 : **sans elle, elle n'a pas de socle et ne
-doit pas être écrite.**
+Elle se calibre sur la [ligne de base](corpus-baseline.md) de l'étape 2, qui existe désormais :
+le socle est là. Ce qui reste à décider est **quels champs signent un archétype**, et la ligne
+de base ne le décide pas — elle fournit la distribution, pas le choix des axes. Les 220 champs
+plats sont un point de départ par la négative : aucun d'eux ne peut signer quoi que ce soit.
 
 Ce que l'étape n'autorise pas : repondérer un KPI selon l'archétype. Deux KPI qui se
 contredisent, c'est voulu — les [KPI 18](kpi-board.md#kpi-18) et [21](kpi-board.md#kpi-21)

@@ -1771,9 +1771,22 @@ Marquées comme telles plutôt qu'implémentées comme réglées (principe §2.3
 - **Rendu des symboles de domaine** — dépend de `SymbolDictionary.json` ; le format (police
   d'icônes, SVG inline, sprite) n'est pas tranché. Le SVG inline est le seul qui hérite de
   `currentColor` sans contournement (§12.2).
-- **Seuils de coloration des KPI** (§15.3) — quand une probabilité devient « bonne » ou
-  « risquée » relève du métier, pas du design. Non décidable avant que le corpus de decks
-  existe ; d'ici là, aucune valeur n'est colorée.
+- ~~**Seuils de coloration des KPI** (§15.3)~~ — **tranchée le 2026-08-04 : relative à la
+  distribution du corpus, jamais absolue.** Le corpus existe (20 listes), il est mesuré par
+  `app:deck:baseline`, et la forme retenue est un **rang dans une distribution** : « 18ᵉ sur
+  20 » avec ses cinq statistiques d'ordre affichées à côté, ce qui satisfait §15.3 par
+  construction — le seuil est toujours visible parce qu'il voyage avec la valeur.
+
+  Ce qui reste refusé, et le restera : traduire ce rang en « bon » ou « risqué ». Aucune règle
+  ne fournit l'échelle, donc la charge utile ne porte ni `severity`, ni couleur, ni note — un
+  test vérifie cette absence. La coloration reste donc **hors sujet** pour les valeurs
+  elles-mêmes ; ce qui peut se colorer un jour est la **position**, et seulement quand elle est
+  montrée avec son dénominateur. Voir
+  `src/Plugin/Riftbound/document/deck-analyse/corpus-baseline.md`.
+
+  Question qui reste ouverte, elle : **quels champs méritent d'être situés à l'écran.** 680
+  champs sont distribuables, 220 d'entre eux ne distinguent aucun deck, et les afficher tous
+  ferait un mur. C'est une décision de design, pas de mesure — non tranchée.
 - **Liste fermée des intentions** (§11) — le registre est extensible par classe taggée
   `app.card_intent` ; le sélecteur d'intention doit donc être alimenté dynamiquement, pas codé en
   dur dans le template.

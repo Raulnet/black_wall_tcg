@@ -341,6 +341,7 @@ est rapportée à côté du taux.
 <!-- remeasure: powerBalance | deck=0 | energyDemanded=1 | powerDemanded=2 | powerShare%=3 | heaviestRecycle=4 | recoveryTurns=5 | runeDeckTurnover=6 | attritionPressure=7 | runeEconomy:curveClearedTurn=8 -->
 | Deck | E | P | part P | `max` | `rec` | rotation | pression | `clear` |
 |---|---|---|---|---|---|---|---|---|
+| **Orn Power Nexus 9 Seals** | 124 | 45 | **27 %** | **4** | **2** | **3,75** | **0,577** | T5 |
 | **Jayce Aurora Blue 1** | 160 | 33 | **17 %** | **4** | **2** | **2,75** | **0,423** | **T6** |
 | Lux Infinite 1 | 139 | 28 | 17 % | 4 | 2 | 2,33 | 0,359 | T5 |
 | Fiora Champion Deck | 115 | 24 | 17 % | 2 | 1 | 2,00 | 0,308 | T4 |
@@ -351,6 +352,12 @@ est rapportée à côté du taux.
 
 Les deux extrémités de l'axe sont exactement celles qu'on attend :
 
+- **Orn** est le cas extrême, et il a été trouvé par la [ligne de base](corpus-baseline.md) et
+  non par lecture : il est premier du corpus sur **six** des sept champs de ce KPI à la fois
+  (`powerDemanded`, `powerShare`, `heaviestRecycle`, `recoveryTurns`, `runeDeckTurnover`,
+  `attritionPressure`) et **dernier** sur `zeroPowerCopies` — 8 cartes sans exigence de power
+  là où la médiane du corpus est à 26. Un deck qui demande du power sur les trois quarts de sa
+  liste, et le paie sur tous les axes en même temps.
 - **Jayce** est le cas « gros dragons » : 17 % du coût imprimé en power, un `Elder Dragon` à
   4 power qui coûte **2 tours de channel** à récupérer, une rotation de 2,75 (jouer tout le
   deck recyclerait presque trois fois le rune deck entier) — et c'est aussi le deck qui
@@ -360,7 +367,7 @@ Les deux extrémités de l'axe sont exactement celles qu'on attend :
   déverrouillée dès le **T3**. Ils channèlent leurs 12 runes et n'ont plus rien à en faire à
   partir du T3 — les runes dorment.
 
-**Aucun deck du corpus n'a une pression supérieure à 1** (le maximum est 0,423). Au niveau
+**Aucun deck du corpus n'a une pression supérieure à 1** (le maximum est 0,577, Orn). Au niveau
 du *taux*, le recyclage ne dépasse donc jamais le channel : c'est la **queue** qui mord, pas
 la moyenne. Le contraste Fiora / Viktor le montre bien — Fiora a deux fois la pression de
 Viktor (0,308 contre 0,154) mais rien au-dessus de 2 power, là où Viktor concentre tout sur

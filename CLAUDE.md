@@ -157,6 +157,19 @@ php bin/console riftbound:deck-analyse:remeasure
 php bin/console riftbound:deck-analyse:remeasure --coverage   # what no tag measures
 make deck-remeasure                                           # the same, with --fail-on-drift
 
+# The corpus baseline — the only kind of threshold this project allows, because it is
+# measured rather than chosen. `app:deck:baseline` distributes every comparable KPI field
+# across a game's whole deck corpus into a TRACKED file (`resources/deck-baseline/{slug}.json`),
+# and `app:deck:position` situates one deck in it. The file is tracked on purpose: a
+# distribution that moves without a deck being added means a KPI answer moved, and the diff
+# is the only thing that says so. Both commands are generic — no game is named in either.
+# A position is a rank and its denominator, never a grade: there is no `severity`, no colour
+# and no score anywhere in the payload, and a test asserts that absence.
+php bin/console app:deck:baseline --game=riftbound
+php bin/console app:deck:position --deck="Zed Champion Deck" --extremes
+make deck-baseline                                            # GAME=riftbound by default
+make deck-position DECK="Zed Champion Deck"
+
 # Normalize raw cards.json into cards.normalized.json (does not overwrite cards.json)
 php bin/console app:riftbound:cards:normalize
 

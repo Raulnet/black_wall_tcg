@@ -4,9 +4,14 @@
 > Vendetta Shen et Zed, plus 7 listes de joueur — 2 Lux combo, 1 Jayce Aurora, 1 Baron Nashor
 > (le seul qui ajoute un battlefield au plateau), 1 Endless Jinx (le seul dont la borne
 > d'usage est non bornée de bout en bout), 1 Ivern et 1 Orn.
-> Dernière mise à jour : 2026-08-04 — [étape 0](roadmap.md#etape-0) : la population piochable
-> a son garde paramétré, et les chiffres publiés dans ces documents sont remesurés par
-> commande (`make deck-remeasure`), ce qui en a corrigé cinq.
+> Dernière mise à jour : 2026-08-04 — [étape 2](roadmap.md#etape-2) : le corpus a sa
+> [ligne de base](corpus-baseline.md) (`make deck-baseline`), 680 champs distribués dont 220
+> qui ne distinguent aucun deck, et un sixième document. Elle a défait sa première affirmation
+> publiée dès la première exécution — `attritionPressure`, annoncée à 0,423, mesurée à 0,577.
+> Avant elle, [étape 0](roadmap.md#etape-0) : la population piochable a son garde paramétré et
+> les chiffres publiés ici sont remesurés par commande (`make deck-remeasure`), ce qui en a
+> corrigé cinq ; [étape 1](roadmap.md#etape-1) : la légalité est une checklist de onze
+> contraintes portant chacune son numéro de règle.
 >
 > La couche **générique** (contrat Core ↔ plugin, entité, primitives mathématiques) est
 > décrite dans [`docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md). Ce dossier-ci
@@ -30,6 +35,7 @@
 | [`kpi-board.md`](kpi-board.md) | KPI 18, 19, 21, 23, 24, 26 — le **plateau** : Might, battlefields, combat, réponses, tokens, points | `RiftboundBoardKpi` |
 | [`kpi-permission.md`](kpi-permission.md) | KPI 20, 22, 25 — les **permissions** : tour adverse, Legend, légalité | `RiftboundPermissionKpi` |
 | [`usage-bound.md`](usage-bound.md) | `maxUses` : trash, récursion, Flow, Burn — **pas une probabilité** | `RiftboundUsageBound` |
+| [`corpus-baseline.md`](corpus-baseline.md) | La **distribution du corpus** : ce que 20 listes font sur chaque champ, et pourquoi c'est le seul seuil autorisé | `Core\Deck\Baseline\*` |
 | [`limits.md`](limits.md) | Décisions de conception, points ouverts, boucles de ressources | — |
 | [`verification.md`](verification.md) | Comment c'est vérifié, et ce que ça a trouvé | — |
 | [`roadmap.md`](roadmap.md) | Les étapes 0 à 6, ce qui est livré et ce qui ne l'est pas | — |

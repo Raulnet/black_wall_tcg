@@ -249,10 +249,22 @@ tcg-engine/
 4. `WeightUpdater` applique les nouveaux `HeuristicWeight` en base
 5. Chaque génération est archivée dans `HeuristicSnapshot`
 
-## Ressources Lua
+## Ressources hors `src/`
 
-Les scripts Lua vivent dans `resources/lua/` (hors `src/`) :
-resources/lua/ 
-├── cards/{game_slug}/{card_id}.lua 
-└── combos/{game_slug}/{combo_name}.lua
+Le dossier `resources/` porte ce qui n'est ni du code ni un fichier propre à un plugin. Un
+fichier y est **toujours clefé par le slug du jeu**, jamais par un chemin qu'un plugin
+connaîtrait : c'est ce qui permet au Core d'y écrire sans savoir qu'un plugin existe.
+
+```
+resources/
+├── lua/cards/{game_slug}/{card_id}.lua
+├── lua/combos/{game_slug}/{combo_name}.lua
+└── deck-baseline/{game_slug}.json
+```
+
+`deck-baseline/` porte la **ligne de base de corpus** de l'analyse de deck : la distribution de
+chaque champ de KPI sur tout le corpus d'un jeu, produite par `app:deck:baseline`. Elle est
+**suivie dans git** et non régénérée dans `var/`, délibérément — le seul garde contre un
+changement de pipeline qui déplace une distribution en silence est que la régénération produise
+un diff. Voir `docs/DECK_ANALYSE.md#ligne-de-base`.
 

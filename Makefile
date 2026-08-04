@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test vendor-install load-fixtures ast-report ast-gaps ast-generate
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position
 
 GAME ?= riftbound
 # Rows listed by `make ast-report`; the aggregates above them are never truncated.
@@ -98,6 +98,18 @@ decks-import: ## Import a game's deck lists as Deck/DeckCard rows (usage: make d
 # is what makes it a guard rather than a report — see document/deck-analyse/verification.md.
 deck-remeasure: ## Re-measure the deck-analysis values published in the documentation
 	docker compose exec php php bin/console riftbound:deck-analyse:remeasure --fail-on-drift $(ARGS)
+
+## deck-baseline: Regenerate the corpus baseline — the distribution of every KPI field
+# Writes the tracked file `resources/deck-baseline/$(GAME).json`. Review its diff: a
+# distribution that moved without a deck being added means a KPI answer moved.
+# See src/Plugin/Riftbound/document/deck-analyse/corpus-baseline.md.
+deck-baseline: ## Regenerate the corpus baseline of a game (GAME=riftbound)
+	docker compose exec php php bin/console app:deck:baseline --game=$(GAME) $(ARGS)
+
+## deck-position: Situate one deck in the corpus, field by field
+# DECK is an id or an exact deck name. A rank, never a grade.
+deck-position: ## Situate a deck against the corpus baseline (DECK="Zed Champion Deck")
+	docker compose exec php php bin/console app:deck:position --deck="$(DECK)" $(ARGS)
 
 ### card-import: Import cards into the database via the card:dump command
 #card-import: ## Import cards into the database via the card:dump command

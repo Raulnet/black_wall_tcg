@@ -46,7 +46,10 @@ DeckAnalyseService (Core)                     RiftboundDeckAnalyse (Plugin)
 | `src/Core/Contract/DeckAnalyseInterface.php` | Contrat par jeu, taggé `app.deck_analyse` via `#[AutoconfigureTag]` |
 | `src/Core/Deck/Analysis/DeckAnalyseResult.php` | DTO de retour (27 payloads + snapshot + paramètres) |
 | `src/Core/Deck/Entity/DeckAnalyse.php` | Entité, `ManyToOne` vers `Deck`, 30 colonnes `json` + `version` |
-| `src/Command/AnalyseDecksCommand.php` | `app:deck:analyse` — la seule commande générique du projet |
+| `src/Command/AnalyseDecksCommand.php` | `app:deck:analyse` — analyse et stocke une version |
+| `src/Command/GenerateCorpusBaselineCommand.php` | `app:deck:baseline` — mesure la distribution du corpus |
+| `src/Command/ReadCorpusPositionCommand.php` | `app:deck:position` — situe un deck dans cette distribution |
+| `src/Core/Deck/Baseline/` | La ligne de base : marcheur, distribution, magasin, lecteur de position |
 | `src/Core/Deck/Exception/UnsupportedDeckAnalyseException.php` | Aucun plugin ne réclame le jeu |
 | `src/Core/Math/Hypergeometric.php` | Primitives mathématiques, sans état, sans vocabulaire de jeu |
 | `src/Repository/DeckAnalyseRepository.php` | `findOneByDeck()` — toute la surface de requête |
@@ -151,6 +154,62 @@ deux il voulait.
 céder son numéro à une nouvelle. Sous écriture concurrente la lecture est sujette à une
 course, et c'est la contrainte d'unicité qui fait échouer le second écrivain bruyamment
 plutôt que réutiliser un numéro en silence — le bon compromis pour un outil local.
+
+<a id="ligne-de-base"></a>
+### La ligne de base de corpus — le seul endroit où un seuil a le droit d'exister
+
+`src/Core/Deck/Baseline/` mesure ce que **tout un corpus de decks** fait sur chaque champ de
+chaque KPI, et permet ensuite de situer un deck dans cette distribution. C'est générique au
+même titre que le reste : rien n'y connaît une rune ni un mulligan, la classe qui décide quoi
+mesurer ne lit que `DeckAnalyseResult`. Un second jeu a sa ligne de base le jour où il a son
+analyseur, sans une ligne à écrire ici.
+
+| Classe | Rôle |
+|---|---|
+| `CorpusValueWalker` | Aplatit une analyse en **champs comparables** — la seule classe qui décide de ce qu'on a le droit de distribuer |
+| `CorpusDistribution` | Les valeurs observées, triées, et leurs cinq statistiques d'ordre |
+| `CorpusBaselineBuilder` | Assemble un corpus analysé en une ligne de base |
+| `CorpusBaselineStore` | Lit/écrit `resources/deck-baseline/{slug}.json` |
+| `CorpusPositionReader` | Situe **une** analyse dans **une** ligne de base |
+| `CorpusPosition` | Un rang et son dénominateur — sans `severity`, sans couleur, sans note |
+
+Quatre décisions valent d'être lues avant d'y toucher, parce que chacune a une alternative
+plausible et fausse :
+
+1. **Ce qui est distribué est un filtre, pas une liste.** Un registre de champs comparables
+   écrit à la main serait une seconde copie de la forme des payloads, et une seconde copie
+   dérive — même raisonnement que le lecteur de valeurs documentées, qui lit les documents
+   plutôt qu'un registre à côté d'eux. Quatre règles suffisent : `cards` et `parameters` ne
+   sont pas des KPI, une clef qui nomme une carte n'est pas un champ, une position dans une
+   liste n'est pas un nom, et seul ce qui est nombre ou `null` a un quantile.
+2. **Les quantiles sont des statistiques d'ordre** (`rang = ceil(p × n)`), jamais des
+   interpolations : un `q1` publié est une valeur qu'un deck a produite. L'interpolation
+   linéaire habituelle publierait une médiane que le corpus ne contient pas, ce que
+   `PROJECT_GUIDELINES.md` interdit.
+3. **Les valeurs brutes sont stockées à côté du résumé.** De cinq nombres, « 18ᵉ sur 20 » n'est
+   pas dérivable. Sur vingt decks la liste coûte vingt nombres et achète un rang exact.
+4. **Une position n'est jamais persistée.** Elle se calcule à la lecture, à partir d'une analyse
+   et du fichier. La stocker recopierait la ligne de base dans chaque ligne de `deck_analyse`,
+   et figerait des rangs contre un corpus qui n'existe plus dès la régénération suivante —
+   exactement le mode de panne que la remesure du plugin existe pour attraper, recréé un étage
+   plus bas. Conséquence à assumer : aucun rang n'est interrogeable en SQL.
+
+Le fichier est **suivi dans git**, et c'est la contrepartie de la décision 4 : le seul garde
+contre un changement de pipeline qui déplace une distribution en silence est que la
+régénération produise un **diff**. `tests/Core/Deck/Baseline/TrackedBaselineTest.php` balaie le
+dossier — pas un fichier nommé — et redérive chaque résumé de ses propres valeurs, ce qui rend
+visible tout quantile retouché à la main.
+
+```bash
+php bin/console app:deck:baseline --game=riftbound            # make deck-baseline
+php bin/console app:deck:baseline --game=riftbound --dry-run  # mesure, n'écrit rien
+php bin/console app:deck:position --deck="Zed Champion Deck"  # make deck-position DECK=…
+php bin/console app:deck:position -d 12 --extremes --format=json
+```
+
+Ce que la ligne de base **donne** sur le corpus Riftbound — 680 chemins, 220 champs plats, et
+les affirmations publiées qu'elle a défaites — vit dans le plugin, à côté du corpus qu'elle
+décrit : [`corpus-baseline.md`](../src/Plugin/Riftbound/document/deck-analyse/corpus-baseline.md).
 
 ## 3. Ajouter un jeu
 
