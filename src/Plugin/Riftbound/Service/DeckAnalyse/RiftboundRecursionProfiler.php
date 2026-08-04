@@ -89,7 +89,88 @@ final class RiftboundRecursionProfiler
                 ? $this->collectBattlefieldTokens($abilities)
                 : ['added' => 0, 'replaced' => 0],
             resourceSources: is_array($abilities) ? $this->collectResourceSources($abilities) : [],
+            friendlyFilters: is_array($abilities) ? $this->collectFriendlyFilters($abilities) : [],
         );
+    }
+
+    /**
+     * Every filter this card points at **its own side** while narrowing on a tag or a keyword.
+     *
+     * This is the generalisation `roadmap.md#etape-3` asks for: the recursion filters of
+     * `maxUses` already pair an enabler with its beneficiaries, and *any* filter naming a tag
+     * or a keyword pairs the same way. `Mech Buddy` reading `tags: ["Mech"]` on a friendly
+     * target is saying, in the closed vocabulary of the AST, "the Mechs of your deck are what
+     * I am for".
+     *
+     * Three restrictions, each of which removes something that is **not** a synergy:
+     *
+     * 1. **`controller: "enemy"` is dropped.** "Kill an enemy Mech" is a targeting restriction
+     *    on the opponent's board, not a statement about this deck. It is the single largest
+     *    source of false pairs — `cardTypeIds` + `controller` account for 875 and 527 of the
+     *    corpus filters, and almost all of them point across the table.
+     * 2. **A filter narrowing only on `cardTypeIds` is dropped.** "A friendly unit" names half
+     *    the deck: it pairs with everything, so it distinguishes nothing. Only `tags` and
+     *    `hasKeywordIds` name a *subset a deck is built around*.
+     * 3. **Nothing is inferred from the rules text**, here as everywhere: an unparsed clause
+     *    yields no filter and therefore no synergy, which under-reports and never invents.
+     *
+     * Measured on the corpus: **62 cards of 1 180** carry such a filter, over the tags
+     * `Equipment` (22), `Mech` (14), `Poro` (9), `Bird`/`Cat`/`Dog` (8 each), `Teemo`,
+     * `Dragon`, `Sand Soldier`, `Gold`, `Shadow Clone`, `Ivern`, and the keywords `hidden`
+     * (10), `temporary` (7), `tank` (1). That it is 62 and not 600 is itself the finding: the
+     * tribal axis is narrow in this game.
+     *
+     * @param array<array-key, mixed> $abilities
+     *
+     * @return list<array{tags: list<string>, keywordIds: list<string>}>
+     */
+    private function collectFriendlyFilters(array $abilities): array
+    {
+        $filters = [];
+        $this->walkFriendlyFilters($abilities, $filters);
+
+        return $filters;
+    }
+
+    /**
+     * @param array<array-key, mixed>                                     $node
+     * @param list<array{tags: list<string>, keywordIds: list<string>}>&   $filters
+     */
+    private function walkFriendlyFilters(array $node, array &$filters): void
+    {
+        foreach ($node as $key => $value) {
+            if (!is_array($value)) {
+                continue;
+            }
+
+            if ($key === 'filter') {
+                $filter = $this->friendlyFilter($value);
+                if ($filter !== null) {
+                    $filters[] = $filter;
+                }
+            }
+
+            $this->walkFriendlyFilters($value, $filters);
+        }
+    }
+
+    /**
+     * @param array<array-key, mixed> $filter
+     *
+     * @return array{tags: list<string>, keywordIds: list<string>}|null
+     */
+    private function friendlyFilter(array $filter): ?array
+    {
+        if (($filter['controller'] ?? null) === 'enemy') {
+            return null;
+        }
+
+        $tags = array_map($this->slug(...), $this->stringList($filter['tags'] ?? []));
+        $keywordIds = $this->stringList($filter['hasKeywordIds'] ?? []);
+
+        return $tags === [] && $keywordIds === []
+            ? null
+            : ['tags' => $tags, 'keywordIds' => $keywordIds];
     }
 
     /**

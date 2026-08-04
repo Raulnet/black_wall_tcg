@@ -65,7 +65,7 @@ tours supposerait qu'on joue la carte dès qu'elle est payable, ce qui est une d
 
 | # | Méthode | Ce qu'il répond |
 |---|---|---|
-| 6 | `comboProbabilities` | P(réunir ≥1 carte de **chaque** groupe d'une combo), par tour |
+| 6 | `comboProbabilities` | P(réunir ≥1 carte de **chaque** groupe d'une combo), par tour — groupes **dérivés de l'AST** depuis l'[étape 3](roadmap.md#etape-3) |
 
 <a id="plateau"></a>
 ## Plateau — unités et battlefields

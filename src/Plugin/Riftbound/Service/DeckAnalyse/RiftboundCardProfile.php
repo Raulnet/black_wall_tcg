@@ -66,6 +66,11 @@ final readonly class RiftboundCardProfile
      *                                                         Energy or Power this card adds to
      *                                                         the Rune Pool (166.1), never
      *                                                         channelled from the Rune Deck
+     * @param list<array{tags: list<string>, keywordIds: list<string>}> $friendlyFilters
+     *                                                         every filter this card points at
+     *                                                         **its own side** while narrowing
+     *                                                         on a tag or a keyword — what makes
+     *                                                         it care about a subset of the deck
      */
     public function __construct(
         public string $originId,
@@ -87,7 +92,33 @@ final readonly class RiftboundCardProfile
         public int $winConditions = 0,
         public array $battlefieldTokens = ['added' => 0, 'replaced' => 0],
         public array $resourceSources = [],
+        public array $friendlyFilters = [],
     ) {
+    }
+
+    /**
+     * The tags and keywords this card asks of its own side, flattened and deduplicated.
+     *
+     * A card naming any of these is a **beneficiary** of this one — the same filter →
+     * classification pairing that types the recursion in `maxUses`, applied to synergy rather
+     * than to trash access. It is a *pairing*, not a score: nothing here says how much the
+     * synergy is worth, because nothing in the rules supplies that scale.
+     *
+     * @return array{tags: list<string>, keywordIds: list<string>}
+     */
+    public function friendlyDemand(): array
+    {
+        $tags = [];
+        $keywordIds = [];
+        foreach ($this->friendlyFilters as $filter) {
+            $tags = [...$tags, ...$filter['tags']];
+            $keywordIds = [...$keywordIds, ...$filter['keywordIds']];
+        }
+
+        return [
+            'tags' => array_values(array_unique($tags)),
+            'keywordIds' => array_values(array_unique($keywordIds)),
+        ];
     }
 
     /**

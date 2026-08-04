@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\DeckAnalyse;
 
+use App\Core\Deck\Analysis\DeckAnalyseResult;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Game\Entity\Classification;
@@ -49,6 +50,10 @@ final class RiftboundDeckAnalyseTest extends TestCase
     private const ANNIE = 'ogn-003-298';
     private const TIBBERS = 'ogn-004-298';
     private const BLADE = 'ogn-005-298';
+
+    /** Fixture tribale : le payoff qui trouve sa tribu, et celui qui ne la trouve pas. */
+    private const PORO_WARDEN = 'ogn-400-298';
+    private const SHADOW_RECRUITER = 'ogn-401-298';
     private const FILLER = 'ogn-006-298';
     /** Plays a gear from the trash — the `a` determiner of the play-from-trash shape. */
     private const PHOENIX = 'ogn-011-298';
@@ -113,7 +118,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
             new RiftboundDeckCompositionBuilder(),
             new RiftboundDrawKpi($hypergeometric),
             new RiftboundResourceKpi($hypergeometric, $profiler),
-            new RiftboundComboKpi($hypergeometric),
+            new RiftboundComboKpi($hypergeometric, $profiler),
             new RiftboundUsageBound($profiler),
             new RiftboundBoardKpi($hypergeometric, $profiler),
             new RiftboundPermissionKpi(
@@ -384,9 +389,29 @@ final class RiftboundDeckAnalyseTest extends TestCase
      * Zone and is playable from there (rules 108.3.d, 419.1.a). It is never drawn for, so
      * the pair collapses to the probability of drawing the gear: 1 − C(37,5)/C(40,5).
      */
+    /**
+     * Les combos d'une seule origine.
+     *
+     * Le KPI 6 répond maintenant sur trois axes — les groupes déclarés, la paire par défaut
+     * de 103.2.a, et le croisement avec la borne d'usage — et un test qui compare la liste
+     * entière mesurerait les trois à la fois. Filtrer sur `source` est ce qui garde chaque
+     * cas sur la question qu'il pose.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function combosFrom(DeckAnalyseResult $result, string $source): array
+    {
+        return array_values(array_filter(
+            $result->comboProbabilities,
+            static fn (array $combo): bool => $combo['source'] === $source,
+        ));
+    }
+
     public function test_it_calculates_the_combo_probabilities(): void
     {
-        $result = $this->analyser->analyse($this->deck)->comboProbabilities;
+        // Filtré sur la source : le KPI répond désormais sur trois axes, et celui-ci
+        // n'interroge que la paire de 103.2.a. Les combos de récursion ont leur propre test.
+        $result = $this->combosFrom($this->analyser->analyse($this->deck), RiftboundComboKpi::SOURCE_DEFAULT);
 
         self::assertCount(1, $result);
         self::assertSame('champion_gear', $result[0]['name']);
@@ -484,9 +509,9 @@ final class RiftboundDeckAnalyseTest extends TestCase
                 'name' => 'swallowed',
                 'groups' => [[self::FIRESTORM, self::BLADE], [self::BLADE]],
             ]],
-        ])->comboProbabilities;
+        ]);
 
-        self::assertSame([], $result);
+        self::assertSame([], $this->combosFrom($result, RiftboundComboKpi::SOURCE_DECLARED));
     }
 
     /**
@@ -1543,7 +1568,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
         ]);
 
         self::assertArrayNotHasKey(self::BLADE, $result->openingHandProbabilities);
-        self::assertSame([], $result->comboProbabilities);
+        self::assertSame([], $this->combosFrom($result, RiftboundComboKpi::SOURCE_DEFAULT));
     }
 
     /** More copies than the sideboard holds describes a deck the player could not build. */
@@ -2195,6 +2220,132 @@ final class RiftboundDeckAnalyseTest extends TestCase
         );
     }
 
+    /**
+     * Le croisement de l'étape 3 : la borne dit **combien de fois**, le KPI 6 dit **quand les
+     * pièces sont réunies**, et les deux ne se rencontrent jamais dans un même nombre.
+     *
+     * `usage-bound.md#ce-qui-reste` nomme le piège : replier la probabilité dans la borne
+     * rendrait celle-ci probabiliste par accident. Ce test est ce qui garde les deux axes
+     * séparés — il vérifie que `maxUses` reste un compte entier et que la probabilité vit
+     * dans l'autre payload, en nommant sa cible.
+     *
+     * Ici l'enabler est Annie, qui est le Chosen Champion : son groupe est `guaranteed`, donc
+     * l'assemblage se réduit à « tenir un Firestorm », soit `1 − C(37,5)/C(40,5)`. C'est la
+     * lecture juste — la copie de Champion Zone n'est jamais tirée (108.3.d, 419.1.a).
+     */
+    public function test_the_usage_bound_and_its_assembly_probability_stay_two_numbers(): void
+    {
+        $result = $this->analyser->analyse($this->deck);
+
+        $recursion = $this->combosFrom($result, RiftboundComboKpi::SOURCE_RECURSION);
+        $firestorm = array_values(array_filter(
+            $recursion,
+            static fn (array $combo): bool => $combo['target'] === self::FIRESTORM,
+        ));
+
+        self::assertCount(1, $firestorm, 'Une combo par carte que la borne fait monter.');
+        self::assertSame('recursion:' . self::FIRESTORM, $firestorm[0]['name']);
+
+        // Groupe 0 = la cible, et elle vient en premier pour que `disjointGroups()` la lui
+        // laisse si jamais elle enclenchait aussi son propre retour.
+        self::assertSame([self::FIRESTORM], $firestorm[0]['groups'][0]['cards']);
+        self::assertSame(3, $firestorm[0]['groups'][0]['copies']);
+        self::assertFalse($firestorm[0]['groups'][0]['guaranteed']);
+
+        self::assertSame([self::ANNIE], $firestorm[0]['groups'][1]['cards']);
+        self::assertTrue($firestorm[0]['groups'][1]['guaranteed'], 'Annie est en Champion Zone.');
+
+        self::assertEqualsWithDelta(1 - 435897 / 658008, $firestorm[0]['byTurn'][1], 1e-6);
+
+        // Les deux natures, côte à côte et jamais fondues : la borne reste un entier.
+        self::assertSame(6, $result->maxUses[self::FIRESTORM]['maxUses']);
+        self::assertIsInt($result->maxUses[self::FIRESTORM]['maxUses']);
+        self::assertArrayNotHasKey('probability', $result->maxUses[self::FIRESTORM]);
+        self::assertArrayNotHasKey('byTurn', $result->maxUses[self::FIRESTORM]);
+    }
+
+    /**
+     * Une carte dont la borne monte **sans carte tierce** — Flow, un retour `self`, ou une
+     * permission générale — n'a pas de combo : il n'y a pas de seconde pièce à réunir.
+     * Sur le corpus, 14 cartes sont dans ce cas.
+     */
+    public function test_a_bound_lifted_without_an_enabler_produces_no_combo(): void
+    {
+        $result = $this->analyser->analyse($this->deck);
+
+        $targets = array_column($this->combosFrom($result, RiftboundComboKpi::SOURCE_RECURSION), 'target');
+
+        self::assertSame([], $result->maxUses[self::TIBBERS]['enablers']);
+        self::assertNotContains(self::TIBBERS, $targets);
+    }
+
+    /**
+     * KPI 6 — les groupes cessent d'être déclarés : le payoff réclame un tag, le deck fournit
+     * les porteurs, et l'appariement est celui qui type déjà la récursion dans `maxUses`.
+     *
+     * `Poro Warden` (2 copies) contre les 28 `Poro Snack`. Au T1, 5 cartes vues sur 40 :
+     * `P(les deux) = (C(40,5) − C(38,5) − C(12,5) + C(10,5)) / C(40,5)`.
+     */
+    public function test_it_derives_a_combo_from_a_payoff_and_the_tag_it_demands(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithTribalPayoff());
+        $tribal = $this->combosFrom($result, RiftboundComboKpi::SOURCE_TRIBAL);
+
+        $found = array_values(array_filter(
+            $tribal,
+            static fn (array $combo): bool => $combo['target'] === self::PORO_WARDEN,
+        ));
+
+        self::assertCount(1, $found);
+        self::assertFalse($found[0]['orphan']);
+        self::assertSame([self::PORO_WARDEN], $found[0]['groups'][0]['cards']);
+        self::assertSame(2, $found[0]['groups'][0]['copies']);
+        self::assertSame([self::FILLER], $found[0]['groups'][1]['cards']);
+        self::assertSame(28, $found[0]['groups'][1]['copies']);
+
+        $expected = (658008 - 501942 - 792 + 252) / 658008;
+        self::assertEqualsWithDelta($expected, $found[0]['byTurn'][1], 1e-6);
+    }
+
+    /**
+     * Le cas que l'étape 3 réclame explicitement : un payoff **sans bénéficiaire** est un fait
+     * sur le deck, et le taire serait le contraire de le rapporter.
+     *
+     * Il sort avec `orphan: true`, la demande qu'il exprime, et **aucun** `byTurn` — il n'y a
+     * pas de probabilité à publier quand il n'y a rien à réunir. C'est la forme que
+     * `Zed Champion Deck` porte dans le corpus avec son payoff `Shadow Clone`.
+     */
+    public function test_a_payoff_without_a_single_beneficiary_is_reported_as_orphan(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithTribalPayoff());
+        $tribal = $this->combosFrom($result, RiftboundComboKpi::SOURCE_TRIBAL);
+
+        $orphans = array_values(array_filter($tribal, static fn (array $c): bool => $c['orphan']));
+
+        self::assertCount(1, $orphans);
+        self::assertSame(self::SHADOW_RECRUITER, $orphans[0]['target']);
+        self::assertSame(['shadow_clone'], $orphans[0]['demands']['tags']);
+        self::assertSame([], $orphans[0]['groups']);
+        self::assertSame([], $orphans[0]['byTurn'], 'Rien à réunir, donc rien à publier.');
+    }
+
+    /**
+     * Un payoff qui porte lui-même le tag qu'il réclame reste dans **son** groupe : sans cette
+     * exclusion, la combo répondrait « probabilité de tenir cette carte » sous un nom qui
+     * promet une synergie.
+     */
+    public function test_a_payoff_is_never_its_own_beneficiary(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithTribalPayoff());
+        $tribal = $this->combosFrom($result, RiftboundComboKpi::SOURCE_TRIBAL);
+
+        foreach ($tribal as $combo) {
+            foreach ($combo['groups'][1]['cards'] ?? [] as $beneficiary) {
+                self::assertNotSame($combo['target'], $beneficiary);
+            }
+        }
+    }
+
     /** Usage bound — the recursion is typed: a unit gains nothing from a spell-only return. */
     public function test_a_recursion_effect_does_not_reach_a_card_of_another_type(): void
     {
@@ -2511,6 +2662,38 @@ final class RiftboundDeckAnalyseTest extends TestCase
 
         $this->addCard($deck, 'main', 1, self::RICHES, 'Endless Riches', 3, null, [$chaos], ['spell']);
         $this->addCard($deck, 'main', 39, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit']);
+        $this->addCard($deck, 'rune', 12, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
+
+        return $deck;
+    }
+
+    /**
+     * Le deck tribal de l'étape 3, et la seule fixture du projet construite pour un chemin de
+     * code plutôt que copiée d'une vraie liste.
+     *
+     * **Elle est ici et non dans `Resources/Decks/`, délibérément.** La ligne de base du corpus
+     * publie dans sa charge utile que ses 22 listes sont un échantillon de *construction* fait
+     * de listes importées ; un deck assemblé pour exercer un appariement n'en est pas une, et
+     * l'y verser ferait décrire par les quantiles 21 vraies listes plus une invention. Le
+     * corpus reste ce qu'il dit être ; le chemin de code est couvert ici.
+     *
+     * Elle porte les deux cas, et le second est celui qui compte :
+     *
+     * - **`Poro Warden`** réclame les `Poro` et le deck en tient 28 exemplaires — un payoff qui
+     *   trouve sa tribu ;
+     * - **`Shadow Recruiter`** réclame les `Shadow Clone` et le deck n'en tient **aucun** —
+     *   la synergie orpheline, la forme exacte que `Zed Champion Deck` porte dans le corpus.
+     *   Sans elle, ce défaut de construction sortirait en silence.
+     */
+    private function deckWithTribalPayoff(): Deck
+    {
+        $deck = (new Deck())->setName('Tribal')->setGame((new Game())->setSlug('riftbound'));
+        $chaos = $this->domain('chaos');
+
+        $this->addCard($deck, 'main', 2, self::PORO_WARDEN, 'Poro Warden', 3, 1, [$chaos], ['unit'], 2);
+        $this->addCard($deck, 'main', 1, self::SHADOW_RECRUITER, 'Shadow Recruiter', 3, 1, [$chaos], ['unit'], 2);
+        $this->addCard($deck, 'main', 28, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit'], 1, ['Poro']);
+        $this->addCard($deck, 'main', 9, self::SAI_SCOUT, 'Sai Scout', 1, null, [$chaos], ['unit'], 2);
         $this->addCard($deck, 'rune', 12, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
 
         return $deck;

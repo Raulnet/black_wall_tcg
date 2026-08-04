@@ -246,6 +246,16 @@ final class RiftboundDrawablePopulationTest extends TestCase
     {
         $arguments = [];
         foreach ((new \ReflectionMethod($kpi, $method))->getParameters() as $parameter) {
+            // Un paramètre **optionnel** est laissé à son défaut, et le balayage s'arrête là.
+            // C'est le cas du `$maxUses` du KPI 6, qui reçoit la borne d'usage pour en tirer
+            // les combos de récursion : son défaut vide est la forme « rien à croiser », donc
+            // le garde observe quand même toutes les populations que le KPI échantillonne
+            // seul. La sévérité qui compte est gardée intacte juste en dessous — un paramètre
+            // **obligatoire** d'un type inconnu fait toujours échouer, bruyamment.
+            if ($parameter->isOptional()) {
+                break;
+            }
+
             $type = $parameter->getType();
             $name = $type instanceof \ReflectionNamedType ? $type->getName() : null;
 

@@ -22,7 +22,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [0](#etape-0) | Dette de cohérence : population piochable, remesure, garde paramétré | **livrée** (2026-08-04) |
 | [1](#etape-1) | Légalité structurelle en checklist, table `card_legality` | **livrée** (2026-08-04) |
 | [2](#etape-2) | Seuils **mesurés** sur le corpus (`corpusBaseline`) | **livrée** (2026-08-04) |
-| [3](#etape-3) | Synergies dérivées de l'AST plutôt que déclarées | à faire |
+| [3](#etape-3) | Synergies dérivées de l'AST plutôt que déclarées | **livrée** (2026-08-04) |
 | [4](#etape-4) | Archétype comme prior déclaré, jamais comme verdict | débloquée par l'étape 2 |
 | [5](#etape-5) | Fenêtre d'analyse paramétrable au-delà de T1–T6 | à faire |
 | [6](#etape-6) | Simulation : mains, mulligan, puis parties | à faire |
@@ -288,22 +288,65 @@ champs méritent d'être situés à l'écran, ce qui est une question de design 
 [`corpus-baseline.md`](corpus-baseline.md#ce-qui-reste) porte les trois points restants.
 
 <a id="etape-3"></a>
-## Étape 3 — dériver les groupes de synergie — à faire
+## Étape 3 — dériver les groupes de synergie — **livrée**
 
-Le [KPI 6](kpi-combo.md#kpi-6) sait déjà répondre ; ce qui manque, c'est **l'entrée**. Les
-groupes sont déclarés à la main via le paramètre `combos`, et la combo par défaut
-(champion × gear) est muette sur 5 decks sur 15.
+Le [KPI 6](kpi-combo.md#kpi-6) savait déjà répondre ; ce qui manquait était **l'entrée**. Elle
+vient maintenant de l'AST, par deux chemins, et chaque entrée porte un `source` — détail dans
+[`kpi-combo.md`](kpi-combo.md#sources).
 
-À construire : dériver des groupes candidats depuis l'AST (le profileur sait déjà lire un
-filtre de nœud — c'est ce qui fait marcher le typage de la récursion dans `maxUses`), compter
-les activateurs et les bénéficiaires, repérer les synergies orphelines, et croiser `maxUses`
-avec le KPI 6 en **deux champs distincts** — [`usage-bound.md`](usage-bound.md#ce-qui-reste)
-prévient du piège : un seul nombre rendrait la borne probabiliste par accident.
+- `default` — la paire champion × gear de 103.2.a : **14** entrées ;
+- `recursion` — une carte contre celles qui la ramènent du trash : **47** ;
+- `tribal` — un payoff contre le sous-ensemble qu'il réclame : **10**, dont 1 orpheline.
 
-Interdits propres à l'étape : pas de « score de synergie » (pondérer une arête serait un poids
-inventé), pas de copies virtuelles ([le piège](usage-bound.md#copies-virtuelles)), et l'ordre
-de `disjointGroups()` doit devenir **déterministe et documenté** — sinon la même liste donnera
-deux probabilités selon l'ordre de balayage.
+**Decks muets : 8 → 5 sur 22.**
+
+*(Écrit en liste et non en tableau à dessein : le lecteur de
+[`verification.md`](verification.md#remesure) rattache tout tableau au dernier titre « corpus »
+rencontré, et celui-ci compte des combos, pas des decks — il ferait baisser un indicateur de
+couverture sans que rien ne soit moins vérifié.)*
+
+### Ce que la mesure a démenti dans l'énoncé
+
+L'étape supposait que dériver les groupes comblerait le silence du KPI 6. **Ce n'est pas ce
+que le corpus dit** : seules **62 cartes sur 1 180** portent un filtre ami restreint par tag ou
+mot-clé, et elles ne touchent que 4 decks. L'axe tribal est étroit dans ce jeu, et le mesurer
+était la seule façon de l'apprendre. Le croisement avec `maxUses` porte plus loin — 49 cartes
+sur 5 decks — mais pas partout non plus : 14 cartes voient leur borne monter par `Flow`, par
+un retour `self` ou par une permission générale, sans seconde pièce à réunir.
+
+### Les deux natures, et le piège tenu par la structure
+
+`maxUses` dit **combien de fois** ; la combo `recursion` dit **quand les pièces sont
+réunies**. Une borne de 5 atteinte 26 % du temps ne fait pas 1,3 exécution — ce nombre ne
+répondrait à aucune question. La probabilité vit donc dans `comboProbabilities` avec un champ
+`target`, la borne garde sa colonne et reste un entier, et un test vérifie que le payload de
+la borne ne contient ni `probability` ni `byTurn`.
+
+### Une orpheline est publiée
+
+`Zed Champion Deck` tient un payoff `Shadow Clone` et aucune carte à ce tag.
+`disjointGroups()` ferait tomber la combo en silence ; elle sort avec `orphan: true` et
+**aucun `byTurn`** — inventer une probabilité (0 ? `null` ?) ferait passer un fait de
+construction pour une mesure.
+
+### Les trois interdits de l'étape, tenus
+
+Pas de score de synergie — des comptes et des groupes, jamais un poids d'arête. Pas de copies
+virtuelles ([le piège](usage-bound.md#copies-virtuelles)). Et l'ordre de `disjointGroups()`
+est **déterministe et documenté** : les combos dérivées suivent l'ordre d'insertion du main
+deck, et dans chaque combo la **cible vient en premier**, pour qu'un payoff portant le tag
+qu'il réclame reste dans son propre groupe.
+
+### La fixture tribale, et pourquoi elle n'est pas dans le corpus
+
+Quatre decks seulement portent un payoff tribal, et aucun ne porte le cas mot-clé. Le chemin
+est donc couvert par une fixture (`deckWithTribalPayoff()`), **délibérément hors de
+`Resources/Decks/`** : la [ligne de base](corpus-baseline.md) publie que ses 22 listes sont un
+échantillon de *construction* fait de listes importées, et un deck assemblé pour exercer un
+appariement n'en est pas une. Le corpus reste ce qu'il dit être.
+
+**Ce qui aiderait vraiment** : une vraie liste tribale — `Equipment`, `Mech`, `Poro` ou
+`hidden` sont les quatre axes que le corpus n'exerce presque pas.
 
 <a id="etape-4"></a>
 ## Étape 4 — archétype : un prior, pas un verdict — débloquée

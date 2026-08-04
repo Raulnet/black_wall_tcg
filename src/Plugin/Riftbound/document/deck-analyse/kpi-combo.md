@@ -63,14 +63,89 @@ ne modélise pas encore — voir [`limits.md`](limits.md).
 Le coût est en `2^n` termes, `n` étant le nombre de groupes qu'un humain a déclarés pour
 une combo : une poignée de termes, pas un coût.
 
+<a id="sources"></a>
+## Quatre origines, et le champ qui les empêche d'être lues comme une seule
+
+Depuis l'[étape 3](roadmap.md#etape-3), les groupes ne sont plus seulement déclarés. Chaque
+entrée porte un `source`, et ce n'est pas décoratif : moyenner une paire générique de 103.2.a
+avec un vrai assemblage de boucle produirait un nombre qui ne répond à rien.
+
+| `source` | D'où viennent les groupes | Corpus (22 listes) |
+|---|---|---|
+| `declared` | Le paramètre `combos`, écrit par l'appelant | — |
+| `default` | La paire champion × gear de 103.2.a, faute de mieux | 14 |
+| `recursion` | Une carte **contre celles qui la ramènent du trash** | **47** |
+| `tribal` | Un payoff **contre le sous-ensemble qu'il réclame** par tag ou mot-clé | **10**, dont 1 orpheline |
+
+Les decks muets passent de **8 à 5 sur 22**.
+
+<a id="recursion"></a>
+### `recursion` — le croisement avec la borne d'usage
+
+Le point 2 de [« Ce qui reste »](usage-bound.md#ce-qui-reste), et son piège tenu par la
+structure. La borne dit **combien de fois** une carte peut être exécutée, en supposant les
+enablers en main ; cette combo dit **quand les pièces sont réunies**. Les deux ne se
+rencontrent jamais dans un même nombre :
+
+```
+Baron Do Mf Things   Mindsplitter    borne = 5     assemblage T6 = 0,2585
+Endless Jinx         Stacked Deck    borne = ∞     assemblage T6 = 0,3459
+Rumble               Dangerous Duo   borne = 5     assemblage T6 = 0,6002
+```
+
+Une borne de 5 atteinte 26 % du temps **ne fait pas 1,3 exécution**. `maxUses` garde sa
+colonne et reste un entier ; la probabilité vit ici avec un champ `target` pour que le lecteur
+pose les deux côte à côte lui-même.
+
+**49 cartes sur 5 decks** ont un enabler nommé. Les 14 autres dont la borne monte le doivent à
+`Flow`, à un retour `self` ou à une permission générale — aucune seconde pièce à réunir, donc
+aucune combo, et le code le refuse explicitement.
+
+<a id="tribal"></a>
+### `tribal` — dériver les groupes au lieu de les déclarer
+
+Un filtre de l'AST qui vise **son propre camp** en nommant un tag ou un mot-clé désigne le
+sous-ensemble du deck que la carte sert. C'est l'appariement qui type déjà la récursion dans
+`maxUses`, appliqué à la synergie : un filtre d'un côté, des classifications de l'autre, et
+rien de deviné du texte de règles.
+
+Trois restrictions, chacune retirant ce qui **n'est pas** une synergie : `controller: enemy`
+(« tuer une unité Mech adverse » vise l'autre côté de la table), un filtre qui ne narrowe que
+sur `cardTypeIds` (« une unité amie » nomme la moitié du deck, donc ne distingue rien), et
+tout ce qui n'est pas dans l'AST.
+
+**Le chiffre est le résultat** : **62 cartes sur 1 180** portent un tel filtre, sur les tags
+`Equipment` (22), `Mech` (14), `Poro` (9), `Bird`/`Cat`/`Dog` (8 chacun), `Teemo`, `Dragon`,
+`Sand Soldier`, `Gold`, `Shadow Clone`, `Ivern`, et les mots-clés `hidden` (10), `temporary`
+(7), `tank` (1). Que ce soit 62 et non 600 dit que **l'axe tribal est étroit dans ce jeu** —
+quatre decks du corpus en portent un.
+
+**Un compte, jamais un score.** Pondérer l'arête « Mech Buddy → Mech » demanderait un poids
+qu'aucune règle ne fournit.
+
+<a id="orphelines"></a>
+### Une synergie orpheline est publiée, pas jetée
+
+`Zed Champion Deck` tient un payoff `Shadow Clone` et **aucune carte à ce tag**. C'est le
+défaut de construction le plus utile qu'on puisse signaler, et `disjointGroups()` le ferait
+disparaître en silence — un groupe vide fait tomber la combo entière.
+
+Il sort donc par l'autre porte : `orphan: true`, la demande exprimée, et **aucun `byTurn`**.
+Il n'y a pas de probabilité à publier quand il n'y a rien à réunir, et en inventer une (0 ?
+`null` ?) ferait passer un fait de construction pour une mesure.
+
 <a id="paire-par-defaut"></a>
-## La combo par défaut n'existe pas partout
+## La combo par défaut décrit la règle, pas le deck
 
-5 decks du corpus sur 15 n'ont aucun gear en main deck ⇒ `combos` vide : les 4 « Proving
-Grounds », et désormais **Zed Champion Deck**. Comportement correct, mais le KPI reste
-muet sur ces decks. Une combo par défaut plus universelle reste à trouver (ou à assumer
-comme relevant du paramètre `combos`).
+Elle couvre 14 des 22 listes et la retirer les rendrait muettes — mais sa faiblesse est
+mesurable, et la voici : **Shen, Rumble et Lee Sin sortent tous exactement 0,4521 au T6**, et
+Vex, Lux Infinite Combo et Vi tous 0,7937. Trois decks qui ne se ressemblent en rien donnent
+le même nombre, parce que la paire champion × gear décrit l'association de **103.2.a** et non
+la construction.
 
-Le deck Shen, lui, produit bien la paire (4 copies champion `guaranteed` × 2 copies gear) :
-0,2429 au T1 → 0,4521 au T6. Que le second deck Vendetta soit muet et le premier non
-montre que la fréquence du cas ne baisse pas avec les nouveaux sets.
+C'est pourquoi elle porte `source: default` plutôt que de se faire passer pour une synergie du
+deck, et pourquoi les combos `tribal` et `recursion` s'ajoutent à côté d'elle sans la
+remplacer.
+
+5 decks restent muets sur les 22 : ils n'ont ni gear en main deck, ni payoff tribal, ni
+enabler de récursion nommé. Le KPI se tait, et c'est la réponse juste.

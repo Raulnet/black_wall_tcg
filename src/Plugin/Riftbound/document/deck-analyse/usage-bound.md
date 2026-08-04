@@ -364,14 +364,18 @@ changer une borne en silence.
 
 1. **Recycle / burn out** seulement si la fenêtre d'analyse dépasse un jour le T6. Le burn
    rapproche cette échéance ([Burn](usage-bound.md#burn)) sans encore la franchir.
-2. **Croiser `maxUses` avec la probabilité de réunir la boucle.** La borne suppose les
-   enablers en main ; savoir *quand* ils y arrivent est une question hypergéométrique déjà
-   outillée (KPI 6 : deux groupes simultanément). Les deux axes se rejoindraient là, mais
-   il faudrait le dire explicitement dans le payload pour ne pas rendre la borne
-   probabiliste par accident.
-3. **Observer une borne nulle sur un vrai deck.** Aucune liste préconstruite ne contient de
-   carte auto-rejouable ni `Endless Riches` : ce chemin n'est couvert que par des fixtures,
-   comme Flow avant l'arrivée des decks Vendetta.
+2. ~~**Croiser `maxUses` avec la probabilité de réunir la boucle.**~~ **Fait**
+   ([étape 3](roadmap.md#etape-3)) : le KPI 6 émet une combo `recursion` par carte dont un
+   autre carte lève la borne — 47 sur le corpus, 49 cartes sur 5 decks. Le piège annoncé ici
+   est tenu par la **structure** et non par une phrase : la probabilité part dans
+   `comboProbabilities` avec un champ `target`, la borne garde sa colonne et reste un entier,
+   et un test vérifie que son payload ne contient ni `probability` ni `byTurn`. Une borne de 5
+   atteinte 26 % du temps ne fait pas 1,3 exécution.
+3. **Observer une borne nulle sur un vrai deck.** ~~Ce chemin n'est couvert que par des
+   fixtures~~ — **plus depuis `Endless Jinx`**, qui porte **16 cartes à `maxUses = null`**,
+   les seules du corpus. Cinq decks portent en plus une carte auto-rejouable (Shen 4, Zed 3,
+   Jayce, Lux Infinite 1, Kai'Sa). Ce qui reste non observé sur une vraie liste est
+   `Endless Riches` et sa permission générale.
 
 *(Les points « vérifier Flow sur un vrai deck » et « `play` depuis le trash », ouverts
 depuis la création de ce document, sont clos : voir [la mesure sur le corpus](usage-bound.md#corpus), [« État des données »](usage-bound.md#flow) et [« play depuis le trash »](usage-bound.md#play-depuis-le-trash).)*

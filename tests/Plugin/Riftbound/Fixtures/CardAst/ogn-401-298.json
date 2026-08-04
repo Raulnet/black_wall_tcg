@@ -1,0 +1,39 @@
+{
+    "schemaVersion": "2.147",
+    "cardId": "ogn-401-298",
+    "computedFromRulesTextHash": "fixture-tribal-orphan",
+    "abilities": [
+        {
+            "kind": "static",
+            "condition": null,
+            "modifier": {
+                "kind": "modifier",
+                "layer": "arithmetic",
+                "operation": "increase",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "each",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": ["unit"],
+                        "tags": ["Shadow Clone"],
+                        "lacksTags": [],
+                        "controller": "friendly",
+                        "namedConditions": [],
+                        "lacksNamedConditions": [],
+                        "hasKeywordIds": [],
+                        "statComparisons": [],
+                        "hasNamedTag": null
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "attribute": "might",
+                "amount": { "kind": "constant", "amount": 1 },
+                "grantedKeywordId": null,
+                "duration": { "kind": "permanent", "condition": null }
+            }
+        }
+    ],
+    "diagnostics": []
+}

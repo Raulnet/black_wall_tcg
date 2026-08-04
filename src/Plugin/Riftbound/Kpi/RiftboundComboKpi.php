@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Kpi;
 use App\Core\Game\Entity\Classification;
 use App\Core\Math\Hypergeometric;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
 
 /**
  * KPI 6 — the probability of holding at least one card of **each** group of a combo at the
@@ -20,8 +21,21 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
  */
 final class RiftboundComboKpi
 {
+    /** Groupes fournis par l'appelant via le paramètre `combos`. */
+    public const SOURCE_DECLARED = 'declared';
+
+    /** La paire champion × gear de 103.2.a, faute de mieux — voir `kpi-combo.md#paire-par-defaut`. */
+    public const SOURCE_DEFAULT = 'default';
+
+    /** Une carte contre celles qui la ramènent du trash — le croisement avec `maxUses`. */
+    public const SOURCE_RECURSION = 'recursion';
+
+    /** Un payoff contre le sous-ensemble du deck qu'il réclame par tag ou mot-clé. */
+    public const SOURCE_TRIBAL = 'tribal';
+
     public function __construct(
         private readonly Hypergeometric $hypergeometric,
+        private readonly RiftboundRecursionProfiler $profiler,
     ) {
     }
 
@@ -55,8 +69,25 @@ final class RiftboundComboKpi
      * With no `combos` parameter, one pair is derived from the deck: its champion units against
      * its gear, the association rule 103.2.a describes.
      *
+     * `$maxUses` is the usage-bound payload, and passing it in adds one combo per card whose
+     * bound another card lifts — see `recursionCombos()`. It is optional so the KPI stays a
+     * pure function of the deck when nothing is handed to it.
+     *
+     * **`source` is what keeps the three origins from being read as one.** A `default` pair
+     * describes rule 103.2.a and not the deck; a `recursion` combo answers *when* a loop
+     * assembles and says nothing about how often it runs. Averaging them would produce a
+     * number about nothing.
+     *
+     * @param array<string, array{
+     *     name: string,
+     *     enablers: list<array{card: string, name: string, copies: int, returns: int, kind: string, guaranteed: bool}>,
+     *     ...
+     * }> $maxUses
+     *
      * @return list<array{
      *     name: string,
+     *     source: string,
+     *     target: string|null,
      *     groups: list<array{cards: list<string>, copies: int, guaranteed: bool}>,
      *     byTurn: array<int, float>
      * }>
@@ -64,9 +95,23 @@ final class RiftboundComboKpi
     public function comboProbabilities(
         RiftboundDeckComposition $composition,
         RiftboundAnalysisWindow $window,
+        array $maxUses = [],
     ): array {
-        $combos = [];
-        foreach ($this->resolveCombos($composition, $window) as $combo) {
+        $tribal = $this->tribalCombos($composition);
+
+        $declared = [
+            ...$this->resolveCombos($composition, $window),
+            ...$this->recursionCombos($maxUses),
+            ...$tribal['combos'],
+        ];
+
+        // Les payoffs sans bénéficiaire n'ont pas de probabilité — il n'y a rien à réunir —
+        // mais les **taire serait le contraire de ce que l'étape demande** : une synergie
+        // orpheline est un fait sur le deck, et le seul moyen de le rapporter est de le
+        // publier. `byTurn` vide dit « pas de probabilité », `orphan` dit pourquoi.
+        $combos = $tribal['orphans'];
+
+        foreach ($declared as $combo) {
             $groups = $this->disjointGroups($composition, $window, $combo['groups']);
             if ($groups === []) {
                 continue;
@@ -81,7 +126,174 @@ final class RiftboundComboKpi
                 ));
             }
 
-            $combos[] = ['name' => $combo['name'], 'groups' => $groups, 'byTurn' => $byTurn];
+            $combos[] = [
+                'name' => $combo['name'],
+                'source' => $combo['source'],
+                'target' => $combo['target'] ?? null,
+                'orphan' => false,
+                'groups' => $groups,
+                'byTurn' => $byTurn,
+            ];
+        }
+
+        return $combos;
+    }
+
+    /**
+     * Un groupe par **payoff** du deck : la carte qui réclame un tag ou un mot-clé, contre les
+     * cartes du main deck qui le portent.
+     *
+     * C'est l'entrée que `roadmap.md#etape-3` réclamait — les groupes cessent d'être déclarés
+     * à la main. L'appariement est celui qui type déjà la récursion dans `maxUses` : un filtre
+     * d'un côté, des classifications de l'autre. Rien n'est deviné du texte de règles.
+     *
+     * **Un compte, jamais un score.** `beneficiaries` dit combien d'exemplaires répondent à
+     * l'appel, et c'est tout : pondérer l'arête « Mech Buddy → Mech » demanderait un poids
+     * qu'aucune règle ne fournit, et l'étape l'interdit explicitement.
+     *
+     * **Une orpheline est rapportée, pas jetée.** Un payoff dont le deck ne porte aucun
+     * bénéficiaire est le défaut de construction le plus utile qu'on puisse signaler — le
+     * corpus en tient un, `Zed Champion Deck` et son payoff `Shadow Clone` sans une seule
+     * carte à ce tag. `disjointGroups()` laisserait tomber la combo en silence ; elle sort
+     * donc par l'autre porte, avec `orphan: true` et **aucun** `byTurn`, parce qu'il n'y a
+     * aucune probabilité à publier quand un groupe est vide.
+     *
+     * L'ordre est celui du main deck, et il est déterministe : `RiftboundDeckComposition`
+     * conserve l'ordre d'insertion des lignes du deck. Le payoff vient toujours en premier
+     * dans ses groupes, pour que `disjointGroups()` le lui laisse s'il porte lui-même le tag
+     * qu'il réclame — un `Mech` qui buffe les `Mech` doit rester dans son propre groupe.
+     *
+     * @return array{
+     *     combos: list<array{name: string, source: string, target: string, groups: list<list<string>>}>,
+     *     orphans: list<array<string, mixed>>
+     * }
+     */
+    private function tribalCombos(RiftboundDeckComposition $composition): array
+    {
+        $combos = [];
+        $orphans = [];
+
+        foreach ($composition->mainCards as $originId => $entry) {
+            $demand = $this->profiler->profile($entry['card'])->friendlyDemand();
+            if ($demand['tags'] === [] && $demand['keywordIds'] === []) {
+                continue;
+            }
+
+            $beneficiaries = $this->beneficiaries($composition, (string) $originId, $demand);
+            $name = sprintf('tribal:%s', $originId);
+
+            if ($beneficiaries === []) {
+                $orphans[] = [
+                    'name' => $name,
+                    'source' => self::SOURCE_TRIBAL,
+                    'target' => (string) $originId,
+                    'orphan' => true,
+                    'demands' => $demand,
+                    'groups' => [],
+                    'byTurn' => [],
+                ];
+
+                continue;
+            }
+
+            $combos[] = [
+                'name' => $name,
+                'source' => self::SOURCE_TRIBAL,
+                'target' => (string) $originId,
+                'groups' => [[(string) $originId], $beneficiaries],
+            ];
+        }
+
+        return ['combos' => $combos, 'orphans' => $orphans];
+    }
+
+    /**
+     * Les cartes du main deck qui répondent à la demande, **le payoff exclu**.
+     *
+     * L'exclusion est ce qui fait la différence entre « je buffe les Mechs » et « je me buffe
+     * moi-même » : un payoff qui porte son propre tag serait sinon son propre bénéficiaire, et
+     * la combo répondrait « probabilité de tenir cette carte » sous un nom qui promet autre
+     * chose. Elle n'empêche pas les **autres** copies de compter — le groupe est fait de noms,
+     * et les 3 exemplaires d'un même nom entrent ensemble ou pas du tout.
+     *
+     * @param array{tags: list<string>, keywordIds: list<string>} $demand
+     *
+     * @return list<string>
+     */
+    private function beneficiaries(
+        RiftboundDeckComposition $composition,
+        string $payoffOriginId,
+        array $demand,
+    ): array {
+        $matching = [];
+        foreach ($composition->mainCards as $originId => $entry) {
+            if ((string) $originId === $payoffOriginId) {
+                continue;
+            }
+
+            $profile = $this->profiler->profile($entry['card']);
+            if (array_intersect($demand['tags'], $profile->tagIds) !== []
+                || array_intersect($demand['keywordIds'], $profile->keywordIds) !== []) {
+                $matching[] = (string) $originId;
+            }
+        }
+
+        return $matching;
+    }
+
+    /**
+     * One combo per card whose usage bound another card lifts: **the card itself** against
+     * **the cards that bring it back**.
+     *
+     * This is the crossing `usage-bound.md#ce-qui-reste` asked for, and the whole difficulty
+     * is where the answer lands. `maxUses` is a **count** — "this card can be executed at most
+     * 5 times" — computed on the assumption that every enabler is drawn, paid and aimed at it.
+     * *When* the enabler actually arrives is a hypergeometric question, and this KPI already
+     * answers it at two groups. The document names the trap in the same sentence: saying so
+     * only implicitly would **make the bound probabilistic by accident**.
+     *
+     * So the probability does not join the bound in its payload. It stays here, among the
+     * probabilities, carrying `target` so a reader can put the two side by side — and they
+     * remain two numbers of two natures, never one. `maxUses` keeps its own class and its own
+     * column for exactly this reason.
+     *
+     * Read it as: *"the bound says up to 5 executions; this says the pieces are both in hand
+     * with probability 0,41 by turn 4"*. Neither multiplies into the other. A bound of 5 met
+     * 41% of the time is not "2 executions" — that number would answer no question anyone
+     * asked.
+     *
+     * **The target group comes first, deliberately.** `disjointGroups()` gives a shared card
+     * to the earliest group, and a card that both is a target and enables its own return must
+     * stay in the group it names, or the combo would describe something else. The order of the
+     * combos themselves is the order of `$maxUses`, which is the deck order — deterministic,
+     * and the reason this method sorts nothing.
+     *
+     * @param array<string, array{name: string, enablers: list<array{card: string, ...}>, ...}> $maxUses
+     *
+     * @return list<array{name: string, source: string, target: string, groups: list<list<string>>}>
+     */
+    private function recursionCombos(array $maxUses): array
+    {
+        $combos = [];
+        foreach ($maxUses as $originId => $bound) {
+            $enablers = array_values(array_unique(array_map(
+                static fn (array $enabler): string => $enabler['card'],
+                $bound['enablers'],
+            )));
+
+            // No enabler means no pairing to be probabilistic about. A card left unbounded by
+            // a blanket permission (`Endless Riches`) lands here too: the permission is not a
+            // card the hand has to find *for this target*, so there is no second group.
+            if ($enablers === []) {
+                continue;
+            }
+
+            $combos[] = [
+                'name' => sprintf('recursion:%s', $originId),
+                'source' => self::SOURCE_RECURSION,
+                'target' => (string) $originId,
+                'groups' => [[(string) $originId], $enablers],
+            ];
         }
 
         return $combos;
@@ -121,14 +333,17 @@ final class RiftboundComboKpi
     /**
      * The declared combos, or the champion/gear pair of rule 103.2.a when none is given.
      *
-     * @return list<array{name: string, groups: list<list<string>>}>
+     * @return list<array{name: string, source: string, groups: list<list<string>>}>
      */
     private function resolveCombos(
         RiftboundDeckComposition $composition,
         RiftboundAnalysisWindow $window,
     ): array {
         if ($window->parameters['combos'] !== []) {
-            return $window->parameters['combos'];
+            return array_map(
+                static fn (array $combo): array => $combo + ['source' => self::SOURCE_DECLARED],
+                $window->parameters['combos'],
+            );
         }
 
         $champions = $this->cardsClassifiedAs($composition, Classification::CATEGORY_SUPER_TYPE, 'champion');
@@ -145,7 +360,11 @@ final class RiftboundComboKpi
             return [];
         }
 
-        return [['name' => 'champion_gear', 'groups' => [$champions, $gear]]];
+        return [[
+            'name' => 'champion_gear',
+            'source' => self::SOURCE_DEFAULT,
+            'groups' => [$champions, $gear],
+        ]];
     }
 
     /**

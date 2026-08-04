@@ -100,8 +100,20 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
      *   "colorless" segment of a colour bar. Major: the number moves on every deck of the
      *   corpus, to the 0 it should always have been. The other reading already existed under
      *   its own name in `powerBalance.zeroPowerCopies`.
+     * - `3.1` — le KPI 6 cesse d'attendre qu'on lui déclare ses groupes. Il en dérive deux
+     *   familles de plus, chacune marquée par son `source` : `recursion`, une carte contre
+     *   celles qui la ramènent du trash (le croisement que `usage-bound.md#ce-qui-reste`
+     *   demandait), et `tribal`, un payoff contre le sous-ensemble du deck qu'il réclame par
+     *   tag ou mot-clé. Mineur, et le mot est mérité : **aucune valeur existante ne bouge** —
+     *   la paire par défaut de 103.2.a rend les mêmes probabilités qu'avant, les entrées
+     *   nouvelles s'ajoutent à côté. Sur le corpus, 47 combos de récursion et 10 tribales
+     *   font passer les decks muets de 8 à 5 sur 22.
+     *   Deux champs apparaissent sur chaque entrée : `source` (sans lui un lecteur
+     *   moyennerait une paire générique avec un vrai assemblage de boucle) et `orphan`, qui
+     *   marque un payoff dont le deck ne porte aucun bénéficiaire — une synergie orpheline
+     *   n'a pas de `byTurn`, parce qu'il n'y a rien à réunir.
      */
-    public const ALGORITHM_VERSION = '3.0';
+    public const ALGORITHM_VERSION = '3.1';
 
     /** The section ids of the stored composition snapshot, in deck-list order. */
     private const SNAPSHOT_SECTIONS = ['legend', 'champion', 'main', 'rune', 'battlefield', 'sideboard'];
@@ -191,13 +203,20 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         $format = \is_string($parameters['format'] ?? null) ? $parameters['format'] : null;
         $banned = $this->deckLegality->bannedCards($deck->getGame(), $format);
 
+        // La borne d'usage est calculée avant le KPI 6 et lui est passée, parce que
+        // l'appariement carte ↔ cartes qui la ramènent du trash vit là. Ce que le KPI 6 en
+        // tire est une **probabilité d'assemblage**, jamais une correction de la borne :
+        // `usage-bound.md#ce-qui-reste` prévient qu'un seul nombre rendrait la borne
+        // probabiliste par accident. Deux payloads, deux natures, deux colonnes.
+        $maxUses = $this->usageBound->maxUses($composition, $window);
+
         return new DeckAnalyseResult(
             openingHandProbabilities: $this->drawKpi->openingHand($composition, $window),
             cumulativeDrawProbabilityByTurn: $this->drawKpi->cumulativeDraw($composition, $window),
             mulliganGain: $this->drawKpi->mulliganGain($composition, $window),
             runeConsistencyByTurn: $this->resourceKpi->runeConsistency($composition, $window),
             redundancyThresholds: $this->drawKpi->redundancyThresholds($composition, $window),
-            comboProbabilities: $this->comboKpi->comboProbabilities($composition, $window),
+            comboProbabilities: $this->comboKpi->comboProbabilities($composition, $window, $maxUses),
             floodRisk: $this->drawKpi->floodRisk($composition, $window),
             screwRisk: $this->resourceKpi->screwRisk($composition, $window),
             roleDensity: $this->drawKpi->roleDensity($composition, $window),
@@ -219,7 +238,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
             legality: $this->legality($deck, $composition, $window, $banned, $format),
             pointScoring: $this->boardKpi->pointScoring($composition, $window),
             runePotential: $this->supplyKpi->runePotential($composition, $window),
-            maxUses: $this->usageBound->maxUses($composition, $window),
+            maxUses: $maxUses,
             cards: $this->snapshot($composition),
             parameters: $parameters,
         );
