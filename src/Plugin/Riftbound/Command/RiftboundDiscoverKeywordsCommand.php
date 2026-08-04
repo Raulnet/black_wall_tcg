@@ -87,6 +87,9 @@ final class RiftboundDiscoverKeywordsCommand extends Command
     /** A trailing keyword parameter: `[Shield 2]` is Shield, not "Shield 2". */
     private const PARAMETER = '/\s+\d+$/u';
 
+    /** Le rappel de règle que la carte imprime entre parenthèses. */
+    private const REMINDER = '/\(([^)]+)\)/u';
+
     /** Where a discovered term lands, and what makes it impossible to mistake for a decision. */
     private const UNRESOLVED = 'UNRESOLVED';
 
@@ -129,7 +132,8 @@ final class RiftboundDiscoverKeywordsCommand extends Command
                 'cards' => \count($evidence['cards']),
                 'parametrized' => $evidence['parametrized'] ? 'oui' : 'non',
                 'declaredIn' => $source ?? '—',
-                'sample' => implode(', ', \array_slice($evidence['cards'], 0, 3)),
+                'reminder' => $this->describe($evidence['reminders'], $evidence['parametrized']) ?? '—',
+                'variants' => \count($evidence['reminders']),
             ];
         }
 
@@ -158,13 +162,14 @@ final class RiftboundDiscoverKeywordsCommand extends Command
     private function report(SymfonyStyle $io, array $rows, array $unknown, bool $write): void
     {
         $io->table(
-            ['Terme', 'Cartes', 'Paramétré', 'Déclaré dans', 'Exemples'],
+            ['Terme', 'Cartes', 'Param.', 'Déclaré dans', 'Var.', 'Rappel de règle imprimé'],
             array_map(static fn (array $r): array => [
                 $r['term'],
                 (string) $r['cards'],
                 $r['parametrized'],
                 $r['declaredIn'],
-                $r['sample'],
+                (string) $r['variants'],
+                mb_strimwidth($r['reminder'], 0, 62, '…'),
             ], $rows),
         );
 
@@ -213,11 +218,18 @@ final class RiftboundDiscoverKeywordsCommand extends Command
 
                 $terms[$term]['cards'][] = (string) ($card['id'] ?? '');
                 $terms[$term]['parametrized'] = ($terms[$term]['parametrized'] ?? false) || $term !== trim($raw);
+
+                $reminder = $this->reminder($text, $term);
+                if ($reminder !== null) {
+                    $terms[$term]['reminders'][$reminder] = ($terms[$term]['reminders'][$reminder] ?? 0) + 1;
+                }
             }
         }
 
         foreach ($terms as $term => $evidence) {
             $terms[$term]['cards'] = array_values(array_unique($evidence['cards']));
+            $terms[$term]['reminders'] ??= [];
+            arsort($terms[$term]['reminders']);
         }
 
         ksort($terms);
@@ -301,13 +313,7 @@ final class RiftboundDiscoverKeywordsCommand extends Command
                 'duration' => null,
                 'restrictions' => [],
                 'modifies' => [],
-                'description' => sprintf(
-                    'Découvert par riftbound:keywords:discover sur %d carte(s) — ex. %s. '
-                    . 'Non classé : `defined: false` dit que personne ne l’a encore lu contre le règlement, '
-                    . 'et rien ne doit s’appuyer dessus tant que c’est le cas.',
-                    \count($evidence['cards']),
-                    implode(', ', \array_slice($evidence['cards'], 0, 3)),
-                ),
+                'description' => $this->description($evidence),
             ];
             $existing[$id] = true;
             ++$added;
@@ -319,6 +325,111 @@ final class RiftboundDiscoverKeywordsCommand extends Command
         );
 
         return $added;
+    }
+
+
+    /**
+     * Le rappel de règle que la carte imprime pour ce terme — **sa propre définition**.
+     *
+     * `[Assault 2] this turn. (+2 :rb_might: while it's an attacker.)` porte, entre
+     * parenthèses, ce que le mot-clé *fait*. C'est la seule définition dont on dispose pour un
+     * terme qu'aucun dictionnaire ne connaît, et elle vaut mieux que « trouvé sur 9 cartes » :
+     * elle donne à celui qui classera le terme de quoi le classer.
+     *
+     * **L'association est stricte, parce qu'une association large serait fausse.** Le corpus
+     * mélange les formes — 237 cartes collent le rappel au terme, 205 l'en séparent, 141 ont
+     * plusieurs termes et plusieurs parenthèses. La règle retenue est la seule qui ne se
+     * trompe pas sur ces dernières : **la parenthèse qui suit le terme avant tout autre
+     * crochet**. Un second `[` avant la parenthèse veut dire que le rappel appartient à
+     * l'autre mot-clé, et on ne renvoie rien plutôt que de l'attribuer au premier venu.
+     *
+     * Vérifié sur les mots-clés connus, où la réponse est contrôlable : `Hidden` donne **une
+     * seule** formulation sur 42 cartes, `Tank` deux (`I`/`It` selon que le mot-clé est porté
+     * ou accordé), `Assault` deux dont l'écart est instructif — les `+1` sont les cartes qui
+     * écrivent `[Assault]` sans nombre, un X omis valant 1 (807.1.b.3).
+     */
+    private function reminder(string $text, string $term): ?string
+    {
+        $offset = 0;
+        while (($start = mb_strpos($text, '[' . $term, $offset)) !== false) {
+            $close = mb_strpos($text, ']', $start);
+            if ($close === false) {
+                return null;
+            }
+
+            $after = mb_substr($text, $close + 1);
+            $bracket = mb_strpos($after, '[');
+            if (preg_match(self::REMINDER, $after, $found, \PREG_OFFSET_CAPTURE) === 1
+                && ($bracket === false || $found[0][1] < $bracket)) {
+                return trim($found[1][0]);
+            }
+
+            $offset = $close + 1;
+        }
+
+        return null;
+    }
+
+    /**
+     * Le rappel le plus fréquent, avec son paramètre remplacé par `N` quand le terme en porte
+     * un — « +2 Might while I'm an attacker » devient « +N Might while I'm an attacker ».
+     *
+     * La substitution est **textuelle et bornée au nombre observé**, donc elle peut en théorie
+     * toucher un chiffre présent pour une autre raison. C'est assumé : le décompte des
+     * formulations voyage avec la description, donc un lecteur voit toujours combien de
+     * variantes existaient et n'a jamais que cette phrase-ci comme source.
+     *
+     * @param array<string, int> $reminders formulation => occurrences, déjà triées
+     */
+    private function describe(array $reminders, bool $parametrized): ?string
+    {
+        if ($reminders === []) {
+            return null;
+        }
+
+        $best = (string) array_key_first($reminders);
+        if ($parametrized && preg_match('/(?<![\d])(\d+)/u', $best, $number) === 1) {
+            $best = (string) preg_replace('/(?<![\d])' . $number[1] . '(?![\d])/u', 'N', $best, 1);
+        }
+
+        return $best;
+    }
+
+
+    /**
+     * Ce qu'on sait du terme, et **d'où on le sait** : le rappel que la carte imprime, le
+     * nombre de formulations rencontrées, et les cartes qui l'ont fourni.
+     *
+     * Le décompte des variantes voyage avec la phrase, délibérément. `Hidden` n'en a qu'une
+     * sur 42 cartes et sa description est donc sûre ; `Empower` en a 24, parce que chaque
+     * carte y écrit son propre coût, et une description choisie parmi 24 sans le dire ferait
+     * passer une formulation pour la définition.
+     *
+     * @param array{cards: list<string>, parametrized: bool, reminders: array<string, int>} $evidence
+     */
+    private function description(array $evidence): string
+    {
+        $reminder = $this->describe($evidence['reminders'], $evidence['parametrized']);
+        $provenance = sprintf(
+            'Découvert par riftbound:keywords:discover sur %d carte(s) — ex. %s. '
+            . 'Non classé : `defined: false` dit que personne ne l’a encore lu contre le règlement, '
+            . 'et rien ne doit s’appuyer dessus tant que c’est le cas.',
+            \count($evidence['cards']),
+            implode(', ', \array_slice($evidence['cards'], 0, 3)),
+        );
+
+        if ($reminder === null) {
+            return 'Aucun rappel de règle imprimé à côté du terme. ' . $provenance;
+        }
+
+        return sprintf(
+            'Rappel imprimé par la carte : « %s »%s. %s',
+            $reminder,
+            \count($evidence['reminders']) > 1
+                ? sprintf(' (la plus fréquente de %d formulations)', \count($evidence['reminders']))
+                : '',
+            $provenance,
+        );
     }
 
     /** `Quick-Draw` => `quick_draw`, la convention déjà en place dans le dictionnaire. */

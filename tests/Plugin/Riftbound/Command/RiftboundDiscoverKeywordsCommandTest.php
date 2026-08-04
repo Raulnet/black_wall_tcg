@@ -126,6 +126,60 @@ final class RiftboundDiscoverKeywordsCommandTest extends TestCase
     }
 
     /**
+     * Le rappel de règle est **la définition que la carte donne d'elle-même**, et c'est tout ce
+     * dont dispose celui qui classera un terme inconnu. `+2` devient `+N` quand le terme porte
+     * un paramètre, comme la carte le fait déjà implicitement.
+     */
+    public function test_the_printed_reminder_becomes_the_description(): void
+    {
+        $this->corpus(['c1' => "Give it [Assault 2] this turn. (+2 :rb_might: while it's an attacker.)"]);
+        $this->dictionaries();
+
+        $this->discover(['--write' => true]);
+        $entry = $this->entry('assault');
+
+        self::assertNotNull($entry);
+        self::assertStringContainsString("+N :rb_might: while it's an attacker.", $entry['description']);
+        self::assertSame(['number'], $entry['parameters']);
+    }
+
+    /**
+     * **La parenthèse d'un autre mot-clé ne lui est pas attribuée.** 141 cartes du corpus
+     * portent plusieurs termes et plusieurs parenthèses ; une association large y donnerait à
+     * chaque terme la définition de son voisin.
+     */
+    public function test_a_reminder_behind_another_bracket_is_not_stolen(): void
+    {
+        $this->corpus(['c1' => '[Sunder] then [Assault] (+1 Might while I am an attacker.)']);
+        $this->dictionaries(keywords: ['assault' => 'Assault']);
+
+        $this->discover(['--write' => true]);
+        $entry = $this->entry('sunder');
+
+        self::assertNotNull($entry);
+        self::assertStringContainsString('Aucun rappel', $entry['description']);
+        self::assertStringNotContainsString('attacker', $entry['description']);
+    }
+
+    /** Plusieurs formulations : la plus fréquente gagne, et le payload dit qu'il y en avait d'autres. */
+    public function test_the_number_of_variants_travels_with_the_description(): void
+    {
+        $this->corpus([
+            'c1' => '[Sunder] (Break it.)',
+            'c2' => '[Sunder] (Break it.)',
+            'c3' => '[Sunder] (Shatter it.)',
+        ]);
+        $this->dictionaries();
+
+        $this->discover(['--write' => true]);
+        $entry = $this->entry('sunder');
+
+        self::assertNotNull($entry);
+        self::assertStringContainsString('Break it.', $entry['description']);
+        self::assertStringContainsString('2 formulations', $entry['description']);
+    }
+
+    /**
      * **La garantie qui compte.** Une passe générée peut ajouter, jamais réécrire ce qu'un
      * humain a décidé — même règle que `Card::$banned` et `card_legality`, et pour la même
      * raison : ces commandes sont rejouées, et une réécriture réinitialiserait un classement

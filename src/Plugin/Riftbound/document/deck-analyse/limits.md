@@ -180,6 +180,25 @@ la mauvaise catégorie.
 **État actuel : 32 termes entre crochets, tous déclarés.** La commande n'a rien à dire
 aujourd'hui, et c'est le but — elle existe pour la prochaine extension.
 
+**Elle capture aussi le rappel de règle**, qui est la définition que la carte donne
+d'elle-même : `[Assault 2] this turn. (+2 :rb_might: while it's an attacker.)` porte, entre
+parenthèses, ce que le mot-clé *fait*. C'est la seule définition disponible pour un terme
+qu'aucun dictionnaire ne connaît, et elle vaut mieux que « trouvé sur 9 cartes » — elle donne à
+celui qui classera de quoi classer. Le paramètre est généralisé quand le terme en porte un :
+`+2` devient `+N`.
+
+L'association est **stricte**, parce qu'une association large serait fausse : 141 cartes du
+corpus portent plusieurs termes **et** plusieurs parenthèses, et y attribuer la première venue
+donnerait à chaque mot-clé la définition de son voisin. La règle est donc « la parenthèse qui
+suit le terme **avant tout autre crochet** », et rien plutôt qu'un rappel douteux.
+
+Vérifiée sur les mots-clés connus, où la réponse est contrôlable : `Hidden` donne **une seule**
+formulation sur 42 cartes, `Backline` une aussi, `Deathknell` deux, `Assault` douze — et
+l'écart y est instructif, les `+1` étant les cartes qui écrivent `[Assault]` sans nombre, un X
+omis valant 1 (807.1.b.3). Le **nombre de formulations** voyage donc avec la description :
+`Empower` en a 24, chaque carte y écrivant son propre coût, et en choisir une sans le dire
+ferait passer une formulation pour la définition.
+
 Trois règles la rendent sûre à rejouer :
 
 1. **Elle ajoute, elle ne réécrit jamais.** Un terme découvert est *appendé* avec
