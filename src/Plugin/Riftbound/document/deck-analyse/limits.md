@@ -158,6 +158,51 @@ rassure.
 sens — la dérivation des synergies de l'[étape 3](roadmap.md#etape-3). Les compter ici ferait
 passer 117 noms de créatures pour des mécaniques écartées.
 
+<a id="decouverte-mots-cles"></a>
+### La garde d'entrée : ce que le corpus écrit et qu'aucun dictionnaire ne connaît
+
+```bash
+php bin/console riftbound:keywords:discover           # rapporte, n'écrit rien
+php bin/console riftbound:keywords:discover --write   # ajoute les inconnus, sans toucher aux anciens
+```
+
+L'index ci-dessus répond « qui lit quoi », en supposant que le vocabulaire est complet. Cette
+commande-ci garde l'entrée : **une extension apporte des mots-clés, et rien ne les annonce.**
+`Empower` et `Empowered` sont arrivés avec Vendetta et ont été ajoutés à la main ; la seule
+raison qu'on ait de croire que rien n'a été oublié est que quelqu'un a regardé.
+
+Elle lit le texte imprimé de chaque carte, en extrait chaque `[Terme]`, et confronte le tout aux
+**trois** dictionnaires. Un terme déclaré n'importe où compte comme connu, et le rapport dit
+lequel — sans ça, `[Burn 1]` serait signalé comme mot-clé manquant alors que c'est une action de
+jeu (règle 440) déjà déclarée dans `EffectDictionary`, et quelqu'un irait créer un doublon sous
+la mauvaise catégorie.
+
+**État actuel : 32 termes entre crochets, tous déclarés.** La commande n'a rien à dire
+aujourd'hui, et c'est le but — elle existe pour la prochaine extension.
+
+Trois règles la rendent sûre à rejouer :
+
+1. **Elle ajoute, elle ne réécrit jamais.** Un terme découvert est *appendé* avec
+   `defined: false` et `category: UNRESOLVED`, portant la preuve qui l'a trouvé — combien de
+   cartes, et trois de leurs identifiants. Une entrée classée à la main est intacte, même règle
+   que `Card::$banned` et `card_legality` : une passe générée peut ajouter, jamais effacer une
+   décision humaine.
+2. **`defined: false` est un aveu, pas un défaut.** Il dit que personne n'a encore lu ce terme
+   contre le règlement, donc que rien ne doit s'appuyer dessus. Un terme découvert est visible
+   *et* inerte.
+3. **Le paramètre numérique est retiré** : `[Shield 2]` et `[Shield 4]` sont un mot-clé et non
+   deux (807.1.b, 814.1.b), et le fait d'être paramétré est enregistré à la place.
+
+Deux formes sont exclues par leur nom, parce qu'elles relèvent de la mise en page et non du
+vocabulaire : `[>]` et `[>>]`, le marqueur de capacité dépendante (828.1.a écrit une Empowered
+Ability `[Empowered][>] [Text]`), sur 94 cartes ; et `[NO TEXT]`, le remplissage des 6 runes de
+Vendetta. Une règle de forme assez large pour les attraper finirait par attraper un vrai
+mot-clé.
+
+Le chemin d'écriture n'étant exercé par **aucune** carte du corpus actuel, il est couvert sur
+fixtures (`RiftboundDiscoverKeywordsCommandTest`), dont le test central vérifie une
+non-action : qu'une entrée existante ne bouge pas.
+
 <a id="familles-ecartees"></a>
 ### Les 86 écartées, par famille et par raison
 

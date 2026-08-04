@@ -179,6 +179,23 @@ php bin/console app:riftbound:cards:parse
 # Discover/catalog symbols used in card text
 php bin/console app:riftbound:symbols:discover
 
+# The vocabulary's entry guard: every `[Term]` the corpus prints, and the ones no dictionary
+# declares. A set arrives with new keywords and nothing announces them — `Empower` and
+# `Empowered` came with Vendetta and were added by hand. Consults ALL THREE mechanic
+# dictionaries (Keyword/Effect/Event), because `[Burn 1]` is a game action (rule 440) and
+# reporting it as a missing keyword would create a duplicate under the wrong category.
+# `--write` APPENDS the unknown ones as `defined: false` / `category: UNRESOLVED` and never
+# rewrites an existing entry — a generated pass may add, never erase a human decision.
+php bin/console riftbound:keywords:discover
+php bin/console riftbound:keywords:discover --write
+make keywords-discover
+
+# And the exit guard, its counterpart: which of those mechanics any KPI payload ever mentions.
+# 114 entries across the three vocabularies, 86 set aside today. Setting one aside is allowed;
+# setting it aside in silence is not — see document/deck-analyse/limits.md#mecaniques-ecartees.
+php bin/console riftbound:kpi:coverage
+make kpi-coverage
+
 # Tests
 php bin/phpunit
 php bin/phpunit tests/Plugin/Riftbound/Command/RiftboundParseCardsCommandTest.php

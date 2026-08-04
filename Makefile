@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage keywords-discover
 
 GAME ?= riftbound
 # Rows listed by `make ast-report`; the aggregates above them are never truncated.
@@ -98,6 +98,14 @@ decks-import: ## Import a game's deck lists as Deck/DeckCard rows (usage: make d
 # is what makes it a guard rather than a report — see document/deck-analyse/verification.md.
 deck-remeasure: ## Re-measure the deck-analysis values published in the documentation
 	docker compose exec php php bin/console riftbound:deck-analyse:remeasure --fail-on-drift $(ARGS)
+
+## keywords-discover: Every bracketed term of the corpus, and the ones no dictionary knows
+# La garde d'entrée du vocabulaire : une extension apporte des mots-clés, et rien ne les
+# annonçait — `Empower` et `Empowered` sont arrivés avec Vendetta et ont été ajoutés à la main.
+# Sans --write la commande ne fait que rapporter. Avec, elle AJOUTE les inconnus en
+# `defined: false` / `category: UNRESOLVED` et ne réécrit jamais une entrée existante.
+keywords-discover: ## Report the corpus' bracketed terms (ARGS=--write to append the unknown ones)
+	docker compose exec php php bin/console riftbound:keywords:discover $(ARGS)
 
 ## kpi-coverage: Which closed-vocabulary mechanics no KPI payload ever mentions
 # The seam between the CardAst and the KPI, which had no guard: an artifact can represent a
