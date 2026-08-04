@@ -625,6 +625,13 @@ final class RiftboundRecursionProfiler
                 'might' => is_int($might) ? $might : null,
                 'entersReady' => (bool) (is_array($token) ? ($token['entersReady'] ?? false) : false),
                 'conditional' => $conditional,
+                // Les tags du jeton, et ils ne sont pas décoratifs : un payoff qui réclame un
+                // tag que **ses propres jetons** portent n'a pas besoin que le deck en tienne
+                // (`RiftboundComboKpi::tribalCombos()`). Sans eux, `Zed, Without a Sound` —
+                // qui fabrique ses Shadow Clones — passait pour une synergie orpheline.
+                'tags' => is_array($token)
+                    ? array_map($this->slug(...), $this->stringList($token['tags'] ?? []))
+                    : [],
             ];
 
             for ($i = 0; $i < $multiplier; ++$i) {

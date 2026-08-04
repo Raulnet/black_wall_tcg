@@ -114,6 +114,55 @@ fois**. Savoir s'il a déjà été joué au T4 demande de simuler des décisions
 analyse statique ne fait pas. Hypothèse documentée en tête de `calculateScrewRisk`. Une
 couche de simulation (`GameSimulator`) pourrait un jour la remplacer par une vraie mesure.
 
+<a id="empower"></a>
+## `Empower` — un moteur de Might que le CardAst voit et qu'aucun KPI ne lit
+
+**Trouvé par un guide de joueur** (`ambessa_fox_and_wolf`), pas par le code. Son auteur
+désigne `Kayle, Justified` comme « MVP of the Deck » et explique que tout tient à son moteur
+d'Empower ; l'analyse, elle, ne voit que son Might imprimé.
+
+La carte dit :
+
+```
+[Empower] ⓷ (⓷: Empower me.)
+I can be [Empowered] up to three times.
+I have +2 Might for each time I'm [Empowered].
+While I'm [Empowered] three times, I have [Deflect 3].
+```
+
+**Le CardAst le représente entièrement** — une capacité `activated` de coût 3 énergie portant
+`effectId: empower`, un plafond à 3, un modificateur `attribute: might` de 2, et un `static`
+conditionné par `is_empowered` qui accorde le Deflect. Rien n'est perdu à la génération. La
+lacune est en aval : **aucun KPI ne lit ces nœuds.**
+
+Conséquences mesurées sur `Ambessa Fox And Wolf` :
+
+- le [KPI 18](kpi-board.md#kpi-18) publie `totalMight = 77`, sans les **+2 par charge sur 15
+  copies** que le deck peut poser ;
+- le [KPI 21](kpi-board.md#kpi-21) rend `attackUplift = 0,000` et ne compte en `deflect` que
+  les 2 copies de `Qiyana, Victorious` — le `Deflect 3` de Kayle est conditionné par l'état
+  du plateau, donc invisible.
+
+Portée : **70 cartes du corpus** portent un moteur d'Empower, sur **5 decks des 26** — Ambessa
+(15 copies), Zed (10), Shen (9), Jayce (5), Lux Infinite 1 (3).
+
+### Pourquoi ce n'est pas corrigé d'un `+2 × 3`
+
+Parce que le nombre de charges est une **décision payée en ressources**, pas une propriété de
+la carte. Replier « +6 Might » dans `totalMight` supposerait qu'on empower toujours au maximum,
+et ferait exactement l'erreur que le [KPI 20](kpi-permission.md#kpi-20) refuse avec `payable`
+(une borne haute n'est pas une prévision) et que le [KPI 13](kpi-supply.md#kpi-13) refuse avec
+`scaledCards` (un nombre que seul le plateau connaît).
+
+La forme juste est donc la même que celle-là : un **champ séparé** disant « N copies portent un
+moteur d'Empower, plafonné à +X Might chacune, à Y énergie la charge », jamais sommé avec le
+Might imprimé. Deux monnaies, deux colonnes — le troisième interdit du projet.
+
+C'est un chantier pour le KPI 21, dont c'est déjà la question (« de combien le 18 se trompe »),
+et il n'est **pas** ouvert ici : ce document en enregistre la portée pour que le prochain qui
+lira `attackUplift = 0,000` sur un deck Empower sache que c'est une lacune connue et non une
+mesure.
+
 <a id="pistes"></a>
 ## Pistes d'extension
 

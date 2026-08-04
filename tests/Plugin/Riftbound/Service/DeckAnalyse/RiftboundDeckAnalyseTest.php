@@ -2327,6 +2327,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
         self::assertSame(['shadow_clone'], $orphans[0]['demands']['tags']);
         self::assertSame([], $orphans[0]['groups']);
         self::assertSame([], $orphans[0]['byTurn'], 'Rien à réunir, donc rien à publier.');
+        self::assertFalse($orphans[0]['selfSupplied'], 'Ce payoff-ci ne fabrique aucun jeton.');
     }
 
     /**

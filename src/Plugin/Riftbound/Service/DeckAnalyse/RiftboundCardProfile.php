@@ -47,7 +47,7 @@ final readonly class RiftboundCardProfile
      * @param list<array{effectId: string, amount: int|null, conditional: bool}> $removal
      *                                                         effects that remove or neutralise an
      *                                                         enemy unit on the board
-     * @param list<array{might: int|null, entersReady: bool, conditional: bool}> $tokens
+     * @param list<array{might: int|null, entersReady: bool, conditional: bool, tags: list<string>}> $tokens
      *                                                         units this card puts on the board
      *                                                         without them ever being drawn
      * @param int                           $counters          `counter` effects the card holds —
@@ -119,6 +119,29 @@ final readonly class RiftboundCardProfile
             'tags' => array_values(array_unique($tags)),
             'keywordIds' => array_values(array_unique($keywordIds)),
         ];
+    }
+
+    /**
+     * `true` quand la carte fabrique elle-même un jeton portant l'un des tags qu'elle réclame.
+     *
+     * **Le cas que l'oubli de cette méthode a produit** : `Zed, Without a Sound` demande des
+     * `Shadow Clone` et le corpus n'en contient aucun — parce que ce sont des **jetons**
+     * (règle 180 : des objets de jeu créés par des sorts et des capacités, jamais des cartes
+     * de deck), et que c'est Zed qui les crée en conquérant. Lu sans cette question, le deck
+     * paraissait porter une synergie orpheline ; il porte en réalité une carte qui se fournit
+     * toute seule, ce qui est le contraire d'un défaut de construction.
+     *
+     * @param list<string> $demandedTags
+     */
+    public function suppliesOwnTokens(array $demandedTags): bool
+    {
+        foreach ($this->tokens as $token) {
+            if (array_intersect($demandedTags, $token['tags'] ?? []) !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

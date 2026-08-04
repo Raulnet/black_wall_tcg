@@ -73,11 +73,11 @@ avec un vrai assemblage de boucle produirait un nombre qui ne répond à rien.
 | `source` | D'où viennent les groupes | Corpus (22 listes) |
 |---|---|---|
 | `declared` | Le paramètre `combos`, écrit par l'appelant | — |
-| `default` | La paire champion × gear de 103.2.a, faute de mieux | 14 |
-| `recursion` | Une carte **contre celles qui la ramènent du trash** | **47** |
-| `tribal` | Un payoff **contre le sous-ensemble qu'il réclame** par tag ou mot-clé | **10**, dont 1 orpheline |
+| `default` | La paire champion × gear de 103.2.a, faute de mieux | 18 |
+| `recursion` | Une carte **contre celles qui la ramènent du trash** | **50** |
+| `tribal` | Un payoff **contre le sous-ensemble qu'il réclame** par tag ou mot-clé | **19** — 18 par tag, **2 par mot-clé** |
 
-Les decks muets passent de **8 à 5 sur 22**.
+Les decks muets passent de **8 à 5 sur 26**, et 7 listes portent une combo tribale.
 
 <a id="recursion"></a>
 ### `recursion` — le croisement avec la borne d'usage
@@ -124,15 +124,30 @@ quatre decks du corpus en portent un.
 qu'aucune règle ne fournit.
 
 <a id="orphelines"></a>
-### Une synergie orpheline est publiée, pas jetée
+### Un payoff sans bénéficiaire : deux cas, et confondre les deux accuse à tort
 
-`Zed Champion Deck` tient un payoff `Shadow Clone` et **aucune carte à ce tag**. C'est le
-défaut de construction le plus utile qu'on puisse signaler, et `disjointGroups()` le ferait
-disparaître en silence — un groupe vide fait tomber la combo entière.
+Un groupe vide fait tomber la combo entière dans `disjointGroups()`. Le payoff sortirait donc
+en silence, alors que « ce deck tient une carte qui ne sert à rien » est justement ce qu'on
+veut savoir. Il sort par l'autre porte : `orphan`, `selfSupplied`, la demande exprimée, et
+**aucun `byTurn`** — il n'y a pas de probabilité quand il n'y a rien à réunir, et en inventer
+une (0 ? `null` ?) ferait passer un fait de construction pour une mesure.
 
-Il sort donc par l'autre porte : `orphan: true`, la demande exprimée, et **aucun `byTurn`**.
-Il n'y a pas de probabilité à publier quand il n'y a rien à réunir, et en inventer une (0 ?
-`null` ?) ferait passer un fait de construction pour une mesure.
+Mais **il y a deux raisons de n'avoir aucun bénéficiaire dans le deck, et une seule est un
+défaut** :
+
+| | `orphan` | `selfSupplied` | Ce que ça dit |
+|---|---|---|---|
+| Le deck a oublié la tribu | `true` | `false` | Défaut de construction : le payoff attend des cartes que la liste ne porte pas |
+| La carte fabrique ses bénéficiaires | `false` | `true` | Rien à signaler : les jetons ne sont pas des cartes |
+
+`Zed, Without a Sound` est le second cas, et il a d'abord été rangé dans le premier. Il
+demande des `Shadow Clone`, le corpus n'en contient **aucun** — parce que ce sont des
+**jetons** que Zed crée lui-même en conquérant. La règle **180** le dit : « Tokens are Game
+Objects created by spells and abilities during play » ; ils ne sont jamais des cartes de deck,
+donc leur absence du corpus est normale et non une lacune.
+
+Le CardAst porte le tag du jeton dans son nœud `create_token`, donc la distinction est
+**dérivée** et non devinée. Sur le corpus : **1 payoff auto-fourni, 0 orpheline réelle** — le cas orphelin n'est couvert que par la fixture.
 
 <a id="paire-par-defaut"></a>
 ## La combo par défaut décrit la règle, pas le deck

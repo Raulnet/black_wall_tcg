@@ -1,0 +1,42 @@
+Legend:
+1 Ambessa, Matriarch of War
+
+Champion:
+1 Ambessa, The Wolf
+
+MainDeck:
+3 First Mate
+3 Legion Marauder
+3 Onslaught
+3 Rampage
+3 Noxian Emissary
+3 Public Execution
+2 Ruin Runner
+2 Irresistible Faefolk
+2 Tactical Retreat
+2 Tools of Empire
+1 Punch First
+1 Disposal Order
+1 Atakhan
+1 Ki Barrier
+3 Kayle, Justified
+2 Qiyana, Victorious
+2 Vi, Peacekeeper
+2 Ambessa, Respected and Feared
+
+Battlefields:
+1 Windswept Hillock
+1 Star Spring
+1 Risen Altar
+
+Runes:
+6 Body Rune
+6 Order Rune
+
+Sideboard:
+2 Akshan, Mischievous
+2 Disposal Order
+2 Noxian Demolitionist
+2 Solari Sunhawk
+1 Ruin Runner
+1 Atakhan

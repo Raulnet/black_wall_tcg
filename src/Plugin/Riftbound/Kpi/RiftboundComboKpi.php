@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Kpi;
 
 use App\Core\Game\Entity\Classification;
 use App\Core\Math\Hypergeometric;
+use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
 
@@ -131,6 +132,8 @@ final class RiftboundComboKpi
                 'source' => $combo['source'],
                 'target' => $combo['target'] ?? null,
                 'orphan' => false,
+                'selfSupplied' => false,
+                'demands' => $combo['demands'] ?? ['tags' => [], 'keywordIds' => []],
                 'groups' => $groups,
                 'byTurn' => $byTurn,
             ];
@@ -173,8 +176,9 @@ final class RiftboundComboKpi
         $combos = [];
         $orphans = [];
 
-        foreach ($composition->mainCards as $originId => $entry) {
-            $demand = $this->profiler->profile($entry['card'])->friendlyDemand();
+        foreach ($this->payoffCandidates($composition) as $originId => $card) {
+            $profile = $this->profiler->profile($card);
+            $demand = $profile->friendlyDemand();
             if ($demand['tags'] === [] && $demand['keywordIds'] === []) {
                 continue;
             }
@@ -183,11 +187,20 @@ final class RiftboundComboKpi
             $name = sprintf('tribal:%s', $originId);
 
             if ($beneficiaries === []) {
+                // **Se fournir n'est pas manquer de bénéficiaires.** Une carte qui fabrique
+                // elle-même des jetons portant le tag qu'elle réclame n'attend rien du deck :
+                // les jetons ne sont pas des cartes (règle 180) et ne sont jamais tirés, donc
+                // il n'y a ni groupe ni probabilité — mais il n'y a pas non plus de défaut.
+                // `Zed, Without a Sound` est ce cas et sortait en orpheline, ce qui accusait
+                // le deck d'un tort qui n'existait pas.
+                $selfSupplied = $profile->suppliesOwnTokens($demand['tags']);
+
                 $orphans[] = [
                     'name' => $name,
                     'source' => self::SOURCE_TRIBAL,
                     'target' => (string) $originId,
-                    'orphan' => true,
+                    'orphan' => !$selfSupplied,
+                    'selfSupplied' => $selfSupplied,
                     'demands' => $demand,
                     'groups' => [],
                     'byTurn' => [],
@@ -200,11 +213,44 @@ final class RiftboundComboKpi
                 'name' => $name,
                 'source' => self::SOURCE_TRIBAL,
                 'target' => (string) $originId,
+                // La demande voyage avec la combo, et pas seulement avec les orphelines : sans
+                // elle, `tribal:ogn-263-298` ne dit pas *ce qu'il réclame*, et le lecteur
+                // devrait redériver le filtre pour le savoir.
+                'demands' => $demand,
                 'groups' => [[(string) $originId], $beneficiaries],
             ];
         }
 
         return ['combos' => $combos, 'orphans' => $orphans];
+    }
+
+    /**
+     * Les cartes qui peuvent porter un payoff : le main deck, **et le Champion Legend**.
+     *
+     * Le Legend a d'abord été oublié, et c'était le pire oubli possible : il est en zone
+     * Legend dès la mise en place (108.3.d), donc un payoff qu'il porte est actif de bout en
+     * bout, sans jamais avoir à être tiré. `Swift Scout` réclame les cartes `[Hidden]` et
+     * `Teemo Turbo Tempo` est bâti là-dessus — le KPI ne voyait rien.
+     *
+     * `$window->group()` marque déjà `guaranteed` ce qui n'est pas tiré, donc la combo se
+     * réduit d'elle-même à « tenir un bénéficiaire », qui est la question restante.
+     *
+     * @return array<string, CardRiftbound>
+     */
+    private function payoffCandidates(RiftboundDeckComposition $composition): array
+    {
+        $candidates = [];
+        foreach ($composition->mainCards as $originId => $entry) {
+            $candidates[(string) $originId] = $entry['card'];
+        }
+
+        $legend = $composition->championLegend;
+        $legendOriginId = $legend?->getOriginId();
+        if ($legend !== null && $legendOriginId !== null && $legendOriginId !== '') {
+            $candidates[$legendOriginId] = $legend;
+        }
+
+        return $candidates;
     }
 
     /**

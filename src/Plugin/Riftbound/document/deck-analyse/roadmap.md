@@ -264,7 +264,7 @@ rang n'est interrogeable en SQL**.
 
 ### Ce que la ligne de base a trouvé
 
-- **213 champs sur 669 sont plats** (`min == max`) : presque un tiers de ce qu'on mesure ne
+- **205 champs sur 669 sont plats** (`min == max`) : presque un tiers de ce qu'on mesure ne
   distingue aucun deck. C'est la moitié utile de la mesure — elle dit où il n'y a rien à colorer.
 - Le [KPI 5](kpi-draw.md#kpi-5) est **entièrement plat** : `requiredCopies` vaut 3 (le maximum
   légal) sur les vingt-deux decks du T4 au T6, et `null` avant — le seuil de consistance de 0,5
@@ -295,10 +295,10 @@ vient maintenant de l'AST, par deux chemins, et chaque entrée porte un `source`
 [`kpi-combo.md`](kpi-combo.md#sources).
 
 - `default` — la paire champion × gear de 103.2.a : **14** entrées ;
-- `recursion` — une carte contre celles qui la ramènent du trash : **47** ;
-- `tribal` — un payoff contre le sous-ensemble qu'il réclame : **10**, dont 1 orpheline.
+- `recursion` — une carte contre celles qui la ramènent du trash : **50** ;
+- `tribal` — un payoff contre le sous-ensemble qu'il réclame : **19**, dont 18 par tag et 2 par mot-clé.
 
-**Decks muets : 8 → 5 sur 22.**
+**Decks muets : 8 → 5 sur 26**, et 7 decks portent une combo tribale.
 
 *(Écrit en liste et non en tableau à dessein : le lecteur de
 [`verification.md`](verification.md#remesure) rattache tout tableau au dernier titre « corpus »
@@ -322,12 +322,19 @@ répondrait à aucune question. La probabilité vit donc dans `comboProbabilitie
 `target`, la borne garde sa colonne et reste un entier, et un test vérifie que le payload de
 la borne ne contient ni `probability` ni `byTurn`.
 
-### Une orpheline est publiée
+### Un payoff sans bénéficiaire est publié — mais deux cas, pas un
 
-`Zed Champion Deck` tient un payoff `Shadow Clone` et aucune carte à ce tag.
-`disjointGroups()` ferait tomber la combo en silence ; elle sort avec `orphan: true` et
-**aucun `byTurn`** — inventer une probabilité (0 ? `null` ?) ferait passer un fait de
-construction pour une mesure.
+`disjointGroups()` ferait tomber une combo à groupe vide en silence ; elle sort donc avec
+`orphan`, `selfSupplied` et **aucun `byTurn`** — inventer une probabilité ferait passer un
+fait de construction pour une mesure.
+
+**La distinction a coûté un faux positif, et le même que la Golden Rule.** `Zed, Without a
+Sound` réclame des `Shadow Clone` et le corpus n'en contient aucun ; il a d'abord été rapporté
+comme une synergie orpheline. Ce sont des **jetons qu'il fabrique lui-même** en conquérant, et
+la règle **180** dit que les jetons sont des objets de jeu créés en cours de partie, jamais des
+cartes de deck. Le CardAst porte le tag du jeton dans `create_token`, donc `selfSupplied` est
+dérivé et non deviné. Sur le corpus : **1 payoff auto-fourni, 0 orpheline réelle** — la
+mécanique reste couverte par la fixture.
 
 ### Les trois interdits de l'étape, tenus
 

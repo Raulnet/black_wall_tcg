@@ -6,7 +6,7 @@
 > pour la couche générique, qui est l'endroit où tout ce qui suit est **implémenté** — rien
 > ici n'est du code Riftbound.
 >
-> Mesuré le 2026-08-04 sur les **22** listes du corpus, algorithme `3.0`.
+> Mesuré le 2026-08-04 sur les **26** listes du corpus, algorithme `3.1`.
 
 `docs/getdesign.md` §20 laissait la question ouverte depuis le début : « quels seuils métier
 ajouter quand un corpus de decks existera, et sous quelle forme (fixes, ou relatifs à une
@@ -56,10 +56,10 @@ n'a jamais à savoir à quoi ressemble un identifiant de carte dans un jeu donn�
 | | Chemins |
 |---|---|
 | Distribués | **680** |
-| Présents sur les 22 decks | 334 |
+| Présents sur les 26 decks | 334 |
 | Partiels — le champ n'existe pas dans tous les decks | 335 (dont 16 sur un seul deck) |
 | Sans aucune valeur — `null` partout | 11 |
-| **Plats** — `min == max`, aucun deck n'est distingué | **213**, dont 102 sur les 22 decks |
+| **Plats** — `min == max`, aucun deck n'est distingué | **205**, dont 96 sur les 26 decks |
 
 **Un champ partiel n'est pas un zéro.** `combatModifiers.byKeyword.shield.copies` existe sur
 les decks qui jouent un `Shield` et nulle part ailleurs ; compter les autres comme 0 publierait
@@ -67,7 +67,7 @@ une médiane de 0 pour un champ dont la médiane, parmi les decks qui l'ont, ne 
 distribution porte donc **son propre effectif**, et c'est celui-là — pas la taille du corpus —
 qu'il faut lire à côté des quantiles.
 
-### Les 213 champs plats sont le premier résultat
+### Les 205 champs plats sont le premier résultat
 
 Presque un tiers des champs mesurés ne distingue **aucun** deck du corpus. C'est exactement ce que
 l'étape annonçait — « un seuil qui ne discrimine pas est une information sur le seuil » — et
@@ -77,7 +77,7 @@ Le cas le plus net est le [KPI 5](kpi-draw.md#kpi-5) :
 
 | Tour | `cardsSeen` | `requiredCopies` | `probability` |
 |---|---|---|---|
-| T1 → T3 | 5, 6, 7 | **`null` sur les 22 decks** | — |
+| T1 → T3 | 5, 6, 7 | **`null` sur les 26 decks** | — |
 | T4 | 8 | **3** partout | 0,508 → 0,541 |
 | T5 | 9 | **3** partout | 0,556 → 0,590 |
 | T6 | 10 | **3** partout | 0,600 → 0,636 |
@@ -95,9 +95,9 @@ sépare donc pas les decks : il décrit le jeu. C'est cohérent avec ce que
 
 | Chemin | Effectif `null` | Ce que ça dit |
 |---|---|---|
-| `deckExhaustion.exhaustionTurn` | 22 | **Aucun deck ne s'épuise dans la fenêtre T1–T6.** C'est le KPI 12 qui le confirme du dehors, et la raison pour laquelle l'[étape 5](roadmap.md#etape-5) est un prérequis et non un confort. |
-| `redundancyThresholds.byTurn.{1,2,3}.{probability,requiredCopies}` | 22 × 6 | Le tableau ci-dessus. |
-| `legality.format` | 22 | Le projet est mono-format : le champ existe et n'a jamais de valeur, ce qui est exactement l'aveu que [KPI 25](kpi-permission.md#kpi-25) voulait rendre visible. |
+| `deckExhaustion.exhaustionTurn` | 26 | **Aucun deck ne s'épuise dans la fenêtre T1–T6.** C'est le KPI 12 qui le confirme du dehors, et la raison pour laquelle l'[étape 5](roadmap.md#etape-5) est un prérequis et non un confort. |
+| `redundancyThresholds.byTurn.{1,2,3}.{probability,requiredCopies}` | 26 × 6 | Le tableau ci-dessus. |
+| `legality.format` | 26 | Le projet est mono-format : le champ existe et n'a jamais de valeur, ce qui est exactement l'aveu que [KPI 25](kpi-permission.md#kpi-25) voulait rendre visible. |
 | `legendProfile.{name, originId, championTagMatch}` | 1 | `Yi Proving Grounds`, dont l'import ne résout pas le Legend ([roadmap étape 1](roadmap.md#etape-1)). |
 
 <a id="passage-22"></a>

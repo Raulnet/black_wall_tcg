@@ -1,0 +1,43 @@
+Legend:
+1 Ornn, Fire Below the Mountain
+
+Champion:
+1 Ornn, Blacksmith
+
+MainDeck:
+3 Stalwart Poro
+3 Poro Herder
+3 Lonely Poro
+3 Poro Snax
+3 Sterak's Gage
+3 Plundering Poro
+2 Charm
+2 Defy
+2 Seal of Focus
+2 Thousand-Tailed Watcher
+2 Heart of Dark Ice
+2 Cloth Armor
+2 World Atlas
+1 Doran's Shield
+1 Brutalizer
+1 Guardian Angel
+1 Forgefire Cape
+1 Shurelya's Requiem
+2 Blitzcrank, Impassive
+
+Battlefields:
+1 The Arena's Greatest
+1 Windswept Hillock
+1 Ornn's Forge
+
+Runes:
+6 Calm Rune
+6 Mind Rune
+
+Sideboard:
+2 Block
+2 Party Favors
+1 Blitzcrank, Impassive
+1 Legion Quartermaster
+1 Guardian Angel
+1 Janna, Savior

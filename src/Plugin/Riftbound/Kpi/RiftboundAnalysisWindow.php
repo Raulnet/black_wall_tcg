@@ -186,13 +186,22 @@ final readonly class RiftboundAnalysisWindow
      */
     public function group(RiftboundDeckComposition $composition, array $originIds): array
     {
-        $championOriginId = $composition->chosenChampion?->getOriginId();
+        // Les deux cartes qu'on ne tire jamais : le Chosen Champion en Champion Zone
+        // (108.3.d) et le **Champion Legend** en zone Legend dès la mise en place. Le second a
+        // été oublié jusqu'à ce que `Teemo Turbo Tempo` arrive : son Legend `Swift Scout` est
+        // lui-même un payoff `[Hidden]`, et la combo tombait — 0 copie, pas garanti, groupe
+        // vide — alors qu'elle décrit le cœur du deck. Un Legend dans un groupe est disponible
+        // de bout en bout, sans qu'aucune main ait à le trouver.
+        $alwaysAvailable = array_filter([
+            $composition->chosenChampion?->getOriginId(),
+            $composition->championLegend?->getOriginId(),
+        ]);
 
         $cards = [];
         $copies = 0;
         $guaranteed = false;
         foreach ($originIds as $originId) {
-            if ($originId === $championOriginId) {
+            if (in_array($originId, $alwaysAvailable, true)) {
                 $guaranteed = true;
             }
 

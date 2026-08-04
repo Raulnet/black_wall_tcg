@@ -1,13 +1,15 @@
 # Analyse de deck Riftbound
 
-> État : **implémenté et vérifié sur le corpus** (22 listes : 13 préconstruites, dont les 2
-> Vendetta Shen et Zed, plus 9 listes de joueur — 2 Lux combo, 1 Jayce Aurora, 1 Baron Nashor
-> (le seul qui ajoute un battlefield au plateau), 1 Endless Jinx (le seul dont la borne
-> d'usage est non bornée de bout en bout), 1 Ivern, 1 Orn, 1 Kai'Sa et 1 Vex Spiderlings —
-> cette dernière étant la seule qui joue plus de 3 exemplaires d'un nom, sa carte l'y
-> autorisant par la règle 002.
-> Dernière mise à jour : 2026-08-04 — [étape 2](roadmap.md#etape-2) : le corpus a sa
-> [ligne de base](corpus-baseline.md) (`make deck-baseline`), 680 champs distribués dont 213
+> État : **implémenté et vérifié sur le corpus** (26 listes : 13 préconstruites, dont les 2
+> Vendetta Shen et Zed, plus 13 listes de joueur. Quatre d'entre elles portent un cas que
+> rien d'autre n'exerce : `Vex Spiderlings` joue plus de 3 exemplaires d'un nom, sa carte l'y
+> autorisant par la règle 002 ; `Endless Jinx` est la seule dont la borne d'usage est non
+> bornée ; `Baron Do Mf Things` la seule qui ajoute un battlefield au plateau ; et
+> `Teemo Turbo Tempo` la seule dont une synergie se dérive d'un **mot-clé** et dont le
+> **Legend** est lui-même un payoff.
+> Dernière mise à jour : 2026-08-04 — [étape 3](roadmap.md#etape-3) : le KPI 6 dérive ses
+> groupes de l'AST au lieu de les attendre. Avant elle, [étape 2](roadmap.md#etape-2) : le corpus a sa
+> [ligne de base](corpus-baseline.md) (`make deck-baseline`), 680 champs distribués dont 205
 > qui ne distinguent aucun deck, et un sixième document. Elle a défait sa première affirmation
 > publiée dès la première exécution — `attritionPressure`, annoncée à 0,423, mesurée à 0,577.
 > Avant elle, [étape 0](roadmap.md#etape-0) : la population piochable a son garde paramétré et
@@ -37,7 +39,7 @@
 | [`kpi-board.md`](kpi-board.md) | KPI 18, 19, 21, 23, 24, 26 — le **plateau** : Might, battlefields, combat, réponses, tokens, points | `RiftboundBoardKpi` |
 | [`kpi-permission.md`](kpi-permission.md) | KPI 20, 22, 25 — les **permissions** : tour adverse, Legend, légalité | `RiftboundPermissionKpi` |
 | [`usage-bound.md`](usage-bound.md) | `maxUses` : trash, récursion, Flow, Burn — **pas une probabilité** | `RiftboundUsageBound` |
-| [`corpus-baseline.md`](corpus-baseline.md) | La **distribution du corpus** : ce que 22 listes font sur chaque champ, et pourquoi c'est le seul seuil autorisé | `Core\Deck\Baseline\*` |
+| [`corpus-baseline.md`](corpus-baseline.md) | La **distribution du corpus** : ce que 26 listes font sur chaque champ, et pourquoi c'est le seul seuil autorisé | `Core\Deck\Baseline\*` |
 | [`limits.md`](limits.md) | Décisions de conception, points ouverts, boucles de ressources | — |
 | [`verification.md`](verification.md) | Comment c'est vérifié, et ce que ça a trouvé | — |
 | [`roadmap.md`](roadmap.md) | Les étapes 0 à 6, ce qui est livré et ce qui ne l'est pas | — |
