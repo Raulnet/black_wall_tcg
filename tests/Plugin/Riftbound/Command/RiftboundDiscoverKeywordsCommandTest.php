@@ -31,6 +31,18 @@ final class RiftboundDiscoverKeywordsCommandTest extends TestCase
         $this->projectDir = sys_get_temp_dir() . '/keywords-' . bin2hex(random_bytes(6));
         mkdir($this->projectDir . '/src/Plugin/Riftbound/Resources/Cards', 0o775, true);
         mkdir($this->projectDir . '/src/Plugin/Riftbound/Resources/Knowledge', 0o775, true);
+        mkdir($this->projectDir . '/src/Plugin/Riftbound/document', 0o775, true);
+    }
+
+    /**
+     * Un règlement minimal à la forme du vrai : un titre en gras définit, un renvoi cite.
+     */
+    private function rulebook(string $content): void
+    {
+        file_put_contents(
+            $this->projectDir . '/src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md',
+            $content,
+        );
     }
 
     protected function tearDown(): void
@@ -185,15 +197,24 @@ final class RiftboundDiscoverKeywordsCommandTest extends TestCase
      * raison : ces commandes sont rejouées, et une réécriture réinitialiserait un classement
      * en silence au prochain passage.
      */
-    public function test_it_never_touches_an_existing_entry(): void
+    public function test_it_never_touches_a_curated_field(): void
     {
         $this->corpus(['c1' => '[Assault 2] and [Sunder]']);
         $this->dictionaries(keywords: ['assault' => 'Assault']);
+        $this->rulebook('');
 
         $before = $this->entry('assault');
         $this->discover(['--write' => true]);
+        $after = $this->entry('assault');
 
-        self::assertSame($before, $this->entry('assault'), 'L’entrée classée à la main est intacte.');
+        // La garantie s'est resserrée avec l'arrivée des champs dérivés : ce n'est plus
+        // « l'entrée ne bouge pas » mais « le jugement humain ne bouge pas ». Comparer
+        // l'entrée entière rendrait ce test rouge à chaque rafraîchissement légitime, et
+        // le relâcher pour cette raison-là ferait perdre la garantie qui compte.
+        foreach (['id', 'name', 'defined', 'category', 'aliases'] as $curated) {
+            self::assertSame($before[$curated], $after[$curated], $curated);
+        }
+
         self::assertNotNull($this->entry('sunder'), 'Et la nouvelle est bien arrivée.');
     }
 
@@ -215,6 +236,76 @@ final class RiftboundDiscoverKeywordsCommandTest extends TestCase
         $this->dictionaries();
 
         self::assertSame(1, $this->discover(['--fail-on-unknown' => true])->getStatusCode());
+    }
+
+    /**
+     * Les numéros de règle évitent l'aller-retour avec un règlement de 2 484 lignes : celle
+     * qui **définit** le terme, et celles qui la **citent**.
+     */
+    public function test_it_indexes_the_defining_and_citing_rules(): void
+    {
+        $this->corpus(['c1' => '[Sunder] it.']);
+        $this->dictionaries();
+        $this->rulebook(
+            "807. **Sunder**\n"
+            . "807.1. Sunder is a Passive Ability keyword.\n"
+            . "187.11. A token that says \"give me [Sunder]\". _See_ **_rule 807. Sunder_** _for more._\n",
+        );
+
+        $this->discover(['--write' => true]);
+        $entry = $this->entry('sunder');
+
+        self::assertNotNull($entry);
+        self::assertSame(['807'], $entry['rules']['defines']);
+        self::assertSame(['187.11'], $entry['rules']['citedBy'], 'Le renvoi numéroté est suivi, pas le mot dans la prose.');
+    }
+
+    /**
+     * **Le règlement définit `Empower` deux fois** — l'action de jeu (441) et le mot-clé (827).
+     * N'en garder qu'un ferait pointer le dictionnaire des mots-clés vers l'action.
+     */
+    public function test_a_term_defined_twice_keeps_both_numbers(): void
+    {
+        $this->corpus(['c1' => '[Sunder]']);
+        $this->dictionaries();
+        $this->rulebook("441. **Sunder**\n827. **Sunder**\n");
+
+        $this->discover(['--write' => true]);
+
+        self::assertSame(['441', '827'], $this->entry('sunder')['rules']['defines']);
+    }
+
+    /**
+     * La ligne que la première version de cette commande ne traçait pas : les champs
+     * **dérivés** se rafraîchissent, ceux qu'un humain a jugés ne bougent jamais.
+     */
+    public function test_derived_fields_refresh_while_curated_ones_never_move(): void
+    {
+        $this->corpus(['c1' => '[Assault 2] (+2 Might while attacking.)']);
+        $this->dictionaries(keywords: ['assault' => 'Assault']);
+        $this->rulebook("807. **Assault**\n");
+
+        $this->discover(['--write' => true]);
+        $entry = $this->entry('assault');
+
+        self::assertNotNull($entry);
+        self::assertSame('COMBAT', $entry['category'], 'Le jugement humain est intact.');
+        self::assertTrue($entry['defined']);
+        self::assertStringContainsString('+N Might while attacking.', (string) $entry['printedReminder']);
+        self::assertSame(['807'], $entry['rules']['defines']);
+    }
+
+    /** Un terme que le corpus ne porte plus perd son rappel plutôt que de le figer. */
+    public function test_a_term_gone_from_the_corpus_loses_its_reminder(): void
+    {
+        $this->corpus(['c1' => 'Plain text, no bracket at all… except [Other].']);
+        $this->dictionaries(keywords: ['assault' => 'Assault']);
+        $this->rulebook('');
+
+        $this->discover(['--write' => true]);
+
+        self::assertNull($this->entry('assault')['printedReminder']);
+        self::assertSame(0, $this->entry('assault')['reminderVariants']);
     }
 
     /**

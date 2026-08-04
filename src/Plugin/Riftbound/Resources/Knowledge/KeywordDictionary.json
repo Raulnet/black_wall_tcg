@@ -18,7 +18,17 @@
         "ready_state",
         "cost"
       ],
-      "description": "Optional additional cost on Units. As you play this, you may pay [1] and 1 Power; if you do, it enters ready. No function on board. Multiple instances are redundant."
+      "description": "Optional additional cost on Units. As you play this, you may pay [1] and 1 Power; if you do, it enters ready. No function on board. Multiple instances are redundant.",
+      "printedReminder": "You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.",
+      "reminderVariants": 6,
+      "rules": {
+        "defines": [
+          "805"
+        ],
+        "citedBy": [
+          "143.4.a"
+        ]
+      }
     },
     {
       "id": "action",
@@ -33,7 +43,18 @@
       "modifies": [
         "trigger_window"
       ],
-      "description": "Permissive keyword on Cards and Abilities that allows playing/activating during Showdowns on any player's turn. Does not change instructions; grants timing permission only."
+      "description": "Permissive keyword on Cards and Abilities that allows playing/activating during Showdowns on any player's turn. Does not change instructions; grants timing permission only.",
+      "printedReminder": "Play on your turn or in showdowns.",
+      "reminderVariants": 1,
+      "rules": {
+        "defines": [
+          "159.2.a",
+          "806"
+        ],
+        "citedBy": [
+          "159.2.a.1"
+        ]
+      }
     },
     {
       "id": "assault",
@@ -58,7 +79,17 @@
       "modifies": [
         "might"
       ],
-      "description": "Passive Unit ability. While attacker, this has +X Might (default X=1). Multiple sources sum Assault values."
+      "description": "Passive Unit ability. While attacker, this has +X Might (default X=1). Multiple sources sum Assault values.",
+      "printedReminder": "+N :rb_might: while I'm an attacker.",
+      "reminderVariants": 12,
+      "rules": {
+        "defines": [
+          "807"
+        ],
+        "citedBy": [
+          "187.11"
+        ]
+      }
     },
     {
       "id": "deathknell",
@@ -75,7 +106,15 @@
       "modifies": [
         "trigger_window"
       ],
-      "description": "Triggered ability on Permanents. When this dies (is killed and sent to Trash), perform the listed effect. Each instance triggers separately."
+      "description": "Triggered ability on Permanents. When this dies (is killed and sent to Trash), perform the listed effect. Each instance triggers separately.",
+      "printedReminder": "When I die, get the effect.",
+      "reminderVariants": 2,
+      "rules": {
+        "defines": [
+          "808"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "deflect",
@@ -100,7 +139,18 @@
       "modifies": [
         "cost"
       ],
-      "description": "Passive Permanent ability. Spells and abilities an opponent controls that choose this cost Power equal to [value] more for each time they choose this (default value=1). Values from multiple sources sum."
+      "description": "Passive Permanent ability. Spells and abilities an opponent controls that choose this cost Power equal to [value] more for each time they choose this (default value=1). Values from multiple sources sum.",
+      "printedReminder": "Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.",
+      "reminderVariants": 10,
+      "rules": {
+        "defines": [
+          "809"
+        ],
+        "citedBy": [
+          "187.7",
+          "356.2.a.2"
+        ]
+      }
     },
     {
       "id": "ganking",
@@ -115,7 +165,17 @@
       "modifies": [
         "movement"
       ],
-      "description": "Passive Unit ability that adds permission to perform a standard move from one battlefield to another. Multiple instances are redundant."
+      "description": "Passive Unit ability that adds permission to perform a standard move from one battlefield to another. Multiple instances are redundant.",
+      "printedReminder": "I can move from battlefield to battlefield.",
+      "reminderVariants": 10,
+      "rules": {
+        "defines": [
+          "810"
+        ],
+        "citedBy": [
+          "144.4.c.1"
+        ]
+      }
     },
     {
       "id": "hidden",
@@ -135,7 +195,18 @@
       "modifies": [
         "trigger_window"
       ],
-      "description": "Keyword on Spells, Units, and Gear acting as a prerequisite to Hide. While in hand or Champion Zone during an Open State on your turn, you may pay [A] to hide this facedown at a battlefield you control with no facedown card. Beginning on the next turn, it has Reaction and may be played ignoring base cost; certain choices are restricted to that battlefield."
+      "description": "Keyword on Spells, Units, and Gear acting as a prerequisite to Hide. While in hand or Champion Zone during an Open State on your turn, you may pay [A] to hide this facedown at a battlefield you control with no facedown card. Beginning on the next turn, it has Reaction and may be played ignoring base cost; certain choices are restricted to that battlefield.",
+      "printedReminder": "Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.",
+      "reminderVariants": 1,
+      "rules": {
+        "defines": [
+          "811"
+        ],
+        "citedBy": [
+          "152.2",
+          "421.2.a"
+        ]
+      }
     },
     {
       "id": "legion",
@@ -150,7 +221,15 @@
       "modifies": [
         "buff"
       ],
-      "description": "Dependent Keyword formatted as \"[Legion][>] [Text]\" meaning: If you have played another card this turn, this card gains [Text]. All Legion on a player's cards are satisfied by that player having played one card this turn."
+      "description": "Dependent Keyword formatted as \"[Legion][>] [Text]\" meaning: If you have played another card this turn, this card gains [Text]. All Legion on a player's cards are satisfied by that player having played one card this turn.",
+      "printedReminder": "Get the effect if you've played another card this turn.",
+      "reminderVariants": 3,
+      "rules": {
+        "defines": [
+          "812"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "reaction",
@@ -165,7 +244,18 @@
       "modifies": [
         "trigger_window"
       ],
-      "description": "Permissive keyword on Cards and Abilities that includes all permissions of Action and additionally allows playing/activating during Closed States on any player's turn."
+      "description": "Permissive keyword on Cards and Abilities that includes all permissions of Action and additionally allows playing/activating during Closed States on any player's turn.",
+      "printedReminder": "Play any time, even before spells and abilities resolve.",
+      "reminderVariants": 7,
+      "rules": {
+        "defines": [
+          "159.2.b",
+          "813"
+        ],
+        "citedBy": [
+          "159.2.b.3"
+        ]
+      }
     },
     {
       "id": "shield",
@@ -190,7 +280,15 @@
       "modifies": [
         "might"
       ],
-      "description": "Passive Unit ability. While defender, this has +X Might (default X=1). Multiple sources sum Shield values."
+      "description": "Passive Unit ability. While defender, this has +X Might (default X=1). Multiple sources sum Shield values.",
+      "printedReminder": "+N :rb_might: while I'm a defender.",
+      "reminderVariants": 9,
+      "rules": {
+        "defines": [
+          "814"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "tank",
@@ -207,7 +305,15 @@
       "modifies": [
         "survivability"
       ],
-      "description": "Passive Unit ability. During combat damage assignment, units with Tank you control must be assigned lethal damage before any of your units without Tank. Multiple instances are redundant."
+      "description": "Passive Unit ability. During combat damage assignment, units with Tank you control must be assigned lethal damage before any of your units without Tank. Multiple instances are redundant.",
+      "printedReminder": "I must be assigned combat damage first.",
+      "reminderVariants": 4,
+      "rules": {
+        "defines": [
+          "815"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "temporary",
@@ -220,7 +326,17 @@
       "duration": null,
       "restrictions": [],
       "modifies": [],
-      "description": "Triggered ability on Permanents: At the start of this permanent's controller's Beginning Phase, before scoring, kill this. Multiple instances are redundant (triggers only once)."
+      "description": "Triggered ability on Permanents: At the start of this permanent's controller's Beginning Phase, before scoring, kill this. Multiple instances are redundant (triggers only once).",
+      "printedReminder": "Kill it at the start of its controller's Beginning Phase, before scoring.",
+      "reminderVariants": 8,
+      "rules": {
+        "defines": [
+          "816"
+        ],
+        "citedBy": [
+          "187.2"
+        ]
+      }
     },
     {
       "id": "vision",
@@ -235,7 +351,15 @@
       "modifies": [
         "card_draw"
       ],
-      "description": "Triggered ability on Permanents: When this is played, look at the top card of your Main Deck. You may recycle it. Multiple instances trigger separately."
+      "description": "Triggered ability on Permanents: When this is played, look at the top card of your Main Deck. You may recycle it. Multiple instances trigger separately.",
+      "printedReminder": "When you play me, look at the top card of your Main Deck. You may recycle it.",
+      "reminderVariants": 3,
+      "rules": {
+        "defines": [
+          "817"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "equip",
@@ -256,7 +380,17 @@
         "Choose a target Unit you control"
       ],
       "modifies": [],
-      "description": "Activated Ability on Gear (Equipment). Format: Equip [Cost]. [Cost]: Attach this gear to a unit you control. The choice is a target. Multiple instances are separate activations."
+      "description": "Activated Ability on Gear (Equipment). Format: Equip [Cost]. [Cost]: Attach this gear to a unit you control. The choice is a target. Multiple instances are separate activations.",
+      "printedReminder": ":rb_rune_calm:: Attach this to a unit you control.",
+      "reminderVariants": 13,
+      "rules": {
+        "defines": [
+          "818"
+        ],
+        "citedBy": [
+          "150.3"
+        ]
+      }
     },
     {
       "id": "quick_draw",
@@ -275,7 +409,17 @@
       "modifies": [
         "trigger_window"
       ],
-      "description": "Triggered and permissive keyword on Gear with Equip. Cards with Quick-Draw have Reaction inherently and when played, attach to a Unit you control. Multiple instances have no additional effect."
+      "description": "Triggered and permissive keyword on Gear with Equip. Cards with Quick-Draw have Reaction inherently and when played, attach to a Unit you control. Multiple instances have no additional effect.",
+      "printedReminder": "This has [Reaction]. When you play it, attach it to a unit you control.",
+      "reminderVariants": 2,
+      "rules": {
+        "defines": [
+          "819"
+        ],
+        "citedBy": [
+          "150.3"
+        ]
+      }
     },
     {
       "id": "repeat",
@@ -299,7 +443,15 @@
       "modifies": [
         "cost"
       ],
-      "description": "Optional Additional Cost on Spells. Format: Repeat [Cost]. As you play this spell, you may pay [Cost]; if you do, execute this spell's instructions one additional time. Multiple Repeat instances may be paid separately."
+      "description": "Optional Additional Cost on Spells. Format: Repeat [Cost]. As you play this spell, you may pay [Cost]; if you do, execute this spell's instructions one additional time. Multiple Repeat instances may be paid separately.",
+      "printedReminder": "You may pay the additional cost to repeat this spell's effect.",
+      "reminderVariants": 4,
+      "rules": {
+        "defines": [
+          "820"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "weaponmaster",
@@ -316,7 +468,15 @@
       "modifies": [
         "cost"
       ],
-      "description": "Triggered Play Effect on Units. When you play this, you may choose Equipment you control. Pay its Equip cost reduced by [A] to attach it to this unit (subject to usual legality). Multiple instances trigger separately."
+      "description": "Triggered Play Effect on Units. When you play this, you may choose Equipment you control. Pay its Equip cost reduced by [A] to attach it to this unit (subject to usual legality). Multiple instances trigger separately.",
+      "printedReminder": "When you play me, you may [Equip] one of your Equipment to me for :rb_rune_rainbow: less, even if it's already attached.",
+      "reminderVariants": 2,
+      "rules": {
+        "defines": [
+          "821"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "ambush",
@@ -335,7 +495,15 @@
         "targeting",
         "trigger_window"
       ],
-      "description": "Passive Unit ability. You may play this to a battlefield where you control Units and it has Reaction while being played to such a battlefield. Multiple instances are redundant."
+      "description": "Passive Unit ability. You may play this to a battlefield where you control Units and it has Reaction while being played to such a battlefield. Multiple instances are redundant.",
+      "printedReminder": "You may play me as a [Reaction] to a battlefield where you have units.",
+      "reminderVariants": 1,
+      "rules": {
+        "defines": [
+          "822"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "hunt",
@@ -360,7 +528,15 @@
       "modifies": [
         "resource_gain"
       ],
-      "description": "Triggered Unit ability. When this Conquers or Holds, its controller gains X XP (default X=1). Values from multiple sources sum."
+      "description": "Triggered Unit ability. When this Conquers or Holds, its controller gains X XP (default X=1). Values from multiple sources sum.",
+      "printedReminder": "When I conquer or hold, gain N XP.",
+      "reminderVariants": 3,
+      "rules": {
+        "defines": [
+          "823"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "level",
@@ -381,7 +557,15 @@
       "modifies": [
         "buff"
       ],
-      "description": "Dependent Keyword formatted as \"[Level N][>] [Text]\" meaning: While you have N or more XP, this card gains [Text]. Becomes inactive when controller has less than N XP."
+      "description": "Dependent Keyword formatted as \"[Level N][>] [Text]\" meaning: While you have N or more XP, this card gains [Text]. Becomes inactive when controller has less than N XP.",
+      "printedReminder": null,
+      "reminderVariants": 0,
+      "rules": {
+        "defines": [
+          "824"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "unique",
@@ -396,7 +580,15 @@
         "Deck construction: one copy per named card"
       ],
       "modifies": [],
-      "description": "Deck Constraint Permission. A deck can contain only one card of a given name with Unique. No additional gameplay effect."
+      "description": "Deck Constraint Permission. A deck can contain only one card of a given name with Unique. No additional gameplay effect.",
+      "printedReminder": "Your deck can have only 1 card with this name.",
+      "reminderVariants": 1,
+      "rules": {
+        "defines": [
+          "825"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "backline",
@@ -413,7 +605,15 @@
       "modifies": [
         "survivability"
       ],
-      "description": "Passive Unit ability. During combat damage assignment, units without Backline must be assigned lethal damage before any unit with Backline you control. Multiple instances are redundant."
+      "description": "Passive Unit ability. During combat damage assignment, units without Backline must be assigned lethal damage before any unit with Backline you control. Multiple instances are redundant.",
+      "printedReminder": "I must be assigned combat damage last.",
+      "reminderVariants": 1,
+      "rules": {
+        "defines": [
+          "826"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "empower",
@@ -431,7 +631,18 @@
       "modifies": [
         "empowered_state"
       ],
-      "description": "Activated ability keyword on permanents and legends, formatted 'Empower [Cost]'. Short for '[Cost]: Empower this. Play only if not Empowered.' Paying the cost makes the source become Empowered; the source is not a target. Multiple instances are separate activated abilities. (rule 827)"
+      "description": "Activated ability keyword on permanents and legends, formatted 'Empower [Cost]'. Short for '[Cost]: Empower this. Play only if not Empowered.' Paying the cost makes the source become Empowered; the source is not a target. Multiple instances are separate activated abilities. (rule 827)",
+      "printedReminder": "Pay the cost: Empower me. Use only if not Empowered.",
+      "reminderVariants": 24,
+      "rules": {
+        "defines": [
+          "441",
+          "827"
+        ],
+        "citedBy": [
+          "827.1.b"
+        ]
+      }
     },
     {
       "id": "empowered",
@@ -448,7 +659,15 @@
       "modifies": [
         "dependent_ability"
       ],
-      "description": "Dependent keyword formatted '[Empowered][>] [Text]'. Short for 'While I have the Empowered status, this card gains [Text].' The [Text] is the Dependent Ability, active as long as the object is Empowered; a 'When I become Empowered' trigger fires when the source becomes Empowered. (rule 828)"
+      "description": "Dependent keyword formatted '[Empowered][>] [Text]'. Short for 'While I have the Empowered status, this card gains [Text].' The [Text] is the Dependent Ability, active as long as the object is Empowered; a 'When I become Empowered' trigger fires when the source becomes Empowered. (rule 828)",
+      "printedReminder": "including me",
+      "reminderVariants": 1,
+      "rules": {
+        "defines": [
+          "828"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "flow",
@@ -467,7 +686,15 @@
         "cost",
         "zone_permission"
       ],
-      "description": "Passive ability keyword on Spells, formatted 'Flow [Cost]'. Short for 'You may play this from your trash for its flow cost. Then banish it.' The flow cost is an alternate cost replacing the base cost; banishment is a delayed replacement effect. Multiple Flow instances let the controller choose which cost to apply. (rule 829)"
+      "description": "Passive ability keyword on Spells, formatted 'Flow [Cost]'. Short for 'You may play this from your trash for its flow cost. Then banish it.' The flow cost is an alternate cost replacing the base cost; banishment is a delayed replacement effect. Multiple Flow instances let the controller choose which cost to apply. (rule 829)",
+      "printedReminder": "You may play this from your trash for its Flow cost. Then banish it.",
+      "reminderVariants": 2,
+      "rules": {
+        "defines": [
+          "829"
+        ],
+        "citedBy": []
+      }
     },
     {
       "id": "mighty",
@@ -484,7 +711,13 @@
       "modifies": [
         "survivability"
       ],
-      "description": "Descriptor applying to units whose Might is 5 or greater. A unit 'is Mighty' while Might >= 5 and 'becomes Mighty' the moment its Might rises from below 5 to 5+. Other effects can check whether a unit is Mighty. (rule 706)"
+      "description": "Descriptor applying to units whose Might is 5 or greater. A unit 'is Mighty' while Might >= 5 and 'becomes Mighty' the moment its Might rises from below 5 to 5+. Other effects can check whether a unit is Mighty. (rule 706)",
+      "printedReminder": "A unit is Mighty while it has 5+ :rb_might:.",
+      "reminderVariants": 2,
+      "rules": {
+        "defines": [],
+        "citedBy": []
+      }
     }
   ]
 }

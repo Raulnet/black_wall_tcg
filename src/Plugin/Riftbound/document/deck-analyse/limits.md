@@ -199,13 +199,33 @@ omis valant 1 (807.1.b.3). Le **nombre de formulations** voyage donc avec la des
 `Empower` en a 24, chaque carte y écrivant son propre coût, et en choisir une sans le dire
 ferait passer une formulation pour la définition.
 
+**Et elle inscrit les numéros de règle**, pour qu'on n'ait pas à faire l'aller-retour avec un
+règlement de 2 484 lignes. Deux ancrages, dérivés de la structure du document et d'elle seule :
+la règle dont le **titre en gras** *est* le terme (`807. **Assault**`), et celles qui portent un
+renvoi `rule 807.` vers elle. On suit les renvois numérotés plutôt que le mot dans la prose —
+« assault » apparaît dans des phrases qui ne parlent pas du mot-clé, un renvoi ne se trompe
+jamais.
+
+Deux résultats méritent d'être lus :
+
+- **`Empower` est défini deux fois** — `441. **Empower**` l'action de jeu et
+  `827. **Empower**` le mot-clé. `defines` est donc une **liste** : n'en garder qu'un ferait
+  pointer le dictionnaire des mots-clés vers l'action, et c'est exactement la dualité qui a
+  fait confondre les deux plus haut dans ce document ;
+- **`Mighty` n'a aucune règle définissante**, et c'est exact : Might ≥ 5 est un prédicat dérivé
+  (règle 706), pas un mot-clé que le règlement définit sous ce nom. Sa présence dans
+  `KeywordDictionary` est une décision humaine que la commande n'a pas à trancher — elle
+  rapporte `defines: []` et se tait.
+
 Trois règles la rendent sûre à rejouer :
 
-1. **Elle ajoute, elle ne réécrit jamais.** Un terme découvert est *appendé* avec
-   `defined: false` et `category: UNRESOLVED`, portant la preuve qui l'a trouvé — combien de
-   cartes, et trois de leurs identifiants. Une entrée classée à la main est intacte, même règle
-   que `Card::$banned` et `card_legality` : une passe générée peut ajouter, jamais effacer une
-   décision humaine.
+1. **Deux natures, deux traitements.** `category`, `defined`, `description`, `restrictions`,
+   `modifies`, `aliases` sont **jugés par un humain** : une passe générée n'y touche jamais,
+   même règle que `Card::$banned` et `card_legality`. `printedReminder`, `reminderVariants` et
+   `rules` se **relisent du corpus et du règlement** : les figer serait pire que les
+   rafraîchir, puisqu'une carte réimprimée ou un règlement renuméroté laisserait le
+   dictionnaire affirmer un texte que plus personne ne publie. Un terme découvert est de plus
+   *appendé* avec `defined: false` et `category: UNRESOLVED`, portant la preuve qui l'a trouvé.
 2. **`defined: false` est un aveu, pas un défaut.** Il dit que personne n'a encore lu ce terme
    contre le règlement, donc que rien ne doit s'appuyer dessus. Un terme découvert est visible
    *et* inerte.
@@ -220,7 +240,10 @@ mot-clé.
 
 Le chemin d'écriture n'étant exercé par **aucune** carte du corpus actuel, il est couvert sur
 fixtures (`RiftboundDiscoverKeywordsCommandTest`), dont le test central vérifie une
-non-action : qu'une entrée existante ne bouge pas.
+non-action : qu'aucun champ **curé** ne bouge. La garantie s'est resserrée en même temps que la
+commande a gagné le droit de rafraîchir — comparer l'entrée entière rendrait le test rouge à
+chaque rafraîchissement légitime, et le relâcher pour cette raison-là ferait perdre la garantie
+qui compte.
 
 <a id="familles-ecartees"></a>
 ### Les 86 écartées, par famille et par raison
