@@ -225,12 +225,23 @@ final class RiftboundComboKpi
     }
 
     /**
-     * Les cartes qui peuvent porter un payoff : le main deck, **et le Champion Legend**.
+     * Les cartes qui peuvent porter un payoff : le main deck, **et les deux cartes qu'on ne
+     * tire jamais** — le Champion Legend et le Chosen Champion.
      *
-     * Le Legend a d'abord été oublié, et c'était le pire oubli possible : il est en zone
-     * Legend dès la mise en place (108.3.d), donc un payoff qu'il porte est actif de bout en
-     * bout, sans jamais avoir à être tiré. `Swift Scout` réclame les cartes `[Hidden]` et
-     * `Teemo Turbo Tempo` est bâti là-dessus — le KPI ne voyait rien.
+     * Les deux ont été oubliés, l'un après l'autre, et c'étaient les pires oublis possibles :
+     * ce sont précisément les payoffs qui n'ont pas à être trouvés. Le Legend est en zone
+     * Legend dès la mise en place et le Chosen Champion en Champion Zone (103.2.a.1), jouable
+     * de là (108.3.d).
+     *
+     * Chacun a été trouvé par un vrai deck, et le second parce que le premier avait été
+     * corrigé à moitié :
+     *
+     * - `Teemo Turbo Tempo` bâtit tout sur son Legend `Swift Scout`, qui réclame les cartes
+     *   `[Hidden]` — le KPI ne voyait rien ;
+     * - `Zed Look At The Moves` porte `Zed, Without a Sound` **en Chosen Champion seulement**,
+     *   et son payoff `Shadow Clone` disparaissait pour la même raison. Il n'était visible
+     *   dans `Zed Champion Deck` que parce que cette liste-là en tient aussi une copie au main
+     *   deck — un accident de composition qui masquait le trou.
      *
      * `$window->group()` marque déjà `guaranteed` ce qui n'est pas tiré, donc la combo se
      * réduit d'elle-même à « tenir un bénéficiaire », qui est la question restante.
@@ -244,10 +255,11 @@ final class RiftboundComboKpi
             $candidates[(string) $originId] = $entry['card'];
         }
 
-        $legend = $composition->championLegend;
-        $legendOriginId = $legend?->getOriginId();
-        if ($legend !== null && $legendOriginId !== null && $legendOriginId !== '') {
-            $candidates[$legendOriginId] = $legend;
+        foreach ([$composition->championLegend, $composition->chosenChampion] as $card) {
+            $originId = $card?->getOriginId();
+            if ($card !== null && $originId !== null && $originId !== '') {
+                $candidates[$originId] = $card;
+            }
         }
 
         return $candidates;
