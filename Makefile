@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage
 
 GAME ?= riftbound
 # Rows listed by `make ast-report`; the aggregates above them are never truncated.
@@ -98,6 +98,14 @@ decks-import: ## Import a game's deck lists as Deck/DeckCard rows (usage: make d
 # is what makes it a guard rather than a report — see document/deck-analyse/verification.md.
 deck-remeasure: ## Re-measure the deck-analysis values published in the documentation
 	docker compose exec php php bin/console riftbound:deck-analyse:remeasure --fail-on-drift $(ARGS)
+
+## kpi-coverage: Which closed-vocabulary mechanics no KPI payload ever mentions
+# The seam between the CardAst and the KPI, which had no guard: an artifact can represent a
+# mechanic perfectly and no KPI ever read it. `Empower` spent an edition there. Setting a
+# mechanic aside is allowed; setting it aside in silence is not — every one reported here
+# must have a line in document/deck-analyse/limits.md#mecaniques-ecartees.
+kpi-coverage: ## List the mechanics the KPI never surface (ARGS=--fail-on-uncovered for CI)
+	docker compose exec php php bin/console riftbound:kpi:coverage $(ARGS)
 
 ## deck-baseline: Regenerate the corpus baseline — the distribution of every KPI field
 # Writes the tracked file `resources/deck-baseline/$(GAME).json`. Review its diff: a

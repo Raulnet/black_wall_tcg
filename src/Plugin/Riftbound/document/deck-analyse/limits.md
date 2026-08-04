@@ -114,54 +114,128 @@ fois**. Savoir s'il a déjà été joué au T4 demande de simuler des décisions
 analyse statique ne fait pas. Hypothèse documentée en tête de `calculateScrewRisk`. Une
 couche de simulation (`GameSimulator`) pourrait un jour la remplacer par une vraie mesure.
 
+<a id="mecaniques-ecartees"></a>
+## L'index des mécaniques écartées — écarter est permis, écarter en silence ne l'est pas
+
+```bash
+php bin/console riftbound:kpi:coverage
+```
+
+**La couture que cette commande surveille n'avait aucun garde, et c'est la plus large du
+projet.** `report-gaps` surveille ce que la grammaire perd *en entrant* dans les artefacts ;
+`deck-analyse:remeasure` surveille ce que les documents publient. Entre les deux, personne ne
+regardait : un artefact peut représenter une mécanique parfaitement et **aucun KPI ne jamais la
+lire**. `Empower` y a passé une édition entière — 46 cartes, un moteur de Might écrit dans
+chaque artefact, et `attackUplift` répondant 0,000 sur un deck bâti dessus. Il a été trouvé par
+le guide d'un joueur, pas par le code.
+
+**Observé, jamais déclaré.** La couverture n'est pas une liste qu'on tient à jour : le corpus
+est analysé, les payloads sérialisés, et un mot-clé compte comme lu quand son identifiant
+**apparaît réellement** dedans. C'est le tour que `RecordingHypergeometric` joue déjà aux
+populations de tirage — regarder ce que le code fait, pas ce qu'un registre prétend. Une liste
+écrite à la main dériverait au premier KPI qui cesserait de lire quelque chose.
+
+### Ce que ça donne (26 mécaniques du vocabulaire fermé)
+
+| État | Nb | Mots-clés |
+|---|---|---|
+| **Lu** — l'AST le porte et un payload le mentionne | 9 | `action`, `reaction`, `assault`, `deflect`, `shield`, `tank`, `backline`, `flow`, `hidden` |
+| **Écarté** — l'AST le porte, aucun payload ne le mentionne | **12** | voir le tableau ci-dessous |
+| **Hors artefacts** — représenté sous une autre forme, ou absent du corpus | 5 | `deathknell`, `empowered`, `equip`, `level`, `mighty` |
+
+**« Hors artefacts » ne veut pas dire « perdu ».** `Deathknell` est écrit comme le déclencheur
+que la règle 808 en fait — `events: ["permanent_killed"]`, `reference.role: self` — et `Level`
+comme une comparaison sur les XP suivie d'un remplacement. Le sens est intégralement là ; c'est
+l'étiquette qui n'est pas émise, et c'est le bon choix : le vocabulaire fermé de sortie est
+celui des **événements**, pas celui des mots-clés.
+
+### Les douze écartées, et pourquoi
+
+| Mot-clé | Cartes | Pourquoi elle est écartée aujourd'hui |
+|---|---|---|
+| [`empower`](#empower) | 68 | **Le plus gros trou.** Un moteur de Might complet — section dédiée ci-dessous |
+| `ganking` | 53 | Modifie qui peut être choisi comme cible en combat : une **décision de combat**, pas une propriété de la liste |
+| `repeat` | 42 | Répète une capacité — multiplie un effet dont le KPI ne compte pas les résolutions |
+| `accelerate` | 39 | Coût additionnel optionnel qui change l'état d'entrée : une **décision payée**, comme `Empower` |
+| `temporary` | 28 | Une unité qui s'en va : le [KPI 18](kpi-board.md#kpi-18) compte des corps, pas leur durée de vie |
+| `ambush` | 23 | Permission de jeu en combat — proche du [KPI 20](kpi-permission.md#kpi-20), qui ne lit que `action` et `reaction` |
+| `weaponmaster` | 20 | Lié à l'équipement, dont rien n'est modélisé |
+| `hunt` | 15 | Déclencheur de recherche : relève de la pioche dérivée ([KPI 13](kpi-supply.md#kpi-13)) |
+| `vision` | 14 | Regarder sans piocher — ne change aucune population |
+| `quick_draw` | 6 | Ordre des dégâts en combat, comme la [réordonnancement du KPI 21](kpi-board.md#kpi-21) |
+| `legion` | 4 | Bonus conditionné par le plateau |
+| `unique` | 3 | **Faux écarté** : il *est* lu, par la [checklist de légalité](roadmap.md#etape-1) qui en fait la contrainte 825. Le payload l'écrit `uniqueNames`, donc l'observation ne le voit pas |
+
+Le dernier est instructif et la limite est assumée : **la commande sur-signale**. Elle cherche
+l'identifiant tel quel, donc une mécanique lue et republiée sous un autre nom lui échappe.
+C'est un **filtre**, pas un verdict — et c'est précisément pourquoi chaque ligne atterrit ici,
+où elle est soit résolue (`unique`), soit datée d'une raison.
+
+**La règle qui gouverne ce tableau** : une mécanique peut rester écartée aussi longtemps qu'on
+veut, mais elle ne peut pas disparaître. Si `riftbound:kpi:coverage` en signale une qui n'a pas
+sa ligne ici, c'est le tableau qui est en retard, pas la commande.
+
 <a id="empower"></a>
-## `Empower` — un moteur de Might que le CardAst voit et qu'aucun KPI ne lit
+## `Empower` — 51 cartes, et ce que la mesure a corrigé de ma première lecture
 
-**Trouvé par un guide de joueur** (`ambessa_fox_and_wolf`), pas par le code. Son auteur
-désigne `Kayle, Justified` comme « MVP of the Deck » et explique que tout tient à son moteur
-d'Empower ; l'analyse, elle, ne voit que son Might imprimé.
+**Trouvé par un guide de joueur** (`ambessa_fox_and_wolf`), pas par le code. Son auteur désigne
+`Kayle, Justified` comme « MVP of the Deck » et explique que tout tient à son moteur d'Empower ;
+l'analyse ne voit que le Might imprimé.
 
-La carte dit :
+La première version de cette section généralisait à partir de cette carte et écrivait
+« `Empower` est un moteur de Might ». **La mesure a démenti** : sur les 51 cartes du corpus
+portant une capacité `Empower`, une seule accorde du Might par charge, et c'est Kayle.
 
+### Ce que la règle dit, et qui simplifie tout
+
+**827.1.c.1** : « **Empower** is functionally short for “[Cost]: Empower this. **Play only if
+not Empowered**.” » Une carte ne peut donc être Empowered qu'**une seule fois** — `Empowered`
+est un **statut** (828.1), pas un compteur qui s'empile. Le « I can be [Empowered] up to three
+times » de Kayle est une permission explicite, et l'AST l'écrit comme telle
+(`permissionId: be_empowered_again`, amount 3). Sur 51 cartes, **2 seulement** la portent.
+
+`Empower` n'est donc pas un moteur de Might : c'est un **changement d'état payé**, et ce qu'il
+débloque varie carte par carte — la plupart s'en servent comme d'une condition que d'autres
+capacités lisent (`is_empowered`).
+
+| | Cartes |
+|---|---|
+| Capacité `Empower` dans le corpus | **51** |
+| dont un plafond déclaré (`be_empowered_again`) | 2 |
+| dont du Might par charge | **2** (les deux impressions de Kayle) |
+| dont le coût est en ressources | de 1 à 12 énergie, 6 sans coût de ressource |
+
+### Le défaut de grammaire que ça a mis au jour
+
+`Kayle, Justified` dit « I have +2 Might **for each time I'm [Empowered]** ». L'AST l'écrit :
+
+```json
+{ "operation": "increase", "attribute": "might",
+  "amount": { "kind": "constant", "amount": 2 },
+  "duration": { "kind": "permanent" }, "condition": null }
 ```
-[Empower] ⓷ (⓷: Empower me.)
-I can be [Empowered] up to three times.
-I have +2 Might for each time I'm [Empowered].
-While I'm [Empowered] three times, I have [Deflect 3].
-```
 
-**Le CardAst le représente entièrement** — une capacité `activated` de coût 3 énergie portant
-`effectId: empower`, un plafond à 3, un modificateur `attribute: might` de 2, et un `static`
-conditionné par `is_empowered` qui accorde le Deflect. Rien n'est perdu à la génération. La
-lacune est en aval : **aucun KPI ne lit ces nœuds.**
+**Un +2 permanent et inconditionnel**, alors que la carte a 0 tant qu'elle n'est pas Empowered.
+La grammaire sait pourtant exprimer l'échelle — `Spiderling` a bien un `multiply × count` pour
+son « +1 pour chaque autre unité de mon nom ». C'est donc une **branche manquante**, pas une
+limite du modèle, et elle porte sur **2 impressions d'une carte**.
 
-Conséquences mesurées sur `Ambessa Fox And Wolf` :
+C'est un chantier de **grammaire** (`docs/CARDAST.md`), pas de KPI : construire un champ de KPI
+sur un nœud qui affirme le faux propagerait l'erreur au lieu de la corriger.
 
-- le [KPI 18](kpi-board.md#kpi-18) publie `totalMight = 77`, sans les **+2 par charge sur 15
-  copies** que le deck peut poser ;
-- le [KPI 21](kpi-board.md#kpi-21) rend `attackUplift = 0,000` et ne compte en `deflect` que
-  les 2 copies de `Qiyana, Victorious` — le `Deflect 3` de Kayle est conditionné par l'état
-  du plateau, donc invisible.
+### Pourquoi aucun KPI ne le lit encore
 
-Portée : **70 cartes du corpus** portent un moteur d'Empower, sur **5 decks des 26** — Ambessa
-(15 copies), Zed (10), Shen (9), Jayce (5), Lux Infinite 1 (3).
-
-### Pourquoi ce n'est pas corrigé d'un `+2 × 3`
-
-Parce que le nombre de charges est une **décision payée en ressources**, pas une propriété de
-la carte. Replier « +6 Might » dans `totalMight` supposerait qu'on empower toujours au maximum,
-et ferait exactement l'erreur que le [KPI 20](kpi-permission.md#kpi-20) refuse avec `payable`
+Même une fois la grammaire corrigée, le nombre de charges reste une **décision payée en
+ressources**. Replier « +6 Might » dans `totalMight` supposerait qu'on empower toujours au
+maximum, et ferait l'erreur que le [KPI 20](kpi-permission.md#kpi-20) refuse avec `payable`
 (une borne haute n'est pas une prévision) et que le [KPI 13](kpi-supply.md#kpi-13) refuse avec
-`scaledCards` (un nombre que seul le plateau connaît).
+`scaledCards`. La forme juste reste un **champ séparé**, jamais sommé avec le Might imprimé —
+mais il n'a que 2 cartes à décrire, ce qui le range loin derrière les onze autres mécaniques de
+l'[index](#mecaniques-ecartees).
 
-La forme juste est donc la même que celle-là : un **champ séparé** disant « N copies portent un
-moteur d'Empower, plafonné à +X Might chacune, à Y énergie la charge », jamais sommé avec le
-Might imprimé. Deux monnaies, deux colonnes — le troisième interdit du projet.
-
-C'est un chantier pour le KPI 21, dont c'est déjà la question (« de combien le 18 se trompe »),
-et il n'est **pas** ouvert ici : ce document en enregistre la portée pour que le prochain qui
-lira `attackUplift = 0,000` sur un deck Empower sache que c'est une lacune connue et non une
-mesure.
+Ce que le guide décrivait comme « nos unités sont gigantesques » reste vrai à sa table et faux
+dans la mesure : `meanMight = 3,35` contre une médiane de corpus à 3,43. L'écart entre sa
+perception et le chiffre est exactement la taille de ce trou.
 
 <a id="pistes"></a>
 ## Pistes d'extension
