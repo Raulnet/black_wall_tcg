@@ -71,7 +71,7 @@ sommes de deux champs, et ne sont pas mesurables en l'état.
 **Limite connue, et elle est structurelle** : la commande vérifie ce qui est publié, pas ce
 qui manque. Un tableau écrit sur 16 listes et jamais complété reste vert tant que ses 16
 lignes sont exactes — c'est exactement ce qui s'était produit pour le KPI 21. Le corpus est
-passé de 16 à 20 listes, et **plusieurs tableaux ne listent encore qu'un sous-ensemble** ;
+passé de 16 à 22 listes, et **plusieurs tableaux ne listent encore qu'un sous-ensemble** ;
 compléter chacun n'était pas dans le périmètre de cette étape.
 
 ### 0.3 Un garde paramétré, pas un test par KPI
@@ -106,7 +106,7 @@ Onze contraintes, chacune portant son numéro de règle, sur le modèle de `docs
 | Rune deck = 12 | 103.3.a | `runeDeck` |
 | 3 Battlefields (mode Duel) | 485.4.a | `battlefields` |
 | Identité de domaine | 103.1.b | `domainIdentity` |
-| ≤ 3 exemplaires par **nom**, Chosen Champion inclus | 103.2.b, 103.2.b.1 | `copyLimit` |
+| ≤ 3 exemplaires par **nom**, Chosen Champion inclus, **sauf dispense de la carte** | 103.2.b, 103.2.b.1, **002** | `copyLimit` |
 | ≤ 3 cartes Signature **au total** | 103.2.d | `signatureCards` |
 | `Unique` : un seul exemplaire | 825 | `uniqueNames` |
 | Battlefields de noms distincts | 103.4.c | `battlefieldNames` |
@@ -166,7 +166,7 @@ second jeu apportera le sien.
 
 ### Ce que ça donne sur le corpus
 
-19 listes sur 20 sortent **légales**. La vingtième est `Yi Proving Grounds`, et son échec est
+21 listes sur 22 sortent **légales**. La seule qui échoue est `Yi Proving Grounds`, et son échec est
 le contrôle de faux positif : il tient à ce que **4 lignes de sa liste ne correspondent à
 aucune carte importée** (`Master Yi, Wuju Bladesman`, `Master Yi, Honed` ×2, `Master Yi,
 Meditative`), ce que `riftbound:decks:import` signale depuis toujours. Le deck importé a donc
@@ -179,6 +179,35 @@ Ce qu'une liste porte seule s'y vérifie ; ce qui demande la carte (identité, `
 banlist) est vérifié ailleurs, sur fixtures.
 
 6 listes portent un sideboard : toutes sortent en `open`, aucune en `pass`.
+
+<a id="golden-rule"></a>
+### Le faux positif que la règle 002 a corrigé (2026-08-04)
+
+**La checklist a déclaré illégale une liste légale en tournoi**, et c'est le mode d'échec le
+plus coûteux qu'elle puisse avoir : elle fait corriger ce qui était juste. `vex_spiderlings`
+joue **23 `Spiderling`** et sortait en violation de 103.2.b.
+
+La carte porte sa propre dispense : « Your deck can have any number of cards named
+Spiderling. » La règle qui l'autorise est la **002, la Golden Rule** — « Card text supersedes
+rules text. Whenever a card fundamentally contradicts the rules, the card's indication is what
+is true. » 103.2.b n'est donc **pas décidable depuis une liste seule** : il faut la carte.
+
+Les noms dispensés sont **retirés du compte**, pas comptés puis pardonnés — la limite ne
+s'applique pas à ce nom-là, elle n'est pas violée avec excuse. Et le libellé les nomme, parce
+qu'une ligne verte à côté de 23 exemplaires est incompréhensible sans son motif :
+
+```
+✓ copyLimit  103.2.b  At most 3 copies per name — except Spiderling, unlimited by its own text (002)
+```
+
+**Deux lectures de la même chose coexistent, et c'est assumé sous condition.** Le CardAst
+range déjà la clause dans son vocabulaire fermé (`permissionId: any_number_of_copies_in_deck`)
+et reste l'index faisant autorité ; le service lit le **texte imprimé**, parce que les
+artefacts sont gitignorés et qu'une checklist dont la justesse dépend d'un dossier généré
+ferait revenir le faux positif en silence sur un clone frais.
+`RiftboundUnlimitedCopiesTest` compare les **deux listes complètes** et rend la divergence
+rouge. Une seule carte sur 1 180 est concernée aujourd'hui ; les 17 autres occurrences de
+« any number of » du corpus parlent d'effets en jeu, aucune de construction.
 
 <a id="etape-2"></a>
 ## Étape 2 — des seuils mesurés, jamais choisis — **livrée**
@@ -197,7 +226,7 @@ make deck-position DECK="Zed Champion Deck"
 
 ### Ce qui est distribué, et pourquoi ce n'est pas « les 27 KPI »
 
-**680 chemins** sur les 25 809 champs numériques bruts d'une analyse. Les 25 129 écartés ne
+**680 chemins** sur les 26 747 champs numériques bruts d'une analyse. Les 26 067 écartés ne
 sont pas des champs : `cards` et `parameters` ne sont pas des KPI, une clef qui **nomme une
 carte** ne pose pas la même question à deux decks, une **position dans une liste** décrit une
 autre contrainte dès qu'on en insère une, et ce qui n'est ni nombre ni `null` n'a pas de
@@ -235,18 +264,21 @@ rang n'est interrogeable en SQL**.
 
 ### Ce que la ligne de base a trouvé
 
-- **220 champs sur 669 sont plats** (`min == max`) : un tiers de ce qu'on mesure ne distingue
-  aucun deck. C'est la moitié utile de la mesure — elle dit où il n'y a rien à colorer.
+- **213 champs sur 669 sont plats** (`min == max`) : presque un tiers de ce qu'on mesure ne
+  distingue aucun deck. C'est la moitié utile de la mesure — elle dit où il n'y a rien à colorer.
 - Le [KPI 5](kpi-draw.md#kpi-5) est **entièrement plat** : `requiredCopies` vaut 3 (le maximum
-  légal) sur les vingt decks du T4 au T6, et `null` avant — le seuil de consistance de 0,5 n'est
-  atteignable par aucun nombre de copies avant le T4.
+  légal) sur les vingt-deux decks du T4 au T6, et `null` avant — le seuil de consistance de 0,5
+  n'est atteignable par aucun nombre de copies avant le T4.
 - **Une affirmation publiée est tombée** : `attritionPressure` était annoncée à un maximum de
   0,423, mesurée à **0,577** (`Orn Power Nexus 9 Seals`, premier du corpus sur six des sept
   champs du [KPI 17](kpi-resources.md#kpi-17)). Le tableau qui portait la phrase ne listait que
   7 des 20 listes, donc `make deck-remeasure` restait vert : il vérifie ce qui est publié, pas
   ce qui manque. C'est le trou que cette étape ferme.
-- **`bestRatio` plafonne toujours à 1,50** sur 20 listes comme sur 16
+- **`bestRatio` plafonne toujours à 1,50** sur 22 listes comme sur 16
   ([KPI 18](kpi-board.md#kpi-18)) — la constante tient.
+- **Le premier diff de régénération a servi** : au passage de 20 à 22 listes, 7 champs plats
+  sont devenus discriminants et 107 étendues se sont élargies, sans qu'un seul chemin
+  apparaisse ou disparaisse — voir [`corpus-baseline.md`](corpus-baseline.md#passage-22).
 
 ### Ce qui n'est pas livré
 

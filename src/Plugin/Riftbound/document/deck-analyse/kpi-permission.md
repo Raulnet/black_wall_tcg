@@ -159,7 +159,7 @@ de sa liste ne correspondent à aucune carte importée, dont le Legend, et l'imp
 depuis toujours. Le KPI retrouve cette lacune par un chemin entièrement différent — il ne lit
 pas le rapport d'import, il constate qu'aucune carte n'est dans l'identité.
 
-Côté moteur, **7 Legends sur 20 portent une ability activée**, et toutes les sept sont
+Côté moteur, **8 Legends sur 22 portent une ability activée**, et toutes les huit sont
 payables **dès le tour 1** :
 
 <!-- remeasure: legendProfile | deck=0 | engineFromTurn=2 | openAbilities=3 -->
@@ -172,6 +172,7 @@ payables **dès le tour 1** :
 | Lee Sin Champion Deck | Blind Monk | 1 | 0 |
 | Jayce Aurora Blue 1 | Defender of Tomorrow | 1 | 0 |
 | Baron Do Mf Things | Bounty Hunter | 1 | 0 |
+| Kai Sa Daughter Of The Void By Prohell | Daughter of the Void | 1 | **1** |
 
 Les 13 autres n'ont que du déclenché ou du passif. Trois Legends — Shen, Zed et Orn —
 portent en plus un mot-clé permissif sur cette ability : c'est de l'interaction que le deck
@@ -248,12 +249,12 @@ Deux points de doctrine y sont visibles :
 
 ### Ce que ça donne sur le corpus
 
-**`bannedCopies` vaut 0 sur les 20 listes**, et `source` vaut `card_flag` partout : rien n'a
+**`bannedCopies` vaut 0 sur les 22 listes**, et `source` vaut `card_flag` partout : rien n'a
 jamais été marqué interdit et aucun format n'a été saisi. C'est le résultat attendu, et la
 vérification que le mécanisme ne signale pas quelque chose tout seul — du même genre que
 l'`offIdentityCopies` à zéro du [KPI 22](#kpi-22).
 
-Côté checklist, **19 listes sur 20 sortent légales**. La vingtième, `Yi Proving Grounds`,
+Côté checklist, **21 listes sur 22 sortent légales**. La seule qui échoue, `Yi Proving Grounds`,
 échoue sur `legend` et `mainDeck` parce que 4 lignes de sa liste ne correspondent à aucune
 carte importée — la liste est bonne, l'import est incomplet
 ([la roadmap](roadmap.md#etape-1) détaille l'écart). 6 listes portent un sideboard, toutes en

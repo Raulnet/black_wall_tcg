@@ -207,7 +207,7 @@ php bin/console app:deck:position --deck="Zed Champion Deck"  # make deck-positi
 php bin/console app:deck:position -d 12 --extremes --format=json
 ```
 
-Ce que la ligne de base **donne** sur le corpus Riftbound — 680 chemins, 220 champs plats, et
+Ce que la ligne de base **donne** sur le corpus Riftbound — 680 chemins, 213 champs plats, et
 les affirmations publiées qu'elle a défaites — vit dans le plugin, à côté du corpus qu'elle
 décrit : [`corpus-baseline.md`](../src/Plugin/Riftbound/document/deck-analyse/corpus-baseline.md).
 

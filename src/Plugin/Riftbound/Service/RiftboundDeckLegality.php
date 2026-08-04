@@ -89,6 +89,32 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
      */
     private const UNIQUE_MARKER = '[Unique]';
 
+    /**
+     * **002, la Golden Rule** : « Card text supersedes rules text. Whenever a card
+     * fundamentally contradicts the rules, the card's indication is what is true. »
+     *
+     * C'est la règle qui autorise une carte à sortir de 103.2.b, et `Spiderling` le fait :
+     * « Your deck can have any number of cards named Spiderling. » Sans cette exception, la
+     * checklist déclarait illégale une liste **légale en tournoi** — le mode d'échec le plus
+     * coûteux qu'elle puisse avoir, puisqu'il fait corriger ce qui était juste.
+     *
+     * **L'index faisant autorité est le CardAst**, qui range déjà la clause dans son
+     * vocabulaire fermé de permissions (`permissionId: any_number_of_copies_in_deck`) plutôt
+     * que dans de la prose. Cette classe ne le lit pas, pour la raison déjà écrite au-dessus
+     * de `UNIQUE_MARKER` : les artefacts ne sont pas en base, ils sont gitignorés, et un
+     * clone frais qui ne les a pas régénérés ferait **revenir le faux positif en silence** —
+     * une checklist dont la justesse dépend d'un dossier généré est pire qu'une checklist
+     * qui lit un texte imprimé.
+     *
+     * La phrase est donc reconnue sur `rules_text`, et **ancrée sur « deck can have »** : les
+     * 17 autres occurrences de « any number of » du corpus parlent toutes d'effets en jeu
+     * (déplacer des unités, dépenser des buffs), aucune de construction de deck. Une seule
+     * carte sur 1 180 est concernée aujourd'hui, et `RiftboundUnlimitedCopiesTest` compare
+     * les **deux listes complètes** — celle du texte et celle des artefacts — pour que la
+     * divergence soit un test rouge et non une surprise.
+     */
+    private const UNLIMITED_COPIES_MARKER = 'deck can have any number of cards named';
+
     public function __construct(
         private RiftboundDomainIdentity $identity,
         private CardLegalityResolver $legality,
@@ -355,18 +381,25 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
      * explicitement : « This includes your Chosen Champion » — un deck peut jouer Volibear
      * comme champion **et** 2 exemplaires de plus, pas 3.
      *
+     * **Les cartes qui se dispensent elles-mêmes de la limite sont retirées du compte**, pas
+     * comptées puis pardonnées : la règle 002 dit que le texte de la carte *est* ce qui est
+     * vrai, donc la limite ne s'applique pas à ce nom-là — elle n'est pas violée avec
+     * excuse. Voir `UNLIMITED_COPIES_MARKER`. Le libellé les nomme quand il y en a : une
+     * ligne verte à côté de 23 exemplaires est incompréhensible si elle ne dit pas pourquoi.
+     *
      * @param array<string, list<array{card: Card, quantity: int}>> $piles
      */
     private function copyLimit(array $piles): LegalityCheck
     {
         [$copiesByName, $idsByName] = $this->byName($piles, ['main', 'champion']);
 
-        $over = array_keys(array_filter($copiesByName, static fn (int $c): bool => $c > self::MAX_COPIES));
+        $exempt = $this->unlimitedNames($piles);
+        $limited = array_diff_key($copiesByName, array_flip($exempt));
+
+        $over = array_keys(array_filter($limited, static fn (int $c): bool => $c > self::MAX_COPIES));
 
         return new LegalityCheck(
-            $over === []
-                ? sprintf('At most %d copies per name', self::MAX_COPIES)
-                : sprintf('%d card(s) over %d copies', count($over), self::MAX_COPIES),
+            $this->copyLimitLabel($over, $exempt),
             $over === [] ? LegalityCheck::PASS : LegalityCheck::FAIL,
             '103.2.b',
             // Le nom est la clé de la règle, mais l'écran a besoin d'ids pour atteindre la
@@ -376,9 +409,57 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
                 $over,
             )),
             'copyLimit',
-            $copiesByName === [] ? 0 : max($copiesByName),
+            $limited === [] ? 0 : max($limited),
             self::MAX_COPIES,
         );
+    }
+
+    /**
+     * @param list<string> $over
+     * @param list<string> $exempt
+     */
+    private function copyLimitLabel(array $over, array $exempt): string
+    {
+        if ($over !== []) {
+            return sprintf('%d card(s) over %d copies', count($over), self::MAX_COPIES);
+        }
+
+        $label = sprintf('At most %d copies per name', self::MAX_COPIES);
+
+        return $exempt === []
+            ? $label
+            : sprintf('%s — except %s, unlimited by its own text (002)', $label, implode(', ', $exempt));
+    }
+
+    /**
+     * Les noms que 103.2.b ne borne pas, parce que leur propre texte le dit (002).
+     *
+     * @param array<string, list<array{card: Card, quantity: int}>> $piles
+     *
+     * @return list<string>
+     */
+    private function unlimitedNames(array $piles): array
+    {
+        $names = [];
+        foreach (['main', 'champion'] as $section) {
+            foreach ($piles[$section] ?? [] as $line) {
+                $card = $line['card'];
+                if ($card instanceof CardRiftbound && self::allowsAnyNumber((string) $card->getRulesText())) {
+                    $names[(string) $card->getName()] = true;
+                }
+            }
+        }
+
+        return array_keys($names);
+    }
+
+    /**
+     * Exposée pour que `RiftboundUnlimitedCopiesTest` confronte cette lecture à celle des
+     * artefacts CardAst sur le corpus entier, plutôt que de la répliquer et de dériver.
+     */
+    public static function allowsAnyNumber(string $rulesText): bool
+    {
+        return str_contains(strtolower($rulesText), self::UNLIMITED_COPIES_MARKER);
     }
 
     /**

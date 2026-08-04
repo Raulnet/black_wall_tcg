@@ -1,11 +1,13 @@
 # Analyse de deck Riftbound
 
-> État : **implémenté et vérifié sur le corpus** (20 listes : 13 préconstruites, dont les 2
-> Vendetta Shen et Zed, plus 7 listes de joueur — 2 Lux combo, 1 Jayce Aurora, 1 Baron Nashor
+> État : **implémenté et vérifié sur le corpus** (22 listes : 13 préconstruites, dont les 2
+> Vendetta Shen et Zed, plus 9 listes de joueur — 2 Lux combo, 1 Jayce Aurora, 1 Baron Nashor
 > (le seul qui ajoute un battlefield au plateau), 1 Endless Jinx (le seul dont la borne
-> d'usage est non bornée de bout en bout), 1 Ivern et 1 Orn.
+> d'usage est non bornée de bout en bout), 1 Ivern, 1 Orn, 1 Kai'Sa et 1 Vex Spiderlings —
+> cette dernière étant la seule qui joue plus de 3 exemplaires d'un nom, sa carte l'y
+> autorisant par la règle 002.
 > Dernière mise à jour : 2026-08-04 — [étape 2](roadmap.md#etape-2) : le corpus a sa
-> [ligne de base](corpus-baseline.md) (`make deck-baseline`), 680 champs distribués dont 220
+> [ligne de base](corpus-baseline.md) (`make deck-baseline`), 680 champs distribués dont 213
 > qui ne distinguent aucun deck, et un sixième document. Elle a défait sa première affirmation
 > publiée dès la première exécution — `attritionPressure`, annoncée à 0,423, mesurée à 0,577.
 > Avant elle, [étape 0](roadmap.md#etape-0) : la population piochable a son garde paramétré et
@@ -35,7 +37,7 @@
 | [`kpi-board.md`](kpi-board.md) | KPI 18, 19, 21, 23, 24, 26 — le **plateau** : Might, battlefields, combat, réponses, tokens, points | `RiftboundBoardKpi` |
 | [`kpi-permission.md`](kpi-permission.md) | KPI 20, 22, 25 — les **permissions** : tour adverse, Legend, légalité | `RiftboundPermissionKpi` |
 | [`usage-bound.md`](usage-bound.md) | `maxUses` : trash, récursion, Flow, Burn — **pas une probabilité** | `RiftboundUsageBound` |
-| [`corpus-baseline.md`](corpus-baseline.md) | La **distribution du corpus** : ce que 20 listes font sur chaque champ, et pourquoi c'est le seul seuil autorisé | `Core\Deck\Baseline\*` |
+| [`corpus-baseline.md`](corpus-baseline.md) | La **distribution du corpus** : ce que 22 listes font sur chaque champ, et pourquoi c'est le seul seuil autorisé | `Core\Deck\Baseline\*` |
 | [`limits.md`](limits.md) | Décisions de conception, points ouverts, boucles de ressources | — |
 | [`verification.md`](verification.md) | Comment c'est vérifié, et ce que ça a trouvé | — |
 | [`roadmap.md`](roadmap.md) | Les étapes 0 à 6, ce qui est livré et ce qui ne l'est pas | — |
@@ -305,7 +307,9 @@ $analyse->getRemovalDensity();
 //  'byMight' => [3 => 7], 'printedMight' => 42, 'mightUplift' => 0.5]
 $analyse->getTokenPressure();
 
-// KPI 25 : la légalité. Les 20 listes du corpus sortent toutes à `legal => true`.
+// KPI 25 : la légalité. Aucune carte interdite dans les 22 listes du corpus — mais `legal`
+// est la ligne du KPI 25 seul, pas le `deckLegal` de la checklist des onze contraintes
+// (roadmap.md#etape-1), qui échoue sur `Yi Proving Grounds` faute d'un Legend importé.
 // ['legal' => true, 'format' => null, 'bannedCopies' => 0, 'bannedCards' => [],
 //  'bySection' => ['legend' => 0, 'champion' => 0, 'main' => 0, 'rune' => 0,
 //                  'battlefield' => 0, 'sideboard' => 0]]

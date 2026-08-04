@@ -9,7 +9,7 @@ frontière-là qui rend visible une couture entre deux KPI qui échantillonnent 
 
 **Aucun KPI ne porte de seuil ni de couleur**, et c'est toujours vrai après l'étape 2 : le seul
 seuil du projet est la [ligne de base du corpus](corpus-baseline.md), qui situe une valeur dans
-la distribution des 20 listes sans jamais la qualifier. Un rang, jamais une note.
+la distribution des 22 listes sans jamais la qualifier. Un rang, jamais une note.
 
 | Famille | Classe | Population |
 |---|---|---|

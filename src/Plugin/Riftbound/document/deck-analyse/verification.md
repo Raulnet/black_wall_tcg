@@ -88,13 +88,13 @@ personne (aujourd'hui **47 sur 61**, le reste étant de la prose ou une somme de
   s'est produit à l'arrivée de Vendetta ([« État des données »](usage-bound.md#flow)).
 - `doctrine:schema:validate` : base en phase avec le mapping ⇒ la migration écrite à la
   main est correcte, `make db-diff` ne produirait rien.
-- Les 20 listes ont été analysées sans erreur, et **aucune ne s'épuise aux paramètres par
+- Les 22 listes ont été analysées sans erreur, et **aucune ne s'épuise aux paramètres par
   défaut** (KPI 12) : la borne de validité couvre toute la fenêtre partout, ce qui est la
   vérification que ce KPI ne se déclenche pas tout seul. Il ne bouge qu'en lui donnant le
   profil de pioche d'un deck qui creuse ([les boucles de ressources](limits.md#boucles-de-ressources)).
 - **Le KPI 11 est le premier à vraiment séparer les decks du corpus.** Là où
   `requiredCopies` donne le même chiffre partout et `medianTurn` le même T4, `keepable`
-  s'étale de 0,50 à 0,98 sur les 20 listes :
+  s'étale de 0,50 à 0,98 sur les 22 listes :
 
   <!-- remeasure: openingHandKeep | deck=0 | playableCopies=1 | keepable=2 | gain.2=3 -->
   | Deck | Copies payables au T1 | `keepable` | Gain d'un mulligan de 2 |
@@ -123,7 +123,7 @@ personne (aujourd'hui **47 sur 61**, le reste étant de la prose ou une somme de
   > cartes qu'un `$power <= 0` écartait. Le tableau n'avait jamais été remesuré après, et
   > **rien ne pouvait le signaler** — les tests du KPI 11 portent sur une fixture, pas sur le
   > corpus. C'est précisément le trou que cette commande ferme.
-- **`keepableWithChampion` égale `keepable` sur les 20 decks** : aucun Chosen Champion du
+- **`keepableWithChampion` égale `keepable` sur les 22 decks** : aucun Chosen Champion du
   corpus n'est payable avec 2 runes. Le champ n'est pas mort pour autant — c'est le même
   écart que le KPI 8 mesure à partir du tour où le champion devient abordable — mais au T1 il
   ne sauve personne, et le dire évite de croire que la Champion Zone rattrape une main morte
@@ -314,7 +314,7 @@ désormais, et compte 4 sources payantes sur les 24 du corpus.
 parce qu'ils portaient sur la population lue ou sur une distinction non faite, jamais sur une
 arithmétique fausse.
 
-Les invariants du corpus tiennent à 20 listes : aucune ne s'épuise dans la fenêtre, toutes
+Les invariants du corpus tiennent à 22 listes : aucune ne s'épuise dans la fenêtre, toutes
 sont légales, `astCoverage` reste à 100 %, et les 18 apportent bien 3 battlefields.
 
 <a id="non-borne"></a>

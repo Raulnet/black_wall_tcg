@@ -55,6 +55,15 @@ final class RiftboundCorpusLegalityTest extends TestCase
     /** 103.2.b — 3 exemplaires d'un même nom, Chosen Champion inclus (103.2.b.1). */
     private const MAX_COPIES = 3;
 
+    /** Le corpus de cartes normalisé, seule source de texte imprimé lisible sans base. */
+    private const CARDS = '/src/Plugin/Riftbound/Resources/Cards/cards.normalized.json';
+
+    /** @var list<string>|null noms que leur propre texte dispense de 103.2.b (règle 002) */
+    private ?array $unlimited = null;
+
+    /** @var array<string, string>|null nom de carte => texte de règles imprimé */
+    private ?array $printed = null;
+
     public function test_every_corpus_list_meets_the_sizes_the_rules_impose(): void
     {
         $violations = [];
@@ -91,13 +100,76 @@ final class RiftboundCorpusLegalityTest extends TestCase
             }
 
             foreach ($byName as $card => $copies) {
-                if ($copies > self::MAX_COPIES) {
+                if ($copies > self::MAX_COPIES && !\in_array($card, $this->unlimitedNames(), true)) {
                     $violations[] = sprintf('%s: %s ×%d (103.2.b)', $name, $card, $copies);
                 }
             }
         }
 
         self::assertSame([], $violations);
+    }
+
+    /**
+     * **103.2.b n'est pas décidable depuis une liste seule**, et c'est `Spiderling` qui l'a
+     * appris à ce test : la règle **002** laisse le texte d'une carte l'emporter sur le
+     * règlement, et cette carte-là écrit « Your deck can have any number of cards named
+     * Spiderling. » Une liste tournoi parfaitement légale sortait donc en violation.
+     *
+     * Le test lit désormais le **texte imprimé** depuis `cards.normalized.json` — sur disque,
+     * suivi, aucune base requise, donc la contrainte reste vérifiable ici. Il n'en refait pas
+     * la lecture : c'est `RiftboundDeckLegality::allowsAnyNumber()` qui tranche, sinon ce
+     * fichier deviendrait une seconde implémentation de la règle et les deux dériveraient.
+     *
+     * @return list<string>
+     */
+    private function unlimitedNames(): array
+    {
+        if ($this->unlimited !== null) {
+            return $this->unlimited;
+        }
+
+        $names = [];
+        foreach ($this->printedText() as $name => $rules) {
+            if (RiftboundDeckLegality::allowsAnyNumber($rules)) {
+                $names[$name] = true;
+            }
+        }
+
+        return $this->unlimited = array_keys($names);
+    }
+
+    private function rulesTextOf(string $name): string
+    {
+        return $this->printedText()[$name] ?? '';
+    }
+
+    /**
+     * Nom => texte de règles imprimé, depuis le corpus normalisé.
+     *
+     * Une réimpression partage le nom : la dernière écrase la précédente, ce qui est sans
+     * conséquence ici — 103.2.b compte les **noms** (103.2.b.2), donc deux impressions d'un
+     * même nom disent nécessairement la même chose sur la limite de copies de ce nom.
+     *
+     * @return array<string, string>
+     */
+    private function printedText(): array
+    {
+        if ($this->printed !== null) {
+            return $this->printed;
+        }
+
+        $payload = json_decode((string) file_get_contents(\dirname(__DIR__, 4) . self::CARDS), true);
+        \assert(\is_array($payload));
+
+        $printed = [];
+        foreach ($payload as $card) {
+            if (\is_array($card)) {
+                $rules = \is_array($card['rules'] ?? null) ? $card['rules'] : [];
+                $printed[(string) ($card['name'] ?? '')] = (string) ($rules['text'] ?? '');
+            }
+        }
+
+        return $this->printed = $printed;
     }
 
     /** 103.4.c — pas deux Battlefields du même nom quand le mode en demande plusieurs. */
@@ -198,6 +270,10 @@ final class RiftboundCorpusLegalityTest extends TestCase
             foreach ($lines as $line) {
                 $card = (new CardRiftbound())->setName($line['name']);
                 $card->setOriginId($line['name']);
+                // Le seul trait de la carte que la checklist doit voir sans base : le texte
+                // imprimé, parce que la règle 002 lui laisse contredire 103.2.b. Sans lui, ce
+                // test déclarait illégale une liste tournoi légale.
+                $card->setRulesText($this->rulesTextOf($line['name']));
 
                 $deckCards[$section][] = (new DeckCard())
                     ->setCard($card)
