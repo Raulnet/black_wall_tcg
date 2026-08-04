@@ -1,0 +1,21 @@
+{
+    "schemaVersion": "2.148",
+    "cardId": "guard-token-000",
+    "computedFromRulesTextHash": "guard-single-capability-token",
+    "abilities": [
+        {
+            "kind": "triggered",
+            "permissiveKeywordIds": [],
+            "trigger": { "events": ["conquered"], "logic": null, "reference": { "role": "controller" }, "filters": [] },
+            "condition": null,
+            "effect": {
+                "kind": "create_token",
+                "bindingId": null,
+                "token": { "cardTypeIds": ["unit"], "tags": [], "might": 2, "domains": [], "entersReady": false, "grantedKeywordIds": [] },
+                "toZone": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}

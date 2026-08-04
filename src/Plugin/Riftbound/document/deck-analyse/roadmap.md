@@ -487,14 +487,64 @@ Legend oublié, puis le Chosen Champion oublié parce que la première correctio
 complète, puis le cas `selfSupplied` masqué par une liste qui portait la carte aux deux
 endroits.
 
-Il faut donc un test qui, **pour chaque KPI et chaque pile**, compare ce que la pile porte à ce
-que le payload en dit, et échoue quand une capacité présente dans une pile lue par personne
-n'apparaît nulle part. **C'est la partie qui reste** : les deux KPI sont corrigés, rien
-n'empêche encore le prochain de rouvrir le trou. **Observé, jamais déclaré** — la mécanique de
-`RecordingHypergeometric` appliquée aux piles au lieu des populations, et celle de
-[`kpi-coverage`](limits.md#mecaniques-ecartees) appliquée aux piles au lieu des mots-clés.
+`RiftboundNeverDrawnPilesTest` procède par **mutation**, sans aucune table déclarant qui lit
+quoi : la carte porteuse est remplacée par une carte **muette de forme identique** — même coût,
+même Might, même domaine, même artefact — et au moins une valeur **numérique** doit bouger.
+Observé, jamais déclaré : la mécanique de `RecordingHypergeometric` appliquée aux piles au lieu
+des populations.
 
-Sans lui, l'étape se referme et le prochain Legend à capacité la rouvre en silence.
+**Il a fallu trois resserrements pour qu'il morde**, chacun trouvé en essayant de le faire
+échouer :
+
+| Il passait à tort parce que… | Correction |
+|---|---|
+| Retirer le Legend change toujours l'identité que le KPI 22 rapporte | Remplacer, pas retirer |
+| La carte muette n'avait pas le même domaine | Même domaine |
+| La carte muette n'avait **pas d'artefact**, donc `astCoverage.withAst` bougeait seul | Artefact vide |
+
+Deux artefacts à **capacité unique** (`guard-token-000`, `guard-removal-000`) le rendent
+précis : sans eux, une carte portant trois capacités dont deux sont lues passait au vert.
+
+### Ce que le garde a trouvé le jour où il a été écrit
+
+Cinq alertes, dont **deux vrais trous que le cadrage n'avait pas vus** :
+
+| Cas | Verdict |
+|---|---|
+| `drawPotential` ne lisait pas les piles jamais tirées | **vrai trou**, corrigé |
+| `maxUses` ne cherchait la permission générale (`Endless Riches`) que dans le main deck | **vrai trou**, corrigé |
+| 3 enablers ciblés (sorts, gear) sans cible dans le deck de test | faux positifs, **fixture** corrigée |
+
+Le premier est instructif : `RiftboundSupplyKpi` contient une méthode servant les trois piles
+**que personne n'appelle**. `runePotential` lit bien les trois ; `drawPotential`, écrit dans la
+même classe sur le même modèle, marchait sur le main deck seul. Le cadrage avait « vérifié »
+que ce KPI lisait le Champion — en constatant la présence de la pile dans le fichier. C'était
+confirmer l'existence d'une méthode, pas son usage, et c'est la troisième fois de la séance
+qu'une mesure de **présence** a été prise pour une mesure d'**effet**. C'est exactement ce que
+la mutation empêche.
+
+### Ce que le corpus peut prouver, et ce qu'il ne pourra jamais
+
+`conditionalCards` bouge sur **12 decks sur 28** au passage 3.1 → 3.2 : le correctif est
+mesurable, là où la structure le prédisait.
+
+`ceiling`, lui, ne bouge sur **aucun**, et ce n'est pas un défaut : **aucune des 421 cartes
+legend/champion du corpus ne porte de pioche inconditionnelle**. Pour un Legend c'est
+structurel — il ne résout jamais (174.2), donc ses capacités sont activées ou déclenchées par
+construction. Pour un Chosen Champion c'est un fait de pool, qu'une extension peut démentir.
+Cette branche reste donc gardée par la fixture seule, et **demander un deck pour la prouver
+serait demander l'impossible** — ce qui a été fait avant d'être vérifié.
+
+### Ce que le garde ne dit pas
+
+Il ne dit pas **quel** KPI aurait dû bouger, ni de combien : cela demanderait la table que ce
+test refuse d'écrire. Il ne dit pas non plus que la valeur est juste — c'est le travail de
+`RiftboundDeckAnalyseTest`, dont chaque attendu est calculé à la main.
+
+Et il reste **sensible à la composition de sa fixture** : un enabler ciblé est inerte si sa
+cible est absente du deck de test, et trois des cinq alertes du premier jour étaient de cette
+nature. Le message d'échec nomme la capacité, ce qui rend le diagnostic rapide, mais ce n'est
+pas une garantie.
 
 <a id="etape-7-interdits"></a>
 ### Ce que l'étape n'autorise pas

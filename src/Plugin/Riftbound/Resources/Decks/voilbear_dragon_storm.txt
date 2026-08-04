@@ -1,0 +1,35 @@
+Legend:
+1 Volibear, Relentless Storm
+
+Champion:
+1 Volibear, Furious
+
+MainDeck:
+3 Blazing Scorcher
+3 Kadregrin the Infernal
+3 Confront
+3 Dune Drake
+3 Mobilize
+3 Catalyst of Aeons
+3 Herald of Scales
+3 Direwing
+3 Show of Strength
+3 Dragonsoul Sage
+3 Gentle Gemdragon
+2 Stormbringer
+2 Eager Drakehound
+2 Elder Dragon
+
+Battlefields:
+1 Aspirant's Climb
+1 Sunken Temple
+1 The Papertree
+
+Runes:
+7 Body Rune
+5 Fury Rune
+
+Sideboard:
+3 Challenge
+3 Repulse
+2 Stare Down

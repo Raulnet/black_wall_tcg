@@ -90,7 +90,17 @@ final class RiftboundSupplyKpi
         $scaled = 0;
         $byCard = [];
 
-        foreach ($window->targetCards($composition) as $originId => $entry) {
+        // Les mêmes piles que son jumeau `runePotential`, et pour la même raison : le Chosen
+        // Champion est en Champion Zone dès la mise en place (103.2.a.1) et jouable de là
+        // (108.3.d), le Champion Legend ne quitte jamais la sienne (174.2). Une carte qui
+        // pioche depuis l'une ou l'autre pioche pour de bon.
+        //
+        // Ce balayage-ci ne lisait que le main deck, et l'écart avec `runePotential` — écrit
+        // au même endroit, sur le même modèle — est resté invisible parce que la méthode qui
+        // sert les trois piles existait dans cette classe **sans que ce KPI l'appelle**. Une
+        // relecture du code y voyait la pile ; seule une mesure de l'effet l'a démentie
+        // (`RiftboundNeverDrawnPilesTest`).
+        foreach ($this->drawSources($composition, $window) as $originId => $entry) {
             $profile = $this->recursionProfiler->profile($entry['card']);
 
             if ($profile->conditionalDraw) {
@@ -294,6 +304,35 @@ final class RiftboundSupplyKpi
             'conditional' => $conditional,
             'domains' => array_values(array_unique($domains)),
         ];
+    }
+
+
+    /**
+     * Les cartes susceptibles de piocher, main deck **et** piles jamais tirées, aplaties par
+     * identifiant.
+     *
+     * `sourcedCards()` rend des sections parce que `runePotential` en a besoin — d'où vient une
+     * ressource change ce qu'elle vaut. Ici la section n'apporte rien : une pioche est une
+     * pioche. La copie de Champion Zone s'ajoute donc aux copies du main deck du même nom
+     * plutôt que de compter comme une carte de plus (103.2.a.1 autorise expressément les deux).
+     *
+     * @return array<string, array{card: CardRiftbound, quantity: int}>
+     */
+    private function drawSources(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $sources = [];
+        foreach ($this->sourcedCards($composition, $window) as $pile) {
+            foreach ($pile as $originId => $entry) {
+                $sources[(string) $originId] = [
+                    'card' => $entry['card'],
+                    'quantity' => ($sources[(string) $originId]['quantity'] ?? 0) + $entry['quantity'],
+                ];
+            }
+        }
+
+        return $sources;
     }
 
     /**

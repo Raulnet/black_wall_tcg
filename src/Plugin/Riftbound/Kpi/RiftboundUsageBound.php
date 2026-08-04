@@ -84,6 +84,18 @@ final class RiftboundUsageBound
             $blanketAccess = $blanketAccess || $profile->grantsBlanketTrashAccess();
         }
 
+        // Une permission générale portée par le **Chosen Champion** compte comme les autres :
+        // il est en Champion Zone dès la mise en place (103.2.a.1) et jouable de là (108.3.d),
+        // donc sa permission s'ouvre sans qu'aucune main ait à le trouver. Les enablers ciblés
+        // du champion étaient déjà lus par `recursionEnablers()`, mais ce balayage-ci ne
+        // regardait que le main deck — l'écart entre les deux est resté invisible jusqu'à ce
+        // que `RiftboundNeverDrawnPilesTest` mesure l'effet au lieu de relire le code.
+        $champion = $composition->chosenChampion;
+        if ($champion !== null) {
+            $blanketAccess = $blanketAccess
+                || $this->recursionProfiler->profile($champion)->grantsBlanketTrashAccess();
+        }
+
         $bounds = [];
         foreach ($window->targetCards($composition) as $originId => $entry) {
             $bounds[$originId] = $this->usageBound(

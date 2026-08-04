@@ -1,0 +1,25 @@
+{
+    "schemaVersion": "2.148",
+    "cardId": "guard-removal-000",
+    "computedFromRulesTextHash": "guard-single-capability-removal",
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "effect": {
+                "kind": "action",
+                "effectId": "kill",
+                "amount": null,
+                "target": {
+                    "bindingId": null, "determiner": "a", "quantity": null,
+                    "filter": { "cardTypeIds": ["unit"], "tags": [], "lacksTags": [], "controller": "enemy",
+                        "namedConditions": [], "lacksNamedConditions": [], "hasKeywordIds": [], "statComparisons": [], "hasNamedTag": null },
+                    "zone": null, "reference": null
+                },
+                "source": null, "fromZone": null, "toZone": null, "resource": null, "domain": null,
+                "attribute": null, "attributeB": null, "enterExhausted": null, "ignoresCost": null, "costReduction": null,
+                "_unparsedContext": []
+            }
+        }
+    ],
+    "diagnostics": []
+}
