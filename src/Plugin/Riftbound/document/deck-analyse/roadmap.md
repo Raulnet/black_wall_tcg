@@ -4,9 +4,12 @@
 > [`KPI_INDEX.md`](KPI_INDEX.md) pour les 27 KPI,
 > [`../../../../../docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md) pour la couche générique.
 
-Sept étapes, dont une seule est livrée. **L'état de chaque étape est tenu à jour ici** — c'est
-le seul endroit du dossier qui dit ce qui n'existe pas encore, tous les autres décrivant ce
-qui existe.
+Huit étapes. **L'état de chaque étape est tenu à jour ici** — c'est le seul endroit du dossier
+qui dit ce qui n'existe pas encore, tous les autres décrivant ce qui existe.
+
+Les étapes 0 à 6 viennent du prompt d'origine. **L'étape 7 n'en vient pas** : elle est née
+d'une mesure, comme le sera toute étape ajoutée ensuite, et elle porte la trace de ce qui l'a
+révélée.
 
 Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUIDELINES.md` :
 
@@ -26,6 +29,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [4](#etape-4) | Archétype comme prior déclaré, jamais comme verdict | débloquée par l'étape 2 |
 | [5](#etape-5) | Fenêtre d'analyse paramétrable au-delà de T1–T6 | à faire |
 | [6](#etape-6) | Simulation : mains, mulligan, puis parties | à faire |
+| [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | à faire |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -404,3 +408,83 @@ de décision : une simulation dont on ne peut pas nommer la stratégie n'est pas
 Commencer par le plus petit périmètre qui referme une limite entière : la **génération de
 mains et le mulligan**, qui valide `openingHandKeep` contre une mesure empirique. Les parties
 complètes viennent après, et seulement si la première boucle tient.
+
+<a id="etape-7"></a>
+## Étape 7 — les piles que chaque KPI lit — à faire
+
+> **Hors prompt d'origine.** Cette étape est née d'un deck : `Leblanc Tempo Primer`, dont le
+> Champion Legend `Deceiver` fabrique un jeton Reflection à chaque conquête — le plan entier de
+> la liste — pendant que le [KPI 24](kpi-board.md#kpi-24) répondait `tokenCards: 2`, c'est-à-dire
+> les deux faiseurs de jetons du main deck et rien d'autre.
+
+<a id="etape-7-principe"></a>
+### Le principe : population ≠ capacité
+
+Un deck a six piles, et elles ne répondent pas à la même question :
+
+| Pile | Tirée ? | Ce qu'elle peut apporter à un KPI |
+|---|---|---|
+| `main` | oui | tout |
+| `rune` | oui, séparément | les ressources (103.3) |
+| `champion` | **non** — en Champion Zone (103.2.a.1), jouable de là (108.3.d) | un corps, un effet, une capacité |
+| `legend` | **non** — en zone Legend toute la partie (174.2) | une capacité **permanente** |
+| `battlefield` | non — 3 fournis, 1 tiré au sort (485.5) | des points, des surfaces |
+| `sideboard` | non, sauf substitution déclarée | rien avant substitution |
+
+**Une carte jamais tirée ne doit jamais entrer dans une population hypergéométrique** — c'est
+la règle des 39, et `RiftboundDrawablePopulationTest` la garde depuis l'[étape 0](#etape-0).
+Mais elle doit entrer dans tout KPI qui demande **ce que le deck peut faire**, et dans un champ
+**séparé**, parce qu'elle est disponible sans avoir été trouvée.
+
+**Cette forme existe déjà**, et c'est ce qui rend l'étape petite : le
+[KPI 18](kpi-board.md#kpi-18) publie `guaranteedMight` et le [KPI 26](kpi-board.md#kpi-26)
+`guaranteedPoints`, tous deux à part et pour cette raison exacte. Il n'y a rien à inventer —
+seulement à appliquer là où ça manque.
+
+<a id="etape-7-mesure"></a>
+### Ce qui manque réellement, vérifié payload par payload
+
+Un premier comptage annonçait « 31 emplacements Legend/Champion que leur KPI pourrait rater ».
+**C'était une mesure de présence, pas de manque** : elle constatait que la carte porte la
+capacité sans vérifier si le KPI la lit. Confrontation faite, quatre KPI la lisent déjà —
+13 (`drawPotential`), 27 (`runePotential`), 18 et 26 via leurs champs `guaranteed*`.
+
+Il reste **deux** KPI, et un défaut qui n'est pas une histoire de pile :
+
+| # | KPI | Ce qui est lu | Ce qui manque | Cas |
+|---|---|---|---|---|
+| 24 | `tokenPressure` | `tokenTotals()` → `targetCards()` | Les moteurs à jetons du Legend et du Champion | **5** — Viktor (les deux), Zed ×2, LeBlanc |
+| 23 | `removalDensity` | `answers()` → `targetCards()` | Le removal du Champion | **2** — Teemo, Vex |
+
+Et le troisième point, distinct : `tokenTotals()` fait `if ($token['might'] === null) continue;`.
+Le Reflection de LeBlanc **copie** une unité, donc son Might n'est connu que du plateau : il
+compte pour 0 et **rien ne le signale**. Le [KPI 13](kpi-supply.md#kpi-13) a déjà résolu ce cas
+exact avec `scaledCards` ; il faut le champ jumeau, `scaledTokens`.
+
+<a id="etape-7-garde"></a>
+### Le garde, qui est le vrai livrable
+
+Étendre deux KPI est l'affaire d'une heure. **Ce qui compte est que le trou ne puisse pas se
+rouvrir**, et il s'est rouvert trois fois dans le seul KPI 6 au cours d'une seule séance : le
+Legend oublié, puis le Chosen Champion oublié parce que la première correction avait l'air
+complète, puis le cas `selfSupplied` masqué par une liste qui portait la carte aux deux
+endroits.
+
+Il faut donc un test qui, **pour chaque KPI et chaque pile**, compare ce que la pile porte à ce
+que le payload en dit, et échoue quand une capacité présente dans une pile lue par personne
+n'apparaît nulle part. **Observé, jamais déclaré** — la mécanique de
+`RecordingHypergeometric` appliquée aux piles au lieu des populations, et celle de
+[`kpi-coverage`](limits.md#mecaniques-ecartees) appliquée aux piles au lieu des mots-clés.
+
+Sans lui, l'étape se referme et le prochain Legend à capacité la rouvre en silence.
+
+<a id="etape-7-interdits"></a>
+### Ce que l'étape n'autorise pas
+
+- **Sommer une carte garantie avec des copies tirées.** `guaranteedMight` est à part parce que
+  la copie de Champion Zone n'est pas tirée au sort ; la replier dans `totalMight` ferait de la
+  moyenne un nombre qui décrit un deck qui n'existe pas.
+- **Compter un Legend comme un corps.** Il ne quitte jamais sa zone (174.2) : il *fabrique* des
+  corps, il n'en est pas un. Le [KPI 24](kpi-board.md#kpi-24) doit lire son moteur, le
+  [KPI 18](kpi-board.md#kpi-18) doit continuer de l'ignorer.
+- **Donner un Might à un jeton qui copie.** `scaledTokens` compte, il n'estime pas.
