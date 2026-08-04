@@ -112,8 +112,18 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
      *   moyennerait une paire générique avec un vrai assemblage de boucle) et `orphan`, qui
      *   marque un payoff dont le deck ne porte aucun bénéficiaire — une synergie orpheline
      *   n'a pas de `byTurn`, parce qu'il n'y a rien à réunir.
+     * - `3.2` — les KPI 23 et 24 lisent enfin les **piles qu'on ne pioche pas**
+     *   ([étape 7](../../document/deck-analyse/roadmap.md#etape-7)). `tokenPressure` ignorait
+     *   les moteurs à jetons du Champion Legend et du Chosen Champion — 5 cas du corpus, dont
+     *   `Deceiver` qui est le plan entier de `Leblanc Tempo Primer` — et `removalDensity`
+     *   ignorait le removal du Chosen Champion (Teemo, Vex). **Majeur au sens du contrat** :
+     *   `tokenCopies`, `tokenMight`, `mightUplift`, `removalCopies` et `removalShare` bougent
+     *   sur 4 decks, donc une lecture 3.1 et une lecture 3.2 ne sont pas comparables sur ces
+     *   champs. Deux champs s'ajoutent à côté, jamais sommés : `scaledTokens` (un jeton qui
+     *   **copie** n'a pas de Might connu, jumeau de `scaledCards`) et
+     *   `alwaysAvailableTokenCards` (un moteur qu'aucune main n'a à trouver).
      */
-    public const ALGORITHM_VERSION = '3.1';
+    public const ALGORITHM_VERSION = '3.2';
 
     /** The section ids of the stored composition snapshot, in deck-list order. */
     private const SNAPSHOT_SECTIONS = ['legend', 'champion', 'main', 'rune', 'battlefield', 'sideboard'];

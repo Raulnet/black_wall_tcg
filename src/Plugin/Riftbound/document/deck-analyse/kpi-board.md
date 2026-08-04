@@ -320,7 +320,7 @@ le plafond ; la couleur est laissée au [KPI 10](kpi-resources.md#kpi-10).
 |---|---|---|---|---|
 | Annie Proving Grounds | 11 | 9 | 0,282 | `deal_damage` |
 | **Lux Proving Grounds** | 11 | **11** | 0,282 | `deal_damage` 8 + `kill` 3 |
-| **Vex Champion Deck** | 11 | 5 | 0,282 | **`stun` seul**, sur 6 cartes |
+| **Vex Champion Deck** | 12 | 5 | 0,308 | **`stun` seul**, sur 6 cartes — dont son Chosen Champion |
 | Jayce Aurora Blue 1 | 10 | 7 | 0,256 | `deal_damage` |
 | **Garen Proving Grounds** | 3 | **0** | 0,077 | `deal_damage`, une seule carte |
 | **Lux Infinite 1** | 2 | 2 | 0,051 | `kill` |
@@ -390,8 +390,8 @@ montre.
 | Rumble Champion Deck | 14 | 27 | +0,386 |
 | Lux Infinite Combo | 5 | 9 | +0,237 |
 | Garen Proving Grounds | 18 | 18 | +0,178 |
-| Viktor Champion Deck | 5 | 9 | +0,143 |
-| **Zed Champion Deck** | 3 | **0** | 0,000 — que du gear |
+| Viktor Champion Deck | 7 | 11 | +0,175 |
+| **Zed Champion Deck** | 4 | **0** | 0,000 — que du gear |
 | Annie Proving Grounds, Jinx Champion Deck Origin, Lee Sin Champion Deck, Lux Proving Grounds, Yi Proving Grounds | 0 | 0 | 0,000 |
 
 **Jayce est le résultat qui corrige un diagnostic antérieur.** Trois KPI convergeaient pour

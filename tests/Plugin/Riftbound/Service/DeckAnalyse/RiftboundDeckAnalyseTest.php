@@ -1127,19 +1127,23 @@ final class RiftboundDeckAnalyseTest extends TestCase
     {
         $result = $this->analyser->analyse($this->deck)->tokenPressure;
 
-        self::assertSame(4, $result['tokenCards']);
+        // Le Champion Legend fabrique lui aussi un jeton, et il était ignoré : ce KPI ne
+        // balayait que le main deck. Un Legend est en zone Legend dès la mise en place
+        // (174.2) — son moteur tourne sans qu'aucune main ait à le trouver.
+        self::assertSame(5, $result['tokenCards'], 'Les 4 du main deck, plus le Legend.');
+        self::assertSame(1, $result['alwaysAvailableTokenCards'], 'Le Legend, qu’on ne pioche jamais.');
         self::assertSame(
-            11,
+            12,
             $result['tokenCopies'],
-            '3 copies each of Firestorm, Sai Scout and Blade, plus Tibbers making 2 at once.',
+            '3 copies each of Firestorm, Sai Scout and Blade, plus Tibbers making 2 at once, plus the Legend.',
         );
 
-        self::assertSame(23, $result['tokenMight'], '(3 × 2) + (3 × 3) + (1 × 2 × 4); the gear token has none.');
-        self::assertSame(8, $result['bodiedTokens'], 'The gear token is not one.');
-        self::assertSame([2 => 3, 3 => 3, 4 => 2], $result['byMight']);
+        self::assertSame(24, $result['tokenMight'], '(3 × 2) + (3 × 3) + (1 × 2 × 4) + le 1 du Legend.');
+        self::assertSame(9, $result['bodiedTokens'], 'The gear token is not one.');
+        self::assertSame([1 => 1, 2 => 3, 3 => 3, 4 => 2], $result['byMight']);
 
         self::assertSame(46, $result['printedMight']);
-        self::assertEqualsWithDelta(23 / 46, $result['mightUplift'], 1e-6);
+        self::assertEqualsWithDelta(24 / 46, $result['mightUplift'], 1e-6);
     }
 
     /**
@@ -1157,7 +1161,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
         // Everything else in the fixture makes exactly one token per copy, so the surplus
         // over `tokenCards`-worth of copies is the repetition and nothing else.
         self::assertSame(2, $result['byMight'][4], 'One Tibbers, two 4-Might tokens.');
-        self::assertSame(8, $result['tokenMight'] - 15, 'The repeated token adds 2 × 4.');
+        self::assertSame(8, $result['tokenMight'] - 16, 'The repeated token adds 2 × 4.');
     }
 
     /**
@@ -1174,7 +1178,10 @@ final class RiftboundDeckAnalyseTest extends TestCase
             $result['guaranteedTokens'],
             '3 Firestorm + 3 Ionian Blade + Tibbers’ 2 repeated ones.',
         );
-        self::assertSame(3, $result['conditionalTokens'], 'Sai Scout only on conquering.');
+        // Le jeton du Legend est derrière une capacité activée à exhaust, donc conditionnel :
+        // il est **toujours disponible** (le Legend ne se pioche pas) sans être **garanti**.
+        // Les deux axes sont orthogonaux, et `alwaysAvailableTokenCards` porte le premier.
+        self::assertSame(4, $result['conditionalTokens'], 'Sai Scout, plus la capacité activée du Legend.');
         self::assertSame(3, $result['entersReadyTokens'], 'Sai Scout’s token enters ready.');
     }
 

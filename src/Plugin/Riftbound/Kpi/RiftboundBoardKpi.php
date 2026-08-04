@@ -670,6 +670,12 @@ final class RiftboundBoardKpi
             'tokenMight' => $totals['might'],
             'bodiedTokens' => $totals['bodied'],
             'entersReadyTokens' => $totals['entersReady'],
+            // Deux champs qui disent ce que les autres ne peuvent pas dire, et jamais sommés
+            // avec eux : les jetons dont seul le plateau connaît le Might (un Reflection
+            // **copie** une unité), et les faiseurs qu'aucune main n'a à trouver — Legend et
+            // Chosen Champion.
+            'scaledTokens' => $totals['scaled'],
+            'alwaysAvailableTokenCards' => $totals['alwaysAvailableCards'],
             'byMight' => $totals['byMight'],
             // Restated so the uplift below is readable without opening `boardPressure()`.
             'printedMight' => $printedMight,
@@ -966,7 +972,23 @@ final class RiftboundBoardKpi
         $cardsRead = 0;
         $withAst = 0;
 
-        foreach ($window->targetCards($composition) as $entry) {
+        // Le **Chosen Champion** est une réponse comme une autre : il est en Champion Zone dès
+        // la mise en place (103.2.a.1) et jouable de là (108.3.d), donc son removal existe sans
+        // qu'aucune main ait à le trouver. Il était ignoré parce que ce balayage ne lisait que
+        // le main deck — `Teemo, Strategist` et `Vex, Apathetic` en portent un, et les deux
+        // sortaient à zéro. Fusionné par identifiant : quand la liste tient aussi des copies de
+        // ce nom, la copie de Champion Zone en est **une de plus**, pas une carte de plus.
+        $piles = $window->targetCards($composition);
+        $champion = $composition->chosenChampion;
+        $championOriginId = $champion?->getOriginId();
+        if ($champion !== null && $championOriginId !== null && $championOriginId !== '') {
+            $piles[$championOriginId] = [
+                'card' => $champion,
+                'quantity' => ($piles[$championOriginId]['quantity'] ?? 0) + 1,
+            ];
+        }
+
+        foreach ($piles as $entry) {
             ++$cardsRead;
             $profile = $this->recursionProfiler->profile($entry['card']);
             $withAst += $profile->astAvailable ? 1 : 0;
@@ -1049,19 +1071,21 @@ final class RiftboundBoardKpi
         RiftboundAnalysisWindow $window,
     ): array {
         $t = array_fill_keys(
-            ['cards', 'copies', 'guaranteed', 'conditional', 'might', 'bodied', 'entersReady'],
+            ['cards', 'copies', 'guaranteed', 'conditional', 'might', 'bodied', 'entersReady',
+                'scaled', 'alwaysAvailableCards'],
             0,
         );
         $byMight = [];
 
-        foreach ($window->targetCards($composition) as $entry) {
-            $tokens = $this->recursionProfiler->profile($entry['card'])->tokens;
+        foreach ($this->tokenSources($composition, $window) as $source) {
+            $tokens = $this->recursionProfiler->profile($source['card'])->tokens;
             if ($tokens === []) {
                 continue;
             }
 
-            $copies = $entry['quantity'];
+            $copies = $source['quantity'];
             ++$t['cards'];
+            $t['alwaysAvailableCards'] += $source['alwaysAvailable'] ? 1 : 0;
 
             foreach ($tokens as $token) {
                 $t['copies'] += $copies;
@@ -1069,6 +1093,12 @@ final class RiftboundBoardKpi
                 $t['entersReady'] += $token['entersReady'] ? $copies : 0;
 
                 if ($token['might'] === null) {
+                    // Un jeton dont le Might n'est pas imprimé — un Reflection **copie** une
+                    // unité, donc seul le plateau le connaît. Il était silencieusement ignoré,
+                    // ce qui le rendait indistinguable de l'absence de jeton ; il est compté à
+                    // part, jamais dans `might`, exactement comme le `scaledCards` du KPI 13.
+                    ++$t['scaled'];
+
                     continue;
                 }
 
@@ -1081,6 +1111,61 @@ final class RiftboundBoardKpi
         ksort($byMight);
 
         return [...$t, 'byMight' => $byMight];
+    }
+
+    /**
+     * Les cartes qui peuvent poser un jeton, et si chacune doit être **tirée** pour le faire.
+     *
+     * Le main deck n'est pas la seule source, et c'est un vrai deck qui l'a montré :
+     * `Leblanc Tempo Primer` bâtit son plan sur son Champion Legend `Deceiver`, qui fabrique un
+     * jeton Reflection à chaque conquête, pendant que ce KPI répondait `tokenCards: 2` — les
+     * deux faiseurs du main deck, et rien d'autre.
+     *
+     * Le Legend est en zone Legend dès la mise en place (174.2) et le Chosen Champion en
+     * Champion Zone (103.2.a.1), jouable de là (108.3.d). Leur moteur est donc actif **sans
+     * qu'aucune main ait à le trouver**, ce que `alwaysAvailableCards` publie à part : un
+     * faiseur de jetons qu'on doit piocher et un qui est là d'office ne répondent pas à la même
+     * question, et les additionner effacerait la différence.
+     *
+     * Un Legend ne devient pas pour autant un corps : il ne quitte jamais sa zone. C'est
+     * pourquoi il entre ici, où l'on compte ce qu'une carte **fabrique**, et pas dans le
+     * [KPI 18](kpi-board.md#kpi-18), où l'on compte ce qu'elle **est**.
+     *
+     * **Les sources sont fusionnées par identifiant**, et il le faut : le Chosen Champion est
+     * souvent aussi au main deck (103.2.a.1 l'autorise expressément, « a deck could include
+     * Volibear as its Chosen Champion and still include 2 more copies »). Sa copie de Champion
+     * Zone est un **exemplaire de plus**, pas une carte de plus — les compter comme deux
+     * cartes ferait dire à `tokenCards` un nombre de cartes que le deck ne contient pas.
+     *
+     * @return list<array{card: CardRiftbound, quantity: int, alwaysAvailable: bool}>
+     */
+    private function tokenSources(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $sources = [];
+        foreach ($window->targetCards($composition) as $originId => $entry) {
+            $sources[(string) $originId] = [
+                'card' => $entry['card'],
+                'quantity' => $entry['quantity'],
+                'alwaysAvailable' => false,
+            ];
+        }
+
+        foreach ([$composition->championLegend, $composition->chosenChampion] as $card) {
+            $originId = $card?->getOriginId();
+            if ($card === null || $originId === null || $originId === '') {
+                continue;
+            }
+
+            $sources[$originId] = [
+                'card' => $card,
+                'quantity' => ($sources[$originId]['quantity'] ?? 0) + 1,
+                'alwaysAvailable' => true,
+            ];
+        }
+
+        return array_values($sources);
     }
 
     /**

@@ -29,7 +29,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [4](#etape-4) | Archétype comme prior déclaré, jamais comme verdict | débloquée par l'étape 2 |
 | [5](#etape-5) | Fenêtre d'analyse paramétrable au-delà de T1–T6 | à faire |
 | [6](#etape-6) | Simulation : mains, mulligan, puis parties | à faire |
-| [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | à faire |
+| [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -410,7 +410,7 @@ mains et le mulligan**, qui valide `openingHandKeep` contre une mesure empirique
 complètes viennent après, et seulement si la première boucle tient.
 
 <a id="etape-7"></a>
-## Étape 7 — les piles que chaque KPI lit — à faire
+## Étape 7 — les piles que chaque KPI lit — **KPI corrigés, garde à écrire**
 
 > **Hors prompt d'origine.** Cette étape est née d'un deck : `Leblanc Tempo Primer`, dont le
 > Champion Legend `Deceiver` fabrique un jeton Reflection à chaque conquête — le plan entier de
@@ -451,15 +451,32 @@ capacité sans vérifier si le KPI la lit. Confrontation faite, quatre KPI la li
 
 Il reste **deux** KPI, et un défaut qui n'est pas une histoire de pile :
 
-| # | KPI | Ce qui est lu | Ce qui manque | Cas |
+| # | KPI | Ce qui manquait | Cas | État |
 |---|---|---|---|---|
-| 24 | `tokenPressure` | `tokenTotals()` → `targetCards()` | Les moteurs à jetons du Legend et du Champion | **5** — Viktor (les deux), Zed ×2, LeBlanc |
-| 23 | `removalDensity` | `answers()` → `targetCards()` | Le removal du Champion | **2** — Teemo, Vex |
+| 24 | `tokenPressure` | Les moteurs à jetons du Legend et du Champion | **5** — Viktor (les deux), Zed ×2, LeBlanc | **corrigé** |
+| 23 | `removalDensity` | Le removal du Champion | **2** — Teemo, Vex | **corrigé** |
+| 24 | `scaledTokens` — un jeton qui **copie** n'a pas de Might connu | 3 sur LeBlanc | **ajouté** |
 
-Et le troisième point, distinct : `tokenTotals()` fait `if ($token['might'] === null) continue;`.
-Le Reflection de LeBlanc **copie** une unité, donc son Might n'est connu que du plateau : il
-compte pour 0 et **rien ne le signale**. Le [KPI 13](kpi-supply.md#kpi-13) a déjà résolu ce cas
-exact avec `scaledCards` ; il faut le champ jumeau, `scaledTokens`.
+Deux champs nouveaux, jamais sommés avec les autres :
+
+- **`scaledTokens`** — les jetons dont seul le plateau connaît le Might. Le Reflection de
+  LeBlanc *copie* une unité ; il comptait pour 0, ce qui le rendait indistinguable de l'absence
+  de jeton. Champ jumeau du `scaledCards` du [KPI 13](kpi-supply.md#kpi-13).
+- **`alwaysAvailableTokenCards`** — les faiseurs qu'aucune main n'a à trouver. Un moteur qu'on
+  doit piocher et un qui est là d'office ne répondent pas à la même question.
+
+**Toujours disponible et garanti sont orthogonaux**, et le fixture le prouve : le jeton du
+Legend est derrière une capacité activée à exhaust, donc *conditionnel*, alors que le Legend
+lui-même ne se pioche jamais. Confondre les deux axes aurait fait passer un moteur permanent
+pour une certitude.
+
+Les sources sont **fusionnées par identifiant** : 103.2.a.1 autorise expressément un deck à
+tenir des copies supplémentaires de son Chosen Champion, et sa copie de Champion Zone est alors
+un exemplaire de plus, pas une carte de plus.
+
+`make deck-remeasure` a rapporté **6 écarts** au moment du correctif — Vex, Viktor et Zed, dont
+les tableaux publiaient les valeurs d'avant. Tous corrigés ; c'est précisément le garde de
+l'[étape 0.2](#etape-0) faisant son travail sur un changement de KPI.
 
 <a id="etape-7-garde"></a>
 ### Le garde, qui est le vrai livrable
@@ -472,7 +489,8 @@ endroits.
 
 Il faut donc un test qui, **pour chaque KPI et chaque pile**, compare ce que la pile porte à ce
 que le payload en dit, et échoue quand une capacité présente dans une pile lue par personne
-n'apparaît nulle part. **Observé, jamais déclaré** — la mécanique de
+n'apparaît nulle part. **C'est la partie qui reste** : les deux KPI sont corrigés, rien
+n'empêche encore le prochain de rouvrir le trou. **Observé, jamais déclaré** — la mécanique de
 `RecordingHypergeometric` appliquée aux piles au lieu des populations, et celle de
 [`kpi-coverage`](limits.md#mecaniques-ecartees) appliquée aux piles au lieu des mots-clés.
 
