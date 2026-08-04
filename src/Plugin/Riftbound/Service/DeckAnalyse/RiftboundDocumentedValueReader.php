@@ -41,6 +41,9 @@ final class RiftboundDocumentedValueReader
     /** A heading under which the corpus values of a KPI are published, tagged or not. */
     private const CORPUS_HEADING = '/^#{2,4}\s.*corpus/iu';
 
+    /** Any heading of the same depth — what ends a corpus heading's reach. */
+    private const HEADING = '/^#{2,4}\s/u';
+
     /**
      * Every published value of every document of `$directory`, in reading order.
      *
@@ -110,8 +113,16 @@ final class RiftboundDocumentedValueReader
             $lines = $this->lines($directory . '/' . $document);
             $heading = null;
             foreach ($lines as $number => $line) {
-                if (preg_match(self::CORPUS_HEADING, $line) === 1) {
-                    $heading = trim($line, "# \t");
+                if (preg_match(self::HEADING, $line) === 1) {
+                    // Tout titre remet le compteur à zéro, et pas seulement un titre de corpus.
+                    // Sans cette ligne, un titre « … sur le corpus » revendiquait le premier
+                    // tableau venu, **fût-il 254 lignes plus bas et sous sept autres titres** —
+                    // trois tableaux de la feuille de route ont ainsi été comptés comme des
+                    // colonnes de corpus non mesurées, faisant baisser un indicateur de
+                    // vérification sans que rien ne soit moins vérifié.
+                    $heading = preg_match(self::CORPUS_HEADING, $line) === 1
+                        ? trim($line, "# \t")
+                        : null;
                 }
 
                 if (!str_starts_with(ltrim($line), '|')) {
