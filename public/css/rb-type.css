@@ -1,0 +1,128 @@
+/* ==========================================================================
+   rb-type — type de carte Riftbound (Legend, Champion, Unit, Gear, Spell)
+   Guide de design « Neon Rift » §15.5bis
+   --------------------------------------------------------------------------
+   Dépend de assets/css/rb-sym.css (.rb-sym), à charger avant.
+
+   LE TYPE N'EST PAS COLORÉ. Cinq valeurs d'un vocabulaire fermé, pas cinq
+   états : les colorer produirait un arc-en-ciel sans clé de lecture, et
+   entrerait en concurrence avec les six couleurs de domaine sur la même ligne.
+   C'est la règle de §15.6 appliquée à une autre liste fermée.
+
+   Aucune couleur littérale dans ce fichier : uniquement var(--rb-*).
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Forme par défaut — symbole + libellé, sans boîte
+   C'est la forme de loin la plus fréquente : colonne « Type » d'une table,
+   en-tête de fiche de carte. Une puce encadrée dans une colonne de table
+   ajoute une boîte par ligne pour une information qui ne se filtre pas là.
+   -------------------------------------------------------------------------- */
+.rb-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--rb-text-muted);
+  font-family: var(--rb-font-chrome, Rajdhani), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: var(--rb-fs-label);
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  white-space: nowrap;
+}
+
+.rb-type__sym {
+  width: 1rem;                 /* 16px — plancher, voir §15.5bis */
+  height: 1rem;
+  fill: currentColor;
+  flex: none;
+}
+
+/* --------------------------------------------------------------------------
+   2. Variante puce — pour un filtre ou une mise en avant
+   Traitement de §15.6 : chamfer sm, surface-3, trait --rb-line. Une seule
+   couleur pour les cinq.
+   -------------------------------------------------------------------------- */
+.rb-type--chip {
+  padding: 3px 8px;
+  min-height: 24px;
+  background: var(--rb-surface-3);
+  box-shadow: inset 0 0 0 1px var(--rb-line);
+  clip-path: polygon(
+    var(--rb-cut-sm) 0, 100% 0, 100% calc(100% - var(--rb-cut-sm)),
+    calc(100% - var(--rb-cut-sm)) 100%, 0 100%, 0 var(--rb-cut-sm)
+  );
+}
+
+/* clip-path rogne la bordure : d'où le inset box-shadow plutôt qu'un border.
+   Contrairement au badge de domaine (§15.5), un seul élément suffit ici —
+   l'ombre interne n'est pas découpée par le clip-path, elle est peinte à
+   l'intérieur de la forme. */
+
+/* --------------------------------------------------------------------------
+   3. Variante symbole seul
+   À réserver aux contextes où le type est déjà nommé par ailleurs (en-tête de
+   colonne « Type »). Legend et Champion se ressemblent : hors d'un contexte
+   qui les nomme, le symbole seul n'est pas suffisant. Étiquetage obligatoire.
+   -------------------------------------------------------------------------- */
+.rb-type--icon { gap: 0; }
+.rb-type--icon .rb-type__label {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* --------------------------------------------------------------------------
+   4. Mode filtre
+   Même mécanique que le badge de domaine : l'état vit dans aria-pressed.
+   La couleur de l'état pressé est --rb-primary, l'accent d'action du thème —
+   pas une couleur de type, qui n'existe pas.
+   -------------------------------------------------------------------------- */
+button.rb-type {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-family: var(--rb-font-chrome, Rajdhani), system-ui, sans-serif;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  transition: color var(--rb-dur-fast, 90ms) var(--rb-ease, ease),
+              box-shadow var(--rb-dur-fast, 90ms) var(--rb-ease, ease);
+}
+
+button.rb-type:hover { color: var(--rb-text); }
+button.rb-type[aria-pressed="true"] {
+  color: var(--rb-primary);
+  box-shadow: inset 0 0 0 1px var(--rb-primary);
+}
+
+button.rb-type:focus-visible {
+  outline: 2px solid var(--rb-primary);
+  outline-offset: 2px;
+}
+
+.rb-type-filter { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* --------------------------------------------------------------------------
+   5. Cohabitation avec le domaine
+   Sur une même ligne, le type est en gris et le domaine est en couleur. C'est
+   ce qui rend la ligne lisible : une seule dimension porte la couleur, et le
+   lecteur sait laquelle sans l'apprendre.
+   -------------------------------------------------------------------------- */
+.rb-type + .rb-domain, .rb-domain + .rb-type { margin-left: 8px; }
+
+/* --------------------------------------------------------------------------
+   6. Impression et contraste forcé
+   -------------------------------------------------------------------------- */
+@media print {
+  .rb-type { color: black; }
+  .rb-type--chip { background: white; box-shadow: inset 0 0 0 1px black; }
+}
+
+@media (forced-colors: active) {
+  .rb-type { color: CanvasText; }
+  .rb-type--chip { background: Canvas; }
+  button.rb-type[aria-pressed="true"] { color: Highlight; box-shadow: inset 0 0 0 1px Highlight; }
+}

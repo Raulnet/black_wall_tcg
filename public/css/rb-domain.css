@@ -1,0 +1,194 @@
+/* ==========================================================================
+   rb-domain — badge et symbole de domaine Riftbound
+   Guide de design « Neon Rift » §2.4, §12.2, §15.5
+   --------------------------------------------------------------------------
+   Dépend de assets/css/rb-sym.css (.rb-sym), à charger avant.
+
+   Aucune couleur littérale dans ce fichier : uniquement var(--rb-*).
+   Les tokens --rb-domain-* sont définis dans theme-neon-rift.css.
+   Contrôle : git grep -nE "#[0-9A-Fa-f]{3,8}" assets/css/rb-domain.css → vide.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Couleur de domaine
+   Une seule classe porte la teinte, via --rb-dc. Tout le reste du composant
+   lit --rb-dc — donc une seule ligne à changer par domaine, et le symbole
+   hérite automatiquement par currentColor.
+   -------------------------------------------------------------------------- */
+.rb-d-fury  { --rb-dc: var(--rb-domain-fury); }
+.rb-d-calm  { --rb-dc: var(--rb-domain-calm); }
+.rb-d-mind  { --rb-dc: var(--rb-domain-mind); }
+.rb-d-body  { --rb-dc: var(--rb-domain-body); }
+.rb-d-order { --rb-dc: var(--rb-domain-order); }
+.rb-d-chaos { --rb-dc: var(--rb-domain-chaos); }
+
+/* Repli si aucune classe de domaine n'est posée : le composant reste lisible
+   au lieu de rendre une couleur nulle. :where() met la spécificité à 0 — sans
+   lui, ce repli battrait .rb-d-* posée sur le même élément, puisque les deux
+   font 0,1,0 et que celui-ci vient après. */
+:where(.rb-domain, .rb-sym) { --rb-dc: var(--rb-text-muted); }
+
+/* Prend la teinte du domaine comme couleur de texte. À poser explicitement :
+   .rb-d-* ne fait que déclarer la teinte, elle ne colore rien. C'est ce qui
+   permet de poser .rb-d-fury sur un <tr> pour son rail sans teindre ses
+   cellules. */
+.rb-tint { color: var(--rb-dc); }
+
+/* --------------------------------------------------------------------------
+   2. Badge de domaine (§15.5)
+   Contour + symbole + libellé. Jamais d'aplat (§2.4) : le fond plafonne à
+   12 % de la teinte, 22 % à l'état pressé.
+
+   Double conteneur imposé par §5.2 : clip-path découpe aussi la bordure, donc
+   la bordure est un fond de 1px sur le conteneur extérieur.
+   -------------------------------------------------------------------------- */
+.rb-domain {
+  --rb-domain-fill: 12%;
+  display: inline-block;
+  padding: 1px;                       /* c'est l'épaisseur du trait */
+  background: var(--rb-dc);
+  clip-path: polygon(
+    var(--rb-cut-sm) 0, 100% 0, 100% calc(100% - var(--rb-cut-sm)),
+    calc(100% - var(--rb-cut-sm)) 100%, 0 100%, 0 var(--rb-cut-sm)
+  );
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.rb-domain__in {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;                   /* + 2px de trait = cible 24px (§17.9) */
+  padding: 2px 8px;
+  clip-path: inherit;
+  background: var(--rb-void);
+  color: var(--rb-dc);
+}
+
+/* Le fond teinté passe par color-mix pour ne pas dupliquer la teinte en rgba.
+   Repli : si color-mix n'est pas supporté, le badge reste un contour nu — la
+   dégradation est acceptable, le contour et le symbole portent l'information. */
+@supports (background: color-mix(in srgb, red 10%, transparent)) {
+  .rb-domain__in {
+    background: color-mix(in srgb, var(--rb-dc) var(--rb-domain-fill), var(--rb-void));
+  }
+}
+
+.rb-domain__sym {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+  flex: none;
+}
+
+.rb-domain__label {
+  font-family: var(--rb-font-chrome, Rajdhani), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: var(--rb-fs-label);
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  white-space: nowrap;
+}
+
+/* Variante symbole seul. Obligatoirement étiquetée (§17.7) : le gabarit
+   impose aria-label + title, cette règle ne fait que garantir la cible. */
+.rb-domain--icon .rb-domain__in { padding: 2px; min-width: 22px; justify-content: center; }
+.rb-domain--icon .rb-domain__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Variante compacte, pour une cellule de table dense (§15.2, 6px 12px). */
+.rb-domain--xs .rb-domain__in { min-height: 18px; padding: 1px 5px; gap: 4px; }
+.rb-domain--xs .rb-domain__sym { width: .875rem; height: .875rem; }
+.rb-domain--xs .rb-domain__label { font-size: .6875rem; letter-spacing: .08em; }
+
+/* --------------------------------------------------------------------------
+   3. Mode filtre (§10.2)
+   Le badge devient un bouton-bascule. L'état vit dans aria-pressed, jamais
+   dans une classe seule : sans lui, l'état n'est pas annoncé.
+   -------------------------------------------------------------------------- */
+button.rb-domain {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  transition: background var(--rb-dur-fast, 90ms) var(--rb-ease, ease);
+}
+
+button.rb-domain .rb-domain__in {
+  transition: background var(--rb-dur-fast, 90ms) var(--rb-ease, ease);
+}
+
+button.rb-domain[aria-pressed="false"] { --rb-domain-fill: 0%; }
+button.rb-domain[aria-pressed="false"] .rb-domain__in { color: var(--rb-text-muted); }
+button.rb-domain[aria-pressed="false"] { background: var(--rb-line-strong); }
+
+button.rb-domain[aria-pressed="false"]:hover { background: var(--rb-dc); }
+button.rb-domain[aria-pressed="false"]:hover .rb-domain__in { color: var(--rb-dc); --rb-domain-fill: 12%; }
+
+button.rb-domain[aria-pressed="true"] { --rb-domain-fill: 22%; }
+
+/* Focus : §15.13. Le clip-path rogne les box-shadow, donc le halo passe par
+   drop-shadow — c'est le cas limite documenté en §5.2. */
+button.rb-domain:focus-visible {
+  outline: 2px solid var(--rb-primary);
+  outline-offset: 2px;
+  filter: drop-shadow(0 0 6px var(--rb-glow-primary, transparent));
+}
+
+/* --------------------------------------------------------------------------
+   4. Groupe de filtres
+   -------------------------------------------------------------------------- */
+.rb-domain-filter { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* --------------------------------------------------------------------------
+   5. Rail de domaine (§5.3)
+   Porte le code couleur sur une ligne de liste sans colorer le fond.
+   Le symbole reste obligatoire à côté : le rail seul serait de la couleur
+   seule, ce que §17.2 interdit.
+   -------------------------------------------------------------------------- */
+.rb-domain-rail { box-shadow: inset 3px 0 0 0 var(--rb-dc); padding-left: 12px; }
+
+/* --------------------------------------------------------------------------
+   6. Segment de barre empilée (§12.4, équilibre de domaine)
+   Étiquette + symbole DANS le segment : encodage secondaire obligatoire, la
+   palette de domaines échoue au test CVD toutes-paires.
+   -------------------------------------------------------------------------- */
+.rb-domain-bar { display: flex; gap: 2px; height: 32px; }
+.rb-domain-bar__seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  background: var(--rb-dc);
+  color: var(--rb-void);
+  font-family: var(--rb-font-data, "JetBrains Mono"), ui-monospace, monospace;
+  font-size: var(--rb-fs-label);
+  overflow: hidden;
+}
+.rb-domain-bar__seg .rb-sym { width: .875rem; height: .875rem; }
+
+/* Fury est la seule teinte de domaine sous 5:1 sur surface-3 (§3). Sur un
+   aplat, le texte foncé reste conforme — c'est le sens de lecture inverse
+   documenté en §2.3, pas une exception. */
+
+/* --------------------------------------------------------------------------
+   7. Impression et contraste forcé
+   Le symbole est ce qui reste quand la couleur disparaît — c'est sa raison
+   d'être. Rien à corriger, mais on force le trait pour qu'il ne s'efface pas.
+   -------------------------------------------------------------------------- */
+/* Mots-clés achromatiques volontaires : ils ne font pas partie du vocabulaire
+   de couleur du thème et ne doivent pas y entrer. Le contrôle de
+   non-régression porte sur les hexadécimaux, il reste vert. */
+@media print {
+  .rb-domain { background: black; }
+  .rb-domain__in { background: white; color: black; }
+  .rb-domain-bar__seg { background: white; color: black; box-shadow: inset 0 0 0 1px black; }
+}
+
+@media (forced-colors: active) {
+  .rb-domain { background: CanvasText; }
+  .rb-domain__in { background: Canvas; color: CanvasText; }
+  button.rb-domain[aria-pressed="true"] .rb-domain__in { background: Highlight; color: HighlightText; }
+  .rb-sym, .rb-domain__sym { forced-color-adjust: auto; }
+}

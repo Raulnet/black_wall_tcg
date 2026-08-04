@@ -1,0 +1,38 @@
+/* ==========================================================================
+   EXTRAIT DE DÉMONSTRATION — ne pas livrer.
+   Ces tokens vivent dans assets/css/theme-neon-rift.css (§2 du guide).
+   Ce fichier n'existe que pour que demo/domains.html s'ouvre seul, sans le
+   thème complet. Le supprimer dès que le thème est en place.
+   ========================================================================== */
+:root {
+  --rb-void: #05060A;
+  --rb-surface-1: #0C0F16;
+  --rb-surface-2: #141922;
+  --rb-surface-3: #1D242F;
+  --rb-line: #2A3440;
+  --rb-line-strong: #5C7089;
+  --rb-text: #E6EDF3;
+  --rb-text-muted: #9AA9BA;
+  --rb-text-dim: #6E7F92;
+  --rb-primary: #FCEE0A;
+  --rb-info: #22E7F5;
+  --rb-warning: #FF9A3C;
+  --rb-glow-primary: rgba(252, 238, 10, .35);
+
+  /* §2.4 — à ajouter tel quel dans theme-neon-rift.css */
+  --rb-domain-fury:  #FF4D5E;
+  --rb-domain-calm:  #3DE38C;
+  --rb-domain-mind:  #4DA8FF;
+  --rb-domain-body:  #FF9A3C;
+  --rb-domain-order: #FCEE0A;
+  --rb-domain-chaos: #C77DFF;
+
+  --rb-cut-sm: 8px;
+  --rb-cut-md: 14px;
+  --rb-fs-label: .75rem;
+  --rb-fs-sm: .875rem;
+  --rb-dur-fast: 90ms;
+  --rb-ease: cubic-bezier(.2, 0, 0, 1);
+  --rb-font-chrome: Rajdhani;
+  --rb-font-data: "JetBrains Mono";
+}

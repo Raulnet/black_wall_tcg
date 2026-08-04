@@ -1,0 +1,29 @@
+/* ==========================================================================
+   rb-sym — le symbole, socle commun aux familles d'icônes
+   Guide de design « Neon Rift » §12.2, §15.5, §15.5bis
+   --------------------------------------------------------------------------
+   Base de rb-domain.css et rb-type.css. À charger avant eux.
+   Aucune couleur : le symbole hérite toujours de currentColor.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Le symbole (§12.2)
+   Hérite de currentColor. Dimensionné en em pour suivre le zoom et la taille
+   du texte qui le porte. Alignement sur la hauteur d'x, pas sur la ligne de
+   base : un symbole aligné baseline flotte au-dessus du texte.
+   -------------------------------------------------------------------------- */
+.rb-sym {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  fill: currentColor;
+  flex: none;
+}
+
+/* Taille plancher. En dessous de 14px, chaos et fury perdent leur découpe
+   interne et deviennent des taches. Voir §15.5, « taille plancher ». */
+.rb-sym--sm { width: 0.875rem; height: 0.875rem; }
+.rb-sym--md { width: 1rem;     height: 1rem; }
+.rb-sym--lg { width: 1.5rem;   height: 1.5rem; }
+
