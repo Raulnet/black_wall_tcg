@@ -13,7 +13,7 @@ namespace App\Plugin\Riftbound\Game;
  *
  * Deliberately thin for the MVP: identity, location, and the handful of
  * state flags every card type needs (exhausted, buffs). Layer-resolved
- * effective stats (rule 468-475, e.g. current Might after Attached
+ * effective stats (rule 473-480, e.g. current Might after Attached
  * modifiers) are NOT stored here - PROJECT_GUIDELINES §7.3 requires a
  * separate LayersResolver component to compute those on demand from this
  * object plus whatever is Attached to it, never a cached/stale number
@@ -41,9 +41,9 @@ final class CardInstance implements \JsonSerializable
     }
 
     /**
-     * Rule 186: Control, distinct from Owner (rule 127.1) - can change
+     * Rule 189: Control, distinct from Owner (rule 127.1) - can change
      * during play (e.g. a Battlefield becoming Contested/re-Controlled,
-     * rule 187) while ownership never does.
+     * rule 190) while ownership never does.
      */
     public function controllerIndex(): int
     {

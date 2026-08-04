@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game;
 
 /**
- * A Battlefield in the shared Battlefield Zone (rule 171/478.4: their COUNT
- * is dictated by Mode of Play, e.g. rule 480.4's "2" for the 1v1 Duel MVP
+ * A Battlefield in the shared Battlefield Zone (rule 172: their COUNT
+ * is dictated by Mode of Play, e.g. rule 485.4's "2" for the 1v1 Duel MVP
  * mode). Wraps a CardInstance (a Battlefield IS a card, per
  * GameStructure.json's cardTypes list) rather than duplicating identity/zone
- * tracking, adding only the battlefield-specific state rule 187 describes:
- * Control (nullable - rule 187.2.b, "Controlled by no one" is a legal
- * state), Contested status (rule 187.3), and its own Facedown Zone (rule
+ * tracking, adding only the battlefield-specific state rule 190 describes:
+ * Control (nullable - rule 190.2.b, "Controlled by no one" is a legal
+ * state), Contested status (rule 190.3), and its own Facedown Zone (rule
  * GameStructure.json: "Each Battlefield has a Facedown Zone with a maximum
  * occupancy of one card").
  */
@@ -27,7 +27,7 @@ final class Battlefield implements \JsonSerializable
         $this->facedownZone = new Zone(ZoneId::FacedownZone, ordered: false);
     }
 
-    /** Rule 187.2.b: null means "Controlled by no one", a legal state. */
+    /** Rule 190.2.b: null means "Controlled by no one", a legal state. */
     public function controllerIndex(): ?int
     {
         return $this->controllerIndex;
@@ -38,7 +38,7 @@ final class Battlefield implements \JsonSerializable
         $this->controllerIndex = $playerIndex;
     }
 
-    /** Rule 187.3: temporary status while a Unit not belonging to the current controller is present. */
+    /** Rule 190.3: temporary status while a Unit not belonging to the current controller is present. */
     public function isContested(): bool
     {
         return $this->contested;

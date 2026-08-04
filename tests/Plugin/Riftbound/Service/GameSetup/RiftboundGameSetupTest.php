@@ -1,0 +1,266 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
+
+use App\Core\Deck\Entity\Deck;
+use App\Core\Deck\Entity\DeckCard;
+use App\Core\Game\Entity\Domain;
+use App\Core\Game\Entity\Game;
+use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Exception\GameSetupFailedException;
+use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\ZoneId;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSetupResult;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The Setup Process, rule by rule — 110 to 116, and deliberately not 117.
+ *
+ * Each test names the rule it holds up, because that is the only way to tell a wrong number
+ * from a changed one later: a deck of 39 cards leaving 35 after the opening hand is arithmetic
+ * anyone can redo, but it is only *right* because rule 116 says four.
+ */
+final class RiftboundGameSetupTest extends TestCase
+{
+    private const MAIN_DECK_SIZE = 39;
+
+    public function testEachPlayerStartsWithTheirLegendAndChampionInPlace(): void
+    {
+        $game = $this->setUp42()->game;
+
+        foreach ([0, 1] as $index) {
+            $player = $game->player($index);
+            self::assertSame(1, $player->legendZone->count(), 'rule 111');
+            self::assertSame(1, $player->championZone->count(), 'rule 112');
+            self::assertSame('legend-'.$index, $player->legendZone->cards()[0]->cardId);
+            self::assertSame('champion-'.$index, $player->championZone->cards()[0]->cardId);
+        }
+    }
+
+    public function testEachPlayerDrawsFourAndTheDeckIsShortByFour(): void
+    {
+        $game = $this->setUp42()->game;
+
+        foreach ([0, 1] as $index) {
+            $player = $game->player($index);
+            self::assertSame(4, $player->hand->count(), 'rule 116');
+            self::assertSame(self::MAIN_DECK_SIZE - 4, $player->mainDeck->count());
+            self::assertSame(12, $player->runeDeck->count());
+
+            foreach ($player->hand->cards() as $card) {
+                self::assertSame(ZoneId::Hand, $card->zone(), 'a drawn card must know it left the deck');
+            }
+        }
+    }
+
+    /** Rule 485.4/485.5: three provided, one placed, and it belongs to no one yet (170.11.b). */
+    public function testOneBattlefieldPerPlayerIsPlacedAndTheOtherTwoAreRemoved(): void
+    {
+        $result = $this->setUp42();
+
+        self::assertCount(2, $result->game->battlefields());
+        foreach ($result->game->battlefields() as $battlefield) {
+            self::assertNull($battlefield->controllerIndex());
+            self::assertFalse($battlefield->isContested());
+        }
+
+        foreach ([0, 1] as $index) {
+            self::assertCount(2, $result->removedBattlefields[$index]);
+            self::assertNotContains($result->selectedBattlefields[$index], $result->removedBattlefields[$index]);
+        }
+    }
+
+    /** Rule 118: the state a first turn begins from, which the constructor already establishes. */
+    public function testTheGameStartsAtTurnOneOnTheFirstPlayer(): void
+    {
+        $result = $this->setUp42();
+
+        self::assertSame(1, $result->game->turnNumber());
+        self::assertSame(Phase::Awaken, $result->game->currentPhase());
+        self::assertNull($result->game->currentStep());
+        self::assertSame($result->firstPlayerIndex, $result->game->turnPlayerIndex());
+        self::assertFalse($result->game->isGameOver());
+    }
+
+    /**
+     * Rule 117 is not run, and this is the assertion that says so on purpose: four cards in
+     * hand and nothing recycled. A Mulligan would have moved cards to the bottom of the deck.
+     */
+    public function testSetupStopsBeforeTheMulligan(): void
+    {
+        $game = $this->setUp42()->game;
+
+        foreach ([0, 1] as $index) {
+            self::assertSame(0, $game->player($index)->trash->count());
+            self::assertSame(4, $game->player($index)->hand->count());
+        }
+    }
+
+    public function testTheSameSeedProducesAByteIdenticalState(): void
+    {
+        $first = json_encode($this->setUp42()->game, JSON_THROW_ON_ERROR);
+        $second = json_encode($this->setUp42()->game, JSON_THROW_ON_ERROR);
+
+        self::assertSame($first, $second);
+    }
+
+    public function testADifferentSeedDealsADifferentOpeningHand(): void
+    {
+        $withOtherSeed = $this->runSetup(seed: 7);
+
+        self::assertNotSame(
+            $this->handIds($this->setUp42()),
+            $this->handIds($withOtherSeed),
+        );
+    }
+
+    /**
+     * Rule 114 shuffles each deck separately, and the per-operation streams are what make
+     * that true of the randomness too.
+     *
+     * Player 0's main deck is given a different size, so its shuffle consumes a different
+     * amount of randomness. Under one shared stream — the mechanism this replaced — every
+     * later draw would shift, and player 1's runes would land in a different order for a
+     * reason that has nothing to do with player 1.
+     */
+    public function testOnePlayersShuffleDoesNotShiftTheOthers(): void
+    {
+        $baseline = $this->setUp42();
+        $altered = $this->runSetup(seed: 42, deckOne: $this->buildDeck(0, mainDeckSize: 50));
+
+        self::assertSame(
+            $this->instanceIds($baseline->game->player(1)->runeDeck->cards()),
+            $this->instanceIds($altered->game->player(1)->runeDeck->cards()),
+            'player 1 must be untouched by how much randomness player 0 consumed',
+        );
+        self::assertNotSame(
+            $this->instanceIds($baseline->game->player(0)->mainDeck->cards()),
+            $this->instanceIds($altered->game->player(0)->mainDeck->cards()),
+            'the altered deck must genuinely have shuffled differently, or the test above proves nothing',
+        );
+    }
+
+    public function testEveryCopyOfACardIsItsOwnObject(): void
+    {
+        $game = $this->setUp42()->game;
+        $player = $game->player(0);
+
+        $ids = $this->instanceIds([
+            ...$player->hand->cards(),
+            ...$player->mainDeck->cards(),
+            ...$player->runeDeck->cards(),
+        ]);
+
+        self::assertSame(count($ids), count(array_unique($ids)), 'rule 119: two copies are two Game Objects');
+    }
+
+    public function testADeckWithoutALegendIsRefusedOnRule111(): void
+    {
+        $this->expectException(GameSetupFailedException::class);
+        $this->expectExceptionMessage('no Champion Legend');
+
+        $this->runSetup(seed: 42, deckOne: $this->buildDeck(0, withLegend: false));
+    }
+
+    public function testADeckWithTwoBattlefieldsIsRefusedOnRule485(): void
+    {
+        try {
+            $this->runSetup(seed: 42, deckOne: $this->buildDeck(0, battlefields: 2));
+            self::fail('a deck providing two Battlefields must not start a game');
+        } catch (GameSetupFailedException $e) {
+            self::assertSame('485.4.a', $e->rule);
+        }
+    }
+
+    public function testADeckTooSmallToDrawFourIsRefusedOnRule116(): void
+    {
+        try {
+            $this->runSetup(seed: 42, deckOne: $this->buildDeck(0, mainDeckSize: 3));
+            self::fail('a deck of three cards cannot draw an opening hand of four');
+        } catch (GameSetupFailedException $e) {
+            self::assertSame('116', $e->rule);
+        }
+    }
+
+    private function setUp42(): RiftboundSetupResult
+    {
+        return $this->runSetup(seed: 42);
+    }
+
+    private function runSetup(int $seed, ?Deck $deckOne = null, ?Deck $deckTwo = null): RiftboundSetupResult
+    {
+        $setup = new RiftboundGameSetup(new RiftboundDeckCompositionBuilder());
+
+        return $setup->setUp(
+            'm-test',
+            $seed,
+            $deckOne ?? $this->buildDeck(0),
+            $deckTwo ?? $this->buildDeck(1),
+        );
+    }
+
+    /** @return list<string> */
+    private function handIds(RiftboundSetupResult $result): array
+    {
+        return $this->instanceIds($result->game->player(0)->hand->cards());
+    }
+
+    /**
+     * @param list<\App\Plugin\Riftbound\Game\CardInstance> $cards
+     *
+     * @return list<string>
+     */
+    private function instanceIds(array $cards): array
+    {
+        return array_map(static fn ($card): string => $card->instanceId, $cards);
+    }
+
+    /**
+     * The shape every list in `Resources/Decks/*.txt` has: a Legend, a Chosen Champion, three
+     * Battlefields, twelve runes and a main deck. `$suffix` keeps the two players' cards
+     * distinguishable so a test can tell whose copy it is holding.
+     */
+    private function buildDeck(
+        int $suffix,
+        bool $withLegend = true,
+        int $battlefields = 3,
+        int $mainDeckSize = self::MAIN_DECK_SIZE,
+    ): Deck {
+        $deck = (new Deck())
+            ->setName("Test deck {$suffix}")
+            ->setGame((new Game())->setSlug('riftbound'))
+        ;
+
+        $this->add($deck, 'main', $mainDeckSize, "main-{$suffix}");
+        $this->add($deck, 'rune', 6, "rune-fury-{$suffix}", 'fury');
+        $this->add($deck, 'rune', 6, "rune-calm-{$suffix}", 'calm');
+
+        for ($i = 0; $i < $battlefields; $i++) {
+            $this->add($deck, 'battlefield', 1, "field-{$suffix}-{$i}");
+        }
+
+        if ($withLegend) {
+            $this->add($deck, 'legend', 1, "legend-{$suffix}");
+        }
+        $this->add($deck, 'champion', 1, "champion-{$suffix}");
+
+        return $deck;
+    }
+
+    private function add(Deck $deck, string $section, int $quantity, string $originId, ?string $domain = null): void
+    {
+        $card = (new CardRiftbound())->setName($originId);
+        $card->setOriginId($originId);
+        if ($domain !== null) {
+            $card->addDomain((new Domain())->setOriginId($domain)->setName(ucfirst($domain)));
+        }
+
+        $deck->addDeckCard(
+            (new DeckCard())->setCard($card)->setQuantity($quantity)->setSection($section),
+        );
+    }
+}

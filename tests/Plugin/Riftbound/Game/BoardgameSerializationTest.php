@@ -1,0 +1,255 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Game;
+
+use App\Plugin\Riftbound\Game\Battlefield;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\GameMode;
+use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Player;
+use App\Plugin\Riftbound\Game\Step;
+use App\Plugin\Riftbound\Game\ZoneId;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The contract `.agent/database.md` puts on `game_snapshots.state`: the payload must
+ * reconstitute the match from that point **with no other data**. Everything here is one
+ * question — does `json_encode` → `fromArray` → `json_encode` come back unchanged, and does
+ * the resumed game make the same random choices the uninterrupted one would have.
+ *
+ * These nine classes had no test and no caller at all until the session work needed them, so
+ * this is also the first time any of them runs.
+ */
+final class BoardgameSerializationTest extends TestCase
+{
+    public function testRoundTripPreservesTheWholeState(): void
+    {
+        $game = $this->populatedGame();
+
+        $json = json_encode($game, JSON_THROW_ON_ERROR);
+        $rebuilt = Boardgame::fromArray(json_decode($json, true, 512, JSON_THROW_ON_ERROR));
+
+        self::assertSame($json, json_encode($rebuilt, JSON_THROW_ON_ERROR));
+    }
+
+    public function testRoundTripKeepsEveryPieceOfPerCardState(): void
+    {
+        $rebuilt = $this->roundTrip($this->populatedGame());
+
+        $unit = $rebuilt->findCard('i-unit');
+        self::assertNotNull($unit, 'a card in a battlefield-adjacent zone must still be findable');
+        self::assertTrue($unit->isExhausted());
+        self::assertSame(['stunned'], $unit->statusMarkers());
+        self::assertSame('i-gear', $unit->attachedToInstanceId());
+        self::assertSame(1, $unit->controllerIndex());
+        self::assertSame(0, $unit->ownerIndex());
+    }
+
+    public function testRoundTripKeepsPlayerCountersAndBattlefieldControl(): void
+    {
+        $rebuilt = $this->roundTrip($this->populatedGame());
+
+        $first = $rebuilt->player(0);
+        self::assertSame(3, $first->energy());
+        self::assertSame(['fury' => 2, 'calm' => 1], $first->powerPool());
+        self::assertSame(5, $first->points());
+        self::assertSame(2, $first->xp());
+        self::assertSame(4, $first->hand->count());
+
+        self::assertSame(1, $rebuilt->battlefields()[0]->controllerIndex());
+        self::assertTrue($rebuilt->battlefields()[0]->isContested());
+        self::assertNull($rebuilt->battlefields()[1]->controllerIndex());
+    }
+
+    public function testRoundTripKeepsTurnStateAndSchemaVersion(): void
+    {
+        $rebuilt = $this->roundTrip($this->populatedGame());
+
+        self::assertSame(7, $rebuilt->turnNumber());
+        self::assertSame(1, $rebuilt->turnPlayerIndex());
+        self::assertSame(Phase::Ending, $rebuilt->currentPhase());
+        self::assertSame(Step::Expiration, $rebuilt->currentStep());
+        self::assertSame(1, $rebuilt->chain->count());
+
+        $payload = json_decode(json_encode($rebuilt, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(Boardgame::SCHEMA_VERSION, $payload['schemaVersion']);
+    }
+
+    /**
+     * The reason the RNG was reworked before any of this was written.
+     *
+     * A shuffle consumes an unobservable number of values from its engine, so the old
+     * mechanism — replaying a count of `getInt()` calls — could not restore the state after
+     * one. Setup shuffles four decks, which made the very first snapshot unresumable. Here
+     * the interrupted game and the uninterrupted one must agree on what comes next.
+     */
+    public function testAResumedGameDrawsWhatTheUninterruptedOneWouldHave(): void
+    {
+        $uninterrupted = Boardgame::newDuel('m-1', 'Alice', 'Bo', rngSeed: 4242);
+        $this->fillDeck($uninterrupted->player(0), 40);
+
+        // A shuffle, exactly the operation the old fast-forward could not account for.
+        $uninterrupted->player(0)->mainDeck->shuffle($uninterrupted->randomizerFor('shuffle:main_deck:0'));
+
+        $resumed = $this->roundTrip($uninterrupted);
+
+        self::assertSame(
+            $uninterrupted->randomizerFor('draw')->getInt(0, 1_000_000),
+            $resumed->randomizerFor('draw')->getInt(0, 1_000_000),
+            'a snapshot taken after a shuffle must resume the same random stream',
+        );
+    }
+
+    public function testTheSameOperationTwiceDoesNotRepeatItself(): void
+    {
+        $game = Boardgame::newDuel('m-2', 'Alice', 'Bo', rngSeed: 99);
+
+        $first = $game->randomizerFor('shuffle:main_deck:0')->getInt(0, 1_000_000);
+        $second = $game->randomizerFor('shuffle:main_deck:0')->getInt(0, 1_000_000);
+
+        self::assertNotSame($first, $second, 'an effect that reshuffles a deck must not deal the same order again');
+        self::assertSame(['shuffle:main_deck:0' => 2], $game->rngOperationCounts());
+    }
+
+    public function testTwoOperationsAreIndependentOfEachOthersConsumption(): void
+    {
+        $game = Boardgame::newDuel('m-3', 'Alice', 'Bo', rngSeed: 7);
+        $other = Boardgame::newDuel('m-3', 'Alice', 'Bo', rngSeed: 7);
+
+        // The same seed, but one game consumes an unrelated operation first. Under a single
+        // shared stream that would shift every later draw; under per-operation derivation it
+        // must not.
+        $other->randomizerFor('turn_order')->getInt(0, 1);
+
+        self::assertSame(
+            $game->randomizerFor('shuffle:rune_deck:1')->getInt(0, 1_000_000),
+            $other->randomizerFor('shuffle:rune_deck:1')->getInt(0, 1_000_000),
+        );
+    }
+
+    public function testTheSameSeedAndOperationGiveTheSameStreamAcrossRuns(): void
+    {
+        $draw = static fn (): int => Boardgame::newDuel('m-4', 'Alice', 'Bo', rngSeed: 2026)
+            ->randomizerFor('shuffle:main_deck:0')
+            ->getInt(0, 1_000_000);
+
+        self::assertSame($draw(), $draw());
+    }
+
+    public function testTurnOrderConsumedBeforeTheGameExistsIsNotLost(): void
+    {
+        // Rule 115's draw decides firstPlayerIndex, a constructor argument, so it necessarily
+        // happens before a Boardgame owns it. Handing the count back is what keeps the state
+        // honest — a later call must get occurrence 1, not repeat occurrence 0.
+        $seed = 555;
+        $before = new \Random\Randomizer(new \Random\Engine\Mt19937(Boardgame::deriveSeed($seed, 'turn_order')));
+        $firstPlayerIndex = $before->getInt(0, 1);
+
+        $game = Boardgame::newDuel(
+            'm-5',
+            'Alice',
+            'Bo',
+            rngSeed: $seed,
+            firstPlayerIndex: $firstPlayerIndex,
+            rngOperationCounts: ['turn_order' => 1],
+        );
+
+        self::assertSame($firstPlayerIndex, $game->turnPlayerIndex());
+
+        // The next call must continue at occurrence 1, not replay occurrence 0. Compared
+        // against the derivation itself rather than against the drawn index: over a 0/1 draw
+        // "the two differ" agrees by luck half the time, which is no assertion at all.
+        $expected = new \Random\Randomizer(
+            new \Random\Engine\Mt19937(Boardgame::deriveSeed($seed, 'turn_order', 1)),
+        );
+        self::assertSame(
+            $expected->getInt(0, 1_000_000),
+            $game->randomizerFor('turn_order')->getInt(0, 1_000_000),
+        );
+        self::assertSame(['turn_order' => 2], $game->rngOperationCounts());
+    }
+
+    private function roundTrip(Boardgame $game): Boardgame
+    {
+        return Boardgame::fromArray(
+            json_decode(json_encode($game, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR),
+        );
+    }
+
+    /**
+     * A game with something in every field that serializes, so a dropped one fails rather
+     * than passing on an empty default.
+     */
+    private function populatedGame(): Boardgame
+    {
+        $alice = new Player(0, 'Alice', points: 5, xp: 2);
+        for ($i = 0; $i < 4; $i++) {
+            $alice->hand->add(new CardInstance("i-hand-{$i}", 'ogn-001-001', 0, 0, ZoneId::Hand));
+        }
+        $this->fillDeck($alice, 6);
+        $alice->trash->add(new CardInstance('i-trash', 'ogn-001-003', 0, 0, ZoneId::Trash));
+        $alice->legendZone->add(new CardInstance('i-legend', 'ogn-001-004', 0, 0, ZoneId::LegendZone));
+        $alice->championZone->add(new CardInstance('i-champ', 'ogn-001-005', 0, 0, ZoneId::ChampionZone));
+        $alice->banishment->add(new CardInstance('i-banished', 'ogn-001-006', 0, 0, ZoneId::Banishment));
+
+        $unit = new CardInstance('i-unit', 'ogn-001-007', 0, 1, ZoneId::Board, exhausted: true, attachedToInstanceId: 'i-gear');
+        $unit->addStatusMarker('stunned');
+        $alice->base->add($unit);
+
+        $bo = new Player(1, 'Bo', points: 2, xp: 0);
+        $bo->hand->add(new CardInstance('i-bo-hand', 'ogn-001-008', 1, 1, ZoneId::Hand));
+
+        $contested = new Battlefield(
+            new CardInstance('i-bf-0', 'ogn-002-001', 0, 0, ZoneId::Battlefield),
+            controllerIndex: 1,
+            contested: true,
+        );
+        $contested->facedownZone->add(new CardInstance('i-hidden', 'ogn-001-009', 1, 1, ZoneId::FacedownZone));
+
+        $open = new Battlefield(new CardInstance('i-bf-1', 'ogn-002-002', 1, 1, ZoneId::Battlefield));
+
+        $game = new Boardgame(
+            matchId: 'm-round-trip',
+            mode: GameMode::Duel1v1,
+            victoryScore: GameMode::Duel1v1->victoryScore(),
+            players: [$alice, $bo],
+            battlefields: [$contested, $open],
+            firstPlayerIndex: 1,
+            rngSeed: 1234,
+            rngOperationCounts: ['turn_order' => 1, 'shuffle:main_deck:0' => 1],
+        );
+        $game->chain->add(new CardInstance('i-spell', 'ogn-001-010', 1, 1, ZoneId::Chain));
+
+        // Turn 7 with player 1 to play. `turnNumber` has no setter by design, so the only way
+        // there is to play the turns — and since each one expires the turn player's Energy
+        // and Power (rule 317.2.d), the resources have to be set afterwards or they would be
+        // cleared right back to zero.
+        while ($game->turnNumber() < 7) {
+            $game->advanceToNextTurn();
+        }
+        $alice->setEnergy(3);
+        $alice->addPower('fury', 2);
+        $alice->addPower('calm', 1);
+        $bo->setEnergy(1);
+        $game->setPhase(Phase::Ending, Step::Expiration);
+
+        return $game;
+    }
+
+    private function fillDeck(Player $player, int $count): void
+    {
+        for ($i = 0; $i < $count; $i++) {
+            $player->mainDeck->add(
+                new CardInstance("i-deck-{$player->index}-{$i}", 'ogn-001-002', $player->index, $player->index, ZoneId::MainDeck),
+            );
+        }
+        for ($i = 0; $i < 12; $i++) {
+            $player->runeDeck->add(
+                new CardInstance("i-rune-{$player->index}-{$i}", 'ogn-003-001', $player->index, $player->index, ZoneId::RuneDeck),
+            );
+        }
+    }
+}

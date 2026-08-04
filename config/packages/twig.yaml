@@ -1,5 +1,13 @@
 twig:
     file_name_pattern: '*.twig'
+    # `public/` est monté en namespace pour que `source('@public/icons/…')` puisse inliner
+    # un sprite SVG sans en recopier le tracé dans un gabarit. Les icônes de domaine et de
+    # type sont un livrable de design (`getdesign.md` §15.5) : elles doivent rester leur
+    # propre source, sinon la copie Twig dérive au premier resync. Le sprite DOIT être
+    # inliné et non référencé par `<use href="/icons/….svg#id">` — Safari ne suit pas les
+    # références SVG externes.
+    paths:
+        '%kernel.project_dir%/public': public
 
 when@test:
     twig:

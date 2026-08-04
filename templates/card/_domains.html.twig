@@ -1,23 +1,44 @@
 {#
     Badges de domaine — `getdesign.md` §2.4 et §15.5.
 
-    Contour + libellé, jamais d'aplat : un aplat coloré se confond avec un bouton, et le
-    jaune du domaine Order est aussi la couleur d'action du thème (la collision est
+    Contour + symbole + libellé, jamais d'aplat : un aplat coloré se confond avec un bouton,
+    et le jaune du domaine Order est aussi la couleur d'action du thème (la collision est
     structurelle, §2.4). Le contour la rend inoffensive.
 
-    **Le symbole prévu par §15.5 est absent, volontairement.** `SymbolDictionary.json` ne
-    porte que des `renderKey` (`rune_fury`…) — aucun tracé, et §20 liste le rendu des
-    symboles comme hypothèse ouverte. Fabriquer un glyphe ici reviendrait à trancher cette
-    hypothèse dans un template. En attendant, c'est le **libellé écrit** qui porte
-    l'information exigée par §17.2 (« jamais la couleur seule ») : « Fury » se lit en
-    deutéranopie comme à l'impression. À remplacer par le symbole dès que les tracés
-    existent, en gardant le libellé.
+    **Le symbole est obligatoire, la couleur est un renfort** (§2.4). Ce n'est pas une
+    préférence : passés au filtre de deutéranopie, Fury, Body et Order convergent vers un
+    même jaune et Chaos et Mind vers un même bleu-violet. Les six badges ne restent
+    distinguables que par leur tracé — et à l'impression, le symbole est tout ce qui reste.
+    Le libellé écrit demeure malgré tout, §17.2 exigeant que l'information ne tienne jamais
+    à la seule couleur.
 
-    `colorless` n'a pas de classe de couleur : il hérite de `currentColor`, donc du texte
-    courant — c'est bien un domaine sans couleur, pas un domaine sans style.
+    Les tracés viennent du sprite inliné par `base.html.twig` depuis
+    `public/icons/domains/rb-domains.svg` — un `<symbol>` par domaine, `fill="currentColor"`,
+    aucune couleur dans le fichier. `.rb-sym--sm` (14 px) applique le **plancher de taille**
+    de §15.5 : en dessous, la découpe interne de Chaos et de Fury se referme et le symbole
+    devient une tache. C'est pourquoi on ne se contente pas du `1.1em` de
+    `.rb-domain__symbol`, qui vaudrait 13,2 px avec `--rb-fs-label` à .75rem.
+
+    `colorless` n'a **ni classe de couleur ni symbole** : le règlement l'appelle « no domain »
+    (163.1.a), aucune icône officielle n'existe, et lui en fabriquer une inventerait un
+    septième domaine. Il hérite de `currentColor`, donc du texte courant — c'est bien un
+    domaine sans couleur, pas un domaine sans style. Son libellé porte seul l'information,
+    ce que §17.2 admet puisqu'il n'y a précisément aucune couleur à doubler.
 #}
+{% set symbolised = ['fury', 'calm', 'mind', 'body', 'order', 'chaos'] %}
 {% for domain in domains %}
-    <span class="rb-domain rb-domain--{{ domain.originId }}">{{ domain.name }}</span>
+    <span class="rb-domain rb-domain--{{ domain.originId }}">
+        {% if domain.originId in symbolised %}
+            {#
+                aria-hidden : le libellé qui suit nomme déjà le domaine ; laisser le SVG
+                accessible le ferait annoncer deux fois (§17.7).
+            #}
+            <svg class="rb-sym rb-sym--sm rb-domain__symbol" aria-hidden="true" focusable="false">
+                <use href="#rb-domain-{{ domain.originId }}"></use>
+            </svg>
+        {% endif %}
+        {{ domain.name }}
+    </span>
 {% else %}
     <span class="text-body-secondary">—</span>
 {% endfor %}

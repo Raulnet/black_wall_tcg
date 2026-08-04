@@ -9,8 +9,20 @@
     coquetterie : `clip-path` découpe aussi la bordure, donc le contour d'un panneau chamfré
     doit être un *fond* (§5.2).
 #}
+{#
+    Trois catégories, trois lignes — et non deux. `cardType` et `superType` étaient jusqu'ici
+    fondus dans un unique « Types » par une négation (`!= tag`), ce qui affichait « Sort
+    (Spell) » et « Signature » côte à côte comme s'ils étaient deux valeurs du même
+    vocabulaire. La règle 133.7.a dit le contraire : un supertype s'ajoute à un type, il ne
+    s'y substitue pas. §15.5bis en fait une question ouverte parce que le jeu d'icônes livré
+    mélange les deux ; ici la donnée les sépare déjà, donc l'affichage peut être juste sans
+    rien trancher.
+#}
+{% set typeCategory = constant('App\\Core\\Game\\Entity\\Classification::CATEGORY_CARD_TYPE') %}
+{% set superTypeCategory = constant('App\\Core\\Game\\Entity\\Classification::CATEGORY_SUPER_TYPE') %}
 {% set tagCategory = constant('App\\Core\\Game\\Entity\\Classification::CATEGORY_TAG') %}
-{% set types = card.classifications|filter(c => c.category != tagCategory) %}
+{% set types = card.classifications|filter(c => c.category == typeCategory) %}
+{% set superTypes = card.classifications|filter(c => c.category == superTypeCategory) %}
 {% set tags = card.classifications|filter(c => c.category == tagCategory) %}
 
 <div class="rb-frame">
@@ -35,22 +47,20 @@
                 {{ include('card/_domains.html.twig', { domains: card.domains }) }}
             </dd>
 
-            <dt class="col-4 rb-label">Types</dt>
+            <dt class="col-4 rb-label">Type</dt>
             <dd class="col-8 mb-0 d-flex flex-wrap gap-1">
-                {#
-                    Puces de vocabulaire (§15.6) : une seule couleur pour toutes. Les
-                    colorer une par une produirait un arc-en-ciel sans clé de lecture — ce
-                    sont des étiquettes fermées, pas des états. Chacune reste un lien qui
-                    rouvre la grille filtrée dessus.
-                #}
-                {% for type in types %}
-                    <a class="rb-keyword text-decoration-none"
-                       href="{{ path('app_card_index', { game: card.game.id, type: type.id }) }}">
-                        {{ type.name }}
-                    </a>
-                {% else %}
-                    <span class="text-body-secondary">—</span>
-                {% endfor %}
+                {{ include('card/_types.html.twig', {
+                    classifications: types,
+                    gameId: card.game.id,
+                }) }}
+            </dd>
+
+            <dt class="col-4 rb-label">Supertypes</dt>
+            <dd class="col-8 mb-0 d-flex flex-wrap gap-1">
+                {{ include('card/_types.html.twig', {
+                    classifications: superTypes,
+                    gameId: card.game.id,
+                }) }}
             </dd>
 
             <dt class="col-4 rb-label">Tags</dt>

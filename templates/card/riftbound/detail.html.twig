@@ -53,7 +53,10 @@
         {#
             `.rb-rules` = corps en Inter, interligne 1.6 (§12.2). Les symboles restent en
             texte brut (`:rb_exhaust:`) : §12.2 les veut en SVG inline hérité de
-            `currentColor`, mais aucun tracé n'existe encore — cf. `card/_domains.html.twig`.
+            `currentColor`, et aucun tracé n'existe pour ceux-là — `SymbolDictionary.json` ne
+            porte que des `renderKey`. Ce sont **d'autres symboles que ceux des domaines** :
+            ces derniers sont livrés (`public/icons/domains/`) et posés par
+            `card/_domains.html.twig` ; §20 ne garde ouverts que les symboles de texte.
         #}
         {% if card.rulesText %}
             <div class="rb-rules">{{ card.rulesText|nl2br }}</div>

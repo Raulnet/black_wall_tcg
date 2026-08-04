@@ -6,7 +6,7 @@ namespace App\Plugin\Riftbound\Game;
 
 /**
  * Mirrors GameStructure.json's "turnStructure" list exactly (itself derived
- * from CoreRules §313-317) - one case per phase actually named there.
+ * from CoreRules §314-317) - one case per phase actually named there.
  * "Start of Turn" in the JSON is a grouping label, not a phase a game is
  * ever IN; its four children (Awaken/Beginning/Channel/Draw) are the real
  * phases and are what this enum lists instead.

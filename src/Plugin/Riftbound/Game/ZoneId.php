@@ -14,7 +14,7 @@ namespace App\Plugin\Riftbound\Game;
  *
  * Rule grounding (§4 of GameStructure.json, itself derived from the rules
  * text): each value corresponds to one of the zones listed there. 'board' is
- * the aggregate "on the board" concept (rule 171/478.4), not a zone a card
+ * the aggregate "on the board" concept (rule 107), not a zone a card
  * literally sits "in" on its own - included here because ZoneRefNode already
  * needed it as a target-zone value (e.g. "play area").
  */
@@ -35,8 +35,8 @@ enum ZoneId: string
     case Board = 'board';
 
     /**
-     * Rule 189-ish visibility split used throughout the rules text (e.g.
-     * rule 478.3-area zone descriptions in GameStructure.json): whether the
+     * The visibility split of rule 128 (Privacy), restated per zone (e.g.
+     * rule 108.7.c for the Hand, 108.4.d for the Main Deck): whether the
      * zone's CONTENTS (not just its count) are visible to all players.
      * Hand is Private (contents hidden, count public); MainDeck/RuneDeck are
      * Secret (order hidden); FacedownZone is Private. Everything else is

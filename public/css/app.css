@@ -365,3 +365,20 @@ button[data-rename-trigger] {
 .rb-card-tile:hover .rb-card-tile__remove,
 .rb-card-tile:focus-within .rb-card-tile__remove,
 .rb-card-tile__remove:focus-visible { opacity: 1; }
+
+/* La puce de type (§15.5bis) est ici un LIEN vers la grille filtrée, alors que
+   `rb-type.css` ne prévoit d'états qu'en mode filtre, sur `button.rb-type`. Sans
+   cette règle, un élément cliquable n'aurait ni survol ni focus visible — §17.9.
+   Seules les propriétés d'état sont redéfinies : la forme, le fond et le trait
+   continuent de suivre le composant si celui-ci évolue. Le survol reprend
+   `--rb-info` du thème, comme `.rb-keyword` que ces puces remplacent, plutôt que
+   `--rb-primary` réservé à l'état pressé d'un filtre. */
+a.rb-type:hover {
+    color: var(--rb-info);
+    box-shadow: inset 0 0 0 1px var(--rb-info);
+}
+
+a.rb-type:focus-visible {
+    outline: 2px solid var(--rb-primary);
+    outline-offset: 2px;
+}

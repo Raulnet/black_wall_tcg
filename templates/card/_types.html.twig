@@ -1,0 +1,45 @@
+{#
+    Puces de type et de supertype de carte — `getdesign.md` §15.5bis.
+
+    **Le type n'est pas coloré, et ça ne se rediscute pas au cas par cas.** Six valeurs d'un
+    vocabulaire fermé, pas six états (§15.6). La raison propre à celui-ci : le type cohabite
+    avec le domaine sur la même ligne, et colorer les deux dimensions obligerait le lecteur à
+    se rappeler laquelle des deux palettes il regarde, ligne après ligne. Une seule dimension
+    porte la couleur — le domaine — et le type reste gris.
+
+    **Le libellé est obligatoire, contrairement au domaine.** Legend et Champion sont deux
+    casques : leur recouvrement de masses reste à 0,71 à 12 px et 0,69 à 32 px, donc l'écart
+    ne se creuse pas quand on agrandit — c'est la famille de formes qui est resserrée, pas le
+    tracé qui manque de finesse. Et il n'y a aucune couleur pour rattraper, puisque le type
+    est achromatique par construction. Le symbole seul (`.rb-type--icon`) est donc réservé à
+    une colonne déjà intitulée « Type », ce qui n'est pas le cas ici.
+
+    **Deux vocabulaires sont attendus séparément, jamais fusionnés** (§15.5bis, §20) :
+    `cardType` et `superType` ne sont pas la même dimension. La règle 133.7.a est explicite —
+    « Champion is a supertype that applies exclusively to units » : une carte Champion *est*
+    une carte Unit, donc cocher `Unit` et `Champion` ne dit pas la même chose que cocher
+    `Unit` et `Spell`. Les afficher sur une seule ligne laisserait croire à des valeurs
+    mutuellement exclusives. L'appelant passe donc une liste homogène.
+
+    **`rune` n'a pas de symbole, et c'est un trou connu.** C'est pourtant un type de carte à
+    part entière (règle 133.5.a), avec son propre deck de 12 cartes. Aucune icône n'a été
+    fournie avec la famille. Tant qu'elle manque, la puce reste un libellé seul — surtout pas
+    repliée sur un symbole voisin, ce qui inventerait une équivalence que le règlement ne
+    fait pas. Même traitement pour les supertypes `basic`, `signature` et `token`, que la
+    famille livrée ne couvre pas non plus.
+#}
+{% set symbolised = ['legend', 'champion', 'unit', 'gear', 'spell', 'battlefield'] %}
+{% for classification in classifications %}
+    <a class="rb-type rb-type--chip text-decoration-none"
+       href="{{ path('app_card_index', { game: gameId, type: classification.id }) }}">
+        {% if classification.originId in symbolised %}
+            {# aria-hidden : le libellé qui suit nomme déjà le type (§17.7). #}
+            <svg class="rb-type__sym" aria-hidden="true" focusable="false">
+                <use href="#rb-type-{{ classification.originId }}"></use>
+            </svg>
+        {% endif %}
+        <span class="rb-type__label">{{ classification.name }}</span>
+    </a>
+{% else %}
+    <span class="text-body-secondary">—</span>
+{% endfor %}

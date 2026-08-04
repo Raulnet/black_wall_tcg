@@ -15,10 +15,10 @@ use Random\Randomizer;
  * principle 5's strict offline/runtime split - this class holds ONLY
  * in-progress match state, nothing precomputed or analytical.
  *
- * MVP scope: exactly 2 players, rule 480 (1v1 Duel) - Victory Score 8,
- * Battlefield Count 2 (rule 480.3/480.4). $mode is kept as an explicit field
+ * MVP scope: exactly 2 players, rule 485 (1v1 Duel) - Victory Score 8,
+ * Battlefield Count 2 (rule 485.3/485.4). $mode is kept as an explicit field
  * rather than hard-coding those two numbers, so a later Mode of Play (rule
- * 476, e.g. 1v1 Match's Bo3 or a future Team mode) only needs a new
+ * 481, e.g. 1v1 Match's Bo3 or a future Team mode) only needs a new
  * GameMode case, not a shape change here - PROJECT_GUIDELINES principle 4
  * (systematic versioning) extends to "the shape must survive its own
  * planned extensions", not just schemaVersion bumps for unplanned ones.
@@ -27,18 +27,24 @@ use Random\Randomizer;
  * Zone, CardInstance) implements JsonSerializable itself, so
  * json_encode($boardgame) recurses correctly with no manual flattening here.
  * fromArray() is the inverse, needed for PROJECT_GUIDELINES §9's Snapshot/
- * Replay (a snapshot IS a serialized Boardgame plus the RNG seed/draw count
+ * Replay (a snapshot IS a serialized Boardgame plus the RNG state
  * needed to resume deterministically - both already fields here, not
- * bolted on separately).
+ * bolted on separately; see randomizerFor() for what that state actually is).
  */
 final class Boardgame implements \JsonSerializable
 {
-    public const SCHEMA_VERSION = '1.0';
+    /**
+     * 1.1 replaced the RNG's `rngDrawCount` with `rngOperationCounts` - a
+     * shape change, so a bump rather than a silent edit. Nothing had ever
+     * serialized a Boardgame before this, so there is no stored 1.0 payload
+     * to migrate.
+     */
+    public const SCHEMA_VERSION = '1.1';
 
-    /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 476: modes range 2-4 players per GameStructure.json). */
+    /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
 
-    /** @var list<Battlefield> shared Battlefield Zone (rule 171/478.4) - count dictated by $mode, 2 for rule 480's 1v1 Duel. */
+    /** @var list<Battlefield> shared Battlefield Zone (rule 172) - count dictated by $mode, 2 for rule 485's 1v1 Duel. */
     private array $battlefields;
 
     public readonly Zone $chain;
@@ -60,6 +66,7 @@ final class Boardgame implements \JsonSerializable
     /**
      * @param list<Player> $players
      * @param list<Battlefield> $battlefields
+     * @param array<string, int> $rngOperationCounts
      */
     public function __construct(
         public readonly string $matchId,
@@ -69,10 +76,10 @@ final class Boardgame implements \JsonSerializable
         array $battlefields,
         int $firstPlayerIndex,
         public readonly int $rngSeed,
-        private int $rngDrawCount = 0,
+        private array $rngOperationCounts = [],
     ) {
         if (count($players) !== 2) {
-            // MVP constraint, not a rule constraint (rule 476/480 permits up
+            // MVP constraint, not a rule constraint (rule 481's other modes permit up
             // to 4 in other modes) - enforced here because nothing past
             // this constructor (Player::index-based opponent/ally
             // resolution, GameMode::Duel1v1's own battlefieldCount/
@@ -90,15 +97,28 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * Convenience factory for the MVP's only supported shape: rule 480 (1v1
+     * Convenience factory for the MVP's only supported shape: rule 485 (1v1
      * Duel). Builds two empty Players and $mode->battlefieldCount() empty
      * Battlefield slots (callers still need to assign real CardInstances to
-     * them during setup - this only establishes the SHAPE rule 480.4
+     * them during setup - this only establishes the SHAPE rule 485.4
      * requires, not deck-building/Battlefield-selection itself, which
      * belongs to a setup routine outside this class).
+     *
+     * $firstPlayerIndex is a parameter and not a default: rule 115 makes turn
+     * order a random draw, and this factory used to hard-code 0 - which no
+     * caller could correct afterwards, the field being readonly. The draw
+     * itself belongs to the setup routine, which owns the seed.
+     *
+     * @param array<string, int> $rngOperationCounts anything the caller already consumed to make the draw above, so the count is not lost - see deriveSeed()
      */
-    public static function newDuel(string $matchId, string $player1Name, string $player2Name, int $rngSeed): self
-    {
+    public static function newDuel(
+        string $matchId,
+        string $player1Name,
+        string $player2Name,
+        int $rngSeed,
+        int $firstPlayerIndex = 0,
+        array $rngOperationCounts = [],
+    ): self {
         $mode = GameMode::Duel1v1;
 
         return new self(
@@ -107,8 +127,9 @@ final class Boardgame implements \JsonSerializable
             victoryScore: $mode->victoryScore(),
             players: [new Player(0, $player1Name), new Player(1, $player2Name)],
             battlefields: [],
-            firstPlayerIndex: 0,
+            firstPlayerIndex: $firstPlayerIndex,
             rngSeed: $rngSeed,
+            rngOperationCounts: $rngOperationCounts,
         );
     }
 
@@ -236,12 +257,12 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * Rule 467: a cleanup check - Points >= victoryScore AND more Points
+     * Rule 472: a cleanup check - Points >= victoryScore AND more Points
      * than any opponent. Callers invoke this after any Point change
-     * (rule 466.1.b already triggers a check earlier, at 1-point-from
+     * (rule 471.1.b already triggers a check earlier, at 1-point-from
      * threshold, for early-out effects; that check belongs to
      * EffectExecutor, not here - this method only performs the actual
-     * cleanup-time win determination, rule 467 itself).
+     * cleanup-time win determination, rule 472 itself).
      */
     public function checkVictoryCondition(): void
     {
@@ -265,7 +286,7 @@ final class Boardgame implements \JsonSerializable
         }
     }
 
-    /** Rule "Concede": removes a player and awards the win to whoever remains, per GameStructure.json's lossConditions. */
+    /** Rule 649 (Conceding): removes a player and awards the win to whoever remains, per GameStructure.json's lossConditions. */
     public function concede(int $playerIndex): void
     {
         $this->gameOver = true;
@@ -273,34 +294,63 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * A fresh Randomizer seeded from $rngSeed, fast-forwarded by
-     * $rngDrawCount draws so it resumes exactly where a prior session left
-     * off. PROJECT_GUIDELINES principle 1 (determinism) + §9 (Snapshot must
-     * capture the RNG seed): every shuffle/random choice in this engine
-     * MUST come from here, never an unseeded global - two replays of the
-     * same snapshot must draw identically. Callers that consume from the
-     * returned Randomizer are responsible for calling recordRngDraws() with
-     * how many draws they made, so the NEXT randomizer() call resumes
-     * correctly.
+     * A Randomizer dedicated to ONE named random operation, seeded from
+     * $rngSeed, the operation's name and how many times that name has been
+     * used before. PROJECT_GUIDELINES principle 1 (determinism) + §9 (a
+     * Snapshot must be resumable): every shuffle and every random choice in
+     * this engine MUST come from here, never an unseeded global, or two
+     * replays of the same snapshot would diverge.
+     *
+     * This replaced a single shared Randomizer that was fast-forwarded by a
+     * count of draws, and the reason is worth keeping: fast-forwarding
+     * replayed the count as getInt() calls, which only restores the engine
+     * if EVERY consumer draws with getInt(). Zone::shuffle() does not - it
+     * calls shuffleArray(), which consumes an unobservable number of
+     * internal values. Setup alone shuffles four decks, so the very first
+     * snapshot would have carried an RNG state that could not be restored:
+     * a snapshot that cannot be resumed, which is the one thing a snapshot
+     * is for.
+     *
+     * Deriving per operation removes the need to observe consumption at
+     * all. The occurrence counter is what keeps a repeated operation from
+     * repeating its result - "shuffle the main deck" happens again whenever
+     * a card effect says so, and must not deal the same order twice.
      */
-    public function randomizer(): Randomizer
+    public function randomizerFor(string $operation): Randomizer
     {
-        $randomizer = new Randomizer(new Mt19937($this->rngSeed));
-        for ($i = 0; $i < $this->rngDrawCount; $i++) {
-            $randomizer->getInt(0, PHP_INT_MAX);
-        }
+        $occurrence = $this->rngOperationCounts[$operation] ?? 0;
+        $this->rngOperationCounts[$operation] = $occurrence + 1;
 
-        return $randomizer;
+        return new Randomizer(new Mt19937(self::deriveSeed($this->rngSeed, $operation, $occurrence)));
     }
 
-    public function recordRngDraws(int $count): void
+    /**
+     * crc32 over the three inputs, because it is a core function with no
+     * extension to install and - the property that matters here - the same
+     * bytes give the same number on every platform and PHP version. A
+     * derivation that drifted between hosts would break replay exactly as
+     * badly as an unseeded global.
+     *
+     * Public and static for exactly one caller: rule 115's turn-order draw
+     * decides $firstPlayerIndex, which is a CONSTRUCTOR argument, so that
+     * one draw necessarily happens before any Boardgame exists to own it.
+     * A setup routine doing this must pass the operation back in
+     * $rngOperationCounts so the count it consumed is not lost.
+     */
+    public static function deriveSeed(int $rngSeed, string $operation, int $occurrence = 0): int
     {
-        $this->rngDrawCount += $count;
+        return crc32(sprintf('%d:%s:%d', $rngSeed, $operation, $occurrence));
     }
 
-    public function rngDrawCount(): int
+    /**
+     * How many times each named operation has consumed randomness - the
+     * whole of the resumable RNG state, alongside $rngSeed.
+     *
+     * @return array<string, int>
+     */
+    public function rngOperationCounts(): array
     {
-        return $this->rngDrawCount;
+        return $this->rngOperationCounts;
     }
 
     public function jsonSerialize(): array
@@ -321,7 +371,7 @@ final class Boardgame implements \JsonSerializable
             'gameOver' => $this->gameOver,
             'winnerIndex' => $this->winnerIndex,
             'rngSeed' => $this->rngSeed,
-            'rngDrawCount' => $this->rngDrawCount,
+            'rngOperationCounts' => $this->rngOperationCounts,
         ];
     }
 
@@ -341,7 +391,7 @@ final class Boardgame implements \JsonSerializable
             battlefields: $battlefields,
             firstPlayerIndex: $data['firstPlayerIndex'],
             rngSeed: $data['rngSeed'],
-            rngDrawCount: $data['rngDrawCount'] ?? 0,
+            rngOperationCounts: $data['rngOperationCounts'] ?? [],
         );
         $game->turnNumber = $data['turnNumber'];
         $game->turnPlayerIndex = $data['turnPlayerIndex'];

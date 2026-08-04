@@ -20,6 +20,20 @@
         #}
         <link href="/css/fonts.css" rel="stylesheet">
         <link href="/css/theme-neon-rift.css" rel="stylesheet">
+        {#
+            `rb-sym.css` seul, pas `rb-domain.css` : le thème définit déjà `.rb-domain` et
+            ses classes de teinte `.rb-domain--*`, tandis que `rb-domain.css` redéfinit le
+            MÊME sélecteur avec le double conteneur et les classes `.rb-d-*` (§15.5). Les
+            charger tous les deux mêlerait les deux composants sur un même élément. `.rb-sym`
+            n'existe nulle part dans le thème : il s'ajoute sans rien écraser.
+        #}
+        <link href="/css/rb-sym.css" rel="stylesheet">
+        {#
+            `rb-type.css` en revanche se charge sans réserve : `.rb-type` n'existe nulle
+            part dans le thème, donc il n'y a rien à écraser. C'est la différence avec
+            `rb-domain.css` — le type est un composant neuf, le badge de domaine ne l'est pas.
+        #}
+        <link href="/css/rb-type.css" rel="stylesheet">
         {# Après le thème : il est resynchronisé tel quel depuis `.local/design/`, donc
            les rares ajouts applicatifs vivent à côté plutôt que dedans. #}
         <link href="/css/app.css" rel="stylesheet">
@@ -28,6 +42,18 @@
         {% endblock %}
     </head>
     <body>
+        {#
+            Sprite des symboles de domaine, inliné (§20 : « SVG, tracé unique,
+            `currentColor`, servi par un sprite `<symbol>` inliné dans le layout »). Il est
+            ici et non dans un gabarit de carte parce que `<use>` a besoin que le `<symbol>`
+            soit dans le MÊME document : la modale de la fiche de deck injecte son fragment
+            par JS dans cette page, donc le sprite la couvre sans qu'elle ait à le recharger.
+            `source()` lit le livrable de design tel quel — pas de copie du tracé ici.
+        #}
+        {{ source('@public/icons/domains/rb-domains.svg')|raw }}
+        {# Même raison pour les types (§15.5bis) : la modale les affiche aussi. #}
+        {{ source('@public/icons/types/rb-types.svg')|raw }}
+
         {% block body %}{% endblock %}
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
         {# Raccourci « / » de la recherche globale (§9.5) — le seul JS maison du projet. #}

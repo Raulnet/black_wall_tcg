@@ -170,6 +170,20 @@ php bin/console app:deck:position --deck="Zed Champion Deck" --extremes
 make deck-baseline                                            # GAME=riftbound by default
 make deck-position DECK="Zed Champion Deck"
 
+# The Setup Process (rules 110-116) run on two imported deck lists, stored as snapshot 0 of a
+# new `GameSession`. The first thing in this project to produce a *game* rather than an
+# analysis, and the first caller `src/Plugin/Riftbound/Game/` ever had.
+# It stops BEFORE rule 117 (the Mulligan), on purpose: that is a player decision and there is
+# no decision layer to make one — a state left at `SessionStatus::Setup` is finished for what
+# it claims to be. Not idempotent, unlike every other command here: two runs of one seed are
+# two matches that start alike, not one match imported twice.
+# Determinism is per named operation, not per game: `Boardgame::randomizerFor('shuffle:…')`
+# derives its own stream from the seed, so a snapshot resumes without anyone counting how
+# much randomness a shuffle consumed — which is exactly what the previous mechanism could
+# not do, and why no snapshot written before it would have been replayable.
+php bin/console riftbound:game:init --deck1="Lux Proving Grounds" --deck2="Zed Champion Deck"
+php bin/console riftbound:game:init --deck1=… --deck2=… --seed=42 --dry-run --output=state.json
+
 # Normalize raw cards.json into cards.normalized.json (does not overwrite cards.json)
 php bin/console app:riftbound:cards:normalize
 

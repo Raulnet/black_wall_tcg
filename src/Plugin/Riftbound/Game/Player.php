@@ -9,7 +9,7 @@ namespace App\Plugin\Riftbound\Game;
  * every zone with isPerPlayer()=true on ZoneId), current Energy/Power pool
  * (rule 317.2.d: both are lost at the Expiration Step, so tracked as
  * "available this turn" counters rather than a persistent resource), Points
- * (rule 466/467, compared against Boardgame's victoryScore to win), and XP
+ * (rule 468/472, compared against Boardgame's victoryScore to win), and XP
  * (rule 728-733: NOT itself a Game Object, unlike every card-backed zone
  * here, but still a per-player counter the engine must track).
  *
@@ -124,7 +124,7 @@ final class Player implements \JsonSerializable
         return $this->points;
     }
 
-    /** Rule 466: Gain a Point through a Score (Conquer or Hold, GameStructure.json's scoringMethods). */
+    /** Rule 468: Gain a Point through a Score - Conquer or Hold, the two methods rule 469 names. */
     public function addPoints(int $amount): void
     {
         $this->points = max(0, $this->points + $amount);
