@@ -314,9 +314,17 @@ final class ModifierGrantParser
 
         $forEachScale = null;
         if (($restWords[0] ?? null) === 'for' && ($restWords[1] ?? null) === 'each') {
-            $scaleMatch = $this->targetParser->parse(array_slice($restWords, 2));
-            if ($scaleMatch !== null) {
-                $forEachScale = ['kind' => 'count', 'of' => $scaleMatch['target']];
+            // "for each time I'm [Empowered]" is tried FIRST, because what follows "for each"
+            // is not an object here and the target parser answers null on it - which used to
+            // leave the scale null and flatten the whole clause into a bare constant. See
+            // `matchEmpoweredCountScale()` for why that silence was worse than a failure.
+            $forEachScale = $this->matchEmpoweredCountScale(array_slice($restWords, 2));
+
+            if ($forEachScale === null) {
+                $scaleMatch = $this->targetParser->parse(array_slice($restWords, 2));
+                if ($scaleMatch !== null) {
+                    $forEachScale = ['kind' => 'count', 'of' => $scaleMatch['target']];
+                }
             }
         }
 
@@ -361,6 +369,68 @@ final class ModifierGrantParser
             'amount' => $amountValue,
             'grantedKeywordId' => null,
             'duration' => $duration,
+        ];
+    }
+
+
+    /**
+     * "for each time I'm [Empowered]" - how many times this object has been Empowered.
+     *
+     * **The branch exists because its absence produced a wrong node, not a missing one.**
+     * Everything after "for each" was handed to the target parser, which reads *objects*;
+     * "time I'm Empowered" is not one, so it answered null, the scale stayed null, and the
+     * modifier came out as a plain permanent `+2 Might` with no condition. `Kayle, Justified`
+     * was therefore asserted to have a bonus she does not have while un-Empowered — and
+     * nothing could contradict it, because no KPI reads Empower at all
+     * (`document/deck-analyse/limits.md#mecaniques-ecartees`). It was found by a player's deck
+     * guide describing the card's engine while the analysis answered 0,000.
+     *
+     * The value is a `stat_ref` on `empowered` rather than a `count` of objects: rule **827.4**
+     * makes Empower "a characteristic of those Game Objects … may be checked or referenced by
+     * other Game Effects", which is exactly how `xp` is already read for `[Level]`. It is *not*
+     * the `is_empowered` predicate — that one is the boolean status gating an Empowered Ability
+     * (828.1.b.1), and it differs from this count only on cards carrying the
+     * `be_empowered_again` permission, since **827.1.c.1** otherwise caps Empower at one
+     * ("Play only if not Empowered").
+     *
+     * The words are matched on the **verified** tokenisation, never a guessed one — and
+     * verifying is what caught the trap. The two printings of this one card differ by a single
+     * glyph, and the lexer treats them differently:
+     *
+     * | Texte imprimé | Tokens |
+     * |---|---|
+     * | `I’m` (apostrophe **courbe**, ven-185-166) | deux mots, `I` puis `m` |
+     * | `I'm` (apostrophe **droite**, ven-134-166) | **un seul** mot, `I'm` |
+     *
+     * Matching only the first form fixed one printing and left the other flattened — the same
+     * card, half corrected, which is worse than not corrected at all. All three spellings are
+     * therefore dropped, plus the spelled-out "I am" that no corpus card uses yet but a
+     * reprint may.
+     *
+     * @param list<string> $words lowercased canonical words following "for each"
+     *
+     * @return array<string, mixed>|null
+     */
+    private function matchEmpoweredCountScale(array $words): ?array
+    {
+        if (($words[0] ?? null) !== 'time') {
+            return null;
+        }
+
+        $rest = array_values(array_filter(
+            array_slice($words, 1),
+            static fn (string $word): bool => !in_array($word, ['i', 'm', 'am', "i'm", 'i’m'], true),
+        ));
+
+        if ($rest !== ['empowered']) {
+            return null;
+        }
+
+        return [
+            'kind' => 'stat_ref',
+            'stat' => 'empowered',
+            'of' => TargetNodeFactory::forReference(['role' => 'self']),
+            'aggregation' => null,
         ];
     }
 

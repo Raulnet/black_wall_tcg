@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.147"
+                "2.148"
             ]
         },
         "cardId": {
@@ -856,7 +856,8 @@
                         "xp",
                         "energy_cost",
                         "power_cost",
-                        "points"
+                        "points",
+                        "empowered"
                     ]
                 },
                 "of": {
@@ -878,7 +879,7 @@
                     ],
                     "$comment": "Null when 'of' targets a single object (a chosen/self/target_binding reference - Hextech Gauntlets: 'the Might of the unit you choose'). Set when 'of' targets a FILTERED SET of objects and the value is an aggregate across them (Sky Splitter: 'the highest Might among units you control' - of.determiner='each', filter=[unit,friendly]). 'sum' added (schema 2.135) for the printed word 'TOTAL Might', which is a constraint on a whole selection rather than on each member: 'Kill ANY NUMBER OF units at a battlefield WITH TOTAL MIGHT 4 OR LESS' (Fox-Fire ogn-256-298), 'move any number of units WITH THE SAME CONTROLLER AND A TOTAL MIGHT OF 8 OR LESS' (Tricksy Tentacles unl-054-219), 'if your other units have TOTAL MIGHT 5 OR MORE' (Kinkou Initiate unl-097-219). Reading these per-candidate would be strictly stricter than the card - four 1 [M] units satisfy a total of 4 and none of them satisfies it individually if read as 'each' - so the distinction is load-bearing, not cosmetic. Only meaningful with a plural/any-number 'of'; the same words on a SINGULAR selection ('a unit with total Might 4 or less') mean the candidate's own Might and keep aggregation null."
                 },
-                "$comment": "'might' is ALWAYS resolved through the LayersResolver's current value (rule 468-475), never printed Might, unless 'of' targets a card in a non-board zone (rule 711: inherent Might applies there)."
+                "$comment": "'might' is ALWAYS resolved through the LayersResolver's current value (rule 468-475), never printed Might, unless 'of' targets a card in a non-board zone (rule 711: inherent Might applies there). 'empowered' added (schema 2.148) for Kayle, Justified (ven-134-166/ven-185-166): 'I have +2 Might FOR EACH TIME I'M EMPOWERED.' - the number of times the object has been Empowered, which rule 827.4 makes a CHARACTERISTIC of the Game Object ('Empower and whether a permanent or legend has Empower are a characteristic of those Game Objects and may be checked or referenced by other Game Effects'), read the same way 'xp' is read for the Level keyword. Distinct from the 'is_empowered' NamedConditionId added at schema 2.128, which is the BOOLEAN status gating an Empowered Ability (rule 828.1.b.1) - this is the COUNT, which only differs from that boolean on cards carrying the 'be_empowered_again' permission, since rule 827.1.c.1 otherwise caps it at one ('Play only if not Empowered'). Before this, the scaling clause was silently flattened: the modifier came out as a plain permanent '+2 might' with no condition, asserting a bonus the card does not have while it is un-Empowered - a wrong node rather than a missing one, found only because a player's deck guide described the card's engine and the KPI answered 0,000."
             }
         },
         "CountValueNode": {
