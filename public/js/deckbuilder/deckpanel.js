@@ -19,7 +19,10 @@ const GROUP_LABELS = {
 /** Glyphe **et** libellé : jamais la couleur seule (§17-2). */
 const STATUS_GLYPHS = { pass: '✓', fail: '✕', unknown: '!' };
 
-const STATUS_CLASSES = { pass: 'rb-hit--check', fail: 'rb-row--danger', unknown: 'rb-hit--unknown' };
+// `open` : contrainte que le règlement n'établit pas — ni respectée, ni violée. Elle garde
+// la classe « unknown » du thème, qui est un livrable de design et ne se modifie pas
+// (`.agent/frontend.md`) ; c'est le vocabulaire du domaine qui a été corrigé, pas le CSS.
+const STATUS_CLASSES = { pass: 'rb-hit--check', fail: 'rb-row--danger', open: 'rb-hit--unknown' };
 
 export function render(container, root, state) {
     const { deck, pending } = state;

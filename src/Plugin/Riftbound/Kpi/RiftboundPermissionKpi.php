@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Kpi;
 
+use App\Core\Card\Legality\BannedCards;
 use App\Core\Math\Hypergeometric;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
+use App\Plugin\Riftbound\Service\DeckBuild\RiftboundDomainIdentity;
 
 /**
  * The KPI that read **permissions** rather than a pile: what the deck is allowed to do, and
@@ -52,6 +54,12 @@ final class RiftboundPermissionKpi
         private readonly Hypergeometric $hypergeometric,
         private readonly RiftboundRecursionProfiler $recursionProfiler,
         private readonly RiftboundCardAstReader $astReader,
+        // The one implementation of "does 103.1.b let this card into this deck". KPI 22 used
+        // to carry its own, and the two had already drifted: this one exempts the `colorless`
+        // domain (163.1.a — a card the rules describe as having *none*), the copy here did
+        // not. No corpus deck plays one of the 78 colorless cards in its main deck, so the
+        // divergence was worth nothing today and a wrong answer the day one does.
+        private readonly RiftboundDomainIdentity $domainIdentity,
     ) {
     }
 
@@ -267,14 +275,21 @@ final class RiftboundPermissionKpi
      * just as illegal in a sanctioned game, and the substitution machinery would happily move
      * it into the main deck.
      *
-     * **A booleanic banlist is per-format in name only.** `.agent/database.md` is explicit
-     * that legality is defined by format and that this flag means "banned in the format we
-     * care about" and nothing more. `format` is therefore reported as `null` — the honest
-     * value — rather than inventing a name for a format the schema does not model.
+     * **The banlist arrives, it is not fetched.** `$banned` names which list answered — a
+     * `card_legality` format, or the `Card::$banned` flag that names none (103.2.e makes the
+     * format part of the question). The KPI stays a pure function of what it is handed: the
+     * caller owns the database, this owns the counting, and a KPI that queried would be a KPI
+     * whose result depended on the wiring rather than on the deck.
+     *
+     * `format` therefore stops being permanently `null` without ever being invented: it is
+     * null exactly when the answer came from the flag, and `source` says which of the two it
+     * was — so "0 banned copies" can no longer be read as "checked against a real banlist"
+     * when no banlist was entered.
      *
      * @return array{
      *     legal: bool,
      *     format: string|null,
+     *     source: string,
      *     bannedCopies: int,
      *     bannedCards: array<string, array{name: string, copies: int, sections: list<string>}>,
      *     bySection: array<string, int>
@@ -283,6 +298,7 @@ final class RiftboundPermissionKpi
     public function legality(
         RiftboundDeckComposition $composition,
         RiftboundAnalysisWindow $window,
+        BannedCards $banned,
     ): array {
         $bannedCards = [];
         $bySection = [];
@@ -291,7 +307,7 @@ final class RiftboundPermissionKpi
         foreach ($this->sections($composition) as $section => $pile) {
             $bySection[$section] = 0;
             foreach ($pile as $originId => $entry) {
-                if (!$entry['card']->isBanned()) {
+                if (!$banned->isBanned($entry['card'])) {
                     continue;
                 }
 
@@ -315,10 +331,10 @@ final class RiftboundPermissionKpi
 
         return [
             'legal' => $copies === 0,
-            // The flag is a boolean, so it cannot name the format it applies to. Saying
-            // `null` is the honest answer; a `card_legality` table keyed by (card, format)
-            // is what a real multi-format answer would need.
-            'format' => null,
+            // Null when the answer came from the flag, which names no format and never could.
+            // A reader must handle the absence rather than be handed a plausible name for it.
+            'format' => $banned->format,
+            'source' => $banned->source,
             'bannedCopies' => $copies,
             'bannedCards' => $bannedCards,
             'bySection' => $bySection,
@@ -520,8 +536,7 @@ final class RiftboundPermissionKpi
         $offCards = [];
         foreach ($composition->mainCards as $originId => $entry) {
             $mainCopies += $entry['quantity'];
-            $domains = $window->domainIds($entry['card']);
-            if ($domains === [] || array_diff($domains, $identityDomains) === []) {
+            if ($this->domainIdentity->allows($entry['card'], $identityDomains)) {
                 continue;
             }
 

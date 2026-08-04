@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service;
 
+use App\Core\Card\Entity\Card;
+use App\Core\Card\Legality\BannedCards;
+use App\Core\Card\Legality\CardLegalityResolver;
 use App\Core\Contract\DeckLegalityInterface;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Deck\Legality\LegalityCheck;
+use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
 use App\Plugin\Riftbound\Service\DeckBuild\RiftboundDomainIdentity;
 
 /**
@@ -30,7 +35,18 @@ use App\Plugin\Riftbound\Service\DeckBuild\RiftboundDomainIdentity;
  *
  * Et un dernier point, qui est le plus important : **le règlement ne parle pas de
  * sideboard.** Zéro occurrence dans les 2 484 lignes. Le corpus en contient pourtant, donc
- * la ligne existe — mais en `UNKNOWN`, comme une hypothèse ouverte, jamais en `PASS`.
+ * la ligne existe — mais en `OPEN`, comme une contrainte non établie, jamais en `PASS`.
+ *
+ * **Deux entrées, une seule implémentation**, et c'est ce qui empêche la divergence que le
+ * deck builder et l'analyse auraient sinon fabriquée : le builder passe ses `DeckCard`
+ * groupés par section ([`checks()`](#)), l'analyse passe la composition **post-sideboard**
+ * qu'elle mesure ([`checksForComposition()`](#)), et les deux se rejoignent aussitôt sur la
+ * même liste de piles. Deux réponses à « ce deck est-il légal » auraient fini par se
+ * contredire, et personne n'aurait su laquelle croire.
+ *
+ * Le service possède aussi la **banlist résolue** ([`bannedCards()`](#)) : le KPI 25 la reçoit
+ * de lui plutôt que d'interroger la base, ce qui garde le KPI fonction pure de ce qu'on lui
+ * donne et laisse un seul endroit décider quel format répond.
  */
 final readonly class RiftboundDeckLegality implements DeckLegalityInterface
 {
@@ -47,6 +63,19 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
     private const MAX_COPIES = 3;
 
     /**
+     * 103.2.d — un deck ne peut contenir que **3 cartes Signature au total**, quel que soit
+     * leur nom (103.2.d.1), et toutes doivent porter le tag du Champion Legend (103.2.d.2).
+     *
+     * La contrainte porte sur une **somme**, pas sur un nom : c'est la seule limite de
+     * construction du jeu qui compte des cartes différentes ensemble, et c'est pourquoi
+     * 103.2.b ne l'attrape pas — trois Signature à 1 exemplaire chacune respectent la limite
+     * de copies et peuvent quand même la violer à la quatrième.
+     */
+    private const MAX_SIGNATURE_CARDS = 3;
+
+    private const SIGNATURE = 'signature';
+
+    /**
      * 825 — **Unique** : « Your deck can have only 1 card with this name. »
      *
      * Le mot-clé est repéré sur sa forme **entre crochets**, qui est la façon dont le corpus
@@ -60,35 +89,105 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
      */
     private const UNIQUE_MARKER = '[Unique]';
 
-    public function __construct(private RiftboundDomainIdentity $identity)
-    {
+    public function __construct(
+        private RiftboundDomainIdentity $identity,
+        private CardLegalityResolver $legality,
+    ) {
     }
 
     /**
+     * La checklist depuis les lignes du deck builder.
+     *
      * @param array<string, DeckCard[]> $sections
+     *
      * @return LegalityCheck[]
      */
-    public function checks(Deck $deck, array $sections): array
+    public function checks(Deck $deck, array $sections, ?string $format = null): array
+    {
+        $piles = [];
+        foreach ($sections as $section => $lines) {
+            $piles[$section] = [];
+            foreach ($lines as $line) {
+                $card = $line->getCard();
+                if ($card !== null) {
+                    $piles[$section][] = ['card' => $card, 'quantity' => $line->getQuantity()];
+                }
+            }
+        }
+
+        return $this->build(
+            $piles,
+            $this->identity->of($deck),
+            $this->bannedCards($deck->getGame(), $format),
+        );
+    }
+
+    /**
+     * La même checklist, sur la composition que l'analyse mesure.
+     *
+     * C'est bien **la composition post-sideboard** qui est vérifiée, et non le deck sur
+     * disque : tous les autres chiffres d'une analyse décrivent cette composition-là, et une
+     * ligne de légalité qui parlerait d'un autre deck que les 27 KPI d'à côté serait pire
+     * qu'absente. Un build de manche 2 doit être légal comme un autre (486).
+     *
+     * @return LegalityCheck[]
+     */
+    public function checksForComposition(
+        ?Game $game,
+        RiftboundDeckComposition $composition,
+        ?string $format = null,
+    ): array {
+        $legend = $composition->championLegend;
+
+        return $this->build(
+            $this->pilesOf($composition),
+            $legend === null ? [] : $this->identity->of($this->legendOnlyDeck($legend)),
+            $this->bannedCards($game, $format),
+        );
+    }
+
+    /**
+     * La banlist qui répond, pour que le KPI 25 la reçoive au lieu de la chercher.
+     *
+     * Sans jeu il n'y a pas de format possible : le repli sur `Card::$banned` est alors la
+     * seule réponse disponible, et c'est celle que le résolveur donne.
+     */
+    public function bannedCards(?Game $game, ?string $format = null): BannedCards
+    {
+        return $game === null
+            ? new BannedCards(null, BannedCards::SOURCE_FLAG)
+            : $this->legality->forGame($game, $format);
+    }
+
+    /**
+     * @param array<string, list<array{card: Card, quantity: int}>> $piles
+     * @param list<string>                                          $identity
+     *
+     * @return LegalityCheck[]
+     */
+    private function build(array $piles, array $identity, BannedCards $banned): array
     {
         // Le champion est compté avec le main deck : c'est la 40e carte au sens de 103.2.
-        $mainDeck = $this->copies($sections, 'main') + $this->copies($sections, 'champion');
+        $mainDeck = $this->copies($piles, 'main') + $this->copies($piles, 'champion');
 
         return array_values(array_filter([
-            $this->exactly('Champion Legend', $this->copies($sections, 'legend'), 1, '103.1'),
-            $this->atLeast('Main deck', $mainDeck, self::MAIN_DECK_MINIMUM, '103.2'),
-            $this->exactly('Rune deck', $this->copies($sections, 'rune'), self::RUNE_DECK_SIZE, '103.3.a'),
+            $this->exactly('Champion Legend', 'legend', $this->copies($piles, 'legend'), 1, '103.1'),
+            $this->atLeast('Main deck', 'mainDeck', $mainDeck, self::MAIN_DECK_MINIMUM, '103.2'),
+            $this->exactly('Rune deck', 'runeDeck', $this->copies($piles, 'rune'), self::RUNE_DECK_SIZE, '103.3.a'),
             $this->exactly(
                 'Battlefields',
-                $this->copies($sections, 'battlefield'),
+                'battlefields',
+                $this->copies($piles, 'battlefield'),
                 self::DUEL_BATTLEFIELDS,
                 '485.4.a',
             ),
-            $this->domainIdentity($deck, $sections),
-            $this->copyLimit($sections),
-            $this->uniqueNames($sections),
-            $this->battlefieldNames($sections),
-            $this->banned($sections),
-            $this->sideboard($sections),
+            $this->domainIdentity($piles, $identity),
+            $this->copyLimit($piles),
+            $this->signatureLimit($piles),
+            $this->uniqueNames($piles),
+            $this->battlefieldNames($piles),
+            $this->banned($piles, $banned),
+            $this->sideboard($piles),
         ]));
     }
 
@@ -99,30 +198,30 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
      *
      * Une carte multi-domaine n'est permise que dans une identité contenant **tous** ses
      * domaines (103.1.b.4) : le test est donc « a-t-elle un domaine que l'identité n'a
-     * pas », jamais « partage-t-elle un domaine ».
+     * pas », jamais « partage-t-elle un domaine ». Il vit dans `RiftboundDomainIdentity`,
+     * qui est aussi ce que lit le KPI 22 — une seule réponse à une seule question.
      *
      * Sans Legend il n'y a pas d'identité, donc rien à vérifier — c'est un état normal d'un
      * deck en construction, pas un échec, et la ligne disparaît plutôt que d'accuser à vide.
      *
-     * @param array<string, DeckCard[]> $sections
+     * @param array<string, list<array{card: Card, quantity: int}>> $piles
+     * @param list<string>                                          $identity
      */
-    private function domainIdentity(Deck $deck, array $sections): ?LegalityCheck
+    private function domainIdentity(array $piles, array $identity): ?LegalityCheck
     {
-        $identity = $this->identity->of($deck);
         if ($identity === []) {
             return null;
         }
 
         $offenders = [];
-        foreach ($sections as $section => $lines) {
+        foreach ($piles as $section => $lines) {
             if ($section === 'legend') {
                 continue; // Le Legend *est* l'identité ; il ne peut pas s'y contredire.
             }
 
             foreach ($lines as $line) {
-                $card = $line->getCard();
-                if ($card !== null && !$this->identity->allows($card, $identity)) {
-                    $offenders[] = (int) $card->getId();
+                if (!$this->identity->allows($line['card'], $identity)) {
+                    $offenders[] = (int) $line['card']->getId();
                 }
             }
         }
@@ -134,6 +233,9 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
             $offenders === [] ? LegalityCheck::PASS : LegalityCheck::FAIL,
             '103.1.b',
             $offenders,
+            'domainIdentity',
+            count($offenders),
+            0,
         );
     }
 
@@ -141,22 +243,23 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
      * 825 — une carte **Unique** ne peut être présente qu'en un seul exemplaire, quel que
      * soit le nombre d'exemplaires que 103.2.b autoriserait par ailleurs.
      *
-     * @param array<string, DeckCard[]> $sections
+     * @param array<string, list<array{card: Card, quantity: int}>> $piles
      */
-    private function uniqueNames(array $sections): ?LegalityCheck
+    private function uniqueNames(array $piles): ?LegalityCheck
     {
         $copiesByName = [];
         $idsByName = [];
 
         foreach (['main', 'champion'] as $section) {
-            foreach ($sections[$section] ?? [] as $line) {
-                $card = $line->getCard();
-                if (!$card instanceof CardRiftbound || !str_contains((string) $card->getRulesText(), self::UNIQUE_MARKER)) {
+            foreach ($piles[$section] ?? [] as $line) {
+                $card = $line['card'];
+                if (!$card instanceof CardRiftbound
+                    || !str_contains((string) $card->getRulesText(), self::UNIQUE_MARKER)) {
                     continue;
                 }
 
                 $name = (string) $card->getName();
-                $copiesByName[$name] = ($copiesByName[$name] ?? 0) + $line->getQuantity();
+                $copiesByName[$name] = ($copiesByName[$name] ?? 0) + $line['quantity'];
                 $idsByName[$name][] = (int) $card->getId();
             }
         }
@@ -175,7 +278,13 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
                 : sprintf('%d Unique card(s) in more than one copy', count($over)),
             $over === [] ? LegalityCheck::PASS : LegalityCheck::FAIL,
             '825',
-            array_merge(...array_map(static fn (string $name): array => $idsByName[$name], $over)) ?: [],
+            $over === [] ? [] : array_merge(...array_map(
+                static fn (string $name): array => $idsByName[$name],
+                $over,
+            )),
+            'uniqueNames',
+            count($over),
+            0,
         );
     }
 
@@ -184,23 +293,11 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
      * are more than one required for the deck ». En Duel il en faut trois (485.4.a), donc
      * la condition est toujours remplie et la contrainte s'applique toujours.
      *
-     * @param array<string, DeckCard[]> $sections
+     * @param array<string, list<array{card: Card, quantity: int}>> $piles
      */
-    private function battlefieldNames(array $sections): LegalityCheck
+    private function battlefieldNames(array $piles): LegalityCheck
     {
-        $copiesByName = [];
-        $idsByName = [];
-
-        foreach ($sections['battlefield'] ?? [] as $line) {
-            $card = $line->getCard();
-            if ($card === null) {
-                continue;
-            }
-
-            $name = (string) $card->getName();
-            $copiesByName[$name] = ($copiesByName[$name] ?? 0) + $line->getQuantity();
-            $idsByName[$name][] = (int) $card->getId();
-        }
+        [$copiesByName, $idsByName] = $this->byName($piles, ['battlefield']);
 
         $duplicates = array_keys(array_filter($copiesByName, static fn (int $c): bool => $c > 1));
 
@@ -214,26 +311,37 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
                 static fn (string $name): array => $idsByName[$name],
                 $duplicates,
             )),
+            'battlefieldNames',
+            count($duplicates),
+            0,
         );
     }
 
     /** Une taille imposée à l'unité près. */
-    private function exactly(string $label, int $actual, int $expected, string $rule): LegalityCheck
+    private function exactly(string $label, string $subject, int $actual, int $expected, string $rule): LegalityCheck
     {
         return new LegalityCheck(
             sprintf('%s %d / %d', $label, $actual, $expected),
             $actual === $expected ? LegalityCheck::PASS : LegalityCheck::FAIL,
             $rule,
+            [],
+            $subject,
+            $actual,
+            $expected,
         );
     }
 
     /** Un plancher : au-dessus, c'est légal — d'où le « ≥ » écrit, pas un « / ». */
-    private function atLeast(string $label, int $actual, int $minimum, string $rule): LegalityCheck
+    private function atLeast(string $label, string $subject, int $actual, int $minimum, string $rule): LegalityCheck
     {
         return new LegalityCheck(
             sprintf('%s %d (≥ %d)', $label, $actual, $minimum),
             $actual >= $minimum ? LegalityCheck::PASS : LegalityCheck::FAIL,
             $rule,
+            [],
+            $subject,
+            $actual,
+            $minimum,
         );
     }
 
@@ -243,20 +351,15 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
      * inversement une réimpression partage le nom. Compter par id laisserait passer un deck
      * illégal contenant six exemplaires du même sort en deux éditions.
      *
-     * @param array<string, DeckCard[]> $sections
+     * Le Chosen Champion est compté avec le main deck, et c'est 103.2.b.1 qui le dit
+     * explicitement : « This includes your Chosen Champion » — un deck peut jouer Volibear
+     * comme champion **et** 2 exemplaires de plus, pas 3.
+     *
+     * @param array<string, list<array{card: Card, quantity: int}>> $piles
      */
-    private function copyLimit(array $sections): LegalityCheck
+    private function copyLimit(array $piles): LegalityCheck
     {
-        $copiesByName = [];
-        $idsByName = [];
-
-        foreach (['main', 'champion'] as $section) {
-            foreach ($sections[$section] ?? [] as $line) {
-                $name = (string) $line->getCard()?->getName();
-                $copiesByName[$name] = ($copiesByName[$name] ?? 0) + $line->getQuantity();
-                $idsByName[$name][] = (int) $line->getCard()?->getId();
-            }
-        }
+        [$copiesByName, $idsByName] = $this->byName($piles, ['main', 'champion']);
 
         $over = array_keys(array_filter($copiesByName, static fn (int $c): bool => $c > self::MAX_COPIES));
 
@@ -272,33 +375,91 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
                 static fn (string $name): array => $idsByName[$name],
                 $over,
             )),
+            'copyLimit',
+            $copiesByName === [] ? 0 : max($copiesByName),
+            self::MAX_COPIES,
         );
     }
 
     /**
-     * 103.2.e — « Subject to card legality of the Format being played ». Le drapeau `banned`
-     * est saisi à la main et ne dit rien du format ; il vaut donc « interdite dans le format
-     * qui nous intéresse », et cette ligne ne prétend pas plus.
+     * 103.2.d — au plus 3 cartes Signature **au total**, noms confondus (103.2.d.1).
      *
-     * @param array<string, DeckCard[]> $sections
+     * La seule contrainte de construction qui additionne des cartes différentes, donc la
+     * seule que la limite par nom de 103.2.b ne peut pas attraper. La ligne disparaît quand
+     * le deck n'en tient aucune, comme celle de `Unique`.
+     *
+     * 103.2.d.2 exige en plus que chaque Signature porte le tag du Champion Legend. Ce n'est
+     * pas vérifié ici : le tag du Legend est une classification du corpus et l'appariement
+     * vit dans le KPI 22 (`championTagMatch`), qui le fait sur le Chosen Champion. L'étendre
+     * aux Signature demande de lire les tags des deux côtés — c'est une ligne de plus, pas
+     * une ligne fausse, et l'écrire à moitié ici serait une seconde réponse.
+     *
+     * @param array<string, list<array{card: Card, quantity: int}>> $piles
      */
-    private function banned(array $sections): LegalityCheck
+    private function signatureLimit(array $piles): ?LegalityCheck
+    {
+        $copies = 0;
+        $ids = [];
+        foreach (['main', 'champion'] as $section) {
+            foreach ($piles[$section] ?? [] as $line) {
+                if (!$this->hasClassification($line['card'], self::SIGNATURE)) {
+                    continue;
+                }
+
+                $copies += $line['quantity'];
+                $ids[] = (int) $line['card']->getId();
+            }
+        }
+
+        if ($ids === []) {
+            return null;
+        }
+
+        return new LegalityCheck(
+            sprintf('Signature cards %d / %d', $copies, self::MAX_SIGNATURE_CARDS),
+            $copies <= self::MAX_SIGNATURE_CARDS ? LegalityCheck::PASS : LegalityCheck::FAIL,
+            '103.2.d',
+            $copies <= self::MAX_SIGNATURE_CARDS ? [] : $ids,
+            'signatureCards',
+            $copies,
+            self::MAX_SIGNATURE_CARDS,
+        );
+    }
+
+    /**
+     * 103.2.e — « Subject to card legality of the Format being played ».
+     *
+     * La ligne nomme désormais le format quand il y en a un. Quand la réponse vient du
+     * drapeau `Card::$banned`, elle ne le nomme pas — et le dit, plutôt que de laisser croire
+     * qu'un format a été consulté.
+     *
+     * @param array<string, list<array{card: Card, quantity: int}>> $piles
+     */
+    private function banned(array $piles, BannedCards $list): LegalityCheck
     {
         $banned = [];
-        foreach ($sections as $lines) {
+        foreach ($piles as $lines) {
             foreach ($lines as $line) {
-                $card = $line->getCard();
-                if ($card?->isBanned() === true) {
-                    $banned[] = (int) $card->getId();
+                if ($list->isBanned($line['card'])) {
+                    $banned[] = (int) $line['card']->getId();
                 }
             }
         }
 
+        $where = $list->isFormatKnown()
+            ? sprintf(' in %s', (string) $list->format)
+            : ' (no format named — hand-curated flag)';
+
         return new LegalityCheck(
-            $banned === [] ? 'No banned card' : sprintf('%d banned card(s)', count($banned)),
+            $banned === []
+                ? sprintf('No banned card%s', $where)
+                : sprintf('%d banned card(s)%s', count($banned), $where),
             $banned === [] ? LegalityCheck::PASS : LegalityCheck::FAIL,
             '103.2.e',
             $banned,
+            'bannedCards',
+            count($banned),
+            0,
         );
     }
 
@@ -317,28 +478,111 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
      * renverrait. La puce de règle ouvrirait donc une règle de coût d'abilité en guise de
      * justification, ce qui est exactement le « numéro plausible » que le projet interdit.
      *
-     * La ligne reste donc en `UNKNOWN` jusqu'à ce que le règlement de tournoi soit importé
-     * avec son propre espace de citation.
+     * La ligne reste donc en `OPEN` jusqu'à ce que le règlement de tournoi soit importé avec
+     * son propre espace de citation. `expected` y est `null`, et c'est la forme même du
+     * statut : il n'y a rien à comparer.
      *
-     * @param array<string, DeckCard[]> $sections
+     * @param array<string, list<array{card: Card, quantity: int}>> $piles
      */
-    private function sideboard(array $sections): ?LegalityCheck
+    private function sideboard(array $piles): ?LegalityCheck
     {
-        $copies = $this->copies($sections, 'sideboard');
+        $copies = $this->copies($piles, 'sideboard');
 
         return $copies === 0 ? null : new LegalityCheck(
             sprintf('Sideboard %d — size set by the competition format, not by the core rules', $copies),
-            LegalityCheck::UNKNOWN,
+            LegalityCheck::OPEN,
+            null,
+            [],
+            'sideboard',
+            $copies,
+            null,
         );
     }
 
-    /** @param array<string, DeckCard[]> $sections */
-    private function copies(array $sections, string $section): int
+    /**
+     * Copies et ids par **nom**, pour les contraintes qui comptent des noms.
+     *
+     * @param array<string, list<array{card: Card, quantity: int}>> $piles
+     * @param list<string>                                          $sections
+     *
+     * @return array{array<string, int>, array<string, list<int>>}
+     */
+    private function byName(array $piles, array $sections): array
+    {
+        $copiesByName = [];
+        $idsByName = [];
+
+        foreach ($sections as $section) {
+            foreach ($piles[$section] ?? [] as $line) {
+                $name = (string) $line['card']->getName();
+                $copiesByName[$name] = ($copiesByName[$name] ?? 0) + $line['quantity'];
+                $idsByName[$name][] = (int) $line['card']->getId();
+            }
+        }
+
+        return [$copiesByName, $idsByName];
+    }
+
+    /** @param array<string, list<array{card: Card, quantity: int}>> $piles */
+    private function copies(array $piles, string $section): int
     {
         return array_reduce(
-            $sections[$section] ?? [],
-            static fn (int $total, DeckCard $line): int => $total + $line->getQuantity(),
+            $piles[$section] ?? [],
+            static fn (int $total, array $line): int => $total + $line['quantity'],
             0,
         );
+    }
+
+    private function hasClassification(Card $card, string $originId): bool
+    {
+        foreach ($card->getClassifications() as $classification) {
+            if ($classification->getOriginId() === $originId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return array<string, list<array{card: Card, quantity: int}>>
+     */
+    private function pilesOf(RiftboundDeckComposition $composition): array
+    {
+        $single = static fn (?Card $card): array => $card === null
+            ? []
+            : [['card' => $card, 'quantity' => 1]];
+
+        $spread = static function (array $cards): array {
+            $lines = [];
+            foreach ($cards as $entry) {
+                $lines[] = ['card' => $entry['card'], 'quantity' => $entry['quantity']];
+            }
+
+            return $lines;
+        };
+
+        return [
+            'legend' => $single($composition->championLegend),
+            'champion' => $single($composition->chosenChampion),
+            'main' => $spread($composition->mainCards),
+            'rune' => $spread($composition->runeCards),
+            'battlefield' => $spread($composition->battlefields),
+            'sideboard' => $spread($composition->sideboardCards),
+        ];
+    }
+
+    /**
+     * `RiftboundDomainIdentity::of()` lit un `Deck` parce que c'est ce que le builder a sous
+     * la main. La composition, elle, porte déjà le Legend résolu : plutôt que de dupliquer la
+     * lecture des domaines ici — la duplication même que cette étape supprime ailleurs — on
+     * lui présente un deck d'une seule ligne.
+     */
+    private function legendOnlyDeck(Card $legend): Deck
+    {
+        $deck = new Deck();
+        $deck->addDeckCard((new DeckCard())->setCard($legend)->setQuantity(1)->setSection('legend'));
+
+        return $deck;
     }
 }

@@ -218,19 +218,43 @@ tout autant en jeu sanctionné, et la [substitution](README.md#sideboard) la fer
 le main deck sans broncher. Une même carte présente dans deux sections est rapportée sous les
 deux.
 
-`format` vaut toujours `null`, et c'est délibéré. Un booléen ne peut pas nommer le format dans
-lequel il interdit : `.agent/database.md` est explicite là-dessus, la légalité est définie
-**par format** et le drapeau dit « interdite dans le format qui nous intéresse », rien de
-plus. Inventer un nom serait moins honnête que ne rien dire ; une vraie réponse multi-format
-demanderait une table `card_legality` clefée par (carte, format).
+`format` **peut désormais nommer le format**, et `source` dit lequel des deux a répondu.
+103.2.e rend un deck « subject to card legality of the **Format** being played » : le format
+fait donc partie de la question, et le booléen `Card::$banned` ne pouvait pas le porter. La
+table `card_legality` clefée `(carte, format)` existe depuis
+[l'étape 1](roadmap.md#etape-1) ; tant qu'aucune ligne n'y décrit le format demandé, la
+réponse retombe sur le drapeau et `format` revient à `null` — l'aveu, pas l'oubli.
+
+**Le KPI ne va pas chercher la banlist, il la reçoit.** C'est ce qui le garde fonction pure de
+ce qu'on lui donne : un KPI qui interrogerait la base aurait un résultat dépendant du câblage
+plutôt que du deck, et deux appelants pourraient le faire répondre sur deux formats sans que
+rien ne le dise.
+
+### La checklist de construction, à côté du compte
+
+Le KPI ne compte que les copies interdites. La charge utile `legality` en porte aussi la
+**checklist des onze contraintes de construction** — tailles, copies par nom, Signature,
+identité de domaine, `Unique`, noms de battlefields — chacune avec son numéro de règle et son
+statut `pass` / `fail` / `open`. Le détail des onze est dans [la roadmap](roadmap.md#etape-1).
+
+Deux points de doctrine y sont visibles :
+
+- **`deckLegal` est dérivé et ne bloque rien.** Les 27 KPI sont calculés avant qu'il ne soit
+  connu, délibérément : refuser d'analyser un deck illégal répondrait à une autre question que
+  celle posée, et un deck joué en privé est légitime à mesurer.
+- **`open` n'est pas une sévérité.** Le sideboard est la seule ligne qui le porte, parce que
+  le règlement de base n'en parle nulle part — sa taille n'est ni bonne ni mauvaise, elle
+  n'est adossée à rien. Son `expected` est `null` : il n'y a rien à comparer.
 
 ### Ce que ça donne sur le corpus
 
-**Les 18 listes sont légales, `bannedCopies` vaut 0 partout.** C'est le résultat attendu — rien
-n'a jamais été marqué interdit — et c'est la vérification que le mécanisme ne signale pas
-quelque chose tout seul, du même genre que l'`offIdentityCopies` à zéro du KPI 22. Un
-contrôle de légalité qui trouverait une infraction partout ne mesurerait que lui-même.
+**`bannedCopies` vaut 0 sur les 20 listes**, et `source` vaut `card_flag` partout : rien n'a
+jamais été marqué interdit et aucun format n'a été saisi. C'est le résultat attendu, et la
+vérification que le mécanisme ne signale pas quelque chose tout seul — du même genre que
+l'`offIdentityCopies` à zéro du [KPI 22](#kpi-22).
 
-Ce KPI est donc, pour l'instant, un **garde-fou plutôt qu'une mesure** : le jour où une carte
-est marquée à la main, il le dira, et c'est précisément ce que la colonne ne pouvait pas faire
-tant que rien ne la lisait.
+Côté checklist, **19 listes sur 20 sortent légales**. La vingtième, `Yi Proving Grounds`,
+échoue sur `legend` et `mainDeck` parce que 4 lignes de sa liste ne correspondent à aucune
+carte importée — la liste est bonne, l'import est incomplet
+([la roadmap](roadmap.md#etape-1) détaille l'écart). 6 listes portent un sideboard, toutes en
+`open`.

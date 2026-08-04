@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\DeckAnalyse;
 
+use App\Core\Card\Legality\BannedCards;
 use App\Core\Contract\DeckAnalyseInterface;
 use App\Core\Deck\Analysis\DeckAnalyseResult;
 use App\Core\Deck\Entity\Deck;
+use App\Core\Deck\Legality\LegalityCheck;
 use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Kpi\RiftboundAnalysisWindow;
@@ -17,6 +19,7 @@ use App\Plugin\Riftbound\Kpi\RiftboundPermissionKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundResourceKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundSupplyKpi;
 use App\Plugin\Riftbound\Kpi\RiftboundUsageBound;
+use App\Plugin\Riftbound\Service\RiftboundDeckLegality;
 
 /**
  * The Riftbound implementation of the deck analysis: it resolves the assumptions, walks the
@@ -141,6 +144,12 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         'combos' => [],
         'roles' => [],
         'sideboard' => [],
+        // 103.2.e — la légalité se définit **par format**. `null` demande la seule réponse
+        // qu'un projet mono-format peut donner, celle du drapeau `Card::$banned` ; nommer un
+        // format que `card_legality` ne connaît pas retombe sur ce même drapeau plutôt que
+        // sur une banlist vide, parce qu'un format non saisi est un inconnu, pas un « rien
+        // d'interdit ».
+        'format' => null,
     ];
 
     public function __construct(
@@ -153,6 +162,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         private readonly RiftboundPermissionKpi $permissionKpi,
         private readonly RiftboundSupplyKpi $supplyKpi,
         private readonly RiftboundSideboardSubstitution $sideboard,
+        private readonly RiftboundDeckLegality $deckLegality,
     ) {
     }
 
@@ -177,6 +187,9 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         );
         $parameters = $this->resolveParameters($composition, $parameters);
         $window = RiftboundAnalysisWindow::fromParameters($parameters);
+
+        $format = \is_string($parameters['format'] ?? null) ? $parameters['format'] : null;
+        $banned = $this->deckLegality->bannedCards($deck->getGame(), $format);
 
         return new DeckAnalyseResult(
             openingHandProbabilities: $this->drawKpi->openingHand($composition, $window),
@@ -203,13 +216,74 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
             legendProfile: $this->permissionKpi->legendProfile($composition, $window),
             removalDensity: $this->boardKpi->removalDensity($composition, $window),
             tokenPressure: $this->boardKpi->tokenPressure($composition, $window),
-            legality: $this->permissionKpi->legality($composition, $window),
+            legality: $this->legality($deck, $composition, $window, $banned, $format),
             pointScoring: $this->boardKpi->pointScoring($composition, $window),
             runePotential: $this->supplyKpi->runePotential($composition, $window),
             maxUses: $this->usageBound->maxUses($composition, $window),
             cards: $this->snapshot($composition),
             parameters: $parameters,
         );
+    }
+
+    /**
+     * KPI 25 and the construction checklist, in one payload, because they answer one question.
+     *
+     * The KPI counts the banned copies and where they sit; the checklist walks the
+     * construction rules — deck sizes (103.2, 103.3.a), copies per name (103.2.b, and
+     * 103.2.b.1 which puts the Chosen Champion inside that limit), Signature totals (103.2.d),
+     * Domain Identity (103.1.b), `Unique` (825), Battlefield names (103.4.c) and the banlist
+     * itself (103.2.e). They used to live in two places that could disagree about the same
+     * deck; now the banlist is resolved once and handed to both.
+     *
+     * **`legal` is derived and blocks nothing.** It is `true` when no line failed, and the
+     * twenty-seven KPI above have already been computed by the time it is known — deliberately,
+     * in that order. Refusing to measure an illegal deck would answer a different question from
+     * the one asked, and a deck played privately is a legitimate thing to want numbers about
+     * (`PROJECT_GUIDELINES.md`: rapporter, jamais appliquer).
+     *
+     * `open` lines — today only the sideboard — count as neither pass nor fail: a constraint no
+     * rule establishes cannot make a deck illegal, and treating it as a failure would amount to
+     * inventing the rule number the project refuses to write.
+     *
+     * @param BannedCards $banned the resolved banlist, so both halves cite the same one
+     *
+     * @return array<string, mixed>
+     */
+    private function legality(
+        Deck $deck,
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+        BannedCards $banned,
+        ?string $format,
+    ): array {
+        $checks = $this->deckLegality->checksForComposition($deck->getGame(), $composition, $format);
+
+        $failed = [];
+        $open = [];
+        foreach ($checks as $check) {
+            if ($check->status === LegalityCheck::FAIL) {
+                $failed[] = $check->subject;
+            }
+
+            if ($check->status === LegalityCheck::OPEN) {
+                $open[] = $check->subject;
+            }
+        }
+
+        return $this->permissionKpi->legality($composition, $window, $banned) + [
+            'deckLegal' => $failed === [],
+            'failedConstraints' => $failed,
+            'openConstraints' => $open,
+            'checks' => array_map(static fn (LegalityCheck $check): array => [
+                'subject' => $check->subject,
+                'status' => $check->status,
+                'rule' => $check->rule,
+                'actual' => $check->actual,
+                'expected' => $check->expected,
+                'label' => $check->label,
+                'cardIds' => $check->cardIds,
+            ], $checks),
+        ];
     }
 
     /**

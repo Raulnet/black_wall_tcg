@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Kpi;
 
+use App\Core\Card\Legality\BannedCards;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Game\Entity\Classification;
@@ -16,6 +17,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckAnalyse;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
+use App\Plugin\Riftbound\Service\DeckBuild\RiftboundDomainIdentity;
 use App\Tests\Core\Math\RecordingHypergeometric;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The Chosen Champion is not in the pile, and no KPI may pretend otherwise.
  *
- * Rule 101.2 builds a Main Deck of 40 cards; rule 103.2.a.1 moves the Chosen Champion to the
+ * Rule 103.2 builds a Main Deck of at least 40 cards; rule 103.2.a.1 moves the Chosen Champion to the
  * Champion Zone before the first draw. The drawable population is therefore **39**, and a
  * probability computed on 40 is not a small error — it is an answer to a question the game
  * never asks. It has been got wrong before, and the reason it can be got wrong again is that
@@ -80,7 +82,7 @@ final class RiftboundDrawablePopulationTest extends TestCase
     /**
      * The structural half of the invariant: nothing subtracts one anywhere, the Champion is
      * simply in another section. A deck of 39 drawable cards plus a Chosen Champion is a
-     * 40-card Main Deck under rule 101.2 — and 39 is what every population below must be.
+     * 40-card Main Deck under rule 103.2 — and 39 is what every population below must be.
      */
     public function test_the_chosen_champion_is_outside_the_drawable_population(): void
     {
@@ -221,6 +223,7 @@ final class RiftboundDrawablePopulationTest extends TestCase
                 \App\Core\Math\Hypergeometric::class => $spy,
                 RiftboundRecursionProfiler::class => new RiftboundRecursionProfiler($reader),
                 RiftboundCardAstReader::class => $reader,
+                RiftboundDomainIdentity::class => new RiftboundDomainIdentity(),
                 default => self::fail(sprintf(
                     '%s takes a %s this guard cannot build. Wire it here, do not exempt the family.',
                     $family,
@@ -249,6 +252,10 @@ final class RiftboundDrawablePopulationTest extends TestCase
             $arguments[] = match ($name) {
                 RiftboundDeckComposition::class => $this->composition,
                 RiftboundAnalysisWindow::class => $this->window,
+                // KPI 25 receives its banlist rather than fetching one. The flag-sourced list
+                // is the neutral answer — no format named, nothing banned — which is what this
+                // guard wants: it watches populations, and a banlist samples none.
+                BannedCards::class => new BannedCards(null, BannedCards::SOURCE_FLAG),
                 default => self::fail(sprintf(
                     '%s::%s() takes a %s this guard cannot fill.',
                     $kpi::class,

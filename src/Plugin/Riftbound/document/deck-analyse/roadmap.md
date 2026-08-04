@@ -20,7 +20,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | Étape | Objet | État |
 |---|---|---|
 | [0](#etape-0) | Dette de cohérence : population piochable, remesure, garde paramétré | **livrée** (2026-08-04) |
-| [1](#etape-1) | Légalité structurelle en checklist, table `card_legality` | à faire |
+| [1](#etape-1) | Légalité structurelle en checklist, table `card_legality` | **livrée** (2026-08-04) |
 | [2](#etape-2) | Seuils **mesurés** sur le corpus (`corpusBaseline`) | à faire |
 | [3](#etape-3) | Synergies dérivées de l'AST plutôt que déclarées | à faire |
 | [4](#etape-4) | Archétype comme prior déclaré, jamais comme verdict | bloquée par l'étape 2 |
@@ -93,27 +93,92 @@ teste pas la valeur des probabilités — c'est le travail de `RiftboundDeckAnal
 chaque attendu est écrit à la main en coefficients binomiaux.
 
 <a id="etape-1"></a>
-## Étape 1 — légalité structurelle, en checklist ancrée sur les règles — à faire
+## Étape 1 — légalité structurelle, en checklist ancrée sur les règles — **livrée**
 
-Une **liste de contraintes**, chacune portant son numéro de règle, sur le modèle de
-`docs/getdesign.md` §12.3 : `{ ruleId, status, actual, expected, subject }` avec
+Onze contraintes, chacune portant son numéro de règle, sur le modèle de `docs/getdesign.md`
+§12.3 : `{ subject, status, rule, actual, expected, label, cardIds }` avec
 `status ∈ {pass, fail, open}`.
 
-- `open` n'est **pas** une sévérité : c'est une contrainte qu'aucun numéro de règle ne fixe
-  (le sideboard 8/10 de §20). Une contrainte sans règle s'affiche `open`, jamais `fail`, et
-  inventer un numéro plausible est interdit.
-- Pas de champ `severity`. Une règle est respectée, violée, ou non établie.
-- `deckLegal` peut être **dérivé** (`aucun fail`) mais ne bloque rien : les 27 KPI tournent
-  sur un deck illégal comme sur un autre.
+| Contrainte | Règle | `subject` |
+|---|---|---|
+| 1 Champion Legend | 103.1 | `legend` |
+| Main deck ≥ 40, **Chosen Champion compris** | 103.2 | `mainDeck` |
+| Rune deck = 12 | 103.3.a | `runeDeck` |
+| 3 Battlefields (mode Duel) | 485.4.a | `battlefields` |
+| Identité de domaine | 103.1.b | `domainIdentity` |
+| ≤ 3 exemplaires par **nom**, Chosen Champion inclus | 103.2.b, 103.2.b.1 | `copyLimit` |
+| ≤ 3 cartes Signature **au total** | 103.2.d | `signatureCards` |
+| `Unique` : un seul exemplaire | 825 | `uniqueNames` |
+| Battlefields de noms distincts | 103.4.c | `battlefieldNames` |
+| Cartes interdites dans le format | 103.2.e | `bannedCards` |
+| Taille du sideboard | *aucune* | `sideboard` → **`open`** |
 
-À réutiliser plutôt qu'à recalculer : l'identité de domaine ([KPI 22](kpi-permission.md#kpi-22)),
-les cartes interdites ([KPI 25](kpi-permission.md#kpi-25)), les battlefields apportés
-([KPI 19](kpi-board.md#kpi-19)). Restent à écrire : les copies par nom (103.2.b) et l'exception
-du Chosen Champion (103.2.b.1), les tailles (101.2, 101.4), la contrainte `Unique` (825).
+**Trois numéros du prompt d'origine étaient faux et ont été corrigés contre le règlement** :
+les tailles ne sont pas en 101.2 / 101.4 — ces numéros n'existent pas — mais en **103.2** et
+**103.3.a**. Et 103.2.b.1 n'est pas une *exception* pour le Chosen Champion : il dit
+l'inverse, que la copie mise de côté **compte** dans les trois (« a deck could include
+Volibear as its Chosen Champion and still include 2 more copies »).
 
-Et la sortie du booléen : introduire `card_legality` clefée `(carte, format)`, faire lire le
-KPI 25 dessus, garder `Card::$banned` en repli tant que la table est vide. Le champ est saisi
-à la main et doit survivre aux imports — propriété facile à casser, donc à documenter.
+- `open` n'est **pas** une sévérité : c'est une contrainte qu'aucun numéro ne fixe. Le
+  sideboard est le seul cas, et pour une raison vérifiée deux fois — le mot n'apparaît
+  **nulle part** dans les 2 484 lignes du règlement de base. Son `expected` est `null`, ce qui
+  est la forme même du statut : il n'y a rien à comparer.
+- Pas de champ `severity`, nulle part.
+- `deckLegal` est **dérivé** (`aucun fail`) et ne bloque rien : les 27 KPI sont déjà calculés
+  quand il devient connu, dans cet ordre délibérément.
+
+### Ce qui a changé, et pourquoi
+
+Le service `RiftboundDeckLegality` existait déjà pour le deck builder. Ce que l'étape ajoute
+n'est pas une checklist de plus — c'est **la suppression des secondes réponses** :
+
+- **La checklist entre dans l'analyse.** `DeckAnalyseResult::$legality` portait les seules
+  copies interdites du KPI 25 ; elle porte maintenant les onze lignes, calculées sur la
+  composition **post-sideboard** que les autres KPI mesurent. Le service a deux entrées et une
+  seule implémentation — deux réponses à « ce deck est-il légal » auraient fini par se
+  contredire.
+- **L'identité de domaine n'a plus qu'une implémentation.** Le KPI 22 recalculait ce que
+  `RiftboundDomainIdentity` savait déjà, et les deux avaient **déjà divergé** : la première
+  exempte le domaine `colorless` (163.1.a), la copie du KPI ne le faisait pas. Aucun deck du
+  corpus ne joue l'une des 78 cartes concernées, donc l'écart ne valait rien aujourd'hui et
+  aurait été une fausse réponse au premier deck qui en jouerait une.
+- **La banlist est résolue une fois** et passée au KPI 25 plutôt que cherchée par lui : le KPI
+  reste fonction pure de ce qu'on lui donne, et un seul endroit décide quel format répond.
+
+### `card_legality`, et la sortie du booléen
+
+Table Core `(game, card, format, banned, reason)`, migration écrite à la main, lue par
+`CardLegalityResolver`. 103.2.e est la règle qui la fonde : un deck est « subject to card
+legality of the **Format** being played ».
+
+Le repli sur `Card::$banned` porte sur **l'existence du format**, jamais sur un ensemble vide,
+et c'est la seule décision difficile de la classe : « rien n'est interdit dans ce format » et
+« ce format n'a jamais été saisi » rendent le même ensemble vide et disent le contraire l'un
+de l'autre. Clefer sur le vide ferait qu'une base fraîche certifierait tout.
+
+Seul l'état **banni** est modélisé. Une liste « restreinte » — une carte légale en moins
+d'exemplaires que 103.2.b n'autorise — demanderait une règle qui fixe le nombre, et le
+règlement n'en définit aucune.
+
+La table est **saisie à la main et aucun importeur ne l'écrit**, comme `Card::$banned`. Un
+test balaie tous les dossiers d'import de tous les plugins plutôt qu'un fichier nommé : un
+second jeu apportera le sien.
+
+### Ce que ça donne sur le corpus
+
+19 listes sur 20 sortent **légales**. La vingtième est `Yi Proving Grounds`, et son échec est
+le contrôle de faux positif : il tient à ce que **4 lignes de sa liste ne correspondent à
+aucune carte importée** (`Master Yi, Wuju Bladesman`, `Master Yi, Honed` ×2, `Master Yi,
+Meditative`), ce que `riftbound:decks:import` signale depuis toujours. Le deck importé a donc
+0 Legend et 36 cartes de main deck : `legend` et `mainDeck` échouent, et c'est exact.
+
+**La liste est bonne, l'import est incomplet, et ce sont deux affirmations différentes.**
+`RiftboundCorpusLegalityTest` balaie les 20 fichiers `.txt` et les trouve toutes conformes —
+il ne dépend d'aucune base, parce que `make db-test` n'importe volontairement pas les decks.
+Ce qu'une liste porte seule s'y vérifie ; ce qui demande la carte (identité, `Unique`,
+banlist) est vérifié ailleurs, sur fixtures.
+
+6 listes portent un sideboard : toutes sortent en `open`, aucune en `pass`.
 
 <a id="etape-2"></a>
 ## Étape 2 — des seuils mesurés, jamais choisis — à faire

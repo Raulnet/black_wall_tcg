@@ -140,7 +140,7 @@
                             <div class="rb-hud-title">Legality — Duel</div>
                             <div class="rb-legality">
                                 {% for check in legality %}
-                                    <div class="rb-legality__row {{ check.status == 'fail' ? 'rb-legality__row--fail' }}{{ check.status == 'unknown' ? 'rb-legality__row--warn' }}">
+                                    <div class="rb-legality__row {{ check.status == 'fail' ? 'rb-legality__row--fail' }}{{ check.status == 'open' ? 'rb-legality__row--warn' }}">
                                         <span class="rb-legality__mark" aria-hidden="true">
                                             {{ check.status == 'pass' ? '✓' : (check.status == 'fail' ? '✕' : '!') }}
                                         </span>

@@ -126,6 +126,12 @@ final readonly class RiftboundDeckSerializer
             'checks' => array_map(static fn (LegalityCheck $check): array => [
                 'status' => $check->status,
                 'label' => $check->label,
+                // Ce que `label` dit en français, sous une forme relisible : le sujet nomme la
+                // contrainte sans dépendre de la phrase, et les deux nombres se comparent d'une
+                // analyse à l'autre là où « Main deck 39 (≥ 40) » ne se compare à rien.
+                'subject' => $check->subject,
+                'actual' => $check->actual,
+                'expected' => $check->expected,
                 // Null quand le règlement ne dit rien — le client affiche alors `§20`, et
                 // surtout pas un numéro plausible.
                 'rule' => $check->rule,

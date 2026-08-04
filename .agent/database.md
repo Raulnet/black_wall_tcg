@@ -19,8 +19,33 @@ colonne réinitialiserait silencieusement toutes les interdictions au prochain p
 test le verrouille.
 
 À savoir avant de s'en servir : la légalité est définie **par format** et non par carte. Un
-booléen dit donc « interdite dans le format qui nous intéresse », rien de plus. Passer au
-multi-format demanderait une table `card_legality` clefée par (carte, format).
+booléen dit donc « interdite dans le format qui nous intéresse », rien de plus.
+
+## `card_legality` — la légalité par format, et le repli sur le drapeau
+
+La table que la section précédente annonçait existe : `card_legality`, clefée
+`(carte, format)` et rattachée à un `game_id` comme toute entité de jeu. C'est le modèle que
+tout TCG demande — Riftbound l'écrit dans ses règles, un deck étant « subject to card legality
+of the **Format** being played » — donc elle vit dans le Core, à côté du drapeau qu'elle
+généralise.
+
+**Le drapeau reste, et le repli porte sur l'existence du format, pas sur un résultat vide.**
+C'est la seule subtilité de `CardLegalityResolver` et elle mérite d'être lue avant d'y
+toucher : « rien n'est interdit dans ce format » et « ce format n'a jamais été saisi » rendent
+tous deux un ensemble vide et disent le contraire l'un de l'autre. Le résolveur demande donc
+d'abord si le format a la moindre ligne ; sinon il répond par `Card::$banned`, et annonce un
+format `null` — un aveu, pas un oubli. Clefer sur le vide ferait qu'une base fraîche
+certifierait légal tout ce qu'on lui présente.
+
+**Seul l'état « banni » est modélisé.** Une liste « restreinte » — une carte légale en moins
+d'exemplaires que la limite de copies n'autorise — demanderait une règle qui fixe ce nombre,
+et aucun règlement chargé ici n'en définit. La colonne gagnera un état le jour où un document
+le définit, pas avant.
+
+**Comme `banned`, aucun importeur n'écrit cette table**, et pour la même raison : la donnée
+est saisie à la main, les imports sont idempotents et rejoués. Un test balaie tous les
+dossiers d'import de tous les plugins — pas un fichier nommé, pour qu'un second jeu soit
+couvert sans qu'on y pense.
 
 ## Le règlement : structure et traduction sont deux tables
 
@@ -76,6 +101,7 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `cards_riftbound`      | `card.id`       | Attributs Riftbound                      |
 | `game_rules`           | `game_id`       | Règlement : une ligne par numéro          |
 | `game_rule_texts`      | `game_rules.id` | Le texte d'une règle dans une langue      |
+| `card_legality`        | `game_id`       | Une carte interdite dans un format nommé  |
 | `card_effects`         | `card_id`       | Effets déclarés (complète les scripts Lua)|
 | `card_combos`          | `game_id`       | Combos définies                          |
 | `decks`                | `game_id`       | Decks joueurs et IA                      |

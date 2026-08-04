@@ -9,6 +9,7 @@ use App\Core\Deck\Entity\DeckCard;
 use App\Core\Game\Entity\Classification;
 use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
+use App\Core\Card\Legality\CardLegalityResolver;
 use App\Core\Math\Hypergeometric;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Exception\InvalidSideboardSubstitutionException;
@@ -24,6 +25,9 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckAnalyse;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundSideboardSubstitution;
+use App\Plugin\Riftbound\Service\DeckBuild\RiftboundDomainIdentity;
+use App\Plugin\Riftbound\Service\RiftboundDeckLegality;
+use App\Repository\CardLegalityRepository;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -116,9 +120,16 @@ final class RiftboundDeckAnalyseTest extends TestCase
                 $hypergeometric,
                 $profiler,
                 new RiftboundCardAstReader(\dirname(__DIR__, 2) . '/Fixtures/CardAst'),
+                new RiftboundDomainIdentity(),
             ),
             new RiftboundSupplyKpi($profiler),
             new RiftboundSideboardSubstitution(),
+            // Le deck de fixture n'a pas de `Game`, donc aucun format n'est atteignable :
+            // la légalité retombe sur `Card::$banned`, et le dépôt n'est jamais interrogé.
+            new RiftboundDeckLegality(
+                new RiftboundDomainIdentity(),
+                new CardLegalityResolver($this->createStub(CardLegalityRepository::class)),
+            ),
         );
         $this->deck = $this->buildDeck();
     }

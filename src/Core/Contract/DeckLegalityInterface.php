@@ -24,8 +24,14 @@ interface DeckLegalityInterface
      * a chargées pour les afficher, et une seconde requête donnerait deux lectures d'un
      * même deck qui peuvent diverger.
      *
+     * `$format` nomme le format dont on veut la légalité (`103.2.e` en Riftbound, et
+     * l'équivalent partout ailleurs : tout TCG définit la légalité par format). `null`
+     * demande la seule réponse qu'un projet mono-format peut donner — celle du drapeau
+     * `Card::$banned`, qui ne nomme aucun format. Un plugin dont le jeu n'aurait pas de
+     * format l'ignore.
+     *
      * @param array<string, \App\Core\Deck\Entity\DeckCard[]> $sections
      * @return LegalityCheck[]
      */
-    public function checks(Deck $deck, array $sections): array;
+    public function checks(Deck $deck, array $sections, ?string $format = null): array;
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service;
 
+use App\Core\Card\Legality\CardLegalityResolver;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Deck\Legality\LegalityCheck;
@@ -11,6 +12,7 @@ use App\Core\Game\Entity\Domain;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Service\DeckBuild\RiftboundDomainIdentity;
 use App\Plugin\Riftbound\Service\RiftboundDeckLegality;
+use App\Repository\CardLegalityRepository;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -92,7 +94,7 @@ final class RiftboundDeckLegalityTest extends TestCase
 
     /**
      * Le règlement ne mentionne le sideboard **nulle part** — vérifié, zéro occurrence. La
-     * ligne doit donc sortir sans numéro de règle et en `UNKNOWN` : un `PASS` présenterait
+     * ligne doit donc sortir sans numéro de règle et en `OPEN` : un `PASS` présenterait
      * une supposition comme une vérification, et une taille maximale inventée écrirait une
      * règle de jeu dans un service d'affichage.
      */
@@ -100,7 +102,7 @@ final class RiftboundDeckLegalityTest extends TestCase
     {
         $check = $this->find($this->checksFor(['sideboard' => $this->lines(8)]), 'Sideboard');
 
-        self::assertSame(LegalityCheck::UNKNOWN, $check->status);
+        self::assertSame(LegalityCheck::OPEN, $check->status);
         self::assertNull($check->rule);
     }
 
@@ -207,7 +209,13 @@ final class RiftboundDeckLegalityTest extends TestCase
      */
     private function checksFor(array $sections, ?Deck $deck = null): array
     {
-        return (new RiftboundDeckLegality(new RiftboundDomainIdentity()))
+        // Les decks de ce test n'ont pas de `Game`, donc aucun format n'est atteignable et le
+        // résolveur n'est jamais interrogé : la ligne « banned » retombe sur `Card::$banned`,
+        // qui est précisément ce que ces cas vérifient. Le dépôt est simulé pour construire le
+        // résolveur, pas pour répondre.
+        $resolver = new CardLegalityResolver($this->createStub(CardLegalityRepository::class));
+
+        return (new RiftboundDeckLegality(new RiftboundDomainIdentity(), $resolver))
             ->checks($deck ?? new Deck(), $sections);
     }
 
