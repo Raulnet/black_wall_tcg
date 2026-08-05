@@ -263,13 +263,56 @@ pas une propriété du KPI, et quatre listes de plus l'ont défaite.
 > commande voit le premier et ne voit pas le second, ce que
 > [la roadmap](roadmap.md#etape-0) note comme la limite connue de ce garde.
 
+<a id="grantingcopies"></a>
+### `grantingCopies` — les copies qui **accordent** au lieu de porter
+
+Tout le reste de ce KPI lit des caractéristiques **imprimées**. Ça a laissé un trou, et il a
+fallu qu'un deck tombe dedans pour qu'on le chiffre : le Kennen Draft du corpus sort à
+`assaultCopies: 0`, `mightyCopies: 0`, `byKeyword: []` — et son plan de combat entier consiste
+à distribuer `[Assault 2]`, par son Legend à chaque tour et par ses Gust Monk. Les trois
+chiffres sont vrais de ses caractéristiques imprimées et faux du deck.
+
+La mesure, prise le 2026-08-05 sur les 1 180 cartes du corpus : **89 accordent un mot-clé**.
+
+| Mot-clé | Imprimé sur | Accordé par | dont à une **autre** cible |
+|---|---|---|---|
+| `assault` | 29 | **25** | 13 |
+| `ganking` | 26 | **28** | 8 |
+| `deflect` | 43 | 18 | 4 |
+| `shield` | 23 | 11 | 6 |
+| `tank` | 23 | **6** | **6** |
+
+Pour l'Assault, presque autant de cartes l'accordent qu'il n'y en a à le porter ; aucune des
+six qui accordent Tank ne se l'accorde à elle-même. La lecture imprimée voyait un peu plus de
+la moitié de la mécanique.
+
+**Pourquoi c'est un champ à part et pas une correction des totaux.** Le Might qui *résulte*
+d'un octroi dépend d'un plateau et d'un choix — c'est de l'état de jeu, exactement la ligne
+que trace le KPI 18, et rien d'octroyé n'entre dans `attackMight` ni `defenceMight`. Mais
+*combien de copies d'un octroyeur un deck contient* est une propriété de composition, au même
+titre que combien en impriment le mot-clé : l'argument de l'état de jeu exclut l'effet, jamais
+le comptage. D'où un champ séparé, jamais sommé — la forme que
+[`limits.md`](limits.md#empower) avait déjà tranchée pour `Empower`.
+
+**`toOthers` est porté séparément** parce que les deux faits ne se valent pas : 59 des 109
+octrois du corpus visent `self`, et une unité qui se donne Assault à elle-même est presque un
+mot-clé imprimé avec une clause, là où celle qui le donne à une voisine est un service que le
+reste du deck peut utiliser. Les confondre laisserait un mur d'auto-buffs passer pour un
+moteur de soutien.
+
+**Sa population est plus large que le reste de ce KPI, exprès**, et il porte son propre
+`astCoverage` pour le dire : tout le reste ici parle d'unités, alors qu'un octroyeur est aussi
+souvent un sort. Ce qu'il ne lit pas, c'est le Legend — son octroi n'a **aucune variance de
+pioche**, et il est rapporté par le [KPI 22](kpi-permission.md#kpi-22), à côté du reste de ce
+que le Legend garantit.
+
 ### Ce que le KPI ne dit pas
 
-Tout ici est une caractéristique **imprimée**. Assault et Shield sont aussi distribués par des
-sorts à vitesse instantanée — 807.2 et 814.2 décrivent tous deux la somme des instances
-accordées —, et c'est de l'état de jeu, pas de la composition : la même ligne que trace le
-KPI 18. Et comme lui, tous les nombres portent sur des cartes seules, jamais sur un plateau
-choisi.
+Tous les chiffres de **Might** ici sont des caractéristiques imprimées, et le restent : ce que
+`grantingCopies` ajoute est un décompte de cartes, jamais un Might. Combien de Might un octroi
+met réellement sur la table dépend d'un plateau et d'un choix, et ça n'est pas de la
+composition. Comme pour le KPI 18, tous les nombres portent sur des cartes seules, jamais sur
+un plateau choisi.
 
 <a id="kpi-23"></a>
 ## KPI 23 — les réponses

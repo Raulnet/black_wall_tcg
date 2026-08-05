@@ -98,6 +98,12 @@ final class RiftboundDeckAnalyseTest extends TestCase
     private const POWER_WELL = 'ogn-302-298';
     /** KPI 26 — a Battlefield ending the game outright, which is not a point. */
     private const GRAND_HALL = 'ogn-303-298';
+    /** KPI 21 — grants `Assault 2` to a chosen unit: a granter, printing nothing itself. */
+    private const WAR_DRUMMER = 'ogn-028-298';
+    /** KPI 21 — grants Tank to **itself**, and without an amount. The other half of the split. */
+    private const DUG_IN_SENTRY = 'ogn-029-298';
+    /** KPI 22 — a Legend whose activated ability hands out `Assault 2`, drawn by nobody. */
+    private const TEMPEST_LEGEND = 'ogn-201-298';
 
     private RiftboundDeckAnalyse $analyser;
     private Deck $deck;
@@ -871,6 +877,74 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
+     * KPI 21 — le deck dont le plan de combat est **octroyé**, et que le KPI chiffrait à zéro.
+     *
+     * Les trois assertions de tête sont l'aveu : aucune unité n'imprime Assault, donc
+     * `assaultCopies` vaut 0 et `attackMight` égale le Might imprimé. C'est vrai des
+     * caractéristiques imprimées et faux du deck, et c'est exactement ce qui rendait un deck
+     * réel illisible (`limits.md#mots-cles-octroyes`).
+     *
+     * `grantingCopies` répond à côté, jamais dedans : 3 War Drummer accordent Assault à une
+     * autre unité, 2 Dug-In Sentry se donnent Tank à elles-mêmes. 5 copies au total, dont 3
+     * seulement rendent service au reste du deck.
+     */
+    public function test_it_counts_the_copies_that_grant_a_combat_keyword(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithGrantedKeywords())->combatModifiers;
+
+        self::assertSame(0, $result['assaultCopies'], 'Not one unit prints it.');
+        self::assertSame($result['printedMight'], $result['attackMight'], 'Nothing granted is summed in.');
+        self::assertSame([], $result['byKeyword'], 'byKeyword is printed keywords only.');
+
+        $granting = $result['grantingCopies'];
+        self::assertSame(5, $granting['copies'], '3 War Drummer + 2 Dug-In Sentry.');
+        self::assertSame(3, $granting['toOthers'], 'The Sentry only ever buffs itself.');
+        self::assertSame(['assault', 'tank'], array_keys($granting['byKeyword']));
+        self::assertSame(
+            ['copies' => 3, 'cards' => 1, 'toOthers' => 3],
+            $granting['byKeyword']['assault'],
+        );
+        self::assertSame(
+            ['copies' => 2, 'cards' => 1, 'toOthers' => 0],
+            $granting['byKeyword']['tank'],
+            'A grant to self is counted, and counted apart.',
+        );
+    }
+
+    /**
+     * KPI 21 — `grantingCopies` lit le main deck entier, pas les seules unités : un octroyeur
+     * est aussi souvent un sort, et le Tank du corpus n'est accordé par aucune carte à
+     * elle-même. Il porte donc son propre `astCoverage` plutôt que d'emprunter celui des
+     * unités, qui compte 3 lignes là où celui-ci en compte 4.
+     *
+     * Et il ne compte que les cinq mots-clés de combat : les 3 Ionian Blade accordent Flow,
+     * qui est une permission de jeu et n'a rien à faire dans une lecture du combat.
+     *
+     * Les deux `astCoverage` divergent sur les deux nombres, et c'est la démonstration : le
+     * gear entre dans la population des octrois et pas dans celle des unités, et Poro Snack —
+     * qui n'a aucun artefact — est compté comme lisible par ni l'un ni l'autre. Une carte sans
+     * AST lit comme n'octroyant rien, ce qui sous-compte et ne sur-compte jamais.
+     */
+    public function test_the_granting_population_is_the_main_deck_and_the_combat_keywords(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithGrantedKeywords())->combatModifiers;
+
+        self::assertSame(['cards' => 4, 'withAst' => 3], $result['grantingCopies']['astCoverage']);
+        self::assertSame(['cards' => 3, 'withAst' => 2], $result['astCoverage'], 'Units only.');
+        self::assertArrayNotHasKey('flow', $result['grantingCopies']['byKeyword']);
+    }
+
+    /** KPI 21 — un deck sans un seul octroyeur rend des compteurs à zéro, pas une absence. */
+    public function test_a_deck_granting_nothing_reports_zero_rather_than_nothing(): void
+    {
+        $granting = $this->analyser->analyse($this->deck)->combatModifiers['grantingCopies'];
+
+        self::assertSame(0, $granting['copies']);
+        self::assertSame(0, $granting['toOthers']);
+        self::assertSame([], $granting['byKeyword']);
+    }
+
+    /**
      * KPI 21 — the same threshold KPI 18 reports, read once neutrally and once as an
      * attacker. At 2 runes only the two 1-cost units are payable, so the reach is Sai Scout's
      * 2 Might — or 4 once its Assault applies. Annie arrives at 4 runes and takes the
@@ -1014,6 +1088,30 @@ final class RiftboundDeckAnalyseTest extends TestCase
         self::assertNull($result['abilities'][1]['availableFromTurn'], 'A trigger is not paid for.');
         self::assertSame(1, $result['engineFromTurn']);
         self::assertSame(1, $result['openAbilities']);
+
+        self::assertSame([], $activated['grantedKeywordIds'], 'This one makes a token.');
+    }
+
+    /**
+     * KPI 22 — quel mot-clé une ability de Legend accorde.
+     *
+     * C'est la seule instance de la mécanique **sans aucune variance de pioche** : le Legend
+     * est en jeu dès le tour 1 de chaque partie (174.2.b), donc son octroi est acquis là où
+     * celui d'une carte dépend d'un tirage. `grantingCopies` lit le main deck et ne peut par
+     * construction pas le voir — un Legend n'est pas une carte du deck qu'il contraint.
+     *
+     * La frontière que le KPI 22 se donne tient : dire *quel* mot-clé est accordé se lit dans
+     * l'artefact, au même titre que le coût et le moment. Dire si l'activer vaut un tour
+     * resterait une décision, et n'est toujours pas ici.
+     */
+    public function test_it_reads_the_keyword_a_legend_ability_grants(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithGrantedKeywords())->legendProfile;
+
+        self::assertCount(1, $result['abilities']);
+        self::assertSame(['assault'], $result['abilities'][0]['grantedKeywordIds']);
+        self::assertSame(1, $result['abilities'][0]['availableFromTurn'], 'Exhaust only, so turn 1.');
+        self::assertSame(['action'], $result['abilities'][0]['permissiveKeywordIds']);
     }
 
     /**
@@ -2517,6 +2615,34 @@ final class RiftboundDeckAnalyseTest extends TestCase
      * @param list<Domain> $domains
      * @param list<string> $classifications card type first, then the super types
      */
+    /**
+     * Un deck dont le plan de combat est **octroyé** et non imprimé — la forme que le KPI 21
+     * chiffrait à zéro avant que `grantingCopies` existe.
+     *
+     * Aucune de ses unités ne porte Assault : 3 War Drummer l'accordent à une autre unité,
+     * 2 Dug-In Sentry se l'accordent à elles-mêmes en Tank, et 3 Ionian Blade accordent Flow,
+     * qui n'est pas un mot-clé de combat et ne doit donc rien compter. Le Legend, lui, en
+     * accorde aussi — et n'appartient à aucune des populations de ce KPI.
+     */
+    private function deckWithGrantedKeywords(): Deck
+    {
+        $deck = (new Deck())->setName('Granted')->setGame((new Game())->setSlug('riftbound'));
+        $fury = $this->domain('fury');
+        $chaos = $this->domain('chaos');
+
+        $this->addCard($deck, 'main', 3, self::WAR_DRUMMER, 'War Drummer', 2, null, [$chaos], ['unit'], 2);
+        $this->addCard($deck, 'main', 2, self::DUG_IN_SENTRY, 'Dug-In Sentry', 2, null, [$chaos], ['unit'], 3);
+        $this->addCard($deck, 'main', 3, self::BLADE, 'Ionian Blade', 2, null, [$chaos], ['gear']);
+        $this->addCard($deck, 'main', 32, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit'], 1);
+
+        $this->addCard($deck, 'rune', 6, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
+        $this->addCard($deck, 'rune', 6, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
+
+        $this->addCard($deck, 'legend', 1, self::TEMPEST_LEGEND, 'Tempest', null, null, [$fury, $chaos], ['legend']);
+
+        return $deck;
+    }
+
     /**
      * The base deck with the spell-return enabler swapped for a play-from-trash one, so the
      * two shapes are measured on the same composition and only the effect differs.

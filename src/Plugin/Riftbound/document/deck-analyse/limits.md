@@ -284,6 +284,7 @@ veut, mais elle ne peut pas disparaître. Si la commande en signale une famille 
 ne nomme pas, c'est le document qui est en retard, pas la commande.
 
 <a id="empower"></a>
+<a id="empower"></a>
 ## `Empower` — 51 cartes, et ce que la mesure a corrigé de ma première lecture
 
 **Trouvé par un guide de joueur** (`ambessa_fox_and_wolf`), pas par le code. Son auteur désigne
@@ -344,6 +345,66 @@ l'[index](#mecaniques-ecartees).
 Ce que le guide décrivait comme « nos unités sont gigantesques » reste vrai à sa table et faux
 dans la mesure : `meanMight = 3,35` contre une médiane de corpus à 3,43. L'écart entre sa
 perception et le chiffre est exactement la taille de ce trou.
+
+<a id="mots-cles-octroyes"></a>
+## Les mots-clés **octroyés** — mesuré à 89 cartes, et corrigé (2026-08-05)
+
+**Trouvé en lisant un deck, pas en lisant le code** — comme `Empower`, et c'est la deuxième
+fois. Le `Kennen Draft` du corpus sortait à `assaultCopies: 0`, `mightyCopies: 0`,
+`byKeyword: []`, et la lecture qu'on en tirait était « un deck de 21 petits corps sans un seul
+moyen de gagner un échange ». Le deck distribue `[Assault 2]` par son Legend à chaque tour et
+par ses 2 Gust Monk. Les trois chiffres décrivaient exactement ses caractéristiques imprimées,
+et l'inverse de son plan.
+
+### Ce que ça coûtait, en cartes
+
+La raison pour laquelle le trou est resté ouvert est qu'il n'avait jamais été chiffré. Mesuré
+sur les 1 180 cartes du corpus : **89 portent un nœud `grant_keyword`**, 109 nœuds en tout.
+
+| Mot-clé | Imprimé sur | Accordé par | dont à une autre cible |
+|---|---|---|---|
+| `assault` | 29 | **25** | 13 |
+| `ganking` | 26 | **28** | 8 |
+| `deflect` | 43 | 18 | 4 |
+| `shield` | 23 | 11 | 6 |
+| `tank` | 23 | **6** | **6** |
+
+C'est l'écart avec `Empower` qui a fait trancher dans l'autre sens : 51 cartes portaient une
+capacité `Empower` mais **2 seulement** accordaient du Might, ce qui rangeait le chantier
+derrière onze autres. Ici la mécanique est entière — pour l'Assault, presque autant de cartes
+l'accordent qu'il n'y en a à le porter.
+
+### Ce qui a été construit, et ce qui ne l'a pas été
+
+**Construit** : `RiftboundCardProfile::$grantedKeywords` (lu du `grantedKeywordId` que
+l'artefact portait depuis toujours et que personne ne lisait), `grantingCopies` dans le
+[KPI 21](kpi-board.md#grantingcopies), `grantedKeywordIds` dans le
+[KPI 22](kpi-permission.md#kpi-22) pour le Legend, dont l'octroi est la seule instance de la
+mécanique sans variance de pioche.
+
+**Pas construit, et c'est la même frontière qu'avant** : rien d'octroyé n'entre dans
+`attackMight`, `defenceMight` ni `byKeyword`. Le Might qui résulte d'un octroi dépend d'un
+plateau et d'un choix — état de jeu, pas composition. Ce qui a changé n'est pas cette ligne
+mais la constatation qu'elle ne couvrait pas ce qu'on lui faisait dire : *combien de copies
+d'un octroyeur un deck contient* est aussi compositionnel que combien en impriment le mot-clé.
+L'argument excluait l'effet, jamais le comptage.
+
+**Toujours ouvert** : la fréquence. Une ability de Legend qui exhauste est limitée à une fois
+par tour, mais combien de tours elle est réellement activée reste une hypothèse stratégique, au
+même titre qu'`extraDrawsByTurn`. Et `Flow`, `Accelerate`, `Repeat`, `Vision`, `Quick-Draw`,
+`Weaponmaster` sont eux aussi accordés par des cartes du corpus (13 cartes) : ce sont des
+permissions de jeu, elles n'ont rien à faire dans une lecture du combat et aucun KPI ne les lit
+encore.
+
+### La leçon, qui n'est pas sur cette mécanique
+
+Un KPI qui rapporte sur une mécanique en n'en lisant qu'une moitié n'est pas *faux*, il est
+**incomplet en silence** — et il se lit comme complet. `assaultCopies: 0` n'a jamais prétendu
+dire autre chose que « aucune unité n'imprime Assault » ; c'est le lecteur qui y lit « ce deck
+ne modifie pas le combat », et il a raison de le faire tant que rien ne dit le contraire à côté.
+La règle de l'[index](#mecaniques-ecartees) — écarter est permis, écarter en silence ne l'est
+pas — vaut donc aussi pour la **moitié** d'une mécanique, pas seulement pour une mécanique
+entière.
 
 <a id="pistes"></a>
 ## Pistes d'extension

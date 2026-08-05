@@ -185,8 +185,16 @@ tient **sans piocher**, et c'est le seul endroit de l'analyse où une telle chos
 
 ## Ce que les deux KPI ne disent pas
 
-- **Ce que fait l'ability.** Le KPI 22 rapporte le coût et le moment, jamais l'effet : celui-ci
-  vit dans l'AST, et savoir si l'activer vaut un tour est une décision.
+- **Ce que fait l'ability — sauf le mot-clé qu'elle accorde.** Le KPI 22 rapporte le coût et le
+  moment, et depuis le 2026-08-05 `grantedKeywordIds` : *quel* mot-clé une ability distribue se
+  lit dans l'artefact (`grantedKeywordId`), au même titre que son coût et son moment. Savoir si
+  l'activer vaut un tour reste une décision, et n'est toujours pas ici — c'est la frontière, et
+  elle n'a pas bougé. Le reste de l'effet non plus.
+
+  Ce champ existe parce que l'octroi d'un Legend est la seule instance de la mécanique **sans
+  aucune variance de pioche** : le Legend est en jeu dès le tour 1 de chaque partie (174.2.b).
+  `grantingCopies` du [KPI 21](kpi-board.md#grantingcopies) compte le main deck et ne peut donc
+  par construction pas le voir — un Legend n'est pas une carte du deck qu'il contraint.
 - **À quelle fréquence elle est payée.** La plupart des abilities de Legend coûtent un exhaust,
   ce qui les limite à une fois par tour ; combien de tours elle est réellement activée est une
   hypothèse stratégique, au même titre qu'`extraDrawsByTurn`.

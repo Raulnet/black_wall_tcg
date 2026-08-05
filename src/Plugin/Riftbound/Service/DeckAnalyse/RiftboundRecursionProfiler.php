@@ -80,6 +80,7 @@ final class RiftboundRecursionProfiler
             astAvailable: $ast !== null,
             printedKeywords: is_array($abilities) ? $this->collectPrintedKeywords($abilities) : [],
             abilityKeywordIds: is_array($abilities) ? $this->collectAbilityKeywords($abilities) : [],
+            grantedKeywords: is_array($abilities) ? $this->collectGrantedKeywords($abilities) : [],
             removal: is_array($abilities) ? $this->collectRemoval($abilities) : [],
             tokens: is_array($abilities) ? $this->collectTokens($abilities) : [],
             counters: is_array($abilities) ? $this->countCounters($abilities) : 0,
@@ -723,6 +724,60 @@ final class RiftboundRecursionProfiler
         }
 
         return $keywords;
+    }
+
+    /**
+     * The keywords this card hands to **something else** — the mirror of
+     * `collectPrintedKeywords()`, and the half of the mechanic no reader had.
+     *
+     * The discriminator is the node, not the ability: a grant sits under
+     * `operation: "grant_keyword"` wherever the effect lives — a Legend's activated ability,
+     * a spell's resolution, a unit's trigger — so this walks rather than reading the top
+     * level. `grantedKeywordId` is the artifact's own field; nothing is inferred from text.
+     *
+     * **`toSelf` is not a detail.** 59 of the 109 grants in the corpus point at `self`: a unit
+     * conditionally giving *itself* Assault is nearly a printed keyword, while one giving it
+     * to a chosen friend is a deck-wide effect. Folding the two together would let a wall of
+     * self-buffs read as a support engine, so the split is carried and the readers decide.
+     *
+     * The value is stored **raw**, `null` included, for the same reason
+     * `collectPrintedKeywords()` does: an omitted X means 1 under rules 807.1.b.3 /
+     * 809.1.b.3 / 814.1.b.3, and `RiftboundCardProfile::grantedValue()` is the one place that
+     * says so. 84 of the 109 grants carry no amount at all, most of them keywords that take
+     * no X (Tank, Ganking) — inventing a 1 here would make those look parametrized.
+     *
+     * Measured on the corpus: **89 cards of 1 180** grant at least one keyword. For Assault
+     * that is 25 cards against 29 printing it, so the printed-only reading saw a little over
+     * half the mechanic. See `document/deck-analyse/limits.md#mots-cles-octroyes`.
+     *
+     * @param array<array-key, mixed> $abilities
+     *
+     * @return list<array{keywordId: string, amount: int|null, toSelf: bool}>
+     */
+    private function collectGrantedKeywords(array $abilities): array
+    {
+        $grants = static fn (array $node): bool => ($node['operation'] ?? null) === 'grant_keyword';
+
+        $granted = [];
+        foreach ($this->findNodes($abilities, $grants) as $node) {
+            $keywordId = $node['grantedKeywordId'] ?? null;
+            if (!is_string($keywordId)) {
+                continue;
+            }
+
+            $amount = $node['amount'] ?? null;
+            $constant = is_array($amount) && ($amount['kind'] ?? null) === 'constant'
+                ? $amount['amount'] ?? null
+                : null;
+
+            $granted[] = [
+                'keywordId' => $keywordId,
+                'amount' => is_int($constant) ? $constant : null,
+                'toSelf' => (($node['target'] ?? [])['determiner'] ?? null) === 'self',
+            ];
+        }
+
+        return $granted;
     }
 
     /**

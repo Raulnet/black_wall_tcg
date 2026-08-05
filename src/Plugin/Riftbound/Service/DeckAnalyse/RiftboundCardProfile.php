@@ -32,8 +32,12 @@ final readonly class RiftboundCardProfile
      *   on the opponent's turn, `[Reaction]` on an activated ability needs the permanent to
      *   already be on the board.
      *
-     * Neither collection holds a keyword the card *grants* to something else: those sit
-     * under `grantedKeywordId` in the artifact, and granting Tank is not having it.
+     * Neither collection holds a keyword the card *grants* to something else — granting Tank
+     * is not having it, and that distinction is why they are three collections and not one.
+     * The grants are `$grantedKeywords`, read from the same `grantedKeywordId` the artifact
+     * has always carried; until 2026-08-05 nothing read it, and a deck whose whole combat
+     * plan was granted rather than printed measured as having none
+     * (`document/deck-analyse/limits.md#mots-cles-octroyes`).
      *
      * @param list<string>                  $cardTypeIds     printed card types (`unit`, `spell`, `gear`...)
      * @param list<string>                  $tagIds          slugified printed tags
@@ -44,6 +48,9 @@ final readonly class RiftboundCardProfile
      * @param bool                          $conditionalDraw   the card also draws behind a trigger or a cost
      * @param array<string, int|null>       $printedKeywords   keyword id => printed value, `null` when omitted
      * @param list<string>                  $abilityKeywordIds permissive keywords carried by an ability
+     * @param list<array{keywordId: string, amount: int|null, toSelf: bool}> $grantedKeywords
+     *                                                         keywords this card hands out, and
+     *                                                         whether it hands them to itself
      * @param list<array{effectId: string, amount: int|null, conditional: bool}> $removal
      *                                                         effects that remove or neutralise an
      *                                                         enemy unit on the board
@@ -84,6 +91,7 @@ final readonly class RiftboundCardProfile
         public bool $astAvailable,
         public array $printedKeywords = [],
         public array $abilityKeywordIds = [],
+        public array $grantedKeywords = [],
         public array $removal = [],
         public array $tokens = [],
         public int $counters = 0,
@@ -181,6 +189,50 @@ final readonly class RiftboundCardProfile
         }
 
         return $this->printedKeywords[$keywordId] ?? 1;
+    }
+
+    /**
+     * The keywords this card hands out, deduplicated, optionally only those it hands to
+     * something **other than itself**.
+     *
+     * The default includes self-grants because "which keywords does this card put into play"
+     * is the whole question for a coverage count; `$toOthersOnly` answers the narrower one a
+     * support reading needs, where a unit buffing itself is not a service to the deck.
+     *
+     * @return list<string>
+     */
+    public function grantedKeywordIds(bool $toOthersOnly = false): array
+    {
+        $ids = [];
+        foreach ($this->grantedKeywords as $grant) {
+            if ($toOthersOnly && $grant['toSelf']) {
+                continue;
+            }
+
+            $ids[] = $grant['keywordId'];
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * The largest amount this card grants of one keyword, `0` when it never grants it.
+     *
+     * An omitted X counts as 1, the same rules and the same reasoning as
+     * `keywordValue()` — and the same single place to say it. The **largest** rather than the
+     * sum: a card with two branches grants one of them per resolution, so summing would
+     * describe a resolution that never happens.
+     */
+    public function grantedValue(string $keywordId): int
+    {
+        $value = 0;
+        foreach ($this->grantedKeywords as $grant) {
+            if ($grant['keywordId'] === $keywordId) {
+                $value = max($value, $grant['amount'] ?? 1);
+            }
+        }
+
+        return $value;
     }
 
     /**

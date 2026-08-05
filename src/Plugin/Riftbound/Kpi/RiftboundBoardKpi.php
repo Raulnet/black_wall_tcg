@@ -342,10 +342,31 @@ final class RiftboundBoardKpi
      * (809.1.c) taxes the opponent for targeting. They change who dies, not how much Might is
      * on the table, and summing them into a Might figure would invent a currency.
      *
-     * **What it is not.** Everything here is a printed characteristic. Assault and Shield are
-     * also handed out by spells at instant speed (807.2, 814.2 both describe summing granted
-     * instances) and that is board state, not composition — the same line KPI 18 draws. And
-     * as there, the numbers are about single cards, never a chosen board.
+     * **What it is not.** Every *Might* figure here is a printed characteristic. Assault and
+     * Shield are also handed out by spells at instant speed (807.2, 814.2 both describe
+     * summing granted instances), and the Might that results from one is board state, not
+     * composition — the same line KPI 18 draws. Nothing granted is folded into `attackMight`
+     * or `defenceMight`, and that has not changed.
+     *
+     * **What `grantingCopies` adds, and why it is not the same claim.** *How many copies of a
+     * granter the deck contains* is composition, exactly as much as how many print the
+     * keyword — the board-state argument rules out the effect, never the count. It is
+     * therefore a separate field, never summed with the Might, which is the shape
+     * `limits.md` settled on for `Empower` before anything was built for it.
+     *
+     * The reason it exists is a measurement: **89 corpus cards of 1 180 grant a keyword**, and
+     * for Assault that is 25 against the 29 that print it. A deck whose entire combat plan is
+     * granted — a Legend handing out `[Assault 2]` every turn, a unit paying to hand out
+     * another — read as `assaultCopies: 0`, `mightyCopies: 0`, which is true of its printed
+     * characteristics and false of the deck. Priced at zero for as long as nobody counted.
+     *
+     * **Its population is wider than the rest of this payload, on purpose.** Everything else
+     * here is about units; a granter is as often a spell, and Tank is granted by 6 cards and
+     * by none to itself. So it reads the whole main deck and carries its own `astCoverage`
+     * rather than borrowing the units' one. What it does *not* read is the Legend, whose
+     * grant has no draw variance at all — that one belongs to
+     * [KPI 22](../document/deck-analyse/kpi-permission.md#kpi-22), beside the rest of what
+     * the Legend guarantees.
      *
      * `astCoverage` is the honest gap marker: a unit whose AST was never generated reads as
      * carrying no keyword, which under-counts and never over-counts.
@@ -363,6 +384,12 @@ final class RiftboundBoardKpi
      *     becomesMightyAttacking: int,
      *     becomesMightyDefending: int,
      *     byKeyword: array<string, array{copies: int, cards: int, value: int}>,
+     *     grantingCopies: array{
+     *         copies: int,
+     *         toOthers: int,
+     *         byKeyword: array<string, array{copies: int, cards: int, toOthers: int}>,
+     *         astCoverage: array{cards: int, withAst: int}
+     *     },
      *     astCoverage: array{cards: int, withAst: int},
      *     byTurn: array<int, array{
      *         runesInPlay: int,
@@ -394,8 +421,76 @@ final class RiftboundBoardKpi
             'becomesMightyAttacking' => $totals['becomesMightyAttacking'],
             'becomesMightyDefending' => $totals['becomesMightyDefending'],
             'byKeyword' => $totals['byKeyword'],
+            'grantingCopies' => $this->grantingCopies($composition, $window),
             'astCoverage' => ['cards' => count($units), 'withAst' => $totals['withAst']],
             'byTurn' => $this->combatByTurn($units, $window),
+        ];
+    }
+
+    /**
+     * The main-deck copies that hand a combat keyword to something, split by keyword and by
+     * whether the target is the granter itself.
+     *
+     * `toSelf` is carried through because the two are different facts about a deck: a unit
+     * that conditionally gives *itself* Assault is nearly a printed keyword with a clause,
+     * while one that gives it to a chosen friend is a service the rest of the deck can use.
+     * 59 of the corpus's 109 grants point at `self`, so collapsing them would let a wall of
+     * self-buffs read as a support engine.
+     *
+     * Only `COMBAT_KEYWORDS` are counted, the same five this KPI reports on elsewhere —
+     * `Flow` and `Accelerate` are also granted by corpus cards, but they are play permissions
+     * and belong to whichever KPI reads those, not to a combat reading.
+     *
+     * @return array{
+     *     copies: int,
+     *     toOthers: int,
+     *     byKeyword: array<string, array{copies: int, cards: int, toOthers: int}>,
+     *     astCoverage: array{cards: int, withAst: int}
+     * }
+     */
+    private function grantingCopies(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $cards = $window->targetCards($composition);
+        $copies = 0;
+        $toOthers = 0;
+        $byKeyword = [];
+        $withAst = 0;
+
+        foreach ($cards as $entry) {
+            $profile = $this->recursionProfiler->profile($entry['card']);
+            $withAst += $profile->astAvailable ? 1 : 0;
+
+            $granted = array_intersect($profile->grantedKeywordIds(), self::COMBAT_KEYWORDS);
+            if ($granted === []) {
+                continue;
+            }
+
+            $quantity = $entry['quantity'];
+            $others = array_intersect($profile->grantedKeywordIds(true), self::COMBAT_KEYWORDS);
+
+            $copies += $quantity;
+            $toOthers += $others === [] ? 0 : $quantity;
+
+            foreach ($granted as $keywordId) {
+                $seen = $byKeyword[$keywordId] ?? ['copies' => 0, 'cards' => 0, 'toOthers' => 0];
+                $byKeyword[$keywordId] = [
+                    'copies' => $seen['copies'] + $quantity,
+                    'cards' => $seen['cards'] + 1,
+                    'toOthers' => $seen['toOthers']
+                        + (in_array($keywordId, $others, true) ? $quantity : 0),
+                ];
+            }
+        }
+
+        ksort($byKeyword);
+
+        return [
+            'copies' => $copies,
+            'toOthers' => $toOthers,
+            'byKeyword' => $byKeyword,
+            'astCoverage' => ['cards' => count($cards), 'withAst' => $withAst],
         ];
     }
 

@@ -71,6 +71,55 @@ final class RiftboundRecursionProfilerTest extends TestCase
         self::assertFalse($this->profiler->profile($this->card('ogn-010-298', ['unit']))->hasFlow());
     }
 
+    /**
+     * The other half of the same coin: granting is invisible to `printedKeywords`, and it has
+     * to be *visible* somewhere. Until 2026-08-05 it was visible nowhere, and a deck whose
+     * whole combat plan was granted rather than printed measured as having none.
+     *
+     * The fixture grants `Assault 2` to a chosen unit, so the keyword is not the card's own —
+     * `keywordValue()` must stay at 0 while `grantedValue()` answers 2.
+     */
+    public function test_it_reads_a_granted_keyword_without_confusing_it_for_a_printed_one(): void
+    {
+        $profile = $this->profiler->profile($this->card('ogn-028-298', ['unit']));
+
+        self::assertSame(['assault'], $profile->grantedKeywordIds());
+        self::assertSame(2, $profile->grantedValue('assault'));
+        self::assertSame(0, $profile->keywordValue('assault'), 'Granting Assault is not having it.');
+        self::assertSame([], $profile->printedKeywords);
+    }
+
+    /**
+     * A unit handing the keyword to **itself** is nearly a printed keyword with a clause; one
+     * handing it to a friend is a service to the rest of the deck. 59 of the corpus's 109
+     * grants point at `self`, so collapsing the two would let a wall of self-buffs read as a
+     * support engine.
+     *
+     * The fixture also carries no amount, which is the majority shape (84 of 109): Tank takes
+     * no X, and rule 815 gives it none. `grantedValue()` still answers 1 there, the same
+     * convention `keywordValue()` applies to an omitted X (807.1.b.3 and its siblings).
+     */
+    public function test_it_separates_a_grant_to_itself_from_a_grant_to_another(): void
+    {
+        $itself = $this->profiler->profile($this->card('ogn-029-298', ['unit']));
+
+        self::assertSame(['tank'], $itself->grantedKeywordIds());
+        self::assertSame([], $itself->grantedKeywordIds(toOthersOnly: true));
+        self::assertSame(1, $itself->grantedValue('tank'), 'No amount in the artifact means 1.');
+
+        $others = $this->profiler->profile($this->card('ogn-028-298', ['unit']));
+        self::assertSame(['assault'], $others->grantedKeywordIds(toOthersOnly: true));
+    }
+
+    /** A card that grants nothing reports nothing, rather than a zero for every keyword. */
+    public function test_a_card_that_grants_nothing_has_no_granted_keywords(): void
+    {
+        $profile = $this->profiler->profile($this->card('ogn-001-298', ['spell']));
+
+        self::assertSame([], $profile->grantedKeywords);
+        self::assertSame(0, $profile->grantedValue('assault'));
+    }
+
     public function test_a_card_without_an_artifact_is_marked_unavailable(): void
     {
         $profile = $this->profiler->profile($this->card('ogn-999-298', ['unit']));

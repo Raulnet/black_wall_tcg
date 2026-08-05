@@ -122,8 +122,21 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
      *   champs. Deux champs s'ajoutent à côté, jamais sommés : `scaledTokens` (un jeton qui
      *   **copie** n'a pas de Might connu, jumeau de `scaledCards`) et
      *   `alwaysAvailableTokenCards` (un moteur qu'aucune main n'a à trouver).
+     * - `3.3` — les KPI 21 et 22 lisent les mots-clés **octroyés**, et pas seulement imprimés
+     *   ([`limits.md#mots-cles-octroyes`](../../document/deck-analyse/limits.md#mots-cles-octroyes)).
+     *   Mineur, et le mot est mérité : **aucune valeur existante ne bouge** — rien d'octroyé
+     *   n'entre dans `attackMight`, `defenceMight` ni `byKeyword`, parce que le Might qui
+     *   résulte d'un octroi dépend d'un plateau et d'un choix. Ce sont deux champs à côté :
+     *   `combatModifiers.grantingCopies` (les copies du main deck qui accordent un des cinq
+     *   mots-clés de combat, avec `toOthers` pour séparer l'auto-buff du service rendu au
+     *   deck) et `legendProfile.abilities[].grantedKeywordIds`, le seul octroi sans variance
+     *   de pioche puisqu'un Legend est en jeu dès le tour 1 (174.2.b).
+     *   Chiffré avant d'être construit, ce qui est la raison de le construire : **89 cartes du
+     *   corpus sur 1 180 accordent un mot-clé**, et pour l'Assault c'est 25 contre les 29 qui
+     *   l'impriment. La lecture imprimée en voyait un peu plus de la moitié — le `Kennen Draft`
+     *   sortait à `assaultCopies: 0` avec un plan de combat entièrement fondé sur l'octroi.
      */
-    public const ALGORITHM_VERSION = '3.2';
+    public const ALGORITHM_VERSION = '3.3';
 
     /** The section ids of the stored composition snapshot, in deck-list order. */
     private const SNAPSHOT_SECTIONS = ['legend', 'champion', 'main', 'rune', 'battlefield', 'sideboard'];

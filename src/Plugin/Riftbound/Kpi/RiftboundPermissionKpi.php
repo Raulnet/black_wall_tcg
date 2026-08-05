@@ -221,6 +221,7 @@ final class RiftboundPermissionKpi
      *         cost: int,
      *         exhausts: bool,
      *         permissiveKeywordIds: list<string>,
+     *         grantedKeywordIds: list<string>,
      *         availableFromTurn: int|null
      *     }>,
      *     engineFromTurn: int|null,
@@ -589,6 +590,7 @@ final class RiftboundPermissionKpi
      *     cost: int,
      *     exhausts: bool,
      *     permissiveKeywordIds: list<string>,
+     *     grantedKeywordIds: list<string>,
      *     availableFromTurn: int|null
      * }>
      */
@@ -617,11 +619,44 @@ final class RiftboundPermissionKpi
                 'cost' => $runes,
                 'exhausts' => $cost['exhausts'],
                 'permissiveKeywordIds' => $this->stringList($ability['permissiveKeywordIds'] ?? []),
+                'grantedKeywordIds' => $this->grantedKeywordIds($ability),
                 'availableFromTurn' => $kind === 'activated' ? $this->firstTurnAffording($runes, $window) : null,
             ];
         }
 
         return $read;
+    }
+
+    /**
+     * The keywords one Legend ability hands out.
+     *
+     * **This does not cross the line the section below draws.** Saying *which keyword* an
+     * ability grants is reading the artifact's `grantedKeywordId`, the same kind of fact as
+     * its cost and its timing. Saying whether activating it is worth a turn would be a
+     * decision, and that is still not here.
+     *
+     * It earns its place because a Legend's grant is the one instance of the mechanic with
+     * **no draw variance at all**: it is in play from turn 1 of every game, in every deck
+     * running that Legend. `RiftboundBoardKpi::grantingCopies()` counts the main deck, which
+     * by construction cannot see it — a Legend is not a card of the deck it constrains.
+     *
+     * @param array<array-key, mixed> $ability
+     *
+     * @return list<string>
+     */
+    private function grantedKeywordIds(array $ability): array
+    {
+        $ids = [];
+        array_walk_recursive(
+            $ability,
+            static function ($value, $key) use (&$ids): void {
+                if ($key === 'grantedKeywordId' && is_string($value)) {
+                    $ids[] = $value;
+                }
+            },
+        );
+
+        return array_values(array_unique($ids));
     }
 
     /**
