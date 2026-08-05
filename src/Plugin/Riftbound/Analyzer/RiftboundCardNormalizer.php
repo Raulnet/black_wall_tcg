@@ -9,6 +9,21 @@ use InvalidArgumentException;
 final class RiftboundCardNormalizer
 {
     /**
+     * The closed set of printed card types, id => the label the corpus itself gives it.
+     * Used only to repair `cardType.type` from the printed type line (see
+     * `repairedCardTypes()`); the ids and labels are copied from the source data, they are
+     * not invented here.
+     */
+    private const CARD_TYPE_LABELS = [
+        'unit' => 'Unité (Unit)',
+        'gear' => 'Équipement (Gear)',
+        'spell' => 'Sort (Spell)',
+        'rune' => 'Rune',
+        'legend' => 'Légende (Legend)',
+        'battlefield' => 'Champ de bataille (Battlefield)',
+    ];
+
+    /**
      * Where `normalizeAll()` writes. Exposed so callers report the real path instead of
      * rebuilding their own guess.
      */
@@ -142,8 +157,9 @@ final class RiftboundCardNormalizer
             'set' => $this->normalizeSingleValue($source['set']['value'] ?? null),
 
             'classification' => [
-                'cardTypes' => $this->normalizeValues(
-                    $source['cardType']['type'] ?? []
+                'cardTypes' => $this->repairedCardTypes(
+                    $this->normalizeValues($source['cardType']['type'] ?? []),
+                    $source
                 ),
                 'superTypes' => $this->normalizeValues(
                     $source['cardType']['superType'] ?? []
@@ -178,6 +194,60 @@ final class RiftboundCardNormalizer
                 ),
             ],
         ];
+    }
+
+    /**
+     * Completes `cardType.type` from the type line printed on the card itself.
+     *
+     * `cardType.type` is wrong in the source for at least one card: VEN-058/166 (Patched
+     * Porobot) is printed "Unit, Gear" and declares only `unit`, so every consumer
+     * downstream — the AST, the KPI counting gear, the browser's type filter — saw a
+     * plain unit. The card image's `accessibilityText` carries the printed type line
+     * ("Riftbound Unit, Gear: Patched Porobot.") and it is right where the structured
+     * field is wrong, on that card and on the 1 180 others.
+     *
+     * Two guardrails, because the repair reads prose:
+     *   - a name is only accepted if it is one of the six printed types
+     *     (`CARD_TYPE_LABELS`) — anything else the vendor ever writes there is ignored,
+     *     including the "None" that tokens carry;
+     *   - types are only ADDED, never removed or reordered. A structured field that says
+     *     something still wins; this only fills what it left out.
+     *
+     * Fixing it here rather than editing `cards.json`: that file is the vendor's, re-fetched
+     * whole, and a hand-edit would be lost at the next fetch without a trace in the diff.
+     *
+     * @param list<array{id: string|int|null, label: string|null}> $declared
+     * @param array<string, mixed>                                 $source
+     *
+     * @return list<array{id: string|int|null, label: string|null}>
+     */
+    private function repairedCardTypes(array $declared, array $source): array
+    {
+        $printed = $source['cardImage']['accessibilityText'] ?? null;
+
+        if (!is_string($printed) || !preg_match('/^Riftbound\s+([^:]+):/u', $printed, $matches)) {
+            return $declared;
+        }
+
+        $known = [];
+        foreach ($declared as $type) {
+            if (is_string($type['id'] ?? null)) {
+                $known[strtolower($type['id'])] = true;
+            }
+        }
+
+        foreach (explode(',', $matches[1]) as $name) {
+            $id = strtolower(trim($name));
+
+            if (!isset(self::CARD_TYPE_LABELS[$id]) || isset($known[$id])) {
+                continue;
+            }
+
+            $known[$id] = true;
+            $declared[] = ['id' => $id, 'label' => self::CARD_TYPE_LABELS[$id]];
+        }
+
+        return $declared;
     }
 
     /**

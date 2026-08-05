@@ -31004,6 +31004,10 @@
                 {
                     "id": "unit",
                     "label": "Unit\u00e9 (Unit)"
+                },
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
                 }
             ],
             "superTypes": [],
