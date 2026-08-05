@@ -346,6 +346,15 @@ Ce que le guide décrivait comme « nos unités sont gigantesques » reste vrai 
 dans la mesure : `meanMight = 3,35` contre une médiane de corpus à 3,43. L'écart entre sa
 perception et le chiffre est exactement la taille de ce trou.
 
+**Cette priorité n'engage pas la famille entière — mesure du 2026-08-05.** Les « 2 cartes »
+ci-dessus portent sur le **montant à échelle**, et le chiffre reste juste. Mais une passe carte
+par carte sur les 33 decks a trouvé, dans la même famille, un défaut d'une autre taille : le
+champ `condition` est **`null` sur les 204 nœuds** de modification de Might du corpus, alors
+que l'ordre de 35 cartes en portent une dans leur texte. Et au-dessus encore, **198 cartes
+modifient le Might sans l'imprimer**, que 32 decks sur 33 embarquent sans qu'aucun KPI le lise.
+Les deux chantiers sont cadrés en [étape 8](roadmap.md#etape-8) — le décompte, qui ne dépend
+de rien — et [étape 9](roadmap.md#etape-9) — la condition, qui est de la grammaire.
+
 <a id="mots-cles-octroyes"></a>
 ## Les mots-clés **octroyés** — mesuré à 89 cartes, et corrigé (2026-08-05)
 

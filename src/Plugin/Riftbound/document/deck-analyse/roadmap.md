@@ -4,12 +4,14 @@
 > [`KPI_INDEX.md`](KPI_INDEX.md) pour les 27 KPI,
 > [`../../../../../docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md) pour la couche générique.
 
-Huit étapes. **L'état de chaque étape est tenu à jour ici** — c'est le seul endroit du dossier
+Dix étapes. **L'état de chaque étape est tenu à jour ici** — c'est le seul endroit du dossier
 qui dit ce qui n'existe pas encore, tous les autres décrivant ce qui existe.
 
-Les étapes 0 à 6 viennent du prompt d'origine. **L'étape 7 n'en vient pas** : elle est née
-d'une mesure, comme le sera toute étape ajoutée ensuite, et elle porte la trace de ce qui l'a
-révélée.
+Les étapes 0 à 6 viennent du prompt d'origine. **Les étapes 7 à 9 n'en viennent pas** : elles
+sont nées d'une mesure, comme le sera toute étape ajoutée ensuite, et chacune porte la trace de
+ce qui l'a révélée. Les deux dernières viennent de la même passe carte par carte sur les 33
+decks, celle qui cherchait ce qui avait échappé à l'analyse comme les mots-clés octroyés y
+avaient échappé.
 
 Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUIDELINES.md` :
 
@@ -30,6 +32,8 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [5](#etape-5) | Fenêtre d'analyse paramétrable au-delà de T1–T6 | à faire |
 | [6](#etape-6) | Simulation : mains, mulligan, puis parties | à faire |
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
+| [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | à faire, **indépendante de la 9** |
+| [9](#etape-9) | La `condition` absente des 204 nœuds de modification de Might | à faire — chantier de **grammaire** |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -556,3 +560,112 @@ pas une garantie.
   corps, il n'en est pas un. Le [KPI 24](kpi-board.md#kpi-24) doit lire son moteur, le
   [KPI 18](kpi-board.md#kpi-18) doit continuer de l'ignorer.
 - **Donner un Might à un jeton qui copie.** `scaledTokens` compte, il n'estime pas.
+
+<a id="etape-8"></a>
+## Étape 8 — le Might qu'aucune carte n'imprime — à faire
+
+**Née d'une mesure, comme l'étape 7**, et de la même façon : une passe carte par carte sur les
+33 decks, cherchant ce qui avait échappé à l'analyse comme les mots-clés octroyés y avaient
+échappé. Résultat : **32 decks sur 33** portent une modification de Might qu'aucun KPI ne lit.
+Le seul épargné est `Annie Proving Grounds`.
+
+Le [KPI 18](kpi-board.md#kpi-18) somme `card_riftbound.might`, le
+[KPI 21](kpi-board.md#kpi-21) corrige avec les mots-clés **imprimés**. Ni l'un ni l'autre ne
+lit l'opération `increase` / `decrease` de l'AST sur l'attribut `might` — et **198 cartes du
+corpus sur 1 180** passent par elle.
+
+### Le cas qui rend la lecture fausse plutôt qu'incomplète
+
+`Vex Spiderlings` sort à `meanMight` 1,0, `totalMight` 23, `attackUplift` 0,000 — le plus
+petit plateau du corpus. Le deck joue 23 `Spiderling` (« I have +1 Might for each other unit
+you control here with my name ») sur un `Trifarian War Camp` (« Units here have +1 Might »).
+Quatre Spiderlings en jeu sont des 4/4. La mesure décrit exactement leurs caractéristiques
+imprimées, et l'inverse du deck.
+
+### Trois formes, et elles ne se traitent pas ensemble
+
+| Forme | Cible / durée | Nœuds | Exemple |
+|---|---|---|---|
+| **Tour de combat** | une cible / ce tour | 123 | `Punch First` — « Give a unit +5 Might this turn » |
+| **Auto-échelle** | soi / permanent | 48 | `Spiderling` — « +1 for each other unit with my name » |
+| **Anthem** | plateau / permanent | 33 | `Trifarian War Camp` — « Units here have +1 Might » |
+
+### La forme que ça doit prendre, et pourquoi elle est déjà connue
+
+**Le jumeau exact de `grantingCopies`** ([KPI 21](kpi-board.md#grantingcopies)) : un décompte
+de **copies**, jamais un Might sommé. Le Might qui *résulte* d'un modificateur dépend d'un
+plateau et d'un choix — état de jeu, la ligne que le KPI 18 trace déjà. Mais *combien de copies
+d'un modificateur un deck contient* est une propriété de composition, aussi compositionnelle
+que combien impriment leur Might.
+
+**C'est ce qui rend cette étape indépendante de l'[étape 9](#etape-9)**, et l'ordre importe
+assez pour être écrit : compter des copies reste vrai même quand le nœud ment sur sa condition.
+« Cette carte modifie le Might » est un fait que l'artefact porte correctement dans les 204
+nœuds. C'est seulement **sommer le montant** qui exige la condition, et cette étape ne somme
+rien.
+
+<a id="etape-8-interdits"></a>
+### Ce que l'étape n'autorise pas
+
+- **Replier quoi que ce soit dans `totalMight`, `attackMight` ou `defenceMight`.** Même
+  interdit qu'à l'étape 7, même raison.
+- **Lire le montant de la famille soi/permanent.** 35 de ses 48 nœuds portent une condition
+  dans le texte de la carte que l'AST n'écrit pas : leur *nombre* est sûr, leur *valeur* ne
+  l'est pas tant que l'[étape 9](#etape-9) n'est pas faite.
+- **Supposer qu'un anthem touche toutes les unités du deck.** `Trifarian War Camp` dit « units
+  **here** » : la portée est un battlefield, et le filtre de la cible la porte. La lire comme
+  un buff global inventerait un plateau.
+- **Compter le sideboard.** Il n'entre dans aucune population (`README.md#sideboard`).
+
+<a id="etape-9"></a>
+## Étape 9 — la condition que la grammaire ne porte pas — à faire
+
+**Chantier de grammaire, pas de KPI**, et il faut le dire dans ce dossier parce que c'est
+l'étape 8 qui l'a réveillé : `condition` est **`null` sur les 204 nœuds** de modification de
+Might du corpus. Pas un seul n'en porte.
+
+Ce n'est pas vrai des cartes. Trois relues à la main suffisent à le montrer :
+
+| Carte | Texte imprimé | Ce que l'AST écrit |
+|---|---|---|
+| `Legion Marauder` | « [Empowered][>] I have +1 Might » | `+1` permanent, `condition: null` |
+| `Kennen, Keeper of Balance` | « While there's a stunned enemy unit here, I have +2 Might » | `+2` permanent, `condition: null` |
+| `Wizened Elder` | « While I'm buffed, I have an additional +1 Might » | `+1` permanent, `condition: null` |
+
+Un repérage par texte porte le compte à **35 cartes** de la famille soi/permanent — mais c'est
+une **approximation par expression régulière sur le texte entier de la carte**, donc avec des
+faux positifs quand un « if » sans rapport traîne ailleurs. Le premier travail de l'étape est
+de remplacer ce chiffre par un compte exact ; il est cité ici comme ordre de grandeur, jamais
+comme mesure.
+
+### Ce que ça change au diagnostic déjà écrit
+
+[`limits.md#empower`](limits.md#empower) a déjà instruit un défaut de cette famille — `Kayle,
+Justified` écrit « +2 for each time I'm [Empowered] » et l'AST en fait un `+2` permanent
+inconditionnel — et l'a chiffré à **2 impressions**, ce qui le rangeait loin derrière onze
+autres chantiers. Ce chiffre reste juste : il porte sur le **montant à échelle**, et la
+grammaire sait l'exprimer ailleurs (`Spiderling` a bien son `multiply × count`, vérifié).
+
+Le défaut trouvé ici est **un autre** : le champ `condition`, absent partout. Les deux vivent
+dans la même famille et se corrigent probablement ensemble, mais leur taille n'a rien à voir —
+2 cartes d'un côté, l'ordre de 35 de l'autre. La priorité qu'`Empower` s'était vu attribuer
+n'engage donc pas celle-ci.
+
+### Où ça se traite
+
+Dans le pipeline CardAst, pas ici : voir [`docs/CARDAST.md`](../../../../../docs/CARDAST.md)
+pour la discipline, et `report-gaps` comme garde — un nœud qui consomme une clause
+conditionnelle sans la représenter est exactement ce que le journal d'abandon existe pour
+rendre visible. Construire un champ de KPI sur un nœud qui affirme le faux propagerait
+l'erreur au lieu de la corriger, ce que `limits.md` disait déjà.
+
+<a id="etape-9-interdits"></a>
+### Ce que l'étape n'autorise pas
+
+- **Deviner la condition depuis le texte.** Le repérage par expression régulière ci-dessus
+  sert à cadrer, pas à produire : la condition doit sortir de la grammaire, du vocabulaire
+  fermé, comme tout le reste.
+- **Corriger un nœud sans mesurer le corpus entier avant/après.** `docs/CARDAST.md` en fait une
+  règle, et elle a été payée plus d'une fois.
+- **Attendre cette étape pour livrer l'[étape 8](#etape-8).** Un décompte de copies ne dépend
+  pas de la condition.
