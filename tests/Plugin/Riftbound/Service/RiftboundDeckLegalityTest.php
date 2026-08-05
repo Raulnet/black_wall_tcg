@@ -8,6 +8,7 @@ use App\Core\Card\Legality\CardLegalityResolver;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Deck\Legality\LegalityCheck;
+use App\Core\Game\Entity\Classification;
 use App\Core\Game\Entity\Domain;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Service\DeckBuild\RiftboundDomainIdentity;
@@ -204,6 +205,101 @@ final class RiftboundDeckLegalityTest extends TestCase
     }
 
     /**
+     * 103.2.a.2 — le Chosen Champion porte un tag de champion du Legend. Le cas nominal.
+     */
+    public function test_a_chosen_champion_sharing_a_tag_with_the_legend_passes(): void
+    {
+        $check = $this->find($this->checksFor([
+            'legend' => [$this->classifiedCard('Heart of the Tempest', 1, ['legend'], ['yordle', 'kennen'])],
+            'champion' => [
+                $this->classifiedCard('Kennen, Keeper of Balance', 2, ['unit', 'champion'], ['yordle', 'kennen']),
+            ],
+        ]), 'Chosen Champion');
+
+        self::assertSame(LegalityCheck::PASS, $check->status);
+        self::assertSame('103.2.a.2', $check->rule);
+        self::assertSame('chosenChampion', $check->subject);
+        self::assertSame([], $check->cardIds, 'Nothing to accuse.');
+    }
+
+    /**
+     * 103.2.a.2 — le cas qui a motivé ce contrôle : un Legend Kennen et un Chosen Champion
+     * Nocturne. Les neuf autres lignes passaient, le deck était illégal, et le seul indice
+     * était un `championTagMatch: false` enfoui dans le KPI 22 que `deckLegal` ne lit pas.
+     */
+    public function test_a_chosen_champion_carrying_no_tag_of_the_legend_fails(): void
+    {
+        $champion = $this->classifiedCard('Nocturne, Horrifying', 2, ['unit', 'champion'], ['nocturne']);
+
+        $check = $this->find($this->checksFor([
+            'legend' => [$this->classifiedCard('Heart of the Tempest', 1, ['legend'], ['yordle', 'kennen'])],
+            'champion' => [$champion],
+        ]), 'Chosen Champion');
+
+        self::assertSame(LegalityCheck::FAIL, $check->status);
+        self::assertSame([2], $check->cardIds, 'La ligne nomme le coupable.');
+        self::assertSame('nocturne', $check->actual);
+        self::assertSame('yordle, kennen', $check->expected);
+    }
+
+    /**
+     * 103.2.a.2 — les **deux** moitiés de la règle, et le règlement insiste lui-même sur la
+     * seconde : « Tibbers has the tag *Annie*, but it is a signature unit, not a champion
+     * unit. It cannot be your Chosen Champion, even if your Champion Legend has the tag
+     * *Annie*. »
+     *
+     * Le tag correspond donc, et la carte reste interdite — d'où un libellé distinct :
+     * annoncer un tag qui ne correspond pas serait faux ici.
+     */
+    public function test_a_signature_unit_cannot_be_the_chosen_champion_even_with_the_tag(): void
+    {
+        $check = $this->find($this->checksFor([
+            'legend' => [$this->classifiedCard('Dark Child', 1, ['legend'], ['annie'])],
+            'champion' => [$this->classifiedCard('Tibbers', 2, ['unit', 'signature'], ['annie'])],
+        ]), 'Chosen Champion');
+
+        self::assertSame(LegalityCheck::FAIL, $check->status);
+        self::assertStringContainsString('not a champion unit', $check->label);
+        self::assertStringNotContainsString('tag', $check->label, '103.2.d.3, pas une histoire de tag.');
+    }
+
+    /**
+     * Sans Chosen Champion la ligne disparaît, comme celle de l'identité de domaine : une
+     * liste incomplète est un deck en construction, pas un deck fautif.
+     */
+    public function test_there_is_no_chosen_champion_line_without_a_champion(): void
+    {
+        $checks = $this->checksFor([
+            'legend' => [$this->classifiedCard('A Legend', 1, ['legend'], ['annie'])],
+        ]);
+
+        foreach ($checks as $check) {
+            self::assertStringNotContainsString('Chosen Champion', $check->label);
+        }
+    }
+
+    /**
+     * **La distinction qui a coûté un faux positif sur les 33 decks du corpus.** Une carte
+     * sans aucune classification n'est pas une carte qui échoue au contrôle : c'est une carte
+     * dont on n'a pas la donnée. `RiftboundCorpusLegalityTest` balaie les fichiers sans base
+     * et ne donne à ses cartes qu'un nom — la ligne doit s'effacer, pas accuser.
+     *
+     * Même raisonnement que `CardLegalityResolver` sur la banlist : « rien ne correspond » et
+     * « rien n'est chargé » rendent le même ensemble vide et disent le contraire.
+     */
+    public function test_an_unclassified_champion_answers_nothing_rather_than_failing(): void
+    {
+        $checks = $this->checksFor([
+            'legend' => [$this->line('A Legend', 1)],
+            'champion' => [$this->line('A Champion', 1)],
+        ]);
+
+        foreach ($checks as $check) {
+            self::assertStringNotContainsString('Chosen Champion', $check->label);
+        }
+    }
+
+    /**
      * @param array<string, DeckCard[]> $sections
      * @return LegalityCheck[]
      */
@@ -273,5 +369,37 @@ final class RiftboundDeckLegalityTest extends TestCase
         $reflection->setValue($card, $id);
 
         return (new DeckCard())->setCard($card)->setQuantity(1);
+    }
+
+    /**
+     * Une ligne dont la carte porte ses **classifications** — types et tags.
+     *
+     * Les types arrivent sans leur catégorie parce que le contrôle n'en a pas besoin : aucun
+     * `originId` du corpus ne se répète d'une catégorie à l'autre. Les tags, eux, la portent,
+     * puisque c'est elle qui les distingue d'un type.
+     *
+     * @param list<string> $types un mélange de cardType et de superType
+     * @param list<string> $tags
+     */
+    private function classifiedCard(string $name, int $id, array $types, array $tags): DeckCard
+    {
+        $line = $this->domainCard($name, [], $id);
+        $card = $line->getCard();
+
+        foreach ($types as $originId) {
+            $card->addClassification(
+                (new Classification())->setOriginId($originId)->setName($originId)
+                    ->setCategory($originId === 'unit' ? Classification::CATEGORY_CARD_TYPE : Classification::CATEGORY_SUPER_TYPE),
+            );
+        }
+
+        foreach ($tags as $originId) {
+            $card->addClassification(
+                (new Classification())->setOriginId($originId)->setName($originId)
+                    ->setCategory(Classification::CATEGORY_TAG),
+            );
+        }
+
+        return $line;
     }
 }

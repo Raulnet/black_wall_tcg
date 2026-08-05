@@ -11,6 +11,7 @@ use App\Core\Contract\DeckLegalityInterface;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Deck\Legality\LegalityCheck;
+use App\Core\Game\Entity\Classification;
 use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
@@ -61,6 +62,17 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
 
     /** 103.2.b — jusqu'à 3 exemplaires d'une même carte nommée. */
     private const MAX_COPIES = 3;
+
+    /**
+     * 103.2.a.2 — les deux classifications qu'un Chosen Champion doit porter **ensemble**.
+     *
+     * Aucun `originId` du corpus ne se répète d'une catégorie à l'autre — `champion` n'est
+     * qu'un superType, `unit` qu'un cardType — donc `hasClassification()` les distingue sans
+     * filtrer par catégorie, comme il le fait déjà pour `signature`.
+     */
+    private const CHAMPION = 'champion';
+
+    private const UNIT = 'unit';
 
     /**
      * 103.2.d — un deck ne peut contenir que **3 cartes Signature au total**, quel que soit
@@ -208,6 +220,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
                 '485.4.a',
             ),
             $this->domainIdentity($piles, $identity),
+            $this->chosenChampion($piles),
             $this->copyLimit($piles),
             $this->signatureLimit($piles),
             $this->uniqueNames($piles),
@@ -263,6 +276,130 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
             count($offenders),
             0,
         );
+    }
+
+    /**
+     * 103.2.a.2 — le Chosen Champion doit être **une unité champion** dont un tag de
+     * champion correspond à un tag du Champion Legend.
+     *
+     * **Deux conditions, et le règlement insiste lui-même sur la seconde** en donnant
+     * l'exemple qui les sépare : « Tibbers has the tag *Annie*, but it is a signature unit,
+     * not a champion unit. It cannot be your Chosen Champion, even if your Champion Legend
+     * has the tag *Annie*. » Une carte peut donc porter le bon tag et rester interdite. Les
+     * deux échecs portent des libellés distincts pour cette raison — dire « tag qui ne
+     * correspond pas » d'un Tibbers serait faux, son tag correspond.
+     *
+     * **Pourquoi ici alors que le KPI 22 calcule déjà `championTagMatch`.** Le KPI répond à
+     * « les tags correspondent-ils », qui est une lecture ; la légalité répond à « ce deck
+     * est-il jouable », qui est un verdict, et les deux ne coïncident pas : `championTagMatch`
+     * ne teste pas la moitié « unité champion », parce que ce n'est pas sa question. Le trou
+     * s'est vu sur un deck réel du corpus — un Legend Kennen avec `Nocturne, Horrifying`
+     * comme Chosen Champion passait les neuf contrôles, illégal sous 103.2.a.2, et le seul
+     * indice était un `championTagMatch: false` enfoui dans une autre charge utile que
+     * `deckLegal` ne lit pas.
+     *
+     * **Les tags sont comparés sur leur `originId` brut, sans slug**, contrairement au KPI 22
+     * qui slugifie parce qu'il *publie* la liste. Ici les deux côtés viennent de la même
+     * table de classifications : l'égalité d'`originId` est exacte et ne peut pas diverger
+     * d'une normalisation, alors que deux slugifications écrites à deux endroits, si.
+     *
+     * Sans Legend ou sans Chosen Champion la ligne disparaît, comme celle de l'identité de
+     * domaine : une liste incomplète est un deck en construction, pas un deck fautif.
+     *
+     * **Et elle disparaît aussi quand les cartes n'ont aucune classification**, ce qui est la
+     * seule subtilité de cette méthode. C'est la distinction que `CardLegalityResolver` fait
+     * déjà pour la banlist : « ce champion ne porte pas le supertype champion » et « les
+     * classifications de ce champion ne sont pas chargées » produisent le même ensemble vide
+     * et disent le contraire l'un de l'autre. Le cas n'est pas théorique —
+     * `RiftboundCorpusLegalityTest` balaie les fichiers de deck sans base et ne donne à ses
+     * cartes qu'un nom et un texte de règles, si bien qu'une première version de ce contrôle
+     * déclarait illégaux les **33 decks du corpus**, tous pour la même mauvaise raison.
+     *
+     * @param array<string, list<array{card: Card, quantity: int}>> $piles
+     */
+    private function chosenChampion(array $piles): ?LegalityCheck
+    {
+        $legend = ($piles['legend'][0] ?? null)['card'] ?? null;
+        $champion = ($piles['champion'][0] ?? null)['card'] ?? null;
+        if (!$legend instanceof Card || !$champion instanceof Card) {
+            return null;
+        }
+
+        if (count($legend->getClassifications()) === 0 || count($champion->getClassifications()) === 0) {
+            return null;
+        }
+
+        $cardIds = [(int) $champion->getId()];
+        $legendTags = $this->tagOriginIds($legend);
+        $championTags = $this->tagOriginIds($champion);
+        $shared = array_values(array_intersect($legendTags, $championTags));
+
+        $isChampionUnit = $this->hasClassification($champion, self::CHAMPION)
+            && $this->hasClassification($champion, self::UNIT);
+
+        if (!$isChampionUnit) {
+            return $this->chosenChampionCheck(
+                sprintf('Chosen Champion %s is not a champion unit', (string) $champion->getName()),
+                LegalityCheck::FAIL,
+                $cardIds,
+                implode(', ', $championTags),
+                implode(', ', $legendTags),
+            );
+        }
+
+        if ($shared === []) {
+            return $this->chosenChampionCheck(
+                sprintf(
+                    'Chosen Champion %s carries no champion tag of the Legend',
+                    (string) $champion->getName(),
+                ),
+                LegalityCheck::FAIL,
+                $cardIds,
+                implode(', ', $championTags),
+                implode(', ', $legendTags),
+            );
+        }
+
+        return $this->chosenChampionCheck(
+            sprintf('Chosen Champion matches the Legend (%s)', implode(', ', $shared)),
+            LegalityCheck::PASS,
+            [],
+            implode(', ', $shared),
+            implode(', ', $legendTags),
+        );
+    }
+
+    /** @param list<int> $cardIds */
+    private function chosenChampionCheck(
+        string $label,
+        string $status,
+        array $cardIds,
+        string $actual,
+        string $expected,
+    ): LegalityCheck {
+        return new LegalityCheck($label, $status, '103.2.a.2', $cardIds, 'chosenChampion', $actual, $expected);
+    }
+
+    /**
+     * Les `originId` des tags d'une carte, bruts.
+     *
+     * @return list<string>
+     */
+    private function tagOriginIds(Card $card): array
+    {
+        $ids = [];
+        foreach ($card->getClassifications() as $classification) {
+            if ($classification->getCategory() !== Classification::CATEGORY_TAG) {
+                continue;
+            }
+
+            $originId = $classification->getOriginId();
+            if ($originId !== null) {
+                $ids[] = $originId;
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**

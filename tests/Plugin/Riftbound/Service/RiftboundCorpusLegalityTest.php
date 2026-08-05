@@ -29,7 +29,16 @@ use PHPUnit\Framework\TestCase;
  * est un jeu de données que personne ne maintient »), donc un test qui exigerait la base ne
  * tournerait nulle part. Ce qu'une liste porte seule — les tailles, les copies par nom, les
  * noms de battlefields — se vérifie sans elle ; ce qui demande la carte — l'identité de
- * domaine, `Unique`, la banlist — ne peut pas et n'est pas prétendu ici.
+ * domaine, `Unique`, la banlist, **et 103.2.a.2 depuis le 2026-08-05** — ne peut pas et n'est
+ * pas prétendu ici.
+ *
+ * Le dernier mérite une note, parce qu'il a fait échouer ce balayage sur ses 33 listes d'un
+ * coup avant d'être corrigé : les cartes construites ici n'ont **aucune classification**, donc
+ * `chosenChampion()` ne peut ni lire un supertype ni comparer un tag. Le contrôle s'efface
+ * plutôt que d'accuser — la distinction entre « ne correspond pas » et « pas chargé », que
+ * `RiftboundDeckLegalityTest` verrouille de son côté. Le corpus a été mesuré à la main contre
+ * la base le jour où le contrôle a été écrit : **0 des 33 listes importées échoue à
+ * 103.2.a.2**, ce que ce fichier-ci ne peut pas réaffirmer tout seul.
  *
  * Conséquence à ne pas confondre avec un échec : **`Yi Proving Grounds` est légal ici et
  * illégal une fois importé**, parce que 4 de ses lignes ne correspondent à aucune carte du

@@ -128,6 +128,20 @@ construction ([le sideboard](README.md#sideboard) le dit déjà), et la règle 1
 des effets de jeu à ajouter des cartes hors identité. Un compte non nul est un fait sur la
 liste, à charge du lecteur de le juger.
 
+**`championTagMatch` obéit à la même règle, et ça a coûté un deck illégal déclaré légal.**
+C'est une lecture — « les tags correspondent-ils » — et le verdict de construction vit dans
+`RiftboundDeckLegality`, qui est le seul endroit à répondre « ce deck est-il jouable ». Les
+deux ne coïncidaient pas : jusqu'au 2026-08-05 aucun `LegalityCheck` ne portait 103.2.a.2, si
+bien qu'un Legend Kennen avec `Nocturne, Horrifying` comme Chosen Champion passait les neuf
+contrôles en étant illégal, l'unique indice étant ce `championTagMatch: false` enfoui dans une
+charge utile que `deckLegal` ne lit pas.
+
+Le contrôle existe désormais, et il teste **plus** que ce champ : 103.2.a.2 exige une *unité
+champion* **et** un tag partagé, et le règlement donne lui-même l'exemple qui sépare les deux
+(Tibbers porte le tag *Annie* et reste interdit, étant une unité signature). `championTagMatch`
+ne répond qu'à la seconde moitié, ce qui est correct pour une lecture et insuffisant pour un
+verdict — la raison pour laquelle le contrôle ne se contente pas de le relire.
+
 ### Le moteur
 
 Un Legend peut porter des abilities passives, déclenchées et activées (174.6 à 174.8), et une
