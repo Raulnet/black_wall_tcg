@@ -33,7 +33,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [6](#etape-6) | Simulation : mains, mulligan, puis parties | à faire |
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
-| [9](#etape-9) | La `condition` absente des 204 nœuds de modification de Might | à faire — chantier de **grammaire** |
+| [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -618,55 +618,50 @@ rien.
 - **Compter le sideboard.** Il n'entre dans aucune population (`README.md#sideboard`).
 
 <a id="etape-9"></a>
-## Étape 9 — la condition que la grammaire ne porte pas — à faire
+## Étape 9 — la fidélité des modificateurs de Might — **livrée, en se démentant**
 
-**Chantier de grammaire, pas de KPI**, et il faut le dire dans ce dossier parce que c'est
-l'étape 8 qui l'a réveillé : `condition` est **`null` sur les 204 nœuds** de modification de
-Might du corpus. Pas un seul n'en porte.
+**Cette étape a été cadrée sur une mesure fausse, et son premier travail était de la refaire.**
+Le cadrage annonçait « `condition` est `null` sur les 204 nœuds de modification de Might du
+corpus », et exigeait de remplacer l'approximation par un compte exact avant toute correction.
+Le compte exact a démenti le cadrage. C'est le résultat de l'étape, et il vaut mieux que celui
+qui était prévu.
 
-Ce n'est pas vrai des cartes. Trois relues à la main suffisent à le montrer :
+### Ce que la mesure au bon niveau donne
 
-| Carte | Texte imprimé | Ce que l'AST écrit |
-|---|---|---|
-| `Legion Marauder` | « [Empowered][>] I have +1 Might » | `+1` permanent, `condition: null` |
-| `Kennen, Keeper of Balance` | « While there's a stunned enemy unit here, I have +2 Might » | `+2` permanent, `condition: null` |
-| `Wizened Elder` | « While I'm buffed, I have an additional +1 Might » | `+1` permanent, `condition: null` |
+La condition d'une capacité **statique** vit sur l'ability, pas sur le nœud modifier qu'elle
+gouverne. `Legion Marauder`, cité en preuve dans le cadrage, porte en réalité
+`{"kind":"static","condition":{"conditionId":"is_empowered"},"modifier":{…+1 Might}}` — la
+condition est écrite. Mesuré au bon niveau : 68 déclenchées, 41 statiques **avec** condition,
+38 résolutions de sort, 19 activées, et 33 statiques nues. Sur ces 33, la quasi-totalité est
+juste — « Other friendly units have +2 » est un **filtre de cible**, pas une condition perdue.
 
-Un repérage par texte porte le compte à **35 cartes** de la famille soi/permanent — mais c'est
-une **approximation par expression régulière sur le texte entier de la carte**, donc avec des
-faux positifs quand un « if » sans rapport traîne ailleurs. Le premier travail de l'étape est
-de remplacer ce chiffre par un compte exact ; il est cité ici comme ordre de grandeur, jamais
-comme mesure.
+La famille « pour chaque » est elle aussi déjà écrite : `binary`, `count` ou `stat_ref` selon
+la carte, **`Kayle, Justified` comprise** — dont [`limits.md#empower`](limits.md#empower)
+décrivait encore le défaut comme actuel, alors qu'il est réparé.
 
-### Ce que ça change au diagnostic déjà écrit
+**Reste trois cartes**, détaillées dans [`limits.md#might-infidele`](limits.md#might-infidele) :
+`Crimson Pigeons` et `Rage Amplifier` perdent une condition, `Friendship` perd une échelle.
 
-[`limits.md#empower`](limits.md#empower) a déjà instruit un défaut de cette famille — `Kayle,
-Justified` écrit « +2 for each time I'm [Empowered] » et l'AST en fait un `+2` permanent
-inconditionnel — et l'a chiffré à **2 impressions**, ce qui le rangeait loin derrière onze
-autres chantiers. Ce chiffre reste juste : il porte sur le **montant à échelle**, et la
-grammaire sait l'exprimer ailleurs (`Spiderling` a bien son `multiply × count`, vérifié).
+### Ce qui a été livré, et pourquoi pas une correction de grammaire
 
-Le défaut trouvé ici est **un autre** : le champ `condition`, absent partout. Les deux vivent
-dans la même famille et se corrigent probablement ensemble, mais leur taille n'a rien à voir —
-2 cartes d'un côté, l'ordre de 35 de l'autre. La priorité qu'`Empower` s'était vu attribuer
-n'engage donc pas celle-ci.
+`docs/CARDAST.md` tarife : « un site à trois cartes peut rester ; un site à quatre-vingts est
+une décision en attente ». Trois branches de parseur pour trois cartes, c'est exactement le
+cas particulier que `PROJECT_GUIDELINES.md` interdit — un concept nouveau étend un
+dictionnaire, il n'est pas absorbé en cas particulier.
 
-### Où ça se traite
-
-Dans le pipeline CardAst, pas ici : voir [`docs/CARDAST.md`](../../../../../docs/CARDAST.md)
-pour la discipline, et `report-gaps` comme garde — un nœud qui consomme une clause
-conditionnelle sans la représenter est exactement ce que le journal d'abandon existe pour
-rendre visible. Construire un champ de KPI sur un nœud qui affirme le faux propagerait
-l'erreur au lieu de la corriger, ce que `limits.md` disait déjà.
+Ce qu'un site à trois cartes ne peut pas être, en revanche, c'est **silencieux** : aucune des
+trois ne laisse de `_unparsedContext`, de diagnostic ni d'entrée au journal.
+`RiftboundMightModifierFidelityTest` compare donc les deux listes complètes au corpus — une
+quatrième carte apparue avec une extension rougit sans que personne y pense, une correction de
+grammaire aussi.
 
 <a id="etape-9-interdits"></a>
 ### Ce que l'étape n'autorise pas
 
-- **Deviner la condition depuis le texte.** Le repérage par expression régulière ci-dessus
-  sert à cadrer, pas à produire : la condition doit sortir de la grammaire, du vocabulaire
-  fermé, comme tout le reste.
-- **Corriger un nœud sans mesurer le corpus entier avant/après.** `docs/CARDAST.md` en fait une
-  règle, et elle a été payée plus d'une fois.
-- **Attendre cette étape pour livrer l'[étape 8](#etape-8).** Un décompte de copies ne dépend
-  pas de la condition — et l'étape 8 a été livrée sans elle, ce qui le vérifie plutôt que de
-  l'affirmer.
+- **Citer un ordre de grandeur comme une mesure.** C'est l'erreur qui a produit ce cadrage :
+  une expression régulière sur le texte entier des cartes a donné « 35 », le compte exact en
+  donne 3, et entre les deux le chiffre avait été recopié dans quatre docblocks de code.
+- **Mesurer une propriété au niveau où elle n'habite pas.** `condition: null` sur un nœud
+  modifier est un fait sans signification tant qu'on n'a pas regardé l'ability qui le porte.
+- **Réparer trois cartes par trois branches.** Le tarif est écrit ; ce qui manquait n'était pas
+  la correction mais la visibilité.

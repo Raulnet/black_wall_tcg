@@ -329,6 +329,13 @@ La grammaire sait pourtant exprimer l'échelle — `Spiderling` a bien un `multi
 son « +1 pour chaque autre unité de mon nom ». C'est donc une **branche manquante**, pas une
 limite du modèle, et elle porte sur **2 impressions d'une carte**.
 
+> **Réparé depuis, et ce paragraphe est conservé pour la trace (constaté le 2026-08-05).**
+> `Kayle, Justified` porte aujourd'hui un `amount.kind: binary` — l'échelle est écrite. La
+> famille entière l'est : `Ornn`, `Sett`, `Petal Pixie`, `Illaoi`, `Against the Odds` en
+> `binary`, `Dr. Mundo` en `count`, `Draven, Showboat` en `stat_ref`. Une seule carte du corpus
+> y perd encore son échelle, et ce n'est pas Kayle — voir
+> [les trois modificateurs infidèles](#might-infidele).
+
 C'est un chantier de **grammaire** (`docs/CARDAST.md`), pas de KPI : construire un champ de KPI
 sur un nœud qui affirme le faux propagerait l'erreur au lieu de la corriger.
 
@@ -349,9 +356,9 @@ perception et le chiffre est exactement la taille de ce trou.
 **Cette priorité n'engage pas la famille entière — mesure du 2026-08-05.** Les « 2 cartes »
 ci-dessus portent sur le **montant à échelle**, et le chiffre reste juste. Mais une passe carte
 par carte sur les 33 decks a trouvé, dans la même famille, un défaut d'une autre taille : le
-champ `condition` est **`null` sur les 204 nœuds** de modification de Might du corpus, alors
-que l'ordre de 35 cartes en portent une dans leur texte. Et au-dessus encore, **198 cartes
-modifient le Might sans l'imprimer**, que 32 decks sur 33 embarquent sans qu'aucun KPI le lise.
+**198 cartes modifient le Might sans l'imprimer**, que 32 decks sur 33 embarquent sans qu'aucun
+KPI le lise. (Un second défaut avait été annoncé avec — « `condition` absente des 204 nœuds » —
+et la mesure l'a démenti : voir [ci-dessous](#might-infidele).)
 Les deux chantiers ont été cadrés en [étape 8](roadmap.md#etape-8) — le décompte — et
 [étape 9](roadmap.md#etape-9) — la condition, qui est de la grammaire. **La 8 est livrée**
 (`combatModifiers.modifierCopies`, [KPI 21](kpi-board.md#modifiercopies)) et l'a été **sans**
@@ -418,6 +425,52 @@ ne modifie pas le combat », et il a raison de le faire tant que rien ne dit le 
 La règle de l'[index](#mecaniques-ecartees) — écarter est permis, écarter en silence ne l'est
 pas — vaut donc aussi pour la **moitié** d'une mécanique, pas seulement pour une mécanique
 entière.
+
+<a id="might-infidele"></a>
+## Les trois modificateurs de Might infidèles — et l'étape qui s'est démentie (2026-08-05)
+
+**L'[étape 9](roadmap.md#etape-9) a été cadrée sur une mesure prise au mauvais niveau**, et son
+propre premier travail — remplacer l'approximation par un compte exact — l'a démentie. C'est le
+résultat le plus utile de l'étape, donc il est écrit ici en entier.
+
+Le cadrage disait : « `condition` est `null` sur les 204 nœuds de modification de Might du
+corpus ». C'était vrai et ne voulait rien dire. La condition d'une capacité **statique** vit
+sur l'ability, pas sur le nœud modifier qu'elle gouverne — `Legion Marauder` porte bien
+`{"kind":"static","condition":{"conditionId":"is_empowered"},"modifier":{…+1 Might}}`. Au bon
+niveau :
+
+| Où vit le modificateur | Abilities | Garde |
+|---|---|---|
+| `triggered` | 68 | son déclencheur |
+| `static` **avec** condition | 41 | sa condition, écrite |
+| `spell_effect` | 38 | sa résolution |
+| `static` **sans** condition | 33 | *à vérifier une par une* |
+| `activated` | 19 | son coût |
+
+Sur les 33 statiques nues, l'immense majorité est **juste** : « Other friendly units have +2 »,
+« Units here with [Tank] have +1 », « Stunned enemy units here have -8, to a minimum of 1 » —
+ce sont des **filtres de cible** et un `range` avec son plancher, tous correctement écrits. Ce
+que j'avais pris pour des conditions perdues sont des filtres présents.
+
+**Il reste trois cartes**, et `docs/CARDAST.md` dit qu'un site à trois cartes peut rester :
+
+| Carte | Texte imprimé | Ce que l'artefact écrit | Nature |
+|---|---|---|---|
+| `Crimson Pigeons` | « +2 [M] **while I'm attacking with another unit** » | +2 permanent, sans condition | condition perdue |
+| `Rage Amplifier` | « +1 [M]. **If I'm [Empowered]**, +2 **instead** » | deux statiques nues, donc +3 | condition perdue |
+| `Friendship` | « +1 [M] this turn **for each of the following tags** » | constante 1 | échelle perdue |
+
+Ce qu'un site à trois cartes ne peut pas faire, c'est rester **silencieux** : aucune des trois
+ne laisse de `_unparsedContext`, de diagnostic ni d'entrée au journal, si bien que l'artefact
+affirme tranquillement quelque chose de faux. `Crimson Pigeons` est à +0 la plupart du temps.
+`RiftboundMightModifierFidelityTest` compare donc les **deux listes complètes** au corpus :
+une quatrième carte apparue avec une extension fait rougir le test sans que personne y pense, et
+une correction de grammaire aussi — c'est le signal recherché, pas une gêne.
+
+**Ce que ça ne coûte pas aujourd'hui.** L'[étape 8](roadmap.md#etape-8) compte des copies et ne
+somme aucun montant, précisément parce que ces défauts existent. Aucun KPI ne propage donc ces
+trois affirmations fausses ; elles attendent un lecteur qui voudrait additionner, et il n'y en a
+pas.
 
 <a id="pistes"></a>
 ## Pistes d'extension

@@ -145,9 +145,10 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
      *   `Vex Spiderlings` sortait à `meanMight` 1,0 pour un deck de 23 `Spiderling` qui se
      *   grandissent mutuellement.
      *   `modifierCopies` compte des **copies**, jamais un montant, et cette contrainte n'est
-     *   pas cosmétique : `condition` est `null` sur les 204 nœuds du corpus alors que l'ordre
-     *   de 35 cartes en portent une dans leur texte. Un décompte survit à ce défaut, une somme
-     *   en hériterait — c'est ce qui rend cette étape indépendante de la
+     *   pas cosmétique, même si l'étape 9 a corrigé le chiffre qui la motivait : trois cartes
+     *   du corpus portent un modificateur dont l'artefact affirme plus que la carte ne donne
+     *   (`Crimson Pigeons`, `Rage Amplifier`, `Friendship`). Un décompte survit à ce défaut,
+     *   une somme en hériterait — c'est ce qui rend cette étape indépendante de la
      *   [9](../../document/deck-analyse/roadmap.md#etape-9).
      *   `championCards` et `battlefieldCards` restent hors de `copies` : interdit de l'étape 7,
      *   une carte garantie ne se somme pas avec des copies piochées.

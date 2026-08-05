@@ -333,9 +333,9 @@ removal que d'un buff. `scaledCards` marque un montant qui n'est pas une constan
 que `scaledTokens` : compté, jamais estimé.
 
 **Aucun montant, nulle part, et ici c'est plus qu'une convention.** `condition` est `null` sur
-les 204 nœuds du corpus alors que l'ordre de 35 cartes en portent une dans leur texte —
-`Legion Marauder` lit « [Empowered][>] I have +1 Might » et l'artefact écrit un +1 permanent
-inconditionnel. Un **décompte** survit à ce défaut : la carte modifie le Might quelle que soit
+perdue sur **trois** cartes du corpus — `Crimson Pigeons` lit « +2 Might **while I'm attacking
+with another unit** » et l'artefact écrit un +2 permanent inconditionnel, donc la carte est à
++0 la plupart du temps. Un **décompte** survit à ce défaut : la carte modifie le Might quelle que soit
 la façon dont la condition est écrite. Une **somme** en hériterait entièrement, et c'est
 pourquoi l'[étape 9](roadmap.md#etape-9) ne bloque rien ici et bloque tout ce qui additionnerait
 ces nombres.

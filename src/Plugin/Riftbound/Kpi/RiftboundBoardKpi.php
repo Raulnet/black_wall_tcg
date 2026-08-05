@@ -1315,10 +1315,11 @@ final class RiftboundBoardKpi
      * and its plan not at all.
      *
      * **Copies, never an amount, and here that is more than a convention.** `condition` is
-     * `null` on all 204 nodes while the order of 35 cards carry one in their printed text —
-     * `Legion Marauder` reads « [Empowered][>] I have +1 Might » and the artifact writes a
-     * permanent unconditional +1. A count survives that defect: the card modifies Might
-     * whichever way the condition is written. A sum would inherit it whole, which is why
+     * lost on **three** corpus cards — `Crimson Pigeons` reads « +2 Might **while I'm attacking
+     * with another unit** » and the artifact writes a permanent unconditional +2, so the card
+     * sits at +0 most of the time (`RiftboundMightModifierFidelityTest` holds the list). A count
+     * survives that defect: the card modifies Might whichever way the condition is written. A
+     * sum would inherit it whole, which is why
      * [étape 9](../document/deck-analyse/roadmap.md#etape-9) blocks nothing here and blocks
      * everything that would add these numbers up.
      *

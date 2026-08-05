@@ -786,12 +786,13 @@ final class RiftboundRecursionProfiler
      * `increase` / `decrease` operations of the artifact, which no reader had either
      * ([`roadmap.md#etape-8`](../../document/deck-analyse/roadmap.md#etape-8)).
      *
-     * **Nothing here is an amount, and that is the whole design.** 204 nodes of the corpus
-     * modify Might; `condition` is `null` on every one of them while at least the order of 35
-     * cards carry one in their printed text (`Legion Marauder`: « [Empowered][>] I have +1
-     * Might »). A count of copies survives that defect — "this card modifies Might" is true
-     * whichever way the condition is written — where a sum would inherit it whole. So the
-     * direction, the scope and the shape of the amount are carried, and the number never is.
+     * **Nothing here is an amount, and that is the whole design.** Three corpus cards carry a
+     * Might modifier whose artifact promises more than the card gives — `Crimson Pigeons` reads
+     * « +2 Might **while I'm attacking with another unit** » and the artifact writes a permanent
+     * unconditional +2 (`RiftboundMightModifierFidelityTest` holds the complete list). A count
+     * of copies survives that: "this card modifies Might" is true whichever way the condition is
+     * written, where a sum would inherit the defect whole. So the direction, the scope and the
+     * shape of the amount are carried, and the number never is.
      *
      * `scaled` marks an amount that is **not a constant**: `Spiderling` multiplies 1 by the
      * count of its namesakes, and no static reading can turn that into a number. Same
