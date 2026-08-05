@@ -390,6 +390,17 @@ final class RiftboundBoardKpi
      *         byKeyword: array<string, array{copies: int, cards: int, toOthers: int}>,
      *         astCoverage: array{cards: int, withAst: int}
      *     },
+     *     modifierCopies: array{
+     *         copies: int,
+     *         increaseCopies: int,
+     *         decreaseCopies: int,
+     *         permanentCopies: int,
+     *         scaledCards: int,
+     *         byScope: array{self: int, board: int, target: int},
+     *         championCards: int,
+     *         battlefieldCards: int,
+     *         astCoverage: array{cards: int, withAst: int}
+     *     },
      *     astCoverage: array{cards: int, withAst: int},
      *     byTurn: array<int, array{
      *         runesInPlay: int,
@@ -422,6 +433,7 @@ final class RiftboundBoardKpi
             'becomesMightyDefending' => $totals['becomesMightyDefending'],
             'byKeyword' => $totals['byKeyword'],
             'grantingCopies' => $this->grantingCopies($composition, $window),
+            'modifierCopies' => $this->modifierCopies($composition, $window),
             'astCoverage' => ['cards' => count($units), 'withAst' => $totals['withAst']],
             'byTurn' => $this->combatByTurn($units, $window),
         ];
@@ -1289,6 +1301,134 @@ final class RiftboundBoardKpi
         }
 
         return $units;
+    }
+
+    /**
+     * The main-deck copies that move Might on a body — the half of the mechanic that no
+     * printed value carries ([`roadmap.md#etape-8`](../document/deck-analyse/roadmap.md#etape-8)).
+     *
+     * **The measurement that made this an étape**: 198 corpus cards of 1 180 modify Might
+     * through the artifact's `increase` / `decrease` operation, and **32 decks of 33** carry
+     * one. `Vex Spiderlings` was the case that showed it — `meanMight` 1,0 and
+     * `attackUplift` 0,000 for a deck of 23 `Spiderling` growing each other on a battlefield
+     * that gives +1 to everyone. The reading described its printed characteristics exactly,
+     * and its plan not at all.
+     *
+     * **Copies, never an amount, and here that is more than a convention.** `condition` is
+     * `null` on all 204 nodes while the order of 35 cards carry one in their printed text —
+     * `Legion Marauder` reads « [Empowered][>] I have +1 Might » and the artifact writes a
+     * permanent unconditional +1. A count survives that defect: the card modifies Might
+     * whichever way the condition is written. A sum would inherit it whole, which is why
+     * [étape 9](../document/deck-analyse/roadmap.md#etape-9) blocks nothing here and blocks
+     * everything that would add these numbers up.
+     *
+     * The three scopes are reported apart because they are three different facts:
+     *
+     * - `self` — the card grows itself, close to a printed keyword with a clause;
+     * - `board` — an anthem. `Trifarian War Camp` says « units **here** », so its reach is one
+     *   battlefield and never the whole deck: this counts the copies, it does not apply them;
+     * - `target` — one chosen body, the combat trick.
+     *
+     * `decreaseCopies` is split from `increaseCopies` because they point in opposite
+     * directions — 12 of the corpus's 30 decreases name an `enemy` target, which is closer to
+     * removal than to a buff — and `scaledCards` marks an amount that is not a constant, the
+     * same admission `scaledTokens` makes: counted, never estimated.
+     *
+     * @return array{
+     *     copies: int,
+     *     increaseCopies: int,
+     *     decreaseCopies: int,
+     *     permanentCopies: int,
+     *     scaledCards: int,
+     *     byScope: array{self: int, board: int, target: int},
+     *     championCards: int,
+     *     battlefieldCards: int,
+     *     astCoverage: array{cards: int, withAst: int}
+     * }
+     */
+    private function modifierCopies(
+        RiftboundDeckComposition $composition,
+        RiftboundAnalysisWindow $window,
+    ): array {
+        $piles = $this->sectionedCards($composition, $window);
+        $cards = $piles['main'];
+        $totals = array_fill_keys(
+            ['copies', 'increaseCopies', 'decreaseCopies', 'permanentCopies', 'scaledCards', 'withAst'],
+            0,
+        );
+        $byScope = ['self' => 0, 'board' => 0, 'target' => 0];
+
+        foreach ($cards as $entry) {
+            $profile = $this->recursionProfiler->profile($entry['card']);
+            $totals['withAst'] += $profile->astAvailable ? 1 : 0;
+
+            $modifiers = $profile->mightModifiers;
+            if ($modifiers === []) {
+                continue;
+            }
+
+            $quantity = $entry['quantity'];
+            $totals['copies'] += $quantity;
+
+            // Une carte peut porter plusieurs nœuds : chaque facette est comptée une fois par
+            // copie, jamais une fois par nœud — sinon un sort à deux branches vaudrait deux
+            // cartes alors qu'une résolution n'en joue qu'une.
+            $facets = ['increase' => false, 'decrease' => false, 'permanent' => false, 'scaled' => false];
+            $scopes = [];
+            foreach ($modifiers as $modifier) {
+                $facets[$modifier['direction']] = true;
+                $facets['permanent'] = $facets['permanent'] || $modifier['permanent'];
+                $facets['scaled'] = $facets['scaled'] || $modifier['scaled'];
+                $scopes[$modifier['scope']] = true;
+            }
+
+            $totals['increaseCopies'] += $facets['increase'] ? $quantity : 0;
+            $totals['decreaseCopies'] += $facets['decrease'] ? $quantity : 0;
+            $totals['permanentCopies'] += $facets['permanent'] ? $quantity : 0;
+            $totals['scaledCards'] += $facets['scaled'] ? 1 : 0;
+
+            foreach (array_keys($scopes) as $scope) {
+                $byScope[$scope] += $quantity;
+            }
+        }
+
+        return [
+            'copies' => $totals['copies'],
+            'increaseCopies' => $totals['increaseCopies'],
+            'decreaseCopies' => $totals['decreaseCopies'],
+            'permanentCopies' => $totals['permanentCopies'],
+            'scaledCards' => $totals['scaledCards'],
+            'byScope' => $byScope,
+            'championCards' => $this->modifiersIn($piles['champion']),
+            'battlefieldCards' => $this->modifiersIn($piles['battlefield']),
+            'astCoverage' => ['cards' => count($cards), 'withAst' => $totals['withAst']],
+        ];
+    }
+
+    /**
+     * How many cards of one never-drawn pile move Might.
+     *
+     * Kept out of `copies` rather than added to it, which is the interdit
+     * [étape 7](../document/deck-analyse/roadmap.md#etape-7-interdits) already wrote for
+     * `guaranteedMight`: the Chosen Champion is not drawn at random and a Battlefield is one of
+     * three picked at setup (485.5), so summing either with drawn copies would describe a deck
+     * nobody plays. Excluding them outright would have been the *other* mistake — 9 corpus
+     * decks put a Might modifier on their Champion and 6 on a Battlefield, and
+     * `Vex Spiderlings` keeps its anthem there (`Trifarian War Camp`), which is exactly the
+     * blind spot étape 7 was opened to close.
+     *
+     * @param list<array{card: Card, quantity: int}>|array<string, array{card: Card, quantity: int}> $pile
+     */
+    private function modifiersIn(array $pile): int
+    {
+        $cards = 0;
+        foreach ($pile as $entry) {
+            if ($this->recursionProfiler->profile($entry['card'])->mightModifiers !== []) {
+                ++$cards;
+            }
+        }
+
+        return $cards;
     }
 
     /**

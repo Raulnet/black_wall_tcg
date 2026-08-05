@@ -352,8 +352,12 @@ par carte sur les 33 decks a trouvé, dans la même famille, un défaut d'une au
 champ `condition` est **`null` sur les 204 nœuds** de modification de Might du corpus, alors
 que l'ordre de 35 cartes en portent une dans leur texte. Et au-dessus encore, **198 cartes
 modifient le Might sans l'imprimer**, que 32 decks sur 33 embarquent sans qu'aucun KPI le lise.
-Les deux chantiers sont cadrés en [étape 8](roadmap.md#etape-8) — le décompte, qui ne dépend
-de rien — et [étape 9](roadmap.md#etape-9) — la condition, qui est de la grammaire.
+Les deux chantiers ont été cadrés en [étape 8](roadmap.md#etape-8) — le décompte — et
+[étape 9](roadmap.md#etape-9) — la condition, qui est de la grammaire. **La 8 est livrée**
+(`combatModifiers.modifierCopies`, [KPI 21](kpi-board.md#modifiercopies)) et l'a été **sans**
+la 9, ce qui vérifie plutôt qu'il n'affirme leur indépendance : un décompte de copies survit à
+une condition mal écrite, une somme n'y survivrait pas. La 9 reste ouverte, et c'est elle qui
+tient tout ce qui voudrait additionner ces montants.
 
 <a id="mots-cles-octroyes"></a>
 ## Les mots-clés **octroyés** — mesuré à 89 cartes, et corrigé (2026-08-05)

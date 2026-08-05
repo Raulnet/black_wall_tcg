@@ -81,6 +81,7 @@ final class RiftboundRecursionProfiler
             printedKeywords: is_array($abilities) ? $this->collectPrintedKeywords($abilities) : [],
             abilityKeywordIds: is_array($abilities) ? $this->collectAbilityKeywords($abilities) : [],
             grantedKeywords: is_array($abilities) ? $this->collectGrantedKeywords($abilities) : [],
+            mightModifiers: is_array($abilities) ? $this->collectMightModifiers($abilities) : [],
             removal: is_array($abilities) ? $this->collectRemoval($abilities) : [],
             tokens: is_array($abilities) ? $this->collectTokens($abilities) : [],
             counters: is_array($abilities) ? $this->countCounters($abilities) : 0,
@@ -778,6 +779,53 @@ final class RiftboundRecursionProfiler
         }
 
         return $granted;
+    }
+
+    /**
+     * The Might this card moves on **something else than its own printed value** — the
+     * `increase` / `decrease` operations of the artifact, which no reader had either
+     * ([`roadmap.md#etape-8`](../../document/deck-analyse/roadmap.md#etape-8)).
+     *
+     * **Nothing here is an amount, and that is the whole design.** 204 nodes of the corpus
+     * modify Might; `condition` is `null` on every one of them while at least the order of 35
+     * cards carry one in their printed text (`Legion Marauder`: « [Empowered][>] I have +1
+     * Might »). A count of copies survives that defect — "this card modifies Might" is true
+     * whichever way the condition is written — where a sum would inherit it whole. So the
+     * direction, the scope and the shape of the amount are carried, and the number never is.
+     *
+     * `scaled` marks an amount that is **not a constant**: `Spiderling` multiplies 1 by the
+     * count of its namesakes, and no static reading can turn that into a number. Same
+     * admission as `scaledTokens` and `scaledCards` elsewhere — counted, never estimated.
+     *
+     * @param array<array-key, mixed> $abilities
+     *
+     * @return list<array{direction: string, scope: string, permanent: bool, scaled: bool}>
+     */
+    private function collectMightModifiers(array $abilities): array
+    {
+        $modifies = static fn (array $node): bool => in_array($node['operation'] ?? null, ['increase', 'decrease'], true)
+            && ($node['attribute'] ?? null) === 'might';
+
+        $modifiers = [];
+        foreach ($this->findNodes($abilities, $modifies) as $node) {
+            $determiner = ($node['target'] ?? [])['determiner'] ?? null;
+            $amount = $node['amount'] ?? null;
+
+            $modifiers[] = [
+                'direction' => (string) $node['operation'],
+                // `each` is an anthem, `self` is the card growing itself, anything else names
+                // one chosen body. The three do not read alike and must not be collapsed.
+                'scope' => match ($determiner) {
+                    'self' => 'self',
+                    'each' => 'board',
+                    default => 'target',
+                },
+                'permanent' => (($node['duration'] ?? [])['kind'] ?? null) === 'permanent',
+                'scaled' => !is_array($amount) || ($amount['kind'] ?? null) !== 'constant',
+            ];
+        }
+
+        return $modifiers;
     }
 
     /**

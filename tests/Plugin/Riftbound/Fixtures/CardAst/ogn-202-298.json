@@ -1,0 +1,55 @@
+{
+    "schemaVersion": "2.148",
+    "cardId": "ogn-202-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "activated",
+            "costs": [
+                {
+                    "kind": "exhaust",
+                    "target": {
+                        "determiner": "self",
+                        "filter": {},
+                        "zone": null
+                    }
+                }
+            ],
+            "costModifiers": [],
+            "permissiveKeywordIds": [
+                "action"
+            ],
+            "effect": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "increase",
+                "attribute": "might",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "controller": "friendly"
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "amount": {
+                    "kind": "constant",
+                    "amount": 3
+                },
+                "duration": {
+                    "kind": "this_turn",
+                    "condition": null
+                },
+                "condition": null
+            },
+            "useRestriction": null
+        }
+    ],
+    "diagnostics": []
+}

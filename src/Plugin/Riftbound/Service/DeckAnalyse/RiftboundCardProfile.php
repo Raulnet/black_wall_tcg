@@ -51,6 +51,10 @@ final readonly class RiftboundCardProfile
      * @param list<array{keywordId: string, amount: int|null, toSelf: bool}> $grantedKeywords
      *                                                         keywords this card hands out, and
      *                                                         whether it hands them to itself
+     * @param list<array{direction: string, scope: string, permanent: bool, scaled: bool}> $mightModifiers
+     *                                                         the Might this card moves on a
+     *                                                         body — never how much, see
+     *                                                         `roadmap.md#etape-8`
      * @param list<array{effectId: string, amount: int|null, conditional: bool}> $removal
      *                                                         effects that remove or neutralise an
      *                                                         enemy unit on the board
@@ -92,6 +96,7 @@ final readonly class RiftboundCardProfile
         public array $printedKeywords = [],
         public array $abilityKeywordIds = [],
         public array $grantedKeywords = [],
+        public array $mightModifiers = [],
         public array $removal = [],
         public array $tokens = [],
         public int $counters = 0,

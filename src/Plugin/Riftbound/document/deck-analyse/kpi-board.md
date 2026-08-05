@@ -306,10 +306,50 @@ souvent un sort. Ce qu'il ne lit pas, c'est le Legend — son octroi n'a **aucun
 pioche**, et il est rapporté par le [KPI 22](kpi-permission.md#kpi-22), à côté du reste de ce
 que le Legend garantit.
 
+<a id="modifiercopies"></a>
+### `modifierCopies` — le Might qui n'est pas imprimé du tout
+
+Le jumeau de `grantingCopies`, pour l'autre moitié de ce qui échappait : non plus un mot-clé
+octroyé, mais le Might lui-même, déplacé par l'opération `increase` / `decrease` de l'AST.
+**198 cartes du corpus sur 1 180**, et **32 decks sur 33** en portent — seul
+`Annie Proving Grounds` n'en a aucun ([étape 8](roadmap.md#etape-8)).
+
+Le cas qui a rendu le trou visible est `Vex Spiderlings` : `meanMight` 1,0, `totalMight` 23,
+`attackUplift` 0,000 — le plus petit plateau du corpus — pour un deck de 23 `Spiderling` qui se
+grandissent mutuellement sur un `Trifarian War Camp` qui donne +1 à tout le monde. Quatre
+Spiderlings en jeu sont des 4/4.
+
+**Trois portées, comptées à part parce qu'elles ne se lisent pas pareil :**
+
+| `byScope` | Ce que c'est | Exemple |
+|---|---|---|
+| `self` | la carte se grandit elle-même, proche d'un mot-clé imprimé avec une clause | `Spiderling` |
+| `board` | un anthem — mais « units **here** », donc la portée est **un battlefield** | `Trifarian War Camp` |
+| `target` | un corps choisi, le tour de combat | `Punch First` |
+
+`decreaseCopies` est séparé d'`increaseCopies` parce qu'ils pointent en sens inverse : 12 des
+30 baisses du corpus visent explicitement une cible `enemy`, ce qui est plus proche d'un
+removal que d'un buff. `scaledCards` marque un montant qui n'est pas une constante — même aveu
+que `scaledTokens` : compté, jamais estimé.
+
+**Aucun montant, nulle part, et ici c'est plus qu'une convention.** `condition` est `null` sur
+les 204 nœuds du corpus alors que l'ordre de 35 cartes en portent une dans leur texte —
+`Legion Marauder` lit « [Empowered][>] I have +1 Might » et l'artefact écrit un +1 permanent
+inconditionnel. Un **décompte** survit à ce défaut : la carte modifie le Might quelle que soit
+la façon dont la condition est écrite. Une **somme** en hériterait entièrement, et c'est
+pourquoi l'[étape 9](roadmap.md#etape-9) ne bloque rien ici et bloque tout ce qui additionnerait
+ces nombres.
+
+`championCards` et `battlefieldCards` sont **hors de `copies`**, ce qui est l'interdit de
+l'[étape 7](roadmap.md#etape-7-interdits) appliqué : le Chosen Champion n'est pas tiré au sort
+et un Battlefield est un sur trois choisi au setup (485.5). Les exclure aurait été l'autre
+erreur — 9 decks du corpus mettent un modificateur sur leur Champion, 6 sur un Battlefield, et
+c'est précisément là que `Vex Spiderlings` garde son anthem.
+
 ### Ce que le KPI ne dit pas
 
 Tous les chiffres de **Might** ici sont des caractéristiques imprimées, et le restent : ce que
-`grantingCopies` ajoute est un décompte de cartes, jamais un Might. Combien de Might un octroi
+`grantingCopies` et `modifierCopies` ajoutent sont des décomptes de cartes, jamais un Might. Combien de Might un octroi
 met réellement sur la table dépend d'un plateau et d'un choix, et ça n'est pas de la
 composition. Comme pour le KPI 18, tous les nombres portent sur des cartes seules, jamais sur
 un plateau choisi.

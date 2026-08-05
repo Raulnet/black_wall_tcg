@@ -104,6 +104,14 @@ final class RiftboundDeckAnalyseTest extends TestCase
     private const DUG_IN_SENTRY = 'ogn-029-298';
     /** KPI 22 — a Legend whose activated ability hands out `Assault 2`, drawn by nobody. */
     private const TEMPEST_LEGEND = 'ogn-201-298';
+    /** KPI 21 — auto-échelle : se grandit soi-même, durablement, d'un montant non constant. */
+    private const BROOD_SPIDER = 'ogn-030-298';
+    /** KPI 21 — anthem : tout le plateau, durablement. La forme `Trifarian War Camp`. */
+    private const WAR_CAMP = 'ogn-031-298';
+    /** KPI 21 — l'autre sens : retire du Might à une cible ennemie, le temps d'un tour. */
+    private const WITHER = 'ogn-032-298';
+    /** KPI 22 — un Legend qui modifie le Might depuis une zone dont on ne pioche jamais. */
+    private const DRUM_LEGEND = 'ogn-202-298';
 
     private RiftboundDeckAnalyse $analyser;
     private Deck $deck;
@@ -932,6 +940,85 @@ final class RiftboundDeckAnalyseTest extends TestCase
         self::assertSame(['cards' => 4, 'withAst' => 3], $result['grantingCopies']['astCoverage']);
         self::assertSame(['cards' => 3, 'withAst' => 2], $result['astCoverage'], 'Units only.');
         self::assertArrayNotHasKey('flow', $result['grantingCopies']['byKeyword']);
+    }
+
+    /**
+     * KPI 21, étape 8 — le Might qu'aucune carte n'imprime.
+     *
+     * Les deux assertions de tête sont l'aveu que le champ existe pour corriger : le deck ne
+     * porte aucun mot-clé de combat, donc `printedMight` égale `attackMight` et le KPI 18
+     * décrit un plateau de 38 corps à 1 de Might. C'est exact de ses valeurs imprimées et faux
+     * du deck — la lecture qui donnait `Vex Spiderlings` à `meanMight` 1,0.
+     *
+     * Les portées sont comptées à part parce qu'elles ne se lisent pas pareil : 3 Brood Spider
+     * se grandissent elles-mêmes, 2 Wither retirent du Might à un ennemi.
+     */
+    public function test_it_counts_the_copies_that_modify_might_without_printing_it(): void
+    {
+        $result = $this->analyser->analyse($this->deckWithMightModifiers())->combatModifiers;
+
+        self::assertSame($result['printedMight'], $result['attackMight'], 'Rien de modifié n\'est sommé.');
+        self::assertSame([], $result['byKeyword'], 'Aucun mot-clé imprimé dans ce deck.');
+
+        $mod = $result['modifierCopies'];
+        self::assertSame(5, $mod['copies'], '3 Brood Spider + 2 Wither.');
+        self::assertSame(3, $mod['increaseCopies']);
+        self::assertSame(2, $mod['decreaseCopies'], 'Retirer du Might va dans l\'autre sens.');
+        self::assertSame(['self' => 3, 'board' => 0, 'target' => 2], $mod['byScope']);
+        self::assertSame(3, $mod['permanentCopies'], 'Seule l\'auto-échelle dure.');
+    }
+
+    /**
+     * KPI 21, étape 8 — un montant qui n'est pas une constante n'a pas de valeur lisible.
+     *
+     * `Brood Spider` multiplie 1 par le nombre de ses semblables, la forme que `Spiderling`
+     * porte réellement dans le corpus. Le compter est possible, l'évaluer ne l'est pas : même
+     * aveu que `scaledTokens` et `scaledCards` ailleurs — compté, jamais estimé.
+     */
+    public function test_a_scaled_amount_is_counted_and_never_valued(): void
+    {
+        $mod = $this->analyser->analyse($this->deckWithMightModifiers())->combatModifiers['modifierCopies'];
+
+        self::assertSame(1, $mod['scaledCards'], 'Brood Spider, et elle seule.');
+        self::assertArrayNotHasKey('might', $mod, 'Aucun montant nulle part dans ce champ.');
+        self::assertArrayNotHasKey('modifiedMight', $mod);
+    }
+
+    /**
+     * KPI 21, étape 8 — les deux piles qu'on ne pioche pas sont lues, et gardées **à part**.
+     *
+     * C'est l'interdit de l'étape 7 appliqué : le Chosen Champion n'est pas tiré au sort et un
+     * Battlefield est un sur trois choisi au setup (485.5), donc les sommer avec des copies
+     * piochées décrirait un deck que personne ne joue. Les exclure aurait été l'autre erreur —
+     * 9 decks du corpus mettent un modificateur sur leur Champion, 6 sur un Battlefield, et
+     * `Vex Spiderlings` y garde son anthem.
+     */
+    public function test_the_never_drawn_piles_are_read_and_kept_apart(): void
+    {
+        $mod = $this->analyser->analyse($this->deckWithMightModifiers())->combatModifiers['modifierCopies'];
+
+        self::assertSame(1, $mod['championCards'], 'Le Chosen Champion en porte un.');
+        self::assertSame(1, $mod['battlefieldCards'], 'Un des trois battlefields est un anthem.');
+        self::assertSame(5, $mod['copies'], 'Et ni l\'un ni l\'autre n\'entre dans les copies.');
+    }
+
+    /**
+     * KPI 22, étape 8 — un Legend modifie le Might depuis une zone dont rien n'est pioché
+     * (174.2.b), donc `modifierCopies` ne peut par construction pas le voir. 12 Legends du
+     * corpus sont dans ce cas.
+     *
+     * Un drapeau et non un compte : un Legend est une carte, « combien de copies » n'a qu'une
+     * réponse. Un drapeau et non un montant pour la raison qui fonde l'étape 9.
+     */
+    public function test_it_flags_a_legend_that_modifies_might(): void
+    {
+        $abilities = $this->analyser->analyse($this->deckWithMightModifiers())->legendProfile['abilities'];
+
+        self::assertTrue($abilities[0]['modifiesMight']);
+        self::assertSame([], $abilities[0]['grantedKeywordIds'], 'Modifier n\'est pas octroyer.');
+
+        $other = $this->analyser->analyse($this->deckWithGrantedKeywords())->legendProfile['abilities'];
+        self::assertFalse($other[0]['modifiesMight'], 'Celui-là octroie un mot-clé, il ne modifie rien.');
     }
 
     /** KPI 21 — un deck sans un seul octroyeur rend des compteurs à zéro, pas une absence. */
@@ -2639,6 +2726,38 @@ final class RiftboundDeckAnalyseTest extends TestCase
         $this->addCard($deck, 'rune', 6, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
 
         $this->addCard($deck, 'legend', 1, self::TEMPEST_LEGEND, 'Tempest', null, null, [$fury, $chaos], ['legend']);
+
+        return $deck;
+    }
+
+    /**
+     * Un deck dont le Might se joue **ailleurs que sur les valeurs imprimées** — la forme que
+     * le KPI 21 chiffrait à zéro avant l'[étape 8](roadmap.md#etape-8).
+     *
+     * Les trois portées y sont, plus les deux piles qu'on ne pioche pas : 3 Brood Spider se
+     * grandissent elles-mêmes d'un montant non constant, 2 Wither retirent du Might à
+     * l'ennemi, le Chosen Champion en donne et le Battlefield est un anthem. Aucune de ces
+     * cartes n'imprime le moindre mot-clé de combat.
+     */
+    private function deckWithMightModifiers(): Deck
+    {
+        $deck = (new Deck())->setName('Modifiers')->setGame((new Game())->setSlug('riftbound'));
+        $fury = $this->domain('fury');
+        $chaos = $this->domain('chaos');
+
+        $this->addCard($deck, 'main', 3, self::BROOD_SPIDER, 'Brood Spider', 1, null, [$chaos], ['unit'], 1);
+        $this->addCard($deck, 'main', 2, self::WITHER, 'Wither', 2, null, [$chaos], ['spell']);
+        $this->addCard($deck, 'main', 35, self::FILLER, 'Poro Snack', 1, null, [$chaos], ['unit'], 1);
+
+        $this->addCard($deck, 'rune', 6, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
+        $this->addCard($deck, 'rune', 6, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
+
+        // Jamais piochés : un de trois battlefields est choisi au setup (485.5), et le
+        // Chosen Champion démarre en Champion Zone.
+        $this->addCard($deck, 'battlefield', 1, self::WAR_CAMP, 'War Camp', null, null, [$chaos], ['battlefield']);
+        $this->addCard($deck, 'battlefield', 2, self::CLIMB, "Aspirant's Climb", null, null, [$fury], ['battlefield']);
+        $this->addCard($deck, 'champion', 1, self::DRUM_LEGEND, 'Drummer', 3, null, [$chaos], ['unit', 'champion'], 3);
+        $this->addCard($deck, 'legend', 1, self::DRUM_LEGEND, 'Drummer Legend', null, null, [$fury, $chaos], ['legend']);
 
         return $deck;
     }

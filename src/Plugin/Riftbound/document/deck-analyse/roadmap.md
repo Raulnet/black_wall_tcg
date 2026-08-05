@@ -32,7 +32,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [5](#etape-5) | Fenêtre d'analyse paramétrable au-delà de T1–T6 | à faire |
 | [6](#etape-6) | Simulation : mains, mulligan, puis parties | à faire |
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
-| [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | à faire, **indépendante de la 9** |
+| [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La `condition` absente des 204 nœuds de modification de Might | à faire — chantier de **grammaire** |
 
 <a id="etape-0"></a>
@@ -562,7 +562,7 @@ pas une garantie.
 - **Donner un Might à un jeton qui copie.** `scaledTokens` compte, il n'estime pas.
 
 <a id="etape-8"></a>
-## Étape 8 — le Might qu'aucune carte n'imprime — à faire
+## Étape 8 — le Might qu'aucune carte n'imprime — **livrée**
 
 **Née d'une mesure, comme l'étape 7**, et de la même façon : une passe carte par carte sur les
 33 decks, cherchant ce qui avait échappé à l'analyse comme les mots-clés octroyés y avaient
@@ -668,4 +668,5 @@ l'erreur au lieu de la corriger, ce que `limits.md` disait déjà.
 - **Corriger un nœud sans mesurer le corpus entier avant/après.** `docs/CARDAST.md` en fait une
   règle, et elle a été payée plus d'une fois.
 - **Attendre cette étape pour livrer l'[étape 8](#etape-8).** Un décompte de copies ne dépend
-  pas de la condition.
+  pas de la condition — et l'étape 8 a été livrée sans elle, ce qui le vérifie plutôt que de
+  l'affirmer.

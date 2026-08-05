@@ -1,0 +1,59 @@
+{
+    "schemaVersion": "2.148",
+    "cardId": "ogn-030-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "static",
+            "permissiveKeywordIds": [],
+            "effect": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "increase",
+                "attribute": "might",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "self",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "controller": "friendly"
+                    },
+                    "zone": null,
+                    "reference": {
+                        "role": "self"
+                    }
+                },
+                "amount": {
+                    "kind": "binary",
+                    "op": "multiply",
+                    "left": {
+                        "kind": "constant",
+                        "amount": 1
+                    },
+                    "right": {
+                        "kind": "count",
+                        "of": {
+                            "determiner": "each",
+                            "filter": {
+                                "cardTypeIds": [
+                                    "unit"
+                                ],
+                                "controller": "friendly"
+                            }
+                        }
+                    }
+                },
+                "duration": {
+                    "kind": "permanent",
+                    "condition": null
+                },
+                "condition": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

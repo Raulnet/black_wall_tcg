@@ -222,6 +222,7 @@ final class RiftboundPermissionKpi
      *         exhausts: bool,
      *         permissiveKeywordIds: list<string>,
      *         grantedKeywordIds: list<string>,
+     *         modifiesMight: bool,
      *         availableFromTurn: int|null
      *     }>,
      *     engineFromTurn: int|null,
@@ -591,6 +592,7 @@ final class RiftboundPermissionKpi
      *     exhausts: bool,
      *     permissiveKeywordIds: list<string>,
      *     grantedKeywordIds: list<string>,
+     *     modifiesMight: bool,
      *     availableFromTurn: int|null
      * }>
      */
@@ -620,6 +622,7 @@ final class RiftboundPermissionKpi
                 'exhausts' => $cost['exhausts'],
                 'permissiveKeywordIds' => $this->stringList($ability['permissiveKeywordIds'] ?? []),
                 'grantedKeywordIds' => $this->grantedKeywordIds($ability),
+                'modifiesMight' => $this->modifiesMight($ability),
                 'availableFromTurn' => $kind === 'activated' ? $this->firstTurnAffording($runes, $window) : null,
             ];
         }
@@ -657,6 +660,50 @@ final class RiftboundPermissionKpi
         );
 
         return array_values(array_unique($ids));
+    }
+
+    /**
+     * Whether this Legend ability moves Might on a body — a flag, never a number.
+     *
+     * Same boundary as `grantedKeywordIds()`, and the same reason to be here rather than in
+     * [KPI 21](kpi-board.md#kpi-21): `modifierCopies` counts the main deck, and 12 corpus
+     * Legends modify Might from a zone the deck is never drawn from (174.2.b).
+     *
+     * A flag and not a count because a Legend is one card: "how many copies" has one answer,
+     * and it is 1. A flag and not an amount for the reason
+     * [étape 9](../document/deck-analyse/roadmap.md#etape-9) exists — `condition` is `null` on
+     * every Might modifier of the corpus, so the number would carry a defect the flag does not.
+     *
+     * @param array<array-key, mixed> $ability
+     */
+    private function modifiesMight(array $ability): bool
+    {
+        $found = false;
+        foreach ($this->findMightModifiers($ability) as $_) {
+            $found = true;
+            break;
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param array<array-key, mixed> $node
+     *
+     * @return iterable<array<array-key, mixed>>
+     */
+    private function findMightModifiers(array $node): iterable
+    {
+        if (in_array($node['operation'] ?? null, ['increase', 'decrease'], true)
+            && ($node['attribute'] ?? null) === 'might') {
+            yield $node;
+        }
+
+        foreach ($node as $child) {
+            if (is_array($child)) {
+                yield from $this->findMightModifiers($child);
+            }
+        }
     }
 
     /**

@@ -1,0 +1,43 @@
+{
+    "schemaVersion": "2.148",
+    "cardId": "ogn-032-298",
+    "computedFromRulesTextHash": null,
+    "abilities": [
+        {
+            "kind": "spell_effect",
+            "permissiveKeywordIds": [
+                "action"
+            ],
+            "effect": {
+                "kind": "modifier",
+                "layer": "ability",
+                "operation": "decrease",
+                "attribute": "might",
+                "target": {
+                    "bindingId": null,
+                    "determiner": "a",
+                    "quantity": null,
+                    "filter": {
+                        "cardTypeIds": [
+                            "unit"
+                        ],
+                        "tags": [],
+                        "controller": "enemy"
+                    },
+                    "zone": null,
+                    "reference": null
+                },
+                "amount": {
+                    "kind": "constant",
+                    "amount": 2
+                },
+                "duration": {
+                    "kind": "this_turn",
+                    "condition": null
+                },
+                "condition": null
+            }
+        }
+    ],
+    "diagnostics": []
+}

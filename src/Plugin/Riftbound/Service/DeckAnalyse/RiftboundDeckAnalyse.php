@@ -135,8 +135,24 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
      *   corpus sur 1 180 accordent un mot-clé**, et pour l'Assault c'est 25 contre les 29 qui
      *   l'impriment. La lecture imprimée en voyait un peu plus de la moitié — le `Kennen Draft`
      *   sortait à `assaultCopies: 0` avec un plan de combat entièrement fondé sur l'octroi.
+     * - `3.4` — l'[étape 8](../../document/deck-analyse/roadmap.md#etape-8) : le KPI 21 lit le
+     *   Might **déplacé** et non plus seulement imprimé, le KPI 22 en porte le drapeau pour le
+     *   Legend. Mineur au même sens que 3.3 : **aucune valeur existante ne bouge**, rien de
+     *   modifié n'entre dans `attackMight`, `defenceMight` ni `byKeyword`.
+     *   Chiffré avant d'être construit, comme le lot précédent : **198 cartes du corpus sur
+     *   1 180** modifient le Might par l'opération `increase`/`decrease` de l'AST, et **32
+     *   decks sur 33** en portent — seul `Annie Proving Grounds` n'en a aucun.
+     *   `Vex Spiderlings` sortait à `meanMight` 1,0 pour un deck de 23 `Spiderling` qui se
+     *   grandissent mutuellement.
+     *   `modifierCopies` compte des **copies**, jamais un montant, et cette contrainte n'est
+     *   pas cosmétique : `condition` est `null` sur les 204 nœuds du corpus alors que l'ordre
+     *   de 35 cartes en portent une dans leur texte. Un décompte survit à ce défaut, une somme
+     *   en hériterait — c'est ce qui rend cette étape indépendante de la
+     *   [9](../../document/deck-analyse/roadmap.md#etape-9).
+     *   `championCards` et `battlefieldCards` restent hors de `copies` : interdit de l'étape 7,
+     *   une carte garantie ne se somme pas avec des copies piochées.
      */
-    public const ALGORITHM_VERSION = '3.3';
+    public const ALGORITHM_VERSION = '3.4';
 
     /** The section ids of the stored composition snapshot, in deck-list order. */
     private const SNAPSHOT_SECTIONS = ['legend', 'champion', 'main', 'rune', 'battlefield', 'sideboard'];
