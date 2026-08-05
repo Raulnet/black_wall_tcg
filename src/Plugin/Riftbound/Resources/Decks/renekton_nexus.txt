@@ -1,0 +1,45 @@
+Legend:
+1 Renekton, Butcher of the Sands
+
+Champion:
+1 Renekton, Brute
+
+Runes:
+6 Body Rune
+6 Fury Rune
+
+Battlefields:
+1 Protective Sands
+1 Frozen Fortress
+1 Windswept Hillock
+
+Main Deck:
+1 Seal of Rage
+1 Seal of Rage
+3 Seal of Strength
+3 Punch First
+2 Vault Breaker
+2 Challenge
+3 Dragonsoul Sage
+2 Falling Star
+1 Gem Jammer
+1 Irresistible Faefolk
+3 Legion Marauder
+1 Upstage Comedy
+2 First Mate
+2 Rampage
+2 Ambessa, The Wolf
+1 Baccai Witherclaw
+3 Dominus
+2 Jayce, Hammer in Hand
+1 Kai'Sa, Survivor
+1 Renekton, Brute
+1 Rengar, Trophy Hunter
+1 Warwick, Hunter
+
+Sideboard:
+2 Repulse
+2 Flurry of Blades
+2 Warwick, Hunter
+2 Decree of Strength
+2 Brittle Steel
