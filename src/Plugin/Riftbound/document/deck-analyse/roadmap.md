@@ -30,7 +30,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [3](#etape-3) | Synergies dérivées de l'AST plutôt que déclarées | **livrée** (2026-08-04) |
 | [4](#etape-4) | Archétype comme prior déclaré, jamais comme verdict | débloquée par l'étape 2 |
 | [5](#etape-5) | Fenêtre d'analyse paramétrable au-delà de T1–T6 | à faire |
-| [6](#etape-6) | Simulation : mains, mulligan, puis parties | à faire |
+| [6](#etape-6) | Simulation, périmètre 1 : **mains et mulligan** (pas un tour de jeu) | **cadrée** (2026-08-06) |
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
@@ -394,7 +394,7 @@ ce qu'elle réveille** : traiter d'abord le garde — un test qui échoue quand 
 franchit `validThroughTurn` sans que le [KPI 12](kpi-draw.md#kpi-12) le dise.
 
 <a id="etape-6"></a>
-## Étape 6 — simulation — à faire
+## Étape 6 — simulation, périmètre 1 : **mains et mulligan** — cadrée
 
 Elle n'est pas une option, c'est la **seule réponse** à une liste de limites que les documents
 nomment une par une : le plateau réel est un sous-ensemble choisi sous contrainte de budget
@@ -409,9 +409,78 @@ refuse de prendre, donc elle répond à d'autres questions et vit sur un autre a
 traitement que `maxUses` a déjà reçu. Toute valeur simulée porte son étiquette et sa politique
 de décision : une simulation dont on ne peut pas nommer la stratégie n'est pas reproductible.
 
-Commencer par le plus petit périmètre qui referme une limite entière : la **génération de
-mains et le mulligan**, qui valide `openingHandKeep` contre une mesure empirique. Les parties
-complètes viennent après, et seulement si la première boucle tient.
+### Le périmètre, et pourquoi celui-là
+
+**Mains et mulligan. Rien d'autre. Pas un tour de jeu.**
+
+C'est le plus petit périmètre qui referme une limite **entière**, et c'est aussi le seul
+endroit où simuler apporte quelque chose de neuf : les KPI de tirage sont des lois
+hypergéométriques **exactes**, et les échantillonner donnerait une estimation bruitée d'une
+valeur qu'on sait déjà calculer. Simuler n'y validerait rien.
+
+`openingHandKeep.afterMulligan` et `mulliganGain`, eux, ne reposent pas sur de l'arithmétique
+mais sur une **hypothèse de modélisation**, écrite dans le docblock de `RiftboundDeckAnalyse` :
+
+> a mulligan is assumed to set aside cards that are *not* the wanted one, which is what makes
+> it a dig at all
+
+C'est cette phrase que ce périmètre met à l'épreuve, et c'est la seule chose qu'il prétend
+mesurer.
+
+### Ce que les règles imposent, et qui n'est pas ce qu'on croit
+
+| Règle | Ce qu'elle dit | Conséquence pour le modèle |
+|---|---|---|
+| 116 | chaque joueur pioche 4 | la main de départ, déjà dans `game:init` |
+| 117 | le mulligan se fait **dans l'ordre du tour** | ce n'est pas simultané ; l'ordre est un paramètre, pas un détail |
+| 117.1 | jusqu'à **deux** cartes mises de côté | « jusqu'à » — 0, 1 ou 2, et ce choix **est** la décision |
+| 117.2 | on pioche autant qu'on a écarté | la main revient à 4, toujours |
+| 117.3 → 416.1 | les cartes écartées sont **Recycled** | **au fond du Main Deck**, pas mélangées, pas retirées |
+
+Le dernier point est le piège du périmètre. Un mulligan n'est **pas un reshuffle** : la
+population reste à 39, les cartes écartées y sont toujours, simplement hors d'atteinte dans la
+fenêtre analysée. Une simulation qui les retirerait mesurerait un autre jeu, et l'écart avec
+la forme close serait un artefact de son propre modèle.
+
+### La décision, qui est tout le sujet
+
+`riftbound:game:init` s'arrête à la 116 avec ce message, et c'est la borne à déplacer :
+
+> *Stopped before rule 117 (Mulligan): a player decision, with no decision layer to make it.*
+
+Deux configurations à livrer, et elles ne demandent pas le même travail :
+
+- **IA vs IA** — les deux mulligans sortent d'une politique nommée. La plus simple qui vaille
+  la peine est celle que le KPI 11 suppose (« écarter ce qui n'est pas jouable au tour 1 »),
+  précisément pour que l'écart mesuré porte sur *elle* et pas sur autre chose.
+- **IA vs Humain** — la décision humaine entre par une **entrée déclarée**, pas par une
+  invite interactive : une simulation doit rejouer à l'identique. Une politique « humaine »
+  est une liste d'indices écartés, fournie par l'appelant, au même titre qu'`extraDrawsByTurn`.
+
+Dans les deux cas la politique est **stockée avec le résultat**. Sans son nom, une valeur
+simulée n'est pas comparable à une autre.
+
+### Ce que ça donne comme livrable
+
+Une session menée de la 110 à la 117 incluse, en `SessionStatus::Setup` toujours — la 118
+(« begin play ») reste hors périmètre. Le déterminisme existe déjà :
+`Boardgame::randomizerFor('shuffle:…')` dérive un flux par opération nommée, donc un mulligan
+tire sans consommer le hasard d'un shuffle.
+
+<a id="etape-6-interdits"></a>
+### Ce que l'étape n'autorise pas
+
+- **Simuler ce qui se calcule.** Aucune valeur de KPI hypergéométrique ne doit être « validée »
+  par échantillonnage : l'exact ne se vérifie pas par le bruité.
+- **Jouer un tour.** La 118 est la limite. Un tour demande la pile, les priorités et le combat,
+  c'est-à-dire tout le reste du moteur.
+- **Retirer les cartes écartées du deck.** 416.1 les met au fond ; les retirer changerait la
+  population et fabriquerait un écart qui n'existe pas.
+- **Une politique anonyme.** Une valeur simulée sans le nom de la stratégie qui l'a produite
+  n'est pas reproductible, et n'a donc pas sa place à côté d'un KPI.
+- **Écrire un résultat simulé dans un champ de KPI.** Il vit sur son propre axe, comme
+  `maxUses` — jamais mélangé à une probabilité.
+
 
 <a id="etape-7"></a>
 ## Étape 7 — les piles que chaque KPI lit — **KPI corrigés, garde à écrire**
