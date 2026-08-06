@@ -56,7 +56,7 @@ jeu ne prend pas, c'est la mesure qui change, pas le chemin.
 | [0](#t0) | Relecture à froid du cadrage | **faite** (2026-08-06) |
 | [1](#t1) | Le cadrage refait dans `roadmap.md` | **faite** (2026-08-06) |
 | [2](#t2) | La politique de mulligan comme objet nommé | **faite** (2026-08-06) |
-| [3](#t3) | Le Recycle, et son ordre aléatoire (416.1 + 416.5) | à faire |
+| [3](#t3) | Le Recycle, et son ordre aléatoire (416.1 + 416.5) | **faite** (2026-08-06) |
 | [4](#t4) | Déplacer la borne : 116 → 117 | à faire |
 | [5](#t5) | La commande, et le message qui annonce l'arrêt | à faire |
 | [6](#t6) | La mesure, sur son propre axe | à faire |
@@ -307,19 +307,51 @@ différeraient.
 ---
 
 <a id="t3"></a>
-## 3. Le Recycle, et son ordre aléatoire — à faire
+## 3. Le Recycle, et son ordre aléatoire — **faite** (2026-08-06)
 
-- [ ] Vérifier ce que `Zone` sait faire : `Zone::add` empile en **fin** de liste, et
-      `RiftboundGameSetup::drawOpeningHand` pioche depuis la fin (« from the top »). Le fond du
-      deck est donc le **début** du tableau, et il n'est pas certain qu'une méthode l'atteigne.
-- [ ] 416.1 — les cartes écartées vont au fond du **Main Deck** (416.1.a), du deck de leur propre
-      propriétaire (416.1.c).
-- [ ] **416.5** — deux cartes ou plus recyclées simultanément y sont placées **dans un ordre
-      aléatoire**. Un flux nommé de plus (`recycle:mulligan:{siège}`), pour la raison habituelle :
-      un hasard non nommé ne se rejoue pas.
-- [ ] 117.2 — le joueur pioche autant qu'il a écarté, **avant** le recycle (117.3 dit « Finally »).
-      L'ordre des trois sous-règles compte : écarter, piocher, recycler. Piocher après avoir
-      recyclé rendrait une carte écartée immédiatement repiochable si le deck était court.
+- [x] **`Zone` savait déjà faire.** Le docblock de `Zone::add` le disait : *« callers needing
+      "bottom" use insertAt(0, ...) instead »*. Aucune méthode à ajouter.
+- [x] **416 est écrite comme l'action générale qu'elle est**, `Game/Action/Recycle`, et non comme
+      une étape du mulligan : 117.3 y renvoie par son numéro, et le corpus l'appelle ailleurs
+      (`Vi, Destructive` en coût, `Garbage Grabber`, `Dr. Mundo, Expert`). Un mulligan en est le
+      premier appelant, pas le propriétaire.
+- [x] 416.1 — au fond du **Main Deck** (416.1.a), de son **propre** propriétaire (416.1.c), d'où
+      un argument `Player` qui est l'owner et jamais l'agissant.
+- [x] **416.5** — deux cartes ou plus y vont dans un **ordre aléatoire**, tiré du flux nommé
+      `recycle:mulligan:{siège}`.
+- [x] 117.1 → 117.2 → 117.3 dans cet ordre, dans `Game/Action/PerformMulligan`.
+- [x] `Game/Action/Draw` extrait la pioche « depuis le dessus », que la 116 faisait déjà en ligne
+      dans le setup et que la 117.2 refait à l'identique.
+- [x] `MulliganOutcome` porte le compte-rendu : le siège, le nom de la politique, les cartes
+      écartées et les cartes piochées — par `originId`, pas par `instanceId`, un identifiant
+      d'instance étant un artefact de cette manche.
+
+**416.5.a n'est pas 416.5, et seule la seconde est implémentée.** Vers le Rune Deck, l'ordre est
+« of their owner's choosing » — une décision, et ce moteur n'a qu'une couche de décision, celle
+du mulligan. `toRuneDeck()` est donc **absente plutôt que devinée**, exactement la posture que la
+117 elle-même a reçue tant que rien ne pouvait la décider.
+
+<a id="t3-rng"></a>
+### Le hasard n'est demandé que lorsque 416.5 s'applique
+
+`Recycle` demande son randomizer au `Boardgame` au lieu de le recevoir, et **seulement à partir
+de deux cartes**. `randomizerFor()` incrémente un compteur d'occurrence que le snapshot stocke :
+tirer un flux pour une carte seule — qui n'a aucun ordre à randomiser — y inscrirait un recyclage
+aléatoire qui n'a pas eu lieu. Le compteur est fait pour être lu.
+
+<a id="t3-ordre"></a>
+### Le test de l'ordre, et pourquoi douze tests ne le voyaient pas
+
+Avec 35 cartes en pile, **piocher-puis-recycler et recycler-puis-piocher donnent le même état** :
+les écartées vont au fond, les pioches viennent du dessus, les deux ne se croisent jamais. Le
+premier test écrit prétendait vérifier l'ordre et serait passé dans les deux cas.
+
+L'ordre n'est observable que sur une pile **trop courte pour la repioche** : recycler d'abord et
+les cartes écartées reviennent aussitôt en main. Le test utilise donc un main deck de 4 cartes,
+que la main d'ouverture vide entièrement — un deck illégal au sens de la 103.2, ce qui est sans
+importance puisque le setup rapporte au lieu d'imposer, et c'est le plus petit qu'il accepte.
+
+**Vérifié en inversant les deux appels** : ce test échoue, et c'est le **seul** des treize.
 
 ---
 
@@ -327,6 +359,10 @@ différeraient.
 ## 4. Déplacer la borne : 116 → 117 — à faire
 
 - [ ] `RiftboundGameSetup::setUp()` accepte une politique par joueur.
+- [ ] **Dette laissée par la [tâche 3](#t3)** : `drawOpeningHand()` garde sa boucle en ligne alors
+      que `Game/Action/Draw` fait exactement la même chose. Injecter l'un impose de toucher au
+      constructeur, ce que cette tâche-ci fait de toute façon — les modifier deux fois aurait été
+      du bruit.
 - [ ] Le mulligan s'exécute **dans l'ordre du tour** (117), à partir de `firstPlayerIndex`.
 - [ ] Réécrire le docblock l. 24-29, qui annonce toujours l'arrêt avant la 117.
 - [ ] `RiftboundSetupResult` porte le compte-rendu : par joueur, le nom de la politique, le nombre
