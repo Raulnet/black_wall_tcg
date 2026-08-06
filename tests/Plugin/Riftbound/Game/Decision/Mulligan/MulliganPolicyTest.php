@@ -36,20 +36,44 @@ final class MulliganPolicyTest extends TestCase
         self::assertSame('keep', $decision->policyName);
     }
 
-    public function test_a_declared_policy_returns_what_its_caller_stated_for_that_seat(): void
+    public function test_a_declared_policy_returns_what_its_caller_stated(): void
     {
-        $policy = new DeclaredMulliganPolicy([0 => [1, 3], 1 => [0]]);
+        $policy = new DeclaredMulliganPolicy([1, 3]);
 
         self::assertSame([1, 3], $policy->decide($this->view(seatIndex: 0))->handIndices);
-        self::assertSame([0], $policy->decide($this->view(seatIndex: 1))->handIndices);
     }
 
-    /** The absence of an instruction is "no mulligan", never "decide something for me". */
-    public function test_a_seat_with_no_declared_entry_keeps_its_hand(): void
+    /**
+     * It knows no seat, and the setup already keys policies by one. Carrying that inside was the
+     * generality that let two different instructions answer to the single name "declared".
+     */
+    public function test_a_declared_policy_is_the_same_whatever_seat_consults_it(): void
     {
-        $policy = new DeclaredMulliganPolicy([1 => [0, 2]]);
+        $policy = new DeclaredMulliganPolicy([1, 3]);
 
-        self::assertTrue($policy->decide($this->view(seatIndex: 0))->isKeep());
+        self::assertSame(
+            $policy->decide($this->view(seatIndex: 0))->handIndices,
+            $policy->decide($this->view(seatIndex: 1))->handIndices,
+        );
+    }
+
+    /** Declaring nothing is a declared keep — it says so rather than looking like an absent one. */
+    public function test_declaring_no_position_is_a_declared_keep(): void
+    {
+        $decision = (new DeclaredMulliganPolicy([]))->decide($this->view());
+
+        self::assertTrue($decision->isKeep());
+        self::assertSame('declared:none', $decision->policyName);
+    }
+
+    /** Two different instructions are two different strategies, so they carry two names. */
+    public function test_the_positions_are_part_of_the_name(): void
+    {
+        self::assertSame('declared:0,2', (new DeclaredMulliganPolicy([0, 2]))->name());
+        self::assertNotSame(
+            (new DeclaredMulliganPolicy([0, 2]))->name(),
+            (new DeclaredMulliganPolicy([1, 3]))->name(),
+        );
     }
 
     public function test_an_affordable_hand_is_kept_whole(): void
@@ -138,7 +162,7 @@ final class MulliganPolicyTest extends TestCase
     public static function policies(): iterable
     {
         yield 'keep' => [new KeepHandPolicy()];
-        yield 'declared' => [new DeclaredMulliganPolicy([0 => [0, 2]])];
+        yield 'declared' => [new DeclaredMulliganPolicy([0, 2])];
         yield 'unplayable_first_turn' => [new UnplayableFirstTurnPolicy()];
     }
 

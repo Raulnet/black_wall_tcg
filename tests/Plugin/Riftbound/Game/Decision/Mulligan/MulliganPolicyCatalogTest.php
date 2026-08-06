@@ -43,13 +43,34 @@ final class MulliganPolicyCatalogTest extends TestCase
     }
 
     /** Hand positions are the third form: `DeclaredMulliganPolicy` as a caller supplies it. */
-    public function test_hand_positions_build_a_declared_policy_for_that_seat(): void
+    public function test_hand_positions_build_a_declared_policy(): void
     {
         $policy = (new MulliganPolicyCatalog())->fromSpec('0,2', seatIndex: 1);
 
         self::assertInstanceOf(DeclaredMulliganPolicy::class, $policy);
         self::assertSame([0, 2], $policy->decide($this->view(seatIndex: 1))->handIndices);
-        self::assertSame([], $policy->decide($this->view(seatIndex: 0))->handIndices, 'it knows only its seat');
+    }
+
+    /**
+     * The round trip that matters for a **stored** value: what the policy calls itself resolves
+     * back to it. `0,2` is what a caller types, `declared:0,2` is what a measurement records.
+     */
+    public function test_the_canonical_name_of_a_declared_policy_resolves_back(): void
+    {
+        $catalog = new MulliganPolicyCatalog();
+        $typed = $catalog->fromSpec('0,2', 0);
+
+        self::assertSame($typed->name(), $catalog->fromSpec($typed->name(), 0)->name());
+        self::assertSame('declared:0,2', $typed->name());
+    }
+
+    public function test_a_declared_keep_round_trips_too(): void
+    {
+        $catalog = new MulliganPolicyCatalog();
+        $policy = $catalog->fromSpec('declared:none', 0);
+
+        self::assertSame('declared:none', $policy->name());
+        self::assertSame([], $policy->decide($this->view())->handIndices);
     }
 
     public function test_spacing_around_positions_is_tolerated(): void

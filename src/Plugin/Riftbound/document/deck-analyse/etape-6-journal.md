@@ -60,7 +60,7 @@ jeu ne prend pas, c'est la mesure qui change, pas le chemin.
 | [4](#t4) | Déplacer la borne : 116 → 117 | **faite** (2026-08-06) |
 | [5](#t5) | La commande, et le message qui annonce l'arrêt | **faite** (2026-08-06) |
 | [6](#t6) | La mesure, sur son propre axe | **faite** (2026-08-06) |
-| [7](#t7) | Les gardes | à faire |
+| [7](#t7) | Les gardes | **faite** (2026-08-06) |
 | [8](#t8) | Le contrefactuel apparié, et le **coût de ne pas savoir** | à faire — un point à trancher |
 
 ---
@@ -546,23 +546,59 @@ modéliser un match là où il analyse une liste.
 ---
 
 <a id="t7"></a>
-## 7. Les gardes — à faire
+## 7. Les gardes — **faite** (2026-08-06)
 
-- [ ] La population reste à **39** après n'importe quel mulligan — les cartes écartées sont au
-      fond, pas retirées.
-- [ ] Les cartes écartées sont bien **au fond**, et hors d'atteinte des pioches de la fenêtre.
-- [ ] Même graine, mêmes decks, mêmes politiques → état **identique octet pour octet**, mulligan
-      compris.
-- [ ] Un résultat simulé porte toujours le nom d'une politique — l'anonymat échoue.
-- [ ] Aucun champ de KPI ne reçoit de valeur simulée.
-- [ ] La politique « garder » (0 écart) reproduit exactement l'état que produisait l'arrêt à la
-      116 : la non-régression de tout ce qui existait avant.
-- [ ] **Une politique ne peut pas lire un ordre.** Le garde de la [règle d'information](#t2-vue),
-      et le seul qui protège la mesure elle-même plutôt qu'un chiffre.
-- [ ] **Le hasard reste dérivé par opération nommée.** Un retour à un compteur unique ferait
-      diverger les branches m=0/1/2 par comptabilité RNG et non par la décision, ce qui rendrait
-      la [tâche 8](#t8-rng) fausse **sans casser aucun autre test**. Le garde est qu'un mulligan à
-      deux cartes ne déplace aucun autre flux.
+- [x] La population reste à **39** après n'importe quel mulligan.
+- [x] Les cartes écartées sont bien **au fond**, hors d'atteinte des pioches de la fenêtre.
+- [x] Même graine, mêmes decks, mêmes politiques → état identique octet pour octet.
+- [x] Un résultat simulé porte toujours le nom d'une politique — l'anonymat échoue.
+- [x] La politique « garder » reproduit l'état que produisait l'arrêt à la 116.
+- [x] Le hasard reste dérivé par opération nommée : un mulligan à deux cartes ne déplace que
+      `recycle:mulligan:{siège}`.
+- [x] **Une politique ne peut pas lire un ordre** — réécrit en balayage, voir ci-dessous.
+- [x] **Aucun champ de KPI ne reçoit de valeur simulée** — n'existait pas, voir ci-dessous.
+
+<a id="t7-balayage"></a>
+### Deux gardes réécrits en **balayage**, pas en liste
+
+Les six premiers existaient déjà, écrits en même temps que ce qu'ils protègent. Les deux derniers
+manquaient, et tous deux gardent une propriété dont la violation rendrait la mesure **flatteuse**
+plutôt que fausse — donc invisible.
+
+`MulliganInformationRuleTest` découvre les politiques en balayant `Game/Decision/Mulligan/`, sur le
+modèle de `RiftboundDrawablePopulationTest` : **une quatrième politique est couverte dès que son
+fichier existe**. Une liste figée n'aurait couvert que les politiques dont quelqu'un se souvient,
+ce qui n'est pas le mode de défaillance. Il vérifie la signature de `decide()`, les cinq propriétés
+de la vue, l'absence de toute mention de `Boardgame`/`Player`/`Zone`/`CardInstance`/`composition`
+dans le **code** de la politique — un `Boardgame` gardé en constructeur passerait la signature — et
+l'aller-retour du nom par le catalogue.
+
+`SimulatedValueStaysOffTheKpiAxisTest` garde une **direction de dépendance** plutôt qu'une valeur :
+rien sous `Kpi/`, `Service/DeckAnalyse/`, `Query/Kpi/` ni `Core/Deck/` ne peut nommer
+`Service\Simulation`. Un contrôle de valeur n'attraperait que la fuite à laquelle on a pensé ;
+celui-ci ferme le chemin. 49 fichiers balayés, plus deux cas sur l'entité `DeckAnalyse` et sur
+l'inertie de `MulliganMeasurement` (aucun attribut de mapping, `readonly`).
+
+**Les deux sont vérifiés par mutation** : ajouter un `use` de la simulation dans `RiftboundDrawKpi`
+fait rougir le second, et c'est le seul test qui bouge.
+
+<a id="t7-declared"></a>
+### Ce que le garde a trouvé du premier coup
+
+`DeclaredMulliganPolicy` s'appelait **`declared`**, un nom que le catalogue ne savait pas relire —
+donc une mesure stockée sous ce nom n'était comparable à rien, ce que la doctrine interdit
+explicitement. Pire : deux instructions différentes, `0,2` et `1,3`, portaient le **même** nom
+alors que ce sont deux stratégies distinctes.
+
+La cause était une généralité inutile. La politique était clefée par siège
+(`array<int, list<int>>`) alors que **tous** ses appelants la construisent pour un seul siège — le
+setup clefe déjà les politiques par siège — et un test la construisait même pour les deux avant de
+l'assigner à un seul, moitié de sa configuration morte. Sans le siège, le nom peut porter ce qui
+fait la stratégie : `declared:0,2`, et `declared:none` pour une garde déclarée.
+
+Le catalogue accepte les deux orthographes, et elles ne sont pas redondantes : `0,2` est ce qu'un
+appelant tape, `declared:0,2` est ce qu'une mesure enregistre. C'est cette seconde forme qui rend
+l'aller-retour possible.
 
 ---
 

@@ -27,7 +27,14 @@ final class MulliganPolicyCatalog
     /**
      * Resolves one seat's policy from its written form.
      *
-     * @param string $spec `keep`, `unplayable_first_turn`, or hand positions like `0,2`
+     * Two spellings reach `DeclaredMulliganPolicy`, and both are needed. `0,2` is what a caller
+     * types; `declared:0,2` is what the policy calls itself, so a **stored** measurement resolves
+     * back to the strategy that produced it. `declared:none` is a declared keep. That round trip
+     * is asserted by `MulliganInformationRuleTest`, and its absence is what revealed that
+     * `declared` alone named a family rather than a strategy.
+     *
+     * @param string $spec `keep`, `unplayable_first_turn`, hand positions like `0,2`, or the
+     *                     canonical `declared:0,2` a measurement stores
      */
     public function fromSpec(string $spec, int $seatIndex): MulliganPolicy
     {
@@ -41,10 +48,9 @@ final class MulliganPolicyCatalog
             return new UnplayableFirstTurnPolicy();
         }
 
-        if (preg_match('/^\d+(\s*,\s*\d+)*$/', $spec) === 1) {
-            $positions = array_map(intval(...), array_map(trim(...), explode(',', $spec)));
-
-            return new DeclaredMulliganPolicy([$seatIndex => $positions]);
+        $positions = $this->positionsIn($spec);
+        if ($positions !== null) {
+            return new DeclaredMulliganPolicy($positions);
         }
 
         throw new MulliganPolicyViolationException(
@@ -67,5 +73,27 @@ final class MulliganPolicyCatalog
     public function names(): array
     {
         return [KeepHandPolicy::NAME, UnplayableFirstTurnPolicy::NAME];
+    }
+
+    /**
+     * The hand positions a spec names, or `null` when it names none of them.
+     *
+     * @return list<int>|null
+     */
+    private function positionsIn(string $spec): ?array
+    {
+        $prefix = DeclaredMulliganPolicy::NAME.':';
+        if (str_starts_with($spec, $prefix)) {
+            $spec = substr($spec, strlen($prefix));
+            if ($spec === DeclaredMulliganPolicy::NONE) {
+                return [];
+            }
+        }
+
+        if (preg_match('/^\d+(\s*,\s*\d+)*$/', $spec) !== 1) {
+            return null;
+        }
+
+        return array_map(intval(...), array_map(trim(...), explode(',', $spec)));
     }
 }

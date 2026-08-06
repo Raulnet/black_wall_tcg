@@ -83,11 +83,11 @@ final class MulliganMeasurementRunnerTest extends TestCase
     /** One block per seat, never a mean of the two — each has its own deck and its own policy. */
     public function test_each_seat_is_reported_separately_with_its_own_policy(): void
     {
-        $policies = [0 => new KeepHandPolicy(), 1 => new DeclaredMulliganPolicy([1 => [0, 1]])];
+        $policies = [0 => new KeepHandPolicy(), 1 => new DeclaredMulliganPolicy([0, 1])];
         $measurements = $this->measure($policies, runs: 12, cost: 1);
 
         foreach ($measurements as $m) {
-            self::assertSame($m->seatIndex === 0 ? 'keep' : 'declared', $m->policyName);
+            self::assertSame($m->seatIndex === 0 ? 'keep' : 'declared:0,1', $m->policyName);
             self::assertSame(
                 $m->seatIndex === 0 ? [0 => $m->runs] : [2 => $m->runs],
                 $m->setAsideDistribution,

@@ -244,7 +244,7 @@ final class RiftboundGameSetupTest extends TestCase
     {
         $result = $this->runSetup(
             seed: 42,
-            policies: [0 => new DeclaredMulliganPolicy([0 => [0, 1]]), 1 => new KeepHandPolicy()],
+            policies: [0 => new DeclaredMulliganPolicy([0, 1]), 1 => new KeepHandPolicy()],
         );
 
         $player = $result->game->player(0);
@@ -269,8 +269,8 @@ final class RiftboundGameSetupTest extends TestCase
     public function testTheSameSeedAndPoliciesReplayIdentically(): void
     {
         $policies = static fn (): array => [
-            0 => new DeclaredMulliganPolicy([0 => [0, 1], 1 => [2, 3]]),
-            1 => new DeclaredMulliganPolicy([0 => [0, 1], 1 => [2, 3]]),
+            0 => new DeclaredMulliganPolicy([0, 1]),
+            1 => new DeclaredMulliganPolicy([2, 3]),
         ];
 
         $one = $this->runSetup(seed: 7, policies: $policies());
@@ -292,8 +292,8 @@ final class RiftboundGameSetupTest extends TestCase
         $result = $this->runSetup(
             seed: 42,
             policies: [
-                0 => new DeclaredMulliganPolicy([0 => [0, 1]]),
-                1 => new DeclaredMulliganPolicy([1 => [2, 3]]),
+                0 => new DeclaredMulliganPolicy([0, 1]),
+                1 => new DeclaredMulliganPolicy([2, 3]),
             ],
         );
 
