@@ -114,6 +114,42 @@ fois**. Savoir s'il a déjà été joué au T4 demande de simuler des décisions
 analyse statique ne fait pas. Hypothèse documentée en tête de `calculateScrewRisk`. Une
 couche de simulation (`GameSimulator`) pourrait un jour la remplacer par une vraie mesure.
 
+<a id="on-the-play-deux-decks"></a>
+## `onThePlay` ne peut pas être vrai pour les deux sièges — mesuré (2026-08-06)
+
+`onThePlay` vaut `true` par défaut, et c'est une hypothèse **légitime pour un deck analysé seul**.
+Elle devient impossible dès qu'on analyse les deux decks d'un même match : la règle 115 tire l'ordre
+du tour, exactement un des deux commence, et la **485.7 donne à celui qui joue second une rune
+supplémentaire** à sa première Channel Phase. Le siège qui subit cette hypothèse peut donc payer
+plus au tour 1 que ce que le KPI lui accorde.
+
+Trouvé par la simulation de l'[étape 6](roadmap.md#etape-6), et chiffré plutôt que soupçonné.
+`riftbound:mulligan:measure` avec la politique `keep` — qui n'écarte **rien**, donc le mulligan
+n'explique aucune part de l'écart — sur 20 000 mises en place :
+
+| Deck | mesuré | forme close | écart |
+|---|---|---|---|
+| Lux Proving Grounds | 0,7892 | 0,6668 | **+0,1223** |
+| Zed Champion Deck | 0,9137 | 0,8589 | **+0,0549** |
+
+En forçant les deux sièges à 2 runes, comme la forme close le suppose, l'écart tombe à **−0,0009**
+et **−0,0032** — du bruit de Monte-Carlo à cette taille d'échantillon. **La totalité de la
+différence était la 485.7.**
+
+Deux conséquences, et la première est rassurante :
+
+- **le critère simulé et celui du KPI 11 sont bien le même** à entrées égales, ce qui valide la
+  mesure et non le KPI (l'exact ne se vérifie pas par le bruité — voir
+  [l'interdit](roadmap.md#etape-6-interdits)) ;
+- **comparer les deux decks d'un match par leur KPI 11 sous-estime systématiquement celui qui joue
+  second.** L'ordre de grandeur n'est pas cosmétique : +0,12 sur un deck du corpus.
+
+Rien n'est corrigé dans le KPI, et c'est délibéré : `onThePlay` est une **hypothèse d'appelant**,
+et lui faire deviner le siège reviendrait à modéliser un match là où il analyse une liste. Ce qui
+manquait était de dire que l'hypothèse a un coût, et lequel. `riftbound:mulligan:measure` affiche
+désormais la part des manches où chaque siège était sur le play, en regard du 100 % que la forme
+close suppose.
+
 <a id="pioche-de-phase"></a>
 ## La pioche sur début de phase — bien exclue, mais pas pour le motif écrit (2026-08-06)
 

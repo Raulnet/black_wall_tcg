@@ -192,6 +192,18 @@ php bin/console riftbound:game:init --deck1=… --deck2=… --seed=42 --dry-run 
 php bin/console riftbound:game:init --deck1=… --deck2=… --mulligan1=unplayable_first_turn --mulligan2=keep
 php bin/console riftbound:game:init --deck1=… --deck2=… --mulligan1=0,2 --mulligan2=keep   # declared
 
+# What a Mulligan policy actually does over N matches, against the closed form — a SIMULATED
+# value, on its own axis, never written into a KPI field. KPI 3 and KPI 11 answer `after[0..2]`,
+# three probabilities under a mulligan IMPOSED from outside and exact given that; a player
+# decides m by looking at their hand, so this reports one number plus **the distribution of m**,
+# which no hypergeometric produces. Every match is a real `RiftboundGameSetup` run, ~7000/s.
+# It prints its own throughput so the next `--runs` is an argument rather than a guess.
+# Its first run found something that was not the subject: `onThePlay` cannot be true for both
+# seats of one match (485.7), and the gap it costs is measured in
+# `document/deck-analyse/limits.md#on-the-play-deux-decks`.
+php bin/console riftbound:mulligan:measure --deck1=… --deck2=… --mulligan1=unplayable_first_turn --mulligan2=keep
+php bin/console riftbound:mulligan:measure --deck1=… --deck2=… --mulligan1=keep --mulligan2=keep --runs=20000
+
 # Normalize raw cards.json into cards.normalized.json (does not overwrite cards.json)
 php bin/console app:riftbound:cards:normalize
 

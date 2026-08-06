@@ -36,38 +36,31 @@ final class UnplayableFirstTurnPolicy implements MulliganPolicy
 {
     public const NAME = 'unplayable_first_turn';
 
+    public function __construct(
+        private readonly TurnOnePlayability $playability = new TurnOnePlayability(),
+    ) {
+    }
+
     public function name(): string
     {
         return self::NAME;
     }
 
+    /**
+     * The supply handed to the predicate is the seat's **own deck composition** — the ceiling,
+     * because rule 117 knows no Rune. `TurnOnePlayability` is where that choice is visible, and
+     * where the measurement makes the opposite one with the same rule.
+     */
     public function decide(MulliganView $view): MulliganDecision
     {
         $unplayable = [];
         foreach ($view->hand as $index => $card) {
-            if (!$this->isPlayableOnTurnOne($card, $view)) {
+            if (!$this->playability->isPayable($card, $view->runesAtTurnOne, $view->runeSupply)) {
                 $unplayable[$index] = $card->convertedCost;
             }
         }
 
         return new MulliganDecision(self::NAME, $this->worstOf($unplayable));
-    }
-
-    /**
-     * The same two clauses as `isPayable()`: the play must be affordable in Runes at all, and
-     * a Power cost must be coverable by the card's own Domains.
-     */
-    private function isPlayableOnTurnOne(MulliganCardView $card, MulliganView $view): bool
-    {
-        if ($card->convertedCost > $view->runesAtTurnOne) {
-            return false;
-        }
-
-        if ($card->powerCost <= 0) {
-            return true;
-        }
-
-        return $view->runeSupplyFor($card->domainIds) >= $card->powerCost;
     }
 
     /**

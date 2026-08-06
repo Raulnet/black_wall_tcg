@@ -59,7 +59,7 @@ jeu ne prend pas, c'est la mesure qui change, pas le chemin.
 | [3](#t3) | Le Recycle, et son ordre aléatoire (416.1 + 416.5) | **faite** (2026-08-06) |
 | [4](#t4) | Déplacer la borne : 116 → 117 | **faite** (2026-08-06) |
 | [5](#t5) | La commande, et le message qui annonce l'arrêt | **faite** (2026-08-06) |
-| [6](#t6) | La mesure, sur son propre axe | à faire |
+| [6](#t6) | La mesure, sur son propre axe | **faite** (2026-08-06) |
 | [7](#t7) | Les gardes | à faire |
 | [8](#t8) | Le contrefactuel apparié, et le **coût de ne pas savoir** | à faire — un point à trancher |
 
@@ -459,25 +459,66 @@ Cela referme aussi la moitié de ce que la [tâche 8](#t8) avait noté comme non
 ---
 
 <a id="t6"></a>
-## 6. La mesure, sur son propre axe — à faire
+## 6. La mesure, sur son propre axe — **faite** (2026-08-06)
 
-C'est le livrable de l'étape, et la tâche 0 en a changé l'objet : ce n'est plus « valider
-`afterMulligan` », c'est **produire la quantité que la forme close ne produit pas**.
+`riftbound:mulligan:measure` monte N manches et rapporte ce que chaque politique a fait.
 
-- [ ] **Mesurer le coût d'une mise en place avant de choisir N.** La [contrainte iso](#iso) fait
-      de chaque manche une mise en place complète — build de composition, deux mélanges, tirage de
-      battlefield. N se déduit de ce coût et de l'intervalle de confiance voulu ; le choisir
-      d'abord reviendrait à inventer un chiffre, ce que cette étape reproche au reste.
-- [ ] Sur N graines, la politique décidant m elle-même : que tient un joueur à l'issue de la 117 ?
-      **Un** nombre, plus trois.
-- [ ] La distribution de m — 0, 1, 2 — qu'aucun KPI ne donne, puisqu'il les impose.
-- [ ] En regard, la forme close, **pour montrer l'écart et non pour être validée par lui**.
-- [ ] Étiquetée, avec sa politique et son nombre de tirages. Jamais écrite dans un champ de KPI
-      ([interdit 5](roadmap.md#etape-6-interdits)) — elle vit sur son propre axe, comme `maxUses`.
-- [ ] **Un résultat par siège, jamais une moyenne des deux.** Chaque joueur a son deck, sa
-      politique, son mulligan et son issue : la valeur du siège 0 se compare au KPI 11 **du deck
-      0**. Moyenner les sièges mélangerait deux decks différents — la faute que la ligne de base
-      de corpus évite déjà ailleurs.
+<a id="t6-cout"></a>
+### Le coût, mesuré — et la commande l'affiche à chaque passage
+
+**~7 000 mises en place par seconde** sur le corpus réel (20 000 manches en 2,9 s), chacune étant
+une mise en place *complète* : deux compositions, quatre mélanges, deux tirages de battlefield,
+deux mulligans. La contrainte iso ne coûte donc rien à l'échelle qui nous intéresse, et le doute
+qui justifiait de mesurer d'abord est levé.
+
+La commande imprime son propre débit à chaque exécution, pour que le prochain `--runs` reste un
+argument et non un chiffre inventé.
+
+<a id="t6-critere"></a>
+### Le critère : un seul prédicat, deux fournitures
+
+`TurnOnePlayability` est extrait pour que la politique et la mesure posent **la même question** :
+
+| Qui | Fourniture de runes | Ce que ça vaut |
+|---|---|---|
+| `UnplayableFirstTurnPolicy` | la **composition** du deck | un plafond — tout ce qu'on peut savoir à la 117 |
+| la mesure | les runes **sur le dessus** du Rune Deck mélangé | réalisé au lieu de prédit |
+
+Si la mesure avait noté un prédicat à elle, l'écart aurait été un écart entre deux définitions au
+lieu d'un écart entre une prévision et une issue. Peler les runes est une projection, pas un
+channel : rien ne bouge, aucune phase ne commence.
+
+<a id="t6-onlheplay"></a>
+### Ce que la première mesure a trouvé, et qui n'était pas le sujet
+
+Avec `keep` — qui n'écarte **rien**, donc le mulligan n'explique aucune part de l'écart — les deux
+sièges affichaient +0,1223 et +0,0549 contre la forme close, stables à 20 000 manches. Ce n'était
+pas du bruit.
+
+**C'était la 485.7.** En forçant les deux sièges à 2 runes comme la forme close le suppose, l'écart
+tombe à −0,0009 et −0,0032. La totalité de la différence venait de la rune supplémentaire du siège
+qui joue second, que `onThePlay: true` ne peut pas accorder aux deux.
+
+Deux conséquences, dont une rassurante : le critère simulé et celui du KPI 11 **sont bien le même**
+à entrées égales — ce qui valide la mesure, jamais le KPI ; et comparer les deux decks d'un match
+par leur KPI 11 sous-estime systématiquement celui qui joue second, de +0,12 sur un deck du corpus.
+Consigné dans [`limits.md`](limits.md#on-the-play-deux-decks), rien n'est corrigé côté KPI :
+`onThePlay` est une hypothèse d'appelant, et lui faire deviner le siège reviendrait à modéliser un
+match là où il analyse une liste.
+
+<a id="t6-fait"></a>
+### Ce qui est livré
+
+- [x] Le coût mesuré **avant** de fixer un `--runs` par défaut.
+- [x] Un nombre par siège pour « que tient un joueur sous la politique P », et non trois.
+- [x] La **distribution de m** — 0, 1, 2 — qu'aucun KPI ne donne puisque tous l'imposent.
+- [x] La forme close en regard, pour l'écart et non pour être validée par lui.
+- [x] Étiquetée : politique, nombre de manches, graine de départ.
+- [x] Un résultat **par siège**, jamais une moyenne des deux.
+- [x] Jamais écrite dans un champ de KPI.
+- [x] Les tests sont **déterministes** et non statistiques : les decks de fixture sont construits
+      pour que le critère ait une seule réponse (tout jouable, ou rien). Un test qui vérifie qu'un
+      taux échantillonné tombe près d'une valeur calculée échoue un mardi sur dix.
 
 ---
 
