@@ -187,9 +187,6 @@ php bin/console riftbound:game:init --deck1=… --deck2=… --seed=42 --dry-run 
 # Normalize raw cards.json into cards.normalized.json (does not overwrite cards.json)
 php bin/console app:riftbound:cards:normalize
 
-# Parse/validate CardAst artifacts from normalized cards (older/alternate entrypoint)
-php bin/console app:riftbound:cards:parse
-
 # Discover/catalog symbols used in card text
 php bin/console app:riftbound:symbols:discover
 
@@ -210,16 +207,24 @@ make keywords-discover
 php bin/console riftbound:kpi:coverage
 make kpi-coverage
 
-# Tests
-php bin/phpunit
-php bin/phpunit tests/Plugin/Riftbound/Command/RiftboundParseCardsCommandTest.php
+# Tests — always through `make`, which runs them INSIDE the php container.
+# The host PHP has no `pdo_pgsql`: `php bin/phpunit` from here reports
+# `596 tests, 19089 assertions, 38 errors` — every one of them a `could not find driver`
+# that reads exactly like a real failure. In the container: `596 tests, 19350 assertions, OK`.
+# Those 261 assertions are the DB-backed tests, and on the host they never run at all, so a
+# host run is not a weaker signal — it is a permanent red that would hide a real one.
+# `make test` also passes APP_ENV=test explicitly; see the comment on the target for why
+# the container's own APP_ENV=dev otherwise wins and kills every functional test.
+make test
+make test ARGS=tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
+make db-test                   # rebuild the test database (schema + fixtures + cards)
 
 # Local dev stack (Postgres via Doctrine bundle)
-docker compose up
+make start                     # build + start detached; `make stop` to tear down
 ```
 
 There is no separate lint/static-analysis tool configured (no PHPStan/Psalm config,
-no PHP-CS-Fixer config present) — rely on `php bin/phpunit` and the three `ast-report`
+no PHP-CS-Fixer config present) — rely on `make test` and the three `ast-report`
 commands above as the correctness signal for pipeline changes. Note that
 `report-unresolved` alone is **not** that signal any more: it has been at zero for a
 while, so a change that loses meaning without failing to parse is invisible to it.
