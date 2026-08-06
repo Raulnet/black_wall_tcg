@@ -61,6 +61,7 @@ jeu ne prend pas, c'est la mesure qui change, pas le chemin.
 | [5](#t5) | La commande, et le message qui annonce l'arrêt | à faire |
 | [6](#t6) | La mesure, sur son propre axe | à faire |
 | [7](#t7) | Les gardes | à faire |
+| [8](#t8) | Le contrefactuel apparié, et le **coût de ne pas savoir** | à faire — un point à trancher |
 
 ---
 
@@ -182,6 +183,67 @@ simulée dont on ne peut pas nommer la stratégie n'est comparable à rien.
 Elle est du **niveau jeu** ([contrainte iso](#iso)) : sa main est une liste de `CardInstance`,
 celle que `Player::$hand` porte réellement, et pas une composition de deck.
 
+<a id="t2-vue"></a>
+### La règle d'information — tranchée le 2026-08-06
+
+> **Est consultable ce qu'un joueur peut voir.** Sa main au moment du mulligan, et la
+> **composition** de ses propres piles — puisque chacun connaît sa deck list. **Jamais l'ordre.**
+
+C'est la contrainte iso qui rend cette règle nécessaire plutôt que théorique : sous le montage
+réel, une politique qui reçoit un `Player` peut appeler `Zone::cards()`, qui rend **la liste
+ordonnée** du main deck comme du rune deck. Elle connaîtrait la partie entière. Rien dans le
+code ne l'en empêche aujourd'hui, et rien ne signalerait qu'elle l'a fait.
+
+La frontière tombe entre deux lectures de la même pile, et c'est la seule distinction qui
+compte :
+
+| Lecture | Autorisée ? | Pourquoi |
+|---|---|---|
+| composition du rune deck (12 runes, tel split) | **oui** | c'est sa deck list |
+| composition du main deck (39 cartes, telles copies) | **oui** | idem |
+| **ordre** de l'une ou l'autre | **non** | c'est le mélange, personne ne le connaît |
+| main de l'adversaire | **non** | privée |
+
+**Le mécanisme n'est pas un second modèle de données — c'est le masquage que la couche HTTP
+devra faire de toute façon.** L'objet PHP de la partie reste **complet** : toutes les cartes,
+tous les decks, tout l'ordre. C'est au moment de répondre au navigateur que le privé est masqué,
+et le joueur en session ne reçoit que le public. La politique consomme **cette même projection**,
+pour son siège, plus la composition non ordonnée de ses propres piles.
+
+> **La simulation est l'arbitre — elle voit tout. La politique est un joueur — elle voit le
+> masqué.**
+
+Une seule définition de « ce que le joueur X peut voir », donc, consommée par l'API et par l'IA.
+Deux définitions dériveraient, et **la dérive serait invisible** : le jour où le masquage HTTP se
+resserre sans que la politique suive, l'IA tricherait sans que rien ne le signale.
+
+C'est aussi ce qui sauve la mesure de la [tâche 8](#t8) : si oracle et politique lisent la même
+chose, l'écart « coût de ne pas savoir » vaut zéro par construction et on croit la politique
+parfaite.
+
+**État des lieux : cette couche n'existe pas.** `Boardgame::jsonSerialize()` dump tout, sans
+notion de destinataire — les deux joueurs, toutes les zones dans l'ordre, et :
+
+```php
+'rngSeed' => $this->rngSeed,
+'rngOperationCounts' => $this->rngOperationCounts,
+```
+
+La graine sérialisée est une fuite à elle seule : `Boardgame::deriveSeed()` étant `public
+static`, un joueur qui la reçoit **rejoue tous les mélanges à venir**. L'étape 6 est le premier
+client de ce masquage, pas son propriétaire — mais elle est ce qui le rend nécessaire.
+
+Cette frontière survit très largement au mulligan : toute décision d'IA future s'y heurtera. La
+construire sous la plus petite décision du jeu — 0, 1 ou 2 cartes — est le meilleur moment
+qu'on aura.
+
+**Ce que ça règle au passage :** la politique du KPI 11 (« écarter ce qui n'est pas jouable au
+tour 1 ») devient légitime sans réserve. Aucune rune n'est channelée à la 117 — le channel est
+en Channel Phase (315.3.b), donc après la 118, et il prend du **dessus** du Rune Deck (430.1).
+La politique ne peut donc pas savoir *quelles* runes elle aura ; elle connaît la distribution de
+son propre split, ce que le KPI 11 moyenne déjà. C'est la même information, et l'écart mesuré
+porte bien sur l'hypothèse du KPI 11.
+
 - [ ] Le contrat, et où il vit. La contrainte iso le tranche à moitié : la politique consomme des
       objets de `Game/`, donc son interface y appartient. Reste à décider où vivent les
       *implémentations*, qui ont besoin de données de carte que `Game/` ne connaît pas.
@@ -267,6 +329,10 @@ C'est le livrable de l'étape, et la tâche 0 en a changé l'objet : ce n'est pl
 - [ ] En regard, la forme close, **pour montrer l'écart et non pour être validée par lui**.
 - [ ] Étiquetée, avec sa politique et son nombre de tirages. Jamais écrite dans un champ de KPI
       ([interdit 5](roadmap.md#etape-6-interdits)) — elle vit sur son propre axe, comme `maxUses`.
+- [ ] **Un résultat par siège, jamais une moyenne des deux.** Chaque joueur a son deck, sa
+      politique, son mulligan et son issue : la valeur du siège 0 se compare au KPI 11 **du deck
+      0**. Moyenner les sièges mélangerait deux decks différents — la faute que la ligne de base
+      de corpus évite déjà ailleurs.
 
 ---
 
@@ -282,3 +348,70 @@ C'est le livrable de l'étape, et la tâche 0 en a changé l'objet : ce n'est pl
 - [ ] Aucun champ de KPI ne reçoit de valeur simulée.
 - [ ] La politique « garder » (0 écart) reproduit exactement l'état que produisait l'arrêt à la
       116 : la non-régression de tout ce qui existait avant.
+- [ ] **Une politique ne peut pas lire un ordre.** Le garde de la [règle d'information](#t2-vue),
+      et le seul qui protège la mesure elle-même plutôt qu'un chiffre.
+
+---
+
+<a id="t8"></a>
+## 8. Le contrefactuel apparié, et le coût de ne pas savoir — à faire
+
+> Idée entrée le 2026-08-06, hors découpage d'origine : *« si je ne mulligan pas, est-ce que les
+> cartes suivantes donnent un avantage ? Dans ce cas la règle du mulligan peut-elle être
+> améliorée ? »*
+
+**Tâche distincte de la [6](#t6), et volontairement après elle** : la mesure de base (que tient
+un joueur sous la politique P) doit tenir avant qu'on lui compare un plafond.
+
+### Pourquoi c'est plus fort qu'un échantillonnage de plus
+
+À graine fixée le deck est mélangé une fois, donc on rejoue **les trois branches sur le même
+deck** — m=0, m=1, m=2, seule la décision change. C'est une comparaison **appariée** : la
+variance de l'écart s'effondre par rapport à deux échantillons indépendants, et on mesure la
+décision au lieu du bruit du mélange. 416.5 ne casse pas l'appariement, son ordre aléatoire ne
+touchant que le fond, hors d'atteinte de la fenêtre.
+
+### Le piège : l'oracle n'est pas une politique
+
+Choisir m **en regardant ce qui vient ensuite** ne produit pas une stratégie mais un tricheur.
+Son chiffre est un **plafond**, que personne ne peut jouer — et il doit porter ce nom partout,
+sur son propre axe, jamais présenté comme atteignable.
+
+Ce plafond est pourtant exactement la question posée, quantifiée :
+
+```
+oracle (le meilleur m, futur connu)  −  politique (le meilleur m, visible seul)
+                              = le coût de ne pas savoir
+```
+
+Écart faible → la politique du KPI 11 est déjà quasi optimale, il n'y a rien à améliorer.
+Écart large → il y a de la place, et on sait combien. C'est la seule forme sous laquelle
+« améliorer la règle du mulligan » soit une mesure et non une opinion.
+
+Il n'a de sens que si la [règle d'information](#t2-vue) est **structurellement** tenue : oracle
+et politique lisant la même chose, l'écart vaudrait zéro par construction et on croirait la
+politique parfaite.
+
+<a id="t8-trancher"></a>
+### Le point à trancher : « avantage » se mesure sur quoi
+
+Deux lectures, qui ne répondent pas à la même question.
+
+- **Au strict — la main à la frontière de la 117.** Comparer trois mains de 4 : garder ; garder 3
+  + la suivante ; garder 2 + les deux suivantes. « Les cartes suivantes » y sont déjà, puisque
+  c'est la repioche du mulligan. Aucune règle nouvelle, aucun risque.
+- **En projection — peler les T cartes du dessus, sans jouer.** C'est ce que `cardsSeen` signifie
+  déjà dans la couche statique, et ce n'est pas un tour : ni phase, ni priorité, ni channel. Mais
+  ça effleure l'[interdit 2](roadmap.md#etape-6-interdits), donc ça se décide explicitement.
+
+**La projection est celle qui répond vraiment**, pour une raison qui n'apparaît qu'ici : la forme
+close traite le mulligan comme un gain pur — `after[m]` = voir m cartes de plus — et ne facture
+**jamais** les deux cartes envoyées au fond. Elle peut se le permettre parce qu'elle raisonne
+carte par carte et suppose que l'écart n'a pas touché *celle-là*. Une vraie décision est unique :
+les deux cartes qu'on bin étaient peut-être bonnes pour autre chose. **Ce coût n'existe nulle
+part dans le modèle actuel**, et seule une fenêtre qui dépasse la main peut le voir.
+
+Si la projection est retenue : bornée à la fenêtre d'analyse existante (T1–T6), nommée
+« projection » et jamais « partie », et l'interdit 2 **précisé plutôt qu'assoupli** — peler le
+dessus d'un deck mélangé n'est pas jouer un tour, et la différence doit être écrite pour que
+personne ne la franchisse ensuite.
