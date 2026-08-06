@@ -4,7 +4,7 @@
 > [`KPI_INDEX.md`](KPI_INDEX.md) pour les 27 KPI,
 > [`../../../../../docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md) pour la couche générique.
 
-Onze étapes. **L'état de chaque étape est tenu à jour ici** — c'est le seul endroit du dossier
+Douze étapes. **L'état de chaque étape est tenu à jour ici** — c'est le seul endroit du dossier
 qui dit ce qui n'existe pas encore, tous les autres décrivant ce qui existe.
 
 Les étapes 0 à 6 viennent du prompt d'origine. **Les étapes 7 à 10 n'en viennent pas** : elles
@@ -12,7 +12,9 @@ sont nées d'une mesure, comme le sera toute étape ajoutée ensuite, et chacune
 ce qui l'a révélée. Les 8 et 9 viennent de la même passe carte par carte sur les 33 decks, celle
 qui cherchait ce qui avait échappé à l'analyse comme les mots-clés octroyés y avaient échappé ;
 la 10 vient de la simulation de l'étape 6, qui a montré qu'un seul point de ressource déplace
-franchement un mulligan — et que rien dans le critère ne connaît le plan du deck.
+franchement un mulligan — et que rien dans le critère ne connaît le plan du deck ; la 11 vient
+d'une seule carte d'une seule liste, `Rhasa the Sunderer` à coût imprimé 10 dans un deck dont 56 %
+des cartes sont payables au tour 1.
 
 Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUIDELINES.md` :
 
@@ -36,6 +38,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
 | [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | à faire |
+| [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | à faire |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -896,3 +899,134 @@ différents pour cette raison exacte.
 - **Oublier le côté.** L'étape 6 a montré que la position dans l'ordre du tour clefe une mesure
   ([journal](etape-6-journal.md#t6-cote)). Un critère par plan doit se mesurer sur les deux côtés,
   sans quoi il refera l'erreur qu'elle a corrigée.
+
+<a id="etape-11"></a>
+## Étape 11 — le coût **imprimé** n'est pas le coût payé — à faire
+
+> **Hors prompt d'origine**, née d'une carte : `Rhasa the Sunderer`, coût imprimé **10**, dans une
+> liste dont 56 % des cartes sont payables au tour 1. Son texte dit *« I cost 1 less for each card
+> in your trash »*, et `getConvertedCost()` ne lit que la colonne.
+
+### La mesure
+
+`cost_modifier` dans les artefacts CardAst, par cible :
+
+| `appliesTo` | nœuds | cartes distinctes |
+|---|---|---|
+| `own_play_cost` | 35 | **27** |
+| `matching_play_cost` | 14 | 11 |
+| `ability_activation_cost` | 9 | 7 |
+| `optional_additional_costs_paid` | 3 | 1 |
+| `matching_keyword_additional_cost` | 1 | 1 |
+
+Des 35 nœuds sur le coût propre : **26 plats, 9 échelonnés**. Et la liste est triée comme la haute
+courbe — 12, 10, 10, 10, 10, 9, 8, 7, 7, 6, 6, 6 — c'est-à-dire **exactement les cartes
+qu'`isPayable` écarte en premier**.
+
+<a id="etape-11-lecteur"></a>
+### Ce qui manque est un lecteur, pas une donnée
+
+L'AST modélise déjà tout, `Rhasa` sans un seul diagnostic :
+
+```json
+{ "kind": "cost_modifier", "appliesTo": "own_play_cost", "direction": "decrease",
+  "reductionPerMatch": { "kind": "resource", "resource": "energy", "amount": 1 },
+  "countedBy": { "kind": "count", "of": { "zone": { "zoneId": "trash" } } },
+  "minimumCost": null }
+```
+
+**C'est la leçon des [étapes 8](#etape-8) et [9](#etape-9) une troisième fois** : la donnée est
+écrite, rien ne la lit. `getConvertedCost()` lit `max(energy, power)` sur la ligne de carte, et
+`isPayable` s'en sert pour les [KPI 8](kpi-resources.md#kpi-8), [10](kpi-resources.md#kpi-10) et
+[11](kpi-resources.md#kpi-11) — et `TurnOnePlayability` pour la politique de mulligan de
+l'[étape 6](#etape-6). **`unplayable_first_turn` écarte donc des cartes qui ne sont pas
+injouables.**
+
+<a id="etape-11-monnaies"></a>
+### La règle d'implémentation, et les deux façons de la rater
+
+Une réduction vise **une monnaie nommée**, jamais le coût converti. Mesuré sur les 35 nœuds :
+
+| monnaie visée | nœuds |
+|---|---|
+| `energy` | 32 |
+| `power` **avec domaine** | 17 |
+| `power` sans domaine | 2 |
+
+`Atakhan` figure dans deux lignes : une carte peut réduire les deux.
+
+**Il faut donc réduire composante par composante, puis recalculer `max(E′, P′)`.** Les deux
+raccourcis tentants tombent sous le troisième interdit du dossier — *ne jamais sommer deux
+monnaies* :
+
+- **soustraire du converti** : Rhasa donnerait 10 − 10 = **0**, alors que la vraie réponse est
+  `max(0, 1)` = **1 rune, et du bon domaine**. Son texte ne réduit que l'`energy` ; le Power de 1
+  est irréductible, et se paie en recyclant une rune de son domaine (164.2.b). Elle n'est
+  **jamais** gratuite ;
+- **ignorer le domaine** : réduire « 1 Power de Chaos » n'est pas réduire « 1 rune ». 17 nœuds
+  sur 35 sont domaine-spécifiques.
+
+<a id="etape-11-perdu"></a>
+### Ce qui est réellement perdu — deux cartes, et en sens opposés
+
+Sur les **14 réductions échelonnées** du corpus, **12 portent leur ensemble compté** —
+`Rhasa` dit bien `zone: trash, owner: controller`. Deux ne le portent pas, et zéro diagnostic
+sur l'une comme sur l'autre :
+
+| Carte | Texte | Ce que l'AST garde | Sens de l'erreur |
+|---|---|---|---|
+| `Battering Ram` | « for each card **you've played this turn** », *to a minimum of 1* | `count` de ⟨rien⟩, `minimumCost: null` | un compte d'**événement** rendu comme un compte de zone |
+| `Shadowblade Lurker` | « for each card **with my name in your trash** » | `count` de ⟨rien⟩ | zone **et** filtre de nom perdus → **surcompte** la trash entière |
+
+`Needlessly Large Yordle` fait pourtant correctement `event_count` sur une formulation voisine :
+**la grammaire a la bonne forme et en choisit une mauvaise sur deux cas**, ce qui rend le défaut
+petit et localisé plutôt que structurel.
+
+Les deux se trompent en sens **opposés**, et c'est ce qui interdit de les traiter d'un seul
+correctif : `Battering Ram` perd un plancher (donc trop bon marché) pendant que
+`Shadowblade Lurker` élargit l'ensemble compté (donc trop bon marché aussi, mais par l'autre
+bout). Le `minimumCost`, lui, est **invisible aux trois rapports par construction** — aucun ne
+cherche un champ de schéma resté `null` alors qu'il devrait être rempli.
+
+<a id="etape-11-trash"></a>
+### La trash n'est pas un compteur, c'est une ressource disputée
+
+`Zed Lex 1` en fait **trois** usages simultanés, et ils ne cohabitent pas librement :
+
+| Usage | Carte | Effet |
+|---|---|---|
+| **compteur** | `Rhasa the Sunderer` | 1 energy de moins par carte au trash |
+| **zone d'accès** | `Death Mark` (Flow) | jouable depuis le trash, puis bannie (829.1.b) |
+| **carburant dépensable** | `Vi, Destructive` | *Recycle 1 from your trash : +1 Might ce tour* |
+
+Le troisième est l'exemple que le règlement lui-même donne pour la 416.3, et son coût **est**
+modélisé — comme les 242 capacités activées du corpus, toutes pourvues de leurs `costs`
+(`resource` 211, `exhaust` 128, `recycle` 5, …).
+
+**Mais les usages 1 et 3 se disputent la même pile.** Chaque Recycle payé pour du Might renvoie une
+carte sous le main deck (416.1) et **renchérit Rhasa d'autant**. Aucun KPI n'exprime cela : le
+[KPI 6](kpi-combo.md) raisonne sur la **co-présence** de cartes, jamais sur la **concurrence** pour
+une ressource partagée. Une étape qui lirait les réductions de coût sans voir ce conflit
+publierait un coût de Rhasa que le deck ne paie jamais vraiment.
+
+C'est noté ici comme une **limite du périmètre**, pas comme un livrable : lire le coût est
+faisable, arbitrer la dépense d'une ressource entre deux consommateurs est une décision, donc de
+la simulation.
+
+### Ce que l'étape n'autorise pas
+
+- **Soustraire du coût converti.** Voir ci-dessus : c'est l'erreur qui rend une carte gratuite.
+- **Perdre le domaine** d'une réduction de Power.
+- **Inventer la quantité dynamique.** Un `countedBy` compte une zone ou un événement, et sa valeur
+  au tour T est un état de partie. La réduction a trois parties : le **montant** et la **monnaie**
+  sont dans l'AST et se dérivent ; **si elle s'applique** ne s'y trouve pas. Cette troisième partie
+  est une hypothèse d'appelant, comme `burnByTurn` — voir [les hypothèses inertes](limits.md#hypotheses-inertes).
+- **Mesurer une propriété là où elle n'habite pas.** Le cadrage de cette étape a d'abord annoncé
+  « 242 capacités activées sans coût » : le champ s'appelle `costs` au pluriel, la mesure
+  interrogeait `cost`, et les 242 sont en réalité toutes pourvues. C'est mot pour mot l'erreur de
+  l'[étape 9](#etape-9), commise en la citant. Toute affirmation de cette étape se vérifie contre la
+  **forme du schéma**, jamais contre une clef supposée.
+- **Oublier le sens de l'erreur.** Lire le coût imprimé **sous-estime toujours** la jouabilité,
+  jamais l'inverse : les valeurs publiées aujourd'hui sont des **planchers**, pas des valeurs
+  fausses dans les deux sens. Une correction ne peut donc que les faire monter, ce qui est le bon
+  ordre pour une remesure.

@@ -114,6 +114,46 @@ fois**. Savoir s'il a déjà été joué au T4 demande de simuler des décisions
 analyse statique ne fait pas. Hypothèse documentée en tête de `calculateScrewRisk`. Une
 couche de simulation (`GameSimulator`) pourrait un jour la remplacer par une vraie mesure.
 
+<a id="hypotheses-inertes"></a>
+## Les hypothèses d'appelant **inertes** — le mécanisme existe, personne ne le renseigne (2026-08-06)
+
+Plusieurs KPI dépendent d'un paramètre que l'appelant doit déclarer : `extraDrawsByTurn`,
+`extraRunesByTurn`, `burnByTurn`, `sideboard`. Tous valent `[]` par défaut, **et c'est la bonne
+décision** — les remplir demanderait de supposer un rythme de jeu, c'est-à-dire d'inventer la
+décision que `docs/PROJECT_GUIDELINES.md` interdit d'inventer.
+
+La conséquence n'avait pas été écrite, et deux mesures du même jour la rendent difficile à ignorer :
+**le deck construit autour d'un axe est précisément celui qu'on analyse comme si cet axe n'existait
+pas.**
+
+| Deck | Ce qu'il fait | Paramètre | Ce que l'analyse voit |
+|---|---|---|---|
+| `endless_jinx`, `endless_riches_jinx`, `jinx_champion_deck_origin` | Legend `Loose Cannon` : pioche quand la main est vide ; le nom des listes annonce le plan | `extraDrawsByTurn` | 1 pioche par tour, comme tout le monde |
+| `Zed Lex 1` | 3× `Death Mark` (`Burn 3`) + 3× `Shadow Order Disciple` (`Burn 1`) | `burnByTurn` | `burned: 0`, donc `accessible == inHand` |
+
+Le second cas est le plus net, parce que la machinerie visée est **juste et complète**. Le
+[champ `accessible`](usage-bound.md#burn) traite le trash comme une seconde zone d'accès pour une
+carte Flow : sa disponibilité vaut `P(piochée OU brûlée)`, un tirage sur `D + B` au lieu de `D`.
+Mesuré sur `Death Mark` au tour 3 de `Zed Lex 1` :
+
+```json
+{ "burned": 0, "inHand": 0.457271, "accessible": 0.457271 }
+```
+
+Le canal est correct, et **inerte**. `B = 0` ⇒ `accessible == inHand`, exactement comme la
+documentation le promet — mais sur la seule liste du corpus qui fasse du burn un axe de
+construction.
+
+**Rien n'est à corriger dans les KPI.** Un défaut serait qu'ils devinent ; ils ne devinent pas. Ce
+qui manque est un endroit où **déclarer** qu'un deck brûle, vide sa main ou joue depuis sa trash, et
+à quel rythme — ce qui est exactement le playbook de l'[étape 10](roadmap.md#etape-10), et sa
+troisième partie ([étape 11](roadmap.md#etape-11-monnaies)) pour les réductions de coût
+conditionnelles.
+
+**À lire avec un chiffre par défaut, donc** : une valeur calculée sans hypothèse déclarée n'est pas
+neutre, elle décrit un deck qui ne ferait rien de particulier. `accessible == inHand` partout ne
+veut pas dire « ce deck n'a pas de Flow » mais « personne n'a dit combien il brûle ».
+
 <a id="on-the-play-deux-decks"></a>
 ## `onThePlay` ne peut pas être vrai pour les deux sièges — mesuré (2026-08-06)
 
