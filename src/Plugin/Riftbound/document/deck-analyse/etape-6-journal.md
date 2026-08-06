@@ -54,7 +54,7 @@ jeu ne prend pas, c'est la mesure qui change, pas le chemin.
 | # | Tâche | État |
 |---|---|---|
 | [0](#t0) | Relecture à froid du cadrage | **faite** (2026-08-06) |
-| [1](#t1) | Le cadrage refait dans `roadmap.md` | à faire |
+| [1](#t1) | Le cadrage refait dans `roadmap.md` | **faite** (2026-08-06) |
 | [2](#t2) | La politique de mulligan comme objet nommé | à faire |
 | [3](#t3) | Le Recycle, et son ordre aléatoire (416.1 + 416.5) | à faire |
 | [4](#t4) | Déplacer la borne : 116 → 117 | à faire |
@@ -144,24 +144,31 @@ servir tous les critères à la fois.
 ---
 
 <a id="t1"></a>
-## 1. Le cadrage refait dans `roadmap.md` — à faire
+## 1. Le cadrage refait dans `roadmap.md` — **faite** (2026-08-06)
 
-Ce que la tâche 0 impose de réécrire dans la section [étape 6](roadmap.md#etape-6) :
+Ce que la tâche 0 imposait de réécrire dans la section [étape 6](roadmap.md#etape-6) :
 
-- [ ] Remplacer la justification « mettre à l'épreuve une hypothèse de modélisation » par
+- [x] Justification remplacée : « mettre à l'épreuve une hypothèse de modélisation » devient
       « mesurer une décision que la forme close ne peut pas prendre » — l'endogénéité de m.
-- [ ] Y écrire l'identité mesurée `after[m] == atLeastOne(39, k, 4+m)` : c'est elle qui interdit
-      de valider ces champs par échantillonnage, et elle doit rester lisible pour la prochaine
-      relecture.
-- [ ] Ajouter **416.5** à la table des règles, avec sa conséquence (un flux nommé de plus).
-- [ ] Ramener l'ordre du tour à une condition : observable seulement si une politique lit
+- [x] L'identité mesurée `after[m] == atLeastOne(39, k, 4+m)` y est écrite, avec son écart max.
+      C'est elle qui interdit de valider ces champs par échantillonnage, et elle doit rester
+      lisible pour la prochaine relecture.
+- [x] **416.5** ajoutée à la table des règles, avec sa conséquence (`recycle:mulligan:{siège}`).
+- [x] 117.2 gagne au passage l'ordre que la table taisait : **on pioche avant de recycler**,
+      117.3 disant « Finally ». Trouvé en tâche 0 mais pas dans sa liste de corrections.
+- [x] L'ordre du tour ramené à une condition : observable seulement si une politique lit
       l'adversaire.
-- [ ] Corriger le paragraphe sur 416.1 : le garde reste juste pour la simulation, mais il n'est
-      pas « le piège du périmètre ».
-- [ ] Les cinq interdits sont conservés tels quels — la relecture les confirme plutôt qu'elle ne
-      les affaiblit.
+- [x] Le paragraphe sur 416.1 **change de rôle** plutôt que de contenu — le garde reste juste
+      pour la simulation, qui manipule un vrai deck, mais il ne protège pas la comparaison,
+      que la forme close mène sans jamais toucher le fond du deck.
+- [x] Les cinq interdits sont conservés, et le premier est annoté : la relecture a dû l'invoquer
+      **contre le cadrage lui-même**.
+- [x] Un **sixième** interdit s'ajoute, issu de la [contrainte iso](#iso) : aucune boucle
+      d'échantillonnage parallèle au moteur.
+- [x] La contrainte iso elle-même est résumée dans le livrable, avec renvoi ici.
+- [x] La section renvoie à ce journal, et le tableau d'état aussi — il n'est plus orphelin.
 
-**Rien de tout cela ne change le périmètre** : mains et mulligan, toujours.
+**Rien de tout cela n'a changé le périmètre** : mains et mulligan, toujours.
 
 ---
 

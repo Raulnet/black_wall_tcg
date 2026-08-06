@@ -30,7 +30,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [3](#etape-3) | Synergies dérivées de l'AST plutôt que déclarées | **livrée** (2026-08-04) |
 | [4](#etape-4) | Archétype comme prior déclaré, jamais comme verdict | débloquée par l'étape 2 |
 | [5](#etape-5) | Fenêtre d'analyse paramétrable au-delà de T1–T6 | à faire |
-| [6](#etape-6) | Simulation, périmètre 1 : **mains et mulligan** (pas un tour de jeu) | **cadrée** (2026-08-06) |
+| [6](#etape-6) | Simulation, périmètre 1 : **mains et mulligan** (pas un tour de jeu) | **recadrée** (2026-08-06) — [journal](etape-6-journal.md) |
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
@@ -394,15 +394,20 @@ ce qu'elle réveille** : traiter d'abord le garde — un test qui échoue quand 
 franchit `validThroughTurn` sans que le [KPI 12](kpi-draw.md#kpi-12) le dise.
 
 <a id="etape-6"></a>
-## Étape 6 — simulation, périmètre 1 : **mains et mulligan** — cadrée
+## Étape 6 — simulation, périmètre 1 : **mains et mulligan** — recadrée
+
+> **Le chemin est tenu à part**, dans [`etape-6-journal.md`](etape-6-journal.md) : le découpage
+> en tâches, ce que chacune vérifie, et ce qu'elle a trouvé. Cette section-ci porte le cadrage
+> et rien d'autre ; l'état officiel reste le tableau en tête de fichier.
 
 Elle n'est pas une option, c'est la **seule réponse** à une liste de limites que les documents
 nomment une par une : le plateau réel est un sous-ensemble choisi sous contrainte de budget
 ([KPI 18](kpi-board.md#kpi-18)) ; `extraDrawsByTurn`, `extraRunesByTurn` et `burnByTurn` sont
 des hypothèses d'appelant que les KPI refusent délibérément d'alimenter ; `maxUses` est
 optimiste et l'assume ; `payable` est une borne haute ([KPI 20](kpi-permission.md#kpi-20)) ; le
-mulligan repose sur une hypothèse ([KPI 11](kpi-resources.md#kpi-11)) ; le build post-sideboard
-(486) n'est pas modélisé.
+mulligan repose sur une hypothèse — celle que **m est imposé de l'extérieur**, et non celle
+qu'on croyait ([KPI 11](kpi-resources.md#kpi-11)) ; le build post-sideboard (486) n'est pas
+modélisé.
 
 **La simulation ne remplace aucun KPI** : elle prend les décisions que la couche statique
 refuse de prendre, donc elle répond à d'autres questions et vit sur un autre axe — le
@@ -413,34 +418,61 @@ de décision : une simulation dont on ne peut pas nommer la stratégie n'est pas
 
 **Mains et mulligan. Rien d'autre. Pas un tour de jeu.**
 
-C'est le plus petit périmètre qui referme une limite **entière**, et c'est aussi le seul
-endroit où simuler apporte quelque chose de neuf : les KPI de tirage sont des lois
-hypergéométriques **exactes**, et les échantillonner donnerait une estimation bruitée d'une
-valeur qu'on sait déjà calculer. Simuler n'y validerait rien.
+C'est le plus petit périmètre qui referme une limite **entière**. Mais **la raison n'est pas
+celle que cette section donnait d'abord**, et la relecture qui l'a corrigée est le premier
+résultat de l'étape — le détail est dans [le journal](etape-6-journal.md#t0).
 
-`openingHandKeep.afterMulligan` et `mulliganGain`, eux, ne reposent pas sur de l'arithmétique
-mais sur une **hypothèse de modélisation**, écrite dans le docblock de `RiftboundDeckAnalyse` :
+Le cadrage initial annonçait que `openingHandKeep.afterMulligan` et `mulliganGain` reposaient
+« non pas sur de l'arithmétique mais sur une hypothèse de modélisation » qu'il s'agissait de
+mettre à l'épreuve. **Mesuré, c'est faux** : la forme close est algébriquement identique à
+« voir m cartes de plus ».
 
-> a mulligan is assumed to set aside cards that are *not* the wanted one, which is what makes
-> it a dig at all
+```
+after[m]  ==  atLeastOne(39, copies, 4 + m)     écart max 5,55e-17 sur 9 combinaisons
+```
 
-C'est cette phrase que ce périmètre met à l'épreuve, et c'est la seule chose qu'il prétend
-mesurer.
+Le `0,3452` d'un 3-of après un mulligan à 1 est **exactement** le `inHand` que
+[`usage-bound.md`](usage-bound.md#burn) publie déjà pour le T1. Le « gain du mulligan » est la
+pioche du tour 1, réécrite — et l'échantillonner tomberait sous le [premier
+interdit](#etape-6-interdits) de cette étape même.
+
+**Ce que la forme close ne peut pas produire, en revanche, c'est le choix.** Elle donne
+`after[0]`, `after[1]`, `after[2]` : trois réponses à mulligan **imposé**. Un joueur, lui,
+décide m *en regardant sa main* — m est donc **endogène**, et « que tient un joueur qui suit la
+politique P » est **un** nombre, pas trois. Aucune loi hypergéométrique ne le donne, parce que
+m y est un paramètre là où c'est une fonction de la main tirée.
+
+S'y ajoute une incohérence que seule une main partagée peut lever : le [KPI 3](kpi-draw.md#kpi-3)
+est **par carte**, chaque ligne supposant que l'écart n'a pas touché *cette* carte-là. Deux
+lignes du même tableau supposent donc deux mulligans contradictoires, quand une décision réelle
+est unique et doit servir tous les critères à la fois.
 
 ### Ce que les règles imposent, et qui n'est pas ce qu'on croit
 
 | Règle | Ce qu'elle dit | Conséquence pour le modèle |
 |---|---|---|
 | 116 | chaque joueur pioche 4 | la main de départ, déjà dans `game:init` |
-| 117 | le mulligan se fait **dans l'ordre du tour** | ce n'est pas simultané ; l'ordre est un paramètre, pas un détail |
+| 117 | le mulligan se fait **dans l'ordre du tour** | ce n'est pas simultané — mais l'ordre n'est observable que sous condition, voir plus bas |
 | 117.1 | jusqu'à **deux** cartes mises de côté | « jusqu'à » — 0, 1 ou 2, et ce choix **est** la décision |
-| 117.2 | on pioche autant qu'on a écarté | la main revient à 4, toujours |
+| 117.2 | on pioche autant qu'on a écarté | la main revient à 4, toujours. **Et on pioche avant de recycler** : 117.3 dit « Finally » |
 | 117.3 → 416.1 | les cartes écartées sont **Recycled** | **au fond du Main Deck**, pas mélangées, pas retirées |
+| 416.5 | deux cartes ou plus recyclées **ensemble** | y vont **dans un ordre aléatoire** — donc un flux nommé de plus |
 
-Le dernier point est le piège du périmètre. Un mulligan n'est **pas un reshuffle** : la
-population reste à 39, les cartes écartées y sont toujours, simplement hors d'atteinte dans la
-fenêtre analysée. Une simulation qui les retirerait mesurerait un autre jeu, et l'écart avec
-la forme close serait un artefact de son propre modèle.
+**416.1 n'est pas « le piège du périmètre », contrairement à ce qui était écrit ici.** Le fait
+reste vrai — un mulligan n'est pas un reshuffle, la population reste à 39 — et la simulation
+doit le respecter puisqu'elle manipule un vrai deck, donc [l'interdit](#etape-6-interdits) reste.
+Mais la forme close **ne sollicite jamais le fond du deck** : elle traite le mulligan comme des
+pioches gratuites. Ce garde protège donc la simulation, pas la comparaison. Il change de rôle,
+pas de contenu.
+
+**L'ordre du tour, lui, était surestimé.** En duel chacun pioche dans son propre deck : l'ordre
+de la 117 n'est **observable que si une politique lit le compte de mulligan de l'adversaire**.
+C'est une condition à remplir pour que l'ordre compte, pas une propriété du modèle.
+
+**416.5 manquait**, et c'est le genre d'oubli que cette étape ne peut pas se permettre : un
+hasard non nommé ne se rejoue pas, donc un mulligan à deux cartes rendrait le snapshot
+irreproductible sans son propre flux (`recycle:mulligan:{siège}`). Inobservable dans une fenêtre
+de 4 cartes, ce qui est exactement pourquoi il serait passé inaperçu.
 
 ### La décision, qui est tout le sujet
 
@@ -467,11 +499,25 @@ Une session menée de la 110 à la 117 incluse, en `SessionStatus::Setup` toujou
 `Boardgame::randomizerFor('shuffle:…')` dérive un flux par opération nommée, donc un mulligan
 tire sans consommer le hasard d'un shuffle.
 
+**Et il est monté comme une vraie manche, pas comme un échantillonnage.** La simulation emprunte
+les services du jeu et n'en réimplémente aucun : plateau vide, deux joueurs, un deck chacun ; on
+place le Legend et le Champion, on constitue Main Deck et Rune Deck, on mélange, on pioche —
+c'est-à-dire `RiftboundGameSetup` de la 110 à la 116, dans l'ordre où le règlement les déploie.
+N manches sont N appels à ce service avec N graines. Cette contrainte, ses conséquences et le
+raccourci qu'elle ferme sont dans [le journal](etape-6-journal.md#iso) ; elle a une portée qui
+dépasse cette étape, puisque **le mulligan qu'on mesure est celui que le moteur jouera**.
+
 <a id="etape-6-interdits"></a>
 ### Ce que l'étape n'autorise pas
 
 - **Simuler ce qui se calcule.** Aucune valeur de KPI hypergéométrique ne doit être « validée »
-  par échantillonnage : l'exact ne se vérifie pas par le bruité.
+  par échantillonnage : l'exact ne se vérifie pas par le bruité. C'est l'interdit que la
+  relecture a dû invoquer **contre le cadrage lui-même** — il ne protège pas d'une erreur
+  hypothétique.
+- **Une boucle d'échantillonnage parallèle au moteur.** Tirer des mains directement dans les
+  tableaux d'une `RiftboundDeckComposition` serait plus rapide et produirait un **second**
+  mulligan à côté de celui que le moteur jouera : l'écart mesuré deviendrait un écart entre deux
+  codes. Si mesurer demande un raccourci que le jeu ne prend pas, c'est la mesure qui change.
 - **Jouer un tour.** La 118 est la limite. Un tour demande la pile, les priorités et le combat,
   c'est-à-dire tout le reste du moteur.
 - **Retirer les cartes écartées du deck.** 416.1 les met au fond ; les retirer changerait la
