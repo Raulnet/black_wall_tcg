@@ -130,6 +130,7 @@ pas.**
 |---|---|---|---|
 | `endless_jinx`, `endless_riches_jinx`, `jinx_champion_deck_origin` | Legend `Loose Cannon` : pioche quand la main est vide ; le nom des listes annonce le plan | `extraDrawsByTurn` | 1 pioche par tour, comme tout le monde |
 | `Zed Lex 1` | 3× `Death Mark` (`Burn 3`) + 3× `Shadow Order Disciple` (`Burn 1`) | `burnByTurn` | `burned: 0`, donc `accessible == inHand` |
+| `Zed Lex 1` | Legend `Master of Shadows` : *« Disempower me, Exhaust: Discard 1, then draw 1 »* | `extraDrawsByTurn` | 1 pioche par tour |
 
 Le second cas est le plus net, parce que la machinerie visée est **juste et complète**. Le
 [champ `accessible`](usage-bound.md#burn) traite le trash comme une seconde zone d'accès pour une
@@ -143,6 +144,29 @@ Mesuré sur `Death Mark` au tour 3 de `Zed Lex 1` :
 Le canal est correct, et **inerte**. `B = 0` ⇒ `accessible == inHand`, exactement comme la
 documentation le promet — mais sur la seule liste du corpus qui fasse du burn un axe de
 construction.
+
+<a id="hypotheses-inertes-externe"></a>
+### Confirmé par une source extérieure, ce qui écarte le biais du lecteur
+
+Le risque d'une section pareille est de trouver des axes manquants parce qu'on les cherche. Les
+trois cas ci-dessus ont donc été confrontés à une description du deck **écrite sans connaître ce
+projet** — une transcription de guide vidéo, conservée hors dépôt. Elle nomme spontanément les
+trois : le deck *« jouera énormément de cartes »*, il *« profitera au maximum du burn, de
+l'empowerment et du flow »*, et la légende sert *« même si tu n'as pas de carte en main, afin de
+simplement piocher »*.
+
+Trois axes que le guide traite comme l'identité du deck, et que l'analyse mesure à leur valeur par
+défaut faute qu'on les lui ait déclarés.
+
+**La même source confirme aussi la coupure par position** que la simulation de
+l'[étape 6](roadmap.md#etape-6) a imposée — *« lorsque tu joues en second, tes cartes prennent une
+autre dimension »* — ce que la mesure chiffre à m moyen 1,499 sur le play contre 0,897 sur le draw.
+
+**Et elle se trompe là où le modèle a raison**, ce qui vaut d'être noté avant de traiter ce genre
+de document comme une référence : elle annonce Rhasa *« jouée pour zéro lorsque la trash est
+remplie »*, alors que son texte ne réduit que l'`energy`. Le Power de 1 est irréductible (163.2,
+164.2.b) : `max(0, 1)` = 1 rune de son domaine, jamais zéro. Une description qualitative situe un
+axe ; elle ne fixe pas un nombre.
 
 **Rien n'est à corriger dans les KPI.** Un défaut serait qu'ils devinent ; ils ne devinent pas. Ce
 qui manque est un endroit où **déclarer** qu'un deck brûle, vide sa main ou joue depuis sa trash, et

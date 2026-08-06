@@ -884,6 +884,41 @@ La séparation est déjà **architecturale** et n'est pas à inventer : `Core/Op
 `HeuristicWeight`, jamais un prior déclaré (`.agent/ai.md`). Les deux vivent sur des axes
 différents pour cette raison exacte.
 
+<a id="etape-10-matiere"></a>
+### La matière première existe déjà, et elle n'est pas une spécification
+
+Six descriptions de deck sont conservées **hors dépôt**, dans `.local/DeckGuide/` (gitignoré par
+`*.local`), une par liste du corpus : `ambessa_fox_and_wolf`, `leblanc_tempo_primer`,
+`teemo_turbo_tempo`, `voilbear_dragon_storm`, `zed_lex_1`, `zed_look_at_the_moves`. Ce sont des
+**transcriptions de guides vidéo**, de 11 à 88 lignes.
+
+Elles contiennent déjà, en prose, à peu près ce qu'un playbook demande :
+
+| Ce qu'on y trouve | Exemple (`zed_lex_1`) |
+|---|---|
+| une règle de garde nommée | *« la carte impérative… le Seal — que tu en aies un, deux ou trois, tu les gardes tous »* |
+| une priorité de fin de partie | *« si jamais tu la vois, tu es quasiment obligé d'au moins en récupérer une »* |
+| des priorités par phase | mettre des cartes au trash tôt, poser Rhasa et Battering Ram ensuite |
+| un axe de position | *« lorsque tu joues en second, tes cartes prennent une autre dimension »* |
+| des matchups | facile contre ce qui s'installe lentement, difficile contre qui monte et défend un battlefield |
+
+**Trois précautions, et elles décident de l'usage qu'on peut en faire.**
+
+1. **Ce ne sont pas des sources, et le dépôt ne peut pas les citer.** `.local/` est gitignoré : un
+   playbook qui s'y référerait pointerait vers un fichier qu'un clone n'a pas. Ce qui est retenu
+   d'un guide doit être **réécrit dans le dépôt**, sous la responsabilité de qui l'a lu.
+2. **Elles se trompent.** `zed_lex_1` annonce Rhasa *« jouée pour zéro »*, ce que la règle dément —
+   son texte ne réduit que l'`energy`, et le Power de 1 est irréductible
+   ([étape 11](#etape-11-monnaies)). Une transcription situe un axe ; elle ne fixe jamais un
+   nombre.
+3. **Elles décrivent parfois autre chose que la liste.** Le guide de `zed_lex_1` parle de « Zed
+   Miracle » en général et recommande un battlefield que la liste ne joue pas. Le recouvrement se
+   vérifie, il ne se suppose pas.
+
+Ce que ces six fichiers prouvent en revanche, et qui vaut d'être noté : **un playbook déclaré n'est
+pas un objet à inventer**, quelqu'un l'écrit déjà en français pour chaque deck qu'il joue. L'étape
+consiste à lui donner un vocabulaire fermé et une place dans le dépôt, pas à créer le besoin.
+
 ### Ce que l'étape n'autorise pas
 
 - **Dériver le plan du deck.** Un playbook est un **prior déclaré, jamais un verdict** — c'est
