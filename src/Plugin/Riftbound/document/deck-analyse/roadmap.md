@@ -38,7 +38,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
 | [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | à faire |
-| [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | à faire |
+| [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **cadrée** (2026-08-06) — [journal](etape-11-journal.md) |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -936,7 +936,11 @@ consiste à lui donner un vocabulaire fermé et une place dans le dépôt, pas �
   sans quoi il refera l'erreur qu'elle a corrigée.
 
 <a id="etape-11"></a>
-## Étape 11 — le coût **imprimé** n'est pas le coût payé — à faire
+## Étape 11 — le coût **imprimé** n'est pas le coût payé — cadrée
+
+> **Le chemin est tenu à part**, dans [`etape-11-journal.md`](etape-11-journal.md) : le découpage
+> en tâches, la décision à trancher en ouverture, et ce que chacune vérifie. Cette section-ci porte
+> le cadrage et rien d'autre.
 
 > **Hors prompt d'origine**, née d'une carte : `Rhasa the Sunderer`, coût imprimé **10**, dans une
 > liste dont 56 % des cartes sont payables au tour 1. Son texte dit *« I cost 1 less for each card
