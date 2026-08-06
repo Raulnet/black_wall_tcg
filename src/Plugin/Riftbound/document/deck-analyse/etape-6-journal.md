@@ -350,6 +350,10 @@ C'est le livrable de l'étape, et la tâche 0 en a changé l'objet : ce n'est pl
       116 : la non-régression de tout ce qui existait avant.
 - [ ] **Une politique ne peut pas lire un ordre.** Le garde de la [règle d'information](#t2-vue),
       et le seul qui protège la mesure elle-même plutôt qu'un chiffre.
+- [ ] **Le hasard reste dérivé par opération nommée.** Un retour à un compteur unique ferait
+      diverger les branches m=0/1/2 par comptabilité RNG et non par la décision, ce qui rendrait
+      la [tâche 8](#t8-rng) fausse **sans casser aucun autre test**. Le garde est qu'un mulligan à
+      deux cartes ne déplace aucun autre flux.
 
 ---
 
@@ -368,8 +372,45 @@ un joueur sous la politique P) doit tenir avant qu'on lui compare un plafond.
 À graine fixée le deck est mélangé une fois, donc on rejoue **les trois branches sur le même
 deck** — m=0, m=1, m=2, seule la décision change. C'est une comparaison **appariée** : la
 variance de l'écart s'effondre par rapport à deux échantillons indépendants, et on mesure la
-décision au lieu du bruit du mélange. 416.5 ne casse pas l'appariement, son ordre aléatoire ne
-touchant que le fond, hors d'atteinte de la fenêtre.
+décision au lieu du bruit du mélange.
+
+<a id="t8-rng"></a>
+### Ce qui rend l'appariement exact, et qu'il ne faut pas « simplifier »
+
+`Boardgame::randomizerFor()` dérive un flux par **opération nommée et par occurrence**
+(`crc32("{graine}:{opération}:{occurrence}")`). Appliqué aux trois branches :
+
+| Flux | m=0 | m=1 | m=2 |
+|---|---|---|---|
+| `shuffle:main_deck:{siège}` | tiré au setup, **avant** le mulligan | identique | identique |
+| `recycle:mulligan:{siège}` (416.5) | jamais appelé | inutile (une carte) | appelé une fois |
+
+Les trois partagent donc le **même deck mélangé**, et le tirage supplémentaire de m=2 ne décale
+**rien** ailleurs.
+
+**L'ancien mécanisme aurait rendu cette tâche impossible.** La 1.1 a remplacé `rngDrawCount` — un
+compteur **unique** — par `rngOperationCounts`. Avec un compteur unique, m=2 consomme du hasard
+que m=0 ne consomme pas, donc toute opération aléatoire suivante serait décalée différemment
+selon la branche : les trois divergeraient par comptabilité RNG et non par la décision, et
+l'écart mesuré serait un artefact pur.
+
+C'est une propriété à protéger explicitement, parce qu'un retour au compteur unique casserait la
+mesure **sans casser un seul test** — voir les [gardes](#t7).
+
+### Deux façons de forker les branches
+
+- **Rejouer le setup trois fois** à la même graine : le setup étant une fonction pure de
+  (graine, decks), les trois montages sont identiques. Simple, mais **3N mises en place**, ce qui
+  pèse directement sur le choix de N ([tâche 6](#t6)).
+- **Monter une fois, snapshoter, restaurer trois fois.** Moins cher, et surtout cela **exerce
+  `Boardgame::fromArray()` pour de vrai** : rien ne prouve aujourd'hui qu'un snapshot est
+  réellement reprenable, alors que c'est la seule chose pour laquelle un snapshot existe.
+
+La mesure de coût tranche entre les deux ; elle n'est pas à deviner.
+
+**Et la graine se stocke avec le résultat.** C'est elle qui rend une mesure ré-explorable : un
+écart surprenant se rouvre sur la manche exacte qui l'a produit, au lieu de se re-échantillonner
+en espérant le revoir.
 
 ### Le piège : l'oracle n'est pas une politique
 
