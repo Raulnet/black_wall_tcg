@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Exception\GameSetupFailedException;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\DeclaredMulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
@@ -276,6 +277,31 @@ final class RiftboundGameSetupTest extends TestCase
         $two = $this->runSetup(seed: 7, policies: $policies());
 
         self::assertSame(json_encode($one->game), json_encode($two->game));
+    }
+
+    /**
+     * **A snapshot of a post-Mulligan state resumes into the same state**, which is the one thing
+     * a snapshot exists for and which nothing checked until now.
+     *
+     * It matters more here than it did at rule 116, because 416.5 makes a two-card recycle
+     * consume randomness: `rngOperationCounts` has to survive the round trip or a resumed match
+     * would re-draw a stream it already used, and deal an order it had already dealt.
+     */
+    public function testAPostMulliganStateSurvivesBeingSnapshotAndRestored(): void
+    {
+        $result = $this->runSetup(
+            seed: 42,
+            policies: [
+                0 => new DeclaredMulliganPolicy([0 => [0, 1]]),
+                1 => new DeclaredMulliganPolicy([1 => [2, 3]]),
+            ],
+        );
+
+        $payload = json_encode($result->game, JSON_THROW_ON_ERROR);
+        $restored = Boardgame::fromArray(json_decode($payload, true, 512, JSON_THROW_ON_ERROR));
+
+        self::assertSame($payload, json_encode($restored, JSON_THROW_ON_ERROR));
+        self::assertArrayHasKey('recycle:mulligan:0', $restored->rngOperationCounts(), '416.5 must survive');
     }
 
     /** @return array<int, KeepHandPolicy> */

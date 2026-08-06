@@ -58,7 +58,7 @@ jeu ne prend pas, c'est la mesure qui change, pas le chemin.
 | [2](#t2) | La politique de mulligan comme objet nommé | **faite** (2026-08-06) |
 | [3](#t3) | Le Recycle, et son ordre aléatoire (416.1 + 416.5) | **faite** (2026-08-06) |
 | [4](#t4) | Déplacer la borne : 116 → 117 | **faite** (2026-08-06) |
-| [5](#t5) | La commande, et le message qui annonce l'arrêt | à faire |
+| [5](#t5) | La commande, et le message qui annonce l'arrêt | **faite** (2026-08-06) |
 | [6](#t6) | La mesure, sur son propre axe | à faire |
 | [7](#t7) | Les gardes | à faire |
 | [8](#t8) | Le contrefactuel apparié, et le **coût de ne pas savoir** | à faire — un point à trancher |
@@ -407,12 +407,54 @@ décision existe, la commande ne sait simplement pas encore la demander.
 ---
 
 <a id="t5"></a>
-## 5. La commande, et le message qui annonce l'arrêt — à faire
+## 5. La commande, et le message qui annonce l'arrêt — **faite** (2026-08-06)
 
-- [ ] `riftbound:game:init` reçoit le choix de la politique (une option par joueur).
-- [ ] Le message *« Stopped before rule 117 (Mulligan): a player decision, with no decision layer
-      to make it »* devient un arrêt avant la **118**, et dit quelle politique a décidé.
-- [ ] Le snapshot 0 reste rejouable à l'identique depuis la graine seule.
+- [x] `--mulligan1` / `--mulligan2` : un **nom** de politique ou des positions en main (`0,2`).
+- [x] Le message dit désormais la bonne règle et la bonne raison.
+- [x] Le compte-rendu par siège est affiché : politique, cartes écartées, cartes piochées.
+- [x] Le snapshot d'un état post-mulligan **se restaure à l'identique** — et ce test n'existait
+      nulle part.
+
+<a id="t5-catalogue"></a>
+### Résoudre une politique depuis son nom n'est pas un besoin de la CLI
+
+`MulliganPolicyCatalog` vit dans `Game/Decision/Mulligan/` et non dans `Command/`, parce que c'est
+le **pendant de `name()`** : chaque valeur simulée stocke le nom de la stratégie qui l'a produite,
+donc relire ce nom est la même opération que parser une option. Un seul endroit décide ce qu'un nom
+signifie, sinon un résultat stocké et une ligne de commande pourraient ne pas être d'accord.
+
+**Aucun alias.** `unplayable_first_turn` est long pour une ligne de commande et le reste : une
+seconde orthographe ferait deux noms pour une seule stratégie, alors que tout l'intérêt du nom est
+qu'une mesure remonte à exactement un comportement. Un test vérifie l'aller-retour — ce qu'une
+politique s'appelle est ce qui résout vers elle — et un autre refuse `unplayable` tout court.
+
+<a id="t5-message"></a>
+### Le message ne s'excuse plus, il dit ce qui s'est passé
+
+L'ancien — *« Stopped before rule 117 (Mulligan): a player decision, with no decision layer to make
+it »* — était vrai jusqu'à ce qu'il y en ait une, et la [tâche 4](#t4) l'avait laissé mensonger. Il
+y en a maintenant deux, selon le chemin :
+
+| Situation | Message |
+|---|---|
+| aucune politique | *arrêt avant la 117 : aucune politique donnée, donc personne n'a été consulté* |
+| deux politiques | *arrêt avant la 118 : le mulligan est fait, un tour demande le reste du moteur* |
+
+**Omettre les options n'est pas « garder ».** C'est le [choix de la tâche 4](#t4-defaut) porté
+jusqu'à la CLI, et le docblock de la commande le dit : `keep` est la façon d'écrire « on m'a
+demandé et j'ai décliné ».
+
+<a id="t5-snapshot"></a>
+### Le snapshot rejouable, enfin vérifié
+
+Le dernier point de la liste était le seul que rien ne testait — y compris avant cette étape.
+`Boardgame::fromArray()` existait sans qu'aucun test ne prouve qu'un état sérialisé se restaure à
+l'identique.
+
+Il compte davantage depuis la 416.5 : un recyclage à deux cartes **consomme du hasard**, donc
+`rngOperationCounts` doit survivre à l'aller-retour, faute de quoi une manche reprise retirerait
+d'un flux déjà utilisé et redistribuerait un ordre déjà distribué. Le test l'assert nommément.
+Cela referme aussi la moitié de ce que la [tâche 8](#t8) avait noté comme non prouvé.
 
 ---
 
