@@ -4,14 +4,15 @@
 > [`KPI_INDEX.md`](KPI_INDEX.md) pour les 27 KPI,
 > [`../../../../../docs/DECK_ANALYSE.md`](../../../../../docs/DECK_ANALYSE.md) pour la couche générique.
 
-Dix étapes. **L'état de chaque étape est tenu à jour ici** — c'est le seul endroit du dossier
+Onze étapes. **L'état de chaque étape est tenu à jour ici** — c'est le seul endroit du dossier
 qui dit ce qui n'existe pas encore, tous les autres décrivant ce qui existe.
 
-Les étapes 0 à 6 viennent du prompt d'origine. **Les étapes 7 à 9 n'en viennent pas** : elles
+Les étapes 0 à 6 viennent du prompt d'origine. **Les étapes 7 à 10 n'en viennent pas** : elles
 sont nées d'une mesure, comme le sera toute étape ajoutée ensuite, et chacune porte la trace de
-ce qui l'a révélée. Les deux dernières viennent de la même passe carte par carte sur les 33
-decks, celle qui cherchait ce qui avait échappé à l'analyse comme les mots-clés octroyés y
-avaient échappé.
+ce qui l'a révélée. Les 8 et 9 viennent de la même passe carte par carte sur les 33 decks, celle
+qui cherchait ce qui avait échappé à l'analyse comme les mots-clés octroyés y avaient échappé ;
+la 10 vient de la simulation de l'étape 6, qui a montré qu'un seul point de ressource déplace
+franchement un mulligan — et que rien dans le critère ne connaît le plan du deck.
 
 Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUIDELINES.md` :
 
@@ -34,6 +35,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
+| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | à faire |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -787,3 +789,67 @@ grammaire aussi.
   modifier est un fait sans signification tant qu'on n'a pas regardé l'ability qui le porte.
 - **Réparer trois cartes par trois branches.** Le tarif est écrit ; ce qui manquait n'était pas
   la correction mais la visibilité.
+
+<a id="etape-10"></a>
+## Étape 10 — le mulligan selon le **plan du deck** — à faire
+
+> **Hors prompt d'origine**, et née d'une mesure comme les étapes 7 à 9. Celle de
+> l'[étape 6](#etape-6) : le critère qu'elle applique est **universel** — « la main tient au moins
+> une carte jouable au tour 1 » — alors que les decks ne le sont pas. Un deck combo veut ses
+> pièces, un aggro veut une menace à un coût, un contrôle veut une réponse ; aucun des trois ne
+> juge une main d'ouverture sur la même question.
+
+### Ce qui l'a révélée, chiffré
+
+L'étape 6 a montré qu'**une seule rune** déplace le mulligan moyen d'une même liste de 1,833 à
+1,444 ([`limits.md`](limits.md#on-the-play-decision)). Si un détail de ressource pèse autant, le
+**plan** du deck pèsera davantage — et il n'entre nulle part dans la décision aujourd'hui.
+
+### Les deux prises existent déjà, ce qui rend l'étape petite
+
+- **`criterion` est déjà un champ nommé qui ne prend qu'une valeur.** `openingHandKeep` rend
+  `'criterion' => 'at_least_one_playable_card'` : la douille est posée, aucune seconde ampoule n'a
+  jamais été vissée.
+- **« Les cartes qui comptent » est déjà une entrée déclarée.** `targetCards`, `combos` et `roles`
+  sont des paramètres d'appelant ; `targetCards` vide signifie « tout le main deck », et le
+  [KPI 3](kpi-draw.md#kpi-3) s'en sert déjà pour dire ce qu'un mulligan rapporte *vers une carte
+  donnée*.
+
+Ce qui manque n'est donc ni le vocabulaire ni le point d'entrée : c'est qu'une **politique** et un
+**critère** puissent nommer le plan qu'ils servent.
+
+<a id="etape-10-croise"></a>
+### Le piège, et c'est tout le sujet
+
+**Une politique qui garde pour le plan P, mesurée contre le plan P, a raison par construction.**
+Ce n'est pas une mesure, c'est une tautologie — et l'étape 6 en frôle déjà une : sa politique
+optimise « jouable au tour 1 » et sa mesure note « tient une carte jouable au tour 1 ». Ce qui la
+sauve est que la valeur vient d'ailleurs — de la distribution de m et de l'écart à la forme close,
+pas du taux lui-même.
+
+Avec des critères par deck, ce n'est plus rattrapable par accident. **Politique et critère doivent
+donc être séparables**, et le livrable est la table croisée plutôt que la diagonale :
+
+| | critère « jouable T1 » | critère « pièces de combo » |
+|---|---|---|
+| politique générique | la ligne de base | *ce qu'un joueur générique coûte à un deck combo* |
+| politique du plan | *ce que le plan coûte quand il se trompe* | la diagonale, sans intérêt seule |
+
+Les deux cases utiles sont hors diagonale. Elles répondent à « quelle stratégie de départ ce deck
+demande-t-il, et que perd-on à ne pas la suivre » — la question posée, et une que la couche
+statique ne peut pas poser puisqu'elle ne décide rien.
+
+### Ce que l'étape n'autorise pas
+
+- **Dériver le plan du deck.** Un playbook est un **prior déclaré, jamais un verdict** — c'est
+  l'[étape 4](#etape-4) mot pour mot, et les deux étapes se rejoignent ici. Deviner l'archétype
+  pour en déduire un mulligan cumulerait deux inventions.
+- **Un critère anonyme.** Comme une politique : sans son nom, deux valeurs mesurées sous deux
+  plans différents seraient comparées comme si elles répondaient à la même question. `criterion`
+  existe précisément pour porter ce nom.
+- **Sommer deux critères.** « Tenir une pièce de combo » et « tenir une carte jouable » ne sont pas
+  deux mesures d'une même chose, et une moyenne des deux ne décrirait aucun deck — le troisième
+  interdit du dossier, appliqué ici.
+- **Oublier le côté.** L'étape 6 a montré que la position dans l'ordre du tour clefe une mesure
+  ([journal](etape-6-journal.md#t6-cote)). Un critère par plan doit se mesurer sur les deux côtés,
+  sans quoi il refera l'erreur qu'elle a corrigée.
