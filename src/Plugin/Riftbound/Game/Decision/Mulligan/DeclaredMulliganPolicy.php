@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Game\Decision;
+namespace App\Plugin\Riftbound\Game\Decision\Mulligan;
 
 /**
  * The human decision, entering as a **declared input** rather than an interactive prompt.

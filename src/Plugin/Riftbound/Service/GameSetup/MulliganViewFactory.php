@@ -7,8 +7,8 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Exception\GameSetupFailedException;
 use App\Plugin\Riftbound\Game\Boardgame;
-use App\Plugin\Riftbound\Game\Decision\MulliganCardView;
-use App\Plugin\Riftbound\Game\Decision\MulliganView;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganCardView;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganView;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
 
 /**

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Plugin\Riftbound\Game\Decision;
+namespace App\Tests\Plugin\Riftbound\Game\Decision\Mulligan;
 
 use App\Plugin\Riftbound\Exception\MulliganPolicyViolationException;
-use App\Plugin\Riftbound\Game\Decision\DeclaredMulliganPolicy;
-use App\Plugin\Riftbound\Game\Decision\KeepHandPolicy;
-use App\Plugin\Riftbound\Game\Decision\MulliganCardView;
-use App\Plugin\Riftbound\Game\Decision\MulliganDecision;
-use App\Plugin\Riftbound\Game\Decision\MulliganPolicy;
-use App\Plugin\Riftbound\Game\Decision\MulliganView;
-use App\Plugin\Riftbound\Game\Decision\UnplayableFirstTurnPolicy;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\DeclaredMulliganPolicy;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganCardView;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganDecision;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganView;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

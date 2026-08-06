@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Game\Decision;
+namespace App\Plugin\Riftbound\Game\Decision\Mulligan;
 
 /**
  * Sets nothing aside — rule 117.1's "up to two" exercised at zero.

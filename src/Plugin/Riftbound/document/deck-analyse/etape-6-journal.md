@@ -246,11 +246,11 @@ porte bien sur l'hypothèse du KPI 11.
 
 ### Ce qui a été écrit
 
-- [x] **Le contrat** — `Game/Decision/MulliganPolicy` : `name()` et `decide(MulliganView)`, qui
-      rend un `MulliganDecision`. Les implémentations vivent à côté, dans `Game/Decision/`, ce que
+- [x] **Le contrat** — `Game/Decision/Mulligan/MulliganPolicy` : `name()` et `decide(MulliganView)`,
+      qui rend un `MulliganDecision`. Les implémentations vivent à côté, ce que
       la vue a rendu possible : ne portant que des scalaires, elle n'entraîne aucune entité
       Doctrine dans `Game/`.
-- [x] **La vue masquée** — `Game/Decision/MulliganView` + `MulliganCardView`, construites par
+- [x] **La vue masquée** — `Game/Decision/Mulligan/MulliganView` + `MulliganCardView`, construites par
       `Service/GameSetup/MulliganViewFactory`, seule classe à voir les deux côtés.
 - [x] **`MulliganDecision`** — la décision **et le nom de ce qui l'a décidée**, en un seul objet,
       pour que l'oublier soit impossible plutôt que déconseillé. Il fait respecter la 117.1 (deux

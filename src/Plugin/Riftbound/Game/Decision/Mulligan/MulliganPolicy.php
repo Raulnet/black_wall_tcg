@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Game\Decision;
+namespace App\Plugin\Riftbound\Game\Decision\Mulligan;
 
 /**
  * How one seat decides its Mulligan (rule 117) — the first decision this project can make.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Game\Decision;
+namespace App\Plugin\Riftbound\Game\Decision\Mulligan;
 
 use App\Plugin\Riftbound\Exception\MulliganPolicyViolationException;
 

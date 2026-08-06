@@ -10,7 +10,7 @@ use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Exception\GameSetupFailedException;
-use App\Plugin\Riftbound\Game\Decision\MulliganView;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganView;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
 use App\Plugin\Riftbound\Service\GameSetup\MulliganViewFactory;

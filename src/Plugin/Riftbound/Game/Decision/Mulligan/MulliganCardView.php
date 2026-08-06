@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Game\Decision;
+namespace App\Plugin\Riftbound\Game\Decision\Mulligan;
 
 /**
  * One card of a hand, as its holder sees it at rule 117 — **scalars only, never the entity**.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Plugin\Riftbound\Game\Decision;
+namespace App\Plugin\Riftbound\Game\Decision\Mulligan;
 
 /**
  * Sets aside what the hand cannot play on turn 1 — **the policy KPI 11 assumes**, written as a
