@@ -869,6 +869,27 @@ final class RiftboundRecursionProfiler
      * The other 109 are reported as `conditionalDraw` so the caller sees what was *not*
      * counted rather than reading the ceiling as the whole story.
      *
+     * **That reason does not cover every exclusion this test makes, and one card proves it.**
+     * The argument above is about whether the *card gets played*; a Champion Legend is in its
+     * zone from Setup and never leaves it (174.2), so nothing about it is a play decision.
+     * `Loose Cannon` — "At start of your Beginning Phase, draw 1 if you have one or fewer cards
+     * in your hand" — is the only one of the corpus's 9 Legend draws whose trigger is a phase
+     * start rather than a contingency (`combat_won`, `held`, `card_played`, `conquered`) or a
+     * payment. It fires every single turn, on its own.
+     *
+     * It is still rightly excluded, for a reason worth writing down because it is *not* the one
+     * above: its condition reads `hand_size`, and this layer does not model hand size. It models
+     * `cardsSeen` — and `costCurve`'s `expectedInHandByTurn` sums exactly to that number, i.e.
+     * the static hand is every card ever seen and nothing ever leaves it. Hand size would be
+     * seen − played − discarded, and the play rate is the decision this layer refuses to invent.
+     *
+     * The consequence is a real gap, not a hypothetical: a Legend drawing on a phase start with
+     * **no** condition would be excluded by this same `spell_effect` test, and there the
+     * exclusion would be wrong — nothing would be assumed, it would simply draw every turn. The
+     * corpus holds no such card today (`Dusk Rose Lab` and `Mushroom Pouch` are the only other
+     * phase-triggered draws, and both are gated). See
+     * `document/deck-analyse/limits.md#pioche-de-phase`.
+     *
      * @param array<array-key, mixed> $abilities
      */
     private function collectUnconditionalDraw(array $abilities): int

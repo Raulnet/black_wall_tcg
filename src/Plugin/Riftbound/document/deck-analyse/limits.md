@@ -114,6 +114,69 @@ fois**. Savoir s'il a déjà été joué au T4 demande de simuler des décisions
 analyse statique ne fait pas. Hypothèse documentée en tête de `calculateScrewRisk`. Une
 couche de simulation (`GameSimulator`) pourrait un jour la remplacer par une vraie mesure.
 
+<a id="pioche-de-phase"></a>
+## La pioche sur début de phase — bien exclue, mais pas pour le motif écrit (2026-08-06)
+
+Le [KPI 13](kpi-supply.md#kpi-13) ne compte que les pioches d'un `spell_effect` sans condition,
+et justifie l'exclusion des autres ainsi : une pioche derrière un déclencheur ou un coût
+n'arrive que « si quelque chose se produit ou si le joueur paie et choisit de le faire ». Ce
+motif porte sur le fait que **la carte soit jouée**. Il ne couvre pas tout ce que le test exclut,
+et une carte le démontre.
+
+**`Loose Cannon`**, le Legend de Jinx (`ogn-251-298`, trois listes du corpus) :
+
+> At start of your Beginning Phase, draw 1 if you have one or fewer cards in your hand.
+
+Un Champion Legend est en zone Legend dès la mise en place et n'en sort jamais (174.2) : rien
+chez lui n'est une décision de jeu. Sur les **9 Legends du corpus** portant une pioche hors
+`spell_effect`, il est le **seul** dont le déclencheur soit un début de phase plutôt qu'une
+contingence (`combat_won`, `held`, `card_played`, `conquered`) ou un paiement — les huit autres
+sont correctement exclues par le motif écrit. Lui se déclenche tout seul, chaque tour.
+
+**Il reste correctement exclu, pour une raison qu'il fallait écrire** : sa condition lit
+`hand_size`, et cette couche ne modélise pas la taille de la main. Elle modélise `cardsSeen` — et
+l'`expectedInHandByTurn` du [KPI 14](kpi-draw.md#kpi-14) somme exactement à ce nombre, c'est-à-dire
+que la « main » statique est l'ensemble de tout ce qui a été vu, dont rien ne sort jamais. La
+taille réelle vaut vues − jouées − défaussées, et le rythme de jeu est précisément la décision
+que cette couche refuse d'inventer.
+
+**Le trou est réel, pas hypothétique.** Un Legend qui piocherait sur un début de phase **sans**
+condition serait exclu par le même test `spell_effect`, et là l'exclusion serait fausse : rien ne
+serait supposé, il piocherait tous les tours. Le corpus n'en contient aucun aujourd'hui —
+`Dusk Rose Lab` et `Mushroom Pouch` sont les deux seules autres pioches sur déclencheur de phase,
+toutes deux verrouillées par une condition ou un coût. C'est donc un garde à écrire avant qu'un
+set ne le rende nécessaire, pas une correction en attente.
+
+Conséquence de terrain, à ne pas confondre avec un défaut : `extraDrawsByTurn` vaut `[]` par
+défaut, donc les trois listes Jinx s'analysent à une pioche par tour alors que leur nom même
+(`endless_jinx`, `endless_riches_jinx`) annonce un plan de vidage de main. Le KPI ne se trompe
+pas ; c'est l'hypothèse d'appelant qui est vide là où ce deck en aurait le plus besoin.
+
+<a id="main-vide"></a>
+## Le risque de **main vide** — aucun KPI ne le mesure, et aucun ne le peut
+
+Question posée par `Loose Cannon`, qui est un garde contre la main vide : que vaut le risque
+contre lequel il garde ? **Rien ne le dit**, et les 27 KPI passent tous à côté pour des raisons
+différentes :
+
+| KPI | Ce qu'il répond | Pourquoi ce n'est pas ça |
+|---|---|---|
+| [7](kpi-draw.md#kpi-7) `floodRisk` | trop de copies d'une carte en main | l'excès, soit l'exact opposé |
+| [8](kpi-resources.md#kpi-8) `screwRisk` | P(aucun coup jouable) | une main pleine et sans runes le déclenche aussi |
+| [12](kpi-draw.md#kpi-12) `deckExhaustion` | la **pile** épuisée | le deck, pas la main |
+| [14](kpi-draw.md#kpi-14) `costCurve` | la composition attendue de la main | somme à `cardsSeen` : cette main-là ne se vide jamais |
+
+L'obstacle est **structurel et non un oubli**. Une main vide est un solde — vues − jouées −
+défaussées — et cette couche ne connaît que le premier terme. Ajouter un 28ᵉ KPI hypergéométrique
+n'y changerait rien : il faudrait supposer un rythme de jeu, c'est-à-dire inventer la décision que
+`docs/PROJECT_GUIDELINES.md` interdit d'inventer.
+
+C'est donc une question pour la simulation, et un **candidat naturel au périmètre 2** de
+l'[étape 6](roadmap.md#etape-6) : une politique de jeu nommée produit un rythme, et un rythme
+produit une taille de main mesurable tour par tour. Le périmètre 1 (mains et mulligan) s'arrête
+avant la 118 et ne peut donc pas y répondre — au moment du mulligan la main est à 4, et la
+condition de `Loose Cannon` ne peut pas être vraie.
+
 <a id="mecaniques-ecartees"></a>
 ## L'index des mécaniques écartées — écarter est permis, écarter en silence ne l'est pas
 
