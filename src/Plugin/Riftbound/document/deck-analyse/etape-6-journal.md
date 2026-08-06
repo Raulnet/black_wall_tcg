@@ -61,7 +61,7 @@ jeu ne prend pas, c'est la mesure qui change, pas le chemin.
 | [5](#t5) | La commande, et le message qui annonce l'arrêt | **faite** (2026-08-06) |
 | [6](#t6) | La mesure, sur son propre axe | **faite** (2026-08-06) |
 | [7](#t7) | Les gardes | **faite** (2026-08-06) |
-| [8](#t8) | Le contrefactuel apparié, et le **coût de ne pas savoir** | à faire — un point à trancher |
+| [8](#t8) | Le contrefactuel apparié, et le **coût de ne pas savoir** | **faite** (2026-08-06) |
 
 ---
 
@@ -603,21 +603,28 @@ l'aller-retour possible.
 ---
 
 <a id="t8"></a>
-## 8. Le contrefactuel apparié, et le coût de ne pas savoir — à faire
+## 8. Le contrefactuel apparié, et le coût de ne pas savoir — **faite** (2026-08-06)
 
 > Idée entrée le 2026-08-06, hors découpage d'origine : *« si je ne mulligan pas, est-ce que les
 > cartes suivantes donnent un avantage ? Dans ce cas la règle du mulligan peut-elle être
 > améliorée ? »*
 
-**Tâche distincte de la [6](#t6), et volontairement après elle** : la mesure de base (que tient
-un joueur sous la politique P) doit tenir avant qu'on lui compare un plafond.
+**La réponse est mesurée, et elle est non — pas contre ce critère-là.**
 
-### Pourquoi c'est plus fort qu'un échantillonnage de plus
+<a id="t8-branches"></a>
+### Onze branches, pas trois
 
-À graine fixée le deck est mélangé une fois, donc on rejoue **les trois branches sur le même
-deck** — m=0, m=1, m=2, seule la décision change. C'est une comparaison **appariée** : la
-variance de l'écart s'effondre par rapport à deux échantillons indépendants, et on mesure la
-décision au lieu du bruit du mélange.
+Le cadrage disait « m=0, m=1, m=2 ». C'est faux : écarter une carte, c'est choisir **laquelle**, et
+en écarter deux, **lesquelles**. Sur une main de quatre cela fait 1 + 4 + 6 = **onze** décisions
+distinctes, et l'oracle est la meilleure des onze jugée après coup.
+
+**Une mise en place par manche, onze restaurations.** L'état partagé est sérialisé une fois et
+chaque branche repart de ce payload — ce qui rend la comparaison appariée, chaque branche lisant le
+*même* deck. Cela rend aussi les branches presque gratuites à côté de la mise en place, et
+**exerce `Boardgame::fromArray()` à chaque manche** : un snapshot non reprenable se verrait
+immédiatement. Restaurer remet aussi les compteurs RNG, donc l'ordre aléatoire de la 416.5 est
+identique pour toutes les branches qui recyclent deux cartes — impossible sans les flux par
+opération nommée ([tâche 8-rng](#t8-rng)).
 
 <a id="t8-rng"></a>
 ### Ce qui rend l'appariement exact, et qu'il ne faut pas « simplifier »
@@ -678,6 +685,61 @@ Il n'a de sens que si la [règle d'information](#t2-vue) est **structurellement*
 et politique lisant la même chose, l'écart vaudrait zéro par construction et on croirait la
 politique parfaite.
 
+<a id="t8-resultat"></a>
+### Ce que ça donne sur le corpus
+
+Coût de ne pas savoir au tour 1, sur 600 manches :
+
+| Politique | Lux, play | Lux, draw | Zed, play | Zed, draw |
+|---|---|---|---|---|
+| `keep` | **+0,1404** | +0,0390 | +0,0487 | +0,0103 |
+| `unplayable_first_turn` | **0,0000** | 0,0000 | 0,0000 | 0,0000 |
+
+La première ligne prouve que la mesure mesure : garder aveuglément coûte quatorze points de
+jouabilité au tour 1 sur une des listes. La seconde est le résultat de l'étape — **la politique du
+KPI 11 est optimale a posteriori sur 100 % des mains**, alors qu'elle choisit sans voir le futur
+quand l'oracle le voit.
+
+Ce n'est pas une tautologie : la politique juge sur le **plafond de fourniture** de son deck, le
+critère sur les runes **réellement** au-dessus. Les deux tombent d'accord parce que le critère est
+monotone dans « écarter l'injouable et voir plus de cartes » — ce que la politique fait déjà au
+maximum que la 117.1 autorise.
+
+<a id="t8-critere"></a>
+### Et ce que le zéro dit vraiment : le critère est saturé
+
+Dès le **tour 2**, les quatre blocs sont à 1,0000 ou presque, et le coût tombe à +0,0103 puis à
+zéro. Un critère qu'une main sur cent manque ne peut pas départager deux stratégies.
+
+Le coût des cartes envoyées au fond — celui que la forme close ne facture **jamais** — est donc
+mesuré et vaut **environ un point au tour 2, zéro ensuite**. Réel, et petit.
+
+**La marge n'est pas dans la politique, elle est dans le critère.** C'est l'argument le plus fort
+qu'on ait pour l'[étape 10](roadmap.md#etape-10) : « tenir au moins une carte jouable au tour 1 »
+est une question à laquelle presque toutes les mains répondent oui, alors que « tenir les pièces du
+plan de *ce* deck » ne l'est pas.
+
+<a id="t8-oracle"></a>
+### L'oracle porte son nom partout
+
+Il choisit en regardant ce que le deck contient ensuite, ce qu'aucun joueur ne peut faire. Son
+chiffre est un **plafond**, et la commande l'écrit en avertissement à chaque exécution : le lire
+comme une cible serait la pire sorte d'erreur, celle qui a l'air atteignable.
+
+`policy was optimal` est la seule chose qu'un plafond peut honnêtement dire d'une stratégie — la
+part des mains où le choix pris valait le meilleur disponible.
+
+<a id="t8-garde"></a>
+### Le garde du zéro
+
+Une machine qui répond toujours zéro et une machine qui répond correctement zéro se ressemblent
+vues de l'extérieur. Un cas de test est donc **construit pour que l'écart soit réel** — six cartes
+jouables sur trente-neuf, politique `keep` — et vérifie qu'il l'est. Deux autres vérifient les deux
+zéros légitimes : un deck que rien n'améliore, et un deck que rien ne sauve.
+
+Le test a aussi attrapé un vrai défaut de typage : en PHP `20/20` rend un **int**, donc un tableau
+promis en `float` recevait des entiers.
+
 <a id="t8-trancher"></a>
 ### « Avantage » se mesure sur quoi — **tranché : la projection** (2026-08-06)
 
@@ -690,15 +752,8 @@ Deux lectures, qui ne répondent pas à la même question.
   déjà dans la couche statique, et ce n'est pas un tour : ni phase, ni priorité, ni channel. Mais
   ça effleure l'[interdit 2](roadmap.md#etape-6-interdits), donc ça se décide explicitement.
 
-**La projection est celle qui répond vraiment**, pour une raison qui n'apparaît qu'ici : la forme
-close traite le mulligan comme un gain pur — `after[m]` = voir m cartes de plus — et ne facture
-**jamais** les deux cartes envoyées au fond. Elle peut se le permettre parce qu'elle raisonne
-carte par carte et suppose que l'écart n'a pas touché *celle-là*. Une vraie décision est unique :
-les deux cartes qu'on bin étaient peut-être bonnes pour autre chose. **Ce coût n'existe nulle
-part dans le modèle actuel**, et seule une fenêtre qui dépasse la main peut le voir.
-
 **Retenue : la projection.** Bornée à la fenêtre d'analyse existante (T1–T6), nommée
-« projection » et jamais « partie ». L'[interdit 2](roadmap.md#etape-6-interdits) est **précisé
-plutôt qu'assoupli** : peler le dessus d'un deck mélangé n'est ni une phase, ni une priorité, ni
-un channel, ni une décision — mais la ligne est écrite dans l'interdit lui-même, pour que
-personne ne la franchisse en croyant l'avoir déjà franchie.
+« projection » et jamais « partie ». L'interdit 2 est **précisé plutôt qu'assoupli** : peler le
+dessus d'un deck mélangé n'est ni une phase, ni une priorité, ni un channel, ni une décision — mais
+la ligne est écrite dans l'interdit lui-même, pour que personne ne la franchisse en croyant l'avoir
+déjà franchie.

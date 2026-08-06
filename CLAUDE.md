@@ -207,6 +207,15 @@ php bin/console riftbound:game:init --deck1=… --deck2=… --mulligan1=0,2 --mu
 php bin/console riftbound:mulligan:measure --deck1=… --deck2=… --mulligan1=unplayable_first_turn --mulligan2=keep
 php bin/console riftbound:mulligan:measure --deck1=… --deck2=… --mulligan1=keep --mulligan2=keep --runs=20000
 
+# Replays EVERY mulligan a hand allowed on the same shuffled deck — eleven branches, since
+# setting one card aside means choosing which and two means choosing which two — and reports how
+# far a policy fell short of the best of them. The oracle picks by looking at the deck: it is a
+# CEILING, never a strategy, and the command warns so on every run. Only the gap means anything.
+# Measured: `keep` costs +0.1404 turn-1 playability on one corpus deck, while
+# `unplayable_first_turn` is optimal in hindsight on 100% of hands — and the criterion saturates
+# by turn 2, which is the strongest argument for roadmap étape 10 (a criterion per deck plan).
+php bin/console riftbound:mulligan:oracle --deck1=… --deck2=… --mulligan1=keep --mulligan2=keep --runs=600 --turns=1,2
+
 # Normalize raw cards.json into cards.normalized.json (does not overwrite cards.json)
 php bin/console app:riftbound:cards:normalize
 
