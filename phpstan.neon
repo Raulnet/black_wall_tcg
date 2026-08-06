@@ -1,0 +1,21 @@
+includes:
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+    - vendor/phpstan/phpstan-phpunit/extension.neon
+    - vendor/phpstan/phpstan-symfony/extension.neon
+    # La dette existante, gelée et SUIVIE DANS GIT — même motif que
+    # `resources/deck-baseline/` : ce qui compte n'est pas le contenu du fichier mais le fait
+    # qu'il bouge. Une baseline qui grandit dans un diff est un défaut introduit ; une baseline
+    # qui rétrécit est de la dette remboursée. Régénérer avec `make stan-baseline`, jamais
+    # éditer à la main.
+    - phpstan-baseline.neon
+
+parameters:
+    # Le niveau le plus haut que PHPStan 2.x propose en dessous de `max`. Il a été choisi avec
+    # la mesure sous les yeux : 1 erreur au niveau 0, 128 au 4, 519 au 6, 772 au 8 — et le code
+    # écrit depuis l'installation passe le 8 sans baseline. Viser bas aurait protégé le vieux
+    # code sans tenir le neuf.
+    level: 8
+    paths:
+        - src
+        - tests
+    tmpDir: var/phpstan

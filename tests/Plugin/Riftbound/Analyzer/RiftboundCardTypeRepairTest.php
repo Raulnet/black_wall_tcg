@@ -104,7 +104,7 @@ final class RiftboundCardTypeRepairTest extends TestCase
 
         $types = array_map(
             static fn (string $name): string => strtolower(trim($name)),
-            explode(',', $matches[1])
+            explode(',', $matches[1]),
         );
 
         return array_values(array_intersect($types, self::PRINTED_TYPES));
@@ -138,7 +138,7 @@ final class RiftboundCardTypeRepairTest extends TestCase
             $normalizer = new RiftboundCardNormalizer();
             $corpus = array_values(array_filter(
                 $data['cards'] ?? [],
-                static fn (mixed $card): bool => $normalizer->isCorpusCard($card)
+                static fn (mixed $card): bool => $normalizer->isCorpusCard($card),
             ));
         }
 

@@ -298,8 +298,7 @@ final class RiftboundReportAstGapsCommand extends Command
         string $id,
         array $card,
         bool $textBlankedByGenerator,
-    ): void
-    {
+    ): void {
         $data = $this->decode($file);
         if (!is_array($data)) {
             $findings[self::DIAGNOSTIC][] = ['cardId' => $id, 'name' => '', 'detail' => 'artifact is not valid JSON'];

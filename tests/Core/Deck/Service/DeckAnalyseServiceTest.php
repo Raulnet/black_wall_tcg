@@ -187,7 +187,7 @@ final class DeckAnalyseServiceTest extends TestCase
     /** A stub analyser that stamps its own marker so the dispatch can be observed. */
     private function analyser(string $gameSlug, string $marker): DeckAnalyseInterface
     {
-        return new class($gameSlug, $marker) implements DeckAnalyseInterface {
+        return new class ($gameSlug, $marker) implements DeckAnalyseInterface {
             public function __construct(
                 private readonly string $gameSlug,
                 private readonly string $marker,

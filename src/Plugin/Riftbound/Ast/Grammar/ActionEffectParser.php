@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
 use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
-
 use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
@@ -255,7 +254,6 @@ final class ActionEffectParser
             $amount = $equalTo['amount'];
             $pos = $equalTo['pos'];
         }
-
 
         // "you SCORE 1 POINT." - the measure noun after the amount, exactly
         // like "damage" after "deal" above: the effectId already says which

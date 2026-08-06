@@ -306,7 +306,6 @@ final class RiftboundSupplyKpi
         ];
     }
 
-
     /**
      * Les cartes susceptibles de piocher, main deck **et** piles jamais tirées, aplaties par
      * identifiant.

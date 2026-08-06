@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\DeckAnalyse;
 
+use App\Core\Card\Legality\CardLegalityResolver;
 use App\Core\Deck\Analysis\DeckAnalyseResult;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Game\Entity\Classification;
 use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
-use App\Core\Card\Legality\CardLegalityResolver;
 use App\Core\Math\Hypergeometric;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Exception\InvalidSideboardSubstitutionException;

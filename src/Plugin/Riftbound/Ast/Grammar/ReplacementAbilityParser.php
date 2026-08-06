@@ -58,8 +58,7 @@ final class ReplacementAbilityParser
     public function __construct(
         private readonly TargetPhraseParser      $targetParser,
         private readonly InEffectConditionParser $conditionParser,
-    )
-    {
+    ) {
     }
 
     public function parse(array $tokens): array
@@ -117,7 +116,7 @@ final class ReplacementAbilityParser
         // the same slot the trailing case already uses.
         $leadingCondition = null;
         $bodyTokens = $tokens;
-        $leadingWords = array_values(array_filter($tokens, static fn(LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $leadingWords = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         if ($leadingWords !== [] && in_array(mb_strtolower($leadingWords[0]->canonical ?? $leadingWords[0]->raw), ['while', 'as', 'if'], true)) {
             foreach ($tokens as $i => $token) {
                 if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
@@ -128,8 +127,8 @@ final class ReplacementAbilityParser
             }
         }
 
-        $words = array_values(array_filter($bodyTokens, static fn(LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
-        $canon = array_map(static fn(LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        $words = array_values(array_filter($bodyTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
         $subjectMatch = $this->targetParser->parse($canon);
         $isSelfSubject = $subjectMatch !== null
@@ -149,7 +148,7 @@ final class ReplacementAbilityParser
         if ($subjectMatch === null || !$verbOk) {
             return [
                 'kind' => 'unresolved',
-                'rawText' => implode(' ', array_map(static fn(LexicalToken $t): string => $t->raw, $words)),
+                'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $words)),
                 'reason' => 'replacement shape did not match the "enter(s) ready/exhausted" pattern (likely the "would...instead" sub-pattern, not yet parsed)',
             ];
         }
@@ -159,7 +158,7 @@ final class ReplacementAbilityParser
         if (!in_array($effectId, ['ready', 'exhaust'], true)) {
             return [
                 'kind' => 'unresolved',
-                'rawText' => implode(' ', array_map(static fn(LexicalToken $t): string => $t->raw, $words)),
+                'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $words)),
                 'reason' => "enter-replacement state after \"enter(s)\" was not ready/exhausted (got '{$effectId}')",
             ];
         }

@@ -378,7 +378,6 @@ final class RiftboundDiscoverKeywordsCommand extends Command
         return $added;
     }
 
-
     /**
      * Le rappel de règle que la carte imprime pour ce terme — **sa propre définition**.
      *
@@ -446,7 +445,6 @@ final class RiftboundDiscoverKeywordsCommand extends Command
         return $best;
     }
 
-
     /**
      * Ce qu'on sait du terme, et **d'où on le sait** : le rappel que la carte imprime, le
      * nombre de formulations rencontrées, et les cartes qui l'ont fourni.
@@ -482,7 +480,6 @@ final class RiftboundDiscoverKeywordsCommand extends Command
             $provenance,
         );
     }
-
 
     /**
      * Les numéros de règle d'un terme : celle qui le **définit**, et celles qui la **citent**.
@@ -582,7 +579,6 @@ final class RiftboundDiscoverKeywordsCommand extends Command
 
         return $entry;
     }
-
 
     /**
      * Le fichier ré-encodé **à son indentation d'origine**, deux espaces.

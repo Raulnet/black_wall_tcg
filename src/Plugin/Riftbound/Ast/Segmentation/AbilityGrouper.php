@@ -142,7 +142,7 @@ final class AbilityGrouper
         return match ($segment->kind) {
             AbilitySegmentKind::KeywordWithTrailer => true,
             AbilitySegmentKind::StandaloneReference => $this->keywordLookup->isKnownKeywordId(
-                TermNormalizer::normalize($segment->term ?? '')
+                TermNormalizer::normalize($segment->term ?? ''),
             ),
             AbilitySegmentKind::Content => false,
         };

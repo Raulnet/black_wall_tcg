@@ -24,7 +24,7 @@ final class DeckListFilterTest extends TestCase
                 ['game' => null, 'q' => null, 'ownership' => null, 'sort' => null],
                 $filter->toQuery(),
                 ['sort' => 'name_desc'],
-            ))
+            )),
         );
 
         self::assertSame(1, $sorted->gameId);

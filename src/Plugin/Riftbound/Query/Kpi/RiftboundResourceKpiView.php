@@ -117,8 +117,13 @@ final readonly class RiftboundResourceKpiView
             10,
             KpiFormat::percent($probability),
             '%',
-            sprintf('%s — coût %d/%d, %d runes du domaine.', $card['name'], $card['energy'], $card['power'],
-                $card['runesInDomain']),
+            sprintf(
+                '%s — coût %d/%d, %d runes du domaine.',
+                $card['name'],
+                $card['energy'],
+                $card['power'],
+                $card['runesInDomain'],
+            ),
             KpiSparkline::fromSeries(
                 KpiFormat::series($card['byTurn'] ?? [], static fn (array $t): float => (float) $t['probability']),
                 $validThrough,

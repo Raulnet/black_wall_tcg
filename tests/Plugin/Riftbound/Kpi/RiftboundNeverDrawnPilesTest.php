@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Kpi;
 
 use App\Core\Card\Legality\CardLegalityResolver;
-use App\Core\Deck\Analysis\DeckAnalyseResult;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Game\Entity\Classification;

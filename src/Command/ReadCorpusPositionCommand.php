@@ -6,7 +6,6 @@ namespace App\Command;
 
 use App\Core\Deck\Baseline\CorpusBaseline;
 use App\Core\Deck\Baseline\CorpusBaselineStore;
-use App\Core\Deck\Baseline\CorpusPosition;
 use App\Core\Deck\Baseline\CorpusPositionReader;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Service\DeckAnalyseService;

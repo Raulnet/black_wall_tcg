@@ -197,7 +197,7 @@ final readonly class RiftboundCardCatalog
         $qb->andWhere(
             'NOT EXISTS (SELECT 1 FROM ' . CardRiftbound::class . ' c2'
             . ' INNER JOIN c2.domains d2 WITH d2.id NOT IN (:identityDomainIds)'
-            . ' WHERE c2.id = c.id)'
+            . ' WHERE c2.id = c.id)',
         )->setParameter('identityDomainIds', array_values(array_unique($allowed)));
     }
 

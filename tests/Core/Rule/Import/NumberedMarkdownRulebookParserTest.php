@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Core\Rule\Import;
 
 use App\Core\Rule\Entity\RuleKind;
-use App\Core\Rule\Import\ParsedRule;
 use App\Core\Rule\Import\NumberedMarkdownRulebookParser;
+use App\Core\Rule\Import\ParsedRule;
 use PHPUnit\Framework\TestCase;
 
 /**

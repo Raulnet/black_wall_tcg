@@ -96,8 +96,10 @@ final readonly class RiftboundPermissionKpiView
                 $payload['name'] ?? 'Legend inconnu',
                 $unused === []
                     ? ''
-                    : sprintf(' Domaines sans rune : %s — les cartes qui les demandent sont injouables.',
-                        implode(', ', $unused)),
+                    : sprintf(
+                        ' Domaines sans rune : %s — les cartes qui les demandent sont injouables.',
+                        implode(', ', $unused),
+                    ),
                 $offIdentity === 0
                     ? ''
                     : sprintf(' %d copies hors identité, signalées et non interdites.', $offIdentity),

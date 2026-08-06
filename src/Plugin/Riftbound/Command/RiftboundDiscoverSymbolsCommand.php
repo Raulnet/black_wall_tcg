@@ -148,9 +148,9 @@ final class RiftboundDiscoverSymbolsCommand extends Command
 
             return Command::SUCCESS;
         } catch (
-        JsonException
-        | RuntimeException
-        | IOExceptionInterface $exception
+            JsonException
+            | RuntimeException
+            | IOExceptionInterface $exception
         ) {
             $io->error($exception->getMessage());
 

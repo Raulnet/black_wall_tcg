@@ -22,7 +22,12 @@ final class DeclaredMulliganPolicy implements MulliganPolicy
     public const NAME = 'declared';
 
     /**
-     * @param array<int, list<int>> $handIndicesBySeat seat index => the positions that seat sets aside
+     * Declared as `array<int, int>` per seat and not `list<int>`, because that is what a caller
+     * can actually hand over: these indices come from a CLI option or a stored payload, and both
+     * produce gapped keys as easily as a list. `decide()` normalises rather than trusting — the
+     * annotation now says what the code does instead of what would have been convenient.
+     *
+     * @param array<int, array<int, int>> $handIndicesBySeat seat index => positions that seat sets aside
      */
     public function __construct(
         private readonly array $handIndicesBySeat,

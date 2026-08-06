@@ -372,7 +372,6 @@ final class ModifierGrantParser
         ];
     }
 
-
     /**
      * "for each time I'm [Empowered]" - how many times this object has been Empowered.
      *

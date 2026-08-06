@@ -223,11 +223,32 @@ make db-test                   # rebuild the test database (schema + fixtures + 
 make start                     # build + start detached; `make stop` to tear down
 ```
 
-There is no separate lint/static-analysis tool configured (no PHPStan/Psalm config,
-no PHP-CS-Fixer config present) — rely on `make test` and the three `ast-report`
-commands above as the correctness signal for pipeline changes. Note that
-`report-unresolved` alone is **not** that signal any more: it has been at zero for a
-while, so a change that loses meaning without failing to parse is invisible to it.
+Two static tools are configured, and neither replaces `make test` or the three `ast-report`
+commands as the correctness signal for pipeline changes. Note in particular that
+`report-unresolved` alone is **not** that signal any more: it has been at zero for a while,
+so a change that loses meaning without failing to parse is invisible to it.
+
+```bash
+make stan          # PHPStan level 8, clean — anything it prints is something YOU introduced
+make stan-baseline # regenerate the frozen debt; never hand-edit phpstan-baseline.neon
+make cs            # PHP-CS-Fixer, in place
+make cs-check      # the same, reporting a diff and touching nothing
+```
+
+**`phpstan-baseline.neon` is tracked on purpose**, the same reasoning as
+`resources/deck-baseline/`: what matters is not its contents but that it moves. A baseline that
+**grows** in a diff is a defect being introduced; one that shrinks is debt repaid. It froze 772
+pre-existing findings at level 8 so that new code could be held to that level from day one —
+and the code written since passes level 8 with nothing frozen.
+
+**PHP-CS-Fixer deliberately does not use `@Symfony`.** That ruleset was measured first: it
+rewrites 226 of the 286 PHP files, mostly opinion (`yoda_style` 165 files, `concat_space` 70),
+and three of its rules actively damage this repository — `no_superfluous_phpdoc_tags` deletes
+the array-shape annotations that are the only written record of a payload's shape, and
+`phpdoc_to_comment` demotes docblocks to comments. In a project whose design reasoning lives in
+docblocks, a formatter must not edit documentation. The retained set is whitespace, imports and
+dead-annotation removal — 42 files, no docblock rule. `.php-cs-fixer.dist.php` carries this
+reasoning next to the config, including why `php_unit_method_casing` stays off.
 
 ## CardAst pipeline architecture (the active area of work)
 

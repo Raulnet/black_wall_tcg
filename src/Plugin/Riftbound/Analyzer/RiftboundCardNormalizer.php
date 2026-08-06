@@ -159,22 +159,22 @@ final class RiftboundCardNormalizer
             'classification' => [
                 'cardTypes' => $this->repairedCardTypes(
                     $this->normalizeValues($source['cardType']['type'] ?? []),
-                    $source
+                    $source,
                 ),
                 'superTypes' => $this->normalizeValues(
-                    $source['cardType']['superType'] ?? []
+                    $source['cardType']['superType'] ?? [],
                 ),
                 'tags' => $this->normalizeTags(
-                    $source['tags']['tags'] ?? []
+                    $source['tags']['tags'] ?? [],
                 ),
             ],
 
             'rarity' => $this->normalizeSingleValue(
-                $source['rarity']['value'] ?? null
+                $source['rarity']['value'] ?? null,
             ),
 
             'domains' => $this->normalizeValues(
-                $source['domain']['values'] ?? []
+                $source['domain']['values'] ?? [],
             ),
 
             'costs' => [
@@ -190,7 +190,7 @@ final class RiftboundCardNormalizer
             'rules' => [
                 'format' => 'plain_text',
                 'text' => $this->htmlToPlainText(
-                    $source['text']['richText']['body'] ?? ''
+                    $source['text']['richText']['body'] ?? '',
                 ),
             ],
         ];
@@ -259,7 +259,7 @@ final class RiftboundCardNormalizer
 
         if (!is_string($value) || trim($value) === '') {
             throw new InvalidArgumentException(
-                sprintf('Missing or invalid required field "%s".', $key)
+                sprintf('Missing or invalid required field "%s".', $key),
             );
         }
 
@@ -399,13 +399,13 @@ final class RiftboundCardNormalizer
         $html = preg_replace(
             '#<br\s*/?>#i',
             "\n",
-            $html
+            $html,
         ) ?? $html;
 
         $html = preg_replace(
             '#</p\s*>#i',
             "\n",
-            $html
+            $html,
         ) ?? $html;
 
         // "Do one of the following based on its domain:<ul><li>...</li>
@@ -419,7 +419,7 @@ final class RiftboundCardNormalizer
         $html = preg_replace(
             '#<li[^>]*>#i',
             "\n",
-            $html
+            $html,
         ) ?? $html;
 
         $document = new DOMDocument('1.0', 'UTF-8');
@@ -429,7 +429,7 @@ final class RiftboundCardNormalizer
         try {
             $document->loadHTML(
                 '<?xml encoding="UTF-8"><body>' . $html . '</body>',
-                LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+                LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD,
             );
 
             $xpath = new DOMXPath($document);
@@ -448,14 +448,14 @@ final class RiftboundCardNormalizer
 
         $lines = array_map(
             static fn (string $line): string => trim($line),
-            $lines
+            $lines,
         );
 
         $lines = array_values(
             array_filter(
                 $lines,
-                static fn (string $line): bool => $line !== ''
-            )
+                static fn (string $line): bool => $line !== '',
+            ),
         );
 
         return implode("\n", $lines);

@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Ast;
 
 use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
-use App\Plugin\Riftbound\Ast\Lexing\EventParameterIndex;
-
 use App\Plugin\Riftbound\Ast\Grammar\AbilityShapeClassifier;
 use App\Plugin\Riftbound\Ast\Grammar\ActionEffectParser;
 use App\Plugin\Riftbound\Ast\Grammar\AstAssembler;
@@ -31,6 +29,7 @@ use App\Plugin\Riftbound\Ast\Grammar\TargetPhraseParser;
 use App\Plugin\Riftbound\Ast\Grammar\TriggerClauseParser;
 use App\Plugin\Riftbound\Ast\Grammar\TriggerSubjectParser;
 use App\Plugin\Riftbound\Ast\Grammar\TriggerVerbMap;
+use App\Plugin\Riftbound\Ast\Lexing\EventParameterIndex;
 use App\Plugin\Riftbound\Ast\Lexing\Lexer;
 use App\Plugin\Riftbound\Ast\Lexing\LexiconIndex;
 use App\Plugin\Riftbound\Ast\Lexing\SymbolIndex;
@@ -61,8 +60,7 @@ final class AstAssemblerFactory
          * Null — every caller but the generator — records nothing and changes no output.
          */
         ?AstDiscardJournal $discardJournal = null,
-    ): AstAssembler
-    {
+    ): AstAssembler {
         $keywordLookup = new JsonKeywordDictionaryLookup($dictionariesDir . '/KeywordDictionary.json');
 
         $lexer = new Lexer(

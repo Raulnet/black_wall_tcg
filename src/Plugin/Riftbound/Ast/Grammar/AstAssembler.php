@@ -8,11 +8,11 @@ use App\Plugin\Riftbound\Ast\Lexing\Lexer;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 use App\Plugin\Riftbound\Ast\Segmentation\AbilityGroup;
+use App\Plugin\Riftbound\Ast\Segmentation\AbilityGrouper;
 use App\Plugin\Riftbound\Ast\Segmentation\AbilityGroupKind;
 use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegment;
-use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegmentKind;
-use App\Plugin\Riftbound\Ast\Segmentation\AbilityGrouper;
 use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegmenter;
+use App\Plugin\Riftbound\Ast\Segmentation\AbilitySegmentKind;
 use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
 
 /**

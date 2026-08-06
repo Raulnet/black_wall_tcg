@@ -2038,7 +2038,6 @@ final class TargetPhraseParser
             $pos += 10;
         }
 
-
         $determiner = in_array($determinerWord, ['each', 'every', 'all', 'other'], true) ? 'each'
             : (in_array($determinerWord, ['target', 'any', 'exactly', 'at_least', 'at_most', 'the'], true) ? $determinerWord
                 : ($quantity !== null ? 'up_to' : 'a'));

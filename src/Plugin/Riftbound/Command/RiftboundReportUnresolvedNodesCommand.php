@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Command;
@@ -78,13 +79,19 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
 
             $cardId = is_array($data) ? (string) ($data['cardId'] ?? '') : '';
             $diagnostics = is_array($data) ? ($data['diagnostics'] ?? []) : [];
-            if (!is_array($diagnostics)) { $diagnostics = []; }
+            if (!is_array($diagnostics)) {
+                $diagnostics = [];
+            }
 
             // Collect rows for this file
             $fileRows = [];
             foreach ($diagnostics as $diag) {
-                if (!is_array($diag)) { continue; }
-                if (($diag['code'] ?? null) !== 'UNRESOLVED_NODE') { continue; }
+                if (!is_array($diag)) {
+                    continue;
+                }
+                if (($diag['code'] ?? null) !== 'UNRESOLVED_NODE') {
+                    continue;
+                }
                 $fileRows[] = [
                     'file' => pathinfo($file)['basename'],
                     'cardId' => $cardId !== '' ? $cardId : null,
@@ -124,7 +131,9 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
             $lines[] = implode(',', array_map([$this, 'csvEscape'], $headers));
             foreach ($rows as $r) {
                 $ordered = [];
-                foreach ($headers as $h) { $ordered[] = $r[$h] ?? ''; }
+                foreach ($headers as $h) {
+                    $ordered[] = $r[$h] ?? '';
+                }
                 $lines[] = implode(',', array_map([$this, 'csvEscape'], $ordered));
             }
             $report = implode("\n", $lines) . "\n";
@@ -137,10 +146,11 @@ final class RiftboundReportUnresolvedNodesCommand extends Command
                     $totalDiagnostics,
                     $dir,
                     $distinctFilesCount,
-                    $limit
+                    $limit,
                 );
                 foreach ($rows as $r) {
-                    $report .= sprintf("- %s | %s | %s | %s | %s\n",
+                    $report .= sprintf(
+                        "- %s | %s | %s | %s | %s\n",
                         $r['file'],
                         $r['cardId'] ?? 'n/a',
                         $r['code'] ?? 'n/a',

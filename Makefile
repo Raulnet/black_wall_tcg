@@ -209,3 +209,23 @@ db-test: ## Rebuild the test database (schema + fixtures + cards)
 test: ## Run the PHPUnit suite
 	docker compose exec -e APP_ENV=test php php ./vendor/bin/phpunit $(ARGS)
 
+
+## stan: PHPStan static analysis
+# Les deux outils tournent DANS le conteneur, comme `make test`, et pour la même raison :
+# le PHP de l'hôte n'a pas les extensions du projet. La limite mémoire est explicite —
+# l'analyse du corpus de parseurs dépasse le défaut du conteneur.
+stan: ## Run PHPStan (ARGS=--level=9 to try a stricter level)
+	docker compose exec -T php php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress $(ARGS)
+
+stan-baseline: ## Regenerate the PHPStan baseline (the tracked file whose growth is the signal)
+	docker compose exec -T php php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress --generate-baseline
+
+## cs: PHP-CS-Fixer
+# PHP_CS_FIXER_IGNORE_ENV parce que le conteneur peut avancer sur une version de PHP que
+# l'outil ne déclare pas encore supporter ; le jeu de règles retenu est purement mécanique
+# (espaces, imports), donc rien n'y dépend de la version du langage.
+cs: ## Fix code style in place
+	docker compose exec -T -e PHP_CS_FIXER_IGNORE_ENV=1 php php vendor/bin/php-cs-fixer fix $(ARGS)
+
+cs-check: ## Report style violations without touching anything
+	docker compose exec -T -e PHP_CS_FIXER_IGNORE_ENV=1 php php vendor/bin/php-cs-fixer fix --dry-run --diff $(ARGS)
