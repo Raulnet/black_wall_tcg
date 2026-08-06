@@ -5,68 +5,64 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\Simulation;
 
 /**
- * What one seat's Mulligan policy actually produced over N matches — **a simulated value, on its
- * own axis**.
+ * What one seat's Mulligan policy produced **from one side of the turn order** — a simulated
+ * value, on its own axis.
+ *
+ * **Being on the play is part of the problem, not part of the noise**, which is why it keys a
+ * measurement rather than being averaged inside one. Rule 485.7 gives the seat going second an
+ * extra Rune in its first Channel Phase, so it can pay for more on turn 1 — and
+ * `UnplayableFirstTurnPolicy` reads exactly that number to decide what is unplayable. The two
+ * sides are therefore two different decision problems on the same deck, and a single average over
+ * both would describe a match nobody plays.
+ *
+ * The first version of this class did average them, and the resulting gap against the closed form
+ * (+0.1223 on one corpus deck) looked like a finding about mulligans. It was rule 485.7.
  *
  * It is not a KPI and must never be written into one. A KPI answers a probability computed in
- * closed form; this answers "what did a named strategy do", which is a different question with a
- * different failure mode — it is noisy, it depends on a policy, and it depends on how many runs
- * were paid for. `maxUses` got the same treatment for the same reason: a number that cannot be
- * averaged with a probability lives beside it, not inside it.
+ * closed form; this answers "what did a named strategy do", which is noisy, depends on a policy
+ * and depends on how many runs were paid for. `maxUses` got the same treatment for the same
+ * reason.
  *
- * **Everything needed to reproduce it travels with it**: the policy name, the run count, and the
- * seed the runs were derived from. A simulated value missing any of the three is not comparable
- * to another one.
+ * **Everything needed to reproduce it travels with it**: the policy name, the run count, the seed
+ * and now the side. A simulated value missing any of them is not comparable to another.
  *
- * `keepableClosedForm` is carried **for the gap and not for validation**. The closed form is
- * exact given its own assumption — that m is imposed from outside — and sampling it would only
- * reproduce it with noise. What the two together show is the cost of that assumption, which is
- * the only thing simulating a mulligan can add.
+ * `keepableClosedForm` is KPI 11 computed **with the matching `onThePlay`**, carried for the gap
+ * and never as something the sampling validates: the closed form is exact given its own
+ * assumption, and sampling it would only reproduce it with noise.
  */
 final readonly class MulliganMeasurement
 {
     /**
+     * @param bool $onThePlay whether this measurement covers the runs where the seat drew the
+     *                        First Player slot (115). The other side gets its own object
      * @param array<int, int> $setAsideDistribution m => how many runs set aside exactly m cards.
-     *                                              This is the quantity no KPI can give, because
-     *                                              every KPI imposes m rather than observing it
+     *                                              The quantity no KPI can give, because every KPI
+     *                                              imposes m rather than observing it
      * @param array<int, float> $afterMulliganClosedForm KPI 11's `afterMulligan`, m => probability
-     * @param int               $onThePlayRuns           how many runs this seat drew the First
-     *                                                   Player slot (115). It is here because the
-     *                                                   closed form assumes `onThePlay` for
-     *                                                   **both** seats, which no match satisfies —
-     *                                                   see `onThePlayShare()`
      */
     public function __construct(
         public int $seatIndex,
         public string $deckName,
         public string $policyName,
+        public bool $onThePlay,
         public int $runs,
         public int $baseSeed,
         public array $setAsideDistribution,
         public float $keepableSimulated,
         public float $keepableClosedForm,
         public array $afterMulliganClosedForm,
-        public int $onThePlayRuns = 0,
     ) {
     }
 
-    /**
-     * How often this seat was on the play, and the reason the gap above is not only about the
-     * mulligan.
-     *
-     * **Rule 485.7 gives the seat going second an extra Rune in its first Channel Phase**, so it
-     * can pay for more on turn 1. KPI 11 reads `onThePlay` from its parameters and defaults it to
-     * `true`, which is a legitimate assumption for *one* deck analysed alone and an impossible one
-     * for two decks in the same match: exactly one of them is on the play.
-     *
-     * Measured on 20 000 setups with the `keep` policy — which sets nothing aside, so the mulligan
-     * explains none of it — the gap was +0.1223 and +0.0549. Forcing both seats to two Runes, as
-     * the closed form supposes, collapsed it to −0.0009 and −0.0032, i.e. Monte-Carlo noise. The
-     * whole difference was 485.7.
-     */
-    public function onThePlayShare(): float
+    /** Rules 315.3.b and 485.7 — the number the policy forecast turn 1 with. */
+    public function runesAtTurnOne(): int
     {
-        return $this->runs === 0 ? 0.0 : $this->onThePlayRuns / $this->runs;
+        return $this->onThePlay ? 2 : 3;
+    }
+
+    public function side(): string
+    {
+        return $this->onThePlay ? 'on the play' : 'on the draw';
     }
 
     /** The average number of cards this policy chose to set aside — endogenous, never imposed. */
@@ -85,11 +81,12 @@ final readonly class MulliganMeasurement
     }
 
     /**
-     * The gap this whole measurement exists to show: what a seat holding to a named policy
-     * actually kept, minus what the closed form says a seat keeps before any mulligan.
+     * What a seat holding to this policy actually kept, minus what the closed form says it keeps
+     * before any mulligan — **on the same side of the turn order**.
      *
-     * Positive means the policy bought something. It is **not** an error term — neither number is
-     * wrong, they answer different questions.
+     * Positive means the policy bought something. It is not an error term: neither number is
+     * wrong, they answer different questions. With the `keep` policy, which sets nothing aside, it
+     * is the one place the two can be expected to agree — and does, to within sampling noise.
      */
     public function gapAgainstClosedForm(): float
     {

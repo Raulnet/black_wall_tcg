@@ -113,12 +113,29 @@ final class RiftboundMeasureMulliganCommand extends Command
     }
 
     /**
-     * One block per seat, **never a mean of the two**: each player has their own deck, policy and
-     * outcome, so seat 0's number belongs beside seat 0's KPI and nowhere else.
+     * One block per seat **and per side of the turn order**, never a mean of anything.
+     *
+     * Each player has their own deck and policy, so seat 0's number belongs beside seat 0's KPI.
+     * And each side is its own decision problem: 485.7 gives the seat going second an extra Rune,
+     * which `UnplayableFirstTurnPolicy` reads to decide what is unplayable — the same deck faces
+     * two different questions depending on the draw of rule 115.
      */
     private function report(SymfonyStyle $io, MulliganMeasurement $m): void
     {
-        $io->section(sprintf('Seat %d — %s — policy "%s"', $m->seatIndex, $m->deckName, $m->policyName));
+        $io->section(sprintf(
+            'Seat %d — %s — policy "%s" — %s (%d runes on T1)',
+            $m->seatIndex,
+            $m->deckName,
+            $m->policyName,
+            $m->side(),
+            $m->runesAtTurnOne(),
+        ));
+
+        if ($m->runs === 0) {
+            $io->writeln('  No run landed on this side — raise --runs.');
+
+            return;
+        }
 
         $rows = [];
         foreach ($m->setAsideDistribution as $setAside => $count) {
@@ -133,14 +150,9 @@ final class RiftboundMeasureMulliganCommand extends Command
         $rows[] = [
             'holds a play (T1)',
             sprintf('%6.4f', $m->keepableSimulated),
-            sprintf('closed form before any mulligan: %.4f', $m->keepableClosedForm),
+            sprintf('closed form, same side, no mulligan: %.4f', $m->keepableClosedForm),
         ];
         $rows[] = ['gap', sprintf('%+6.4f', $m->gapAgainstClosedForm()), 'not an error — two different questions'];
-        $rows[] = [
-            'on the play (115)',
-            sprintf('%6.2f%%', 100 * $m->onThePlayShare()),
-            'the closed form assumes 100% — 485.7 gives the other seat a rune',
-        ];
 
         $io->table(['', 'measured', 'in regard'], $rows);
         $io->writeln(sprintf('  %d runs from seed %d.', $m->runs, $m->baseSeed));

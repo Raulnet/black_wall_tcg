@@ -146,9 +146,45 @@ Deux conséquences, et la première est rassurante :
 
 Rien n'est corrigé dans le KPI, et c'est délibéré : `onThePlay` est une **hypothèse d'appelant**,
 et lui faire deviner le siège reviendrait à modéliser un match là où il analyse une liste. Ce qui
-manquait était de dire que l'hypothèse a un coût, et lequel. `riftbound:mulligan:measure` affiche
-désormais la part des manches où chaque siège était sur le play, en regard du 100 % que la forme
-close suppose.
+manquait était de dire que l'hypothèse a un coût, et lequel.
+
+**La mesure, elle, a été découpée par côté**, ce qui referme l'écart et publie le chiffre utile.
+`riftbound:mulligan:measure` rend désormais **quatre** blocs — deux sièges × deux positions —
+chacun comparé à la forme close calculée avec le **même** `onThePlay`. Sur 40 000 manches en
+politique `keep`, les quatre écarts tombent à −0,0018, +0,0026, −0,0018 et +0,0009, c'est-à-dire du
+bruit : à entrées égales, le critère simulé et celui du KPI 11 sont bien le même.
+
+Ce que la moyenne cachait, et qui est le vrai enseignement :
+
+| Deck | `keepable` sur le play | sur le draw | écart |
+|---|---|---|---|
+| Lux Proving Grounds | 0,6650 | 0,9137 | **+0,25** |
+| Zed Champion Deck | 0,8571 | 0,9751 | +0,12 |
+
+**Une seule rune vaut vingt-cinq points de jouabilité au tour 1** sur une des deux listes. Analyser
+un deck sans dire de quel côté il est n'est donc pas une approximation fine.
+
+<a id="on-the-play-decision"></a>
+### Et la position change la **décision**, pas seulement le résultat
+
+`UnplayableFirstTurnPolicy` lit le nombre de runes du tour 1 pour juger ce qui est injouable, donc
+la 485.7 déplace le choix lui-même. Sur les mêmes 40 000 manches :
+
+| Deck | m moyen sur le play | sur le draw |
+|---|---|---|
+| Lux Proving Grounds | 1,967 | 1,762 |
+| Zed Champion Deck | 1,833 | **1,444** |
+
+Avec une rune de plus, la même liste mulligane franchement moins. Un `m` moyenné sur les deux
+positions ne décrirait aucune des deux — c'est pourquoi le côté **clef** une mesure au lieu d'être
+moyenné dedans.
+
+**Corollaire sur la qualité de la forme close** : `Lux` sur le play est à la limite de la 117.1
+dans 96,9 % des manches, donc son résultat endogène (0,8209) rejoint presque l'`after[2]` imposé
+(0,8180) — le KPI y est une bonne approximation *parce que la politique n'a pas le choix*. `Zed`
+sur le draw répartit m sur 10,8 / 33,9 / 55,2 %, et là aucune des trois réponses du KPI ne décrit
+ce qui se passe. **La forme close est d'autant meilleure que la décision est contrainte**, ce qui
+se mesure désormais au lieu de se supposer.
 
 <a id="pioche-de-phase"></a>
 ## La pioche sur début de phase — bien exclue, mais pas pour le motif écrit (2026-08-06)

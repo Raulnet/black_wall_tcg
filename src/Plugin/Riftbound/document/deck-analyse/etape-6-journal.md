@@ -493,18 +493,41 @@ channel : rien ne bouge, aucune phase ne commence.
 
 Avec `keep` — qui n'écarte **rien**, donc le mulligan n'explique aucune part de l'écart — les deux
 sièges affichaient +0,1223 et +0,0549 contre la forme close, stables à 20 000 manches. Ce n'était
-pas du bruit.
+pas du bruit : **c'était la 485.7**, la rune supplémentaire du siège qui joue second, qu'un
+`onThePlay: true` ne peut pas accorder aux deux.
 
-**C'était la 485.7.** En forçant les deux sièges à 2 runes comme la forme close le suppose, l'écart
-tombe à −0,0009 et −0,0032. La totalité de la différence venait de la rune supplémentaire du siège
-qui joue second, que `onThePlay: true` ne peut pas accorder aux deux.
+<a id="t6-cote"></a>
+### La conséquence : le côté **clefe** une mesure, il n'est pas moyenné dedans
 
-Deux conséquences, dont une rassurante : le critère simulé et celui du KPI 11 **sont bien le même**
-à entrées égales — ce qui valide la mesure, jamais le KPI ; et comparer les deux decks d'un match
-par leur KPI 11 sous-estime systématiquement celui qui joue second, de +0,12 sur un deck du corpus.
-Consigné dans [`limits.md`](limits.md#on-the-play-deux-decks), rien n'est corrigé côté KPI :
-`onThePlay` est une hypothèse d'appelant, et lui faire deviner le siège reviendrait à modéliser un
-match là où il analyse une liste.
+Première version : un bloc par siège, chacun mélangeant ses manches sur le play et sur le draw.
+C'était faux, et pas seulement au sens du résultat — `UnplayableFirstTurnPolicy` lit
+`runesAtTurnOne` pour juger ce qui est injouable, donc **la position change la décision elle-même**.
+Un même deck y fait face à deux problèmes différents.
+
+La mesure rend donc **quatre** blocs, deux sièges × deux positions, chacun comparé à la forme close
+calculée avec le **même** `onThePlay`. Les quatre écarts en `keep` tombent alors à −0,0018, +0,0026,
+−0,0018 et +0,0009 : à entrées égales, le critère simulé et celui du KPI 11 sont bien le même — ce
+qui valide la mesure, jamais le KPI.
+
+Deux chiffres que la moyenne cachait, sur 40 000 manches :
+
+| Deck | `keepable` play → draw | m moyen play → draw |
+|---|---|---|
+| Lux Proving Grounds | 0,6650 → 0,9137 (**+0,25**) | 1,967 → 1,762 |
+| Zed Champion Deck | 0,8571 → 0,9751 | 1,833 → **1,444** |
+
+Une seule rune vaut vingt-cinq points de jouabilité au tour 1 sur une des deux listes, et la même
+liste mulligane franchement moins quand elle l'a.
+
+**Corollaire sur la forme close, et il est mesurable désormais** : `Lux` sur le play est à la
+limite de la 117.1 dans 96,9 % des manches, donc son résultat endogène (0,8209) rejoint presque
+l'`after[2]` imposé (0,8180) — le KPI y est bon *parce que la politique n'a pas le choix*. `Zed`
+sur le draw répartit m sur 10,8 / 33,9 / 55,2 %, et aucune des trois réponses du KPI n'y décrit ce
+qui se passe. **La forme close est d'autant meilleure que la décision est contrainte.**
+
+Tout cela est consigné dans [`limits.md`](limits.md#on-the-play-deux-decks). Rien n'est corrigé côté
+KPI : `onThePlay` est une hypothèse d'appelant, et lui faire deviner le siège reviendrait à
+modéliser un match là où il analyse une liste.
 
 <a id="t6-fait"></a>
 ### Ce qui est livré

@@ -198,9 +198,12 @@ php bin/console riftbound:game:init --deck1=… --deck2=… --mulligan1=0,2 --mu
 # decides m by looking at their hand, so this reports one number plus **the distribution of m**,
 # which no hypergeometric produces. Every match is a real `RiftboundGameSetup` run, ~7000/s.
 # It prints its own throughput so the next `--runs` is an argument rather than a guess.
-# Its first run found something that was not the subject: `onThePlay` cannot be true for both
-# seats of one match (485.7), and the gap it costs is measured in
-# `document/deck-analyse/limits.md#on-the-play-deux-decks`.
+# FOUR blocks: two seats x two sides of the turn order. The side keys a measurement rather than
+# being averaged inside one, because 485.7 gives the seat going second an extra rune and the
+# policy READS that number — so the same deck faces two different decisions. Measured: one rune
+# is worth +0.25 keepable on one corpus deck, and the same list mulligans 1.44 cards instead of
+# 1.83 when it has it. `onThePlay` therefore cannot be true for both seats of one match; the
+# whole finding is in `document/deck-analyse/limits.md#on-the-play-deux-decks`.
 php bin/console riftbound:mulligan:measure --deck1=… --deck2=… --mulligan1=unplayable_first_turn --mulligan2=keep
 php bin/console riftbound:mulligan:measure --deck1=… --deck2=… --mulligan1=keep --mulligan2=keep --runs=20000
 

@@ -42,32 +42,28 @@ final class MulliganMeasurementRunnerTest extends TestCase
     /** Every card costs 1 with no Power, so two Runes always pay and the answer is exactly 1. */
     public function test_a_wholly_playable_deck_holds_a_play_in_every_run(): void
     {
-        $measurements = $this->measure($this->keepBoth(), runs: 40, cost: 1);
-
-        foreach ([0, 1] as $seat) {
-            self::assertSame(1.0, $measurements[$seat]->keepableSimulated);
-            self::assertSame(1.0, $measurements[$seat]->keepableClosedForm, 'the closed form agrees exactly');
+        foreach ($this->measure($this->keepBoth(), runs: 40, cost: 1) as $m) {
+            self::assertSame(1.0, $m->keepableSimulated, $m->side());
+            self::assertSame(1.0, $m->keepableClosedForm, 'the closed form agrees exactly');
         }
     }
 
     /** Nothing costs less than nine, so no opening hand can play and the answer is exactly 0. */
     public function test_a_wholly_unplayable_deck_never_holds_a_play(): void
     {
-        $measurements = $this->measure($this->keepBoth(), runs: 40, cost: 9);
-
-        foreach ([0, 1] as $seat) {
-            self::assertSame(0.0, $measurements[$seat]->keepableSimulated);
-            self::assertSame(0.0, $measurements[$seat]->keepableClosedForm);
+        foreach ($this->measure($this->keepBoth(), runs: 40, cost: 9) as $m) {
+            self::assertSame(0.0, $m->keepableSimulated, $m->side());
+            self::assertSame(0.0, $m->keepableClosedForm);
         }
     }
 
     /** `keep` sets nothing aside, so the distribution has exactly one bucket. */
     public function test_keeping_gives_a_single_bucket_at_zero(): void
     {
-        $measurement = $this->measure($this->keepBoth(), runs: 25, cost: 1)[0];
-
-        self::assertSame([0 => 25], $measurement->setAsideDistribution);
-        self::assertSame(0.0, $measurement->meanSetAside());
+        foreach ($this->measure($this->keepBoth(), runs: 25, cost: 1) as $m) {
+            self::assertSame([0 => $m->runs], $m->setAsideDistribution, $m->side());
+            self::assertSame(0.0, $m->meanSetAside());
+        }
     }
 
     /**
@@ -77,10 +73,11 @@ final class MulliganMeasurementRunnerTest extends TestCase
     public function test_the_distribution_of_m_is_observed_not_imposed(): void
     {
         $policies = [0 => new UnplayableFirstTurnPolicy(), 1 => new UnplayableFirstTurnPolicy()];
-        $measurement = $this->measure($policies, runs: 30, cost: 9)[0];
 
-        self::assertSame([2 => 30], $measurement->setAsideDistribution, 'rule 117.1 caps it at two');
-        self::assertSame(2.0, $measurement->meanSetAside());
+        foreach ($this->measure($policies, runs: 30, cost: 9) as $m) {
+            self::assertSame([2 => $m->runs], $m->setAsideDistribution, 'rule 117.1 caps it at two');
+            self::assertSame(2.0, $m->meanSetAside());
+        }
     }
 
     /** One block per seat, never a mean of the two — each has its own deck and its own policy. */
@@ -89,54 +86,105 @@ final class MulliganMeasurementRunnerTest extends TestCase
         $policies = [0 => new KeepHandPolicy(), 1 => new DeclaredMulliganPolicy([1 => [0, 1]])];
         $measurements = $this->measure($policies, runs: 12, cost: 1);
 
-        self::assertSame('keep', $measurements[0]->policyName);
-        self::assertSame('declared', $measurements[1]->policyName);
-        self::assertSame([0 => 12], $measurements[0]->setAsideDistribution);
-        self::assertSame([2 => 12], $measurements[1]->setAsideDistribution);
-        self::assertSame(0, $measurements[0]->seatIndex);
-        self::assertSame(1, $measurements[1]->seatIndex);
+        foreach ($measurements as $m) {
+            self::assertSame($m->seatIndex === 0 ? 'keep' : 'declared', $m->policyName);
+            self::assertSame(
+                $m->seatIndex === 0 ? [0 => $m->runs] : [2 => $m->runs],
+                $m->setAsideDistribution,
+                $m->side(),
+            );
+        }
     }
 
     /** Everything needed to reproduce a simulated value travels with it. */
     public function test_a_measurement_carries_its_policy_its_runs_and_its_seed(): void
     {
-        $measurement = $this->measure($this->keepBoth(), runs: 7, cost: 1, seed: 123)[0];
+        $measurements = $this->measure($this->keepBoth(), runs: 7, cost: 1, seed: 123);
 
-        self::assertSame(7, $measurement->runs);
-        self::assertSame(123, $measurement->baseSeed);
-        self::assertNotSame('', $measurement->policyName);
-        self::assertSame('Test deck 0', $measurement->deckName);
+        foreach ($measurements as $m) {
+            self::assertSame(123, $m->baseSeed);
+            self::assertNotSame('', $m->policyName);
+            self::assertSame(sprintf('Test deck %d', $m->seatIndex), $m->deckName);
+        }
+        self::assertSame(7, array_sum(array_map(
+            static fn ($m): int => $m->seatIndex === 0 ? $m->runs : 0,
+            $measurements,
+        )));
     }
 
     public function test_the_same_seed_and_policies_measure_identically(): void
     {
-        $one = $this->measure($this->keepBoth(), runs: 20, cost: 1, seed: 5)[0];
-        $two = $this->measure($this->keepBoth(), runs: 20, cost: 1, seed: 5)[0];
+        $one = $this->measure($this->keepBoth(), runs: 20, cost: 1, seed: 5);
+        $two = $this->measure($this->keepBoth(), runs: 20, cost: 1, seed: 5);
 
         self::assertEquals($one, $two);
     }
 
     /**
-     * Rule 115 draws turn order per match, so over many runs a seat is on the play about half the
-     * time — and the closed form assumes it always is. The share is reported so the gap can be
-     * read rather than guessed at.
+     * **Four measurements, not two**: each seat is reported on the play and on the draw
+     * separately, because 485.7 makes them two different decision problems on one deck.
      */
-    public function test_the_share_of_runs_on_the_play_is_reported(): void
+    public function test_each_seat_is_measured_on_both_sides_of_the_turn_order(): void
     {
         $measurements = $this->measure($this->keepBoth(), runs: 100, cost: 1);
 
-        self::assertSame(
-            100,
-            $measurements[0]->onThePlayRuns + $measurements[1]->onThePlayRuns,
-            'exactly one seat is on the play in each match',
-        );
-        self::assertGreaterThan(0.0, $measurements[0]->onThePlayShare());
+        self::assertCount(4, $measurements);
+
+        $sides = [];
+        foreach ($measurements as $m) {
+            $sides[] = [$m->seatIndex, $m->onThePlay];
+            self::assertSame($m->onThePlay ? 2 : 3, $m->runesAtTurnOne(), 'rules 315.3.b and 485.7');
+        }
+        self::assertEqualsCanonicalizing([[0, true], [0, false], [1, true], [1, false]], $sides);
+    }
+
+    /** Rule 115 draws turn order per match: exactly one seat is on the play in each. */
+    public function test_every_run_lands_on_exactly_one_side_per_seat(): void
+    {
+        $measurements = $this->measure($this->keepBoth(), runs: 100, cost: 1);
+
+        foreach ([0, 1] as $seat) {
+            $forSeat = array_filter($measurements, static fn ($m): bool => $m->seatIndex === $seat);
+            self::assertSame(100, array_sum(array_map(static fn ($m): int => $m->runs, $forSeat)));
+        }
+    }
+
+    /**
+     * The closed form is recomputed **on the matching side**, so the two answers stop disagreeing
+     * about how many Runes turn 1 has. `onThePlay: false` is what makes KPI 11 count the extra
+     * Rune of 485.7.
+     */
+    public function test_the_closed_form_is_taken_on_the_same_side(): void
+    {
+        $measurements = $this->measure($this->keepBoth(), runs: 60, cost: 3);
+
+        $onPlay = $this->pick($measurements, seat: 0, onThePlay: true);
+        $onDraw = $this->pick($measurements, seat: 0, onThePlay: false);
+
+        self::assertSame(0.0, $onPlay->keepableClosedForm, 'a 3-cost cannot be paid with two runes');
+        self::assertSame(1.0, $onDraw->keepableClosedForm, 'with three it always can');
+        self::assertSame(0.0, $onPlay->keepableSimulated);
+        self::assertSame(1.0, $onDraw->keepableSimulated);
+    }
+
+    /**
+     * @param list<\App\Plugin\Riftbound\Service\Simulation\MulliganMeasurement> $measurements
+     */
+    private function pick(array $measurements, int $seat, bool $onThePlay): \App\Plugin\Riftbound\Service\Simulation\MulliganMeasurement
+    {
+        foreach ($measurements as $m) {
+            if ($m->seatIndex === $seat && $m->onThePlay === $onThePlay) {
+                return $m;
+            }
+        }
+
+        self::fail(sprintf('no measurement for seat %d %s the play', $seat, $onThePlay ? 'on' : 'off'));
     }
 
     /**
      * @param array<int, MulliganPolicy> $policies
      *
-     * @return array<int, \App\Plugin\Riftbound\Service\Simulation\MulliganMeasurement>
+     * @return list<\App\Plugin\Riftbound\Service\Simulation\MulliganMeasurement>
      */
     private function measure(array $policies, int $runs, int $cost, int $seed = 0): array
     {

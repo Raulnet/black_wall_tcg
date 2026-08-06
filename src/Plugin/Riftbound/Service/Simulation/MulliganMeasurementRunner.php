@@ -54,7 +54,9 @@ final class MulliganMeasurementRunner
     /**
      * @param array<int, MulliganPolicy> $policies seat index => how that seat decides rule 117
      *
-     * @return array<int, MulliganMeasurement>
+     * @return list<MulliganMeasurement> one per seat **and per side of the turn order**, so four
+     *                                   in a Duel — see `MulliganMeasurement` for why the sides
+     *                                   are not averaged together
      */
     public function run(Deck $deckOne, Deck $deckTwo, array $policies, int $runs, int $baseSeed): array
     {
@@ -64,9 +66,10 @@ final class MulliganMeasurementRunner
             1 => $this->compositions->build($deckTwo),
         ];
 
-        $held = [0 => 0, 1 => 0];
-        $onThePlay = [0 => 0, 1 => 0];
-        $distribution = [0 => [], 1 => []];
+        // [seat][onThePlay ? 1 : 0]
+        $held = [0 => [0, 0], 1 => [0, 0]];
+        $counted = [0 => [0, 0], 1 => [0, 0]];
+        $distribution = [0 => [[], []], 1 => [[], []]];
 
         for ($i = 0; $i < $runs; $i++) {
             $result = $this->setup->setUp(
@@ -78,37 +81,38 @@ final class MulliganMeasurementRunner
             );
 
             foreach (self::SEATS as $seat) {
-                $outcome = $result->mulliganOutcomes[$seat];
-                $m = $outcome->count();
-                $distribution[$seat][$m] = ($distribution[$seat][$m] ?? 0) + 1;
+                $side = $seat === $result->firstPlayerIndex ? 1 : 0;
+                $m = $result->mulliganOutcomes[$seat]->count();
 
-                if ($seat === $result->firstPlayerIndex) {
-                    ++$onThePlay[$seat];
-                }
+                ++$counted[$seat][$side];
+                $distribution[$seat][$side][$m] = ($distribution[$seat][$side][$m] ?? 0) + 1;
 
                 if ($this->handHoldsAPlay($result->game, $seat, $compositions[$seat], $result->firstPlayerIndex)) {
-                    ++$held[$seat];
+                    ++$held[$seat][$side];
                 }
             }
         }
 
         $measurements = [];
         foreach (self::SEATS as $seat) {
-            $closed = $this->closedForm($compositions[$seat]);
-            ksort($distribution[$seat]);
+            foreach ([1 => true, 0 => false] as $side => $onThePlay) {
+                $closed = $this->closedForm($compositions[$seat], $onThePlay);
+                $seen = $counted[$seat][$side];
+                ksort($distribution[$seat][$side]);
 
-            $measurements[$seat] = new MulliganMeasurement(
-                seatIndex: $seat,
-                deckName: $decks[$seat]->getName() ?? sprintf('deck %d', $seat),
-                policyName: $policies[$seat]->name(),
-                runs: $runs,
-                baseSeed: $baseSeed,
-                setAsideDistribution: $distribution[$seat],
-                keepableSimulated: $runs > 0 ? $held[$seat] / $runs : 0.0,
-                keepableClosedForm: (float) $closed['keepable'],
-                afterMulliganClosedForm: $closed['afterMulligan'],
-                onThePlayRuns: $onThePlay[$seat],
-            );
+                $measurements[] = new MulliganMeasurement(
+                    seatIndex: $seat,
+                    deckName: $decks[$seat]->getName() ?? sprintf('deck %d', $seat),
+                    policyName: $policies[$seat]->name(),
+                    onThePlay: $onThePlay,
+                    runs: $seen,
+                    baseSeed: $baseSeed,
+                    setAsideDistribution: $distribution[$seat][$side],
+                    keepableSimulated: $seen > 0 ? $held[$seat][$side] / $seen : 0.0,
+                    keepableClosedForm: (float) $closed['keepable'],
+                    afterMulliganClosedForm: $closed['afterMulligan'],
+                );
+            }
         }
 
         return $measurements;
@@ -184,17 +188,22 @@ final class MulliganMeasurementRunner
     }
 
     /**
-     * KPI 11 computed on the same composition, carried beside the measurement **for the gap and
-     * never as something the sampling validates**.
+     * KPI 11 computed on the same composition and **on the same side of the turn order**, carried
+     * beside the measurement for the gap and never as something the sampling validates.
+     *
+     * `onThePlay` is the whole reason this takes an argument: KPI 11 defaults it to `true`, which
+     * is legitimate for one deck analysed alone and impossible for two decks in one match. Passing
+     * the side the runs actually had is what makes the two numbers answer the same question.
      *
      * @return array{keepable: float, afterMulligan: array<int, float>}
      */
-    private function closedForm(RiftboundDeckComposition $composition): array
+    private function closedForm(RiftboundDeckComposition $composition, bool $onThePlay): array
     {
         $parameters = array_replace(RiftboundDeckAnalyse::DEFAULT_PARAMETERS, [
             'mainDeckSize' => $composition->mainDeckSize,
             'runeDeckSize' => $composition->runeDeckSize,
             'runeSplit' => $composition->runeSplit,
+            'onThePlay' => $onThePlay,
         ]);
 
         $keep = $this->resourceKpi->openingHandKeep(
