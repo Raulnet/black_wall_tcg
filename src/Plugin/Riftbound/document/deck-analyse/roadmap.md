@@ -520,6 +520,13 @@ dépasse cette étape, puisque **le mulligan qu'on mesure est celui que le moteu
   codes. Si mesurer demande un raccourci que le jeu ne prend pas, c'est la mesure qui change.
 - **Jouer un tour.** La 118 est la limite. Un tour demande la pile, les priorités et le combat,
   c'est-à-dire tout le reste du moteur.
+  **Précision, et non assouplissement** (2026-08-06) : *peler* les T cartes du dessus d'un deck
+  déjà mélangé n'est pas jouer un tour — ni phase, ni priorité, ni channel, ni décision. C'est ce
+  que `cardsSeen` désigne déjà dans la couche statique, et la
+  [tâche 8](etape-6-journal.md#t8-trancher) s'en sert pour voir le seul coût du mulligan que la
+  forme close ne facture jamais : les deux cartes envoyées au fond. Cette projection est bornée à
+  la fenêtre d'analyse (T1–T6), se nomme « projection » et jamais « partie ». Franchir cette
+  ligne — channeler, résoudre, décider quoi que ce soit après la 117 — reste interdit.
 - **Retirer les cartes écartées du deck.** 416.1 les met au fond ; les retirer changerait la
   population et fabriquerait un écart qui n'existe pas.
 - **Une politique anonyme.** Une valeur simulée sans le nom de la stratégie qui l'a produite

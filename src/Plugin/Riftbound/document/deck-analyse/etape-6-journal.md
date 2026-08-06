@@ -40,9 +40,9 @@ l'étape 6 livre un morceau de moteur et pas seulement un chiffre.
 
 | Conséquence | Détail |
 |---|---|
-| La politique est du **niveau jeu** | elle voit une main de `CardInstance`, pas une composition |
+| La politique est du **niveau jeu** | mais elle ne voit ni `Player` ni `CardInstance` : une [vue masquée](#t2-vue) de scalaires |
 | `CardInstance` ne porte **qu'un `cardId`** | ni coût, ni domaine, ni texte — voir `CardInstance:27-36` |
-| Donc la politique **demande** la donnée carte | un service de résolution, exactement comme le ferait un composant du moteur |
+| Donc la donnée carte se **résout** | et pas par un service : `RiftboundDeckComposition::$mainCards` est déjà clefé par `originId`, et c'est la deck list du joueur ([tâche 2](#t2)) |
 | N manches = **N mises en place complètes** | build de composition, deux mélanges, tirage de battlefield, à chaque fois |
 | Le coût doit être **mesuré avant de choisir N** | et non estimé — c'est une tâche, pas une remarque |
 | Le deck vient de la **base**, comme en partie | `setUp()` prend des entités `Deck` |
@@ -55,7 +55,7 @@ jeu ne prend pas, c'est la mesure qui change, pas le chemin.
 |---|---|---|
 | [0](#t0) | Relecture à froid du cadrage | **faite** (2026-08-06) |
 | [1](#t1) | Le cadrage refait dans `roadmap.md` | **faite** (2026-08-06) |
-| [2](#t2) | La politique de mulligan comme objet nommé | à faire |
+| [2](#t2) | La politique de mulligan comme objet nommé | **faite** (2026-08-06) |
 | [3](#t3) | Le Recycle, et son ordre aléatoire (416.1 + 416.5) | à faire |
 | [4](#t4) | Déplacer la borne : 116 → 117 | à faire |
 | [5](#t5) | La commande, et le message qui annonce l'arrêt | à faire |
@@ -174,7 +174,7 @@ Ce que la tâche 0 imposait de réécrire dans la section [étape 6](roadmap.md#
 ---
 
 <a id="t2"></a>
-## 2. La politique de mulligan comme objet nommé — à faire
+## 2. La politique de mulligan comme objet nommé — **faite** (2026-08-06)
 
 Une politique est une fonction **pure et déterministe** : *(main, contexte)* → indices écartés,
 avec 0 ≤ nombre ≤ 2 (117.1). Elle porte un **nom**, et ce nom voyage avec le résultat — une valeur
@@ -244,33 +244,65 @@ La politique ne peut donc pas savoir *quelles* runes elle aura ; elle connaît l
 son propre split, ce que le KPI 11 moyenne déjà. C'est la même information, et l'écart mesuré
 porte bien sur l'hypothèse du KPI 11.
 
-- [ ] Le contrat, et où il vit. La contrainte iso le tranche à moitié : la politique consomme des
-      objets de `Game/`, donc son interface y appartient. Reste à décider où vivent les
-      *implémentations*, qui ont besoin de données de carte que `Game/` ne connaît pas.
-- [ ] **Le service de résolution `cardId` → carte.** `CardInstance` ne porte qu'un identifiant
-      (`CardInstance:27-36`) : toute politique plus fine que « garder » doit demander le coût et
-      le domaine à quelqu'un. C'est la première dépendance que le moteur réclame, et elle sortira
-      de cette étape même si le mulligan n'en avait pas besoin.
-- [ ] **Politique « KPI 11 »** — écarter ce qui n'est pas jouable au tour 1, précisément celle que
-      le [KPI 11](kpi-resources.md#kpi-11) suppose, pour que l'écart mesuré porte sur *elle*.
-- [ ] **Politique « entrée déclarée »** — la liste d'indices vient de l'appelant, comme
-      `extraDrawsByTurn`. C'est la configuration IA vs Humain : une entrée, jamais une invite
-      interactive, sans quoi la simulation ne rejoue pas à l'identique.
-- [ ] **Politique « garder »** — écarter zéro. Le témoin, et le seul comportement qui reproduit
-      l'état actuel.
+### Ce qui a été écrit
 
-**La subtilité à trancher, et elle est réelle :** « jouable au tour 1 » dépend des runes
-channelées, or **au moment de la 117 aucune rune ne l'est** — le channel appartient à un tour, et
-le tour commence à la 118. La politique KPI 11 fait donc une **prédiction**, pas une observation.
-Deux issues possibles, à décider avant d'écrire :
+- [x] **Le contrat** — `Game/Decision/MulliganPolicy` : `name()` et `decide(MulliganView)`, qui
+      rend un `MulliganDecision`. Les implémentations vivent à côté, dans `Game/Decision/`, ce que
+      la vue a rendu possible : ne portant que des scalaires, elle n'entraîne aucune entité
+      Doctrine dans `Game/`.
+- [x] **La vue masquée** — `Game/Decision/MulliganView` + `MulliganCardView`, construites par
+      `Service/GameSetup/MulliganViewFactory`, seule classe à voir les deux côtés.
+- [x] **`MulliganDecision`** — la décision **et le nom de ce qui l'a décidée**, en un seul objet,
+      pour que l'oublier soit impossible plutôt que déconseillé. Il fait respecter la 117.1 (deux
+      cartes au plus, jamais deux fois la même) plutôt que de lui faire confiance, avec son
+      exception propre — `MulliganPolicyViolationException`, distincte de
+      `GameSetupFailedException`, qui parle d'un **deck** qui ne peut pas entrer en jeu : ici le
+      deck va bien et c'est la décision qui est fausse.
+- [x] **Politique « garder »** (`keep`) — écarter zéro. Témoin **et** garde de non-régression : la
+      seule décision qui reproduit l'état que la 116 laissait.
+- [x] **Politique « entrée déclarée »** (`declared`) — clefée par siège ; un siège sans consigne
+      garde sa main, l'absence d'instruction n'étant jamais « décide pour moi ».
+- [x] **Politique « KPI 11 »** (`unplayable_first_turn`) — les deux clauses d'`isPayable()`, à
+      l'identique.
 
-- la politique lit le rune deck comme le KPI 11 le fait (espérance sur les splits) — cohérent avec
-  ce qu'on veut mesurer, mais elle voit alors une information qu'un joueur n'a pas ;
-- la politique ne lit que la main et le coût imprimé — plus honnête vis-à-vis de l'information
-  disponible, mais elle ne mesure plus tout à fait l'hypothèse du KPI 11.
+**Le service de résolution `cardId` → carte n'a pas eu lieu d'être**, et c'est le bon résultat :
+une main de la 117 ne contient que des cartes du Main Deck, et
+`RiftboundDeckComposition::$mainCards` est **déjà** clefé par `originId`. La résolution est donc un
+lookup dans exactement le document qu'un joueur a le droit de connaître par cœur — sa liste. Aucun
+accès plus large n'est offert, parce qu'aucun ne serait légitime.
 
-Ce choix **est** le résultat de l'étape autant que le chiffre qui en sortira. Il doit être écrit,
-pas subi.
+<a id="t2-prediction"></a>
+### La subtilité, tranchée : la politique prédit, et on nomme l'écart
+
+« Jouable au tour 1 » dépend des runes channelées, or **au moment de la 117 aucune ne l'est** — le
+channel est en Channel Phase (315.3.b), donc après la 118, et il prend du **dessus** du Rune Deck
+(430.1). La politique ne peut pas savoir *quelles* runes elle aura. Elle prédit, à partir de deux
+choses qu'un joueur connaît réellement :
+
+- combien de runes il channelera : **2** (315.3.b), **+1** pour le siège qui commence second
+  (485.7) — deux nombres adossés à une règle, aucune constante de réglage ;
+- si son propre Rune Deck peut fournir les Domaines d'une carte, ce qui est un fait de deck list.
+
+**Et là où elle diverge nécessairement du KPI 11, c'est écrit dans son docblock plutôt que caché.**
+Le KPI 11 moyenne sur les splits de runes que le tour 1 peut produire, parce qu'il répond une
+probabilité. Une politique doit **choisir**, et il n'y a rien à moyenner à la 117 : elle teste donc
+le **plafond** de fourniture du deck — ces Domaines sont-ils payables un jour — là où le KPI pondère
+des issues. Les deux prédicats ne sont pas le même, et la différence fait partie de ce que la
+mesure montrera au lieu d'être quelque chose qu'elle doive dissimuler.
+
+**Le départage est déclaré, pas dérivé.** La 117.1 autorise deux cartes et une main de quatre peut
+en compter trois ou quatre d'injouables ; ni les règles ni le KPI 11 ne disent lesquelles garder.
+Celle-ci écarte les plus chères d'abord — les plus loin d'être jouables — et départage les coûts
+égaux par la position en main : arbitraire, mais déterministe. Ce choix est une propriété de *cette*
+politique, et pouvoir le dire est exactement pourquoi une politique porte un nom.
+
+### Ce que les tests tiennent
+
+24 tests, dont deux qui ne portent pas sur un comportement mais sur la **structure** :
+`decide()` ne peut recevoir qu'un `MulliganView`, et `MulliganView` n'expose que cinq propriétés —
+une sixième qui apparaîtrait sans qu'on y pense fait rougir le test. Et sur un vrai montage, deux
+graines différentes donnent le **même** `runeSupply` : si un ordre fuyait dans la vue, les deux
+différeraient.
 
 ---
 
@@ -434,7 +466,7 @@ et politique lisant la même chose, l'écart vaudrait zéro par construction et 
 politique parfaite.
 
 <a id="t8-trancher"></a>
-### Le point à trancher : « avantage » se mesure sur quoi
+### « Avantage » se mesure sur quoi — **tranché : la projection** (2026-08-06)
 
 Deux lectures, qui ne répondent pas à la même question.
 
@@ -452,7 +484,8 @@ carte par carte et suppose que l'écart n'a pas touché *celle-là*. Une vraie d
 les deux cartes qu'on bin étaient peut-être bonnes pour autre chose. **Ce coût n'existe nulle
 part dans le modèle actuel**, et seule une fenêtre qui dépasse la main peut le voir.
 
-Si la projection est retenue : bornée à la fenêtre d'analyse existante (T1–T6), nommée
-« projection » et jamais « partie », et l'interdit 2 **précisé plutôt qu'assoupli** — peler le
-dessus d'un deck mélangé n'est pas jouer un tour, et la différence doit être écrite pour que
-personne ne la franchisse ensuite.
+**Retenue : la projection.** Bornée à la fenêtre d'analyse existante (T1–T6), nommée
+« projection » et jamais « partie ». L'[interdit 2](roadmap.md#etape-6-interdits) est **précisé
+plutôt qu'assoupli** : peler le dessus d'un deck mélangé n'est ni une phase, ni une priorité, ni
+un channel, ni une décision — mais la ligne est écrite dans l'interdit lui-même, pour que
+personne ne la franchisse en croyant l'avoir déjà franchie.
