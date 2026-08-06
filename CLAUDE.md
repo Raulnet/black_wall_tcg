@@ -117,13 +117,20 @@ calcul des coups par l'IA (offline).
 php bin/console riftbound:ast:generate --show-diagnostics
 php bin/console riftbound:ast:generate --card-id ogn-XXX-298 --show-diagnostics
 
-# The two CardAst health reports — run both before/after any grammar change, and measure
-# the whole corpus, not just the card you touched.
-#   report-unresolved: nodes the grammar could not build at all. The corpus sits at ZERO,
-#                      so this one is a regression guard: it must stay silent.
+# The three CardAst health reports — run all of them before/after any grammar change, and
+# measure the whole corpus, not just the card you touched.
+#   report-unresolved: nodes the grammar could not build at all. ZERO corpus-wide.
 #   report-unparsed:   nodes it did build while dropping part of their text into
-#                      `_unparsedContext`. This is the rate that still moves (15.2% of
-#                      cards) and the one that tells you whether a change helped.
+#                      `_unparsedContext`. Also ZERO since 2026-08-06 — it went 21.4% ->
+#                      15.2% -> 8.2% -> 0 (docs/CARDAST.md). It is therefore a SECOND
+#                      regression guard now, not a progress metric: it must stay silent
+#                      too, and it can no longer tell you whether a change helped.
+#   ALL THREE AT ZERO IS NOT "THE CORPUS IS CORRECT". Measured the same day: `Battering
+#   Ram` loses its `minimumCost` and its counted set, `Shadowblade Lurker` loses the zone
+#   and name filter of its own — silently, with no diagnostic, because those branches are
+#   not wired to `AstDiscardJournal`. A structurally valid artifact can be semantically
+#   wrong, and nothing here looks for a schema field left `null` that should be filled.
+#   See document/deck-analyse/roadmap.md#etape-11-perdu.
 #   report-gaps:       everything the pipeline skipped, dropped, collapsed or left
 #                      unresolved, WITH the cards. Half of it is read from the run journal
 #                      `riftbound:ast:generate` writes on EVERY run (var/cardast-run.json):

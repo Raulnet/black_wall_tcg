@@ -1017,6 +1017,21 @@ sur l'une comme sur l'autre :
 **la grammaire a la bonne forme et en choisit une mauvaise sur deux cas**, ce qui rend le défaut
 petit et localisé plutôt que structurel.
 
+**Et les trois rapports de santé sont à zéro, journal frais compris.** Vérifié le 2026-08-06 après
+une régénération complète — strictement no-op, 0 fichier différent sur 1 180, 100 % des cartes
+résolues :
+
+```
+report-unresolved  0        report-unparsed  0        report-gaps  0 cas sur 9 catégories
+                                                      dont SILENT_DISCARD 0, journal du jour
+```
+
+Ce n'était donc pas un journal périmé : **la branche qui laisse tomber ces champs n'est pas câblée
+à `AstDiscardJournal`**. Le `CLAUDE.md` racine énonce déjà la règle — « si vous ajoutez une branche
+qui consomme et ne stocke rien, enregistrez-la là, ou la perte redevient invisible ». Le correctif
+est donc connu et nommé avant d'être écrit, et il précède la correction de la grammaire : instrumenter
+d'abord, pour que le compte soit su.
+
 Les deux se trompent en sens **opposés**, et c'est ce qui interdit de les traiter d'un seul
 correctif : `Battering Ram` perd un plancher (donc trop bon marché) pendant que
 `Shadowblade Lurker` élargit l'ensemble compté (donc trop bon marché aussi, mais par l'autre
