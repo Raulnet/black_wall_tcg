@@ -805,6 +805,9 @@ L'étape 6 a montré qu'**une seule rune** déplace le mulligan moyen d'une mêm
 1,444 ([`limits.md`](limits.md#on-the-play-decision)). Si un détail de ressource pèse autant, le
 **plan** du deck pèsera davantage — et il n'entre nulle part dans la décision aujourd'hui.
 
+Le même chiffre dit une seconde chose, qui structure l'étape : un playbook **n'est pas unique par
+deck**, il est [indexé](#etape-10-indexe).
+
 ### Les deux prises existent déjà, ce qui rend l'étape petite
 
 - **`criterion` est déjà un champ nommé qui ne prend qu'une valeur.** `openingHandKeep` rend
@@ -839,11 +842,51 @@ Les deux cases utiles sont hors diagonale. Elles répondent à « quelle straté
 demande-t-il, et que perd-on à ne pas la suivre » — la question posée, et une que la couche
 statique ne peut pas poser puisqu'elle ne décide rien.
 
+<a id="etape-10-indexe"></a>
+### Un playbook n'est pas unique — il est **indexé**
+
+Un deck aggro ne s'ouvre pas de la même façon en premier qu'en second, ni contre un contrôle que
+contre un autre aggro. « Le playbook du deck X » n'existe donc pas ; ce qui existe est une entrée
+dans une table.
+
+**Le premier axe est déjà mesuré, pas supposé.** L'[étape 6](#etape-6) a montré que la position
+dans l'ordre du tour déplace le mulligan moyen d'une même liste de 1,833 à 1,444
+([`limits.md`](limits.md#on-the-play-decision)), et sa mesure rend **déjà** quatre blocs — deux
+sièges × deux positions. La structure d'indexation existe donc avant l'étape.
+
+| Axe | État | Comment il entre |
+|---|---|---|
+| **position** (115, 485.7) | mesuré, et la mesure est déjà découpée dessus | le moteur la connaît |
+| **archétype adverse** | hors de portée aujourd'hui | **entrée déclarée** de l'appelant, comme `extraDrawsByTurn` |
+
+Le matchup est la couche 4 « Matchup & meta » de `PROJECT_GUIDELINES.md`, qui n'existe pas. Cette
+étape s'arrête donc à *(deck, position)*, et accepte un archétype adverse **nommé par l'appelant**
+sans jamais le déduire. Le déduire serait un verdict, et c'est l'interdit ci-dessous.
+
+<a id="etape-10-refuter"></a>
+### Réfuter un playbook est permis ; l'ajuster sur un score ne l'est pas
+
+La distinction est fine et elle décide de tout, donc elle s'écrit :
+
+| | Qui réécrit le playbook | |
+|---|---|---|
+| **Ajuster** les priorités pour maximiser un taux mesuré | un optimiseur, depuis un score | **interdit** — le playbook finit par décrire le simulateur |
+| **Réfuter** un playbook déclaré qui ne fait pas ce qu'il annonce | un humain, depuis un rapport | **permis, et attendu** |
+
+Le second est la doctrine de ce dossier : l'[étape 9](#etape-9) s'est démentie, et le cadrage de
+l'[étape 6](#etape-6) a été démenti par sa propre mesure. Un playbook qu'une simulation contredit
+est un playbook à réécrire, pas une simulation à faire taire.
+
+La séparation est déjà **architecturale** et n'est pas à inventer : `Core/Optimizer/` ajuste des
+`HeuristicWeight`, jamais un prior déclaré (`.agent/ai.md`). Les deux vivent sur des axes
+différents pour cette raison exacte.
+
 ### Ce que l'étape n'autorise pas
 
 - **Dériver le plan du deck.** Un playbook est un **prior déclaré, jamais un verdict** — c'est
   l'[étape 4](#etape-4) mot pour mot, et les deux étapes se rejoignent ici. Deviner l'archétype
-  pour en déduire un mulligan cumulerait deux inventions.
+  pour en déduire un mulligan cumulerait deux inventions. *Réfuter* un plan déclaré reste permis,
+  et c'est [la distinction ci-dessus](#etape-10-refuter).
 - **Un critère anonyme.** Comme une politique : sans son nom, deux valeurs mesurées sous deux
   plans différents seraient comparées comme si elles répondaient à la même question. `criterion`
   existe précisément pour porter ce nom.
