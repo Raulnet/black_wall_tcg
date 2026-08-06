@@ -57,7 +57,7 @@ jeu ne prend pas, c'est la mesure qui change, pas le chemin.
 | [1](#t1) | Le cadrage refait dans `roadmap.md` | **faite** (2026-08-06) |
 | [2](#t2) | La politique de mulligan comme objet nommé | **faite** (2026-08-06) |
 | [3](#t3) | Le Recycle, et son ordre aléatoire (416.1 + 416.5) | **faite** (2026-08-06) |
-| [4](#t4) | Déplacer la borne : 116 → 117 | à faire |
+| [4](#t4) | Déplacer la borne : 116 → 117 | **faite** (2026-08-06) |
 | [5](#t5) | La commande, et le message qui annonce l'arrêt | à faire |
 | [6](#t6) | La mesure, sur son propre axe | à faire |
 | [7](#t7) | Les gardes | à faire |
@@ -356,18 +356,53 @@ importance puisque le setup rapporte au lieu d'imposer, et c'est le plus petit q
 ---
 
 <a id="t4"></a>
-## 4. Déplacer la borne : 116 → 117 — à faire
+## 4. Déplacer la borne : 116 → 117 — **faite** (2026-08-06)
 
-- [ ] `RiftboundGameSetup::setUp()` accepte une politique par joueur.
-- [ ] **Dette laissée par la [tâche 3](#t3)** : `drawOpeningHand()` garde sa boucle en ligne alors
-      que `Game/Action/Draw` fait exactement la même chose. Injecter l'un impose de toucher au
-      constructeur, ce que cette tâche-ci fait de toute façon — les modifier deux fois aurait été
-      du bruit.
-- [ ] Le mulligan s'exécute **dans l'ordre du tour** (117), à partir de `firstPlayerIndex`.
-- [ ] Réécrire le docblock l. 24-29, qui annonce toujours l'arrêt avant la 117.
-- [ ] `RiftboundSetupResult` porte le compte-rendu : par joueur, le nom de la politique, le nombre
-      de cartes écartées, lesquelles. Sans cela le résultat n'est pas comparable.
-- [ ] `SessionStatus::Setup` reste l'état final : la 118 est toujours dehors.
+- [x] `setUp()` reçoit `$mulliganPolicies`, clefé par siège.
+- [x] **Dette de la [tâche 3](#t3) remboursée** : `drawOpeningHand()` a disparu au profit de
+      `Game/Action/Draw`, le constructeur changeant de toute façon.
+- [x] Le mulligan s'exécute **dans l'ordre du tour** (117), à partir de `firstPlayerIndex`.
+- [x] Le docblock est réécrit ; celui du test aussi (« 110 à 117, et délibérément pas 118 »).
+- [x] `RiftboundSetupResult` porte `mulliganOutcomes`, un `MulliganOutcome` par siège.
+- [x] `SessionStatus::Setup` reste l'état final : la 118 est toujours dehors.
+
+<a id="t4-defaut"></a>
+### Aucune politique par défaut, et c'est l'ancien docblock qui l'exige
+
+La borne est **conditionnelle** : avec une politique par siège, le setup va jusqu'à la 117 ;
+sans, il s'arrête à 116 comme avant. Ce n'est pas de la compatibilité ascendante, c'est
+l'argument que l'ancien docblock donnait pour s'arrêter :
+
+> Running it with an invented "I keep my hand" would produce a state indistinguishable from one
+> where both players were consulted and declined.
+
+Il tient toujours, donc **rien n'est défaulté**. Un appelant qui veut que les deux gardent le dit
+en nommant `KeepHandPolicy`, et le résultat enregistre alors qu'une politique nommée `keep` en a
+décidé. Aucune politique reste ce que c'était : personne n'a été consulté.
+
+`wentThroughMulligan()` est la question qui distingue les deux — un test vérifie que garder sous
+politique laisse **exactement les mêmes cartes** que ne pas être consulté, et un enregistrement
+différent. Compter `mulliganOutcomes` ne dirait pas cela.
+
+Une politique pour un seul siège est **refusée** (117 fait perform *aux joueurs*, au pluriel) :
+un appelant qui n'en nomme qu'un a oublié l'autre, il n'a pas demandé une partie à moitié.
+
+<a id="t4-ordre"></a>
+### L'ordre du tour est respecté, et reste inobservable — le dire vaut mieux que le sous-entendre
+
+La boucle part du First Player parce que la 117 le dit, mais **rien ne peut encore le constater**
+et l'écrire est plus utile que de laisser croire l'inverse. Chaque siège pioche dans son propre
+deck, donc l'ordre ne peut pas changer une issue ; la seule valeur inter-sièges qu'une politique
+voit est `MulliganView::$opponentHandCount`, que la 117.2 ramène à quatre.
+
+Il deviendra observable le jour où une vue portera le **compte de mulligan** de l'adversaire —
+information publique à une table — et la boucle est déjà dans le bon ordre pour ce jour-là.
+Ajouter ce champ aujourd'hui serait spéculatif : aucune politique ne le lirait.
+
+**Ce que la tâche laisse faux, et que la [tâche 5](#t5) doit corriger tout de suite** :
+`riftbound:game:init` affiche encore *« Stopped before rule 117 (Mulligan): a player decision,
+with no decision layer to make it »*. La seconde moitié est désormais mensongère — la couche de
+décision existe, la commande ne sait simplement pas encore la demander.
 
 ---
 

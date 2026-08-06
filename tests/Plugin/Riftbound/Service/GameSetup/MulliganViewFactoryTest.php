@@ -10,6 +10,9 @@ use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Exception\GameSetupFailedException;
+use App\Plugin\Riftbound\Game\Action\Draw;
+use App\Plugin\Riftbound\Game\Action\PerformMulligan;
+use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganView;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
@@ -118,7 +121,12 @@ final class MulliganViewFactoryTest extends TestCase
 
     private function runSetup(int $seed): RiftboundSetupResult
     {
-        $setup = new RiftboundGameSetup(new RiftboundDeckCompositionBuilder());
+        $setup = new RiftboundGameSetup(
+            new RiftboundDeckCompositionBuilder(),
+            new MulliganViewFactory(),
+            new PerformMulligan(new Draw(), new Recycle()),
+            new Draw(),
+        );
 
         return $setup->setUp('m-view', $seed, $this->buildDeck(0), $this->buildDeck(1));
     }

@@ -10,19 +10,30 @@ use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Exception\GameSetupFailedException;
+use App\Plugin\Riftbound\Game\Action\Draw;
+use App\Plugin\Riftbound\Game\Action\PerformMulligan;
+use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\DeclaredMulliganPolicy;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
+use App\Plugin\Riftbound\Service\GameSetup\MulliganViewFactory;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSetupResult;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The Setup Process, rule by rule — 110 to 116, and deliberately not 117.
+ * The Setup Process, rule by rule — 110 to 117, and deliberately not 118.
  *
  * Each test names the rule it holds up, because that is the only way to tell a wrong number
  * from a changed one later: a deck of 39 cards leaving 35 after the opening hand is arithmetic
  * anyone can redo, but it is only *right* because rule 116 says four.
+ *
+ * Most of them pass no Mulligan policy, and that is a case rather than an oversight: an unasked
+ * setup stops at 116, exactly as it did before there was anything to ask. The tests that do pass
+ * one are grouped at the end and say which rule each holds up.
  */
 final class RiftboundGameSetupTest extends TestCase
 {
@@ -186,20 +197,120 @@ final class RiftboundGameSetupTest extends TestCase
         }
     }
 
+    /**
+     * Nobody asked, so setup stops at 116 — the behaviour this class had before rule 117 could
+     * be decided at all, kept because "unasked" and "asked and declined" are different states.
+     */
+    public function testWithoutAPolicyNobodyIsAskedAndSetupStopsBefore117(): void
+    {
+        $result = $this->setUp42();
+
+        self::assertFalse($result->wentThroughMulligan());
+        self::assertSame([], $result->mulliganOutcomes);
+        self::assertSame('117', $result->stoppedBeforeRule());
+    }
+
+    /** Rule 117: every player performs one, so both seats report — and setup now stops at 118. */
+    public function testWithAPolicyBothSeatsPerformTheirMulligan(): void
+    {
+        $result = $this->runSetup(seed: 42, policies: $this->keepBoth());
+
+        self::assertTrue($result->wentThroughMulligan());
+        self::assertSame('118', $result->stoppedBeforeRule());
+        self::assertSame([0, 1], array_keys($result->mulliganOutcomes));
+
+        foreach ([0, 1] as $seat) {
+            self::assertSame($seat, $result->mulliganOutcomes[$seat]->seatIndex);
+            self::assertSame('keep', $result->mulliganOutcomes[$seat]->policyName, 'the name must travel');
+        }
+    }
+
+    /**
+     * The distinction the whole `$mulliganPolicies` argument exists for: keeping under a named
+     * policy leaves the same *cards* as never being asked, and a different *record*.
+     */
+    public function testKeepingIsRecordedWhereNotBeingAskedIsNot(): void
+    {
+        $unasked = $this->setUp42();
+        $kept = $this->runSetup(seed: 42, policies: $this->keepBoth());
+
+        self::assertSame(json_encode($unasked->game), json_encode($kept->game), 'no card moved');
+        self::assertNotSame($unasked->wentThroughMulligan(), $kept->wentThroughMulligan());
+    }
+
+    /** A policy that sets cards aside puts the hand back to four and the deck back to 35. */
+    public function testAMulliganLeavesTheHandAtFourAndThePopulationAt39(): void
+    {
+        $result = $this->runSetup(
+            seed: 42,
+            policies: [0 => new DeclaredMulliganPolicy([0 => [0, 1]]), 1 => new KeepHandPolicy()],
+        );
+
+        $player = $result->game->player(0);
+        self::assertSame(4, $player->hand->count(), 'rule 117.2');
+        self::assertSame(self::MAIN_DECK_SIZE - 4, $player->mainDeck->count(), 'rule 416.1');
+        self::assertSame(2, $result->mulliganOutcomes[0]->count());
+        self::assertTrue($result->mulliganOutcomes[1]->isKeep());
+    }
+
+    /** Rule 117 has *players* perform theirs, plural — half a mulligan is not a state it names. */
+    public function testNamingOnlyOneSeatIsRefused(): void
+    {
+        try {
+            $this->runSetup(seed: 42, policies: [0 => new KeepHandPolicy()]);
+            self::fail('a policy for one seat only should be refused');
+        } catch (GameSetupFailedException $e) {
+            self::assertSame('117', $e->rule);
+        }
+    }
+
+    /** Same seed, same policies, same state — including 416.5's random bottom order. */
+    public function testTheSameSeedAndPoliciesReplayIdentically(): void
+    {
+        $policies = static fn (): array => [
+            0 => new DeclaredMulliganPolicy([0 => [0, 1], 1 => [2, 3]]),
+            1 => new DeclaredMulliganPolicy([0 => [0, 1], 1 => [2, 3]]),
+        ];
+
+        $one = $this->runSetup(seed: 7, policies: $policies());
+        $two = $this->runSetup(seed: 7, policies: $policies());
+
+        self::assertSame(json_encode($one->game), json_encode($two->game));
+    }
+
+    /** @return array<int, KeepHandPolicy> */
+    private function keepBoth(): array
+    {
+        return [0 => new KeepHandPolicy(), 1 => new KeepHandPolicy()];
+    }
+
     private function setUp42(): RiftboundSetupResult
     {
         return $this->runSetup(seed: 42);
     }
 
-    private function runSetup(int $seed, ?Deck $deckOne = null, ?Deck $deckTwo = null): RiftboundSetupResult
-    {
-        $setup = new RiftboundGameSetup(new RiftboundDeckCompositionBuilder());
+    /**
+     * @param array<int, MulliganPolicy> $policies empty means nobody is asked, which stops at 116
+     */
+    private function runSetup(
+        int $seed,
+        ?Deck $deckOne = null,
+        ?Deck $deckTwo = null,
+        array $policies = [],
+    ): RiftboundSetupResult {
+        $setup = new RiftboundGameSetup(
+            new RiftboundDeckCompositionBuilder(),
+            new MulliganViewFactory(),
+            new PerformMulligan(new Draw(), new Recycle()),
+            new Draw(),
+        );
 
         return $setup->setUp(
             'm-test',
             $seed,
             $deckOne ?? $this->buildDeck(0),
             $deckTwo ?? $this->buildDeck(1),
+            mulliganPolicies: $policies,
         );
     }
 

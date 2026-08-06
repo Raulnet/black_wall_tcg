@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganDecision;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
+use App\Plugin\Riftbound\Service\GameSetup\MulliganViewFactory;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
 use PHPUnit\Framework\TestCase;
 
@@ -254,7 +255,12 @@ final class PerformMulliganTest extends TestCase
 
     private function game(int $seed = 42, int $mainDeckSize = self::MAIN_DECK_SIZE): Boardgame
     {
-        $setup = new RiftboundGameSetup(new RiftboundDeckCompositionBuilder());
+        $setup = new RiftboundGameSetup(
+            new RiftboundDeckCompositionBuilder(),
+            new MulliganViewFactory(),
+            new PerformMulligan(new Draw(), new Recycle()),
+            new Draw(),
+        );
         $decks = [$this->buildDeck(0, $mainDeckSize), $this->buildDeck(1, $mainDeckSize)];
 
         return $setup->setUp('m-mull', $seed, $decks[0], $decks[1])->game;
