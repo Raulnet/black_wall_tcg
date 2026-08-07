@@ -25,7 +25,7 @@ git log --oneline -8
 |---|---|---|
 | [0](#t0) | Ce qui est déjà mesuré, et qu'il ne faut pas re-dériver | **fait** (2026-08-06) |
 | [1](#t1) | **Instrumenter avant de corriger** | **fait** (2026-08-07) — l'attendu était 2 cartes, [c'en est 11](#t1-compte) |
-| [2](#t2) | Corriger la grammaire — ~~deux cartes, deux défauts~~ **11 cartes, quatre défauts** | à faire |
+| [2](#t2) | Corriger la grammaire — ~~deux cartes, deux défauts~~ **11 cartes, quatre défauts** | **fait** (2026-08-07) — [12 artefacts, 1 reste](#t2-resultat) |
 | [3](#t3) | Écrire le lecteur | à faire — **une décision en ouverture** |
 | [4](#t4) | Les gardes | à faire |
 | [5](#t5) | Remesurer ce que ça déplace | à faire |
@@ -155,7 +155,7 @@ autres passe par d'autres chemins qui, eux, le gardent.
 ---
 
 <a id="t2"></a>
-## 2. Corriger la grammaire — à faire
+## 2. Corriger la grammaire — **fait** (2026-08-07)
 
 **11 cartes, quatre défauts distincts** — le cadrage en annonçait deux, la [tâche 1](#t1-compte) a
 donné le vrai chiffre. Ils ne se règlent pas d'un correctif commun : les deux premiers sont un
@@ -175,10 +175,102 @@ choix de branche dans le compte, les deux autres une clause finale jamais lue.
       deux cartes portent une condition **finale** (`This costs [E]2 less if you control a Mech.`)
       que rien ne lit. Une classe qui documente une couverture qu'elle n'a pas est ce qui a fait
       croire l'étape terminée à deux cartes près.
-- [ ] Diff de corpus complet, avec **la copie du dossier avant** : les artefacts sont gitignorés,
+- [x] Diff de corpus complet, avec **la copie du dossier avant** : les artefacts sont gitignorés,
       il n'y a pas de `git diff` de secours.
-- [ ] Les trois rapports après, et les trois compteurs de `SILENT_DISCARD` de la tâche 1 doivent
+- [x] Les trois rapports après, et les trois compteurs de `SILENT_DISCARD` de la tâche 1 doivent
       **baisser** — c'est désormais la mesure du progrès de cette tâche, chiffre par chiffre.
+
+<a id="t2-resultat"></a>
+### Ce que ça a déplacé
+
+```
+                            avant   après
+::countedSet                    2       0
+::minimumCost                   1       0
+::trailingClause                9       1      (Undying Loyalty, ci-dessous)
+::existenceQualifier            —       6      site NOUVEAU, voir plus bas
+report-unresolved / -unparsed   0       0      inchangés
+```
+
+**12 artefacts sur 1 180**, et pas un de plus : les 11 cartes de la tâche 1, plus `Spiderling`
+que le correctif du nom emporte avec lui. Détail par défaut :
+
+| Défaut | Ce qui est écrit maintenant |
+|---|---|
+| a | `Battering Ram` : `event_count` sur `card_played`, acteur `controller`, portée `this_turn` — et son plancher `minimumCost` **enfin lu**, parce qu'il était derrière les quatre mots qu'on ne consommait pas |
+| b | `sharesNameWithSource: true` + `zone: trash/controller` sur les trois cartes qui écrivent « with my name » |
+| c | six `conditional` : deux pour la zone (`was_played_from_hand` nié), trois pour une condition finale, et [une branche morte réveillée](#t2-morte) |
+| d | trois cartes bornées : `[3,6)`, `[6,11)`, `[11,∞)` sur `Master Yi`, `[6,11)` et `[11,∞)` sur `Concentrate`. Le palier 16 de Master Yi, qui est une permission et ne dit pas `instead`, n'est pas touché |
+
+<a id="t2-nom"></a>
+### Le filtre de nom n'a coûté aucun schéma, et il déborde de l'étape
+
+`SelectorFilterNode.sharesNameWithSource` **existait déjà** — ajouté pour `Consuming Curse`
+(« for each card with THIS name in your trash ») et câblé en un seul point écrit à la main. Les
+trois cartes qui disent « MY name » ne l'atteignaient pas et comptaient donc la trash entière.
+Le correctif est dans `TargetPhraseParser`, donc partagé : `Shadow Assassin` (qui perdait **aussi**
+sa zone) et `Spiderling` sont réparés au passage, alors qu'aucune des deux n'a de coût.
+
+**Ce champ ne peut pas se résoudre par un id, et le corpus dit pourquoi** : 179 noms sont portés
+par plus d'un id, soit **424 cartes** — arts alternatifs et réimpressions. `Kai'Sa, Survivor` est
+`ogn-039-298`, `ogn-039a-298` et `ven-sp1-006` : mêmes règles, même nom, trois ids. Un lecteur qui
+clefferait par id en manquerait les deux tiers. C'est la même identité que la règle 103.2.b
+(« up to 3 copies of the same **named** card ») — voir [la note sur la validation](#t2-validation).
+
+Le qualificatif se teste à **deux** positions, parce que le corpus l'écrit aux deux : avant la
+zone (`a card with my name IN YOUR TRASH`) et après le qualificatif de lieu
+(`each other unit you control HERE with my name`). Une seule position a été essayée d'abord, et
+elle a coûté son filtre à `Spiderling` sans qu'aucun rapport ne bronche — le diff de corpus est
+ce qui l'a vu, pas les tests.
+
+<a id="t2-morte"></a>
+### La branche morte, réveillée
+
+`Void Drone` et `Drag Under` comparaient leur queue à un motif commençant par `to play`, alors que
+`to play` est consommé quarante lignes plus haut. Les deux formes sont acceptées maintenant ; seule
+la courte est atteignable. C'est le seul correctif de cette tâche qui n'ajoute aucune grammaire :
+il fait tourner du code déjà écrit.
+
+<a id="t2-partiel"></a>
+### Un correctif partiel doit rester visible — le site `::existenceQualifier`
+
+`Keeper of Law` dit « if you control a battlefield **with exactly two units there** ».
+`InEffectConditionParser` lit la condition et **ignore le `consumed` de son parseur de cible**,
+exactement comme le faisait la réduction de coût : il en sort « if you control a battlefield »,
+vrai bien plus souvent que la carte ne l'autorise.
+
+Poser le `conditional` sans rien d'autre aurait fait taire `::trailingClause` sur cette carte et
+publié une réponse partielle comme une réponse complète — **le mode d'échec même de l'étape 11**.
+La branche a donc été instrumentée là où la perte a lieu, avant d'être utilisée : 6 cartes sur tout
+le corpus, un chiffre que personne n'avait. Le correctif de cette condition-là n'est pas dans cette
+étape ; sa mesure, si.
+
+<a id="t2-reste"></a>
+### Ce qui reste, et pourquoi c'est une carte et pas zéro
+
+`Undying Loyalty` : « This costs [E]2 less **if you choose a Bird, Cat, Dog, or Poro** » — une
+condition portant sur un choix fait plus tard dans le même sort. `InEffectConditionParser` ne la
+reconnaît pas et rend un nœud `unresolved`.
+
+L'envelopper aurait échangé une perte silencieuse contre une régression de `report-unresolved`,
+qui est à zéro sur tout le corpus. Le branchement ne pose donc le `conditional` **que si la
+condition se résout**, et la carte reste une entrée du journal : chiffrée, nommée, et pas devenue
+un diagnostic.
+
+<a id="t2-validation"></a>
+### Vérifié au passage : la validation de deck compte déjà par nom
+
+Puisque trois ids peuvent être la même carte, la limite de 103.2.b devait être vérifiée.
+`RiftboundDeckLegality::copyLimit` groupe **par nom**, son docblock le justifie mot pour mot
+(« compter par id laisserait passer un deck illégal contenant six exemplaires du même sort en deux
+éditions »), il inclut le Chosen Champion (103.2.b.1) et il exempte `Spiderling` par la règle 002.
+Rien à corriger.
+
+`RiftboundDeckCompositionBuilder`, en revanche, clefe la composition des KPI **par `originId`** :
+deux impressions d'un même nom seraient deux populations hypergéométriques distinctes au lieu
+d'une. Aucun deck du corpus ne le déclenche — l'importeur résout un nom vers une seule impression,
+vérifié en base : **0 deck** portant deux ids d'un même nom. C'est donc une hypothèse tenue par
+l'importeur et écrite nulle part ; elle devient un garde en [tâche 4](#t4).
 
 ---
 
@@ -226,6 +318,11 @@ probabilité est exactement ce que le [KPI 20](kpi-permission.md#kpi-20) refuse 
 - [ ] Un balayage, pas une liste : toute carte portant un `cost_modifier` passe le garde, donc la
       28ᵉ est couverte dès que le corpus l'apporte — l'idiome de
       `RiftboundDrawablePopulationTest`.
+- [ ] **Les paliers `[Level N]` d'une carte ne se recouvrent pas** quand l'un dit `instead` : le
+      garde de la tâche 2(d), et celui qui attrape un lecteur qui recumulerait.
+- [ ] **Aucun deck ne porte deux ids d'un même nom.** Pas un garde de grammaire mais de
+      composition : les KPI clefent par `originId` et cela ne vaut que tant que c'est vrai
+      ([pourquoi](#t2-validation)). Un balayage sur tous les decks, pas une carte nommée.
 
 ---
 

@@ -164,6 +164,7 @@ final class AstAssembler
             }
         }
 
+        $abilities = $this->boundSupersededLevelTiers($abilities);
         $abilities = $this->linkBonusAbilityPronouns($abilities);
 
         return [
@@ -173,6 +174,100 @@ final class AstAssembler
             'abilities' => $abilities,
             'diagnostics' => $this->collectDiagnostics($abilities),
         ];
+    }
+
+    /**
+     * Turns a ladder of Level tiers into DISJOINT XP ranges when a tier says "instead".
+     *
+     * Rule 824.1.b.1 makes `[Level N][>] <text>` short for "While you have N or more XP, this
+     * card gains <text>", so at 11 XP Master Yi's three tiers are all Active and a reader
+     * applying every active Static stacks three cost reductions on one card. The word
+     * "instead" says the higher tier REPLACES the lower one; dropped, it made the card read
+     * far cheaper than it can ever be (step 11 — the loss was found by the discard journal,
+     * not by any of the three health reports).
+     *
+     * The tier that says "instead" keeps the condition the card prints; the one it replaces
+     * gains an upper bound. Compiling the exclusion into the condition is deliberate: the
+     * alternative — a schema field pointing at the superseded ability — would leave every
+     * reader, this project's and any later one, to implement precedence or silently re-stack.
+     * A bounded condition is the same statement with nothing left to interpret.
+     *
+     * Scoped to the nearest lower tier carrying the SAME modifier kind, since a card can mix
+     * families across tiers (Master Yi's `[Level 16]` is a permission and takes no part).
+     *
+     * @param list<array<string, mixed>> $abilities
+     * @return list<array<string, mixed>>
+     */
+    private function boundSupersededLevelTiers(array $abilities): array
+    {
+        $tiers = [];
+        foreach ($abilities as $index => $ability) {
+            $threshold = $this->levelTierThreshold($ability);
+            if ($threshold !== null) {
+                $tiers[$index] = $threshold;
+            }
+        }
+
+        foreach ($abilities as $index => $ability) {
+            $supersedes = $ability['modifier']['_supersedesLowerTier'] ?? null;
+            unset($abilities[$index]['modifier']['_supersedesLowerTier']);
+            if ($supersedes !== true || !isset($tiers[$index])) {
+                continue;
+            }
+
+            $replaced = null;
+            foreach ($tiers as $otherIndex => $otherThreshold) {
+                if ($otherThreshold >= $tiers[$index]
+                    || ($abilities[$otherIndex]['modifier']['kind'] ?? null) !== ($ability['modifier']['kind'] ?? null)
+                ) {
+                    continue;
+                }
+                if ($replaced === null || $otherThreshold > $tiers[$replaced]) {
+                    $replaced = $otherIndex;
+                }
+            }
+
+            if ($replaced !== null) {
+                $abilities[$replaced]['condition'] = [
+                    'kind' => 'logical',
+                    'op' => 'and',
+                    'conditions' => [
+                        $abilities[$replaced]['condition'],
+                        [
+                            'kind' => 'comparison',
+                            'operator' => 'less_than',
+                            'left' => $abilities[$replaced]['condition']['left'],
+                            'right' => ['kind' => 'constant', 'amount' => $tiers[$index]],
+                        ],
+                    ],
+                ];
+                unset($tiers[$replaced]);
+            }
+        }
+
+        return $abilities;
+    }
+
+    /**
+     * The N of a `[Level N]` tier, read back off the condition KeywordAbilityResolver built for
+     * it (`xp >= N`), or null for anything else. Read rather than carried, so a tier keeps the
+     * one shape every other consumer already knows.
+     *
+     * @param array<string, mixed> $ability
+     */
+    private function levelTierThreshold(array $ability): ?int
+    {
+        $condition = $ability['condition'] ?? null;
+        if (($ability['kind'] ?? null) !== 'static' || !is_array($condition)
+            || ($condition['kind'] ?? null) !== 'comparison'
+            || ($condition['operator'] ?? null) !== 'greater_than_or_equal'
+            || ($condition['left']['stat'] ?? null) !== 'xp'
+            || !is_int($condition['right']['amount'] ?? null)
+        ) {
+            return null;
+        }
+
+        return $condition['right']['amount'];
     }
 
     /**

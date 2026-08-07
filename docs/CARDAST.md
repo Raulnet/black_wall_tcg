@@ -207,13 +207,20 @@ trajectoire, pour savoir si l'effort paie encore :
 au début de la 2e série — et, comme `report-unresolved` avant lui, **un rapport à zéro ne
 crédite rien** : il ne peut qu'attraper une régression.
 
-**Il en compte trois aujourd'hui, et c'est un gain, pas une régression.** Ce sont trois sites
-de `SILENT_DISCARD` posés exprès sur la grammaire de réduction de coût
+**Il en compte deux aujourd'hui, et c'est un gain, pas une régression.** Ce sont des sites de
+`SILENT_DISCARD` posés exprès
 ([étape 11](../src/Plugin/Riftbound/document/deck-analyse/roadmap.md#etape-11-onze)) : la
 régénération qui les a introduits n'a changé **aucun** des 1 180 artefacts. Deux cartes étaient
-connues fausses par lecture, le journal en a dit **onze**. Tant que la grammaire n'est pas
-corrigée, ce compte est ce qu'il faut faire **baisser** — et `--fail-on-find` sort donc en
-échec sur `report-gaps`, ce qu'aucune cible du `Makefile` n'utilise.
+connues fausses par lecture, le journal en a dit **onze** ; elles ont été corrigées le même jour
+et le compte est passé de 3 sites à 2. Ce qui reste est une perte **chiffrée et nommée** — une
+carte dont la condition n'est représentable par aucun nœud, et six dont une condition
+d'existence perd son qualificatif. `--fail-on-find` sort donc en échec sur `report-gaps`, ce
+qu'aucune cible du `Makefile` n'utilise.
+
+**Ne jamais supprimer un site pour rendre le rapport vert.** Le nombre doit baisser parce qu'une
+perte a été réparée, jamais parce qu'on a cessé de la compter — et un site ajouté au moment où
+l'on corrige à moitié (`InEffectConditionParser::existenceQualifier`) est ce qui empêche une
+réponse partielle de se lire comme une réponse complète.
 
 Cela ne change pas où se joue le progrès : la métrique qui bouge reste celle qu'aucun rapport ne
 produit — la justesse sémantique — et le seul instrument qui la mesure est

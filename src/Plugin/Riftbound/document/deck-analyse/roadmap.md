@@ -38,7 +38,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
 | [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | à faire |
-| [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **en cours** (2026-08-07) — grammaire [instrumentée](#etape-11-onze), 11 cartes fausses ; [journal](etape-11-journal.md) |
+| [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **en cours** (2026-08-07) — grammaire [instrumentée puis corrigée](#etape-11-onze), 12 artefacts, reste le lecteur ; [journal](etape-11-journal.md) |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -1074,6 +1074,21 @@ La leçon n'est pas que le cadrage s'était trompé de compte — c'est qu'**un 
 compter**. Les deux cartes avaient été trouvées à la lecture ; les neuf autres n'ont été trouvées
 par personne, ni par les trois rapports, ni par l'inspection qui a produit cette section. Seul un
 site d'enregistrement posé là où la méthode abandonne des mots a pu les dire.
+
+**Corrigées le même jour, 12 artefacts sur 1 180** — les 11, plus `Spiderling` que le correctif du
+nom emporte. Les trois compteurs tombent à 0, 0 et 1 ; `report-unresolved` et `report-unparsed`
+restent à zéro. La carte qui reste est `Undying Loyalty`, dont la condition porte sur un choix fait
+plus tard dans le même sort : la représenter demanderait un nœud que rien ne sait construire, et
+l'envelopper quand même aurait échangé une perte silencieuse contre une régression de
+`report-unresolved`. Elle reste donc **chiffrée au journal**, ce qui est le seul état honnête.
+
+Deux choses en sont sorties qui n'étaient pas dans le périmètre. Le filtre de nom n'a demandé
+**aucun changement de schéma** — `sharesNameWithSource` existait, câblé en un seul point écrit à la
+main — et le corriger dans le parseur partagé répare deux cartes qui n'ont pas de coût du tout. Et
+un **nouveau site** est apparu, `InEffectConditionParser::existenceQualifier`, 6 cartes : poser une
+condition partielle sans l'instrumenter aurait fait taire le journal sur `Keeper of Law` et publié
+une réponse incomplète comme complète — l'échec exact que cette étape existe pour fermer.
+Détail : [journal, tâche 2](etape-11-journal.md#t2-resultat).
 
 <a id="etape-11-trash"></a>
 ### La trash n'est pas un compteur, c'est une ressource disputée

@@ -15,21 +15,20 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  * "can"/"can't"/"must"/"don't" permission family (PermissionModifierParser).
  * Confirmed by 21 corpus cards.
  *
- * A leading "If <condition>," (Find Your Center, Production Surge, Spoils of
- * War, Undying Loyalty) is already stripped by StaticAbilityParser's
- * splitLeadingCondition before this class ever sees the tokens - no extra
- * handling needed here for that case.
+ * A LEADING "If <condition>," (Find Your Center, Spoils of War) is stripped by
+ * StaticAbilityParser's splitLeadingCondition before this class ever sees the
+ * tokens - no handling needed here for that case.
+ *
+ * A TRAILING one is a different sentence and gets read here, at the bottom of
+ * parse(): "This costs [E]2 less if you control a Mech." (Production Surge,
+ * Shock Blast, Keeper of Law). **This docblock used to name Production Surge
+ * and Undying Loyalty as covered by the leading form. They are not** - they are
+ * the same words in the other order, and the claim is why four cards were
+ * believed handled while their condition was being dropped, making every one of
+ * them read as an unconditional reduction (step 11, 2026-08-07).
  *
  * Deliberately NOT handled (returns null, caller surfaces Unresolved):
  *
- *   - "for each card you've played this turn" (Battering Ram) - counting
- *     actions-this-turn is different from counting present objects matching
- *     a filter (TargetPhraseParser's territory); only the plain
- *     filtered-object count ("for each of your [Mighty] units", "for each
- *     card in your trash") is handled. ("for each Energy/Power it costs" -
- *     Atakhan, unl-170-219 - IS handled, via the optional $linkedBindingId
- *     parameter and linkedCostBinding, only reachable from
- *     PlayCostAbilityParser's "if you do" consequence path.)
  *   - A reduction applying to something OTHER than this card's own play cost
  *     (Bashful Bloom: "This ability costs [1] less..." - an activated
  *     ability's cost, not the card's; Ornn's Forge: another object's cost;
@@ -61,6 +60,8 @@ final class DynamicCostReductionParser
         private readonly TargetPhraseParser $targetParser,
         /** Null outside the generator; see AstDiscardJournal. */
         private readonly ?AstDiscardJournal $discardJournal = null,
+        /** Null in the unit tests that predate the trailing-condition branch; without it that branch simply does not fire. */
+        private readonly ?InEffectConditionParser $conditionParser = null,
     ) {
     }
 
@@ -161,6 +162,21 @@ final class DynamicCostReductionParser
             ) {
                 $countedBy = ['kind' => 'event_count', 'eventId' => 'held', 'of' => ['role' => 'controller'], 'scope' => 'this_turn'];
                 $i += 2 + 6;
+            } elseif (array_slice($rest, 0, 4) === ['card', "you've", 'play', 'this turn']) {
+                // "for each card you've played this turn" (Battering Ram, sfd-012-221) - the
+                // SAME event/object distinction the Yordle branch above makes, and the reason
+                // this class's own docblock long listed the card as "deliberately NOT handled":
+                // the words open like an object count ("for each card…") and TargetPhraseParser
+                // duly matched the bare `card`, then dropped the four words that made it an
+                // EVENT count. It counts Play events (rule 349/419, EventDictionary's
+                // `card_played`), performed by the controller, this turn - not cards present
+                // anywhere. `of` is the ACTOR, as for `held`, since Play is a player action.
+                //
+                // Consuming these four words is also what lets the minimum-cost clause behind
+                // them be read at all: the floor was lost as a CONSEQUENCE of this, not
+                // separately.
+                $countedBy = ['kind' => 'event_count', 'eventId' => 'card_played', 'of' => ['role' => 'controller'], 'scope' => 'this_turn'];
+                $i += 2 + 4;
             } elseif ($linkedBindingId !== null && isset($reduction['resource'])
                 && in_array($rest[0] ?? null, ['energy', 'power'], true) && $rest[0] === $reduction['resource']
                 && ($rest[1] ?? null) === 'it' && in_array($rest[2] ?? null, ['cost', 'costs'], true)
@@ -298,8 +314,17 @@ final class DynamicCostReductionParser
         // NamedConditionId (added for Rek'Sai, Breacher's OTHER-units filter
         // use of the same concept) negated via a LogicalConditionNode, since
         // NamedConditionNode itself has no negation flag of its own.
+        // **This branch never ran.** It compares the tail against a run starting with
+        // `to play`, but `to play` is consumed some forty lines above, right after the
+        // direction word - so the tail actually begins at `from` and the equality could not
+        // hold for either corpus card. Written, commented, argued, and contradicted by its own
+        // artifact: `sfd-010-221` was a plain static with `condition: null`. Found on
+        // 2026-08-07 by the discard site below, which is the whole point of instrumenting a
+        // branch rather than trusting what it says it does. Both forms are accepted now; only
+        // the shorter one is reachable today.
         $tailCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($words, $afterMinimumIndex));
-        if ($tailCanon === ['to', 'play', 'from', 'anywhere', 'other', 'than', 'your', 'hand']) {
+        $playedFromElsewhere = ['from', 'anywhere', 'other', 'than', 'your', 'hand'];
+        if ($tailCanon === $playedFromElsewhere || $tailCanon === ['to', 'play', ...$playedFromElsewhere]) {
             $selfTarget = TargetNodeFactory::forReference(['role' => 'self']);
 
             return [
@@ -336,6 +361,49 @@ final class DynamicCostReductionParser
             $modifier['_companionEntryStateEffectId'] = $tailCanon[2];
 
             return $modifier;
+        }
+
+        // "[Level 6][>] I cost [E]4[Calm][Calm] less INSTEAD." (Master Yi, Unstoppable
+        // unl-059-219 and unl-059a-219; Concentrate unl-091-219) - rule 824.1.b.1 makes each
+        // Level tier short for "While you have N or more XP, this card gains <text>", so every
+        // tier below the player's XP is Active at once and a reader that applies them all
+        // stacks -2, -4 and -6 on one card. The single word "instead" is what stops that, and
+        // it was being dropped.
+        //
+        // Only marked here: WHICH tier this one replaces is not knowable from one segment's
+        // tokens, so AstAssembler resolves it across the card's assembled abilities and strips
+        // the marker (same mechanism as '_companionEntryStateEffectId' above, one level up).
+        if ($tailCanon === ['instead']) {
+            $modifier['_supersedesLowerTier'] = true;
+
+            return $modifier;
+        }
+
+        // "This costs [E]2 less IF YOU CONTROL A MECH." (Production Surge sfd-076-221, Shock
+        // Blast ven-059-166, Keeper of Law ven-119-166, Undying Loyalty unl-168-219) - a
+        // condition in TRAILING position. StaticAbilityParser's splitLeadingCondition only
+        // ever handled the LEADING form ("If <condition>, I cost ..."), which is why this
+        // class's docblock claimed two of these cards were already covered: they are not, they
+        // are the same words in the other order. Dropped, the reduction reads UNCONDITIONAL -
+        // the card looks cheaper than it can ever be.
+        //
+        // The wrapper is the `conditional` shape the zone branch above already returns, rather
+        // than the static's own `condition` slot, because this method serves BOTH a static
+        // caller and a spell-effect one (EffectWrapperParser) and only one of them has such a
+        // slot. One shape for the reader of task 3, whichever path built it.
+        //
+        // **Only when the condition actually resolves.** An unresolved condition here would
+        // trade a silent discard for a corpus-wide `report-unresolved` regression, and the
+        // journal already prices it: Undying Loyalty's "if you choose a Bird, Cat, Dog, or
+        // Poro" (a condition on a choice made later in the same spell) matches no known shape,
+        // so it stays a recorded discard rather than becoming a diagnostic.
+        if (($tailCanon[0] ?? null) === 'if' && $this->conditionParser !== null) {
+            // parse() always returns a node - an unrecognised shape comes back as `unresolved`
+            // rather than null, which is exactly the case to leave to the journal.
+            $condition = $this->conditionParser->parse(array_slice($words, $afterMinimumIndex + 1));
+            if (($condition['kind'] ?? null) !== 'unresolved') {
+                return ['kind' => 'conditional', 'condition' => $condition, 'then' => $modifier, 'else' => null];
+            }
         }
 
         // Everything else this method walked past. The two trailers above return before this

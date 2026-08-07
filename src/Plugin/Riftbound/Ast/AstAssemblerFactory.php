@@ -96,9 +96,12 @@ final class AstAssemblerFactory
             $tagLookup,
         );
         $modifierGrantParser = new ModifierGrantParser($keywordLookup, $targetPhraseParser);
-        $costReductionParser = new DynamicCostReductionParser($targetPhraseParser, $discardJournal);
+        // Built before the cost-reduction parser, which now takes it: a reduction can carry a
+        // TRAILING "if <condition>" that only this class can read. No cycle - it depends on
+        // the target parser alone.
+        $conditionParser = new InEffectConditionParser($targetPhraseParser, $discardJournal);
+        $costReductionParser = new DynamicCostReductionParser($targetPhraseParser, $discardJournal, $conditionParser);
         $statRefValueParser = new StatRefValueParser($targetPhraseParser);
-        $conditionParser = new InEffectConditionParser($targetPhraseParser);
         $effectSubjectParser = new EffectSubjectParser();
         // Constructed before EffectWrapperParser, which now takes it (see that
         // class's tryObjectSubjectPermission). It has no dependencies of its

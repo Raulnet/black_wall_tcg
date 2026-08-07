@@ -30,6 +30,18 @@ use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
  */
 final class TargetPhraseParser
 {
+    /**
+     * The zone nouns a "in your/the <zone>" trailer may name. Hoisted to a constant when the
+     * trailer gained a second call site; the list itself is unchanged, and being named once is
+     * what keeps the two sites from drifting apart.
+     *
+     * @var list<string>
+     */
+    private const ZONE_WORDS = [
+        'hand', 'main deck', 'rune deck', 'base', 'battlefield zone', 'facedown zone',
+        'legend zone', 'chain', 'trash', 'champion zone', 'banishment', 'play area',
+    ];
+
     public function __construct(
         private readonly ?\App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface $keywordLookup = null,
         private readonly ?TagIdLookupInterface $tagLookup = null,
@@ -1254,7 +1266,39 @@ final class TargetPhraseParser
         // "in your/the ZONE" maps directly onto TargetNode's own 'zone'
         // field, which already exists and was simply never populated from
         // this specific phrasing before.
-        $zoneWords = ['hand', 'main deck', 'rune deck', 'base', 'battlefield zone', 'facedown zone', 'legend zone', 'chain', 'trash', 'champion zone', 'banishment', 'play area'];
+        // "a card WITH MY NAME in your trash" (Shadowblade Lurker ven-096-166, Shadow Assassin
+        // ven-013-166) and "each other unit you control here WITH MY NAME" (Spiderling
+        // ven-097-166) - the name identity relation of rule 132 (Name is a card element) and
+        // rule 103.2.b (the deckbuilding limit counts "copies of the same named card"), which
+        // SelectorFilterNode.sharesNameWithSource already models. It was reachable from exactly
+        // one hand-built site (EffectWrapperParser's Consuming Curse branch, "with this name"),
+        // so the three cards phrasing it "my" got a filter with no name restriction at all and
+        // counted every card in the zone. Two of them are outside the cost grammar entirely;
+        // the qualifier is dropped here, in the shared parser, so it is fixed here.
+        //
+        // This is NOT a card-id match, and the corpus is why it cannot be: 179 names are borne
+        // by more than one id (424 cards - alternative arts and reprints across sets, e.g.
+        // Kai'Sa, Survivor as ogn-039-298, ogn-039a-298 and ven-sp1-006). Same name, same
+        // rules, three ids. A reader resolving this field by id would miss two thirds of them.
+        // The `$pos !== null` test is not decoration: at THIS point in the method it is a
+        // reachable state (the neighbouring branches all index past it under a frozen
+        // static-analysis exemption, and adding an eighteenth to that list is not free).
+        //
+        // **Tested at two positions, because the corpus writes it at two.** Here, before the
+        // zone trailer, for "a card with my name IN YOUR TRASH" - the zone is read a few lines
+        // down and would be missed if the qualifier still stood in front of it. And again
+        // further below, after the location qualifier, for "each other unit you control HERE
+        // with my name" (Spiderling), where `$pos` is nowhere near this point yet. One position
+        // only was tried first and silently cost the other card its filter.
+        $sharesNameWithSource = null;
+        if ($pos !== null && $pos + 2 < $count && $canonicalWords[$pos] === 'with'
+            && in_array($canonicalWords[$pos + 1], ['my', 'this'], true) && $canonicalWords[$pos + 2] === 'name'
+        ) {
+            $sharesNameWithSource = true;
+            $pos += 3;
+        }
+
+        $zoneWords = self::ZONE_WORDS;
         if ($pos + 2 < $count && $canonicalWords[$pos] === 'in'
             && in_array($canonicalWords[$pos + 1], ['your', 'the'], true)
             && in_array($canonicalWords[$pos + 2], $zoneWords, true)
@@ -1934,6 +1978,15 @@ final class TargetPhraseParser
             $pos += 4;
         }
 
+        // The second of the two positions described above ("...you control here with my name").
+        if ($sharesNameWithSource === null && $pos !== null && $pos + 2 < $count
+            && $canonicalWords[$pos] === 'with'
+            && in_array($canonicalWords[$pos + 1], ['my', 'this'], true) && $canonicalWords[$pos + 2] === 'name'
+        ) {
+            $sharesNameWithSource = true;
+            $pos += 3;
+        }
+
         if ($this->keywordLookup !== null && $pos + 1 < $count && $canonicalWords[$pos] === 'with') {
             $keywordWord = $this->normalizeKeywordWord($canonicalWords[$pos + 1]);
             if ($this->keywordLookup->isKnownKeywordId($keywordWord)) {
@@ -2063,6 +2116,11 @@ final class TargetPhraseParser
         }
         if ($includesAbilities) {
             $filter['includesAbilities'] = true;
+        }
+        // Three corpus cards, so the key stays off every other selector - same convention as
+        // domainIds above.
+        if ($sharesNameWithSource !== null) {
+            $filter['sharesNameWithSource'] = $sharesNameWithSource;
         }
         // Three corpus cards state ownership; the key stays off the other ~1000 selectors
         // rather than carrying an unconditional null, same convention as the two above.

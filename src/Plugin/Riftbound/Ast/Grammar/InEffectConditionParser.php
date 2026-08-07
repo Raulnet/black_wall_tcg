@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
+use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 
@@ -104,6 +105,8 @@ final class InEffectConditionParser
 
     public function __construct(
         private readonly TargetPhraseParser $targetParser,
+        /** Null outside the generator; see AstDiscardJournal. */
+        private readonly ?AstDiscardJournal $discardJournal = null,
     ) {
     }
 
@@ -1669,8 +1672,25 @@ final class InEffectConditionParser
         }
 
         if ($existencePos !== null) {
-            $targetMatch = $this->targetParser->parse(array_slice($canon, $existencePos));
+            $existenceWords = array_slice($canon, $existencePos);
+            $targetMatch = $this->targetParser->parse($existenceWords);
             if ($targetMatch !== null) {
+                // Whatever the target parser did not consume is gone, and this branch never
+                // looked: "you control a battlefield WITH EXACTLY TWO UNITS THERE" (Keeper of
+                // Law ven-119-166) becomes "you control a battlefield", a condition true far
+                // more often than the card's. The branch that reads the trailing condition on
+                // a cost reduction stops reporting such a card the moment this one answers, so
+                // without this site a partial answer would read as a complete one - the exact
+                // failure mode step 11 exists to close.
+                $leftover = array_slice($existenceWords, $targetMatch['consumed']);
+                if ($leftover !== []) {
+                    $this->discardJournal?->record(
+                        'InEffectConditionParser::existenceQualifier',
+                        'a qualifier on the existence condition is dropped, so the condition holds more often than the card allows',
+                        implode(' ', $leftover),
+                    );
+                }
+
                 $target = $targetMatch['target'];
                 // $target['filter'] is (object) [] (a stdClass, not an array)
                 // when the matched target came from TargetPhraseParser's

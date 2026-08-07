@@ -129,9 +129,12 @@ php bin/console riftbound:ast:generate --card-id ogn-XXX-298 --show-diagnostics
 #   semantically wrong, and nothing here looks for a schema field left `null` that should be
 #   filled. The cost-reduction grammar was instrumented on 2026-08-07 for exactly that:
 #   the two cards read by hand (`Battering Ram`, `Shadowblade Lurker`) turned out to be
-#   **11**, the nine others found only by the site nobody had asked for. report-gaps now
-#   carries them as SILENT_DISCARD until the grammar is fixed — a count that must go DOWN,
-#   not a regression. See document/deck-analyse/roadmap.md#etape-11-onze.
+#   **11**, the nine others found only by the site nobody had asked for. Fixed the same day
+#   (12 artifacts), leaving one card whose condition nothing can represent. report-gaps
+#   therefore sits at 2 SILENT_DISCARD sites and NOT at zero, on purpose: it is what a
+#   priced, named loss looks like, and the number must go DOWN, never up. Adding a site is
+#   how a loss stops being invisible — never delete one to get the report green.
+#   See document/deck-analyse/roadmap.md#etape-11-onze.
 #   report-gaps:       everything the pipeline skipped, dropped, collapsed or left
 #                      unresolved, WITH the cards. Half of it is read from the run journal
 #                      `riftbound:ast:generate` writes on EVERY run (var/cardast-run.json):
