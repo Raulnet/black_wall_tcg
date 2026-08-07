@@ -1,0 +1,7 @@
+{
+    "deck": "Fixture Aggro",
+    "archetype": ["aggro"],
+    "entries": [
+        { "name": "toujours une menace", "criterion": "at_least_one_playable_card" }
+    ]
+}

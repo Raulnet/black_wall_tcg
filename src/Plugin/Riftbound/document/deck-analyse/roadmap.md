@@ -37,8 +37,9 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
-| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **en cours** (2026-08-08) — deux critères nommés, 0,983 contre 0,43 sur un deck combo ; [journal](etape-10-journal.md) |
+| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **en pause** (2026-08-08) — tâches 0 à 3 faites ; [pourquoi](#etape-10-pause), reprend après la 12 |
 | [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **livrée** (2026-08-07) |
+| [12](#etape-12) | L'**index inversé** `provides`/`requires` — relier les cartes sans les comparer | **cadrée** (2026-08-08) — [journal](etape-12-journal.md) |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -886,6 +887,23 @@ Le matchup est la couche 4 « Matchup & meta » de `PROJECT_GUIDELINES.md`, qui 
 étape s'arrête donc à *(deck, position)*, et accepte un archétype adverse **nommé par l'appelant**
 sans jamais le déduire. Le déduire serait un verdict, et c'est l'interdit ci-dessous.
 
+<a id="etape-10-pause"></a>
+### En pause depuis le 2026-08-08 — il lui manque son entrée
+
+Les tâches 0 à 3 sont faites : le critère est [séparable et nommé](etape-10-journal.md#t1-noop), un
+[second critère](etape-10-journal.md#t2-mesure) mesure 0,43 là où le premier annonce 0,983, et le
+playbook a un format, un vocabulaire d'archétypes et une règle d'information tenue par l'API.
+
+Ce qu'elle supposait est faux : **un plan de deck ne s'écrit pas à la main, il se dérive.** Pas
+l'archétype — celui-là reste un verdict déclaré — mais les **chaînes**, qui sont des faits sur
+l'interaction de deux cartes et que l'AST porte déjà. L'étape demandait donc son entrée à un humain
+faute d'un inventaire à lire.
+
+L'[étape 12](#etape-12) produit cet inventaire. L'étape 10 reprend ensuite, et deux choses y
+changeront : la source du contenu d'un playbook, et son critère — qui devra mesurer une
+**distance** à une chaîne plutôt qu'une combo réunie, parce qu'une main tenant la moitié d'une
+chaîne plus un moteur de pioche est un garde légitime.
+
 <a id="etape-10-refuter"></a>
 ### Réfuter un playbook est permis ; l'ajuster sur un score ne l'est pas
 
@@ -1342,3 +1360,156 @@ la simulation.
   jamais l'inverse : les valeurs publiées aujourd'hui sont des **planchers**, pas des valeurs
   fausses dans les deux sens. Une correction ne peut donc que les faire monter, ce qui est le bon
   ordre pour une remesure.
+
+<a id="etape-12"></a>
+## Étape 12 — l'**index inversé** `provides` / `requires` — cadrée
+
+> **Le chemin est tenu à part**, dans [`etape-12-journal.md`](etape-12-journal.md) : le découpage
+> en tâches et ce que chacune vérifie. Cette section-ci porte le cadrage et rien d'autre.
+
+> **Née d'une séance sur l'[étape 10](#etape-10)**, et d'un désaccord utile : cette étape-là
+> supposait qu'un plan de deck s'**écrit** à la main. Il se **dérive** — pas l'archétype, qui reste
+> un verdict, mais les **chaînes**, qui sont des faits sur l'interaction de deux cartes.
+
+### L'ordre du chantier, et pourquoi cette étape s'insère ici
+
+Le plan d'ensemble, énoncé le 2026-08-08 : **analyser le deck** (équilibrage, KPI — étapes 0 à 9 et
+11, faites), puis **déterminer ce qu'il sait faire** — combos, pioche, unités, sorts, runes — puis
+seulement en tirer un **playbook**, lui-même en trois temps : *le mieux pour commencer*, *la
+consolidation*, *la méta*.
+
+L'étape 10 attaquait le troisième étage sans le deuxième : elle demandait un playbook écrit à la
+main faute d'inventaire à lire. Elle est donc [mise en pause](#etape-10-pause) et reprendra quand
+cette étape lui donnera son entrée — et ce qu'elle a livré (deux critères nommés, le vocabulaire
+d'archétypes, la règle d'information) reste valable, c'est la **source** du contenu qui change.
+
+<a id="etape-12-specifie"></a>
+### Ce n'est pas une idée neuve : le dossier la spécifie depuis le début
+
+`PROJECT_GUIDELINES.md` §5.3 la décrit en deux lignes — *« construire une fois, sur tout le pool, un
+index inversé clé `provides`/`requires` → liste de cartes (O(n), une passe par carte) ; pour un deck
+donné, ne construire le graphe qu'à partir des cartes de ce deck, via des lookups »* — et le
+principe 6 en fait un non-négociable : **indexer, ne jamais comparer exhaustivement.**
+
+Le cadrage de cette étape a d'abord retenu **une seule** des cinq natures d'interaction que §5.2
+énumère, et a conclu à tort qu'une synergie de ressource était invisible à un appariement de
+cartes. Elle ne l'est pas : elle a sa ligne, et le coût de `Vi, Destructive` est modélisé — les 242
+capacités activées portent toutes leurs `costs` ([étape 11](#etape-11)). Ce qui reste hors de
+portée est le remplissage **passif** par les règles, pas le producteur délibéré.
+
+| Nature (§5.2) | Ce que l'AST porte déjà | Exemple du corpus |
+|---|---|---|
+| **Trigger-enabling** | `TriggerNode.events` d'un côté, `effectId` de l'autre — **il manque le lien** | `Ride the Wind` `move` → `Traveling Merchant` sur `move_completed` |
+| **Cost-enabling** | `costs` (`resource`, `exhaust`, `recycle`) et les zones — [trois producteurs, et un piège](#etape-12-proprietaire) | `discard` / `burn` → `Vi, Destructive`, coût `recycle 1 from your trash` |
+| **Target-enabling** | `create_token` (tags, Might) contre les filtres de cible | un token qui entre dans un filtre ami |
+| **Condition-enabling** | `named` / `existence` / `comparison` | un état qu'une condition vérifie |
+| **Keyword-composition** | `grantedKeywordId` — lu depuis l'[étape 8](#etape-8) | accorder `[Reaction]` change la fenêtre de jeu |
+
+<a id="etape-12-proprietaire"></a>
+### Une zone se remplit de trois façons, et un index doit dire **de qui**
+
+Mesuré sur le corpus le 2026-08-08, sur la seule zone que trois cartes de `Zed Lex 1` se disputent :
+
+| Producteur | Chemin | Cartes | Ce que ça coûte |
+|---|---|---|---|
+| `kill` | plateau → trash | **41** | une présence sur le plateau |
+| `discard` | main → trash | **39** | une carte jouable maintenant |
+| `burn` | deck → trash | **9** | une pioche future |
+| *lecteurs de la zone* | | **57** | — |
+
+L'axe est donc bien plus dense que l'exemple de Vi ne le laissait croire, et **les trois producteurs
+ne sont pas interchangeables** : ils remplissent la même pile en payant trois choses différentes.
+Un index qui les confondrait dirait qu'un deck « alimente sa trash » alors qu'il paie sa main pour
+le faire.
+
+**Et le piège : `kill` sur une unité adverse remplit la trash de l'adversaire.** La règle 056.2 fait
+aller une carte dans la zone de son **propriétaire**, donc une entrée `provides: trash` qui ne dit
+pas *de qui* relierait des producteurs à des consommateurs **à travers les sièges** — 41 cartes
+concernées, soit le plus gros des trois. Le même raisonnement vaut pour `discard`, que certaines
+cartes imposent à l'adversaire.
+
+L'index doit donc porter le **propriétaire de la zone**, pas seulement la zone. C'est la même
+distinction que `ZoneRefNode.owner` porte déjà dans l'AST, et la reperdre à l'indexation serait
+l'erreur que l'[étape 11](#etape-11-nom) a payée sur le filtre de nom : un qualificatif dont la
+perte élargit silencieusement un ensemble.
+
+<a id="etape-12-mecanisme"></a>
+### Le mécanisme, et il est déjà tout entier dans les artefacts
+
+L'exemple qui a cadré l'étape, vérifié artefact en main :
+
+| Carte | Ce que l'AST porte |
+|---|---|
+| `Traveling Merchant` (ogn-185-298) | `triggered`, `events: ["move_completed"]`, effet `cost_gated` : coût `discard 1` → `draw 1` |
+| `Ride the Wind` (ogn-173-298) | étape 1 `effectId: "move"` sur `binding_208` ; étape 2 `effectId: "ready"` sur **`targetBindingId: binding_208`** |
+
+Le lien ne s'interprète pas : `Ride the Wind` **ready la carte qu'il vient de bouger**, et le
+binding le dit. C'est ce qui autorise un troisième mouvement, donc **2 cartes pour 3 déclenchements
+— 3 pioches et 3 défausses**.
+
+La forme générale : *une capacité déclenchée sur un événement E* + *un effet qui **produit** E* +
+éventuellement *un `ready` sur le même binding*, qui transforme un coup unique en multiplicateur.
+
+<a id="etape-12-piece"></a>
+### Ce qui manque : les tables de correspondance, pas la donnée
+
+Chaque nature demande de dire **ce qui répond à quoi**. La plus manifestement absente :
+**aucune table ne relie un effet à l'événement qu'il produit.** Le dictionnaire d'événements a tout
+le reste et a même remarqué le couple sans le câbler — la description de `unit_readied` dit mot
+pour mot *« Distinct from the existing 'ready' EffectDictionary entry »*. Les règles fournissent les
+liens : `move` → `move_completed` (448), `discard` → `card_discarded` (422), `draw` → `draw` (413),
+`ready` → `unit_readied` (415).
+
+C'est **la méthode de l'[étape 3](#etape-3) sur un autre axe** : elle apparie déjà « carte qui
+revient du trash » avec « cartes qui l'y ramènent » et en dérive 50 combos `recursion`. Ici
+l'appariement se fait sur l'**événement** au lieu de la zone.
+
+<a id="etape-12-deux-natures"></a>
+### Deux natures de synergie, et la seconde n'est pas une chaîne
+
+La séance en a distingué deux, et les confondre serait l'erreur de cadrage de cette étape :
+
+| | Ce que c'est | Ce que la couche sait en dire |
+|---|---|---|
+| **chaîne ordonnée** | A puis B puis C, un multiplicateur | dérivable — c'est le sujet de l'étape |
+| **synergie de ressource** | un payoff sur une pile qui s'accumule (`Vi, Destructive` convertit la trash en Might) | **la moitié** — voir ci-dessous |
+
+La seconde se scinde, et la distinction décide de ce que l'étape peut promettre :
+
+- **les producteurs délibérés sont indexables** — une carte qui `discard` ou qui `burn` remplit la
+  trash, et c'est du *Cost-enabling* au sens de §5.2 ;
+- **le remplissage passif ne l'est pas** : la trash se remplit surtout par les règles — un sort qui
+  se résout y va (425.1.a.1), une unité qui meurt y va (428.1). Le producteur principal est *jouer
+  la partie*, donc aucun index de cartes ne le verra. Il reste une hypothèse d'appelant, comme
+  `burnByTurn` — que [les hypothèses inertes](limits.md#hypotheses-inertes) mesurent à `[]` sur
+  `Zed Lex 1`, la seule liste du corpus qui fasse du burn un axe de construction.
+
+Ce que l'index rend visible est donc *quelles cartes de ce deck alimentent Vi*, jamais *combien de
+cartes seront au trash au tour 5*. Le premier est un fait de composition, le second un état de
+partie — la ligne que [la trash comme ressource disputée](#etape-11-trash) traçait déjà.
+
+Ce que la séance a ajouté : **les deux plans n'ont pas la même robustesse.** La chaîne est rapide et
+fragile, la ressource est lente et sûre — elle marche « même si la suite ne sort pas ». C'est
+pourquoi un critère unique ne peut pas juger une main, et pourquoi l'étape 10 devra mesurer une
+**distance** à une chaîne plutôt qu'une complétion.
+
+### Ce que l'étape n'autorise pas
+
+- **Rendre une valeur de plateau.** Un multiplicateur est un **plafond** : trois mouvements
+  supposent qu'il y ait où aller. Même ligne que `payable` au [KPI 20](kpi-permission.md#kpi-20),
+  `maxUses` et le [plancher de coût](#etape-11-lecteur-ecrit) — une borne assumée, sur son propre axe.
+- **Rendre du Might.** L'[étape 8](#etape-8) a établi que le Might produit par un modificateur
+  dépend d'un plateau et d'un choix : la couche compte des **copies**, jamais des points. Une
+  chaîne rend des unités comptables — pioches, défausses, coût réduit, récursion — et pas celle-là.
+- **Dériver l'archétype.** L'interdit de l'[étape 10](#etape-10) tient sans changement : une chaîne
+  est un **fait** sur deux cartes, un archétype est un **verdict** sur un deck. Cette étape produit
+  les premières et ne touche pas au second.
+- **Ajuster une chaîne sur un score.** La doctrine du dossier — *réfuter est permis, ajuster ne
+  l'est pas* ([étape 10](#etape-10-refuter)) — s'applique telle quelle : une chaîne dérivée que la
+  simulation contredit est une dérivation à corriger, pas un score à poursuivre.
+- **Sommer deux natures.** Une chaîne ordonnée et une synergie de ressource ne se moyennent pas —
+  le troisième interdit du dossier, appliqué à ce que cette étape découvre. Les cinq natures de
+  §5.2 sont **cinq colonnes**, jamais un score de synergie.
+- **Comparer exhaustivement.** C'est le principe 6 lui-même : l'index se construit **une fois sur
+  tout le pool**, et un deck ne fait ensuite que des lookups. Une passe qui croiserait les cartes
+  d'un deck deux à deux marcherait sur 40 cartes et serait le mauvais code au mauvais endroit.

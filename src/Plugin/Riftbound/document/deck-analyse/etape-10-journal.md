@@ -13,6 +13,14 @@
 la [table croisée](roadmap.md#etape-10-croise), pas la diagonale — une politique mesurée contre son
 propre plan a raison par construction.
 
+> **En pause depuis le 2026-08-08, après la tâche 3.** Ce que l'étape supposait est faux : un plan
+> de deck ne s'écrit pas à la main, il se **dérive** — pas l'archétype, qui reste un verdict
+> déclaré, mais les **chaînes**, qui sont des faits sur l'interaction de deux cartes et que l'AST
+> porte déjà. L'[étape 12](roadmap.md#etape-12) produit cet inventaire ; celle-ci reprend après, et
+> deux choses y changeront : la **source** du contenu d'un playbook, et son critère, qui devra
+> mesurer une **distance** à une chaîne plutôt qu'une combo réunie. Rien de ce qui a été livré
+> n'est jeté — voir [le détail](roadmap.md#etape-10-pause).
+
 <a id="reprise"></a>
 ## Reprise — mesurer, pas se souvenir
 
@@ -27,9 +35,9 @@ git log --oneline -8
 | [0](#t0) | Ce que le critère universel ne dit pas — mesuré | **fait** (2026-08-08) |
 | [1](#t1) | Rendre le critère **séparable et nommé** — sans rien déplacer | **fait** (2026-08-08) — [no-op vérifié](#t1-noop) |
 | [2](#t2) | Un **second critère**, celui que le corpus réclame | **fait** (2026-08-08) — [0,983 contre 0,43](#t2-mesure) |
-| [3](#t3) | Le playbook **déclaré** — **une décision en ouverture** | à faire |
-| [4](#t4) | La table croisée | à faire |
-| [5](#t5) | Les gardes, et la remesure | à faire |
+| [3](#t3) | Le playbook **déclaré** | **fait** (2026-08-08) — [le format, pas les playbooks](#t3-ecrits) |
+| [4](#t4) | La table croisée | **en pause** — voir ci-dessous |
+| [5](#t5) | Les gardes, et la remesure | **en pause** |
 
 ---
 
@@ -251,22 +259,89 @@ la combo d'un deck combo, le second critère mesure une règle de construction, 
 ---
 
 <a id="t3"></a>
-## 3. Le playbook déclaré — à faire
+## 3. Le playbook déclaré — **fait** (2026-08-08)
 
 <a id="t3-decision"></a>
-### La décision à prendre en ouverture
+### Ce qui a été tranché, et par qui
 
-**Où vit un playbook déclaré, et sous quelle forme ?** Trois places ont un précédent dans ce
-projet, et elles ne coûtent pas la même chose :
+**Un fichier par deck, à côté de sa liste** : `Resources/Decks/{slug}.playbook.json`. « Quels decks
+ont un playbook » est un `ls`, un diff ne touche qu'un deck, et c'est la granularité de la chose
+décrite. La ligne de base vit dans un fichier unique par jeu pour la raison inverse : elle est
+*générée*, d'un coup, et son diff n'a de sens qu'en entier.
 
-| | Précédent | Ce que ça implique |
-|---|---|---|
-| un fichier par deck, à côté de sa liste | `Resources/Decks/*.txt` | « quels decks ont un playbook » est un `ls` ; portée plugin, ce qui va au vocabulaire d'un jeu |
-| un fichier suivi par jeu | `resources/deck-baseline/{slug}.json` | générique au Core, diffable ; mais un seul fichier pour 34 decks |
-| une colonne saisie à la main | `card_legality`, `Card::$banned` | éditable par l'application ; mais non diffable, et le dossier prévient déjà qu'une donnée saisie en base se fait écraser |
+Deux corrections sont venues de la séance et ont changé la structure :
 
-À trancher avant d'écrire, pas pendant — et à poser une fois que les tâches 1 et 2 auront montré ce
-qu'un playbook a réellement à porter.
+- **un playbook porte plusieurs combos** — ce sont des conditions de victoire alternatives, donc
+  une seule réunie suffit à tenir le plan ;
+- **un deck a plusieurs playbooks, selon l'adversaire** — le playbook est *indexé*, ce que le
+  cadrage annonçait déjà pour la position et qui vaut aussi pour l'en face.
+
+<a id="t3-archetype"></a>
+### Le vocabulaire : quatre plans, et « midrange » qui n'en est pas un
+
+Aucun vocabulaire d'archétypes n'existait dans le code — `PROJECT_GUIDELINES.md` le range en
+couche 2, « conçue, pas codée ». `DeckArchetype` en pose donc un, fermé : `aggro`, `control`,
+`combo`, `tempo`.
+
+**`midrange` en est délibérément absent**, et cette absence est le cœur du modèle. C'est un mot
+générique pour dire qu'un deck se situe *entre* plusieurs plans : il n'a pas de sens seul. Un deck
+qui en déclare deux **est** un midrange de ces deux-là, et `midrange aggro/combo` n'est pas
+`midrange combo/control` — les deux ne gardent pas les mêmes mains, ce qui est toute la raison
+d'écrire un playbook. `DeckPlan` compose donc, et refuse trois archétypes : un deck qui fait tout
+est un deck dont le plan ne peut pas être réfuté, et c'est la seule chose que l'étape lui demande.
+
+**Un archétype n'est pas une paire de domaines.** Un deck Riftbound est bâti sur deux domaines, ce
+qui décide de sa *forme* — sa courbe, ses couleurs, ce qu'il peut payer — sans décider de ce qu'il
+fait pour gagner. Deux decks d'un même plan peuvent avoir des domaines différents. Les domaines
+sont déjà mesurés (`runeSplit`, `domainIds`) ; dériver l'un de l'autre confondrait deux questions.
+
+<a id="t3-information"></a>
+### La règle qui a le plus de conséquences : **le plan adverse n'est pas connaissable**
+
+En match sanctionné l'adversaire enregistre une liste, mais **son main deck reste privé**. Son plan
+n'est donc pas lisible, et `against` ne peut pas être une recherche : c'est une **croyance** —
+« quand je pense affronter ceci » — fournie par qui pose la question.
+
+C'est la même règle que `MulliganView` tient une couche plus bas, et elle est tenue par le même
+moyen : **l'API n'offre pas le coup interdit**, plutôt que de compter sur la discipline. Aucune
+classe de `Game/Decision/Playbook/` n'accepte un `Deck`, et un test balaie le répertoire par
+réflexion pour le dire. Vérifié par mutation : ajouter un `planOf(Deck $deck)` fait rougir le garde
+en le nommant.
+
+Le premier jet de ce garde **ne faisait aucune assertion** — sa boucle ne trouvait rien et PHPUnit
+l'a signalé comme *risky*. Il compte désormais ce qu'il a inspecté, parce qu'un garde qui passe
+sur le vide passe pour la mauvaise raison : c'est le défaut que l'étape 11 a traqué six fois.
+
+<a id="t3-resolution"></a>
+### La résolution est par **spécificité**, pas par ordre de lecture
+
+Une entrée qui nomme les deux axes bat une entrée qui n'en nomme qu'un, qui bat le fourre-tout.
+Sinon le sens d'un playbook dépendrait de l'ordre où il a été tapé. Deux entrées sur le même couple
+d'axes sont **refusées** : elles se contredisent, et la gagnante dépendrait encore de la frappe.
+
+Une case que personne n'a écrite répond `null`, jamais le fourre-tout : « ce deck n'a pas de plan
+écrit pour être en second contre un combo » est une réponse, et la confondre avec un plan choisi la
+rendrait invisible.
+
+<a id="t3-sideboard"></a>
+### Connu et non modélisé : le sideboard change le plan
+
+Une liste se transforme entre deux parties, et son plan déclaré avec elle. La machinerie n'est pas
+ici, parce que la couche d'analyse traite déjà une substitution de sideboard comme produisant une
+**composition différente** (`RiftboundSideboardSubstitution`) — un playbook d'après-sideboard est
+donc un second playbook, pas un champ sur celui-ci. Écrit pour que l'omission soit une décision.
+
+<a id="t3-ecrits"></a>
+### Ce que cette tâche ne livre pas : les playbooks eux-mêmes
+
+Le format, le vocabulaire, le lecteur et les gardes sont là. **Aucun playbook du corpus n'est
+écrit**, et c'est volontaire : un plan de deck est une connaissance de jeu, et l'inventer serait
+exactement ce que la roadmap interdit — *« ce qui est retenu d'un guide doit être réécrit dans le
+dépôt, sous la responsabilité de qui l'a lu »*. Les deux seuls fichiers existants sont des fixtures
+de test.
+
+Le répertoire est donc vide de playbooks réels, et il est fait pour le rester longtemps : `ls`
+répond « aucun deck ne déclare de plan », ce qui est la vérité d'aujourd'hui.
 
 ---
 

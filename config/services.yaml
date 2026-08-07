@@ -34,6 +34,13 @@ services:
     App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganCriterion:
         alias: App\Plugin\Riftbound\Game\Decision\Mulligan\AtLeastOnePlayableCardCriterion
 
+    # Les playbooks déclarés, écrits à la main à côté de la liste qu'ils décrivent. Le dossier est
+    # celui des listes de decks, et il est normal qu'il soit clairsemé : un playbook est écrit par
+    # qui a lu le deck, jamais généré. `document/deck-analyse/roadmap.md#etape-10-playbook`.
+    App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader:
+        arguments:
+            $decksDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Decks'
+
     # État du pipeline affiché par l'accueil (docs/getdesign.md §8.4). Le journal est
     # réécrit à CHAQUE `riftbound:ast:generate` et vit dans var/ (non versionné) : son
     # absence est un cas nominal sur un clone frais, traité comme tel par le service.

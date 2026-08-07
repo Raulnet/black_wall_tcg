@@ -1,0 +1,28 @@
+{
+    "deck": "Fixture Combo",
+    "archetype": ["combo", "control"],
+    "entries": [
+        {
+            "name": "plan par défaut",
+            "against": null,
+            "onThePlay": null,
+            "criterion": "all_combo_groups_in_hand",
+            "combos": [
+                { "name": "boucle", "groups": [{ "cards": ["a-1", "a-2"] }, { "cards": ["b-1"] }] },
+                { "name": "seconde voie", "groups": [{ "cards": ["c-1"] }] }
+            ]
+        },
+        {
+            "name": "contre l'aggro, tenir quelque chose de jouable",
+            "against": ["aggro"],
+            "onThePlay": null,
+            "criterion": "at_least_one_playable_card"
+        },
+        {
+            "name": "contre l'aggro en second",
+            "against": ["aggro"],
+            "onThePlay": false,
+            "criterion": "at_least_one_playable_card"
+        }
+    ]
+}
