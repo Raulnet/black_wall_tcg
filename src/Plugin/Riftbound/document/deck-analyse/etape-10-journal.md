@@ -26,7 +26,7 @@ git log --oneline -8
 |---|---|---|
 | [0](#t0) | Ce que le critère universel ne dit pas — mesuré | **fait** (2026-08-08) |
 | [1](#t1) | Rendre le critère **séparable et nommé** — sans rien déplacer | **fait** (2026-08-08) — [no-op vérifié](#t1-noop) |
-| [2](#t2) | Un **second critère**, celui que le corpus réclame | à faire |
+| [2](#t2) | Un **second critère**, celui que le corpus réclame | **fait** (2026-08-08) — [0,983 contre 0,43](#t2-mesure) |
 | [3](#t3) | Le playbook **déclaré** — **une décision en ouverture** | à faire |
 | [4](#t4) | La table croisée | à faire |
 | [5](#t5) | Les gardes, et la remesure | à faire |
@@ -165,15 +165,88 @@ et rien ne pouvait le dire : la ligne de couverture n'est pas un tableau balisé
 ---
 
 <a id="t2"></a>
-## 2. Un second critère, celui que le corpus réclame — à faire
+## 2. Un second critère, celui que le corpus réclame — **fait** (2026-08-08)
 
 La [tâche 0](#t0-sature) l'a désigné sans qu'on ait à choisir : les quatre decks que le critère
-actuel note le plus haut sont des decks combo. Le second critère est donc **« la main tient les
-pièces »**, et `combos` est déjà une entrée déclarée qui dit lesquelles.
+actuel note le plus haut sont des decks combo. `HoldsComboPiecesCriterion` pose donc **la question
+du KPI 6, mot pour mot** — au moins une carte de *chaque* groupe — sur une main réalisée au lieu
+d'une forme close. L'emprunter plutôt que la redéfinir est ce qui garde les deux nombres
+comparables ; une seconde définition de « la combo est réunie » aurait fait diverger la simulation
+du KPI pour une raison que personne n'aurait su nommer.
 
-- [ ] Nommé, comme le premier, et **jamais sommé avec lui** (interdit 3).
-- [ ] Mesuré sur les **deux côtés** de l'ordre du tour (interdit 4).
-- [ ] Attendu : il fait *baisser* `keepable` sur les decks combo. Une hausse serait un défaut.
+- [x] Nommé, et **jamais sommé** avec le premier (interdit 3) : `resources` et `supply` sont
+      ignorés exprès, sans quoi le critère deviendrait la conjonction de deux plans.
+- [x] Mesuré sur les **deux côtés** de l'ordre du tour (interdit 4).
+- [x] Attendu : il fait *baisser* le chiffre sur un deck combo. **Confirmé, d'un facteur deux.**
+
+<a id="t2-guaranteed"></a>
+### Le piège qui a déjà coûté un facteur 3 à 10
+
+Un groupe `guaranteed` est le Chosen Champion : il part de la Champion Zone et se joue de là
+(108.3.d, 419.1.a), donc il n'est **jamais pioché**. Le chercher en main ferait répondre « combo
+non réunie » sur une main qui la réunit. Ce n'est pas une hypothèse — la même règle mal lue avait
+rendu la première mesure du KPI 6 trois à dix fois trop basse
+([`verification.md`](verification.md#bugs-trouves)). Les groupes garantis sont donc retirés à la
+construction, et un test le verrouille.
+
+<a id="t2-nom"></a>
+### Le nom porte la combo, parce qu'un deck en a plusieurs
+
+`all_combo_groups_in_hand` seul nommerait une **famille**, pas un plan : le corpus porte 80 combos
+de récursion et 21 tribales, et deux mesures de deux plans tomberaient dans un même champ en ayant
+l'air comparables — l'interdit 2. Le nom est donc suffixé par la combo, exactement la leçon que
+`MulliganPolicyCatalog` avait payée quand `declared` s'était révélé nommer une famille.
+
+<a id="t2-alias"></a>
+### Deux implémentations : l'autowiring ne devine plus, et c'est la bonne nouvelle
+
+Symfony résolvait `MulliganCriterion` tout seul tant qu'il n'y en avait qu'une. Le second l'a cassé
+— proprement, au démarrage, en listant les deux candidats. Un **alias explicite** le règle, et il
+garde le défaut de l'étape 6 : une mesure lancée sans rien préciser répond toujours à la même
+question qu'avant. Vérifié à la graine près, la mesure de référence est identique au chiffre près.
+Choisir l'autre critère doit rester une décision, jamais un effet de bord de câblage.
+
+<a id="t2-mesure"></a>
+### La mesure : 0,983 sous un plan, 0,43 sous l'autre
+
+Sur `Lux Infinite Combo`, 6 000 parties, politique `keep` des deux côtés :
+
+| Critère | Valeur |
+|---|---|
+| `at_least_one_playable_card` (publié) | **0,983** |
+| `all_combo_groups_in_hand:champion_gear` — en premier | **0,4225** |
+| — en second | **0,4399** |
+
+Le deck garde sa main presque toujours sous le plan qu'il ne joue pas, et réunit ce pour quoi il
+est construit **moins d'une fois sur deux**. La direction est celle que la tâche 0 annonçait, et
+l'écart est d'un facteur supérieur à deux.
+
+**Validé contre la forme close, et l'écart avec le KPI 6 est nommé.** Une main de 4 cartes, 5
+exemplaires sur 39, donne `1 − C(34,4)/C(39,4)` = **0,4362** : les deux côtés l'encadrent, à un
+bruit d'échantillonnage près (σ ≈ 0,009 sur 3 000 parties). Le KPI 6, lui, publie **0,5167** au
+tour 1, qui est la même formule sur **5** cartes vues — la main d'ouverture plus la pioche du tour.
+Ce n'est donc pas un désaccord mais **deux populations**, et c'est le genre d'écart qu'il faut
+nommer avant qu'il ne se lise comme une erreur.
+
+<a id="t2-declared"></a>
+### Ce que la mesure a trouvé et qui n'était pas la question : **aucune combo n'est déclarée**
+
+Le corpus porte 124 combos, et **pas une seule n'est `declared`** :
+
+| Source | Combos | Decks |
+|---|---|---|
+| `recursion` | 80 | 10 |
+| `default` | 23 | 23 |
+| `tribal` | 21 | 9 |
+
+Toutes sont **dérivées**. Celle mesurée ci-dessus pour `Lux Infinite Combo` est sa seule combo, et
+sa source est `default` : la paire champion × gear que la règle 103.2.a décrit, le repli faute de
+mieux. Le docblock du KPI 6 le dit déjà — *« a `default` pair describes rule 103.2.a and not the
+deck »*.
+
+Donc le 0,43 ci-dessus **valide le critère et ne décrit pas encore le plan du deck**. C'est la
+nécessité de la [tâche 3](#t3) rendue mesurable plutôt qu'affirmée : tant que personne ne déclare
+la combo d'un deck combo, le second critère mesure une règle de construction, pas une intention.
 
 ---
 

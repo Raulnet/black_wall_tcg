@@ -24,6 +24,16 @@ services:
     # lecteur d'artefacts dont il dépend, pour que les deux se lisent ensemble.
     App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCostFloorReader: ~
 
+    # Le critère par défaut de la mesure de mulligan. Un alias explicite et non un autowiring :
+    # depuis qu'il existe un second critère, l'interface a deux implémentations, et Symfony ne
+    # peut plus deviner — ce qui est la bonne nouvelle. Le défaut reste celui de l'étape 6, pour
+    # qu'une mesure lancée sans rien préciser continue de répondre à la même question qu'avant ;
+    # choisir l'autre est une décision, jamais un effet de bord d'un câblage.
+    # `HoldsComboPiecesCriterion` n'est PAS déclaré ici : il se construit avec une combo nommée,
+    # donc il n'a pas de forme « service » — voir `document/deck-analyse/roadmap.md#etape-10`.
+    App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganCriterion:
+        alias: App\Plugin\Riftbound\Game\Decision\Mulligan\AtLeastOnePlayableCardCriterion
+
     # État du pipeline affiché par l'accueil (docs/getdesign.md §8.4). Le journal est
     # réécrit à CHAQUE `riftbound:ast:generate` et vit dans var/ (non versionné) : son
     # absence est un cas nominal sur un clone frais, traité comme tel par le service.
