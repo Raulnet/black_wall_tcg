@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\AtLeastOnePlayableCardCriterion;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\DeclaredMulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
@@ -201,7 +202,7 @@ final class MulliganMeasurementRunnerTest extends TestCase
             $compositions,
             new MulliganViewFactory(),
             new RiftboundResourceKpi(new Hypergeometric(), $profiler),
-            new TurnOnePlayability(),
+            new AtLeastOnePlayableCardCriterion(new TurnOnePlayability()),
         );
 
         return $runner->run($this->buildDeck(0, $cost), $this->buildDeck(1, $cost), $policies, $runs, $seed);

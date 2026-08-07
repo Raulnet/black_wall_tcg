@@ -23,8 +23,10 @@ namespace App\Plugin\Riftbound\Service\Simulation;
  * and depends on how many runs were paid for. `maxUses` got the same treatment for the same
  * reason.
  *
- * **Everything needed to reproduce it travels with it**: the policy name, the run count, the seed
- * and now the side. A simulated value missing any of them is not comparable to another.
+ * **Everything needed to reproduce it travels with it**: the policy name, the **criterion** name,
+ * the run count, the seed and the side. A simulated value missing any of them is not comparable to
+ * another — and the criterion joined that list last, in step 10, when a second plan became
+ * expressible and the field stopped being a constant.
  *
  * `keepableClosedForm` is KPI 11 computed **with the matching `onThePlay`**, carried for the gap
  * and never as something the sampling validates: the closed form is exact given its own
@@ -44,6 +46,14 @@ final readonly class MulliganMeasurement
         public int $seatIndex,
         public string $deckName,
         public string $policyName,
+        /**
+         * The plan this hand was scored against. Beside the policy name and for the same reason,
+         * one step further: two seats can share a policy and be judged on different plans, and
+         * two numbers of the same shape in the same field would then answer different questions.
+         * Since step 10 the pair (policy, criterion) is what identifies a measurement — the
+         * diagonal of that pair is a tautology, so neither name alone is enough to place a value.
+         */
+        public string $criterionName,
         public bool $onThePlay,
         public int $runs,
         public int $baseSeed,

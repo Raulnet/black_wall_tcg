@@ -25,7 +25,7 @@ git log --oneline -8
 | # | Tâche | État |
 |---|---|---|
 | [0](#t0) | Ce que le critère universel ne dit pas — mesuré | **fait** (2026-08-08) |
-| [1](#t1) | Rendre le critère **séparable et nommé** — sans rien déplacer | à faire |
+| [1](#t1) | Rendre le critère **séparable et nommé** — sans rien déplacer | **fait** (2026-08-08) — [no-op vérifié](#t1-noop) |
 | [2](#t2) | Un **second critère**, celui que le corpus réclame | à faire |
 | [3](#t3) | Le playbook **déclaré** — **une décision en ouverture** | à faire |
 | [4](#t4) | La table croisée | à faire |
@@ -99,23 +99,68 @@ premier interdit. Les deux étapes se rejoignent sur la règle, pas sur l'ordre.
 ---
 
 <a id="t1"></a>
-## 1. Rendre le critère séparable et nommé — à faire
+## 1. Rendre le critère séparable et nommé — **fait** (2026-08-08)
 
 **Cette tâche ne doit déplacer aucune valeur, et c'est ce qui la rend vérifiable.**
 
-Le critère est aujourd'hui câblé en dur : `MulliganMeasurementRunner::handHoldsAPlay()` appelle
-`TurnOnePlayability` directement, comme `ProjectedPlayability` pour le contrefactuel. Tant qu'il
-n'a pas de nom ni d'interface, la table croisée de la tâche 4 ne peut pas exister — on ne peut pas
-mesurer une politique contre un critère qu'on ne peut pas nommer à part.
+Le critère était câblé en dur : `MulliganMeasurementRunner::handHoldsAPlay()` appelait
+`TurnOnePlayability` directement. Tant qu'il n'a ni nom ni interface, la table croisée de la
+tâche 4 ne peut pas exister — on ne mesure pas une politique contre un critère qu'on ne sait pas
+nommer à part.
 
-- [ ] Une interface `MulliganCriterion` : un `name()` et une question sur une main, exactement le
-      contrat que `MulliganPolicy` a déjà. **Le nom voyage avec la valeur**, sinon deux mesures
-      sous deux plans se compareraient comme si elles répondaient à la même question (interdit 2).
-- [ ] `at_least_one_playable_card` en est la première implémentation, et elle **enveloppe**
-      `TurnOnePlayability` sans le réécrire : la règle de jouabilité est partagée par trois
-      appelants et les trois doivent rester comparables.
-- [ ] Vérifier le no-op : `make deck-remeasure` et `riftbound:mulligan:measure` à graine fixe
-      doivent rendre les mêmes nombres qu'avant, au chiffre près.
+- [x] `MulliganCriterion` : un `name()` et une question sur une main — le **miroir exact** de
+      `MulliganPolicy`, qui a déjà ce contrat.
+- [x] `AtLeastOnePlayableCardCriterion` **enveloppe** `TurnOnePlayability` sans le réécrire : la
+      règle de jouabilité est lue par trois appelants sous trois approvisionnements, et leurs
+      réponses ne sont comparables que tant qu'elle a un seul domicile.
+- [x] Le nom voyage avec la valeur : `MulliganMeasurement` porte désormais `criterionName` à côté
+      de `policyName`. C'est la paire qui identifie une mesure, puisque sa diagonale est une
+      tautologie.
+
+<a id="t1-noop"></a>
+### Le no-op, vérifié à la graine près
+
+```
+riftbound:mulligan:measure --seed=1234 --runs=4000   avant == après, au chiffre près
+make deck-remeasure                                  384 valeurs, 0 écart
+make test                                            746 -> 750
+```
+
+Les quatre blocs de la mesure (2 sièges × 2 côtés) rendent exactement les mêmes `mean m`,
+distributions de m et `holds a play (T1)`. C'était la condition pour croire ce que la tâche 2 dira.
+
+<a id="t1-vocabulaire"></a>
+### Deux couches, un vocabulaire, et pas de dépendance entre elles
+
+`openingHandKeep.criterion` est écrit par `RiftboundResourceKpi`, dans la couche hypergéométrique
+hors ligne ; `MulliganCriterion::name()` l'est par la couche de simulation. **Ni l'un ni l'autre
+répertoire n'importe l'autre**, vérifié dans les deux sens, et cette indépendance vaut d'être
+gardée : un KPI calculé en forme close n'a rien à faire de dépendre du moteur de jeu.
+
+Le prix est un littéral dupliqué, et le garde contre un littéral dupliqué est un test qui lit les
+deux — l'idiome de `RiftboundUnlimitedCopiesTest`. Ce que la dérive coûterait si elle passait :
+`keepable` et `keepableSimulated` sont deux nombres de même forme, comparables seulement tant
+qu'ils répondent à la même question, et c'est le nom qui le dit.
+
+**Vérifié par mutation** : faire dériver le nom d'un mot, et réécrire le critère au lieu de
+déléguer à `TurnOnePlayability`, font rougir **trois** des quatre tests. Le quatrième lit la source
+du KPI et ne bouge qu'avec elle.
+
+<a id="t1-couverture"></a>
+### Un chiffre publié qui s'était périmé, trouvé par accident
+
+`make deck-remeasure` annonce sa couverture, et elle est passée de **47/67 sur 16 tableaux** à
+**47/65 sur 15** entre hier et aujourd'hui. Le numérateur n'a pas bougé : c'est le dénominateur.
+
+La cause est un piège qui mérite d'être connu — **un titre contenant le mot « corpus » fait entrer
+son tableau dans le dénominateur**, quel qu'en soit le contenu. Replier le journal de l'étape 11 a
+renommé un titre et sorti du compte un tableau de prose qui n'avait jamais rien à y faire. Rien de
+mesurable n'a été perdu.
+
+Mais `verification.md` publiait **« 47 sur 61 »**, périmé de six colonnes bien avant cette séance,
+et rien ne pouvait le dire : la ligne de couverture n'est pas un tableau balisé, donc
+`deck-remeasure` ne la mesure pas. **`--coverage` mesure la documentation, et personne ne mesure
+`--coverage`.** Corrigé, et la limite est maintenant écrite là-bas.
 
 ---
 

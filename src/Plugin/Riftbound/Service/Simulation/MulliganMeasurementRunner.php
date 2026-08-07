@@ -6,9 +6,9 @@ namespace App\Plugin\Riftbound\Service\Simulation;
 
 use App\Core\Deck\Entity\Deck;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganCriterion;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganView;
-use App\Plugin\Riftbound\Game\Decision\Mulligan\TurnOnePlayability;
 use App\Plugin\Riftbound\Kpi\RiftboundAnalysisWindow;
 use App\Plugin\Riftbound\Kpi\RiftboundResourceKpi;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckAnalyse;
@@ -47,7 +47,12 @@ final class MulliganMeasurementRunner
         private readonly RiftboundDeckCompositionBuilder $compositions,
         private readonly MulliganViewFactory $views,
         private readonly RiftboundResourceKpi $resourceKpi,
-        private readonly TurnOnePlayability $playability,
+        /**
+         * The plan a kept hand is scored against. Injected rather than built here since step 10:
+         * the deliverable is the cross of policy and criterion, and a criterion this class chose
+         * for itself could only ever produce the diagonal.
+         */
+        private readonly MulliganCriterion $criterion,
     ) {
     }
 
@@ -87,7 +92,7 @@ final class MulliganMeasurementRunner
                 ++$counted[$seat][$side];
                 $distribution[$seat][$side][$m] = ($distribution[$seat][$side][$m] ?? 0) + 1;
 
-                if ($this->handHoldsAPlay($result->game, $seat, $compositions[$seat], $result->firstPlayerIndex)) {
+                if ($this->handSatisfiesCriterion($result->game, $seat, $compositions[$seat], $result->firstPlayerIndex)) {
                     ++$held[$seat][$side];
                 }
             }
@@ -104,6 +109,7 @@ final class MulliganMeasurementRunner
                     seatIndex: $seat,
                     deckName: $decks[$seat]->getName() ?? sprintf('deck %d', $seat),
                     policyName: $policies[$seat]->name(),
+                    criterionName: $this->criterion->name(),
                     onThePlay: $onThePlay,
                     runs: $seen,
                     baseSeed: $baseSeed,
@@ -119,14 +125,16 @@ final class MulliganMeasurementRunner
     }
 
     /**
-     * KPI 11's criterion on a **realised** Rune board: the top runes of the shuffled Rune Deck,
+     * The criterion, asked on a **realised** Rune board: the top runes of the shuffled Rune Deck,
      * read without being moved.
      *
-     * The same `TurnOnePlayability` the policy consulted, with the other supply — which is what
-     * makes the two numbers comparable. Had the measurement scored a predicate of its own, the
-     * gap would have been between two definitions instead of between a forecast and an outcome.
+     * The supply is what this method contributes and the only thing it decides. The question
+     * itself belongs to the injected criterion, and the policy asks the same one under its own
+     * forecast supply — which is what makes the two numbers comparable. Had the measurement
+     * scored a predicate of its own, the gap would have been between two definitions instead of
+     * between a forecast and an outcome.
      */
-    private function handHoldsAPlay(
+    private function handSatisfiesCriterion(
         Boardgame $game,
         int $seat,
         RiftboundDeckComposition $composition,
@@ -134,7 +142,7 @@ final class MulliganMeasurementRunner
     ): bool {
         $view = $this->views->build($game, $seat, $composition, $firstPlayerIndex);
 
-        return $this->playability->holdsAPlayableCard(
+        return $this->criterion->isSatisfied(
             $view->hand,
             $view->runesAtTurnOne,
             $this->topRunes($game, $seat, $composition, $view->runesAtTurnOne),
