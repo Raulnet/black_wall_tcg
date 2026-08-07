@@ -37,7 +37,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
-| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | à faire |
+| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **cadrée** (2026-08-08) — [journal](etape-10-journal.md) |
 | [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **livrée** (2026-08-07) |
 
 <a id="etape-0"></a>
@@ -794,7 +794,11 @@ grammaire aussi.
   la correction mais la visibilité.
 
 <a id="etape-10"></a>
-## Étape 10 — le mulligan selon le **plan du deck** — à faire
+## Étape 10 — le mulligan selon le **plan du deck** — cadrée
+
+> **Le chemin est tenu à part**, dans [`etape-10-journal.md`](etape-10-journal.md) : le découpage
+> en tâches, la décision à trancher en ouverture, et ce que chacune vérifie. Cette section-ci porte
+> le cadrage et rien d'autre.
 
 > **Hors prompt d'origine**, et née d'une mesure comme les étapes 7 à 9. Celle de
 > l'[étape 6](#etape-6) : le critère qu'elle applique est **universel** — « la main tient au moins
@@ -807,6 +811,22 @@ grammaire aussi.
 L'étape 6 a montré qu'**une seule rune** déplace le mulligan moyen d'une même liste de 1,833 à
 1,444 ([`limits.md`](limits.md#on-the-play-decision)). Si un détail de ressource pèse autant, le
 **plan** du deck pèsera davantage — et il n'entre nulle part dans la décision aujourd'hui.
+
+<a id="etape-10-sature"></a>
+**Et le critère sature — mesuré sur les 34 decks le 2026-08-08.** `openingHandKeep.keepable` va de
+0,502 à 0,986, mais **20 decks sur 34 sont à 0,90 ou plus** : pour les deux tiers du corpus, le
+critère répond « garde » neuf fois sur dix et ne discrimine donc presque rien. C'est ce qui
+explique le +0,1404 que `keep` coûtait à l'étape 6 face à l'oracle.
+
+Le classement dit plus que la distribution : **les quatre decks les mieux notés sont des decks
+combo** — `Lux Infinite Combo` 0,983, `Endless Riches Jinx` 0,982, `Best Of Ivern Rqutrecht` 0,974,
+`Lux Infinite 1` 0,967. Le critère est donc universel *et* le plus flatteur précisément pour les
+decks dont le plan n'est pas le sien : dire qu'une main combo est gardable à 98,3 % dit que le deck
+est bon marché, pas que la main sait exécuter la combo.
+
+**Le sens de l'erreur en découle** : un critère par plan ne peut que faire *baisser* ces chiffres,
+puisqu'il ajoute une exigence à une main qui satisfaisait déjà la seule qu'on lui posait. Une
+hausse serait un défaut.
 
 Le même chiffre dit une seconde chose, qui structure l'étape : un playbook **n'est pas unique par
 deck**, il est [indexé](#etape-10-indexe).
