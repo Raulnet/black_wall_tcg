@@ -1,0 +1,28 @@
+{
+ "schemaVersion": "2.148",
+ "cardId": "floor-foreign-domain-000",
+ "computedFromRulesTextHash": null,
+ "abilities": [
+  {
+   "kind": "static",
+   "condition": null,
+   "modifier": {
+    "kind": "cost_modifier",
+    "appliesTo": "own_play_cost",
+    "appliesToFilter": null,
+    "reductionPerMatch": {
+     "kind": "resource",
+     "resource": "power",
+     "amount": 1,
+     "domain": "chaos"
+    },
+    "reductionIsChoice": false,
+    "countedBy": null,
+    "minimumCost": null,
+    "linkedCostBinding": null,
+    "direction": "decrease"
+   }
+  }
+ ],
+ "diagnostics": []
+}

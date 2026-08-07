@@ -1,0 +1,40 @@
+{
+ "schemaVersion": "2.148",
+ "cardId": "floor-event-minimum-000",
+ "computedFromRulesTextHash": null,
+ "abilities": [
+  {
+   "kind": "static",
+   "condition": null,
+   "modifier": {
+    "kind": "cost_modifier",
+    "appliesTo": "own_play_cost",
+    "appliesToFilter": null,
+    "reductionPerMatch": {
+     "kind": "resource",
+     "resource": "energy",
+     "amount": 1,
+     "domain": null
+    },
+    "reductionIsChoice": false,
+    "countedBy": {
+     "kind": "event_count",
+     "eventId": "card_played",
+     "of": {
+      "role": "controller"
+     },
+     "scope": "this_turn"
+    },
+    "minimumCost": {
+     "kind": "resource",
+     "resource": "energy",
+     "amount": 1,
+     "domain": null
+    },
+    "linkedCostBinding": null,
+    "direction": "decrease"
+   }
+  }
+ ],
+ "diagnostics": []
+}

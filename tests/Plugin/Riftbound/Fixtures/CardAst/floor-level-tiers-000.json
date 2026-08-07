@@ -1,0 +1,196 @@
+{
+ "schemaVersion": "2.148",
+ "cardId": "floor-level-tiers-000",
+ "computedFromRulesTextHash": null,
+ "abilities": [
+  {
+   "kind": "static",
+   "condition": {
+    "kind": "logical",
+    "op": "and",
+    "conditions": [
+     {
+      "kind": "comparison",
+      "operator": "greater_than_or_equal",
+      "left": {
+       "kind": "stat_ref",
+       "stat": "xp",
+       "of": {
+        "bindingId": null,
+        "determiner": "self",
+        "quantity": null,
+        "filter": {},
+        "zone": null
+       }
+      },
+      "right": {
+       "kind": "constant",
+       "amount": 3
+      }
+     },
+     {
+      "kind": "comparison",
+      "operator": "less_than",
+      "left": {
+       "kind": "stat_ref",
+       "stat": "xp",
+       "of": {
+        "bindingId": null,
+        "determiner": "self",
+        "quantity": null,
+        "filter": {},
+        "zone": null
+       }
+      },
+      "right": {
+       "kind": "constant",
+       "amount": 6
+      }
+     }
+    ]
+   },
+   "modifier": {
+    "kind": "cost_modifier",
+    "appliesTo": "own_play_cost",
+    "appliesToFilter": null,
+    "reductionPerMatch": [
+     {
+      "kind": "resource",
+      "resource": "energy",
+      "amount": 2,
+      "domain": null
+     },
+     {
+      "kind": "resource",
+      "resource": "power",
+      "amount": 1,
+      "domain": "calm"
+     }
+    ],
+    "reductionIsChoice": false,
+    "countedBy": null,
+    "minimumCost": null,
+    "linkedCostBinding": null,
+    "direction": "decrease"
+   }
+  },
+  {
+   "kind": "static",
+   "condition": {
+    "kind": "logical",
+    "op": "and",
+    "conditions": [
+     {
+      "kind": "comparison",
+      "operator": "greater_than_or_equal",
+      "left": {
+       "kind": "stat_ref",
+       "stat": "xp",
+       "of": {
+        "bindingId": null,
+        "determiner": "self",
+        "quantity": null,
+        "filter": {},
+        "zone": null
+       }
+      },
+      "right": {
+       "kind": "constant",
+       "amount": 6
+      }
+     },
+     {
+      "kind": "comparison",
+      "operator": "less_than",
+      "left": {
+       "kind": "stat_ref",
+       "stat": "xp",
+       "of": {
+        "bindingId": null,
+        "determiner": "self",
+        "quantity": null,
+        "filter": {},
+        "zone": null
+       }
+      },
+      "right": {
+       "kind": "constant",
+       "amount": 11
+      }
+     }
+    ]
+   },
+   "modifier": {
+    "kind": "cost_modifier",
+    "appliesTo": "own_play_cost",
+    "appliesToFilter": null,
+    "reductionPerMatch": [
+     {
+      "kind": "resource",
+      "resource": "energy",
+      "amount": 4,
+      "domain": null
+     },
+     {
+      "kind": "resource",
+      "resource": "power",
+      "amount": 2,
+      "domain": "calm"
+     }
+    ],
+    "reductionIsChoice": false,
+    "countedBy": null,
+    "minimumCost": null,
+    "linkedCostBinding": null,
+    "direction": "decrease"
+   }
+  },
+  {
+   "kind": "static",
+   "condition": {
+    "kind": "comparison",
+    "operator": "greater_than_or_equal",
+    "left": {
+     "kind": "stat_ref",
+     "stat": "xp",
+     "of": {
+      "bindingId": null,
+      "determiner": "self",
+      "quantity": null,
+      "filter": {},
+      "zone": null
+     }
+    },
+    "right": {
+     "kind": "constant",
+     "amount": 11
+    }
+   },
+   "modifier": {
+    "kind": "cost_modifier",
+    "appliesTo": "own_play_cost",
+    "appliesToFilter": null,
+    "reductionPerMatch": [
+     {
+      "kind": "resource",
+      "resource": "energy",
+      "amount": 6,
+      "domain": null
+     },
+     {
+      "kind": "resource",
+      "resource": "power",
+      "amount": 3,
+      "domain": "calm"
+     }
+    ],
+    "reductionIsChoice": false,
+    "countedBy": null,
+    "minimumCost": null,
+    "linkedCostBinding": null,
+    "direction": "decrease"
+   }
+  }
+ ],
+ "diagnostics": []
+}

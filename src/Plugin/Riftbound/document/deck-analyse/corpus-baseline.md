@@ -100,6 +100,20 @@ sépare donc pas les decks : il décrit le jeu. C'est cohérent avec ce que
 | `legality.format` | 26 | Le projet est mono-format : le champ existe et n'a jamais de valeur, ce qui est exactement l'aveu que [KPI 25](kpi-permission.md#kpi-25) voulait rendre visible. |
 | `legendProfile.{name, originId, championTagMatch}` | 1 | `Yi Proving Grounds`, dont l'import ne résout pas le Legend ([roadmap étape 1](roadmap.md#etape-1)). |
 
+<a id="diff-horodatage"></a>
+### Un diff qui n'est que l'horodatage se jette, il ne se commite pas
+
+`generatedAt` change à **chaque** régénération, y compris quand aucune distribution ne bouge. Le
+fichier est suivi dans git pour une raison précise — un diff signale qu'une réponse a bougé — et
+committer une ligne d'horodatage seule inverse ce signal : le journal du fichier montre alors une
+modification là où rien n'a changé, et la prochaine personne qui cherche « quand une distribution
+a-t-elle bougé » trouve du bruit.
+
+**La règle : régénérer, lire le diff, et le rejeter (`git checkout`) s'il se réduit à
+`generatedAt`.** La date de la dernière vérification n'est pas perdue pour autant — elle est dans
+le journal de l'étape qui l'a menée. Le premier cas est l'[étape 11](roadmap.md#etape-11) : 710
+chemins, 0 déplacé, un diff d'une ligne.
+
 <a id="passage-22"></a>
 ### Ce que deux listes de plus ont changé (20 → 22, 2026-08-04)
 

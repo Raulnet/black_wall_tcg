@@ -1,0 +1,55 @@
+{
+ "schemaVersion": "2.148",
+ "cardId": "floor-samename-000",
+ "computedFromRulesTextHash": null,
+ "abilities": [
+  {
+   "kind": "static",
+   "condition": null,
+   "modifier": {
+    "kind": "cost_modifier",
+    "appliesTo": "own_play_cost",
+    "appliesToFilter": null,
+    "reductionPerMatch": {
+     "kind": "resource",
+     "resource": "energy",
+     "amount": 2,
+     "domain": null
+    },
+    "reductionIsChoice": false,
+    "countedBy": {
+     "kind": "count",
+     "of": {
+      "bindingId": null,
+      "determiner": "each",
+      "quantity": null,
+      "filter": {
+       "cardTypeIds": [],
+       "tags": [],
+       "lacksTags": [],
+       "controller": null,
+       "namedConditions": [],
+       "lacksNamedConditions": [],
+       "hasKeywordIds": [],
+       "excludes": null,
+       "statComparisons": [],
+       "hasNamedTag": null,
+       "sharesNameWithSource": true
+      },
+      "zone": {
+       "zoneId": "trash",
+       "owner": {
+        "role": "controller"
+       }
+      },
+      "reference": null
+     }
+    },
+    "minimumCost": null,
+    "linkedCostBinding": null,
+    "direction": "decrease"
+   }
+  }
+ ],
+ "diagnostics": []
+}

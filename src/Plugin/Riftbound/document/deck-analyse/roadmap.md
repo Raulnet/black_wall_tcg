@@ -38,7 +38,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
 | [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | à faire |
-| [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **en cours** (2026-08-07) — grammaire [corrigée](#etape-11-onze) et [lecteur écrit](#etape-11-lecteur-ecrit) ; restent les gardes et la remesure ; [journal](etape-11-journal.md) |
+| [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **livrée** (2026-08-07) |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -936,11 +936,13 @@ consiste à lui donner un vocabulaire fermé et une place dans le dépôt, pas �
   sans quoi il refera l'erreur qu'elle a corrigée.
 
 <a id="etape-11"></a>
-## Étape 11 — le coût **imprimé** n'est pas le coût payé — cadrée
+## Étape 11 — le coût **imprimé** n'est pas le coût payé — **livrée** (2026-08-07)
 
-> **Le chemin est tenu à part**, dans [`etape-11-journal.md`](etape-11-journal.md) : le découpage
-> en tâches, la décision à trancher en ouverture, et ce que chacune vérifie. Cette section-ci porte
-> le cadrage et rien d'autre.
+> **Le journal de chantier a été replié ici et supprimé** (2026-08-07), selon son propre contrat :
+> il portait le chemin — six tâches, la décision à trancher en ouverture, ce que chacune a trouvé —
+> et il disparaît quand l'étape est livrée. Cette section porte donc le cadrage d'origine **et** ce
+> que la réalisation en a fait, dans cet ordre. Ce qui a été écarté du repliage est le découpage
+> lui-même : l'ordre des tâches était un sujet de l'étape, son résultat est ci-dessous.
 
 > **Hors prompt d'origine**, née d'une carte : `Rhasa the Sunderer`, coût imprimé **10**, dans une
 > liste dont 56 % des cartes sont payables au tour 1. Son texte dit *« I cost 1 less for each card
@@ -1063,8 +1065,9 @@ Les deux sites que cette section prévoyait rendent **exactement** les deux cart
 troisième — la queue de phrase que la méthode dépassait sans la regarder, un site que le cadrage
 n'avait pas demandé — en rend **neuf de plus** : quatre perdent une condition finale entière, deux
 perdent leur restriction de zone (par une branche écrite pour ça et **jamais atteinte**), trois
-perdent le mot `instead` et voient donc leurs paliers se cumuler au lieu de se remplacer. Détail
-carte par carte et vérification par mutation : [journal, tâche 1](etape-11-journal.md#t1-compte).
+perdent le mot `instead` et voient donc leurs paliers se cumuler au lieu de se remplacer. Le détail
+carte par carte est [plus bas](#etape-11-douze), la vérification par mutation
+[aussi](#etape-11-mutation).
 
 **Le sens de l'erreur est uniforme** : les onze font lire la carte moins chère qu'elle n'est.
 Ce que la section précédente appelait « en sens opposés » était une lecture de deux cartes ; sur
@@ -1088,17 +1091,146 @@ main — et le corriger dans le parseur partagé répare deux cartes qui n'ont p
 un **nouveau site** est apparu, `InEffectConditionParser::existenceQualifier`, 6 cartes : poser une
 condition partielle sans l'instrumenter aurait fait taire le journal sur `Keeper of Law` et publié
 une réponse incomplète comme complète — l'échec exact que cette étape existe pour fermer.
-Détail : [journal, tâche 2](etape-11-journal.md#t2-resultat).
+Détail : [les douze artefacts](#etape-11-douze), [le nom](#etape-11-nom), [le correctif
+partiel](#etape-11-partiel).
+
+<a id="etape-11-douze"></a>
+### Les douze artefacts corrigés, et les quatre défauts distincts
+
+Onze cartes fausses, plus `Spiderling` que le correctif du nom emporte : **12 artefacts sur 1 180**,
+et pas un de plus. Les trois compteurs du journal de run passent de 2/1/9 à 0/0/1.
+
+| Défaut | Ce qui est écrit maintenant |
+|---|---|
+| un compte d'**événement** rendu comme un compte de zone | `Battering Ram` : `event_count` sur `card_played`, acteur `controller`, portée `this_turn` — et son plancher `minimumCost` enfin lu, parce qu'il était derrière les quatre mots qu'on ne consommait pas |
+| zone **et** filtre de nom perdus | `sharesNameWithSource: true` + `zone: trash/controller` sur les trois cartes qui écrivent « with my name » |
+| une **condition finale** entière perdue | six `conditional` : deux pour la zone, trois pour une condition, [une branche morte réveillée](#etape-11-morte) |
+| `instead` perdu | paliers bornés — `[3,6)`, `[6,11)`, `[11,∞)` sur `Master Yi` ; le palier 16, qui est une permission et ne dit pas `instead`, n'est pas touché |
+
+<a id="etape-11-morte"></a>
+### Une branche morte, écrite pour un cas qu'elle n'atteignait pas
+
+`Void Drone` et `Drag Under` avaient un correctif écrit, commenté et argumenté : la clause
+*« to play from anywhere other than your hand »* devait produire un `conditional` niant
+`was_played_from_hand`. **Elle ne s'exécutait jamais.** Le pas qui consomme `to play` passe quarante
+lignes plus haut, donc la queue commence à `from` et ne pouvait pas égaler le motif de huit tokens
+attendu. Zéro diagnostic, un correctif présent, et l'artefact disant l'inverse de ce qu'il annonce.
+
+C'est la même erreur que le [piège des `costs` au pluriel](#etape-11-interdits) plus bas : une
+affirmation vérifiée contre une **intention** plutôt que contre une **sortie**. Elle a été trouvée
+par le site d'enregistrement que le cadrage n'avait pas demandé, pas par une relecture.
+
+<a id="etape-11-nom"></a>
+### Le nom d'une carte n'est pas son identifiant — 179 noms, 424 cartes
+
+`SelectorFilterNode.sharesNameWithSource` **existait déjà**, ajouté pour `Consuming Curse`
+(« for each card with **this** name in your trash ») et joignable depuis un seul point écrit à la
+main. Les trois cartes qui disent « **my** name » ne l'atteignaient pas et comptaient donc la trash
+entière. Le correctif est dans `TargetPhraseParser`, donc partagé : `Shadow Assassin` (qui perdait
+**aussi** sa zone) et `Spiderling` sont réparés au passage, alors qu'aucune des deux n'a de coût.
+
+**Ce champ ne peut pas se résoudre par un identifiant, et le corpus dit pourquoi** : 179 noms sont
+portés par plus d'un id, soit **424 cartes** — arts alternatifs et réimpressions. `Kai'Sa, Survivor`
+est `ogn-039-298`, `ogn-039a-298` et `ven-sp1-006` : mêmes règles, même nom, trois ids. Un lecteur
+qui clefferait par id en manquerait les deux tiers. C'est l'identité de la règle 103.2.b — « up to
+3 copies of the same **named** card » — et elle a deux conséquences hors grammaire :
+
+- `RiftboundDeckLegality::copyLimit` **comptait déjà par nom**, avec son raisonnement écrit
+  (« compter par id laisserait passer un deck illégal contenant six exemplaires du même sort en
+  deux éditions »), Chosen Champion inclus (103.2.b.1) et `Spiderling` exempté par la règle 002.
+  Rien à corriger ;
+- `RiftboundDeckCompositionBuilder` clefait la composition **par `originId`**. Un deck portant deux
+  impressions d'un même nom aurait donc été tiré comme deux populations hypergéométriques —
+  `P(2 exemplaires)` et `P(1)` là où le joueur en a trois. Aucun deck du corpus ne le déclenche
+  (mesuré en base : 0), et un test ne pouvait pas s'en assurer puisque `make db-test` n'importe pas
+  les listes. Constater la coïncidence aurait été plus faible que la supprimer : le regroupement se
+  fait désormais par nom, no-op aujourd'hui et juste le jour où ça ne l'est plus.
+
+La formulation se teste à **deux positions**, parce que le corpus l'écrit aux deux : avant la zone
+(`a card with my name IN YOUR TRASH`) et après le qualificatif de lieu (`each other unit you
+control HERE with my name`). Une seule position essayée d'abord a coûté son filtre à `Spiderling`,
+et c'est le **diff de corpus** qui l'a vu — aucun test, aucun rapport.
+
+<a id="etape-11-partiel"></a>
+### Un correctif partiel doit rester visible — le site `::existenceQualifier`
+
+`Keeper of Law` dit « if you control a battlefield **with exactly two units there** ».
+`InEffectConditionParser` lit la condition et **ignore le `consumed` de son parseur de cible**,
+exactement comme le faisait la réduction de coût : il en sort « if you control a battlefield », vrai
+bien plus souvent que la carte ne l'autorise.
+
+Poser le `conditional` sans rien d'autre aurait fait taire le journal sur cette carte et publié une
+réponse partielle comme une réponse complète — **le mode d'échec même de cette étape**. La branche a
+donc été instrumentée là où la perte a lieu, avant d'être utilisée : **6 cartes** sur tout le
+corpus, un chiffre que personne n'avait. Corriger cette condition-là n'est pas dans cette étape ;
+la mesurer, si.
+
+<a id="etape-11-reste"></a>
+### Ce qui reste ouvert : une carte, et c'est délibéré
+
+`Undying Loyalty` : « This costs [E]2 less **if you choose a Bird, Cat, Dog, or Poro** » — une
+condition portant sur un choix fait plus tard dans le même sort. `InEffectConditionParser` ne la
+reconnaît pas et rend un nœud `unresolved`.
+
+L'envelopper aurait échangé une perte silencieuse contre une régression de `report-unresolved`, qui
+est à zéro sur tout le corpus. Le branchement ne pose donc le `conditional` **que si la condition se
+résout**, et la carte reste une entrée chiffrée et nommée du journal de run. C'est aussi pourquoi le
+lecteur l'étiquette `no_gate_in_artifact` et **jamais « inconditionnelle »** : sa condition est
+imprimée sur la carte et absente de l'artefact, et écrire « inconditionnelle » transformerait un
+manque mesuré en affirmation fausse.
+
+<a id="etape-11-mutation"></a>
+### La discipline qui a tenu toute l'étape : la mutation
+
+Un site d'enregistrement vert ne prouve pas qu'il enregistre, un test vert ne prouve pas qu'il
+attrape. Chaque affirmation de cette étape a donc été vérifiée en **réintroduisant** le défaut :
+
+- neutraliser la branche `and enter ready` fait apparaître `Monch` dans `::trailingClause` — le
+  site réagit à une perte **nouvelle**, il ne récite pas une liste ;
+- vider la liste des queues reconnues allonge l'échantillon de `Battering Ram` **sans faire réagir
+  aucune autre carte** — la troncature sert donc à quelque chose ;
+- six défauts réintroduits dans le lecteur et la composition font rougir **six gardes distincts**,
+  et quatre mutations posées ensemble donnent exactement quatre échecs : aucun garde n'attrape le
+  défaut d'un autre, aucun ne dort.
+
+Une contre-vérification vaut mieux qu'une mutation quand elle est possible : le site `::minimumCost`
+a été confronté au corpus entier — **6 cartes énoncent un plancher de coût**, 5 le portent, seule
+`Battering Ram` ne l'avait pas. Le site était donc complet, ce qu'aucune mutation n'aurait dit.
+
+<a id="etape-11-gardes"></a>
+### Les gardes : des fixtures pour les formes, le corpus pour la réalité
+
+Douze tests, dans `RiftboundCostFloorReaderTest` et `RiftboundPrintingsShareOneNameTest`.
+
+La coupure n'est pas cosmétique : **les artefacts sont gitignorés**. Un garde qui ne vivrait que
+dans le balayage de corpus cesserait de garder sur un clone frais, en silence. Huit fixtures neuves
+portent donc les formes — une réduction échelonnée sur l'Energy, un plancher énoncé, un compte avec
+filtre de nom, une réduction de Power nommant un domaine étranger puis un domaine propre, trois
+paliers exclusifs, un compte borné par ses tags, une augmentation — et tournent partout.
+
+Le balayage, lui, affirme des **invariants** et non des valeurs : plancher jamais négatif, jamais
+au-dessus du coût imprimé, jamais publié sans que sa barrière soit nommée. Des valeurs dans un
+balayage devraient être réécrites à chaque extension ; elles vivent dans les fixtures.
 
 <a id="etape-11-lecteur-ecrit"></a>
 ### Le lecteur : un plancher et son fait générateur
 
 La question d'ouverture — modifier `isPayable` ou vivre sur un axe séparé — a été retirée par une
-mesure plutôt que tranchée par un arbitrage. Sur les **35 réductions du coût propre, 35 sont
-derrière une barrière que le hors-ligne ne peut pas franchir** : 17 une condition, 9 une quantité
-comptée, 5 un coût additionnel *optionnel* (donc un choix de joueur), 1 une statistique de plateau,
-2 un événement. La seule qui n'en a pas est `Undying Loyalty`, c'est-à-dire précisément la carte
-dont la condition est imprimée et [non représentable](#etape-11-onze).
+mesure plutôt que tranchée par un arbitrage :
+
+| Ce qui conditionne la réduction | nœuds | cartes |
+|---|---|---|
+| une **condition** | 17 | 12 |
+| une **quantité comptée** | 9 | 9 |
+| un **coût additionnel optionnel** — donc un choix du joueur | 5 | 4 |
+| une **statistique de plateau** | 1 | 1 |
+| un **événement déclencheur** | 2 | 2 |
+| **rien** | 1 | 1 |
+
+La dernière ligne est `Undying Loyalty`, c'est-à-dire précisément la carte dont la condition est
+imprimée et [non représentable](#etape-11-reste). **35 sur 35** : aucune réduction de ce corpus ne
+baisse un coût imprimé toute seule, et modifier `isPayable` aurait demandé d'inventer, pour chaque
+carte, l'hypothèse que ce projet interdit d'inventer.
 
 Aucune réduction ne baisse donc un coût imprimé toute seule, et modifier `isPayable` aurait demandé
 d'inventer 35 hypothèses. `RiftboundCostFloorReader` publie une **borne**, sur son propre axe,
@@ -1111,10 +1243,41 @@ Rhasa the Sunderer   E10/P1 =10  ->  E0/P1 =1   count x10 (zone=trash)
 Battering Ram         E5/P0 = 5  ->  E1/P0 =1   event x4  (card_played/this_turn)
 ```
 
-**Aucune valeur publiée ne bouge** : rien n'en dérive de probabilité, et c'est le point. Le détail,
-y compris les trois erreurs que le passage sur les 29 cartes a corrigées — des paliers cumulés, un
-compte borné traité comme infini, un `needed` aveugle au Power — est dans le
-[journal](etape-11-journal.md#t3-plancher).
+**Aucune valeur publiée ne bouge** : rien n'en dérive de probabilité, et c'est le point. Les trois
+erreurs que le passage sur les 29 cartes a corrigées — des paliers cumulés, un compte borné traité
+comme infini, un `needed` aveugle au Power — sont [juste après](#etape-11-lecteur-faux).
+
+<a id="etape-11-lecteur-faux"></a>
+### Écrire le lecteur ne suffisait pas ; le passer sur les 29 cartes, si
+
+Trois erreurs de sa première version, aucune trouvée par relecture, **toutes dans le même sens** —
+un plancher trop bas, c'est-à-dire une carte trop bon marché.
+
+| Ce qui n'allait pas | Ce que ça donnait | Corrigé en |
+|---|---|---|
+| les paliers `[Level N]` étaient **cumulés** | `Master Yi` à **0** au lieu de 6, `Concentrate` à 0 au lieu de 1 | ne retenant que le **meilleur** palier : les avoir rendus disjoints dans la grammaire ne sert à rien si le lecteur les resomme |
+| tout compte était traité comme **non borné** | `Daisy!` à 0 alors que la carte compte **4 tags nommés** et ne peut pas descendre sous 5 | lisant le plafond que `tag_coverage_count` énonce |
+| `needed` ne suivait que l'**Energy** | rien pour `Commander Ledros`, qui réduit du **Power** | suivant la monnaie qui bouge réellement |
+
+La première est la plus instructive : c'est le défaut `instead` de la grammaire, rejoué une couche
+plus haut par le code même qui devait en profiter.
+
+<a id="etape-11-remesure"></a>
+### Ce que l'étape a déplacé dans les valeurs publiées : **rien**, et c'est le résultat
+
+`make deck-remeasure` : 384 valeurs, 384 conformes, **0 écart**. `make deck-baseline` : 710 chemins
+distribués sur 34 decks, **0 déplacé** — le diff se réduisait à `generatedAt` et a été rejeté, ce
+qui a donné [sa règle](corpus-baseline.md#diff-horodatage) à ce cas.
+
+Un zéro peut vouloir dire « rien n'était en jeu ». Ce n'est pas le cas ici : **6 des 12 cartes
+corrigées sont jouées** dans le corpus, dont `Spiderling` à **23 exemplaires**, et son compte de
+Might a changé de sens. Aucune valeur ne bouge parce qu'**aucun KPI ne lit la profondeur qui a
+changé** — `mightModifiers` enregistre le sens d'un modificateur, jamais son ensemble compté
+([étape 8](#etape-8)), et rien ne lit un `cost_modifier`, ce qui était le constat d'ouverture.
+
+C'est donc la mesure de ce que l'étape affirmait : la connaissance est écrite, la couche qui publie
+ne la lit pas. Ces correctifs cessent d'être sans effet le jour où un lecteur les consomme — le
+playbook de l'[étape 10](#etape-10).
 
 <a id="etape-11-trash"></a>
 ### La trash n'est pas un compteur, c'est une ressource disputée
@@ -1141,6 +1304,7 @@ C'est noté ici comme une **limite du périmètre**, pas comme un livrable : lir
 faisable, arbitrer la dépense d'une ressource entre deux consommateurs est une décision, donc de
 la simulation.
 
+<a id="etape-11-interdits"></a>
 ### Ce que l'étape n'autorise pas
 
 - **Soustraire du coût converti.** Voir ci-dessus : c'est l'erreur qui rend une carte gratuite.

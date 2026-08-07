@@ -96,6 +96,19 @@ final class RiftboundDeckCompositionBuilder
      * index only guards deck + card + section), so quantities are summed rather than
      * overwritten.
      *
+     * **And "the same card" means the same NAME, not the same id.** 179 names of the corpus are
+     * borne by more than one id — 424 cards — because alternative arts and reprints across sets
+     * are the same card with the same rules: `Kai'Sa, Survivor` is `ogn-039-298`, `ogn-039a-298`
+     * and `ven-sp1-006`. Rule 103.2.b counts them together ("up to 3 copies of the same **named**
+     * card"), `RiftboundDeckLegality` already does, and a hypergeometric population that split
+     * them would answer for 2 copies and 1 instead of for 3.
+     *
+     * No deck of the corpus triggers this today — the importer resolves a deck-list name to a
+     * single printing, verified against the database: 0 decks holding two ids of one name. The
+     * merge is here so that the day one does, the answer is right rather than quietly halved.
+     * The surviving key is the first printing's id, so payload keys keep the shape every caller
+     * already reads.
+     *
      * @param array<string, array{card: CardRiftbound, quantity: int}> $cards
      */
     private function addCard(array &$cards, CardRiftbound $card, int $quantity): void
@@ -109,6 +122,15 @@ final class RiftboundDeckCompositionBuilder
             $cards[$originId]['quantity'] += $quantity;
 
             return;
+        }
+
+        $name = (string) $card->getName();
+        foreach ($cards as $key => $entry) {
+            if ($name !== '' && (string) $entry['card']->getName() === $name) {
+                $cards[$key]['quantity'] += $quantity;
+
+                return;
+            }
         }
 
         $cards[$originId] = ['card' => $card, 'quantity' => $quantity];
