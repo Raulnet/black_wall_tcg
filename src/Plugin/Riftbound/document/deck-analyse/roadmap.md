@@ -38,7 +38,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
 | [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | à faire |
-| [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **en cours** (2026-08-07) — grammaire [instrumentée puis corrigée](#etape-11-onze), 12 artefacts, reste le lecteur ; [journal](etape-11-journal.md) |
+| [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **en cours** (2026-08-07) — grammaire [corrigée](#etape-11-onze) et [lecteur écrit](#etape-11-lecteur-ecrit) ; restent les gardes et la remesure ; [journal](etape-11-journal.md) |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -1089,6 +1089,32 @@ un **nouveau site** est apparu, `InEffectConditionParser::existenceQualifier`, 6
 condition partielle sans l'instrumenter aurait fait taire le journal sur `Keeper of Law` et publié
 une réponse incomplète comme complète — l'échec exact que cette étape existe pour fermer.
 Détail : [journal, tâche 2](etape-11-journal.md#t2-resultat).
+
+<a id="etape-11-lecteur-ecrit"></a>
+### Le lecteur : un plancher et son fait générateur
+
+La question d'ouverture — modifier `isPayable` ou vivre sur un axe séparé — a été retirée par une
+mesure plutôt que tranchée par un arbitrage. Sur les **35 réductions du coût propre, 35 sont
+derrière une barrière que le hors-ligne ne peut pas franchir** : 17 une condition, 9 une quantité
+comptée, 5 un coût additionnel *optionnel* (donc un choix de joueur), 1 une statistique de plateau,
+2 un événement. La seule qui n'en a pas est `Undying Loyalty`, c'est-à-dire précisément la carte
+dont la condition est imprimée et [non représentable](#etape-11-onze).
+
+Aucune réduction ne baisse donc un coût imprimé toute seule, et modifier `isPayable` aurait demandé
+d'inventer 35 hypothèses. `RiftboundCostFloorReader` publie une **borne**, sur son propre axe,
+exactement comme `payable` au [KPI 20](kpi-permission.md#kpi-20) et `maxUses` à la borne d'usage :
+le coût si la réduction est pleinement active, **et ce qu'il faut pour l'atteindre**. Un plancher
+seul serait creux — « Rhasa coûte 1 » est faux sans « avec dix cartes au trash ».
+
+```
+Rhasa the Sunderer   E10/P1 =10  ->  E0/P1 =1   count x10 (zone=trash)
+Battering Ram         E5/P0 = 5  ->  E1/P0 =1   event x4  (card_played/this_turn)
+```
+
+**Aucune valeur publiée ne bouge** : rien n'en dérive de probabilité, et c'est le point. Le détail,
+y compris les trois erreurs que le passage sur les 29 cartes a corrigées — des paliers cumulés, un
+compte borné traité comme infini, un `needed` aveugle au Power — est dans le
+[journal](etape-11-journal.md#t3-plancher).
 
 <a id="etape-11-trash"></a>
 ### La trash n'est pas un compteur, c'est une ressource disputée

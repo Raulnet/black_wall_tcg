@@ -26,7 +26,7 @@ git log --oneline -8
 | [0](#t0) | Ce qui est déjà mesuré, et qu'il ne faut pas re-dériver | **fait** (2026-08-06) |
 | [1](#t1) | **Instrumenter avant de corriger** | **fait** (2026-08-07) — l'attendu était 2 cartes, [c'en est 11](#t1-compte) |
 | [2](#t2) | Corriger la grammaire — ~~deux cartes, deux défauts~~ **11 cartes, quatre défauts** | **fait** (2026-08-07) — [12 artefacts, 1 reste](#t2-resultat) |
-| [3](#t3) | Écrire le lecteur | à faire — **une décision en ouverture** |
+| [3](#t3) | Écrire le lecteur | **fait** (2026-08-07) — [la décision d'ouverture s'est retirée d'elle-même](#t3-decision) |
 | [4](#t4) | Les gardes | à faire |
 | [5](#t5) | Remesurer ce que ça déplace | à faire |
 
@@ -275,35 +275,75 @@ l'importeur et écrite nulle part ; elle devient un garde en [tâche 4](#t4).
 ---
 
 <a id="t3"></a>
-## 3. Écrire le lecteur — à faire
+## 3. Écrire le lecteur — **fait** (2026-08-07)
 
 <a id="t3-decision"></a>
-### La décision à prendre en ouverture de séance
+### La décision d'ouverture, et la mesure qui l'a retirée
 
-**Le lecteur modifie-t-il `isPayable`, ou ajoute-t-il un champ à côté ?**
+La question posée était : **le lecteur modifie-t-il `isPayable`, ou ajoute-t-il un champ à côté ?**
+Une mesure préalable l'a tranchée sans qu'on ait à arbitrer. Sur les **35 réductions du coût
+propre**, voici ce qui les conditionne :
 
-| | Ce que ça implique |
-|---|---|
-| **modifier `isPayable`** | déplace des valeurs publiées de trois KPI **et** la ligne de base — dans le bon sens (les chiffres actuels sont des planchers) mais à assumer et à remesurer |
-| **un champ séparé** | la discipline que `maxUses` a inaugurée : une réponse d'une autre nature vit sur son propre axe |
+| Ce qui la conditionne | nœuds | cartes |
+|---|---|---|
+| une **condition** | 17 | 12 |
+| une **quantité comptée** | 9 | 9 |
+| un **coût additionnel optionnel** — donc un choix du joueur | 5 | 4 |
+| une **statistique de plateau** | 1 | 1 |
+| un **événement déclencheur** | 2 | 2 |
+| **rien** | 1 | 1 |
 
-L'argument pour le champ séparé : une réduction a **trois parties** — le montant et la monnaie sont
-dans l'AST et se dérivent, **si elle s'applique** est un état de partie, donc une hypothèse
-d'appelant ([les hypothèses inertes](limits.md#hypotheses-inertes)). Replier un plafond dans une
-probabilité est exactement ce que le [KPI 20](kpi-permission.md#kpi-20) refuse avec `payable` et le
-[KPI 13](kpi-supply.md#kpi-13) avec `scaledCards`.
+La dernière ligne est `Undying Loyalty`, c'est-à-dire précisément la carte dont on sait que la
+condition existe et [n'est pas représentable](#t2-reste). **35 sur 35** : aucune réduction de ce
+corpus ne baisse un coût imprimé toute seule. Modifier `isPayable` aurait donc demandé d'inventer,
+pour chaque carte, l'hypothèse que le projet interdit d'inventer — l'option ne survit pas au
+chiffre. Le lecteur vit sur son propre axe, comme `payable` et `maxUses`.
 
-**Cette décision fixe la taille de la tâche.** À trancher avant d'écrire, pas pendant.
+<a id="t3-plancher"></a>
+### Ce qu'il rend : un plancher **et son fait générateur**
 
-### Ce qu'il rend
+Une borne seule serait creuse. Dire que Rhasa coûte 1 sans dire « avec dix cartes au trash » n'est
+pas une information, c'est un piège — et c'est exactement ce dont l'[étape 10](roadmap.md#etape-10)
+aura besoin. `RiftboundCostFloor` porte donc les deux, `RiftboundCostFloorReader` les calcule.
 
-- [ ] Les composantes réduites **`(E′, P′)`**, jamais un scalaire converti. Le converti se
+- [x] Les composantes réduites **`(E′, P′)`**, jamais un scalaire converti. Le converti se
       recalcule ensuite par `max(E′, P′)`.
-- [ ] Le **domaine** d'une réduction de Power est conservé : réduire « 1 Power de Chaos » n'est pas
-      réduire « 1 rune ».
-- [ ] La part **échelonnée** est séparée de la part **plate** : la première dépend d'une quantité de
-      partie, la seconde non.
-- [ ] `minimumCost` est un plancher et s'applique en dernier.
+- [x] Le **domaine** d'une réduction de Power est conservé : une réduction nommant un domaine que
+      la carte n'a pas ne réduit rien (164.2.b.1).
+- [x] La part échelonnée est séparée de la part plate — par `drivers`, qui nomme la barrière.
+- [x] `minimumCost` est un plancher et s'applique **en dernier**.
+
+Sur les 29 cartes du corpus qui réduisent leur propre coût :
+
+```
+Rhasa the Sunderer      E10/P1 =10  ->  E0/P1 =1    count x10 (zone=trash)
+Battering Ram            E5/P0 = 5  ->  E1/P0 =1    event x4  (card_played/this_turn)
+Master Yi, Unstoppable  E12/P3 =12  ->  E6/P0 =6    level     (xp>=11)
+Daisy!                   E9/P2 = 9  ->  E5/P2 =5    count x4  (tags=Bird,Cat,Dog,Poro)
+Sky Splitter             E8/P1 = 8  ->  E0/P1 =1    stat      (might)
+Undying Loyalty          E2/P1 = 2  ->  E0/P1 =1    no_gate_in_artifact
+```
+
+`Rhasa` rend **1 rune de son domaine**, jamais 0 : c'est le cas de référence de l'étape, et il
+n'est juste que parce que les deux monnaies sont réduites séparément.
+
+<a id="t3-trouve"></a>
+### Trois choses que la première version se trompait, et que le corpus a dites
+
+Écrire le lecteur ne suffisait pas ; le passer sur les 29 cartes, si. Chacune de ces erreurs
+rendait un plancher **trop bas**, c'est-à-dire une carte trop bon marché — la direction dont toute
+cette étape se méfie.
+
+| Ce qui n'allait pas | Ce que ça donnait | Corrigé en |
+|---|---|---|
+| les paliers `[Level N]` étaient **cumulés** | `Master Yi` à **0** au lieu de 6, `Concentrate` à 0 au lieu de 1 | ne retenant que le **meilleur** palier : la [tâche 2(d)](#t2-resultat) a rendu leurs conditions disjointes, les sommer les rejouait une couche plus haut |
+| tout compte était traité comme **non borné** | `Daisy!` à 0 alors que la carte compte **4 tags nommés** et ne peut pas descendre sous 5 | lisant le plafond que `tag_coverage_count` énonce |
+| `needed` ne suivait que l'**Energy** | rien pour `Commander Ledros`, qui réduit du **Power** | suivant la monnaie qui bouge réellement |
+
+Et un choix de vocabulaire qui n'est pas cosmétique : une réduction sans barrière visible est
+étiquetée **`no_gate_in_artifact`**, jamais « inconditionnelle ». La seule carte concernée est
+`Undying Loyalty`, dont la condition est imprimée sur la carte et absente de l'artefact. Écrire
+« inconditionnelle » aurait transformé un manque mesuré en affirmation fausse.
 
 ---
 

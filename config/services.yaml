@@ -18,6 +18,12 @@ services:
         arguments:
             $cardAstDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Knowledge/CardAst'
 
+    # Le plancher de coût : ce qu'une carte peut coûter au mieux, et ce qu'il faut pour
+    # l'atteindre. Une BORNE, sur son propre axe — aucun KPI n'en dérive de probabilité
+    # (`document/deck-analyse/roadmap.md#etape-11`). Autowirable, mais déclaré ici à côté du
+    # lecteur d'artefacts dont il dépend, pour que les deux se lisent ensemble.
+    App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCostFloorReader: ~
+
     # État du pipeline affiché par l'accueil (docs/getdesign.md §8.4). Le journal est
     # réécrit à CHAQUE `riftbound:ast:generate` et vit dans var/ (non versionné) : son
     # absence est un cas nominal sur un clone frais, traité comme tel par le service.
