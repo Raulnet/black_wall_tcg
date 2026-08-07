@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Ast\Grammar;
 
+use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalToken;
 use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
 
@@ -38,8 +39,28 @@ use App\Plugin\Riftbound\Ast\Lexing\LexicalTokenType;
  */
 final class DynamicCostReductionParser
 {
+    /**
+     * The clause shapes this class recognises AFTER a "for each <count>" phrase, as canonical
+     * token runs. They mark where a counted-set qualifier ENDS: everything before one of these
+     * that the target parser did not consume is a lost qualifier, everything from one of these
+     * on is a clause with a home of its own.
+     *
+     * Without this list the countedSet site would fire on every card whose count phrase is
+     * legitimately followed by a minimum ("for each of your units, to a minimum of [E]1") and
+     * report a loss where there is none.
+     *
+     * @var list<list<string>>
+     */
+    private const RECOGNISED_TRAILERS = [
+        ['to', 'a', 'minimum'],
+        ['to', 'play', 'from'],
+        ['and', 'entered_board'],
+    ];
+
     public function __construct(
         private readonly TargetPhraseParser $targetParser,
+        /** Null outside the generator; see AstDiscardJournal. */
+        private readonly ?AstDiscardJournal $discardJournal = null,
     ) {
     }
 
@@ -124,6 +145,7 @@ final class DynamicCostReductionParser
 
         $countedBy = null;
         $linkedCostBinding = null;
+        $countedSetNarrowed = false;
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($words, $i));
         if (array_slice($canon, 0, 2) === ['for', 'each']) {
             $rest = array_slice($canon, 2);
@@ -166,6 +188,20 @@ final class DynamicCostReductionParser
                 }
                 $countedBy = ['kind' => 'count', 'of' => $targetMatch['target']];
                 $i += 2 + $targetMatch['consumed'];
+                $lostQualifier = $this->qualifierBefore(array_slice($rest, $targetMatch['consumed']));
+                $countedSetNarrowed = $lostQualifier !== [];
+                if ($lostQualifier !== []) {
+                    // The counted set is now WIDER than the card says, and the artifact shows
+                    // nothing of it: "for each card with my name in your trash" builds a count
+                    // over a filter with no zone and no name (Shadowblade Lurker), which counts
+                    // the whole trash. The direction matters — this site always makes a card
+                    // look CHEAPER than it is, never dearer.
+                    $this->discardJournal?->record(
+                        'DynamicCostReductionParser::countedSet',
+                        'a qualifier on the counted set is dropped, so the count is taken over a wider set than the text names',
+                        implode(' ', $lostQualifier),
+                    );
+                }
             }
         }
 
@@ -235,6 +271,21 @@ final class DynamicCostReductionParser
             'direction' => $direction,
         ];
 
+        // A floor the card states and the node does not carry. `minimumCost` is a field of the
+        // schema that stays null, which is the one loss NONE of the three health reports can
+        // see: report-unresolved needs a node that failed to build, report-unparsed needs
+        // leftover words in `_unparsedContext`, and neither looks for a field left null that
+        // should have been filled. Reached here when the minimum clause sits behind something
+        // this method stopped at — Battering Ram's count phrase, today.
+        $sentenceCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if ($minimumCost === null && $this->indexOfRun($sentenceCanon, ['to', 'a', 'minimum']) !== null) {
+            $this->discardJournal?->record(
+                'DynamicCostReductionParser::minimumCost',
+                'the card states a floor on the reduced cost and the node keeps minimumCost null, so the card reads cheaper than it can ever be',
+                implode(' ', array_slice($sentenceCanon, $i)),
+            );
+        }
+
         // "I cost [Energy]2 less to play from anywhere other than your
         // hand." (Void Drone sfd-010-221; Drag Under sfd-164-221, the only 2
         // corpus cards with this shape) - previously this trailing clause
@@ -287,7 +338,58 @@ final class DynamicCostReductionParser
             return $modifier;
         }
 
+        // Everything else this method walked past. The two trailers above return before this
+        // point because they ARE represented; what is left here is the looseness the Monch fix
+        // named without pricing ("6 other corpus cards whose trailing clauses this method
+        // already tolerates in ways not fully understood"). Skipped when the counted-set site
+        // already fired: `$i` never advanced past that qualifier, so the same words would be
+        // counted a second time here and both sites would read inflated.
+        if ($tailCanon !== [] && !$countedSetNarrowed) {
+            $this->discardJournal?->record(
+                'DynamicCostReductionParser::trailingClause',
+                'a clause after the reduction is consumed without being represented, so the modifier reads as unconditional',
+                implode(' ', $tailCanon),
+            );
+        }
+
         return $modifier;
+    }
+
+    /**
+     * The part of an unconsumed run that precedes the next clause this class knows how to read,
+     * i.e. the words that were qualifying the counted set and are now gone. Everything from a
+     * RECOGNISED_TRAILERS run onwards belongs to another clause and is not this site's loss.
+     *
+     * @param list<string> $leftover canonical tokens the target parser did not consume
+     * @return list<string>
+     */
+    private function qualifierBefore(array $leftover): array
+    {
+        $end = count($leftover);
+        foreach (self::RECOGNISED_TRAILERS as $trailer) {
+            $at = $this->indexOfRun($leftover, $trailer);
+            if ($at !== null && $at < $end) {
+                $end = $at;
+            }
+        }
+
+        return array_slice($leftover, 0, $end);
+    }
+
+    /**
+     * @param list<string> $haystack
+     * @param list<string> $run
+     */
+    private function indexOfRun(array $haystack, array $run): ?int
+    {
+        $last = count($haystack) - count($run);
+        for ($at = 0; $at <= $last; $at++) {
+            if (array_slice($haystack, $at, count($run)) === $run) {
+                return $at;
+            }
+        }
+
+        return null;
     }
 
     /** Exposed for StaticAbilityParser's friendly/enemy cost-split special case (Vex, Cheerless), which needs the same Symbol->ResourceCostNode conversion without going through this class's own "less"-only grammar. */

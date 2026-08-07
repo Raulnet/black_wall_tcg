@@ -96,7 +96,7 @@ final class AstAssemblerFactory
             $tagLookup,
         );
         $modifierGrantParser = new ModifierGrantParser($keywordLookup, $targetPhraseParser);
-        $costReductionParser = new DynamicCostReductionParser($targetPhraseParser);
+        $costReductionParser = new DynamicCostReductionParser($targetPhraseParser, $discardJournal);
         $statRefValueParser = new StatRefValueParser($targetPhraseParser);
         $conditionParser = new InEffectConditionParser($targetPhraseParser);
         $effectSubjectParser = new EffectSubjectParser();

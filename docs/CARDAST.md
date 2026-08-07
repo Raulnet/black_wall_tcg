@@ -203,10 +203,19 @@ trajectoire, pour savoir si l'effort paie encore :
 | Sites de rejet volontaire | — | 3 | 0 | 0 |
 | Nœuds non résolus | 0 | 0 | 0 | 0 |
 
-**`report-gaps` renvoie zéro sur ses neuf catégories**, contre 217 lignes au début de la 2e
-série. `--fail-on-find` sort donc en 0, ce qui en fait un garde-fou utilisable en CI — et,
-comme `report-unresolved` avant lui, **un rapport à zéro ne crédite plus rien** : il ne peut
-qu'attraper une régression. La métrique qui bouge est désormais celle qu'aucun rapport ne
+`report-gaps` est resté à zéro sur ses neuf catégories jusqu'au 2026-08-07, contre 217 lignes
+au début de la 2e série — et, comme `report-unresolved` avant lui, **un rapport à zéro ne
+crédite rien** : il ne peut qu'attraper une régression.
+
+**Il en compte trois aujourd'hui, et c'est un gain, pas une régression.** Ce sont trois sites
+de `SILENT_DISCARD` posés exprès sur la grammaire de réduction de coût
+([étape 11](../src/Plugin/Riftbound/document/deck-analyse/roadmap.md#etape-11-onze)) : la
+régénération qui les a introduits n'a changé **aucun** des 1 180 artefacts. Deux cartes étaient
+connues fausses par lecture, le journal en a dit **onze**. Tant que la grammaire n'est pas
+corrigée, ce compte est ce qu'il faut faire **baisser** — et `--fail-on-find` sort donc en
+échec sur `report-gaps`, ce qu'aucune cible du `Makefile` n'utilise.
+
+Cela ne change pas où se joue le progrès : la métrique qui bouge reste celle qu'aucun rapport ne
 produit — la justesse sémantique — et le seul instrument qui la mesure est
 `SemanticCompletenessTest`, qui affirme des **valeurs**.
 

@@ -24,8 +24,8 @@ git log --oneline -8
 | # | Tâche | État |
 |---|---|---|
 | [0](#t0) | Ce qui est déjà mesuré, et qu'il ne faut pas re-dériver | **fait** (2026-08-06) |
-| [1](#t1) | **Instrumenter avant de corriger** | à faire |
-| [2](#t2) | Corriger la grammaire — deux cartes, deux défauts distincts | à faire |
+| [1](#t1) | **Instrumenter avant de corriger** | **fait** (2026-08-07) — l'attendu était 2 cartes, [c'en est 11](#t1-compte) |
+| [2](#t2) | Corriger la grammaire — ~~deux cartes, deux défauts~~ **11 cartes, quatre défauts** | à faire |
 | [3](#t3) | Écrire le lecteur | à faire — **une décision en ouverture** |
 | [4](#t4) | Les gardes | à faire |
 | [5](#t5) | Remesurer ce que ça déplace | à faire |
@@ -65,7 +65,7 @@ est `['costModifiers', 'costs', 'effect', 'kind', 'permissiveKeywordIds', 'useRe
 ---
 
 <a id="t1"></a>
-## 1. Instrumenter avant de corriger — à faire
+## 1. Instrumenter avant de corriger — **fait** (2026-08-07)
 
 **Cette tâche ne répare rien, et c'est délibéré.**
 
@@ -74,38 +74,111 @@ fausses. Ce n'est pas un défaut des rapports : la branche qui laisse tomber ces
 câblée à `AstDiscardJournal`. Le `CLAUDE.md` racine énonce déjà la règle — *« si vous ajoutez une
 branche qui consomme et ne stocke rien, enregistrez-la là, ou la perte redevient invisible »*.
 
-- [ ] Câbler la branche `cost_modifier` à `AstDiscardJournal` (`Ast/Diagnostics/`) : un site
-      d'enregistrement pour un `minimumCost` non repris, un pour un ensemble compté vide.
-- [ ] Régénérer, puis lire `report-gaps` et compter les `SILENT_DISCARD`.
-- [ ] **Vérifier par mutation** que le journal parle, comme pour le garde de l'axe des valeurs
-      simulées ([étape 6, tâche 7](etape-6-journal.md#t7-balayage)).
+`DynamicCostReductionParser` prend donc un `AstDiscardJournal` optionnel comme les trois parseurs
+déjà instrumentés, câblé par `AstAssemblerFactory` et nul partout ailleurs. **Trois sites** et non
+deux : les deux annoncés, plus celui qui a tout révélé.
 
-**L'attendu est deux cartes. Si le compte est plus élevé, c'est lui le vrai chiffre**, et il change
-la taille de la tâche 2. C'est exactement pourquoi l'instrumentation précède la correction :
-l'étape 6 a payé 77 cartes pour apprendre qu'un `skip` non instrumenté coûte plus cher qu'il n'en a
-l'air.
+| Site | Ce qu'il enregistre |
+|---|---|
+| `::countedSet` | un qualificatif de l'ensemble compté que `TargetPhraseParser` n'a pas consommé |
+| `::minimumCost` | la phrase énonce un plancher et le nœud garde `minimumCost: null` |
+| `::trailingClause` | tout ce que la méthode a dépassé après avoir construit le modificateur |
+
+Le troisième n'était pas demandé. Il l'a été parce que la méthode se terminait par un
+`return $modifier` qui ne regardait jamais ce qui restait — et le commentaire du correctif Monch
+nommait déjà cette perte sans jamais la chiffrer (« 6 other corpus cards … in ways not fully
+understood »).
+
+**Régénération strictement no-op** : 0 fichier différent sur 1 180, 100 % des cartes résolues,
+`report-unresolved` et `report-unparsed` toujours à zéro. Instrumenter n'a rien déplacé, ce qui est
+la condition pour croire ce que le journal dit ensuite.
+
+<a id="t1-compte"></a>
+### Le compte : 11 cartes, pas 2
+
+```
+DynamicCostReductionParser::trailingClause   9 cartes / 11 occ.
+DynamicCostReductionParser::countedSet       2 cartes /  2 occ.
+DynamicCostReductionParser::minimumCost      1 carte  /  1 occ.
+```
+
+Les deux premiers sites confirment exactement l'attendu — `Battering Ram` (sfd-012-221) et
+`Shadowblade Lurker` (ven-096-166) pour l'ensemble compté, `Battering Ram` seul pour le plancher.
+**Le troisième est le vrai chiffre de l'étape**, et il triple la tâche 2 :
+
+| Perte | Cartes | Effet sur l'artefact |
+|---|---|---|
+| une **condition** finale entière | `Production Surge` sfd-076-221, `Shock Blast` ven-059-166, `Undying Loyalty` unl-168-219, `Keeper of Law` ven-119-166 | la réduction se lit **inconditionnelle** |
+| la restriction **de zone** | `Void Drone` sfd-010-221, `Drag Under` sfd-164-221 | idem — et [la branche écrite pour l'attraper est morte](#t1-morte) |
+| `instead` | `Master Yi, Unstoppable` unl-059-219 et unl-059a-219, `Concentrate` unl-091-219 | deux `static` aux conditions **emboîtées** (XP ≥ 6 et XP ≥ 11) et rien ne dit que la seconde remplace la première : à 11 XP un lecteur les **cumule** |
+
+Vérifié dans les artefacts, pas déduit du journal : `sfd-010-221` est bien un `static` à
+`condition: null`, `sfd-076-221` un `cost_modifier` posé dans une `sequence` sans condition nulle
+part, `unl-091-219` deux `static` indépendants.
+
+**Les onze se trompent dans le même sens** — chacune fait lire la carte **moins chère** qu'elle
+n'est. C'est la confirmation empirique de ce que le cadrage affirmait : les valeurs publiées sont
+des planchers.
+
+<a id="t1-morte"></a>
+### Une branche morte, trouvée par le site qu'on n'avait pas demandé
+
+`Void Drone` et `Drag Under` ont un correctif écrit, commenté et argumenté : la clause
+*« to play from anywhere other than your hand »* devait produire un `conditional` niant
+`was_played_from_hand`. Elle ne s'exécute jamais. Le pas qui consomme `to play` juste après le mot
+de direction passe **avant** la comparaison, donc la queue commence à `from` et ne peut pas égaler
+le motif de huit tokens que la branche attend.
+
+Zéro diagnostic, un correctif présent, et l'inverse de ce qu'il annonce dans l'artefact. C'est le
+même genre que la [tâche 0](#t0-piege) : une affirmation vérifiée contre une intention plutôt que
+contre la sortie.
+
+<a id="t1-mutation"></a>
+### Vérifié par mutation, pas par lecture
+
+Comme pour le garde de l'axe des valeurs simulées ([étape 6, tâche 7](etape-6-journal.md#t7-balayage)) :
+
+- neutraliser la branche `and enter ready` fait **apparaître** `Monch` (unl-035-219) dans
+  `::trailingClause` avec l'échantillon `and entered_board ready` — le site réagit donc à une perte
+  **nouvelle**, il ne récite pas une liste ;
+- vider la liste des queues reconnues allonge l'échantillon de `Battering Ram` de
+  `to a minimum of energy` **et ne fait réagir aucune autre carte** — la troncature sert donc à
+  quelque chose, et aucune carte du corpus ne fait aujourd'hui suivre un compte d'un plancher
+  légitime.
+
+Contre-vérification du site `::minimumCost` sur le corpus entier plutôt que par mutation :
+**6 cartes énoncent un plancher de coût**, 5 le portent dans leur artefact
+(`Herald of Scales`, `Eager Apprentice`, `Applied Researchers`, `Vex, Cheerless`, `Stargazer`),
+`Battering Ram` seule ne l'a pas. Le site est donc complet pour ce parseur, et le plancher des
+autres passe par d'autres chemins qui, eux, le gardent.
 
 ---
 
 <a id="t2"></a>
 ## 2. Corriger la grammaire — à faire
 
-Deux cartes, **deux défauts distincts**, et ils se trompent en sens opposés — donc pas un
-correctif unique.
+**11 cartes, quatre défauts distincts** — le cadrage en annonçait deux, la [tâche 1](#t1-compte) a
+donné le vrai chiffre. Ils ne se règlent pas d'un correctif commun : les deux premiers sont un
+choix de branche dans le compte, les deux autres une clause finale jamais lue.
 
-| Carte | Texte | Perdu | Nature |
+| # | Défaut | Cartes | Ce qu'il faut |
 |---|---|---|---|
-| `Battering Ram` | « for each card **you've played this turn**, to a minimum of 1 » | `minimumCost` **et** l'ensemble compté | un compte d'**événement** rendu comme un compte de zone |
-| `Shadowblade Lurker` | « for each card **with my name in your trash** » | zone **et** filtre de nom | surcompte la trash entière |
+| a | compte d'**événement** rendu comme un compte de zone, `minimumCost` perdu au passage | `Battering Ram` | `Needlessly Large Yordle` fait déjà `event_count` sur une formulation voisine — **choisir la bonne branche**, pas ajouter une capacité |
+| b | zone **et** filtre de nom perdus → surcompte la trash entière | `Shadowblade Lurker` | le qualificatif est dans le texte, `TargetPhraseParser` ne le consomme pas |
+| c | **condition finale** entière perdue → réduction inconditionnelle | `Production Surge`, `Shock Blast`, `Undying Loyalty`, `Keeper of Law`, plus `Void Drone` et `Drag Under` pour la zone | lire la queue au lieu de la dépasser ; pour les deux dernières, [la branche existe et est morte](#t1-morte) |
+| d | `instead` perdu → paliers **cumulés** au lieu de remplacés | `Master Yi, Unstoppable` (×2), `Concentrate` | un palier supérieur **remplace** l'inférieur ; deux `static` sans lien ne le disent pas |
 
-- [ ] `Needlessly Large Yordle` fait déjà correctement `event_count` sur une formulation voisine :
-      commencer par lire cette branche-là. **C'est un choix de branche, pas une capacité à
-      ajouter.**
 - [ ] Le `minimumCost` est un champ du schéma qui existe et reste `null` — le remplir, pas
       l'inventer.
+- [ ] **Le docblock de la classe est faux et fait partie du correctif** : il affirme qu'un
+      *« leading If <condition>, »* couvre `Production Surge` et `Undying Loyalty`, alors que ces
+      deux cartes portent une condition **finale** (`This costs [E]2 less if you control a Mech.`)
+      que rien ne lit. Une classe qui documente une couverture qu'elle n'a pas est ce qui a fait
+      croire l'étape terminée à deux cartes près.
 - [ ] Diff de corpus complet, avec **la copie du dossier avant** : les artefacts sont gitignorés,
       il n'y a pas de `git diff` de secours.
-- [ ] Les trois rapports après, et le compte de `SILENT_DISCARD` de la tâche 1 doit **baisser**.
+- [ ] Les trois rapports après, et les trois compteurs de `SILENT_DISCARD` de la tâche 1 doivent
+      **baisser** — c'est désormais la mesure du progrès de cette tâche, chiffre par chiffre.
 
 ---
 

@@ -125,12 +125,13 @@ php bin/console riftbound:ast:generate --card-id ogn-XXX-298 --show-diagnostics
 #                      15.2% -> 8.2% -> 0 (docs/CARDAST.md). It is therefore a SECOND
 #                      regression guard now, not a progress metric: it must stay silent
 #                      too, and it can no longer tell you whether a change helped.
-#   ALL THREE AT ZERO IS NOT "THE CORPUS IS CORRECT". Measured the same day: `Battering
-#   Ram` loses its `minimumCost` and its counted set, `Shadowblade Lurker` loses the zone
-#   and name filter of its own — silently, with no diagnostic, because those branches are
-#   not wired to `AstDiscardJournal`. A structurally valid artifact can be semantically
-#   wrong, and nothing here looks for a schema field left `null` that should be filled.
-#   See document/deck-analyse/roadmap.md#etape-11-perdu.
+#   ALL THREE AT ZERO IS NOT "THE CORPUS IS CORRECT". A structurally valid artifact can be
+#   semantically wrong, and nothing here looks for a schema field left `null` that should be
+#   filled. The cost-reduction grammar was instrumented on 2026-08-07 for exactly that:
+#   the two cards read by hand (`Battering Ram`, `Shadowblade Lurker`) turned out to be
+#   **11**, the nine others found only by the site nobody had asked for. report-gaps now
+#   carries them as SILENT_DISCARD until the grammar is fixed — a count that must go DOWN,
+#   not a regression. See document/deck-analyse/roadmap.md#etape-11-onze.
 #   report-gaps:       everything the pipeline skipped, dropped, collapsed or left
 #                      unresolved, WITH the cards. Half of it is read from the run journal
 #                      `riftbound:ast:generate` writes on EVERY run (var/cardast-run.json):

@@ -38,7 +38,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
 | [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | à faire |
-| [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **cadrée** (2026-08-06) — [journal](etape-11-journal.md) |
+| [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **en cours** (2026-08-07) — grammaire [instrumentée](#etape-11-onze), 11 cartes fausses ; [journal](etape-11-journal.md) |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -1006,7 +1006,12 @@ monnaies* :
   sur 35 sont domaine-spécifiques.
 
 <a id="etape-11-perdu"></a>
-### Ce qui est réellement perdu — deux cartes, et en sens opposés
+### Ce qui est réellement perdu — ~~deux cartes~~ **onze**, toutes dans le même sens
+
+> **Cette section a été écrite avant d'instrumenter, et elle sous-estimait d'un facteur cinq.**
+> Elle est gardée telle quelle jusqu'au trait, parce que ce qu'elle affirmait *sur ces deux
+> cartes-là* est exact et que c'est le raisonnement qui a fait câbler le journal. Le compte réel
+> est [après le trait](#etape-11-onze).
 
 Sur les **14 réductions échelonnées** du corpus, **12 portent leur ensemble compté** —
 `Rhasa` dit bien `zone: trash, owner: controller`. Deux ne le portent pas, et zéro diagnostic
@@ -1036,11 +1041,39 @@ qui consomme et ne stocke rien, enregistrez-la là, ou la perte redevient invisi
 est donc connu et nommé avant d'être écrit, et il précède la correction de la grammaire : instrumenter
 d'abord, pour que le compte soit su.
 
-Les deux se trompent en sens **opposés**, et c'est ce qui interdit de les traiter d'un seul
-correctif : `Battering Ram` perd un plancher (donc trop bon marché) pendant que
-`Shadowblade Lurker` élargit l'ensemble compté (donc trop bon marché aussi, mais par l'autre
-bout). Le `minimumCost`, lui, est **invisible aux trois rapports par construction** — aucun ne
-cherche un champ de schéma resté `null` alors qu'il devrait être rempli.
+Les deux se trompent par des chemins **différents**, et c'est ce qui interdit de les traiter d'un
+seul correctif : `Battering Ram` perd un plancher pendant que `Shadowblade Lurker` élargit
+l'ensemble compté. Le `minimumCost`, lui, est **invisible aux trois rapports par construction** —
+aucun ne cherche un champ de schéma resté `null` alors qu'il devrait être rempli.
+
+---
+
+<a id="etape-11-onze"></a>
+### Le compte, une fois la branche instrumentée — 2026-08-07
+
+Trois sites d'enregistrement sur `DynamicCostReductionParser`, régénération strictement no-op
+(0 fichier différent sur 1 180), `report-unresolved` et `report-unparsed` toujours à zéro :
+
+```
+::trailingClause   9 cartes / 11 occ.      ::countedSet   2 cartes / 2 occ.
+::minimumCost      1 carte  /  1 occ.      report-gaps    3 cas, tous SILENT_DISCARD
+```
+
+Les deux sites que cette section prévoyait rendent **exactement** les deux cartes annoncées. Le
+troisième — la queue de phrase que la méthode dépassait sans la regarder, un site que le cadrage
+n'avait pas demandé — en rend **neuf de plus** : quatre perdent une condition finale entière, deux
+perdent leur restriction de zone (par une branche écrite pour ça et **jamais atteinte**), trois
+perdent le mot `instead` et voient donc leurs paliers se cumuler au lieu de se remplacer. Détail
+carte par carte et vérification par mutation : [journal, tâche 1](etape-11-journal.md#t1-compte).
+
+**Le sens de l'erreur est uniforme** : les onze font lire la carte moins chère qu'elle n'est.
+Ce que la section précédente appelait « en sens opposés » était une lecture de deux cartes ; sur
+onze, il n'y a qu'un sens, et c'est celui qui confirme que les valeurs publiées sont des planchers.
+
+La leçon n'est pas que le cadrage s'était trompé de compte — c'est qu'**un cadrage ne peut pas
+compter**. Les deux cartes avaient été trouvées à la lecture ; les neuf autres n'ont été trouvées
+par personne, ni par les trois rapports, ni par l'inspection qui a produit cette section. Seul un
+site d'enregistrement posé là où la méthode abandonne des mots a pu les dire.
 
 <a id="etape-11-trash"></a>
 ### La trash n'est pas un compteur, c'est une ressource disputée
