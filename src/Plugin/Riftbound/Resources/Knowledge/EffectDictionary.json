@@ -1,5 +1,5 @@
 {
-    "version": "1.9",
+    "version": "1.10",
     "effects": [
         {
             "id": "draw",
@@ -490,7 +490,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Relocate a permanent to its controller's Base without it being a Move. See 449–453. Recalls."
+            "description": "Relocate a permanent to its controller's Base without it being a Move. See 454–458. Recalls."
         },
         {
             "id": "return",
@@ -997,6 +997,27 @@
             "duration": null,
             "stackable": false,
             "description": "Changes an object's controller to the acting player (rule 189, rule 359.3.f.4, rule 464.1.b for battlefields). 'Gain control' and 'Take control' both canonicalize to the single ACTION token 'control' already (a pre-existing multi-word Lexicon entry) - just never wired to an effectId before. Added: 'Gain control of a spell.' (Mystic Reversal), 'Take control of it...' (Possession)."
+        },
+        {
+            "id": "lose_control",
+            "name": "Lose Control",
+            "type": "MODIFY_OBJECT",
+            "rawType": null,
+            "aliases": [
+                "lose_control"
+            ],
+            "parameters": [],
+            "targeting": {
+                "required": true,
+                "targetTypes": [
+                    "permanent",
+                    "battlefield",
+                    "spell"
+                ]
+            },
+            "duration": null,
+            "stackable": false,
+            "description": "The losing side of a control change: an object ceases to be Controlled by its previous controller (section 188. Control, rule 189). Pendant de `gain_control`, dont il partage la cible. AJOUTÉ APRÈS COUP : `EffectVerbMap` produisait déjà cet effectId — un Lexicon canonical distinct de `lose` (qui vaut « dépenser un buff », 702.2.b) — sur Hostile Takeover (sfd-202-221), mais aucune entrée ne le déclarait ici. Le vocabulaire fermé avait donc une fuite qu'aucun des trois rapports ne regardait."
         }
     ]
 }

@@ -31,7 +31,7 @@ git log --oneline -8
 | # | Tâche | État |
 |---|---|---|
 | [0](#t0) | Ce qui est déjà là, et le seul chaînon manquant | **fait** (2026-08-08) |
-| [1](#t1) | Les tables de correspondance, à commencer par **effet → événement** | à faire |
+| [1](#t1) | Les tables de correspondance, à commencer par **effet → événement** | **fait** (2026-08-08) |
 | [1b](#t1b) | L'**index** lui-même : une passe O(n) sur le pool | à faire |
 | [2](#t2) | Dériver les interactions d'un deck **par lookup**, et **compter** | à faire |
 | [3](#t3) | Le **multiplicateur**, et pourquoi c'est un plafond | à faire |
@@ -78,18 +78,107 @@ existing 'ready' EffectDictionary entry »*. Il note la distinction et n'établi
 ---
 
 <a id="t1"></a>
-## 1. Les tables de correspondance — à faire
+## 1. Les tables de correspondance — **faite** (2026-08-08)
+
+**Livrée** : `Resources/Knowledge/EffectEventMap.json`, 41 liens couvrant les 41 entrées de
+l'`EffectDictionary` — 24 `produces`, 2 `suppresses`, 15 `none` — sur **75 numéros de règle
+distincts**, chacun vérifié à la lecture du document. Garde : `EffectEventMapTest`, 6 tests.
+
+| Ce que la table dit | Combien | Exemple |
+|---|---|---|
+| `produces` | 24 | `kill` → `permanent_killed` (428.1.a.1.b) |
+| `suppresses` | 2 | `counter` supprime `card_played` (425.1.b) |
+| `none`, cité | 15 | `skip` → ∅ parce que 443.2.a **interdit** le déclenchement |
+
+Six d'entre eux mènent à un événement déclaré `triggerable: false` (`detach`, `banish`,
+`channel`, `burn_out`, et les deux faces de `control_changed`) : le lien est réel, aucune
+capacité du corpus ne s'y accroche. C'est une information pour la 1b, pas une anomalie.
 
 Chaque nature de §5.2 demande de dire **ce qui répond à quoi**. Commencer par celle dont l'absence
 est la plus nette — effet → événement — et n'ouvrir les suivantes qu'une fois celle-là mesurée.
 
-- [ ] Un lien par **numéro de règle**, jamais par ressemblance de nom : `move` → `move_completed`
-      (448), `discard` → `card_discarded` (422), `draw` → `draw` (413), `ready` → `unit_readied`
+- [x] Un lien par **numéro de règle**, jamais par ressemblance de nom : `move` → `move_completed`
+      (**453**), `discard` → `card_discarded` (422), `draw` → `draw` (413), `ready` → `unit_readied`
       (415). Une entrée sans règle citée est une supposition, et le dossier en refuse le principe.
-- [ ] **Un effet peut ne produire aucun événement déclenchable**, et c'est une réponse : la table
+- [x] **Un effet peut ne produire aucun événement déclenchable**, et c'est une réponse : la table
       dit ce qu'elle sait, elle ne complète pas les trous.
-- [ ] Vocabulaire **fermé** des deux côtés, donc un garde qui balaie : tout `effectId` inconnu de
+- [x] Vocabulaire **fermé** des deux côtés, donc un garde qui balaie : tout `effectId` inconnu de
       l'`EffectDictionary`, tout `eventId` inconnu de l'`EventDictionary`, est une erreur bruyante.
+- [x] **Chaque lien porte sa condition**, citée et non exécutable : `stun` → `unit_stunned` *sauf
+      sur une unité déjà Stun* (423.1.a.1). C'est la moitié négative du règlement, et elle est la
+      plus utile — voir [ce que la vérification a trouvé](#t1-448).
+
+<a id="t1-448"></a>
+### La première vérification a démenti l'énoncé, et quatre citations avec lui
+
+Le `(448)` ci-dessus était faux et vient d'être corrigé. 448 dit que *les joueurs peuvent* utiliser
+le Standard Move ; l'action est **420**, sa définition **446**, et son achèvement — le seul moment
+où un `move_completed` a un sens — est **453**. La même erreur avait déjà essaimé dans les
+dictionnaires, tous corrigés le 2026-08-08 :
+
+| Entrée | Citait | Dit en réalité |
+|---|---|---|
+| `move_completed`, description | 448 | **453** — « When a Move action is complete, perform a Cleanup » |
+| `move_completed`, condition | 441.2 | **446.2** — 441 est *Empower* |
+| `returned`, description | 449-453 | **454-458** — 449-453 sont les règles du **Move** |
+| `recall` (EffectDictionary) | 449–453 | **454–458**, dans l'entrée dont tout l'intérêt est qu'un Recall n'est *pas* un Move |
+| `recalled`, description | « to its owner's **hand** » | **455** : vers sa **Base**. La main, c'est `returned` |
+| `control_changed`, description | 187 | **188** (section *Control*) / **189**. 187 décrit les caractéristiques d'un token |
+
+<a id="t1-garde"></a>
+### Et le garde qu'on croyait tenir ne tient pas
+
+Le réflexe, en découvrant six citations fausses, est d'écrire un balayage qui vérifie que chaque
+numéro cité **existe** dans le document. **Il n'aurait attrapé aucune des six.** 448, 441.2,
+449-453, 187 existent tous — ils parlent simplement d'autre chose. `467` et `188` sont même des
+**titres de section** et non des règles, donc les citer est légitime : un balayage naïf les aurait
+signalés à tort, ce qui est la deuxième façon de rendre un garde inutile.
+
+Ce qui est automatisable est donc **l'identifiant** (`effectId` inconnu de l'`EffectDictionary`,
+`eventId` inconnu de l'`EventDictionary`), et rien d'autre. La citation, elle, se vérifie à la
+lecture — c'est le travail fait ci-dessus, pas une passe de code. Le dire ici évite qu'un garde
+vert soit pris pour une table vérifiée : les trois rapports CardAst ont déjà appris cette leçon,
+un artefact structurellement valide pouvant être sémantiquement faux.
+
+<a id="t1-fuite"></a>
+### La fuite que ce garde-là, lui, a trouvée : `lose_control`
+
+Écrire la table oblige à énumérer le vocabulaire, et l'énumération a rendu **38 `effectId`
+employés par le corpus pour 40 déclarés — dont un employé qui n'était déclaré nulle part**.
+
+`EffectVerbMap` produit `lose_control` sur `Hostile Takeover` (sfd-202-221, « Take control of an
+enemy unit at a battlefield »), avec un canonical de Lexicon distinct de `lose` — lequel vaut
+« dépenser un buff » (702.2.b) — précisément pour ne pas entrer en collision avec lui. Le
+commentaire du parseur cite même la règle 189. **Seule l'entrée de dictionnaire manquait.**
+
+Aucun des trois rapports ne pouvait le voir, et la raison mérite d'être retenue : ils lisent tous
+ce que la grammaire a **perdu**, jamais ce qu'elle a **inventé**. Un identifiant hors vocabulaire
+ne produit ni `UNRESOLVED_NODE`, ni `_unparsedContext`, ni `SILENT_DISCARD` — il produit un
+artefact impeccable qui nomme une mécanique qu'aucun dictionnaire ne définit, donc qu'aucune table
+ne pourra jamais apparier. C'est le trou exact que `PROJECT_GUIDELINES.md` interdit en principe 3
+et que rien ne surveillait.
+
+Corrigé en **étendant le dictionnaire** (`EffectDictionary` 1.9 → 1.10, entrée `lose_control`
+placée à côté de `gain_control` dont elle est le versant), jamais en tordant la table. Et le
+balayage manquant est désormais écrit : `EffectEventMapTest::test_no_artifact_names_an_effect_the_dictionary_does_not_declare`,
+qui lit les 1 180 artefacts, y voit 38 identifiants distincts, et se saute explicitement si les
+artefacts sont absents plutôt que de passer au vert sur zéro fichier.
+
+### Ce que le règlement dit action par action, et qu'il fallait lire pour le savoir
+
+Les liens **positifs** sont énoncés là où on les attend (419.4.a pour `play`, 422.1.b pour
+`discard`, 440.1.a pour `burn`, 428.1.a.1.b pour `kill`). La moitié **négative** ne l'est pas, et
+c'est elle qui décide de la forme de la table :
+
+| Règle | Ce qu'elle interdit |
+|---|---|
+| **456.1** | un `recall` ne déclenche **aucune** capacité déclenchée par un Move → `recall` = ∅ *écrit*, pas déduit d'un silence |
+| **425.1.b** | une carte contrée n'est pas considérée comme jouée : `counter` **supprime** `card_played` |
+| **423.1.a.1** | `stun` sur une unité déjà Stun : l'action a lieu, l'événement non |
+| **426.1.c** | idem pour `buff` sur une unité déjà buff |
+| **424.2.b** | montrer une information privée n'est pas `reveal` |
+| **417.1.e.1** | des dégâts entièrement prévenus ne déclenchent rien |
+| **443.2.a** | ce qui est `skip` ne déclenche rien |
 
 ---
 

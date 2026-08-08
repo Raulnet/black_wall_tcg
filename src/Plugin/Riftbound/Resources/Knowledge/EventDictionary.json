@@ -620,7 +620,7 @@
                 }
             ],
             "conditions": [],
-            "description": "Control of a game object or battlefield changes from one player to another (rules 187, 464)."
+            "description": "Control of a game object or battlefield changes from one player to another (section 188. Control, rule 189 ; 190 pour les Battlefields). 187 concerne les caractéristiques d'un token, pas le contrôle."
         },
         {
             "id": "move_completed",
@@ -656,9 +656,9 @@
                 }
             ],
             "conditions": [
-                "a card changing game zones does not in itself constitute a Move (rule 441.2); this event is for board-to-board Location changes only"
+                "a card changing game zones does not in itself constitute a Move (rule 446.2); this event is for board-to-board Location changes only"
             ],
-            "description": "A Move action finishes; a Cleanup is then performed (rule 448). Triggerable: corrected from false to true. Rule 359.3.f.3 (Lillia, Fae Fawn: 'when I move from a location...'), rule 375 (Treasure Hunter: 'When I move...'), and rule 411.4 (gear example: 'When you move an enemy unit...') all show real triggered abilities keyed to this event."
+            "description": "A Move action finishes; a Cleanup is then performed (rule 453). Triggerable: corrected from false to true. Rule 359.3.f.3 (Lillia, Fae Fawn: 'when I move from a location...'), rule 375 (Treasure Hunter: 'When I move...'), and rule 411.4 (gear example: 'When you move an enemy unit...') all show real triggered abilities keyed to this event."
         },
         {
             "id": "banish",
@@ -978,7 +978,7 @@
                 }
             ],
             "conditions": [],
-            "description": "The trigger-event counterpart to the 'recall' effect/cost (moving a permanent to its owner's hand). Added: 'When a unit here is returned to a player's hand...' (Ripper's Bay) had no matching trigger event; 'recall' already existed as an EffectDictionary action and CostNode kind, just never as an EVENT."
+            "description": "The trigger-event counterpart to the 'recall' effect/cost (relocating a permanent to its Base, rule 455 — NOT to a hand: that is `returned`, and rule 456.1 adds that a Recall triggers no Move ability). Added: 'When a unit here is returned to a player's hand...' (Ripper's Bay) had no matching trigger event; 'recall' already existed as an EffectDictionary action and CostNode kind, just never as an EVENT."
         },
         {
             "id": "card_seen_while_looking",
@@ -1032,7 +1032,7 @@
             "triggerable": true,
             "parameters": [],
             "conditions": [],
-            "description": "Une carte est renvoyée en main. Distinct de `recalled` (règles 449-453, toujours vers la Base) : dans le corpus, `return` va toujours vers la MAIN. Nommé au participe passé comme recalled/recall."
+            "description": "Une carte est renvoyée en main. Distinct de `recalled` (règles 454-458, toujours vers la Base) : dans le corpus, `return` va toujours vers la MAIN. Nommé au participe passé comme recalled/recall."
         },
         {
             "id": "entered_trash",
