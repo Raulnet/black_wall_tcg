@@ -382,3 +382,24 @@ a.rb-type:focus-visible {
     outline: 2px solid var(--rb-primary);
     outline-offset: 2px;
 }
+
+/* Le libellé d'une ligne de santé (§8.4) devient un LIEN quand la source du
+   chiffre est un écran — « N analyses à recalculer » doit mener à ces decks-là,
+   et non à la liste entière. Le thème ne prévoit pas ce cas : `.rb-health` n'y
+   contient que du texte, donc un `<a>` nu y prendrait la couleur de lien de
+   Bootstrap et se distinguerait des lignes voisines par autre chose que son
+   sens. Seule la couleur et le soulignement sont repris du composant ; l'état
+   de survol emprunte `--rb-info`, réservé ici comme ailleurs à ce qui mène
+   ailleurs, et le focus reste visible au clavier (§17.9). */
+.rb-health__link {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px dotted var(--rb-line-strong);
+}
+
+.rb-health__link:hover { color: var(--rb-info); border-bottom-color: var(--rb-info); }
+
+.rb-health__link:focus-visible {
+    outline: 2px solid var(--rb-primary);
+    outline-offset: 2px;
+}

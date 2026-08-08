@@ -43,6 +43,11 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * php bin/console riftbound:kpi:coverage --fail-on-uncovered   # for CI, once the gap is closed
  * ```
  *
+ * Every run also writes `var/kpi-coverage-run.json` — the counts and the ids set aside, nothing
+ * else. That journal is what the console reads (`getdesign.md` §8.4): this command analyses the
+ * whole corpus and scans every artifact, so recomputing it to render a page is out of the
+ * question, and a page that says nothing about the widest seam in the project is worse.
+ *
  * Reading the three columns together is the point:
  *
  * | corpus | artefacts | payload | Ce que ça dit |
@@ -83,6 +88,16 @@ final class RiftboundReportKpiCoverageCommand extends Command
 
     private const KNOWLEDGE = '/src/Plugin/Riftbound/Resources/Knowledge';
     private const ARTIFACTS = '/src/Plugin/Riftbound/Resources/Knowledge/CardAst';
+
+    /**
+     * Le journal, écrit à **chaque** passage, quels que soient `--format` et `--output`.
+     *
+     * Même mécanique que `var/cardast-run.json`, et pour la même raison : la console lit un
+     * état, elle ne le recalcule pas — ce rapport analyse tout le corpus et balaie 1 180
+     * artefacts, ce qui n'a rien à faire dans le rendu d'une page. Un `--output` reste ce que
+     * l'utilisateur demande pour lui ; le journal est ce que la commande laisse derrière elle.
+     */
+    private const JOURNAL = '/var/kpi-coverage-run.json';
 
     public function __construct(
         private readonly DeckRepository $deckRepository,
@@ -143,6 +158,7 @@ final class RiftboundReportKpiCoverageCommand extends Command
             : $this->table($io, $rows, $uncovered);
 
         $this->write($io, $input->getOption('output'), $report);
+        $this->journal($rows, $uncovered);
 
         return $uncovered !== [] && $input->getOption('fail-on-uncovered')
             ? Command::FAILURE
@@ -310,6 +326,34 @@ final class RiftboundReportKpiCoverageCommand extends Command
         }
 
         return $counts;
+    }
+
+    /**
+     * Les seuls chiffres dont la console a besoin, et pas une ligne de plus.
+     *
+     * Les 114 lignes détaillées restent l'affaire du rapport : ce qui est écrit ici est le
+     * compte par état et **la liste des écartées**, parce que « 86 écartées » sans les nommer
+     * est exactement le silence que cette commande existe pour rompre.
+     *
+     * @param list<array{id: string, name: string, source: string, artifacts: int,
+     *                   payloads: int, status: string}> $rows
+     * @param list<string>                               $uncovered
+     */
+    private function journal(array $rows, array $uncovered): void
+    {
+        $tally = ['lu' => 0, 'ÉCARTÉ' => 0, 'hors artefacts' => 0];
+        foreach ($rows as $row) {
+            $tally[$row['status']] = ($tally[$row['status']] ?? 0) + 1;
+        }
+
+        file_put_contents($this->projectDir . self::JOURNAL, json_encode([
+            'generatedAt' => (new \DateTimeImmutable())->format(\DATE_ATOM),
+            'mechanics' => \count($rows),
+            'read' => $tally['lu'],
+            'setAside' => $tally['ÉCARTÉ'],
+            'outsideArtifacts' => $tally['hors artefacts'],
+            'setAsideIds' => $uncovered,
+        ], \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES) . "\n");
     }
 
     private function write(SymfonyStyle $io, mixed $path, string $report): void

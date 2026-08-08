@@ -229,6 +229,35 @@ class GameRuleRepository extends ServiceEntityRepository
     }
 
     /**
+     * Rule count of every game in one query — the console shows the total and the games it
+     * comes from, and would otherwise issue one count per game.
+     *
+     * Same exception as `DeckRepository::countGroupedByGame()`: nothing is mixed across games,
+     * the result groups by `game_id` and returns counts. Headings are excluded here too — a
+     * part or a section is not a rule one can cite by number.
+     *
+     * @return array<int, int> game id => rule count
+     */
+    public function countGroupedByGame(): array
+    {
+        $rows = $this->createQueryBuilder('r')
+            ->select('IDENTITY(r.game) AS gameId', 'COUNT(r.id) AS total')
+            ->andWhere('r.kind = :kind')
+            ->setParameter('kind', RuleKind::Rule)
+            ->groupBy('r.game')
+            ->getQuery()
+            ->getScalarResult()
+        ;
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(int) $row['gameId']] = (int) $row['total'];
+        }
+
+        return $counts;
+    }
+
+    /**
      * Base query: one game, one locale's text eagerly joined.
      */
     private function localized(Game $game, string $locale): QueryBuilder

@@ -38,4 +38,31 @@ final class DeckListFilterTest extends TestCase
     {
         self::assertSame([], DeckListFilter::fromQuery(null, '', null, null)->toQuery());
     }
+
+    /**
+     * L'état d'analyse est le seul critère qui n'est pas une colonne : il vient d'un relevé
+     * fait hors requête. Il n'en reste pas moins un critère de la liste — donc il survit à un
+     * tri, il se voit dans l'URL, et il allume le bouton « Reset ». Un critère invisible qui
+     * filtre est exactement ce que §10.2 interdit.
+     */
+    public function test_the_analysis_criterion_behaves_like_the_others(): void
+    {
+        $filter = DeckListFilter::fromQuery(null, '', null, null, DeckListFilter::ANALYSIS_OUTDATED);
+
+        self::assertSame(['analysis' => DeckListFilter::ANALYSIS_OUTDATED], $filter->toQuery());
+        self::assertTrue($filter->isActive());
+        self::assertTrue($filter->needsFreshnessSurvey());
+    }
+
+    /**
+     * Une valeur inconnue retombe sur « tous », comme les autres listes blanches : une URL
+     * modifiée à la main ne doit ni lever, ni surtout filtrer sur un état qui n'existe pas.
+     */
+    public function test_an_unknown_analysis_state_falls_back_to_all(): void
+    {
+        $filter = DeckListFilter::fromQuery(null, '', null, null, 'stale-ish');
+
+        self::assertSame(DeckListFilter::ANALYSIS_ALL, $filter->analysis);
+        self::assertFalse($filter->needsFreshnessSurvey());
+    }
 }

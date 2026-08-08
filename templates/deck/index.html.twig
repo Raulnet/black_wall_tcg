@@ -32,12 +32,12 @@
         <form method="get" action="{{ path('app_deck_index') }}" class="card mb-4">
             <div class="card-body">
                 <div class="row g-3 align-items-end">
-                    <div class="col-12 col-md-4">
+                    <div class="col-12 col-md-3">
                         <label class="form-label" for="filter-q">Name</label>
                         <input type="search" class="form-control" id="filter-q" name="q"
                                value="{{ filter.search }}" placeholder="Search a deck">
                     </div>
-                    <div class="col-12 col-sm-6 col-md-3">
+                    <div class="col-12 col-sm-6 col-md-2">
                         <label class="form-label" for="filter-game">Game</label>
                         <select class="form-select" id="filter-game" name="game">
                             <option value="">All games</option>
@@ -49,12 +49,30 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="col-12 col-sm-6 col-md-3">
+                    <div class="col-12 col-sm-6 col-md-2">
                         <label class="form-label" for="filter-ownership">Ownership</label>
                         <select class="form-select" id="filter-ownership" name="ownership">
                             {% for value, label in constant('App\\Core\\Deck\\Query\\DeckListFilter::OWNERSHIPS') %}
                                 <option value="{{ value }}"
                                         {{ filter.ownership == value ? 'selected' : '' }}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {#
+                        L'état d'analyse est un critère comme un autre ici, mais il n'est
+                        **pas** une colonne : les ids viennent du relevé de fraîcheur
+                        (`DeckAnalysisFreshness`), qui compare la version stockée à celle que
+                        l'analyseur du jeu produit aujourd'hui. C'est ce que vise le lien
+                        « N à recalculer » de la console.
+                    #}
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <label class="form-label" for="filter-analysis">Analysis</label>
+                        <select class="form-select" id="filter-analysis" name="analysis">
+                            {% for value, label in constant('App\\Core\\Deck\\Query\\DeckListFilter::ANALYSES') %}
+                                <option value="{{ value }}"
+                                        {{ filter.analysis == value ? 'selected' : '' }}>
                                     {{ label }}
                                 </option>
                             {% endfor %}

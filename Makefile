@@ -193,12 +193,17 @@ php-sh:
 # Environ deux secondes : les images sont déjà sur disque, `game:create` n'écrit que des
 # lignes. Les listes de decks ne sont **pas** importées — les tests créent les leurs, et un
 # jeu de données que personne ne lit est un jeu de données que personne ne maintient.
-db-test: ## Rebuild the test database (schema + fixtures + cards)
+db-test: ## Rebuild the test database (schema + fixtures + cards + rules)
 	docker compose exec -e APP_ENV=test php php bin/console doctrine:database:drop --no-interaction --force --if-exists
 	docker compose exec -e APP_ENV=test php php bin/console doctrine:database:create --no-interaction --if-not-exists
 	docker compose exec -e APP_ENV=test php php bin/console doctrine:migrations:migrate --no-interaction
 	docker compose exec -e APP_ENV=test php php bin/console hautelook:fixtures:load --no-interaction
 	docker compose exec -e APP_ENV=test php php bin/console $(GAME):game:create
+# Le règlement du jeu de travail, et lui seul — les deux autres jeux n'ont pas de code écrit
+# contre eux, et leurs 3 654 règles n'ajouteraient que du temps de reconstruction. Il est ici
+# parce qu'un écran affiche désormais ce compteur : sans règlement en base, la garde
+# correspondante se saute au lieu de garder.
+	docker compose exec -e APP_ENV=test php php bin/console $(GAME):rules:import
 
 ## test: Run the PHPUnit suite
 # `APP_ENV=test` est passé explicitement et ce n'est pas redondant : le conteneur php

@@ -247,6 +247,11 @@ make keywords-discover
 # And the exit guard, its counterpart: which of those mechanics any KPI payload ever mentions.
 # 114 entries across the three vocabularies, 86 set aside today. Setting one aside is allowed;
 # setting it aside in silence is not — see document/deck-analyse/limits.md#mecaniques-ecartees.
+# EVERY run also writes `var/kpi-coverage-run.json` — counts and set-aside ids, nothing else —
+# and that journal is what the home console displays. Same contract as `var/cardast-run.json`:
+# the screen reads a measurement, it never recomputes one (this command analyses all 34 decks
+# and scans all 1 180 artifacts). `--output` stays yours and writes elsewhere; the two paths
+# are distinct on purpose, since `--output=var/kpi-coverage.json` is a documented line above.
 php bin/console riftbound:kpi:coverage
 make kpi-coverage
 

@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Core\Contract\DeckLegalityInterface;
 use App\Core\Deck\Entity\Deck;
+use App\Core\Deck\Health\DeckAnalysisFreshness;
 use App\Core\Deck\Query\DeckAnalysisSummary;
 use App\Core\Deck\Query\DeckListFilter;
 use App\Core\Game\Context\CurrentGame;
@@ -47,6 +48,7 @@ final class DeckController extends AbstractController
         DeckCardRepository $deckCardRepository,
         GameRepository $gameRepository,
         CurrentGame $currentGame,
+        DeckAnalysisFreshness $freshness,
     ): Response {
         // Same contract as the cards list: the url wins, the session fills in, and the
         // resolved game goes through the filter so it stays visible as a criterion (§8.2).
@@ -57,9 +59,12 @@ final class DeckController extends AbstractController
             $request->query->get('q'),
             $request->query->get('ownership'),
             $request->query->get('sort'),
+            $request->query->get('analysis'),
         );
 
-        $decks = $deckRepository->search($filter);
+        // Le relevé n'est fait que s'il est demandé : il coûte deux requêtes de plus, pour un
+        // critère qui n'est actif que quand on arrive depuis la ligne de santé de l'accueil.
+        $decks = $deckRepository->search($filter, $this->deckIdsMatching($filter, $freshness));
 
         return $this->render('deck/index.html.twig', [
             'decks' => $decks,
@@ -70,6 +75,28 @@ final class DeckController extends AbstractController
             // selector renders as "All games".
             'game' => $currentGameEntity,
         ]);
+    }
+
+    /**
+     * Les ids que le critère d'analyse retient, ou `null` quand il n'y en a pas.
+     *
+     * `null` et `[]` disent deux choses opposées et le repository les traite comme telles :
+     * pas de critère, contre un critère qui ne retient rien. Rendre `[]` dans les deux cas
+     * afficherait une liste vide dès qu'on ne filtre pas.
+     *
+     * @return int[]|null
+     */
+    private function deckIdsMatching(DeckListFilter $filter, DeckAnalysisFreshness $freshness): ?array
+    {
+        if (!$filter->needsFreshnessSurvey()) {
+            return null;
+        }
+
+        $survey = $freshness->survey();
+
+        return $filter->analysis === DeckListFilter::ANALYSIS_MISSING
+            ? $survey->unanalysedDeckIds
+            : $survey->outdatedDeckIds();
     }
 
     /**

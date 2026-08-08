@@ -41,13 +41,19 @@ services:
         arguments:
             $decksDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Decks'
 
-    # État du pipeline affiché par l'accueil (docs/getdesign.md §8.4). Le journal est
-    # réécrit à CHAQUE `riftbound:ast:generate` et vit dans var/ (non versionné) : son
-    # absence est un cas nominal sur un clone frais, traité comme tel par le service.
+    # État du pipeline affiché par l'accueil (docs/getdesign.md §8.4). Les deux journaux sont
+    # réécrits à CHAQUE passage de leur commande et vivent dans var/ (non versionné) : leur
+    # absence est un cas nominal sur un clone frais, traitée comme telle par les services.
+    # Aucun des deux ne recalcule quoi que ce soit — c'est la condition pour que l'accueil
+    # affiche l'état d'une chaîne qui met des minutes à tourner.
     App\Plugin\Riftbound\Service\CardAstPipelineHealth:
         arguments:
             $runJournalPath: '%kernel.project_dir%/var/cardast-run.json'
             $cardAstDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Knowledge/CardAst'
+
+    App\Plugin\Riftbound\Service\KpiCoverageHealth:
+        arguments:
+            $journalPath: '%kernel.project_dir%/var/kpi-coverage-run.json'
 
     # Exposes <hashedPassword('...')> to the Alice fixtures (fixtures/user.yaml).
     App\User\Fixtures\PasswordFakerProvider:

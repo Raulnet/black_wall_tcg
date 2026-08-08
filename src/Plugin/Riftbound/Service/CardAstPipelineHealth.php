@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service;
 
-use App\Core\Contract\PipelineHealthInterface;
 use App\Core\Health\HealthCheck;
 
 /**
  * L'état de la chaîne CardAst pour l'écran d'accueil (`getdesign.md` §8.4).
+ *
+ * **N'implémente plus `PipelineHealthInterface`** : c'est `RiftboundPipelineHealth` qui le
+ * fait et qui compose cette classe avec `KpiCoverageHealth`. Un plugin n'expose qu'une
+ * implémentation du contrat, sans quoi le service locator par slug que l'interface annonce
+ * n'aurait plus de clef — et l'autowiring cesserait de trancher dès la deuxième.
  *
  * **Tout vient du journal que `riftbound:ast:generate` écrit à chaque exécution**
  * (`var/cardast-run.json`) : cartes lues, artefacts écrits, capacités totales et résolues,
@@ -20,7 +24,7 @@ use App\Core\Health\HealthCheck;
  * Aucun chiffre n'est estimé ni arrondi vers le haut : §8.4 veut de l'état réel, et un
  * indicateur de santé optimiste est pire qu'aucun indicateur.
  */
-final readonly class CardAstPipelineHealth implements PipelineHealthInterface
+final readonly class CardAstPipelineHealth
 {
     public function __construct(
         private string $runJournalPath,

@@ -32,13 +32,20 @@
                 {#
                     Un résumé calculé, pas une accroche : la phrase change quand l'état
                     change, sinon elle ne mériterait pas la place qu'elle prend.
+
+                    Elle dit maintenant « à jour » et non « analysés » : depuis que la version
+                    d'algorithme est comparée, un deck analysé par du code qui a bougé n'est
+                    plus la même chose qu'un deck analysé. §8.4 tient à une SEULE phrase — la
+                    version d'algorithme y tient parce que c'est elle qui rend les 34 chiffres
+                    comparables entre eux.
                 #}
-                {{ cardCount }} cards compiled into CardAst artifacts.
+                {{ cardCount }} cards compiled into CardAst artifacts,
+                {{ ruleCount }} rules loaded across {{ games|length }} rulebook{{ games|length > 1 ? 's' }}.
                 {{ deckCount }} deck{{ deckCount > 1 ? 's' }} imported,
-                {% if analysedDeckCount == deckCount %}
-                    all analysed.
+                {% if analysis.outdatedCount == 0 %}
+                    all analysed on algorithm {{ analysis.versionLabel }}.
                 {% else %}
-                    {{ deckCount - analysedDeckCount }} still without an analysis.
+                    {{ analysis.outdatedCount }} to recompute on algorithm {{ analysis.versionLabel }}.
                 {% endif %}
             </p>
             <div class="rb-hero__actions">
@@ -52,7 +59,11 @@
             </div>
         </div>
 
-        {# Chaque compteur mène à sa source : un chiffre qui ne mène nulle part finit ignoré. #}
+        {#
+            Chaque compteur mène à sa source : un chiffre qui ne mène nulle part finit ignoré.
+            « Analyses à jour » a donc dû gagner un lien en même temps que sa nuance — il
+            pointe la liste de decks filtrée sur ce que la commande recalculerait.
+        #}
         <div class="rb-metricbar mb-5">
             <a class="rb-metricbar__item text-decoration-none" href="{{ path('app_card_index') }}">
                 <span class="rb-metricbar__label">Cards</span>
@@ -62,16 +73,26 @@
                 <span class="rb-metricbar__label">Card sets</span>
                 <span class="rb-metricbar__value">{{ cardSetCount }}</span>
             </a>
-            <a class="rb-metricbar__item text-decoration-none" href="{{ path('app_deck_index') }}">
+            {#
+                Le règlement : trois documents en base, et le seul chiffre de cette barre qui
+                ne parle pas de cartes. `game: 0` parce que /rules choisit son document lui-même
+                (§8.2 : le jeu y est l'identité du document, pas un critère de liste).
+            #}
+            <a class="rb-metricbar__item text-decoration-none" href="{{ path('app_rule_index') }}">
+                <span class="rb-metricbar__label">Rules</span>
+                <span class="rb-metricbar__value">{{ ruleCount }}</span>
+            </a>
+            <a class="rb-metricbar__item text-decoration-none" href="{{ path('app_deck_index', { game: 0 }) }}">
                 <span class="rb-metricbar__label">Decks</span>
                 <span class="rb-metricbar__value">{{ deckCount }}</span>
             </a>
-            <div class="rb-metricbar__item">
-                <span class="rb-metricbar__label">Analysed</span>
-                <span class="rb-metricbar__value {{ analysedDeckCount < deckCount ? 'text-warning' }}">
-                    {{ analysedDeckCount }}<span class="rb-unit">/{{ deckCount }}</span>
+            <a class="rb-metricbar__item text-decoration-none"
+               href="{{ path('app_deck_index', { game: 0, analysis: analysis.outdatedCount > 0 ? 'outdated' : 'all' }) }}">
+                <span class="rb-metricbar__label">Analyses up to date</span>
+                <span class="rb-metricbar__value {{ analysis.outdatedCount > 0 ? 'text-warning' }}">
+                    {{ analysis.upToDateCount }}<span class="rb-unit">/{{ analysis.deckCount }}</span>
                 </span>
-            </div>
+            </a>
             {% for check in health|filter(c => c.label == 'Last generation') %}
                 <div class="rb-metricbar__item">
                     <span class="rb-metricbar__label">Last AST run</span>
@@ -111,9 +132,19 @@
             </div>
 
             {#
-                Santé du pipeline : un état qui se dégrade doit être vu sans le chercher.
-                Chaque ligne porte son libellé ET sa valeur — la pastille de couleur est un
-                renfort, jamais l'information (§17.2).
+                Santé de la chaîne hors ligne : un état qui se dégrade doit être vu sans le
+                chercher. Chaque ligne porte son libellé ET sa valeur — la pastille de couleur
+                est un renfort, jamais l'information (§17.2).
+
+                Deux fournisseurs dans une seule liste, dans cet ordre : ce que le Core stocke
+                (analyses, ligne de base), puis ce que le plugin compile (CardAst, couverture
+                KPI). L'ordre suit la fréquence de dérive — une liste de decks bouge plus
+                souvent qu'une grammaire.
+
+                Une ligne peut porter un lien, une commande, ou les deux : un écran quand la
+                source en est un, la commande exacte quand la source est un artefact absent
+                (§14.3). Aucune des deux n'est décorative — c'est ce qui distingue un état
+                d'un constat.
             #}
             <div class="col-lg-5">
                 <h2 class="rb-hud-title">Pipeline health</h2>
@@ -122,7 +153,11 @@
                         {% for check in health %}
                             <div class="rb-health {{ check.status == 'warning' ? 'rb-health--warn' }}{{ check.status == 'error' ? 'rb-health--error' }}">
                                 <span class="rb-health__dot"></span>
-                                {{ check.label }}
+                                {% if check.url %}
+                                    <a class="rb-health__link" href="{{ check.url }}">{{ check.label }}</a>
+                                {% else %}
+                                    {{ check.label }}
+                                {% endif %}
                                 <span class="rb-health__value">{{ check.value }}</span>
                             </div>
                             {% if check.command %}
@@ -136,9 +171,11 @@
         </div>
 
         {#
-            Raccourcis, pas navigation. Trois tuiles et non quatre : chacune doit mener à un
-            écran qui existe, et l'import de deck comme la recherche par besoin (§11) n'en
-            ont pas encore. Une tuile morte coûte plus qu'une tuile manquante.
+            Raccourcis, pas navigation. Quatre tuiles, ce que §8.4 prévoit — la quatrième est
+            arrivée le jour où le règlement a eu son écran, pas avant. La règle n'a pas changé :
+            chacune doit mener à un écran qui existe, et l'import de deck comme la recherche
+            par besoin (§11) n'en ont toujours pas. Une tuile morte coûte plus qu'une tuile
+            manquante.
         #}
         <h2 class="rb-hud-title">Go straight to</h2>
         <div class="row g-4">
@@ -165,6 +202,22 @@
                     <span class="rb-tile__title">Check the banlist</span>
                     <p class="rb-tile__desc">
                         The banned flag is curated by hand — no importer writes it.
+                    </p>
+                    <span class="rb-tile__go">Open &rarr;</span>
+                </a>
+            </div>
+            {#
+                Le règlement : la seule tuile qui mène à un document plutôt qu'à une liste.
+                Le détail par jeu est dans la description parce que « 6 250 règles » sans dire
+                de qui elles sont ne veut rien dire — trois documents, pas un gros.
+            #}
+            <div class="col-md-6 col-xl-4">
+                <a class="rb-tile" href="{{ path('app_rule_index') }}">
+                    <span class="rb-tile__title">Read the rules</span>
+                    <p class="rb-tile__desc">
+                        {% for g in games %}
+                            {{- g.name }} {{ ruleCounts[g.id]|default(0) }}{{ not loop.last ? ' · ' }}
+                        {%- endfor %} — every rule citable by its number.
                     </p>
                     <span class="rb-tile__go">Open &rarr;</span>
                 </a>

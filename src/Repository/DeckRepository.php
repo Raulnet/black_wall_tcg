@@ -30,10 +30,21 @@ class DeckRepository extends ServiceEntityRepository
      * `.agent/database.md`'s "filter by game first" rule applies to game-scoped queries,
      * which this becomes as soon as `gameId` is set.
      *
+     * @param int[]|null $restrictToIds the decks an out-of-query criterion has already
+     *                                  selected — analysis freshness is not a column
+     *                                  (`DeckListFilter::needsFreshnessSurvey()`). `null`
+     *                                  means no such criterion; an **empty array** means the
+     *                                  criterion matched nothing, which is a result, not an
+     *                                  absence of one
+     *
      * @return Deck[]
      */
-    public function search(DeckListFilter $filter): array
+    public function search(DeckListFilter $filter, ?array $restrictToIds = null): array
     {
+        if ($restrictToIds === []) {
+            return [];
+        }
+
         $qb = $this->createQueryBuilder('d')
             ->addSelect('g', 'o')
             ->innerJoin('d.game', 'g')
@@ -52,6 +63,10 @@ class DeckRepository extends ServiceEntityRepository
         if ($filter->search !== null) {
             $qb->andWhere('LOWER(d.name) LIKE :search')
                 ->setParameter('search', '%' . mb_strtolower($filter->search) . '%');
+        }
+
+        if ($restrictToIds !== null) {
+            $qb->andWhere('d.id IN (:ids)')->setParameter('ids', $restrictToIds);
         }
 
         if ($filter->ownership === DeckListFilter::OWNERSHIP_PRECONSTRUCTED) {
@@ -175,5 +190,33 @@ class DeckRepository extends ServiceEntityRepository
         }
 
         return $counts;
+    }
+
+    /**
+     * Le jeu de chaque deck du corpus, en une requête — l'inventaire dont part le relevé de
+     * fraîcheur des analyses (`DeckAnalysisFreshness`).
+     *
+     * Même exception que `countGroupedByGame()`, et pour la même raison : rien n'est mélangé
+     * entre jeux, chaque ligne **porte** son jeu. C'est ce qui permet ensuite de comparer
+     * chaque deck à la version d'algorithme de son propre analyseur, et pas à une version
+     * moyenne qui n'existe nulle part.
+     *
+     * @return array<int, string> deck id => slug du jeu
+     */
+    public function gameSlugByDeckId(): array
+    {
+        $rows = $this->createQueryBuilder('d')
+            ->select('d.id AS deckId', 'g.slug AS gameSlug')
+            ->innerJoin('d.game', 'g')
+            ->getQuery()
+            ->getScalarResult()
+        ;
+
+        $slugs = [];
+        foreach ($rows as $row) {
+            $slugs[(int) $row['deckId']] = (string) $row['gameSlug'];
+        }
+
+        return $slugs;
     }
 }

@@ -60,4 +60,50 @@ class DeckAnalyseRepository extends ServiceEntityRepository
 
         return (int) $highest + 1;
     }
+
+    /**
+     * L'analyse la plus récente de chaque deck, en **scalaires** et en une requête.
+     *
+     * Sert la ligne « analyses à jour » de l'accueil (`getdesign.md` §8.4), qui a besoin de
+     * trois champs par deck et d'aucun KPI. Hydrater les entités coûterait ici les 27 colonnes
+     * JSON de chaque version — soit tout le payload d'analyse du corpus pour afficher un
+     * rapport `34 / 34`.
+     *
+     * Le `MAX(version)` en sous-requête plutôt qu'un `GROUP BY` : ce qui est demandé n'est pas
+     * le plus grand numéro mais **la ligne qui le porte**, et ses trois autres champs.
+     *
+     * @return array<int, array{
+     *     deckId: int,
+     *     gameSlug: string,
+     *     deckRevision: int,
+     *     analysedRevision: ?int,
+     *     algorithmVersion: string,
+     * }>
+     */
+    public function latestPerDeck(): array
+    {
+        /** @var array<int, array<string, mixed>> $rows */
+        $rows = $this->createQueryBuilder('a')
+            ->select(
+                'IDENTITY(a.deck) AS deckId',
+                'g.slug AS gameSlug',
+                'd.revision AS deckRevision',
+                'a.deckRevision AS analysedRevision',
+                'a.algorithmVersion AS algorithmVersion',
+            )
+            ->innerJoin('a.deck', 'd')
+            ->innerJoin('d.game', 'g')
+            ->andWhere('a.version = (SELECT MAX(a2.version) FROM ' . DeckAnalyse::class . ' a2 WHERE a2.deck = d)')
+            ->getQuery()
+            ->getResult()
+        ;
+
+        return array_map(static fn (array $row): array => [
+            'deckId' => (int) $row['deckId'],
+            'gameSlug' => (string) $row['gameSlug'],
+            'deckRevision' => (int) $row['deckRevision'],
+            'analysedRevision' => $row['analysedRevision'] === null ? null : (int) $row['analysedRevision'],
+            'algorithmVersion' => (string) $row['algorithmVersion'],
+        ], $rows);
+    }
 }
