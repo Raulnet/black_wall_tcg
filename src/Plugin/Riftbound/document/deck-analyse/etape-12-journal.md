@@ -32,9 +32,9 @@ git log --oneline -8
 |---|---|---|
 | [0](#t0) | Ce qui est déjà là, et le seul chaînon manquant | **fait** (2026-08-08) |
 | [1](#t1) | Les tables de correspondance, à commencer par **effet → événement** | **fait** (2026-08-08) |
-| [1b](#t1b) | L'**index** lui-même : une passe O(n) sur le pool | à faire |
-| [2](#t2) | Dériver les interactions d'un deck **par lookup**, et **compter** | à faire |
-| [3](#t3) | Le **multiplicateur**, et pourquoi c'est un plafond | à faire |
+| [1b](#t1b) | L'**index** lui-même : une passe O(n) sur le pool | **fait** (2026-08-08) |
+| [2](#t2) | Dériver les interactions d'un deck **par lookup**, et **compter** | **fait** (2026-08-08) |
+| [3](#t3) | Le **multiplicateur**, et pourquoi c'est un plafond | **fait** (2026-08-08) |
 | [4](#t4) | Ce que la chaîne **rend**, en unités comptables | à faire |
 | [5](#t5) | Les gardes, et la remesure | à faire |
 
@@ -183,50 +183,254 @@ c'est elle qui décide de la forme de la table :
 ---
 
 <a id="t1b"></a>
-## 1b. L'index lui-même — à faire
+## 1b. L'index lui-même — **fait** (2026-08-08)
 
-- [ ] **Une passe sur le pool, O(n)**, produisant `provides` → cartes et `requires` → cartes. C'est
+**Livré** : `riftbound:index:build` produit `Resources/Knowledge/InteractionIndex.json`
+(gitignoré) en une passe sur les 1 180 artefacts — **53 clefs `provides`, 43 clefs `requires`**.
+Le cas de référence de la [tâche 0](#t0-cas) se résout par lookup : `Ride the Wind` est sur
+`provides:event:move_completed`, `Traveling Merchant` sur `requires:event:move_completed`, et
+aucune des deux n'a été comparée à l'autre.
+
+Il a fallu une **seconde table** pour y arriver : `EffectZoneMap.json`, quelle zone un effet
+remplit, laquelle il vide, et de qui — 41 entrées, mêmes règles de citation que la première.
+Sans elle l'index aurait lu les `toZone` des artefacts et compté **6** remplissages de trash au
+lieu de 65 : la destination d'un `kill` est une conséquence du règlement (428.1, 108.2.b), pas
+une propriété écrite carte par carte.
+
+<a id="t1b-cout"></a>
+### Un coût est un verbe de jeu, et l'oublier coûtait deux tiers d'un producteur
+
+Première version de l'index : `discard` remplissait la trash pour **14** cartes. La roadmap en
+annonçait 39. L'écart n'était pas une erreur de la roadmap — c'était l'index qui ne lisait que
+les nœuds d'action, alors qu'un coût porte son verbe dans `kind` et non dans `effectId`.
+
+| Producteur | comme effet | comme coût | total indexé |
+|---|---|---|---|
+| `discard` | 14 | 12 | **39** |
+| `burn` | 8 | 1 | **9** |
+| `kill` | 41 | 8 | **65 clefs** (39 `either`, 16 `self`, 10 `opponent`) |
+
+Les deux premiers retombent exactement sur les chiffres de la roadmap. **Le troisième non**, et
+c'est un enseignement sur la mesure elle-même : la roadmap disait `kill` 41, ce qui est le compte
+des seuls effets, tandis que ses 39 `discard` étaient un compte effets **+** coûts. Les trois
+producteurs y avaient été mesurés de deux façons différentes — dans la section qui explique
+justement qu'ils ne sont pas interchangeables.
+
+<a id="t1b-cote"></a>
+### `either` est une réponse, et c'est le cas majoritaire
+
+Le côté d'une zone se dérive du filtre de contrôleur de la cible. Il n'existe que sur **11 des
+42 nœuds `kill`** : 10 `enemy`, 1 `friendly`. Les 31 autres sortent en `either`.
+
+C'est exactement ce que 056.2 rend dangereux : les faire basculer vers `self` par défaut aurait
+produit un « moteur de trash personnelle » sur 39 cartes dont la majorité peut viser l'un ou
+l'autre siège. Le défaut n'est pas une commodité ici, c'est une affirmation fausse — et elle
+aurait été invisible, puisque la clef existe et se remplit.
+
+<a id="t1b-perte"></a>
+### Ce que l'index a révélé et qu'aucun rapport ne voyait : **la zone d'origine d'un coût est perdue**
+
+`Vi, Destructive` est l'exemple que la roadmap donne de l'axe Cost-enabling. Son texte imprimé
+est *« Recycle 1 from your trash: Give me +1 Might this turn. »* Son artefact porte bien un coût
+`recycle` — avec `target.zone: null`, et **le mot `trash` n'apparaît nulle part dans le
+fichier**. Zéro diagnostic, zéro `_unparsedContext`.
+
+Mesuré sur tout le corpus : **0 des 76 nœuds de coût porte sa zone d'origine** (19 `discard`,
+17 `kill`, 12 `disempower`, 9 `banish`, 9 `spend_buff`, 8 `recycle`, 1 `burn`, 1 `recall`).
+
+Conséquence directe : **l'axe Cost-enabling n'est pas dérivable aujourd'hui côté demande.** Vi
+n'a aucune clef `requires:zone:self:trash`, donc rien ne la relie aux 39 cartes qui alimentent
+cette pile — le couple que l'étape 12 cite en exemple depuis son cadrage. L'index est complet
+pour ce qu'il peut lire ; c'est la lecture qui manque, une couche plus bas.
+
+Ce n'est pas un `SILENT_DISCARD` à instrumenter : rien n'est consommé volontairement, la clause
+n'est simplement jamais construite.
+
+<a id="t1b-reparation"></a>
+### La réparation, et les 20 cartes qu'elle a failli emporter — **faite** (2026-08-08)
+
+Le trou n'était pas où on l'attendait. `TargetPhraseParser` connaissait déjà trois formes de
+complément de zone — `in your/the ZONE`, `from opponents' ZONE`, `from their ZONE` — et **pas**
+`from your ZONE`, c'est-à-dire le propriétaire le plus courant des trois.
+
+La correction évidente était d'ajouter `from` à la branche `your/the`. Elle a été essayée, et le
+diff corpus l'a démentie : **25 artefacts changeaient au lieu de 5**. Sur 20 cartes d'effet —
+`Cemetery Attendant`, `Morbid Return`, `Rift Herald`, `Fizz, Trickster`… — la phrase de cible se
+mettait à avaler « from your trash », et la zone quittait `ActionEffectNode.fromZone`, où elle
+était correctement rangée, pour atterrir sur `target.zone`. Rien n'était perdu et tout avait
+bougé : un lecteur qui interroge `fromZone` aurait lu `null` sur 20 cartes d'un coup.
+
+**Les trois rapports étaient à zéro dans les deux versions.** Seule la comparaison artefact par
+artefact contre une copie prise avant la modification l'a montré — la discipline que
+`docs/CARDAST.md` impose justement parce que les artefacts ne sont pas versionnés.
+
+La réparation retenue est donc étroite : `matchOwnZoneTrailer()` est extraite et publique, elle
+n'accepte `from` **que si l'appelant l'ouvre explicitement**, et seul `CostClauseParser` le fait
+— un `CostNode` n'a pas de `fromZone` où ranger la zone, ce qui est la raison même de la perte.
+Diff final : **les 5 cartes visées, aucune autre**.
+
+| Carte | Forme | Ce qu'elle porte maintenant |
+|---|---|---|
+| `Vi, Destructive` (×2 impressions) | `Recycle 1 from your trash` | nombre nu |
+| `Garbage Grabber` | `Recycle 3 from your trash` | nombre nu |
+| `Last Rites` | `Recycle 2 **cards** from your trash` | nombre + nom |
+| `Assembly Rig` | `Recycle **a unit** from your trash` | groupe nominal |
+
+`Ekko, Recurrent` (« Recycle **me** ») reste sans zone, et un test l'affirme : lui en prêter une
+ferait compter un demandeur de plus sur une pile qui n'y est pour rien.
+
+Gardes : `SemanticCompletenessTest` (les quatre formes + le cas négatif) et
+`InteractionIndexTest` (l'axe se referme). Le baseline PHPStan **passe de 772 à 771** — une
+occurrence de moins d'un accès à un offset potentiellement absent, l'extraction ayant supprimé
+une lecture directe.
+
+**L'axe Cost-enabling est ouvert** : `zone:self:trash` compte désormais **5 demandeurs face à
+102 fournisseurs**, et `Vi, Destructive` est enfin en face des cartes qui alimentent sa pile.
+
+### Les cases de la tâche
+
+- [x] **Une passe sur le pool, O(n)**, produisant `provides` → cartes et `requires` → cartes. C'est
       la lettre de §5.3, et le principe 6 en fait un non-négociable.
-- [ ] **Un artefact généré**, jamais écrit à la main, et régénérable — même statut que
+- [x] **Un artefact généré**, jamais écrit à la main, et régénérable — même statut que
       `Resources/Knowledge/CardAst/`, qui est gitignoré pour cette raison exacte.
-- [ ] Il **dérive** de l'AST et n'ajoute aucune connaissance : tout ce qu'il contient doit être
+- [x] Il **dérive** de l'AST et n'ajoute aucune connaissance : tout ce qu'il contient doit être
       retrouvable dans un artefact. Un index qui saurait quelque chose que l'AST ignore serait une
       seconde source de vérité.
-- [ ] Les clefs sont les vocabulaires fermés existants — pas un troisième dictionnaire.
-- [ ] **Une clef de zone porte son propriétaire.** `provides: trash` ne veut rien dire : `kill` sur
+- [x] Les clefs sont les vocabulaires fermés existants — pas un troisième dictionnaire.
+- [x] **Une clef de zone porte son propriétaire.** `provides: trash` ne veut rien dire : `kill` sur
       une unité adverse remplit la trash **adverse** (056.2), et c'est le plus gros des trois
       producteurs — 41 cartes. Perdre le propriétaire relierait des producteurs à des consommateurs
       à travers les sièges. `ZoneRefNode.owner` le porte déjà dans l'AST ; le reperdre à
       l'indexation serait l'erreur que l'[étape 11](roadmap.md#etape-11-nom) a payée sur le filtre
       de nom.
-- [ ] **Trois producteurs ne sont pas un producteur.** `discard` (39 cartes) coûte une carte en
+- [x] **Trois producteurs ne sont pas un producteur.** `discard` (39 cartes) coûte une carte en
       main, `burn` (9) coûte une pioche future, `kill` (41) coûte une présence. Les additionner
       dirait qu'un deck alimente sa trash sans dire ce qu'il paie pour ça.
 
 ---
 
 <a id="t2"></a>
-## 2. Dériver les interactions d'un deck, et compter — à faire
+## 2. Dériver les interactions d'un deck, et compter — **fait** (2026-08-08)
 
-- [ ] **Par lookup dans l'index**, jamais en croisant les cartes du deck deux à deux : ça
-      marcherait sur 40 cartes et serait le mauvais code au mauvais endroit (principe 6).
-- [ ] **Mesurer le corpus avant de se réjouir.** L'[étape 3](roadmap.md#etape-3) s'est démentie
-      exactement là : elle supposait que dériver les groupes comblerait le silence du KPI 6, et le
-      corpus a répondu que l'axe tribal est étroit — 62 cartes sur 1 180. Le nombre de chaînes
-      réellement portées par les 34 decks est le résultat de cette tâche, pas son décor.
-- [ ] Une chaîne dont les deux cartes sont dans le même deck n'est pas une chaîne **jouable** : la
-      distinguer d'un appariement de corpus.
+**Livré** : `riftbound:deck:interactions`, qui dérive par lookup et mesure les 34 listes.
+`RiftboundDeckInteractions` intersecte, clef par clef, les demandeurs et les fournisseurs avec
+les cartes du deck — le coût suit le nombre de clefs, jamais le carré du nombre de cartes.
+
+- [x] **Par lookup dans l'index**, jamais en croisant les cartes du deck deux à deux.
+- [x] **Mesurer le corpus avant de se réjouir** — et la mesure a effectivement tempéré
+      l'enthousiasme, voir [ce que portent vraiment les 122 appariements](#t2-mesure).
+- [x] Une chaîne dont les deux cartes sont dans le même deck n'est pas une chaîne **jouable** :
+      le vocabulaire dit `pairings`, jamais `combos`, et la commande répète que ce sont des
+      **plafonds** à chaque exécution.
+
+<a id="t2-mesure"></a>
+### La mesure, et ce qu'elle tempère
+
+**122 appariements sur 34 decks** — trigger 55, cost 67, target 0, condition 0, keyword 0 — plus
+36 auto-appariements comptés à part. Le cas de référence de la [tâche 0](#t0-cas) apparaît dans
+un vrai deck : `Zed Lex 1` porte `event:move_completed` avec `Ride the Wind` et `ogn-199-298` en
+fournisseurs, `Traveling Merchant` en demandeur.
+
+Mais **plus de la moitié du compte tient à deux clefs quasi universelles** :
+
+| Clef | Appariements | Ce qu'elle apparie |
+|---|---|---|
+| `zone:self:main_deck` | 36 | quelqu'un recycle, quelqu'un pioche |
+| `zone:self:hand` | 31 | quelqu'un remplit la main, quelqu'un la vide |
+| `event:card_played` | 22 | |
+| `event:permanent_killed` | 14 | |
+| `event:move_completed` | 13 | |
+| `resource:energy` / `resource:power` | 18 | |
+| `zone:self:trash` | 6 | l'axe que la réparation de grammaire vient d'ouvrir |
+| 8 autres clefs | 17 | |
+
+Les deux premières sont vraies et presque vides de sens : à peu près tout deck pioche et joue
+des cartes de sa main. **Hors ces deux-là, 30 decks sur 34 portent au moins un appariement
+spécifique, pour 79 au total.** C'est ce chiffre-là qui décrit le corpus, et il est plus
+honnête que les 122.
+
+C'est exactement le démenti que l'[étape 3](roadmap.md#etape-3) avait connu sur l'axe tribal, et
+la raison pour laquelle la tâche demandait de mesurer d'abord. Aucune correction n'est apportée
+au compte : écarter une clef parce qu'elle est fréquente serait un seuil choisi, ce que le
+dossier interdit. La distribution est publiée à la place.
+
+<a id="t2-colonnes"></a>
+### Trois colonnes vides, pour deux raisons différentes
+
+`target_enabling` et `condition_enabling` n'ont **aucune clef** : rien ne les indexe encore.
+`keyword_composition` en a — `grantedKeywordId` alimente `provides:keyword:*` — mais **rien du
+côté demande** : aucune carte ne déclare exiger un mot-clé, donc la colonne ne peut pas
+s'apparier. Les trois restent affichées, parce qu'une colonne vide est un chantier nommé et une
+colonne absente un oubli invisible.
+
+Deux decks n'apparient rien du tout (`Garen Proving Grounds`, `Yi Proving Grounds`) : ce sont
+des decks d'initiation, et c'est un résultat, pas un bug.
 
 ---
 
 <a id="t3"></a>
-## 3. Le multiplicateur, et pourquoi c'est un plafond — à faire
+## 3. Le multiplicateur, et pourquoi c'est un plafond — **fait** (2026-08-08)
 
-- [ ] Le `ready` sur **le même binding** est ce qui multiplie ; sans lui la chaîne vaut un coup.
-- [ ] Le nombre rendu est une **borne haute**, assumée comme telle : trois mouvements supposent
-      qu'il y ait où aller. Même discipline que `payable`, `maxUses` et le plancher de coût.
-- [ ] Un plafond publié sans être nommé comme tel est le mode d'échec de toute cette famille — il
-      se lirait comme une promesse.
+**Livré** : `ChainCeiling`, trois termes et chacun sa règle.
+
+| Terme | D'où il vient | Règle |
+|---|---|---|
+| `direct` | les nœuds de la carte qui produisent l'événement | `EffectEventMap` |
+| `inherent` | l'unité bougée avait déjà son Standard Move | 420.3, 144 |
+| `refunded` | un `ready` sur le binding bougé **rend** ce coût | 415.1 + 420.3.a |
+
+`Ride the Wind` : 1 + 1 + 1 = **3**, le chiffre que le cadrage annonçait avant qu'une ligne de
+code existe. Le nom de la classe porte le mot `Ceiling`, l'affichage écrit `≤3`, et la commande
+répète à chaque exécution que ce sont des plafonds.
+
+- [x] Le `ready` sur **le même binding** est ce qui multiplie.
+- [x] Le nombre rendu est une **borne haute**, assumée comme telle.
+- [x] Un plafond publié sans être nommé comme tel se lirait comme une promesse — il est nommé
+      dans la classe, dans le champ, dans l'affichage et dans le message de fin.
+
+<a id="t3-inherent"></a>
+### Le terme qu'il ne faut surtout pas accorder à tout le monde
+
+Première version : `inherent` valait 1 dès qu'un mouvement existait. Le Standard Move d'une
+unité existe pourtant qu'une carte intervienne ou non — l'attribuer à tout déplacement gonflait
+le plafond de chaque carte du corpus qui bouge quoi que ce soit, et `ogn-199-298` (deux
+mouvements, aucun `ready`) passait de 2 à 3 sans qu'un seul mouvement de plus soit possible.
+
+`inherent` ne compte donc **que s'il y a remboursement**. C'est le `ready` qui rattache le
+Standard Move préexistant à la chaîne, en « transformant un coup unique en multiplicateur » —
+les mots du cadrage, appliqués à la lettre.
+
+<a id="t3-motif"></a>
+### Le motif existe trois fois, pas une
+
+Première mesure : **une** carte sur 1 180. Elle était fausse — le rapprochement se faisait au
+niveau d'une `sequence`, et `Rogue Assassin` (deux impressions) place son `ready` sous une
+condition, donc dans un autre nœud. Rapproché au niveau de la **capacité**, le motif se trouve
+sur **3 cartes** : `Ride the Wind`, `Rogue Assassin` ×2, toutes à un plafond de 3.
+
+Un plafond compte une branche conditionnelle : elle est atteignable, et c'est tout ce qu'un
+plafond affirme.
+
+<a id="t3-zero"></a>
+### Deux appariements « ≤0 », et ce qu'ils ont révélé
+
+La distribution des plafonds sur le corpus a sorti **deux appariements à zéro** — c'est-à-dire
+deux appariements que la mesure elle-même déclarait impossibles. Cause : l'index compte les
+verbes payés en **coût** (`Poro Snax` tue pour payer, `Gust Monk` bannit pour payer), le plafond
+ne lisait que les effets joués. Deux dérivations du même fait, divergentes en silence.
+
+Corrigé en partageant la règle, et **verrouillé par un garde de corpus** : tout fournisseur
+d'un événement doit avoir un plafond ≥ 1 (`InteractionIndexTest`, 1 869 vérifications). La
+distribution est désormais :
+
+| Plafond | ≤1 | ≤2 | ≤3 | ≤4 | ≤5 | ≤6 | ≤7 | ≤8 |
+|---|---|---|---|---|---|---|---|---|
+| Appariements | 17 | 10 | 10 | 6 | 5 | 3 | 3 | 1 |
+
+`Zed Lex 1` porte `event:move_completed ≤5` — `Ride the Wind` (3) et `ogn-199-298` (2) — avec
+`Traveling Merchant` en demandeur. La somme porte sur les fournisseurs d'**une même clef** :
+additionner deux clefs produirait le score de synergie que le dossier interdit, et la méthode
+n'en offre pas le moyen.
 
 ---
 

@@ -87,6 +87,59 @@ final class TargetPhraseParser
     private const EXCLUDING_DETERMINERS = ['another', 'other'];
 
     /**
+     * « in your trash », « from your trash », « in the chain » — la zone d'un objet quand
+     * elle appartient au joueur qui agit (ou à personne).
+     *
+     * **Public parce qu'un coût en a besoin autant qu'une cible.** `CostClauseParser` lit
+     * « Recycle 3 from your trash » sans jamais passer par une phrase de cible : le nombre
+     * consomme la place du groupe nominal. Il lui faut donc ce fragment-ci, et le dupliquer
+     * chez lui aurait recopié `ZONE_WORDS` — soit un second vocabulaire de zones à maintenir,
+     * exactement ce que le projet interdit. La méthode ne consomme rien elle-même : elle
+     * décrit trois mots, l'appelant décide s'il les avale.
+     *
+     * `friendly` est rendu à part car il ne concerne pas la zone mais la CIBLE : « in your
+     * trash » implique que l'objet visé est ami, ce qu'un coût n'a pas à conclure.
+     *
+     * **`from` n'est PAS accepté par défaut, et c'est une mesure, pas une prudence.** Le faire
+     * a été essayé : sur 20 cartes d'effet — `Cemetery Attendant`, `Morbid Return`,
+     * `Rift Herald`… — la phrase de cible se mettait à avaler « from your trash », et la zone
+     * quittait `ActionEffectNode.fromZone`, où elle était correctement rangée, pour atterrir
+     * sur `target.zone`. Rien n'était perdu et tout avait bougé : un lecteur qui interroge
+     * `fromZone` lisait `null` sur 20 cartes d'un coup. Le corpus n'a pas de diagnostic pour
+     * ça — les trois rapports restent à zéro dans les deux cas — seul le diff artefact par
+     * artefact le montre.
+     *
+     * Un appelant qui possède déjà sa préposition (un coût, où aucun `fromZone` n'existe)
+     * l'ouvre explicitement.
+     *
+     * @param list<string>        $canonicalWords
+     * @param list<string>        $prepositions   `['in']` par défaut ; voir ci-dessus
+     *
+     * @return array{zone: array{zoneId: string, owner: array{role: string}|null}, friendly: bool}|null
+     */
+    public function matchOwnZoneTrailer(array $canonicalWords, int $pos, array $prepositions = ['in']): ?array
+    {
+        if ($pos + 2 >= \count($canonicalWords)
+            || !\in_array($canonicalWords[$pos], $prepositions, true)
+            || !\in_array($canonicalWords[$pos + 1], ['your', 'the'], true)
+            || !\in_array($canonicalWords[$pos + 2], self::ZONE_WORDS, true)
+        ) {
+            return null;
+        }
+
+        $isYour = $canonicalWords[$pos + 1] === 'your';
+        $zoneWord = $canonicalWords[$pos + 2];
+
+        return [
+            'zone' => [
+                'zoneId' => $zoneWord === 'play area' ? 'board' : str_replace(' ', '_', $zoneWord),
+                'owner' => $isYour ? ['role' => 'controller'] : null,
+            ],
+            'friendly' => $isYour,
+        ];
+    }
+
+    /**
      * @param list<string> $canonicalWords
      * @return array{target: array, consumed: int}|null
      */
@@ -1298,19 +1351,15 @@ final class TargetPhraseParser
             $pos += 3;
         }
 
+        // "in your/the ZONE" seulement, jamais "from" : la démonstration est dans le docblock
+        // de `matchOwnZoneTrailer()`, et elle a coûté un diff de 20 cartes pour être obtenue.
         $zoneWords = self::ZONE_WORDS;
-        if ($pos + 2 < $count && $canonicalWords[$pos] === 'in'
-            && in_array($canonicalWords[$pos + 1], ['your', 'the'], true)
-            && in_array($canonicalWords[$pos + 2], $zoneWords, true)
-        ) {
-            $owner = null;
-            if ($canonicalWords[$pos + 1] === 'your') {
+        $ownZone = $pos === null ? null : $this->matchOwnZoneTrailer($canonicalWords, $pos);
+        if ($ownZone !== null) {
+            $zone = $ownZone['zone'];
+            if ($ownZone['friendly']) {
                 $controller ??= 'friendly';
-                $owner = ['role' => 'controller'];
             }
-            $zoneWord = $canonicalWords[$pos + 2];
-            $zoneId = $zoneWord === 'play area' ? 'board' : str_replace(' ', '_', $zoneWord);
-            $zone = ['zoneId' => $zoneId, 'owner' => $owner];
             $pos += 3;
         }
 

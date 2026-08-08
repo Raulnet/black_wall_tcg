@@ -1,0 +1,434 @@
+{
+    "version": "1.0",
+    "about": "Quelle ZONE un effet remplit, laquelle il vide, et DE QUI — le second chaînon, sans lequel l'index inversé de l'étape 12 confondrait trois producteurs de trash. Exhaustive sur les 41 entrées de l'EffectDictionary : `fills: null` et `empties: null` sont une réponse citée, pas un oubli. Aucune connaissance de carte ici, uniquement du règlement : ce qu'une carte fait se lit dans son artefact.",
+    "sides": {
+        "actor": "le joueur qui exécute l'action — sa propre zone",
+        "target": "la zone du permanent ou de la carte visée, qui peut être celle d'un adversaire (056.2)",
+        "node": "la zone est écrite dans le nœud (`toZone`/`fromZone`) : la table ne tranche pas",
+        "null": "aucun déplacement de carte — `fills` et `empties` sont null"
+    },
+    "zones": [
+        {
+            "effectId": "kill",
+            "fills": "trash",
+            "empties": "battlefield",
+            "side": "target",
+            "rules": [
+                "428.1",
+                "108.2.b"
+            ],
+            "note": "Le permanent tué va au trash de SON propriétaire, pas de celui qui tue (108.2.b). C'est le piège de 056.2 : un kill sur une unité adverse alimente la trash ADVERSE, et la confondre avec la sienne relierait un producteur à un consommateur à travers les sièges."
+        },
+        {
+            "effectId": "discard",
+            "fills": "trash",
+            "empties": "hand",
+            "side": "actor",
+            "rules": [
+                "422.1"
+            ],
+            "note": "De la main directement au trash sans exécuter le texte (422.1). Coûte une carte jouable maintenant."
+        },
+        {
+            "effectId": "burn",
+            "fills": "trash",
+            "empties": "main_deck",
+            "side": "actor",
+            "rules": [
+                "440.1"
+            ],
+            "note": "Du dessus du Main Deck au trash (440.1). Coûte une pioche future — même zone remplie que `kill` et `discard`, prix entièrement différent."
+        },
+        {
+            "effectId": "recycle",
+            "fills": "main_deck",
+            "empties": null,
+            "side": "actor",
+            "rules": [
+                "416.1",
+                "416.1.a",
+                "416.1.b",
+                "416.1.c"
+            ],
+            "note": "Vers le FOND du deck correspondant (416.1) : Main Deck pour une carte, Rune Deck pour une rune (416.1.a/b). Chaque joueur recycle vers SES propres decks quel que soit celui à qui on l'ordonne (416.1.c) — d'où `side: actor` et non `target`."
+        },
+        {
+            "effectId": "banish",
+            "fills": "banishment",
+            "empties": null,
+            "side": "target",
+            "rules": [
+                "427.1"
+            ],
+            "note": "Depuis n'importe quelle zone vers le Banishment (427.1)."
+        },
+        {
+            "effectId": "draw",
+            "fills": "hand",
+            "empties": "main_deck",
+            "side": "actor",
+            "rules": [
+                "413.1",
+                "413.1.a"
+            ],
+            "note": "Du dessus du Main Deck vers la main (413.1.a)."
+        },
+        {
+            "effectId": "return",
+            "fills": "hand",
+            "empties": null,
+            "side": "target",
+            "rules": [
+                "108.7",
+                "455"
+            ],
+            "note": "Vers la Main (108.7). À ne pas confondre avec `recall`, qui va toujours vers la Base (455)."
+        },
+        {
+            "effectId": "recall",
+            "fills": "base",
+            "empties": null,
+            "side": "target",
+            "rules": [
+                "455",
+                "456"
+            ],
+            "note": "Vers la Base du contrôleur, sans être un Move (455, 456)."
+        },
+        {
+            "effectId": "channel",
+            "fills": "base",
+            "empties": "rune_deck",
+            "side": "actor",
+            "rules": [
+                "430.1"
+            ],
+            "note": "Prend des runes du dessus du Rune Deck et les met sur le plateau (430.1)."
+        },
+        {
+            "effectId": "hide",
+            "fills": "battlefield",
+            "empties": "hand",
+            "side": "actor",
+            "rules": [
+                "421.1"
+            ],
+            "note": "Pose une carte face cachée à un battlefield que l'on contrôle (421.1)."
+        },
+        {
+            "effectId": "create_object",
+            "fills": "battlefield",
+            "empties": null,
+            "side": "actor",
+            "rules": [
+                "439.1",
+                "351.1"
+            ],
+            "note": "Produit un Game Object qui n'existait pas (439.1) ; il devient Game Object sur le plateau (351.1). Rien ne quitte une zone : c'est le seul producteur qui ne coûte aucune carte."
+        },
+        {
+            "effectId": "play",
+            "fills": null,
+            "empties": "hand",
+            "side": "actor",
+            "rules": [
+                "419.1",
+                "419.1.a",
+                "351.1",
+                "351.2"
+            ],
+            "note": "Quitte la main pour la Chain (419.1.a). La destination dépend du type : un permanent devient Game Object (351.1), un sort finit au trash (351.2) — la table ne tranche pas, le nœud le sait."
+        },
+        {
+            "effectId": "place_in_zone",
+            "fills": null,
+            "empties": null,
+            "side": "node",
+            "rules": [
+                "108.2.b",
+                "351.1"
+            ],
+            "note": "La destination est ÉCRITE dans le nœud (`toZone`) : c'est le seul effet dont la table n'a rien à dire, et le lire ailleurs qu'au nœud serait deviner."
+        },
+        {
+            "effectId": "predict",
+            "fills": null,
+            "empties": null,
+            "side": "actor",
+            "rules": [
+                "436.1"
+            ],
+            "note": "Regarde la carte du dessus et choisit de la recycler ou non (436.1). L'issue « recycler » est déjà portée par `recycle` ; l'issue « laisser » ne déplace rien."
+        },
+        {
+            "effectId": "burn_out",
+            "fills": null,
+            "empties": null,
+            "side": "actor",
+            "rules": [
+                "431.1"
+            ],
+            "note": "Procédure déclenchée par une pioche sur deck vide (431.1) ; ce qui bouge des cartes est la pioche, pas elle."
+        },
+        {
+            "effectId": "move",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "446.2"
+            ],
+            "note": "Un Move change la LOCATION sur le plateau, pas la zone : « A card changing game zones does not in itself constitute a Move » (446.2), et la réciproque vaut ici — c'est l'effet qu'on croit le plus zonal et qui ne l'est pas."
+        },
+        {
+            "effectId": "deal_damage",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "417.1"
+            ],
+            "note": "Marque des dégâts, ne déplace rien (417.1)."
+        },
+        {
+            "effectId": "heal",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "418.1"
+            ],
+            "note": "Efface des dégâts (418.1)."
+        },
+        {
+            "effectId": "buff",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "702.2.a"
+            ],
+            "note": "Pose un compteur (702.2.a)."
+        },
+        {
+            "effectId": "spend_buff",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "702.2.b"
+            ],
+            "note": "Retire un compteur (702.2.b)."
+        },
+        {
+            "effectId": "stun",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "423.1"
+            ],
+            "note": "Change un état (423.1)."
+        },
+        {
+            "effectId": "ready",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "415.1"
+            ],
+            "note": "Change un état (415.1)."
+        },
+        {
+            "effectId": "exhaust",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "414.1"
+            ],
+            "note": "Change un état (414.1)."
+        },
+        {
+            "effectId": "empower",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "441.1"
+            ],
+            "note": "Change un état (441.1)."
+        },
+        {
+            "effectId": "disempower",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "442.1"
+            ],
+            "note": "Change un état (442.1)."
+        },
+        {
+            "effectId": "attach",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "434.1"
+            ],
+            "note": "Lie deux cartes déjà en jeu (434.1)."
+        },
+        {
+            "effectId": "detach",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "435.1"
+            ],
+            "note": "Délie deux cartes (435.1)."
+        },
+        {
+            "effectId": "reveal",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "424.1"
+            ],
+            "note": "Montre sans déplacer (424.1)."
+        },
+        {
+            "effectId": "counter",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "425.1"
+            ],
+            "note": "Nie l'exécution (425.1) ; le devenir de la carte suit son type, comme pour `play`."
+        },
+        {
+            "effectId": "prevent_damage",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "437.1"
+            ],
+            "note": "Empêche des dégâts (437.1)."
+        },
+        {
+            "effectId": "add_resource",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "429.1"
+            ],
+            "note": "Alimente le Rune Pool, qui n'est pas une zone de cartes (429.1)."
+        },
+        {
+            "effectId": "double",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "432.1"
+            ],
+            "note": "Arithmétique (432.1)."
+        },
+        {
+            "effectId": "swap_values",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "433.1"
+            ],
+            "note": "Arithmétique (433.1)."
+        },
+        {
+            "effectId": "gain_point",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "194.1.c"
+            ],
+            "note": "Compteur de score (194.1.c)."
+        },
+        {
+            "effectId": "gain_xp",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "729"
+            ],
+            "note": "Ressource de joueur (729)."
+        },
+        {
+            "effectId": "gain_control",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "189"
+            ],
+            "note": "Change le contrôleur, pas la zone (189)."
+        },
+        {
+            "effectId": "lose_control",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "189"
+            ],
+            "note": "Idem, versant perdant (189)."
+        },
+        {
+            "effectId": "skip",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "443.1"
+            ],
+            "note": "Saute une étape (443.1)."
+        },
+        {
+            "effectId": "take_additional_turn",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "735"
+            ],
+            "note": "Insère un tour (735)."
+        },
+        {
+            "effectId": "win_game",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "194.2"
+            ],
+            "note": "Termine la partie (194.2)."
+        },
+        {
+            "effectId": "replace",
+            "fills": null,
+            "empties": null,
+            "side": null,
+            "rules": [
+                "438.1.a"
+            ],
+            "note": "Le token remplaçant EST le même Game Object que ce qu'il remplace (438.1.a) : rien n'entre ni ne sort d'une zone. Même raison qui lui vaut un ∅ dans EffectEventMap."
+        }
+    ]
+}

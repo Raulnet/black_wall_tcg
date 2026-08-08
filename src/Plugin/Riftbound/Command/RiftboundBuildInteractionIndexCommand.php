@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Command;
+
+use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
+use App\Plugin\Riftbound\Ast\Index\EffectZoneMap;
+use App\Plugin\Riftbound\Ast\Index\InteractionIndexBuilder;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+/**
+ * `php bin/console riftbound:index:build` — l'index inversé `provides`/`requires` du pool
+ * entier, en une passe (étape 12 tâche 1b).
+ *
+ * **L'artefact est généré, jamais écrit à la main, et non versionné** — même statut que
+ * `Resources/Knowledge/CardAst/`, et pour la même raison : il dérive intégralement des
+ * artefacts et des deux tables de règles, donc le versionner créerait une seconde source de
+ * vérité qui divergerait au premier `riftbound:ast:generate`.
+ *
+ * ```bash
+ * php bin/console riftbound:index:build
+ * php bin/console riftbound:index:build --show-keys=12   # les clefs les plus peuplées
+ * ```
+ *
+ * Le câblage est fait à la main ici, comme `GenerateCardAstCommand` : la chaîne hors ligne
+ * reste portable, sans dépendre d'un conteneur de services.
+ */
+#[AsCommand(
+    name: 'riftbound:index:build',
+    description: 'Builds the provides/requires interaction index over the whole card pool',
+)]
+final class RiftboundBuildInteractionIndexCommand extends Command
+{
+    private const KNOWLEDGE = '/src/Plugin/Riftbound/Resources/Knowledge';
+
+    public function __construct(private readonly string $projectDir)
+    {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->addOption('show-keys', null, InputOption::VALUE_REQUIRED, 'Print the N most populated keys', '0');
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $io = new SymfonyStyle($input, $output);
+        $knowledge = $this->projectDir . self::KNOWLEDGE;
+
+        $builder = new InteractionIndexBuilder(
+            $knowledge . '/CardAst',
+            new EffectEventMap($knowledge . '/EffectEventMap.json'),
+            new EffectZoneMap($knowledge . '/EffectZoneMap.json'),
+        );
+
+        $index = $builder->build();
+
+        if ($index['cards'] === 0) {
+            $io->error('Aucun artefact CardAst — lancer `php bin/console riftbound:ast:generate` d\'abord.');
+
+            return Command::FAILURE;
+        }
+
+        $path = $knowledge . '/InteractionIndex.json';
+        file_put_contents($path, json_encode(
+            $index,
+            \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES,
+        ) . "\n");
+
+        $io->success(sprintf(
+            '%d cartes indexées : %d clefs `provides`, %d clefs `requires`.',
+            $index['cards'],
+            \count($index['provides']),
+            \count($index['requires']),
+        ));
+        $io->comment(sprintf('Index écrit dans %s', $path));
+
+        $this->showKeys($io, $index, (int) $input->getOption('show-keys'));
+
+        return Command::SUCCESS;
+    }
+
+    /**
+     * @param array{provides: array<string, list<string>>, requires: array<string, list<string>>} $index
+     */
+    private function showKeys(SymfonyStyle $io, array $index, int $limit): void
+    {
+        if ($limit <= 0) {
+            return;
+        }
+
+        foreach (['provides', 'requires'] as $facet) {
+            $counts = array_map(\count(...), $index[$facet]);
+            arsort($counts);
+
+            $io->section($facet);
+            $io->table(
+                ['Clef', 'Cartes'],
+                array_map(
+                    static fn (string $key, int $count): array => [$key, (string) $count],
+                    array_keys(\array_slice($counts, 0, $limit, true)),
+                    \array_slice($counts, 0, $limit, true),
+                ),
+            );
+        }
+    }
+}

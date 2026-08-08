@@ -18,6 +18,10 @@ locale/
 # resolved, so tracking ~1180 generated files only produced review noise.
 # The command recreates the directory itself — no .gitkeep needed.
 /src/Plugin/Riftbound/Resources/Knowledge/CardAst/
+# Index inversé provides/requires : dérivé des artefacts + des deux tables de règles,
+# donc régénérable et jamais versionné — le versionner créerait une seconde source de
+# vérité qui divergerait au premier `riftbound:ast:generate` (étape 12 tâche 1b).
+/src/Plugin/Riftbound/Resources/Knowledge/InteractionIndex.json
 
 *.local
 

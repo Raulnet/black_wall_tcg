@@ -293,25 +293,66 @@ final class CostClauseParser
         return str_starts_with($symbolId, 'rune_') ? substr($symbolId, 5) : null;
     }
 
+    /**
+     * La zone d'où un coût prend ses cartes — « … FROM YOUR TRASH ».
+     *
+     * Un coût est le seul endroit où « from » peut être avalé sans dommage : un
+     * `ActionEffectNode` range cette zone dans son propre `fromZone`, un `CostNode` n'a pas ce
+     * champ, et c'est précisément pourquoi la zone y était perdue. La préposition est donc
+     * ouverte ici et nulle part ailleurs — voir `TargetPhraseParser::matchOwnZoneTrailer()`,
+     * dont le docblock porte la mesure qui l'a établi.
+     *
+     * @param list<string> $words
+     *
+     * @return array{zoneId: string, owner: array{role: string}|null}|null
+     */
+    private function sourceZone(array $words, int $pos): ?array
+    {
+        return $this->targetParser->matchOwnZoneTrailer($words, $pos, ['from', 'in'])['zone'] ?? null;
+    }
+
     /** @param list<string> $words words after "recycle" */
     private function parseRecycle(array $words): ?array
     {
         // "3 from your trash" -> amount 3, generic target.
+        //
+        // La zone était perdue ici, et le commentaire d'origine la citait sans la lire.
+        // Ce n'est pas un détail de forme : « Recycle 3 from your trash » est un coût qui
+        // EXIGE une trash garnie, donc le seul lien entre `Vi, Destructive` et les 39 cartes
+        // qui alimentent cette pile — l'exemple même de l'axe Cost-enabling de l'étape 12,
+        // invisible aux trois rapports parce que la clause résolvait proprement sans elle.
+        //
+        // "2 CARDS from your trash" (Last Rites) glisse un nom entre le nombre et la
+        // préposition ; le nombre l'a déjà dit, donc il est sauté plutôt que représenté.
         if (($words[0] ?? null) !== null && ctype_digit($words[0])) {
+            $zoneAt = ($words[1] ?? null) === 'card' ? 2 : 1;
+
             return [
                 'kind' => 'recycle',
                 'amount' => ['kind' => 'constant', 'amount' => (int) $words[0]],
-                'target' => ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => (object) [], 'zone' => null],
+                'target' => [
+                    'bindingId' => null,
+                    'determiner' => 'a',
+                    'quantity' => null,
+                    'filter' => (object) [],
+                    'zone' => $this->sourceZone($words, $zoneAt),
+                ],
             ];
         }
 
         // "a unit from your trash" -> amount 1 (implied), filtered target.
         $targetMatch = $this->targetParser->parse($words);
         if ($targetMatch !== null) {
+            $target = $targetMatch['target'];
+
+            // La phrase de cible s'arrête avant « from … » (elle a consommé « a unit ») :
+            // la zone se lit donc à partir de là, et non depuis le début de la clause.
+            $target['zone'] ??= $this->sourceZone($words, $targetMatch['consumed']);
+
             return [
                 'kind' => 'recycle',
                 'amount' => ['kind' => 'constant', 'amount' => 1],
-                'target' => $targetMatch['target'],
+                'target' => $target,
             ];
         }
 

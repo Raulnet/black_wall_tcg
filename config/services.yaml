@@ -51,6 +51,23 @@ services:
             $runJournalPath: '%kernel.project_dir%/var/cardast-run.json'
             $cardAstDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Knowledge/CardAst'
 
+    # L'index inversé provides/requires (étape 12). Injecté par son chemin comme les artefacts
+    # CardAst dont il dérive, et pour la même raison : il n'est pas versionné, un test doit
+    # pouvoir le pointer ailleurs, et son absence est un cas nominal que le lecteur sait dire.
+    App\Plugin\Riftbound\Ast\Index\InteractionIndex:
+        arguments:
+            $path: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Knowledge/InteractionIndex.json'
+
+    # Les deux tables de règles de l'étape 12, versionnées celles-là : elles ne dérivent de rien
+    # et chaque ligne porte son numéro de règle.
+    App\Plugin\Riftbound\Ast\Index\EffectEventMap:
+        arguments:
+            $path: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Knowledge/EffectEventMap.json'
+
+    App\Plugin\Riftbound\Ast\Index\EffectZoneMap:
+        arguments:
+            $path: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Knowledge/EffectZoneMap.json'
+
     App\Plugin\Riftbound\Service\KpiCoverageHealth:
         arguments:
             $journalPath: '%kernel.project_dir%/var/kpi-coverage-run.json'

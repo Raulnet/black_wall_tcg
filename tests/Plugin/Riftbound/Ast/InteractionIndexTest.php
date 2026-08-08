@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Ast;
+
+use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
+use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
+use App\Plugin\Riftbound\Ast\Index\EffectZoneMap;
+use App\Plugin\Riftbound\Ast\Index\InteractionIndexBuilder;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * L'index inversé `provides`/`requires` (étape 12 tâche 1b), éprouvé sur le **corpus réel**.
+ *
+ * Ce que ces tests protègent n'est pas la mécanique de la passe — elle est triviale — mais les
+ * trois décisions qui font que l'index dit quelque chose de vrai :
+ *
+ *  1. **le côté d'une zone n'est jamais défaulté** : `either` est une réponse, `self` par
+ *     commodité relierait des producteurs à des consommateurs à travers les sièges (056.2) ;
+ *  2. **un coût est un verbe de jeu** : `discard` est un effet sur 14 cartes et un coût sur 12
+ *     autres, et les deux remplissent la même trash ;
+ *  3. **trois producteurs restent trois** : la clef d'effet survit à côté de la clef de zone.
+ *
+ * Les artefacts étant gitignorés, leur absence saute les tests plutôt que de les peindre en
+ * vert sur zéro fichier — même raison que `CardAstSchemaContractTest`.
+ */
+final class InteractionIndexTest extends TestCase
+{
+    private const KNOWLEDGE = __DIR__ . '/../../../../src/Plugin/Riftbound/Resources/Knowledge';
+
+    /** @var array{cards: int, provides: array<string, list<string>>, requires: array<string, list<string>>} */
+    private static array $index;
+
+    public static function setUpBeforeClass(): void
+    {
+        if ((glob(self::KNOWLEDGE . '/CardAst/*.json') ?: []) === []) {
+            self::markTestSkipped('No generated CardAst artifacts - run `riftbound:ast:generate` first.');
+        }
+
+        self::$index = (new InteractionIndexBuilder(
+            self::KNOWLEDGE . '/CardAst',
+            new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'),
+            new EffectZoneMap(self::KNOWLEDGE . '/EffectZoneMap.json'),
+        ))->build();
+    }
+
+    /**
+     * Le cas de référence de la tâche 0, et la raison d'être de l'index : deux cartes reliées
+     * par **lookup**, sans les avoir comparées.
+     *
+     * `Ride the Wind` bouge une unité, `Traveling Merchant` se déclenche sur un mouvement
+     * achevé (453). Aucune des deux ne nomme l'autre ; l'index les fait se rencontrer sur une
+     * clef que le règlement a écrite.
+     */
+    public function test_the_reference_pair_meets_on_a_single_key(): void
+    {
+        self::assertContains('ogn-173-298', self::$index['provides']['event:move_completed']);
+        self::assertContains('ogn-185-298', self::$index['requires']['event:move_completed']);
+    }
+
+    /**
+     * **056.2, le piège de l'étape.** Un `kill` sur une unité adverse alimente la trash
+     * ADVERSE. Le corpus contient les trois cas, et les trois doivent exister séparément —
+     * une clef `zone:self:trash` qui absorberait les 39 nœuds sans filtre de contrôleur ferait
+     * croire à un moteur de trash personnelle là où la carte peut viser l'un ou l'autre.
+     */
+    public function test_a_zone_key_carries_its_side_and_never_defaults_to_self(): void
+    {
+        foreach (['zone:self:trash', 'zone:opponent:trash', 'zone:either:trash'] as $key) {
+            self::assertArrayHasKey($key, self::$index['provides'], $key);
+            self::assertNotEmpty(self::$index['provides'][$key]);
+        }
+
+        // Le côté indéterminé est le cas MAJORITAIRE des kills, pas une queue de distribution :
+        // c'est ce qui rend le défaut si tentant, et si faux.
+        self::assertGreaterThan(
+            \count(self::$index['provides']['fills:kill:opponent']),
+            \count(self::$index['provides']['fills:kill:either']),
+        );
+    }
+
+    /**
+     * Trois producteurs remplissent la trash en payant trois choses différentes — une présence
+     * sur le plateau, une carte jouable, une pioche future. Les additionner dirait qu'un deck
+     * « alimente sa trash » sans dire ce qu'il y laisse.
+     */
+    public function test_the_three_trash_producers_stay_distinguishable(): void
+    {
+        $producers = [];
+        foreach (array_keys(self::$index['provides']) as $key) {
+            if (str_starts_with($key, 'fills:')) {
+                $producers[explode(':', $key)[1]] = true;
+            }
+        }
+
+        foreach (['kill', 'discard', 'burn'] as $producer) {
+            self::assertArrayHasKey($producer, $producers);
+        }
+    }
+
+    /**
+     * Un coût porte son verbe dans `kind`, pas dans `effectId`. Le manquer coûtait 25 des 39
+     * cartes qui défaussent — soit deux tiers d'un producteur, absents sans qu'aucun rapport
+     * ne s'en aperçoive.
+     */
+    public function test_a_cost_counts_as_a_producer(): void
+    {
+        // `Trash Talk` (ogn-134-298) défausse en COÛT d'une capacité activée : elle n'existe
+        // sur cette clef que parce que les coûts sont lus.
+        self::assertGreaterThanOrEqual(20, \count(self::$index['provides']['fills:discard:self']));
+    }
+
+    /**
+     * **L'axe Cost-enabling, celui qui a motivé la réparation de grammaire.**
+     *
+     * `Vi, Destructive` paie « Recycle 1 from your trash » : elle EXIGE une trash garnie, donc
+     * elle doit se retrouver en face des cartes qui l'alimentent. Tant que la zone d'origine
+     * d'un coût n'était pas lue, elle ne demandait rien du tout et l'exemple que le dossier
+     * donne de cet axe était le seul que l'index ne savait pas produire.
+     */
+    public function test_a_cost_puts_its_source_zone_on_the_requires_side(): void
+    {
+        $demand = self::$index['requires']['zone:self:trash'] ?? [];
+
+        self::assertContains('ven-167-166', $demand, 'Vi, Destructive paie depuis sa trash.');
+        self::assertContains('sfd-019-221', $demand, 'Assembly Rig aussi.');
+
+        // Et la rencontre a lieu : les fournisseurs de cette pile sont dans l'index en face.
+        $supply = array_merge(
+            self::$index['provides']['zone:self:trash'] ?? [],
+            self::$index['provides']['zone:either:trash'] ?? [],
+        );
+        self::assertGreaterThan(\count($demand), \count($supply));
+    }
+
+    /**
+     * **Les deux dérivations doivent rester d'accord.** L'index dit qu'une carte fournit un
+     * événement ; le plafond dit combien de fois. Si l'un compte une occurrence que l'autre
+     * ignore, un appariement s'affiche « ≤0 » — un appariement que la mesure elle-même déclare
+     * impossible.
+     *
+     * C'est arrivé : l'index lisait les verbes payés en **coût** (`Poro Snax` tue pour payer,
+     * `Gust Monk` bannit pour payer) et le plafond ne lisait que les effets joués. Deux
+     * appariements du corpus sont sortis à zéro, et rien d'autre ne les signalait.
+     */
+    public function test_every_event_provider_has_a_ceiling_of_at_least_one(): void
+    {
+        $ceiling = new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'));
+        $checked = 0;
+
+        foreach (self::$index['provides'] as $key => $cardIds) {
+            if (!str_starts_with($key, 'event:')) {
+                continue;
+            }
+
+            $eventId = substr($key, \strlen('event:'));
+            foreach ($cardIds as $cardId) {
+                $raw = json_decode(
+                    (string) file_get_contents(self::KNOWLEDGE . '/CardAst/' . $cardId . '.json'),
+                    true,
+                );
+                self::assertIsArray($raw);
+
+                /** @var array<string, mixed> $raw */
+                self::assertGreaterThanOrEqual(
+                    1,
+                    $ceiling->forEvent($raw, $eventId)['ceiling'],
+                    sprintf('%s est fournisseur de %s avec un plafond nul.', $cardId, $key),
+                );
+                ++$checked;
+            }
+        }
+
+        self::assertGreaterThan(100, $checked, 'Le balayage doit porter sur tout le pool.');
+    }
+
+    /** L'index ne connaît que le pool : chaque identifiant listé est un artefact réel. */
+    public function test_every_indexed_card_exists(): void
+    {
+        $listed = [];
+        foreach ([self::$index['provides'], self::$index['requires']] as $facet) {
+            foreach ($facet as $cards) {
+                foreach ($cards as $cardId) {
+                    $listed[$cardId] = true;
+                }
+            }
+        }
+
+        self::assertNotEmpty($listed);
+        foreach (array_keys($listed) as $cardId) {
+            self::assertFileExists(self::KNOWLEDGE . '/CardAst/' . $cardId . '.json');
+        }
+    }
+}

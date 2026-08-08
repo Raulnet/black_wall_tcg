@@ -305,6 +305,63 @@ final class SemanticCompletenessTest extends TestCase
     }
 
     /**
+     * `Vi, Destructive` — "**Recycle 1 from your trash**: Give me +1 Might this turn."
+     *
+     * Le coût prenait sa carte nulle part : `target.zone` à `null`, et le mot « trash » absent
+     * de l'artefact entier. Zéro diagnostic, zéro `_unparsedContext` — les trois rapports
+     * restaient à zéro pendant que la clause perdait la seule chose qu'elle exige.
+     *
+     * Mesuré au moment de la découverte : **0 des 76 nœuds de coût du corpus** portait sa zone
+     * d'origine. Trouvé non par un rapport mais par l'index inversé de l'étape 12, qui ne
+     * pouvait relier cette carte à aucun des 102 fournisseurs de trash — alors qu'elle est
+     * l'exemple que le dossier donne de l'axe Cost-enabling.
+     *
+     * Les trois formes du corpus sont couvertes ici : le nombre nu, le nombre suivi d'un nom
+     * (`Last Rites`, « Recycle 2 CARDS from your trash ») et le groupe nominal
+     * (`Assembly Rig`, « Recycle A UNIT from your trash »).
+     */
+    public function test_a_cost_names_the_zone_it_takes_from(): void
+    {
+        $expected = ['zoneId' => 'trash', 'owner' => ['role' => 'controller']];
+
+        foreach (['ven-167-166', 'ogn-099-298', 'sfd-150-221', 'sfd-019-221'] as $cardId) {
+            $cost = $this->firstCostOfKind($cardId, 'recycle');
+
+            self::assertSame($expected, $cost['target']['zone'] ?? null, $cardId);
+        }
+    }
+
+    /**
+     * Le pendant négatif, et il compte autant : un `recycle` **sans** complément de zone n'en
+     * gagne pas un par défaut.
+     *
+     * `Ekko, Recurrent` recycle *me* — la carte elle-même, où qu'elle soit. Lui prêter « your
+     * trash » ferait dire au coût qu'il exige une trash garnie, ce qu'il n'exige pas, et
+     * l'index compterait un demandeur de plus sur une pile qui n'y est pour rien.
+     */
+    public function test_a_cost_without_a_zone_phrase_stays_without_a_zone(): void
+    {
+        $cost = $this->firstCostOfKind('ogn-110-298', 'recycle');
+
+        self::assertNull($cost['target']['zone'] ?? null);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function firstCostOfKind(string $cardId, string $kind): array
+    {
+        $costs = $this->nodesMatching(
+            $cardId,
+            static fn (array $n): bool => ($n['kind'] ?? null) === $kind && \array_key_exists('target', $n),
+        );
+
+        self::assertNotEmpty($costs, "No '{$kind}' cost found on {$cardId}.");
+
+        return $costs[0];
+    }
+
+    /**
      * `Green Father` — "When you conquer or hold, … replace THAT BATTLEFIELD with a Brush
      * battlefield token."
      *
