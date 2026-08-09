@@ -37,7 +37,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
-| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **toutes tâches faites** (2026-08-09) — reste à replier le [journal](etape-10-journal.md) |
+| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **livrée** (2026-08-09) |
 | [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **livrée** (2026-08-07) |
 | [12](#etape-12) | L'**index inversé** `provides`/`requires` — relier les cartes sans les comparer | **livrée** (2026-08-09) |
 
@@ -795,11 +795,13 @@ grammaire aussi.
   la correction mais la visibilité.
 
 <a id="etape-10"></a>
-## Étape 10 — le mulligan selon le **plan du deck** — cadrée
+## Étape 10 — le mulligan selon le **plan du deck** — **livrée** (2026-08-09)
 
-> **Le chemin est tenu à part**, dans [`etape-10-journal.md`](etape-10-journal.md) : le découpage
-> en tâches, la décision à trancher en ouverture, et ce que chacune vérifie. Cette section-ci porte
-> le cadrage et rien d'autre.
+> **Le journal de chantier a été replié ici et supprimé** (2026-08-09), selon son propre contrat :
+> il portait le chemin — sept tâches, la pause du 2026-08-08 et ce que chacune a trouvé — et il
+> disparaît quand l'étape est livrée. Cette section porte donc le cadrage d'origine **et** ce que
+> la réalisation en a fait, dans cet ordre. Ce qui a été écarté du repliage est le découpage
+> lui-même ; ce qu'il a produit est ci-dessous.
 
 > **Hors prompt d'origine**, et née d'une mesure comme les étapes 7 à 9. Celle de
 > l'[étape 6](#etape-6) : le critère qu'elle applique est **universel** — « la main tient au moins
@@ -868,9 +870,8 @@ statique ne peut pas poser puisqu'elle ne décide rien.
 
 **Mesurées le 2026-08-09** sur `Zed Lex 1` et sa chaîne `event:move_completed` : un joueur
 générique coûte 0,031 en premier et **0,075 en second**, tandis que se tromper de point de la
-courbe en coûte 0,124 — quatre fois plus que de ne pas jouer le plan du tout. Le tableau complet
-et sa règle de lecture (*on lit une colonne, jamais une ligne*) sont dans le
-[journal](etape-10-journal.md#t4-tableau).
+courbe en coûte 0,124 — quatre fois plus que de ne pas jouer le plan du tout. Le tableau complet et
+sa règle de lecture sont [plus bas](#etape-10-tableau).
 
 <a id="etape-10-indexe"></a>
 ### Un playbook n'est pas unique — il est **indexé**
@@ -896,22 +897,254 @@ sans jamais le déduire. Le déduire serait un verdict, et c'est l'interdit ci-d
 <a id="etape-10-pause"></a>
 ### La pause du 2026-08-08, et ce qu'elle a changé
 
-Les tâches 0 à 3 sont faites : le critère est [séparable et nommé](etape-10-journal.md#t1-noop), un
-[second critère](etape-10-journal.md#t2-mesure) mesure 0,43 là où le premier annonce 0,983, et le
-playbook a un format, un vocabulaire d'archétypes et une règle d'information tenue par l'API.
+**L'étape a été mise en pause à mi-parcours, et cette pause est le fait le plus utile qu'elle
+produise.** Trois tâches étaient faites — le critère séparé et nommé, un second critère, le format
+de playbook — quand son hypothèse d'entrée s'est révélée fausse : **un plan de deck ne s'écrit pas
+à la main, il se dérive.** Pas l'archétype, qui reste un verdict déclaré, mais les **chaînes**, qui
+sont des faits sur l'interaction de deux cartes et que l'AST portait déjà sans que rien les lise.
+L'étape demandait donc son entrée à un humain faute d'un inventaire.
 
-Ce qu'elle supposait est faux : **un plan de deck ne s'écrit pas à la main, il se dérive.** Pas
-l'archétype — celui-là reste un verdict déclaré — mais les **chaînes**, qui sont des faits sur
-l'interaction de deux cartes et que l'AST porte déjà. L'étape demandait donc son entrée à un humain
-faute d'un inventaire à lire.
+L'[étape 12](#etape-12) a été ouverte pour produire cet inventaire, et celle-ci a repris le
+2026-08-09 quand il a existé. Les deux choses annoncées ont changé, et rien de ce qui avait été
+livré n'a été jeté :
 
-L'[étape 12](#etape-12) a produit cet inventaire, et l'étape 10 a repris le 2026-08-09. Les deux
-choses annoncées ont changé : la source du contenu d'un playbook — qui **nomme** désormais une
-chaîne dérivée plutôt que d'en écrire les cartes — et son critère, qui mesure une **distance** à
-une chaîne plutôt qu'une combo réunie, parce qu'une main tenant la moitié d'une chaîne plus un
-moteur de pioche est un garde légitime. Mesuré sur `Zed Lex 1` : le critère universel garde la main
-95 % du temps, la chaîne est tenue des deux bouts **une fois sur sept**
-([journal](etape-10-journal.md#t3b-mesure)).
+| Ce qui devait changer | Ce que c'est devenu |
+|---|---|
+| la **source** du contenu d'un playbook | il **nomme** une chaîne dérivée (`event:move_completed`) au lieu d'en écrire les cartes |
+| son **critère** | une **distance** à une chaîne, publiée en courbe, au lieu d'une combo réunie |
+
+---
+
+<a id="etape-10-livre"></a>
+### Ce que l'étape a produit
+
+| Livrable | Ce qu'il porte |
+|---|---|
+| `MulliganCriterion` + `criterionName` | le critère est **séparable et nommé** — sans ça, la table croisée ne peut pas exister |
+| `AtLeastOnePlayableCardCriterion` | le critère de l'[étape 6](#etape-6), enveloppé sans être réécrit |
+| `HoldsComboPiecesCriterion` | la question du [KPI 6](kpi-combo.md#kpi-6) posée sur une main réalisée |
+| `ChainDistanceCriterion` | la **distance** à une chaîne de l'[étape 12](#etape-12), publiée en courbe |
+| `KeepsForPlanPolicy` | la politique **du plan** — la ligne qui manquait à la table croisée |
+| `DeckPlaybook` + `{slug}.playbook.json` | le plan **déclaré**, indexé par position et par plan adverse |
+| `riftbound:mulligan:cross` | le livrable : politiques × critères, la diagonale marquée comme telle |
+
+```bash
+php bin/console riftbound:mulligan:measure --deck1=… --deck2=… --mulligan1=keep --mulligan2=keep \
+    --chain1="event:move_completed"          # la courbe d'une chaîne, un point par distance
+php bin/console riftbound:mulligan:cross --deck="Zed Lex 1" --against="Zed Lex 1" \
+    --chain="event:move_completed" --runs=20000
+```
+
+<a id="etape-10-criteres"></a>
+### Trois critères, et ce que chacun a mesuré
+
+**Le second critère n'a pas été choisi, le corpus l'a désigné** : les quatre decks que le critère
+universel note le plus haut sont des decks combo. Sur `Lux Infinite Combo`, 6 000 parties :
+
+| Critère | Valeur |
+|---|---|
+| `at_least_one_playable_card` (publié) | **0,983** |
+| `all_combo_groups_in_hand:champion_gear` — en premier | **0,4225** |
+| — en second | **0,4399** |
+
+Validé contre la forme close — une main de 4 sur 39, 5 exemplaires, `1 − C(34,4)/C(39,4)` =
+**0,4362** — et l'écart avec le KPI 6 est *nommé* plutôt que subi : celui-ci publie 0,5167, qui est
+la même formule sur **5** cartes vues (la main plus la pioche du tour). Deux populations, pas un
+désaccord.
+
+**Le troisième mesure une distance, et la distance se publie en courbe.** Une chaîne n'est pas une
+combo : en tenir la moitié n'est pas en tenir zéro, et demander « réunie ? » jette la seule
+distinction qui compte. Comme une distance se couperait quelque part — un seuil choisi, interdit
+ici — elle sort sur **tous** ses points, un critère nommé par valeur de `d`, comme les
+`after[0..2]` des KPI 3 et 11. Sur `Zed Lex 1` et sa chaîne `event:move_completed`, 40 000
+parties :
+
+| Critère | en premier | en second | forme close |
+|---|---|---|---|
+| `chain_distance:…:d0` — les deux bouts | 0,1395 | 0,1301 | **0,1354** |
+| `chain_distance:…:d1` — au moins un bout | 0,7081 | 0,7103 | **0,7112** |
+| `at_least_one_playable_card` | 0,9531 | 0,9969 | 0,9539 / 0,9963 |
+
+Trois retenues font que ces nombres veulent dire quelque chose :
+
+- **le dernier point de la courbe n'existe pas** — une distance égale au nombre de rôles est
+  satisfaite par toute main, main vide comprise, et publierait une colonne de 1,0 qui se lit comme
+  un résultat. Refusée à la construction, comme une combo sans groupe ;
+- **la distance se compte en rôles, jamais en cartes** — une main tenant les deux fournisseurs et
+  aucun consommateur est à 1, pas à 0. Compter les cartes ferait paraître un deck jouant quatre
+  exemplaires d'une extrémité plus proche de son plan qu'un deck jouant les deux ;
+- **la forme close ne répond qu'à une question**, celle du KPI 11. La commande affichait un
+  « écart » en regard de *tout* critère ; elle dit maintenant *« no closed form answers this
+  criterion »* plutôt que d'emprunter celle du voisin.
+
+Un piège a été évité au passage, et il avait déjà coûté un facteur 3 à 10 : **un groupe
+`guaranteed` est le Chosen Champion**, qui part de la Champion Zone (108.3.d, 419.1.a) et n'est
+donc jamais pioché. Le chercher en main ferait répondre « combo non réunie » sur une main qui la
+réunit ([`verification.md`](verification.md#bugs-trouves)).
+
+<a id="etape-10-playbook"></a>
+### Le playbook déclaré : quatre décisions
+
+- **Un fichier par deck, à côté de sa liste** (`Resources/Decks/{slug}.playbook.json`). « Quels
+  decks ont un playbook » est un `ls`, un diff ne touche qu'un deck. La ligne de base vit dans un
+  fichier unique par jeu pour la raison inverse : elle est *générée*, d'un coup.
+- **Un vocabulaire fermé de quatre plans** — `aggro`, `control`, `combo`, `tempo` — et
+  **`midrange` en est délibérément absent**. C'est un mot pour dire qu'un deck se situe *entre*
+  plusieurs plans : il n'a pas de sens seul. Un deck qui en déclare deux **est** un midrange de
+  ces deux-là, et `midrange aggro/combo` ne garde pas les mêmes mains que `midrange
+  combo/control`. `DeckPlan` compose donc, et refuse trois archétypes : un deck qui fait tout est
+  un deck dont le plan ne peut pas être réfuté. **Un archétype n'est pas une paire de domaines** —
+  ceux-ci décident de la *forme* (courbe, couleurs, ce qu'on peut payer), pas de ce qu'on fait pour
+  gagner.
+- **La résolution est par spécificité, jamais par ordre de lecture.** Une entrée nommant les deux
+  axes bat celle qui n'en nomme qu'un, qui bat le fourre-tout ; deux entrées sur le même couple
+  sont refusées. Une case que personne n'a écrite répond `null` et **jamais** le fourre-tout :
+  « ce deck n'a pas de plan écrit pour être en second contre un combo » est une réponse.
+- **Le sideboard n'est pas modélisé, et c'est écrit pour que l'omission soit une décision** : la
+  couche traite déjà une substitution comme produisant une composition *différente*, donc un
+  playbook d'après-sideboard est un second playbook, pas un champ sur celui-ci.
+
+<a id="etape-10-information"></a>
+### La règle qui a le plus de conséquences : le plan adverse n'est pas connaissable
+
+En match sanctionné l'adversaire enregistre une liste, mais **son main deck reste privé**. Son plan
+n'est donc pas lisible, et `against` ne peut pas être une recherche : c'est une **croyance** —
+« quand je pense affronter ceci » — fournie par qui pose la question.
+
+C'est la règle que `MulliganView` tient une couche plus bas, et elle est tenue par le même moyen :
+**l'API n'offre pas le coup interdit**, plutôt que de compter sur la discipline. Aucune classe de
+`Game/Decision/Playbook/` n'accepte un `Deck`, et un test balaie le répertoire par réflexion pour
+le dire. Le premier jet de ce garde **ne faisait aucune assertion** — sa boucle ne trouvait rien et
+PHPUnit l'a signalé comme *risky* ; il compte désormais ce qu'il a inspecté, parce qu'un garde qui
+passe sur le vide passe pour la mauvaise raison.
+
+<a id="etape-10-tableau"></a>
+### La table croisée — le livrable
+
+Il manquait la moitié du croisement : `keep` et `unplayable_first_turn` servent le **même** plan
+implicite, donc la table n'avait qu'une colonne de politiques. `KeepsForPlanPolicy` garde si le
+plan tient et creuse sinon **en jetant ce qui ne sert pas le plan** — y compris une carte
+parfaitement jouable, ce qui est exactement la différence mesurée. Trois décisions la tiennent :
+elle **pose la question du critère** au lieu de la réécrire (un prédicat maison ferait porter
+l'écart sur deux *définitions*), ce qu'elle jette est **déclaré** et vient de la même dérivation
+que le critère, et **son nom cite le critère** — d'où une diagonale lisible à l'œil.
+
+`Zed Lex 1`, chaîne `event:move_completed`, 20 000 parties par case, **en premier** :
+
+| politique \ critère | `at_least_one_playable_card` | chaîne `d0` | chaîne `d1` |
+|---|---|---|---|
+| `keep` | 0,9549 | 0,1385 | 0,7111 |
+| `unplayable_first_turn` | 0,9910 | 0,2426 | 0,8441 |
+| `keeps_for:…:d0` | 0,9907 | **0,2733** = | 0,8573 |
+| `keeps_for:…:d1` | 0,9886 | 0,1491 | **0,8573** = |
+
+<a id="etape-10-colonne"></a>
+**On lit une colonne, jamais une ligne**, et c'est la seule règle de lecture de cette table. Deux
+politiques sous un même critère répondent à la **même** question : leur écart est une mesure. Deux
+critères sous une même politique répondent à **deux** questions : leur écart n'est pas une
+quantité, c'est un changement de sujet. La commande ne calcule donc aucune valeur par ligne, et il
+n'existe nulle part de « meilleure politique toutes colonnes confondues » — ce serait le score de
+synergie que le dossier interdit, déguisé en tableau.
+
+Ce que les cases hors diagonale disent, colonne `d0` :
+
+| Question | En premier | En second |
+|---|---|---|
+| ce qu'un **joueur générique** coûte à ce plan | 0,0307 | **0,0751** |
+| ce que le plan coûte **quand il se trompe** de point | 0,1242 | 0,1259 |
+| ce que le plan coûte sur le critère générique | 0,0003 | 0,0003 |
+
+1. **Jouer pour la chaîne est quasi gratuit** — 0,0003 de jouabilité perdue pour 3 à 8 points
+   d'assemblage gagnés. La politique du plan domine sur ce deck, ce qui n'était pas acquis
+   puisqu'elle jette des cartes jouables.
+2. **Se tromper de point de la courbe coûte quatre fois plus cher qu'un joueur générique.**
+   `keeps_for:d1` cesse de creuser dès qu'elle tient *une* extrémité : mesurée sur `d0`, elle fait
+   **pire que quelqu'un qui ne joue pas le plan du tout**.
+3. **Le coût du joueur générique dépend du côté**, et il est 2,4 fois plus élevé en second : avec
+   trois runes presque tout est jouable, donc `unplayable_first_turn` creuse moins, donc creuse
+   moins vers la chaîne. C'est précisément pourquoi l'[étape 6](#etape-6) interdit de moyenner les
+   deux côtés.
+
+Une égalité parfaite figure dans ce tableau et **c'est une propriété, pas un bug** : les deux
+politiques de plan rendent le même chiffre en colonne `d1`, parce qu'une politique du plan ne met
+jamais de côté une carte du plan — une extrémité tenue ne peut plus se perdre.
+
+<a id="etape-10-gardes"></a>
+### Les gardes, et le seul qu'aucune mutation ne casse
+
+**Les critères n'avaient aucun balayage.** Les politiques en avaient un depuis l'étape 6 ; les
+critères n'avaient qu'un test nominatif sur le premier, c'est-à-dire une liste d'un. Le pendant
+existe désormais et tient cinq propriétés : trois arguments à `isSatisfied` et pas un quatrième, une
+source qui ne nomme ni `Boardgame` ni `Zone` ni une entité (**un critère qui lit l'ordre du paquet
+est un oracle**, et le nombre serait faux dans le sens flatteur), la pureté, l'unicité des noms, et
+le fait qu'un critère bâti sur un plan **porte ce plan** dans son nom.
+
+Deux détails le distinguent d'une liste déguisée : la famille « bâti sur un plan » se reconnaît
+**par la signature**, et **un garde qui ne sait pas construire quelque chose échoue au lieu de
+sauter** — sinon il ne garde que ce qu'il connaissait déjà.
+
+**Ce dont la table croisée dépend entièrement a été vérifié plutôt que supposé** : chacune de ses
+douze cases fixe la politique de l'adversaire, donc si ce choix perturbait notre siège, la table
+comparerait des parties différentes en croyant comparer des politiques. Un test change la politique
+adverse et exige que notre mesure soit identique, objet pour objet, sur un deck mixte exprès.
+
+**Ce garde-là n'est cassable par aucune mutation d'une ligne, et c'est une information.** La
+propriété ne tient pas qu'au nom des flux d'aléa : `RiftboundGameSetup` tire les **deux** mains
+d'ouverture avant que le moindre mulligan soit décidé, donc notre main est déjà une fonction pure
+de (graine, siège) quand l'adversaire choisit. Seul un **réordonnancement** du setup le casserait,
+et c'est ce que le garde verrouille pour la suite.
+
+Les autres ont été vérifiés par mutation, dix en tout sur les trois séances. Les plus parlantes :
+
+| Mutation | Ce qu'elle simule |
+|---|---|
+| la distance compte des **cartes** au lieu de rôles | un deck à quatre exemplaires d'une extrémité paraît proche de son plan |
+| la distance triviale (`d` = nombre de rôles) est autorisée | une colonne de 1,0 qui se lit comme un résultat |
+| la politique du plan jette aussi les cartes du plan | creuser vers un plan en s'en éloignant |
+| elle réécrit la question au lieu de la poser au critère | l'écart porte sur deux définitions |
+| son nom ne cite plus le plan | la diagonale devient invisible |
+| un critère va chercher une `Zone` | l'oracle déguisé |
+| un paramètre de constructeur inconnu du balayage | un critère sort du garde en silence |
+
+<a id="etape-10-trouve"></a>
+### Ce que l'étape a trouvé sans le chercher
+
+- **Aucune combo du corpus n'est déclarée.** 124 combos, toutes dérivées — 80 `recursion`, 23
+  `default`, 21 `tribal`. Celle mesurée sur `Lux Infinite Combo` est sa seule combo, et sa source
+  est `default` : la paire champion × gear que la règle 103.2.a décrit, le repli faute de mieux.
+  Le 0,43 ci-dessus **valide donc le critère et ne décrit pas encore le plan du deck**.
+- **Un chiffre publié s'était périmé, et rien ne pouvait le dire.** `make deck-remeasure` annonce
+  sa couverture ; `verification.md` publiait « 47 sur 61 », périmé de six colonnes. La ligne de
+  couverture n'est pas un tableau balisé, donc la remesure ne la mesure pas : **`--coverage` mesure
+  la documentation, et personne ne mesure `--coverage`.** Corrigé, et la limite est écrite là-bas.
+  Piège à connaître au passage : un titre contenant le mot « corpus » fait entrer son tableau dans
+  le dénominateur, quel qu'en soit le contenu.
+- **Le critère de chaîne est aveugle au côté**, par construction : il ignore les ressources, donc
+  il rend le même nombre des deux côtés là où le critère de jouabilité les sépare franchement
+  (0,9531 contre 0,9969). Ça ne dit pas que le côté n'a pas d'importance — l'étape 6 a mesuré le
+  contraire — ça dit que *ce critère-là ne peut pas le voir*, ce qu'une politique, elle, peut.
+- **Il y a maintenant deux familles de politiques**, et le balayage l'a découvert en rougissant :
+  une politique bâtie sur un plan ne se résout pas depuis son seul nom, puisque ce plan vient d'une
+  dérivation sur un deck. L'exigence n'a pas été levée mais **remplacée** — ce qui ne peut pas se
+  relire doit citer son plan dans son nom.
+- **L'étape 4 ne bloquait pas celle-ci**, contrairement à ce que le hors-périmètre de l'étape 11
+  affirmait. Ce que l'étape 10 lui emprunte est son *principe* — un archétype est un prior déclaré,
+  jamais un verdict — et non son livrable, qui est un classifieur. Un playbook **déclaré** n'a pas
+  besoin d'être classé : il est écrit par quelqu'un. Les deux étapes se rejoignent sur la règle,
+  pas sur l'ordre.
+
+<a id="etape-10-reste"></a>
+### Ce qui reste ouvert
+
+**Aucun playbook du corpus n'est écrit**, et c'est volontaire : un plan de deck est une
+connaissance de jeu, et l'inventer serait exactement ce que cette section interdit. Le format, le
+vocabulaire, le lecteur et les gardes sont là ; `ls` répond « aucun deck ne déclare de plan », ce
+qui est la vérité d'aujourd'hui. Les deux seuls fichiers existants sont des fixtures de test, et le
+répertoire est fait pour rester clairsemé longtemps.
+
+Conséquence directe : la table croisée se lance aujourd'hui avec une chaîne **nommée en ligne de
+commande**. Le jour où un playbook déclare la sienne, c'est lui qui la fournira — le chemin est
+câblé, il attend son contenu.
 
 <a id="etape-10-refuter"></a>
 ### Réfuter un playbook est permis ; l'ajuster sur un score ne l'est pas
