@@ -1233,6 +1233,28 @@ final class TargetPhraseParser
             $pos += 3;
         }
 
+        // "Deal 2 to it for each Equipment ATTACHED TO ME" (Riven, Shattered ven-041-166 and
+        // ven-171-166) - the postnominal twin of the qualifiers above, and the one whose
+        // absence did more than lose a restriction.
+        //
+        // Losing it cost these two cards TWICE over. The count kept only `tags: [Equipment]`,
+        // so the damage scaled with every Equipment on the board instead of the ones on Riven;
+        // and the three unread words did not land in `_unparsedContext` either — the sequence
+        // grammar read them as a NEW sentence and built an `attach` action, so the artifact
+        // also had Riven attaching herself to herself after dealing damage. An invented action
+        // is worse than a dropped clause, and neither `report-unparsed` nor `report-gaps` can
+        // see it: both artifacts resolved with zero diagnostics.
+        //
+        // `is_attached_to_me` (schema 2.73) already existed for Gearhead's own "Each Equipment
+        // attached to me", read there by a literal word-sequence branch in StaticAbilityParser
+        // rather than through this parser. Same phrase, same NamedConditionId, reachable from
+        // any target position now. "attached" canonicalises to the Action `attach`, verified
+        // at the tokenizer rather than assumed — the mistake this file's history records twice.
+        if (array_slice($canonicalWords, $pos, 3) === ['attach', 'to', 'me']) {
+            $namedConditions[] = 'is_attached_to_me';
+            $pos += 3;
+        }
+
         // "the unit YOU EXHAUSTED TO PAY FOR THIS ABILITY" (Forgotten Signpost unl-045-219,
         // the only corpus card with this shape) - a relative clause that does not narrow a
         // selection but IDENTIFIES one already made: the object paid as this ability's

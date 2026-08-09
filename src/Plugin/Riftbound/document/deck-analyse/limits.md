@@ -422,10 +422,19 @@ rassure.
 
 | Vocabulaire | Entrées | Lues | **Écartées** | Hors artefacts |
 |---|---|---|---|---|
-| `KeywordDictionary` | 26 | 9 | 13 | 4 |
-| `EffectDictionary` | 40 | 5 | **32** | 3 |
+| `KeywordDictionary` | 26 | 11 | 12 | 3 |
+| `EffectDictionary` | 41 | 5 | **33** | 3 |
 | `EventDictionary` | 48 | 1 | **41** | 6 |
-| **Total** | **114** | **15** | **86** | 13 |
+| **Total** | **115** | **17** | **86** | 12 |
+
+Une ligne de ce tableau a bougé pour une raison qui mérite d'être dite, parce que c'est
+exactement le cas d'usage du garde. `equip` était « hors artefacts » — le corpus imprime le
+mot-clé sur **40 cartes** et pas un artefact ne le nommait, l'expansion de la règle 818.1.c.2
+produisant une capacité activée anonyme. Il est passé « écarté » le jour où
+`ActivatedAbilityNode.fromKeywordId` a été ajouté (schéma 2.149) : la mécanique existe
+maintenant dans les artefacts, et aucun KPI ne la lit. **Le garde n'a pas trouvé ce trou** — il
+l'a seulement rendu lisible une fois qu'on le cherchait ; c'est une question posée à la main sur
+les gears qui l'a trouvé. Voir [Equip et sa destination](#equip-destination).
 
 `TagDictionary` n'y est pas, délibérément : ses 117 entrées sont des **catégories de carte**
 (`Poro`, `Mech`, `Equipment`), pas des mécaniques, et elles sont déjà lues là où elles ont un
@@ -556,6 +565,59 @@ résolu, soit daté d'une raison.
 **La règle qui gouverne ce tableau** : une mécanique peut rester écartée aussi longtemps qu'on
 veut, mais elle ne peut pas disparaître. Si la commande en signale une famille que ce document
 ne nomme pas, c'est le document qui est en retard, pas la commande.
+
+<a id="equip-destination"></a>
+### `equip` — 40 cartes, et deux pertes que trois rapports verts n'ont pas vues (2026-08-09)
+
+`equip` (règle 818) et `quick_draw` (819) sont écartés au sens de ce tableau : aucun KPI ne les
+lit. Ce n'est pas ce qui les rend intéressants. Ce qui les rend intéressants, c'est **par où le
+défaut est arrivé et pourquoi rien ne l'a signalé**.
+
+Une question posée à la main — « les gears qui s'équipent sur les unités, est-ce bien
+implémenté ? » — a montré deux choses sur les 40 cartes qui impriment le mot-clé :
+
+| Ce qui manquait | Ce que dit la règle |
+|---|---|
+| la **destination** de l'attache | 818.1.b attache « to a chosen **Unit** » ; 818.1.b.1 en fait une *Target*, 818.1.b.2 la Top-Most Card de l'action. Le champ `attachTo` existait dans le schéma et `ActionEffectParser` le remplissait déjà pour les cartes écrivant l'attache en prose — l'expansion du mot-clé le laissait nul |
+| le **mot-clé lui-même** | 818.1.c.2 fait d'Equip l'abrégé de « [Cost] : Attach this gear to a unit you control », et l'expansion produisait une capacité activée **anonyme**. 818.5 en fait pourtant une caractéristique consultable, et 18 cartes la consultent via `[Weaponmaster]` |
+
+**Les trois rapports étaient — et sont restés — silencieux dessus.** `report-unresolved` 0,
+`report-unparsed` 0, `report-gaps` 2 sites sans rapport. C'est le troisième exemple daté du même
+motif après la grammaire de réduction de coût et les trois modificateurs de Might infidèles : un
+artefact structurellement valide et sémantiquement amputé. Le garde qui manque n'est pas un
+rapport de plus, c'est une **assertion de forme** — `EquipKeywordAbilityTest` en porte une par
+carte citée plus une à l'échelle du corpus, et les trois mutations qui remettraient la perte
+échouent.
+
+Ce que ça a coûté au vocabulaire : `equip` est passé de « hors artefacts » à « écarté », donc le
+total des écartées est monté de 85 à 86 sans qu'aucune mécanique nouvelle n'apparaisse. Une
+entrée « hors artefacts » n'est pas rassurante — elle peut vouloir dire « le corpus ne l'emploie
+pas » comme « le pipeline ne la représente pas », et **rien dans le rapport ne distingue les
+deux**. C'est la piste d'amélioration que ce cas laisse ouverte.
+
+#### Et un troisième, trouvé en vérifiant la correction des deux premiers
+
+En comptant ce qui restait d'attaches sans hôte après la correction, il en restait deux : les
+deux `Riven, Shattered` (ven-041-166, ven-171-166), « Deal 2 to it **for each Equipment attached
+to me** ». Le qualificatif n'était lu nulle part, et il a coûté deux fois :
+
+- le compte ne gardait que `tags: [Equipment]`, donc les dégâts montaient avec **chaque**
+  Equipment du plateau au lieu de ceux posés sur Riven ;
+- les trois mots non lus **ne tombaient pas dans `_unparsedContext`** — la grammaire de séquence
+  les relisait comme une phrase et fabriquait une action `attach`, si bien que Riven s'attachait
+  à elle-même après avoir infligé ses dégâts.
+
+**Une action inventée est pire qu'une clause perdue** : une clause perdue rend l'artefact
+incomplet, une action inventée le rend faux, et aucun des trois rapports ne distingue les deux —
+ils voient un artefact valide qui résout sans diagnostic. C'est le seul cas daté ici où le
+pipeline ajoutait du jeu plutôt que d'en perdre.
+
+`is_attached_to_me` existait déjà dans le vocabulaire (schéma 2.73) pour le « Each Equipment
+attached to me » de `Gearhead`, lu là-bas par une branche littérale de `StaticAbilityParser`
+plutôt que par le parseur de cibles. La correction rend la même phrase lisible depuis n'importe
+quelle position de cible : **aucun changement de schéma**, deux artefacts modifiés, et une
+assertion de corpus — « aucune action `attach` ne peut ignorer son hôte » (règle 434.1.a :
+attacher concerne **deux** cartes) — qui aurait attrapé les trois défauts d'un seul coup.
 
 <a id="empower"></a>
 <a id="empower"></a>

@@ -256,7 +256,7 @@ php bin/console riftbound:keywords:discover --write
 make keywords-discover
 
 # And the exit guard, its counterpart: which of those mechanics any KPI payload ever mentions.
-# 114 entries across the three vocabularies, 86 set aside today. Setting one aside is allowed;
+# 115 entries across the three vocabularies, 86 set aside today. Setting one aside is allowed;
 # setting it aside in silence is not — see document/deck-analyse/limits.md#mecaniques-ecartees.
 # EVERY run also writes `var/kpi-coverage-run.json` — counts and set-aside ids, nothing else —
 # and that journal is what the home console displays. Same contract as `var/cardast-run.json`:

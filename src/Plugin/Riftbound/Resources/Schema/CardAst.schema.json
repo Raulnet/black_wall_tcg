@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.148"
+                "2.149"
             ]
         },
         "cardId": {
@@ -3915,6 +3915,17 @@
                     "items": {
                         "$ref": "#/$defs/KeywordId"
                     }
+                },
+                "fromKeywordId": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/KeywordId"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Optional (non-required, same pattern as useRestriction below, so every activated ability that is NOT a keyword expansion keeps its exact previous shape): the keyword this activated ability is the expansion OF. Added in schema 2.149 for Equip (rule 818.1.c.2: 'Equip is functionally short for [Cost]: Attach this gear to a unit you control'), whose expansion used to leave the ability anonymous. Rule 818.5 makes 'whether or not a Gear has Equip' a characteristic other game effects may check, and 18 corpus cards do check it through [Weaponmaster]; before this field, `riftbound:kpi:coverage` reported the keyword as 'hors artefacts' with 40 cards printing it. Distinct from permissiveKeywordIds, which lists keywords granting the ability a TIMING it would not otherwise have (Action/Reaction/Legion) rather than the keyword the ability IS."
                 },
                 "useRestriction": {
                     "anyOf": [

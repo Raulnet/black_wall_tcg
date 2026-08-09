@@ -2163,3 +2163,345 @@ tr:focus-within .rb-rowactions .btn,
 }
 .rb-kpi-drawer__head { display: grid; gap: 4px; padding-bottom: var(--rb-sp-3);
   border-bottom: 1px solid var(--rb-line-strong); }
+
+/* ============================================================================
+ * 27. PLATEAU DE JEU (§12.9)
+ *
+ * Composant promu depuis `.local/boardgame/boardgame_1.html`. Spécification :
+ * `document/boardgame.md`. Corrections apportées à la promotion, listées en
+ * §12.9 « Écarts au thème relevés à la promotion ».
+ *
+ * UNE SEULE VARIABLE LIBRE : --bd-h, la hauteur du plateau. Tout en dérive.
+ * Aucune dimension en px absolus, aucune couleur littérale.
+ * ========================================================================== */
+
+.rb-bd {
+  /* --bd-chrome : ce que la page occupe autour du plateau (navbar + marges).
+     Paramétré plutôt qu'écrit en dur, sinon la hauteur du shell est dupliquée. */
+  --bd-chrome: 88px;
+  --bd-h: min(calc(100dvh - var(--bd-chrome)), calc((100vw - 32px) * 9 / 16));
+  --bd-w: calc(var(--bd-h) * 16 / 9);
+
+  --bd-gap:    calc(var(--bd-h) *   8 / 900);
+  --bd-rail:   calc(var(--bd-h) *  56 / 900);
+  --bd-goal:   calc(var(--bd-h) *  70 / 900);
+  --bd-card-h: calc(var(--bd-h) * 140 / 900);
+  --bd-card-w: calc(var(--bd-card-h) * 5 / 7);        /* le porte-carte, 5/7 */
+  --bd-block:  calc(2 * var(--bd-card-h) + var(--bd-gap));
+
+  /* Dos de pioche : ce sont des ressources de l'APPLICATION, pas du thème.
+     Le thème ne connaît aucun chemin de fichier ; le template les fournit. */
+  --bd-back-main: none;
+  --bd-back-rune: none;
+
+  width: var(--bd-w);
+  height: var(--bd-h);
+  aspect-ratio: 16 / 9;
+  margin-inline: auto;
+  padding: var(--bd-gap);
+  display: grid;
+  grid-template-columns: var(--bd-rail) 1fr;
+  gap: var(--bd-gap);
+  background: var(--rb-void);
+  border: 1px solid var(--rb-line);
+  clip-path: var(--rb-cut-path-md);
+}
+
+/* --- Piste de score ------------------------------------------------------ */
+.rb-bd__rail { display: grid; grid-template-rows: repeat(8, 1fr) var(--bd-goal) repeat(8, 1fr); gap: 2px; }
+.rb-bd__tick {
+  display: grid; place-items: center;
+  font-family: var(--rb-font-mono);
+  font-size: calc(var(--bd-h) * 13 / 900);
+  color: var(--rb-text-dim);
+  background: var(--rb-surface-1);
+  border: 1px solid transparent;
+}
+.rb-bd__tick--p2 { border-left:  2px solid var(--rb-info); }
+.rb-bd__tick--p1 { border-right: 2px solid var(--rb-accent); }
+/* Un score est un CUMUL, pas une position : à 3 points on a aussi franchi 0, 1
+   et 2. La piste se remplit jusqu'au nombre atteint plutôt que de porter un
+   jeton — un jeton dirait « le joueur est ici », ce qui est faux d'un compteur. */
+.rb-bd__tick--p2.is-reached { background: var(--rb-info);   border-color: var(--rb-info);   color: var(--rb-void); }
+.rb-bd__tick--p1.is-reached { background: var(--rb-accent); border-color: var(--rb-accent); color: var(--rb-void); }
+
+/* Case terminale : n'appartient à personne, et porte les DEUX moitiés — 194.2
+   exige le seuil ET strictement plus de points que l'adversaire, donc 8/8 ne
+   gagne pas. Une case à un seul jeton serait un contresens de règle. */
+.rb-bd__goal {
+  position: relative;
+  background: var(--rb-surface-3);
+  border: 1px solid var(--rb-primary);
+  font-family: var(--rb-font-mono);      /* pas Orbitron : c'est une donnée (§4) */
+  color: var(--rb-primary);
+}
+/* Le halo signale l'ÉTAT ACTIF, jamais l'importance (§2.5) : il n'apparaît que
+   lorsque le seuil est atteint, pas en permanence. */
+.rb-bd__goal.is-reached-p1, .rb-bd__goal.is-reached-p2 { box-shadow: var(--rb-glow-primary); }
+.rb-bd__goal-half { position: absolute; top: 0; bottom: 0; width: 50%; opacity: 0; }
+.rb-bd__goal-half--p2 { left: 0;  background: var(--rb-info); }
+.rb-bd__goal-half--p1 { right: 0; background: var(--rb-accent); }
+.rb-bd__goal.is-reached-p2 .rb-bd__goal-half--p2,
+.rb-bd__goal.is-reached-p1 .rb-bd__goal-half--p1 { opacity: 1; }
+.rb-bd__goal-n {
+  position: absolute; inset: 0; z-index: 1;
+  display: grid; place-items: center;
+  font-size: calc(var(--bd-h) * 22 / 900);
+  color: var(--rb-text);
+  text-shadow: 0 0 5px var(--rb-void), 0 0 2px var(--rb-void);
+  pointer-events: none;
+}
+
+/* --- Aire de jeu et BoardPlayer ------------------------------------------ */
+.rb-bd__play { display: grid; grid-template-rows: var(--bd-block) 1fr var(--bd-block); gap: var(--bd-gap); min-width: 0; }
+/* Deux niveaux, jamais repliés en une rangée : c'est la contrainte de base. */
+.rb-bp { display: grid; grid-template-rows: 1fr 1fr; gap: var(--bd-gap); min-width: 0; }
+.rb-bp__row { display: grid; gap: var(--bd-gap); min-width: 0; }
+.rb-bp__row--lv1 { grid-template-columns: var(--bd-card-w) 1fr var(--bd-card-w); }
+.rb-bp--top    .rb-bp__row--lv2 { grid-template-columns: var(--bd-card-w) 1fr var(--bd-card-w) var(--bd-card-w); }
+.rb-bp--bottom .rb-bp__row--lv2 { grid-template-columns: var(--bd-card-w) var(--bd-card-w) 1fr var(--bd-card-w); }
+
+/* --- Case ---------------------------------------------------------------- */
+.rb-bd__slot {
+  position: relative; min-width: 0;
+  display: flex; align-items: center; gap: var(--bd-gap);
+  padding: calc(var(--bd-h) * 1 / 900);
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-line);
+  clip-path: var(--rb-cut-path-sm);
+}
+.rb-bd__slot--card { aspect-ratio: 5 / 7; padding: 0; }
+.rb-bd__slot--flex { overflow: hidden; padding-inline: calc(var(--bd-h) * 6 / 900); }
+/* Une pioche vide n'est pas une zone absente : la case reste, et se voit vide. */
+.rb-bd__slot.is-empty { border-style: dashed; border-color: var(--rb-line-strong); background: transparent; }
+
+/* L'étiquette passe DERRIÈRE les cartes : elle nomme une case vide, et dès
+   qu'il y a une carte c'est la carte qui dit ce qu'il y a là. */
+.rb-bd__tag {
+  position: absolute; top: 0; left: 0; z-index: 0;
+  padding: 1px calc(var(--bd-h) * 4 / 900);
+  font-family: var(--rb-font-chrome);
+  font-size: calc(var(--bd-h) * 9 / 900);
+  letter-spacing: var(--rb-track-label);
+  text-transform: uppercase;
+  color: var(--rb-text-dim);
+  background: var(--rb-void);
+  pointer-events: none;
+}
+
+/* --- Cartes -------------------------------------------------------------- */
+.rb-bd__face {
+  position: relative; height: 100%; aspect-ratio: 5 / 7; flex: 0 0 auto;
+  display: grid; grid-template-rows: 1fr auto;
+  background: var(--rb-surface-3);
+  border: 1px solid var(--rb-line-strong);
+  clip-path: var(--rb-cut-path-sm);
+  overflow: hidden;
+}
+/* Rotation à 180° : le bandeau de nom de la moitié adverse va au bord LOINTAIN,
+   sinon les noms de la bande haute tombent sur la ligne médiane et le libellé
+   du champ de bataille les recouvre. */
+.rb-bp--top .rb-bd__face, .rb-bd__strip--p2 .rb-bd__face { grid-template-rows: auto 1fr; }
+.rb-bp--top .rb-bd__face-name, .rb-bd__strip--p2 .rb-bd__face-name { grid-row: 1; }
+.rb-bp--top .rb-bd__face-art,  .rb-bd__strip--p2 .rb-bd__face-art  { grid-row: 2; }
+.rb-bp--top .rb-bd__tag { top: auto; bottom: 0; left: auto; right: 0; }
+.rb-bp--top    .rb-bd__slot--flex .rb-bd__tag { left: auto; right: 0; }
+.rb-bp--bottom .rb-bd__slot--flex .rb-bd__tag { right: auto; left: 0; }
+
+.rb-bd__face--fill { height: var(--bd-card-h); }
+.rb-bd__slot--flex .rb-bd__face--fill { height: 100%; }
+.rb-bd__face-art { background: var(--rb-surface-2); }
+.rb-bd__face-name {
+  padding: 0 calc(var(--bd-h) * 3 / 900);
+  font-family: var(--rb-font-chrome);
+  font-size: calc(var(--bd-h) * 10 / 900);
+  line-height: 1.5;
+  color: var(--rb-text-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: var(--rb-surface-1);
+}
+.rb-bd__face--img { display: block; }
+.rb-bd__img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rb-bd__face--legend { border-color: var(--rb-primary); }
+.rb-bd__face--champ  { border-color: var(--rb-info); }
+
+/* Dos de pioche — les deux pioches sont Secret Information (108.4.d, 108.5.d) :
+   un compte et un dos, jamais un contenu. Deux dos DIFFÉRENTS : c'est une
+   information de jeu. Le hachuré reste sous l'image : si le fichier manque, la
+   case reste lisible. */
+.rb-bd__face--down {
+  display: grid; place-items: center;
+  background-image: repeating-linear-gradient(135deg,
+    var(--rb-surface-2) 0 4px, var(--rb-surface-3) 4px 8px);
+  background-size: cover; background-position: center;
+}
+.rb-bd__face--main-deck { background-image: var(--bd-back-main),
+  repeating-linear-gradient(135deg, var(--rb-surface-2) 0 4px, var(--rb-surface-3) 4px 8px); }
+.rb-bd__face--rune-deck { background-image: var(--bd-back-rune),
+  repeating-linear-gradient(135deg, var(--rb-surface-2) 0 4px, var(--rb-surface-3) 4px 8px); }
+
+.rb-bd__count {
+  position: absolute; z-index: 1;
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  padding: 0 calc(var(--bd-h) * 5 / 900);
+  font-family: var(--rb-font-mono);
+  font-size: calc(var(--bd-h) * 18 / 900);
+  line-height: 1.35;
+  color: var(--rb-text);
+  background: var(--rb-void);
+  border: 1px solid var(--rb-line-strong);
+}
+/* Sur la défausse, publique (108.2.d), le compte va au seul coin libre — ni
+   celui du bandeau, ni celui de l'étiquette — et bascule en diagonale à 180°. */
+.rb-bd__count--corner { top: 0; left: auto; right: 0; transform: none;
+  font-size: calc(var(--bd-h) * 12 / 900); }
+.rb-bp--top .rb-bd__count--corner { top: auto; bottom: 0; right: auto; left: 0; }
+
+/* --- Flux de cartes dans une zone `*` ------------------------------------
+   Runes et Base ont le même problème — une ligne non bornée dans une largeur
+   fixe — donc le même mécanisme. Le dupliquer garantirait la divergence.
+   Les cartes partent du côté EXTÉRIEUR du joueur : la rotation à 180°
+   s'applique au contenu, pas seulement aux cases. */
+.rb-bd__flow { flex: 1 1 auto; min-width: 0; align-self: stretch;
+  display: flex; flex-wrap: nowrap; align-items: center; }
+.rb-bp--top    .rb-bd__flow { justify-content: flex-start; }
+.rb-bp--bottom .rb-bd__flow { justify-content: flex-end; }
+/* Le pas est une MARGE et non un `gap`, pour pouvoir devenir négatif quand la
+   ligne déborde : l'ordre du DOM suffit alors à empiler, sans un z-index. */
+.rb-bd__flow > * + * { margin-left: var(--flow-step, var(--bd-gap)); }
+
+/* Une rune est une CARTE, au même porte-carte que le reste. La réduire à une
+   pastille de domaine était une invention de maquette. */
+.rb-bd__rune { position: relative; flex: 0 0 auto;
+  height: var(--bd-card-h); aspect-ratio: 5 / 7;
+  border: 1px solid var(--rb-line-strong);
+  clip-path: var(--rb-cut-path-sm); overflow: hidden;
+  background: var(--rb-void); }
+/* Épuisée = COUCHÉE, pas grisée : 415.1.a définit ready comme « rotate the card
+   90 degrees opposite of Exhausting ». C'est la seule zone du plateau dont la
+   capacité dépend de l'état de son contenu — conséquence de règle, pas de rendu. */
+.rb-bd__rune--exhausted { height: var(--bd-card-w); aspect-ratio: 7 / 5; }
+.rb-bd__rune--exhausted .rb-bd__img {
+  position: absolute; top: 50%; left: 50%;
+  width: var(--bd-card-w); height: var(--bd-card-h);
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+/* Compteur de runes couchées — ce n'est PAS le Rune Pool (voir plus bas). */
+.rb-bp--top    .rb-bd__runes { padding-right: calc(var(--bd-h) * 66 / 900); }
+.rb-bp--bottom .rb-bd__runes { padding-left:  calc(var(--bd-h) * 66 / 900); }
+.rb-bd__pool {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 3;
+  display: grid; justify-items: center;
+  padding: calc(var(--bd-h) * 2 / 900) calc(var(--bd-h) * 6 / 900);
+  background: var(--rb-void);
+  border: 1px solid var(--rb-line-strong);
+  clip-path: var(--rb-cut-path-sm);
+}
+.rb-bd__pool-n { font-family: var(--rb-font-mono); font-size: calc(var(--bd-h) * 15 / 900);
+  line-height: 1.2; color: var(--rb-text); }
+.rb-bd__pool-l { font-family: var(--rb-font-chrome); font-size: calc(var(--bd-h) * 8 / 900);
+  letter-spacing: var(--rb-track-label); text-transform: uppercase; color: var(--rb-text-dim); }
+.rb-bp--top    .rb-bd__pool { right: 0; }
+.rb-bp--bottom .rb-bd__pool { left: 0; }
+
+/* --- Rune Pool : un RÉSERVOIR, pas une zone ------------------------------
+   Rien n'y « réside » : c'est l'Energy et le Power qu'un joueur dépense (166.2)
+   et qui se vident à chaque Cleanup (316.3). Les runes couchées n'en sont que la
+   trace, pas la valeur. Il vit donc à côté du BoardPlayer, pas dedans. */
+.rb-bd__res {
+  position: absolute; z-index: 3;
+  display: flex; gap: calc(var(--bd-h) * 6 / 900);
+  padding: calc(var(--bd-h) * 2 / 900) calc(var(--bd-h) * 6 / 900);
+  background: var(--rb-void);
+  border: 1px solid var(--rb-line-strong);
+  clip-path: var(--rb-cut-path-sm);
+}
+.rb-bd__res-item { display: flex; align-items: baseline; gap: 3px;
+  font-family: var(--rb-font-mono); font-size: calc(var(--bd-h) * 14 / 900); }
+.rb-bd__res-k { font-family: var(--rb-font-chrome); font-size: calc(var(--bd-h) * 8 / 900);
+  letter-spacing: var(--rb-track-label); text-transform: uppercase; color: var(--rb-text-dim); }
+.rb-bd__res-energy { color: var(--rb-info); }
+.rb-bd__res-power  { color: var(--rb-primary); }
+/* Vidé au Cleanup : la valeur est 0, jamais « — ». Un tiret dirait « inconnu ». */
+.rb-bd__res-item.is-zero .rb-bd__res-energy,
+.rb-bd__res-item.is-zero .rb-bd__res-power { color: var(--rb-text-dim); }
+
+/* --- Champs de bataille -------------------------------------------------- */
+.rb-bd__bfs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--bd-gap); }
+.rb-bd[data-battlefields="2"] .rb-bd__bfs { grid-template-columns: repeat(2, 1fr); }
+.rb-bd[data-battlefields="2"] .rb-bd__bf--optional { display: none; }
+.rb-bd__bf {
+  position: relative; min-width: 0;
+  display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr;
+  gap: var(--bd-gap);
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-line);
+  clip-path: var(--rb-cut-path-sm);
+}
+.rb-bd__bf--optional { border-style: dashed; }
+.rb-bd__strip { grid-column: 1; display: flex; align-items: center; gap: var(--bd-gap);
+  padding-inline: var(--bd-gap); min-width: 0; overflow: hidden; }
+.rb-bd__strip--p2 { grid-row: 1; border-bottom: 1px solid var(--rb-line); }
+.rb-bd__strip--p1 { grid-row: 2; }
+
+/* Carte Battlefield : format 7/5 NATIF (visuels 488×349), pas une carte
+   portrait couchée. Dimensionnée par son petit côté à la largeur d'une carte
+   portrait → une seule échelle de carte sur tout le plateau.
+   ALIGNÉE EN HAUT : centrée, elle réservait toute la hauteur de la case pour
+   une carte qui n'en traversait que le tiers. Le prix est une asymétrie —
+   3 places en bande haute contre 4 en bande basse (§12.9). */
+.rb-bd__bfcard { grid-row: 1; align-self: start;
+  height: var(--bd-card-w); aspect-ratio: 7 / 5;
+  border: 1px solid var(--rb-line-strong);
+  clip-path: var(--rb-cut-path-sm); overflow: hidden; }
+.rb-bd__bf--start { grid-template-columns: auto 1fr; }
+.rb-bd__bf--end   { grid-template-columns: 1fr auto; }
+.rb-bd__bf--start .rb-bd__bfcard { grid-column: 1; }
+.rb-bd__bf--start .rb-bd__strip--p2 { grid-column: 2; }
+.rb-bd__bf--end   .rb-bd__bfcard { grid-column: 2; }
+.rb-bd__bf--end   .rb-bd__strip--p2 { grid-column: 1; }
+.rb-bd__bf--start .rb-bd__strip--p1,
+.rb-bd__bf--end   .rb-bd__strip--p1 { grid-column: 1 / -1; }
+.rb-bd__bf-name {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2;
+  padding: 1px calc(var(--bd-h) * 8 / 900);
+  font-family: var(--rb-font-chrome);
+  font-size: calc(var(--bd-h) * 11 / 900);
+  letter-spacing: var(--rb-track-label); text-transform: uppercase;
+  color: var(--rb-text-muted);
+  background: var(--rb-void); border: 1px solid var(--rb-line);
+  white-space: nowrap; pointer-events: none;
+}
+
+/* --- Navigation clavier -------------------------------------------------- */
+/* Le plateau porte ~60 cases : les tabuler une à une est hostile. Une seule
+   entrée dans l'ordre de tabulation (tabindex roving), les flèches déplacent
+   le curseur — même patron qu'une grille de données. */
+.rb-bd [role="gridcell"]:focus-visible,
+.rb-bd__face:focus-visible, .rb-bd__rune:focus-visible {
+  outline: 2px solid var(--rb-primary); outline-offset: 2px;
+  z-index: 4;
+}
+
+/* Résumé textuel de l'état — l'équivalent de la table sous un graphe (§15.4).
+   Un plateau est une image pour un lecteur d'écran ; sans ce résumé, l'état de
+   la partie est inaccessible. Visible ou non selon la préférence. */
+.rb-bd__state { position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; }
+.rb-bd__state.is-visible { position: static; width: auto; height: auto;
+  clip-path: none; white-space: normal; }
+
+/* --- Surcouche « gabarit » : la spec rendue visible ---------------------- */
+.rb-bd.is-gabarit .rb-bd__slot::after,
+.rb-bd.is-gabarit .rb-bd__bf::after {
+  content: attr(data-gab);
+  position: absolute; right: 2px; bottom: 0; z-index: 3;
+  font-family: var(--rb-font-mono);
+  font-size: calc(var(--bd-h) * 11 / 900);
+  color: var(--rb-primary); pointer-events: none;
+}
+.rb-bd.is-gabarit .rb-bp--top .rb-bd__slot::after { bottom: auto; top: 0; }
+.rb-bd.is-gabarit .rb-bd__slot--card { outline: 1px solid var(--rb-primary); }
+.rb-bd.is-gabarit .rb-bd__slot--flex,
+.rb-bd.is-gabarit .rb-bd__bf { outline: 1px solid var(--rb-info); }

@@ -898,10 +898,42 @@ final class KeywordAbilityResolver
             'costs' => $costs,
             'costModifiers' => $costModifiers,
             'permissiveKeywordIds' => [],
+            // Rule 818.5: "whether or not a Gear has Equip ... may be checked or referenced by
+            // other Game Effects", and 18 corpus cards do exactly that through [Weaponmaster]
+            // ("you may [Equip] one of your Equipment to me for [Rainbow] less"). Until this
+            // field existed, `riftbound:kpi:coverage` reported `equip ... 0 ... hors artefacts`:
+            // 40 cards print the keyword and not one artifact named it, because 818.1.c.2's
+            // expansion ("[Cost]: Attach this gear to a unit you control") had turned it into an
+            // anonymous activated ability. The expansion is right; losing which keyword it came
+            // from was not.
+            'fromKeywordId' => 'equip',
             'effect' => [
                 'kind' => 'action',
                 'effectId' => 'attach',
                 'target' => ['bindingId' => $targetBindingId, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null],
+                // The unit the gear goes ON. Rule 818.1.b: Equip "Attaches the card with Equip
+                // to a chosen Unit"; 818.1.b.1 makes that choice a **Target**, and 818.1.b.2
+                // makes the unit the Top-Most Card of the Attach action. `target` above is the
+                // gear (what moves), `attachTo` is the host — the same split `ActionEffectParser`
+                // already writes for every card that spells an attach out in prose.
+                //
+                // The node is written literally rather than parsed, because the destination
+                // comes from the RULE and not from the card: 818.1.c.2 fixes it at "a unit you
+                // control" whatever the printed reminder says. Its shape is not invented — it is
+                // what `TargetPhraseParser` yields for that exact phrase on Grandmaster at Arms
+                // (sfd-193-221, "Attach a detached Equipment you control **to a unit you
+                // control**"), and `KeywordAbilityResolverEquipTest` asserts the two stay equal
+                // so a change to that parser cannot leave this copy behind.
+                'attachTo' => [
+                    'bindingId' => null, 'determiner' => 'a', 'quantity' => null,
+                    'filter' => [
+                        'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
+                        'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [],
+                        'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [],
+                        'hasNamedTag' => null,
+                    ],
+                    'zone' => null, 'reference' => null,
+                ],
                 'amount' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
                 'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null,
                 'ignoresCost' => null, 'costReduction' => null,

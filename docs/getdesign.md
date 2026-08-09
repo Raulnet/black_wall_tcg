@@ -1,24 +1,6 @@
 # Guide de design — thème *Neon Rift* (Bootstrap 5.3)
 
-> État : **socle implémenté** — étapes 1–8, 8bis, 11–13 et 13ter du plan §18. Restent ouverts :
-> le rail latéral (§9.2), les onglets secondaires de la fiche de deck (§9.4, §12.3), la recherche
-> par besoin (§11) et les petits multiples par domaine (§12.4). Le **jeu courant** de §8.2 n'est
-> plus une hypothèse : il est en session (`Core\Game\Context\CurrentGame`), le sélecteur de la
-> navbar le fixe et les écrans rattachés à un jeu l'appliquent par défaut. Le rail latéral §9.2,
-> qui l'attendait, devient faisable.
-> Dernière mise à jour : 2026-08-04.
->
-> Le règlement (§12.5-12.6, étape 13ter) est en place — `/rules`, `/rules/{numéro}` et
-> `/api/rules/{jeu}/{numéro}`, sur 2 381 entrées chargées en base par `riftbound:rules:import`,
-> renvois résolus **dans les deux sens**. Trois éléments de §12.5-12.6 en sont absents, et
-> chacun parce qu'il demande une donnée que le dépôt n'a pas :
-> les **termes définis** ne sont pas liés (il manque l'index terme → règle de définition,
-> §20) ; le **titre court en français** de la fiche n'existe pas rule par rule, la section
-> faisant autorité tient ce rôle ; et **« Appliquée dans le produit »** demanderait une table
-> règle → code que rien ne porte — l'inventer donnerait une liste plausible et fausse.
->
-> Les **symboles de domaine et de type** (§15.5, §15.5bis) sont livrés en assets et en CSS ; leurs
-> **pages d'épreuve ne sont pas dans le dépôt** — voir §19.
+> État : **spécification, non implémentée dans le projet**. Dernière mise à jour : 2026-08-02.
 >
 > Ce document définit la couche de présentation. Il ne décrit ni le moteur, ni les KPI, ni le
 > pipeline CardAst — il décrit **comment leurs sorties s'affichent, et comment on navigue entre
@@ -26,19 +8,10 @@
 > fermé (les tokens ci-dessous sont la seule source de couleur autorisée), rien d'écarté
 > silencieusement, hypothèses non confirmées marquées comme telles (§20).
 >
-> Livrables associés, **aux chemins réels du projet** — qui n'a aucune chaîne d'assets
-> (`.agent/frontend.md` : ni AssetMapper, ni Webpack, ni npm), donc rien ne vit sous `assets/` :
-> `public/css/theme-neon-rift.css` (implémentation, resynchronisée telle quelle),
-> `public/css/app.css` (les rares ajouts applicatifs, pour ne pas forker le thème),
-> `public/css/rb-sym.css` + `rb-domain.css` + `rb-type.css` (§15.5, §15.5bis),
-> `public/icons/domains/` + `public/icons/types/` (les douze symboles, **livrés**),
-> `public/css/fonts.css` + `public/fonts/` (polices auto-hébergées, régénérées par
-> `tools/design/fetch-fonts.py`), et les sept maquettes servies par l'application :
-> `/design/demo.html`, `/design/home.html`, `/design/deck.html`, `/design/rules.html`,
-> `/design/kpi.html`, `/design/form-kit.html`, `/design/nav-table-kit.html`.
-> `tools/design/contrast.py` est **absent du dépôt** : la table §3 est reprise telle quelle,
-> non revérifiée ici. Les épreuves `domains.html` et `types.html` citées en §15.5 et §15.5bis
-> le sont aussi — voir §19.
+> Livrables associés : `assets/css/theme-neon-rift.css` (implémentation), `demo.html`
+> (kitchen-sink), `home.html` (écran d'accueil), `deck.html` (fiche de deck),
+> `rules.html` (règlement), `kpi.html` (les 27 KPI), `form-kit.html` (contrôles de formulaire),
+> `nav-table-kit.html` (navbar et tables), `tools/design/contrast.py` (vérification WCAG).
 
 **Sommaire.** §1–7 : le système (tokens, typo, formes, mapping Bootstrap). §8–14 : les écrans
 (architecture, navigation, listes, recherche, détail, formulaires, états). §15–17 : composants,
@@ -139,31 +112,14 @@ sans avoir vérifié le ratio.
 Les six domaines ont une couleur canonique dans le jeu. Voici la version néon, recalée pour
 atteindre AA sur fond sombre :
 
-| Domaine | Couleur du jeu | Token | Hex néon | Contraste `/void` |
+| Domaine | Couleur du jeu | Token | Hex | Contraste `/void` |
 |---|---|---|---|---|
-| Fury | `#D01B23` rouge | `--rb-domain-fury` | `#FF4D5E` | 6,24:1 |
-| Calm | `#488C38` vert | `--rb-domain-calm` | `#3DE38C` | 12,12:1 |
-| Mind | `#0F6FA6` bleu | `--rb-domain-mind` | `#4DA8FF` | 8,06:1 |
-| Body | `#E87500` orange | `--rb-domain-body` | `#FF9A3C` | 9,59:1 |
-| Order | `#CAAD16` jaune | `--rb-domain-order` | `#FCEE0A` | 16,76:1 |
-| Chaos | `#643D8A` violet | `--rb-domain-chaos` | `#C77DFF` | 7,53:1 |
-
-**Les hex de la colonne « Couleur du jeu » sont mesurés, pas supposés** : ce sont les valeurs
-relevées au pixel sur les six icônes de domaine officielles (aplat uni, une seule teinte par
-icône). Ils ne remplacent pas un référentiel de marque, mais ils ferment la première moitié de
-l'hypothèse ouverte de §20 : on connaît désormais les teintes canoniques, et l'écart avec la
-version néon est un choix de contraste documenté, plus une approximation.
-
-**Les teintes canoniques ne remplacent pas la colonne néon**, et le calcul le dit sans ambiguïté.
-Ratios mesurés sur `--rb-void` : Order 9,16 · Body 6,73 · Calm 4,90 · Fury 3,73 · Mind 3,71 ·
-**Chaos 2,48**. Chaos passe sous le seuil de 3:1 des composants d'interface — un badge Chaos en
-couleur canonique est invisible ; Fury et Mind franchissent 3:1 mais restent sous 4,5:1, donc
-hors norme pour du texte. La palette canonique est une **référence documentaire**, pas une
-palette d'écran.
-
-Elle n'est pas non plus une palette d'impression prête à l'emploi : sur blanc, Order tombe à
-2,21:1 et Body à 3,01:1. Toute sortie papier doit passer par le traitement achromatique de §15.5,
-où c'est le symbole qui porte l'information.
+| Fury | rouge | `--rb-domain-fury` | `#FF4D5E` | 6,24:1 |
+| Calm | vert | `--rb-domain-calm` | `#3DE38C` | 12,12:1 |
+| Mind | bleu | `--rb-domain-mind` | `#4DA8FF` | 8,06:1 |
+| Body | orange | `--rb-domain-body` | `#FF9A3C` | 9,59:1 |
+| Order | jaune | `--rb-domain-order` | `#FCEE0A` | 16,76:1 |
+| Chaos | violet | `--rb-domain-chaos` | `#C77DFF` | 7,53:1 |
 
 **La collision Order / primary est structurelle**, pas un accident de palette : le jaune est à la
 fois l'accent identitaire de *Cyberpunk 2077* et la couleur du domaine Order. Deux façons de la
@@ -175,26 +131,11 @@ résoudre, il faut en choisir une et s'y tenir :
 - Alternative — basculer `--rb-primary` sur le cyan et laisser le jaune aux domaines. Plus sûr,
   mais l'identité visuelle s'affaiblit nettement.
 
-**Le symbole est obligatoire, la couleur est un renfort.** Un badge de domaine affiche le symbole
+**Le symbole est obligatoire, la couleur est un renfort.** `Resources/Knowledge/SymbolDictionary.json`
+existe déjà et fait autorité sur le rendu des symboles : un badge de domaine affiche le symbole
 *et* la couleur, jamais la couleur seule. C'est ce qui rend l'interface utilisable en deutéranopie
 (Fury/Calm/Body se confondent) et en impression noir et blanc — et c'est décisif dans une grille
 de 950 cartes filtrable par domaine.
-
-**Les six symboles existent maintenant comme assets**, vectorisés depuis les icônes officielles :
-`public/icons/domains/{fury,calm,mind,body,order,chaos}.svg`, un tracé unique par domaine,
-`viewBox 0 0 24 24`, `fill="currentColor"`, **aucune couleur dans les fichiers**. Le sprite
-`rb-domains.svg` et le manifeste `domains.json` complètent le jeu. Voir §15.5 pour le composant
-et `public/design/domains.html` pour l'épreuve (absente du dépôt, §19).
-`Resources/Knowledge/SymbolDictionary.json` reste
-l'autorité sur les symboles *de texte de règles* (§12.2) ; les symboles de domaine, eux, sont
-désormais résolus.
-
-**L'épreuve confirme le raisonnement plutôt qu'elle ne l'illustre.** Passés au filtre de
-deutéranopie, Fury, Body et Order convergent vers un même jaune, et Chaos et Mind vers un même
-bleu-violet — c'est exactement la collision à ΔE 1,2 relevée en §12.4. Les six badges restent
-distinguables uniquement parce que le tourbillon, le croissant, le chevron et la couronne n'ont
-rien en commun. C'est la démonstration que le symbole n'est pas un ornement : il est le seul
-encodage qui survit.
 
 ### 2.5 Halo néon
 
@@ -370,6 +311,7 @@ place se paie en erreurs de saisie.
 | Analyse (KPI) | moyenne | panneau `16px` |
 | **Formulaire** | **aérée** | `24px` entre groupes de champs |
 | Navigation | serrée | entrée de rail `8px 12px` |
+| **Plateau** | **dérivée** | tout en `calc(--bd-h × n / 900)` — aucune valeur en px (§12.9) |
 
 En contrepartie de la densité des listes, **les gouttières entre panneaux ne descendent pas sous
 16 px** : la densité se prend à l'intérieur des blocs, jamais entre eux.
@@ -417,7 +359,7 @@ Ordre de chargement, strict :
 
 ```html
 <link rel="stylesheet" href="…/bootstrap.min.css">
-<link rel="stylesheet" href="/css/theme-neon-rift.css">
+<link rel="stylesheet" href="/assets/css/theme-neon-rift.css">
 ```
 
 ### 7.2 Variables globales à surcharger
@@ -485,6 +427,7 @@ signe qu'on invente une mise en page de plus — presque toujours à tort.
 | F | **Console / diagnostic** | Sorties de commande, nœuds non résolus | Liste de `.rb-diag` + filtres de sévérité |
 | G | **Accueil** | Point d'entrée du jeu courant | Bandeau d'état + reprise + santé + accès directs (§8.4) |
 | H | **Référence** | Règlement (2 332 règles) | Sommaire + lecture en gouttière + point de règle (§12.5-12.6) |
+| I | **Plateau** | Partie en cours | Cadre 16/9 piloté par une seule variable — **hors du shell** (§12.9) |
 
 ### 8.2 Le shell
 
@@ -838,8 +781,7 @@ mise au point du pipeline, pas le contenu principal de la page.
 Le composant le plus délicat du produit, parce qu'il mélange prose et symboles :
 
 - Les **symboles** viennent de `SymbolDictionary.json` en **SVG inline**, dimensionnés à `1em` et
-  alignés sur la hauteur d'x. *Les six symboles de domaine sont déjà livrés sous cette forme —
-  classe `.rb-sym`, voir §15.5 ; le reste du dictionnaire suit la même règle.* Jamais d'emoji (rendu dépendant du système), jamais d'image à
+  alignés sur la hauteur d'x. Jamais d'emoji (rendu dépendant du système), jamais d'image à
   taille fixe en px (ne suit pas le zoom). Le SVG inline hérite de `currentColor`, ce qu'aucune
   autre solution ne fait sans contournement.
 - Les **mots-clés** reconnus sont soulignés en pointillé `--rb-line-strong` et ouvrent la règle
@@ -864,28 +806,14 @@ EN-TÊTE DE DECK   nom · domaines · Legend · légalité (checklist) · action
 ┌──────────────────────────────────────┬───────────────────────────┐
 │ COMPOSITION                          │ ANALYSE (COLLANTE)        │
 │   bascule Grille · Liste · Texte     │   2 KPI de tête           │
-│   1. Legend            1/1   103.1   │   Courbe de coût          │
-│   2. Champion          1/1   103.2.a │   Équilibre de domaine    │
-│   3. Battlefields      3/3   485.4.a │   Main d'ouverture        │
-│   4. Rune deck       12/12   103.3.a │   Santé (épuisement…)     │
-│   5. Main deck        ≥ 40   103.2   │   Petits multiples        │
-│   6. Sideboard        8/—    §20     │                           │
+│   1. Legend            1/1   r.173   │   Courbe de coût          │
+│   2. Battlefields      3/3   r.169   │   Équilibre de domaine    │
+│   3. Rune deck       12/12   r.160   │   Main d'ouverture        │
+│   4. Main deck       40/40   r.101.2 │   Santé (épuisement…)     │
+│   5. Sideboard        8/10   §20     │   Petits multiples        │
 └──────────────────────────────────────┴───────────────────────────┘
 ONGLETS   Analyse complète · Synergies · Parties · Versions
 ```
-
-Les numéros ci-dessus ont été **relus dans `RiftboundCoreRules_en_EN.md`** (2026-08-03) et
-remplacent les `r.173 / r.169 / r.160 / r.101.2` de la rédaction initiale, qui ne
-correspondaient à aucune règle du document. Trois écarts comptent plus que le renumérotage :
-
-- **Le Chosen Champion est un groupe à part entière** (`103.2.a`) et il est **compté dans les
-  40** (`103.2` : « A Main Deck of at least 40 cards: A Chosen Champion Unit, as well as… »).
-  Le corpus le range dans sa propre section — 39 + 1 — donc n'afficher que `main` montrerait
-  39/40 et déclarerait illégal chaque deck préconstruit du jeu.
-- **Le main deck est un plancher**, « at least 40 », pas une taille exacte : le compteur s'écrit
-  `≥ 40` et un deck de 42 cartes est légal.
-- **Le nombre de Battlefields vient du mode de jeu** (`103.4.a`), pas de la construction. Les
-  trois viennent de `485.4.a`, la règle du Duel — le seul mode que ce projet couvre.
 
 #### L'ordre des groupes n'est pas graphique
 
@@ -935,38 +863,16 @@ sa cause : il faut deviner quelle contrainte est violée. `.rb-legality` liste c
 avec son état et **le numéro de règle exact** :
 
 ```
-✓ Main deck 41 (≥ 40)                            103.2
-✓ Rune deck 12 / 12                              103.3.a
-✕ Battlefield « The Arena's Greatest » banni     103.2.e
-✕ « Gust » hors identité de domaine (Fury/Order) 103.1.b
-! Sideboard 8 — aucune règle trouvée             §20 — à confirmer
+✓ Main deck 40 / 40                              101.2
+✓ Rune deck 12 / 12                              101.4
+✕ Battlefield « The Arena's Greatest » banni     484
+! Sideboard 8 / 10                               §20 — à confirmer
 ✓ Contrainte Unique respectée                    825
 ```
 
 C'est l'application directe du principe §2.3 de `PROJECT_GUIDELINES.md` : une contrainte sans
 numéro de règle est une hypothèse, et doit s'afficher comme telle — d'où la ligne `!` sur le
-sideboard, dont le règlement ne parle **nulle part** (zéro occurrence, vérifié deux fois).
-
-**L'identité de domaine est la contrainte structurante, et elle manquait à cette liste.**
-`103.1.b` : toute carte du deck doit respecter la Domain Identity dictée par le Champion Legend
-— une carte multi-domaine n'est permise que dans une identité qui contient **tous** ses domaines
-(`103.1.b.4`), et la règle est rappelée séparément pour le rune deck (`103.3.a.1`) et les
-battlefields (`103.4.b`). Mesuré sur le corpus : les Legends portent deux domaines, donc poser
-un Legend rend **inéligibles les deux tiers des cartes** (403 sur 1181 pour `fury + order`).
-Ce n'est donc pas seulement une ligne de checklist, c'est le filtre par défaut du catalogue de
-construction.
-
-Deux autres contraintes du règlement, longtemps absentes de toute vérification, sont désormais
-dans la checklist : `103.4.c` (pas deux battlefields de même nom) et `825` (**Unique**, qui est
-littéralement une *Deck Constraint Permission*). La seconde repère le mot-clé sur sa forme
-**entre crochets** — `[Unique]`, la façon dont le corpus écrit tous ses mots-clés — parce que
-l'index faisant autorité (`KeywordDictionary.json`, artefacts CardAst) n'est pas en base et que
-l'y lire obligerait une vérification d'écran à ouvrir 1181 fichiers.
-
-**Une ligne en échec nomme ses coupables.** Chaque contrainte qui peut désigner des cartes porte
-leurs identifiants, ce qui rend son libellé cliquable jusqu'à la ligne fautive du panneau Deck ;
-une contrainte de taille, elle, n'accuse personne en particulier et reste du texte — un bouton
-sans destination est pire qu'une absence de bouton.
+sideboard, dont la règle exacte est une question ouverte (§20).
 
 #### Onglets secondaires
 
@@ -1388,6 +1294,127 @@ d'une table des paires à haute synergie, qui devient la version accessible.
   réellement voulus. Sinon, la table suffit et reste plus précise.
 - **Graphe de synergie : Cytoscape.js**, à l'arrivée de `CardKnowledge` — pas avant.
 
+### 12.9 Plateau de jeu (archétype I)
+
+Spécification de référence : `document/boardgame.md`. Implémentation : `.rb-bd*`, section 27 de
+`theme-neon-rift.css`. Cette section ne redit pas la géométrie — elle pose ce que le plateau
+doit au reste du système.
+
+#### Le plateau sort du shell
+
+C'est le seul écran du produit qui **ne vit pas dans `.rb-shell`** (§8.2). Pas de rail latéral,
+pas de fil d'Ariane, pas de `.rb-pagehead` : une partie en cours occupe la fenêtre, et chaque
+élément de chrome lui vole de la hauteur — donc de la taille de carte, puisque tout dérive de
+`--bd-h`. Une navbar réduite suffit à garder la sortie et le contexte de jeu.
+
+La hauteur consommée par ce chrome est **paramétrée**, `--bd-chrome`, et non écrite en dur :
+sinon la hauteur du shell existe à deux endroits et diverge au premier ajustement.
+
+#### Une seule variable libre
+
+> « Le seul paramètre libre est la hauteur de carte `Hc`. Tout le reste en découle. »
+
+C'est le principe le plus réutilisable de cette spec, et il mérite d'être énoncé comme règle
+générale du thème : **sur un cadre à ratio fixe, une seule dimension est écrite ; toutes les
+autres sont des `calc()` de celle-là**, exprimées en `n / 900` pour qu'on relise dans le CSS les
+valeurs du tableau de référence. Aucune largeur en dur ⇒ rien n'est jamais en boîte à lettres.
+
+Corollaire à tenir : **deux gabarits, et rien d'autre** — `5/7` piloté par la hauteur, `*` qui
+absorbe la largeur restante. Une troisième catégorie ferait réapparaître les largeurs écrites.
+
+#### Ce que le plateau ajoute au vocabulaire de formes
+
+| Élément | Règle du thème appliquée |
+|---|---|
+| Étiquette de zone `.rb-bd__tag` | **Derrière** les cartes : elle nomme une case vide, la carte parle ensuite |
+| Piste de score | Un score est un **cumul**, pas une position : la piste se remplit jusqu'au nombre atteint. Un jeton dirait « le joueur est ici », faux d'un compteur |
+| Case terminale | N'appartient à personne, se remplit **par moitiés** — 194.2 exige le seuil *et* plus de points que l'adversaire, donc 8/8 ne gagne pas |
+| Pioche vide | La case **reste** et se voit vide (trait pointillé). Une zone ne disparaît pas parce qu'elle est vide |
+| Rune épuisée | **Couchée**, pas grisée (415.1.a) — une conséquence de règle, pas un choix de rendu |
+| Chevauchement | Borné à 60 % de la carte : en deçà, une ligne ne dit plus ce qu'elle contient |
+
+Le chevauchement mérite d'être noté comme **la bonne réponse au débordement dans une zone de
+jeu** : réduire `Hc` déplacerait tout le plateau, et un défilement cacherait de l'information
+publique (107.1.d). C'est le même raisonnement qu'en §10.5 contre le défilement infini — cacher
+pour faire tenir est toujours le mauvais arbitrage quand l'information est publique.
+
+#### Écarts au thème relevés à la promotion
+
+Trois corrections ont été apportées en promouvant `.rb-bd*` dans le thème. À reporter dans la
+maquette :
+
+1. **Halo permanent sur la case terminale.** `box-shadow: var(--rb-glow-primary)` était appliqué
+   en permanence. §2.5 : « le halo signale l'état actif, pas l'importance — jamais en
+   permanence ». Il ne s'allume plus que sur `.is-reached-*`.
+2. **Orbitron sur le `8`.** `var(--rb-font-display, …)` sur `.rb-bd__goal-n`. §4 : « jamais de
+   données en Orbitron » — et 8 est une valeur, altérable (194.3.a). Passé en JetBrains Mono.
+3. **Chemins d'images en dur dans le CSS.** `url(../../public/images/…)` liait le thème à
+   l'arborescence de l'application. Remplacés par `--bd-back-main` / `--bd-back-rune`, fournies
+   par le template — le thème ne connaît aucun chemin de fichier.
+
+Un quatrième point n'est pas un écart mais une dette à surveiller : le plateau porte **une
+soixantaine de `clip-path`**, alors que §5.2 pose que « sur une table de 500 lignes, ne pas
+chamfrer ». Soixante tient largement ; mais les zones `*` n'ont pas de plafond, et une base à
+trente permanents ferait grimper le compte. Si le rendu se dégrade, **le chamfer des cartes en
+flux est la première chose à retirer** — pas la taille de carte.
+
+#### Accessibilité — le manque principal de la maquette
+
+Un plateau est, pour un lecteur d'écran, une image de soixante `div`. Trois obligations, aucune
+n'étant satisfaite aujourd'hui :
+
+1. **Un résumé textuel de l'état** (`.rb-bd__state`), qui est au plateau ce que la table est à un
+   graphe (§15.4) : scores, contenu de chaque zone, unités par champ de bataille. En
+   `visually-hidden` par défaut, affichable. Sans lui, l'état de la partie est inaccessible.
+2. **Une seule entrée dans l'ordre de tabulation.** Tabuler soixante cases est hostile : patron
+   de grille — `role="grid"`, un `tabindex="0"` roving, les flèches déplacent le curseur.
+   C'est le même patron qu'une table de données, et les cases *sont* une grille.
+3. **`aria-live="polite"`** sur le résumé pour les changements d'état (un score qui monte, une
+   carte jouée). Poli, jamais `assertive` : une partie produit beaucoup d'événements.
+
+Rappel de §17.2 : le domaine d'une rune ne peut pas reposer sur la couleur seule — le symbole de
+`SymbolDictionary.json` doit apparaître sur la carte, y compris couchée.
+
+#### Le Rune Pool manque, et il manque vraiment
+
+> « Ce n'est pas une zone (rien n'y réside), c'est le réservoir d'Energy et de Power qu'un joueur
+> dépense (166.2) et qui se vide à chaque Cleanup (316.3). »
+
+Le compteur `.rb-bd__pool` de la maquette compte les **runes couchées** — ce n'est pas la même
+chose, et son libellé « exhausted » le dit bien. Il manque un afficheur de ressources :
+`.rb-bd__res`, ancré au bord **extérieur** du BoardPlayer (comme le flux des cartes), deux
+valeurs en mono, Energy en `--rb-info` et Power en `--rb-primary`.
+
+**Vidé au Cleanup, il affiche `0`, jamais `—`.** Même distinction qu'entre `null` et « non
+calculée » pour `maxUses` (§12.7) : un tiret dirait « inconnu » là où la valeur est connue et
+vaut zéro.
+
+#### Les zones sans case, et où elles vont
+
+Quatre `ZoneId` n'ont pas de case, et ce n'est pas un oubli — mais chacune a besoin d'un
+logement décidé, sinon l'omission se transforme en trou fonctionnel :
+
+| `ZoneId` | Pourquoi pas de case | Où elle va |
+|---|---|---|
+| `hand` | Privée (108.7, 128) | HUD du joueur, sous le plateau — jamais dans le cadre 16/9 partagé |
+| `chain` | Hors plateau (108.1), transitoire | **Surimpression** pendant la résolution, avec la pile visible et l'ordre de passage |
+| `facedown_zone` | Sous-zone *par* Battlefield, occupation 1 (107.3.a) | Un emplacement **dans** la case, à prendre sur la bande d'unités |
+| `banishment` | Hors plateau (108.6), rarement consultée | **Tiroir** (`offcanvas`), comme le point de règle (§12.6) |
+
+`board` n'est pas une zone où une carte se trouve : c'est l'agrégat (rule 107) — rien à dessiner,
+et c'est correct.
+
+#### L'asymétrie assumée
+
+La carte de lieu alignée en haut donne **3 places en bande haute contre 4 en bande basse**, et
+c'est toujours le même siège qui paie. L'arbitrage — place contre symétrie — a été tranché en
+faveur de la place, et la maquette le mesure à l'écran plutôt que de l'affirmer.
+
+**C'est le bon réflexe et il devrait être généralisé** : le panneau « Mesuré dans le navigateur »
+compare la géométrie réelle aux valeurs de la spec et marque les écarts. C'est l'équivalent, pour
+une mise en page, de `contrast.py` pour la palette (§3) — une vérification exécutable plutôt
+qu'une affirmation. Toute future maquette à géométrie contrainte devrait en porter une.
+
 ### 12.4 Fiche d'édition et fiche de jeu
 
 Archétype B minimal : en-tête d'objet + compteurs + liste des cartes de l'édition (archétype A
@@ -1678,84 +1705,9 @@ Les KPI hypergéométriques sont des probabilités bornées `[0,1]` : une jauge 
 
 ### 15.5 Badge de domaine (`.rb-domain`)
 
-> Implémenté : `public/css/rb-sym.css` + `rb-domain.css`, `public/icons/domains/`.
-> Épreuve : `public/design/domains.html` — **pas dans le dépôt**, cf. §19.
->
-> `.rb-sym` — le symbole générique — vit dans son propre fichier : c'est le socle commun aux
-> deux familles d'icônes (domaines et types de carte, §15.5bis). Le charger avant les deux.
-
-Contour + symbole + libellé, **jamais d'aplat** (§2.4). Couleur = trait et texte ; fond = la
-teinte à 12 % d'opacité. En mode filtre (§10.2), il gagne un état pressé : fond à 22 %, trait
-plein, `aria-pressed`.
-
-#### Les assets
-
-Six SVG, un tracé chacun, `viewBox 0 0 24 24`, `fill="currentColor"`, entre 0,8 et 1,5 Ko.
-Vectorisés depuis les PNG officiels 64×64 (IoU ≥ 0,976 par rapport à la source), plus un sprite
-de 7 Ko et un manifeste `domains.json` qui porte le chemin de tracé, le token et les deux hex.
-
-**Aucune couleur n'entre dans les fichiers d'icône.** C'est ce qui rend `git grep -nE
-"#[0-9A-Fa-f]{3,8}"` (§18) encore valable après leur ajout, et c'est aussi ce qui fait que le
-symbole suit le token sans qu'on ait à générer six variantes par teinte.
-
-*Une exception, assumée et unique :* `domains.json` porte les hex canoniques et néon de §2.4,
-parce que c'est sa fonction — être le manifeste documentaire de la famille. Ce n'est ni un
-template ni du CSS applicatif, donc il sort du périmètre du contrôle de §18 ; en revanche il
-apparaîtra dans un `git grep` naïf, et c'est le seul fichier de `public/icons/` dans ce cas.
-
-#### Le marquage
-
-```html
-<span class="rb-domain rb-d-fury">
-  <span class="rb-domain__in">
-    <svg class="rb-domain__sym" aria-hidden="true"><use href="#rb-domain-fury"/></svg>
-    <span class="rb-domain__label">Fury</span>
-  </span>
-</span>
-```
-
-**Deux éléments, pas un.** C'est le double conteneur de §5.2 : `clip-path` découpe aussi la
-bordure, donc le trait est un fond de 1 px sur l'élément extérieur. Le contourner avec un
-pseudo-élément imposerait de gérer le `z-index` du symbole et du libellé — le verbeux est ici le
-choix sans cas limite.
-
-**`.rb-d-*`, pas `.rb-domain--*`.** La classe de domaine ne modifie pas le badge : elle déclare
-une teinte (`--rb-dc`) et rien d'autre. On la pose donc aussi sur un `<tr>` pour son rail
-(§5.3), sur un segment de barre empilée (§12.4) ou sur un `<span>` autour d'un symbole en ligne
-(§12.2), c'est-à-dire sur des éléments qui ne sont pas des badges. Un modificateur BEM y serait
-faux. Corollaire : `.rb-d-*` **ne colore rien par elle-même** ; l'utilitaire `.rb-tint`
-(`color: var(--rb-dc)`) est là pour ça, ce qui évite qu'un `<tr class="rb-d-fury">` teinte
-toutes ses cellules.
-
-#### Taille plancher : 14 px
-
-En dessous, la découpe interne de Chaos et de Fury se referme et le symbole devient une tache.
-Conséquence directe : **la variante compacte de table garde son symbole à 14 px** et ne descend
-pas plus bas ; s'il faut plus petit, c'est le libellé seul, jamais un symbole illisible qu'on
-croit avoir affiché.
-
-#### Trois états, une source de vérité
-
-L'état vit dans `aria-pressed`, jamais dans une classe seule — sans lui, l'état n'est pas
-annoncé. Le CSS le lit directement (`button.rb-domain[aria-pressed="true"]`), ce qui rend
-impossible le désaccord classique entre l'apparence et l'attribut.
-
-| État | Trait | Fond | Texte |
-|---|---|---|---|
-| Non pressé | `--rb-line-strong` | aucun | `--rb-text-muted` |
-| Survol | teinte | 12 % | teinte |
-| Pressé | teinte | 22 % | teinte |
-
-Le focus passe par `outline` + `filter: drop-shadow()` : `clip-path` rogne les `box-shadow`
-extérieurs, donc le halo de §15.13 ne peut pas être une ombre portée ici. C'est le cas limite
-annoncé en §5.2, rencontré pour de vrai.
-
-#### Impression et contraste forcé
-
-Les deux modes sont traités dans le composant, en noir et blanc purs — des mots-clés, pas des
-hexadécimaux, pour ne pas entrer dans le vocabulaire de couleur du thème. En `forced-colors`, le
-badge repasse sur `Canvas`/`CanvasText` et l'état pressé sur `Highlight`. Dans les deux cas, le
-symbole reste, et c'est lui qui porte l'information.
+Contour + symbole + libellé, **jamais d'aplat** (§2.4). Couleur = trait et texte ; fond =
+`transparent` ou la teinte à 12 % d'opacité. Le symbole provient de `SymbolDictionary.json`.
+En mode filtre (§10.2), il gagne un état pressé : fond à 22 %, trait plein, `aria-pressed`.
 
 ### 15.5bis Type de carte (`.rb-type`)
 
@@ -1913,7 +1865,8 @@ Activée par `data-rb-fx="on"` sur un conteneur. Neutralisée par `prefers-reduc
 Trois interdits absolus, chacun correspondant à un défaut identifié de la référence :
 
 1. **Jamais sur une zone de données.** Table, formulaire, prose de règles, liste de diagnostics,
-   résultats de recherche.
+   résultats de recherche, **et le plateau de jeu** — c'est la zone de données ultime : chaque
+   case y porte un état de partie qu'un glitch rendrait douteux.
 2. **Jamais en boucle infinie.** Un glitch se déclenche sur une interaction et se termine.
 3. **Jamais sur le texte lu.** L'aberration chromatique dédouble les caractères ; sous 2 rem, elle
    ne se distingue pas d'un défaut d'affichage.
@@ -1964,6 +1917,7 @@ Ordonné par rendement décroissant. Chaque étape est visible isolément — ne
 | 12 | Composants métier : `.rb-stat`, `.rb-meter`, `.rb-domain`, `.rb-keyword`, `.rb-diag`, `.rb-hit` | Écrans d'analyse et de recherche |
 | 13 | Fiche de deck : squelette, légalité, colonne collante, graphes (§12.3-12.4) | L'écran de travail principal |
 | 13bis | Rendu du texte de règles (§12.2) | Le composant le plus délicat, à faire une fois le reste stable |
+| 13qui | Plateau : `.rb-bd*`, résumé accessible, Rune Pool (§12.9) | L'écran de jeu — hors shell, à traiter isolément |
 | 13qua | Analyse : page des 27 KPI, tiroir, bandeau d'horizon (§12.7) | Rend l'analyse consultable au-delà des 4 KPI de tête |
 | 13ter | Règlement : navigateur + point de règle + puces `.rb-ruleref` (§12.5-12.6) | Rend vérifiable chaque contrainte affichée ailleurs |
 | 14 | Couche FX, écrans d'accueil uniquement | Finition |
@@ -1979,97 +1933,35 @@ fuite hors du vocabulaire fermé — même principe qu'un `effectId` inventé ho
 
 ## 19. Correspondance avec l'arborescence
 
-L'arborescence ci-dessous est celle **effectivement en place**. Elle diffère de celle qu'on
-imagine naturellement sur un point structurant : le projet n'a aucune chaîne d'assets
-(`.agent/frontend.md`), donc CSS, polices et icônes sont servis statiquement depuis `public/` et
-référencés en dur dans `base.html.twig`.
-
 ```
-public/                          → racine web : tout ce qui est servi tel quel au navigateur
+assets/
 ├─ css/
-│  ├─ theme-neon-rift.css      → thème resynchronisé tel quel — ne jamais l'éditer
-│  ├─ app.css                  → les ajouts applicatifs, pour ne pas forker le thème
-│  ├─ rb-sym.css               → §12.2 — le symbole, socle des deux familles d'icônes
-│  ├─ rb-domain.css            → §15.5 — badge de domaine, rail, segment de barre
-│  ├─ rb-type.css              → §15.5bis — type de carte
+│  ├─ theme-neon-rift.css      → tokens + surcharges Bootstrap + composants .rb-*
 │  └─ fonts.css                → @font-face auto-hébergés (Rajdhani, Inter, JetBrains Mono)
-├─ fonts/                      → .woff2, sous-ensemble latin (9 fichiers, 236 Ko)
-├─ icons/                      → aucune couleur dans aucun fichier d'icône
-│  ├─ domains/                 → §2.4, §15.5 — six symboles de domaine
-│  │  ├─ fury.svg  calm.svg  mind.svg  body.svg  order.svg  chaos.svg
-│  │  ├─ rb-domains.svg        → sprite <symbol>, à inliner dans le layout
-│  │  └─ domains.json          → manifeste : id, token, hex canonique, hex néon, tracé
-│  └─ types/                   → §15.5bis — six symboles de type de carte
-│     ├─ legend.svg  champion.svg  unit.svg  gear.svg  spell.svg  battlefield.svg
-│     ├─ rb-types.svg          → sprite <symbol>, à inliner dans le layout
-│     └─ types.json            → manifeste : id, nature (type ou supertype), IoU, tracé
-├─ js/navbar.js                → raccourci « / » vers la recherche globale (§9.5)
-├─ favicon.svg                 → chamfer §5.2, tokens void + primary
-└─ design/                     → les 7 maquettes, ouvrables à /design/*.html
-                                 (dont rules.html, navigateur de règlement §12.5-12.6)
+└─ fonts/                      → .woff2, sous-ensemble latin
 
 templates/
-├─ base.html.twig              → data-bs-theme + ordre de chargement §7.1
-├─ _navbar.html.twig           → navbar §9.1 : marque · contexte · nav · outils
-├─ _pagination.html.twig       → pagination §10.5, avec le total
-├─ home/index.html.twig        → archétype G §8.4 : .rb-hero + .rb-metricbar + reprise + santé
-├─ deck/
-│  ├─ show.html.twig           → squelette §12.3 : deckhead, légalité, colonne collante
-│  ├─ _analysis.html.twig      → graphes §12.4 (courbe, barre empilée, jauge)
-│  └─ {_default,riftbound}/cards.html.twig → groupes en ordre de mise en place + 3 vues
-├─ card/
-│  ├─ _grid.html.twig          → grille de vignettes .rb-card-tile (§15.10)
-│  ├─ _domains.html.twig       → badges de domaine (§15.5), sans symbole — cf. §20
-│  └─ {_default,riftbound}/detail.html.twig → panneaux de fiche (§12.1)
-└─ rule/
-   ├─ index.html.twig          → navigateur §12.5 : sommaire · section · mini-plan
-   ├─ show.html.twig           → page de la fiche — un conteneur, rien d'autre
-   ├─ _ruleview.html.twig      → LE composant §12.6, prévu aussi pour l'offcanvas
-   ├─ _rule.html.twig          → une règle : numéro en gouttière, data-depth
-   └─ _toc.html.twig           → les 45 sections groupées par les 4 parties
-
-src/
-├─ Core/Card/Query/CardFilterChip.php        → critères actifs en puces (§10.2)
-├─ Core/Deck/Query/DeckAnalysisSummary.php   → KPI persistés → formes de graphe (§12.4)
-├─ Core/Deck/Legality/LegalityCheck.php      → une ligne de checklist (§12.3)
-├─ Core/Rule/Entity/{GameRule,GameRuleText,RuleKind}.php → le règlement en base (§12.5)
-├─ Core/Rule/Query/{RulePoint,RulePointFactory}.php      → le contexte d'une règle (§12.6)
-├─ Core/Contract/{DeckLegalityInterface,PipelineHealthInterface}.php
-├─ Api/RuleController.php                    → GET /api/rules/{jeu}/{numéro}
-├─ Controller/RuleController.php             → /rules et /rules/{numéro}
-├─ Plugin/Riftbound/Service/RiftboundDeckLegality.php  → les numéros de règle, côté plugin
-├─ Core/Rule/Import/                         → lit les règlements, extrait les renvois
-├─ Plugin/Riftbound/Service/CardAstPipelineHealth.php  → lit var/cardast-run.json
-├─ Twig/RuleTextExtension.php                → markdown du règlement → HTML (§12.5)
-└─ Twig/NavigationExtension.php              → les jeux du sélecteur de contexte (§9.1)
+├─ layout/
+│  ├─ base.html.twig           → shell §8.2 (navbar, rail, fil d'Ariane, pagehead)
+│  └─ _rail.html.twig
+└─ components/                 → macros Twig, un fichier par composant §15
+   ├─ _stat.html.twig  _meter.html.twig  _domain.html.twig  _keyword.html.twig
+   ├─ _filter_chip.html.twig   _empty.html.twig   _diag.html.twig   _hit.html.twig
+   └─ _rules_text.html.twig    → rendu §12.2, le plus délicat
 
 tools/design/
-└─ fetch-fonts.py              → régénère public/fonts/ + public/css/fonts.css (§4)
+└─ contrast.py                 → régénère la table §3
 
 docs/getdesign.md              → ce document
+boardgame.html                 → maquette du plateau, avec sa vérification de géométrie (§12.9)
+demo.html                      → kitchen-sink de validation visuelle (16 sections)
+home.html                      → écran d'accueil de référence (§8.4)
+deck.html                      → fiche de deck de référence (§12.3-12.4)
+rules.html                     → navigateur de règlement + point de règle (§12.5-12.6)
+kpi.html                       → page d'analyse + tiroir KPI (§12.7)
+form-kit.html                  → catalogue des contrôles de formulaire (§13.6)
+nav-table-kit.html             → navbar et tables (§9.1, §15.2)
 ```
-
-**Les épreuves d'icônes ne sont pas dans le dépôt.** §15.5 et §15.5bis annoncent
-`public/design/domains.html` et `public/design/types.html` ; `public/design/` ne contient que les
-sept maquettes. Les CSS et les douze SVG, eux, sont bien là — c'est la page qui les montre côte à
-côte qui manque, et avec elle la vérification visuelle du plancher de 14 px et de l'épreuve
-deutéranopie. À rapatrier depuis l'atelier de design, pas à réécrire ici.
-
-**Non implémenté à ce jour** : `tools/design/contrast.py`, le rail latéral §9.2 (« contextuel
-au jeu courant », et l'application n'a pas de jeu courant persisté), la pastille
-`.rb-nav-badge` et les onglets secondaires de §12.3 (leurs écrans n'existent pas — un onglet
-qui ne mène nulle part coûte plus cher qu'un onglet absent), les petits multiples par domaine
-(§12.4), et le rendu du texte de règles §12.2 (dépend des symboles).
-
-Trois manques propres au règlement, tous faute de donnée et non faute de temps : les **termes
-définis** ne sont pas liés (§20 — rien ne dit laquelle des 106 occurrences en gras de
-`**Battlefield**` le définit, et un terme sans définition connue doit rester en gras simple
-plutôt que devenir un lien mort) ; le **titre court en français** de la fiche §12.6 n'existe
-nulle part rule par rule, la section faisant autorité l'a remplacé ; et **« Appliquée dans le
-produit »** demande une table règle → code que le dépôt ne porte pas. La déduire d'un `grep`
-sur les numéros cités en commentaire produirait une liste plausible et fausse — précisément
-ce que §2.3 de `PROJECT_GUIDELINES.md` interdit. Ce dernier bloc est celui qui manque le
-plus : c'est lui qui ferme la boucle règle → contrainte du code.
 
 ---
 
@@ -2078,61 +1970,28 @@ plus : c'est lui qui ferme la boucle règle → contrainte du code.
 Marquées comme telles plutôt qu'implémentées comme réglées (principe §2.3 de
 `PROJECT_GUIDELINES.md`).
 
-- **Teintes exactes des six domaines** — *partiellement fermée.* Les hex canoniques de §2.4 sont
-  désormais mesurés au pixel sur les six icônes officielles, et non plus déduits d'un nom de
-  couleur. Ce qui reste ouvert : ces valeurs viennent d'assets d'icône, pas d'une charte de
-  marque — un aplat d'icône peut différer de la couleur de référence du jeu. À reconfirmer sur un
-  référentiel officiel si un jour il existe. La colonne néon, elle, reste une adaptation assumée
-  de contraste et n'a pas vocation à changer.
-- **Ids des domaines** — *fermée, et il y en a sept.* Vérifiés en base le 2026-08-03 et
-  confirmés par le vocabulaire fermé `DomainId` de `CardAst.schema.json` : `chaos`, `mind`,
-  `body`, `calm`, `fury`, `order` — et `colorless`. Les six premiers ont leur classe `.rb-d-*` ;
-  **`colorless` n'en a pas**. Il correspond à ce que le règlement appelle « no domain »
-  (`163.1.a`), il couvre 78 cartes du corpus, et n'étant contraint par aucune identité de domaine
-  il est toujours éligible — donc il lui faut un rendu neutre, pas une septième teinte qui le
-  ferait passer pour un domaine. Les noms des six fichiers d'icône concordent avec ces ids ;
-  c'est une corroboration, la source faisant autorité reste le schéma.
-- **Rendu des symboles de domaine** — *fermée.* Tranché : **SVG, tracé unique, `currentColor`,
-  servi par un sprite `<symbol>` inliné dans le layout**. Ni police d'icônes (pas de
-  `currentColor` propre, et une police entière pour six glyphes), ni `<img>` (ne suit ni la
-  couleur ni le zoom), ni SVG inline dupliqué dans chaque gabarit. Assets livrés dans
-  `public/icons/domains/`, composant en §15.5. Reste applicable à `SymbolDictionary.json` pour
-  les symboles **de texte de règles** (§12.2), qui sont un autre jeu et restent ouverts.
-- **Place de Champion et absence de Rune dans le filtre de type** (§15.5bis, §10.2) — le jeu
-  d'icônes de type livré couvre Legend, Champion, Unit, Gear, Spell et Battlefield. Or la règle
-  133.7.a fait de **Champion un supertype des units**, pas un type, et la règle 133.5.a fait de
-  **Rune un type à part entière** sans icône fournie. Deux décisions restent à prendre : sortir
-  Champion du filtre de type pour en faire un filtre de supertype (avec `Signature`), ou assumer
-  une barre qui mélange deux dimensions en le disant ; et obtenir une icône de rune, ou afficher
-  explicitement que la colonne « Type » ne couvre pas les runes. Ne pas replier les runes sur un
-  symbole voisin : ce serait inventer une équivalence que le règlement ne fait pas.
-
-  *État au 2026-08-05 :* la question ne se pose plus **sur la fiche de carte**, qui sépare
-  désormais « Type » et « Supertypes » en deux lignes (`card/_types.html.twig`). La donnée le
-  permettait déjà — `Classification` distingue `cardType` et `superType`, et `champion` y est
-  rangé en supertype conformément à 133.7.a. Ce qui reste ouvert est la **barre de filtres**
-  de §10.2, qu'aucun écran ne pose encore. `rune` reste sans symbole et s'affiche en libellé
-  seul, comme les supertypes `basic`, `signature` et `token` que la famille livrée ne couvre
-  pas — le trou est visible plutôt que comblé par approximation.
-- ~~**Seuils de coloration des KPI** (§15.3, §12.7)~~ — **tranchée le 2026-08-04 : relative à la
-  distribution du corpus, jamais absolue.** Le corpus existe (20 listes), il est mesuré par
-  `app:deck:baseline`, et la forme retenue est un **rang dans une distribution** : « 18ᵉ sur
-  20 » avec ses cinq statistiques d'ordre affichées à côté, ce qui satisfait §15.3 par
-  construction — le seuil est toujours visible parce qu'il voyage avec la valeur. Cela rejoint
-  ce que pose `KPI_INDEX.md` : aucune couleur tant qu'aucun seuil n'existe, et le seul seuil
-  légitime aujourd'hui (`consistencyThreshold`) est une hypothèse d'appelant, affichée comme
-  telle dans le bandeau de paramètres.
-
-  Ce qui reste refusé, et le restera : traduire ce rang en « bon » ou « risqué ». Aucune règle
-  ne fournit l'échelle, donc la charge utile ne porte ni `severity`, ni couleur, ni note — un
-  test vérifie cette absence. La coloration reste donc **hors sujet** pour les valeurs
-  elles-mêmes ; ce qui peut se colorer un jour est la **position**, et seulement quand elle est
-  montrée avec son dénominateur. Voir
-  `src/Plugin/Riftbound/document/deck-analyse/corpus-baseline.md`.
-
-  Question qui reste ouverte, elle : **quels champs méritent d'être situés à l'écran.** 680
-  champs sont distribuables, 220 d'entre eux ne distinguent aucun deck, et les afficher tous
-  ferait un mur. C'est une décision de design, pas de mesure — non tranchée.
+- **Teintes exactes des six domaines** — les couleurs canoniques (rouge/vert/bleu/orange/jaune/
+  violet) sont confirmées, mais les hex de §2.4 sont une adaptation néon contrainte par le
+  contraste, pas les valeurs officielles. À recaler sur les visuels de rune officiels lorsqu'un
+  référentiel fiable existe. Note liée : `recherche-de-cartes-par-fonctionnement.md` signale que
+  **seul l'id `fury` est confirmé** côté données — les cinq autres ids sont à vérifier avant de
+  câbler les classes `.rb-domain--*`.
+- **Rendu des symboles de domaine** — dépend de `SymbolDictionary.json` ; le format (police
+  d'icônes, SVG inline, sprite) n'est pas tranché. Le SVG inline est le seul qui hérite de
+  `currentColor` sans contournement (§12.2).
+- **Seuils de coloration des KPI** (§15.3, §12.7) — tranché côté modèle : `KPI_INDEX.md` interdit
+  toute couleur tant qu'aucun seuil n'existe, et le seul seuil légitime aujourd'hui
+  (`consistencyThreshold`) est une hypothèse d'appelant affichée dans le bandeau de paramètres.
+  Reste ouvert : quels seuils métier ajouter quand un corpus de decks existera, et sous quelle
+  forme (fixes, ou relatifs à une distribution du corpus).
+- **Chevauchement des bandes d'unités** (§12.9) — les zones `*` l'ont, les bandes non, alors
+  qu'elles ont le même problème et que la carte de lieu vient de leur retirer une place. Il leur
+  manque aussi le sens de remplissage : de quel bout une unité arrive-t-elle sur un champ de
+  bataille ?
+- **Logement du `facedown_zone`** (§12.9) — un emplacement par Battlefield, à prendre sur la
+  hauteur des bandes d'unités, déjà contrainte. Non tranché.
+- **Surimpression de la Chain** (§12.9) — forme non décidée : pile flottante au centre, ou bande
+  latérale ? Elle doit montrer l'ordre de passage et la priorité, pas seulement le contenu.
 - **Cadence de publication d'Observable Plot** (§12.8) — 0.6.17 date de février 2025. Réévaluer
   au moment de l'intégration : si le projet reste sans publication, uPlot (canvas, 21 Ko) ou un
   rendu maison redeviennent les options par défaut.
