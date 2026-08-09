@@ -2225,32 +2225,42 @@ tr:focus-within .rb-rowactions .btn,
 .rb-bd__tick--p2.is-reached { background: var(--rb-info);   border-color: var(--rb-info);   color: var(--rb-void); }
 .rb-bd__tick--p1.is-reached { background: var(--rb-accent); border-color: var(--rb-accent); color: var(--rb-void); }
 
-/* Case terminale : n'appartient à personne, et porte les DEUX moitiés — 194.2
-   exige le seuil ET strictement plus de points que l'adversaire, donc 8/8 ne
-   gagne pas. Une case à un seul jeton serait un contresens de règle. */
+/* Case terminale : elle prend la couleur du PREMIER qui l'atteint, et une seule.
+   L'atteindre finit la partie, donc le second ne l'atteindra jamais — une case à
+   deux moitiés décrirait un état qui n'existe pas. Elle ne compte pas comme les
+   seize autres : elle conclut. */
 .rb-bd__goal {
   position: relative;
+  display: grid; place-items: center;
   background: var(--rb-surface-3);
   border: 1px solid var(--rb-primary);
   font-family: var(--rb-font-mono);      /* pas Orbitron : c'est une donnée (§4) */
   color: var(--rb-primary);
 }
-/* Le halo signale l'ÉTAT ACTIF, jamais l'importance (§2.5) : il n'apparaît que
-   lorsque le seuil est atteint, pas en permanence. */
-.rb-bd__goal.is-reached-p1, .rb-bd__goal.is-reached-p2 { box-shadow: var(--rb-glow-primary); }
-.rb-bd__goal-half { position: absolute; top: 0; bottom: 0; width: 50%; opacity: 0; }
-.rb-bd__goal-half--p2 { left: 0;  background: var(--rb-info); }
-.rb-bd__goal-half--p1 { right: 0; background: var(--rb-accent); }
-.rb-bd__goal.is-reached-p2 .rb-bd__goal-half--p2,
-.rb-bd__goal.is-reached-p1 .rb-bd__goal-half--p1 { opacity: 1; }
+/* Le halo signale l'ÉTAT ACTIF, jamais l'importance (§2.5) : il n'apparaît qu'à
+   la fin de partie, pas en permanence. */
+.rb-bd__goal.is-won-p2 { background: var(--rb-info);   border-color: var(--rb-info);
+  box-shadow: var(--rb-glow-info); }
+.rb-bd__goal.is-won-p1 { background: var(--rb-accent); border-color: var(--rb-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rb-accent) 35%, transparent); }
 .rb-bd__goal-n {
-  position: absolute; inset: 0; z-index: 1;
-  display: grid; place-items: center;
+  position: relative; z-index: 1;
   font-size: calc(var(--bd-h) * 22 / 900);
-  color: var(--rb-text);
-  text-shadow: 0 0 5px var(--rb-void), 0 0 2px var(--rb-void);
+  line-height: 1; color: var(--rb-text);
   pointer-events: none;
 }
+.rb-bd__goal.is-won-p1 .rb-bd__goal-n,
+.rb-bd__goal.is-won-p2 .rb-bd__goal-n { color: var(--rb-void); }
+/* L'état terminal se DIT — il ne se déduit pas d'une teinte. */
+.rb-bd__goal-end {
+  position: absolute; bottom: calc(var(--bd-h) * 3 / 900); z-index: 1;
+  font-family: var(--rb-font-chrome); font-weight: 700;
+  font-size: calc(var(--bd-h) * 9 / 900);
+  letter-spacing: var(--rb-track-label); text-transform: uppercase;
+  color: var(--rb-void); opacity: 0;
+}
+.rb-bd__goal.is-won-p1 .rb-bd__goal-end,
+.rb-bd__goal.is-won-p2 .rb-bd__goal-end { opacity: 1; }
 
 /* --- Aire de jeu et BoardPlayer ------------------------------------------ */
 .rb-bd__play { display: grid; grid-template-rows: var(--bd-block) 1fr var(--bd-block); gap: var(--bd-gap); min-width: 0; }
@@ -2505,3 +2515,138 @@ tr:focus-within .rb-rowactions .btn,
 .rb-bd.is-gabarit .rb-bd__slot--card { outline: 1px solid var(--rb-primary); }
 .rb-bd.is-gabarit .rb-bd__slot--flex,
 .rb-bd.is-gabarit .rb-bd__bf { outline: 1px solid var(--rb-info); }
+
+/* ============================================================================
+ * 27.b PISTE DE SCORE — vocabulaire de forme (§12.9)
+ *
+ * Additif : la piste de base (section 27) reste valide. Ces classes s'ajoutent
+ * sans rien casser — `.rb-bd__rail--chevron` sur le rail, `.is-head` sur la
+ * case du score courant, `.rb-bd__gap` pour l'écart.
+ *
+ * Diagnostic : la piste de base étiquette LES 16 CASES. C'est l'anti-patron
+ * « un nombre sur chaque donnée » (§12.4) — beaucoup de chiffres de même poids,
+ * aucune hiérarchie, et le score ne se lit pas plus vite que les graduations.
+ * ========================================================================== */
+
+/* Étiquetage sélectif : seules 0, le repère de mi-course et la tête parlent. */
+.rb-bd__rail--chevron .rb-bd__tick { color: transparent; background: transparent; border: 0; }
+.rb-bd__rail--chevron .rb-bd__tick.is-labelled { color: var(--rb-text-dim); }
+
+/* Le chevron pointe vers la case terminale : la FORME porte la direction, ce
+   qu'un rectangle ne fait pas — et sans une couleur de plus. */
+.rb-bd__rail--chevron .rb-bd__tick::before {
+  content: ""; position: absolute; inset: 0;
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-line);
+}
+.rb-bd__rail--chevron .rb-bd__tick--p2::before { clip-path: polygon(0 0, 100% 0, 100% 66%, 50% 100%, 0 66%); }
+.rb-bd__rail--chevron .rb-bd__tick--p1::before { clip-path: polygon(50% 0, 100% 34%, 100% 100%, 0 100%, 0 34%); }
+/* Cumul : toutes les cases jusqu'au score sont franchies, la tête seule est pleine. */
+.rb-bd__rail--chevron .rb-bd__tick--p2.is-reached::before {
+  background: color-mix(in srgb, var(--rb-info) 55%, var(--rb-surface-1)); border-color: var(--rb-info); }
+.rb-bd__rail--chevron .rb-bd__tick--p1.is-reached::before {
+  background: color-mix(in srgb, var(--rb-accent) 55%, var(--rb-surface-1)); border-color: var(--rb-accent); }
+.rb-bd__rail--chevron .rb-bd__tick--p2.is-head::before { background: var(--rb-info); }
+.rb-bd__rail--chevron .rb-bd__tick--p1.is-head::before { background: var(--rb-accent); }
+
+/* Crochets d'angle sur la tête — ceux du thème (§5.3), pas un motif inventé
+   pour l'occasion : la piste parle la même langue que le reste de l'interface. */
+.rb-bd__rail--chevron .rb-bd__tick.is-head::after {
+  content: ""; position: absolute; inset: -3px; z-index: 2;
+  border: 1px solid var(--rb-text);
+  --rb-head-mask:
+    linear-gradient(#000,#000) top left     / 9px 9px no-repeat,
+    linear-gradient(#000,#000) top right    / 9px 9px no-repeat,
+    linear-gradient(#000,#000) bottom left  / 9px 9px no-repeat,
+    linear-gradient(#000,#000) bottom right / 9px 9px no-repeat;
+  -webkit-mask: var(--rb-head-mask); mask: var(--rb-head-mask);
+}
+/* La valeur courante sort de la piste : c'est la seule qu'on lit vraiment. */
+.rb-bd__tick-n {
+  position: absolute; z-index: 3; left: 100%;
+  margin-left: calc(var(--bd-h) * 8 / 900);
+  padding: 1px calc(var(--bd-h) * 7 / 900);
+  background: var(--rb-void);
+  border: 1px solid var(--rb-line-strong);
+  clip-path: var(--rb-cut-path-sm);
+  font-family: var(--rb-font-mono);
+  font-size: calc(var(--bd-h) * 16 / 900);
+  color: var(--rb-text); white-space: nowrap;
+}
+.rb-bd__tick:not(.is-head) .rb-bd__tick-n { display: none; }
+
+/* L'écart. 194.2 exige le seuil ET strictement plus de points que l'adversaire :
+   la différence est une information de RÈGLE, pas un confort. Sans elle, on
+   refait la soustraction de tête à chaque tour. */
+.rb-bd__gap {
+  position: absolute; left: 100%; top: 50%; transform: translateY(-50%); z-index: 3;
+  margin-left: calc(var(--bd-h) * 8 / 900);
+  display: grid; justify-items: center;
+  padding: calc(var(--bd-h) * 3 / 900) calc(var(--bd-h) * 8 / 900);
+  background: var(--rb-void);
+  border: 1px solid var(--rb-line-strong);
+  clip-path: var(--rb-cut-path-sm);
+}
+.rb-bd__gap-n { font-family: var(--rb-font-mono); font-size: calc(var(--bd-h) * 17 / 900); line-height: 1.1; }
+.rb-bd__gap-l { font-family: var(--rb-font-chrome); font-size: calc(var(--bd-h) * 9 / 900);
+  text-transform: uppercase; letter-spacing: var(--rb-track-label); color: var(--rb-text-dim); }
+.rb-bd__gap--p1  .rb-bd__gap-n { color: var(--rb-accent); }
+.rb-bd__gap--p2  .rb-bd__gap-n { color: var(--rb-info); }
+/* Égalité au seuil : personne ne gagne et la partie continue — d'où l'avertissement. */
+.rb-bd__gap--tie .rb-bd__gap-n { color: var(--rb-warning); }
+
+
+/* ---- Variante « barre numérotée » (V4) — mix de la barre continue et de la
+   numérotation complète. Les cases franchies forment UN bloc, pas seize
+   rectangles : la position se voit sans lire, et le chiffre reste pour le
+   détail. Additive, comme `--chevron`. --------------------------------------- */
+.rb-bd__rail--bar { gap: 0; }
+.rb-bd__rail--bar .rb-bd__tick {
+  background: var(--rb-surface-1); border: 0;
+  border-bottom: 1px solid var(--rb-void);
+  color: var(--rb-text-dim);
+}
+.rb-bd__rail--bar .rb-bd__tick--p2.is-reached {
+  background: color-mix(in srgb, var(--rb-info) 42%, var(--rb-surface-1)); color: var(--rb-text); }
+.rb-bd__rail--bar .rb-bd__tick--p1.is-reached {
+  background: color-mix(in srgb, var(--rb-accent) 42%, var(--rb-surface-1)); color: var(--rb-text); }
+.rb-bd__rail--bar .rb-bd__tick--p2.is-head { background: var(--rb-info); }
+.rb-bd__rail--bar .rb-bd__tick--p1.is-head { background: var(--rb-accent); }
+.rb-bd__rail--bar .rb-bd__tick.is-head {
+  color: var(--rb-void); font-size: calc(var(--bd-h) * 17 / 900); }
+/* Le relief de la tête déborde de la barre : repérable même quand la case
+   franchie voisine a presque la même teinte. */
+.rb-bd__rail--bar .rb-bd__tick.is-head::before {
+  content: ""; position: absolute; left: -5px; right: -5px; height: 3px;
+  background: var(--rb-text); z-index: 2;
+}
+.rb-bd__rail--bar .rb-bd__tick--p2.is-head::before { bottom: -1px; }
+.rb-bd__rail--bar .rb-bd__tick--p1.is-head::before { top: -1px; }
+
+
+/* ---- Variante « segments » (V7) — biseaux séparés, surbrillance réservée à la
+   case courante. Pas de repère de mi-course : l'écart entre joueurs se lit en
+   comparant les deux têtes, pas en cherchant une marque à mi-hauteur.
+   Additive, comme --bar et --chevron. ---------------------------------------- */
+.rb-bd__rail--seg { gap: calc(var(--bd-h) * 4 / 900); }
+.rb-bd__rail--seg .rb-bd__tick { background: transparent; border: 0; }
+.rb-bd__rail--seg .rb-bd__tick::before {
+  content: ""; position: absolute; inset: 0;
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-line);
+  clip-path: var(--rb-cut-path-sm);
+}
+.rb-bd__rail--seg .rb-bd__tick--p2.is-reached::before {
+  background: color-mix(in srgb, var(--rb-info) 38%, var(--rb-surface-1));
+  border-color: color-mix(in srgb, var(--rb-info) 55%, var(--rb-line)); }
+.rb-bd__rail--seg .rb-bd__tick--p1.is-reached::before {
+  background: color-mix(in srgb, var(--rb-accent) 38%, var(--rb-surface-1));
+  border-color: color-mix(in srgb, var(--rb-accent) 55%, var(--rb-line)); }
+/* Le seul point de la piste qui capte l'œil. */
+.rb-bd__rail--seg .rb-bd__tick--p2.is-head::before { background: var(--rb-info);   border-color: var(--rb-text); }
+.rb-bd__rail--seg .rb-bd__tick--p1.is-head::before { background: var(--rb-accent); border-color: var(--rb-text); }
+.rb-bd__rail--seg .rb-bd__tick { color: var(--rb-text-dim); }
+.rb-bd__rail--seg .rb-bd__tick.is-reached { color: var(--rb-text); }
+.rb-bd__rail--seg .rb-bd__tick.is-head {
+  color: var(--rb-void); font-size: calc(var(--bd-h) * 17 / 900); }
+.rb-bd__rail--seg .rb-bd__tick > span { position: relative; z-index: 1; }

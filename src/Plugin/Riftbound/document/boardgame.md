@@ -38,12 +38,24 @@ Trois précisions que le règlement impose et que le dessin doit supporter :
 - **La case vaut « ≥ Victory Score », pas « = 8 ».** Les points peuvent dépasser le seuil
   (194.2 : `points greater than or equal to`, et 431.3.a décrit un joueur qu'on fait
   dépasser). La case est donc un plafond d'affichage, pas une valeur.
-- **Elle peut porter les deux jetons à la fois.** 194.2 exige d'avoir le seuil **et plus de
-  points que tout adversaire** : deux joueurs à 8 ne gagnent ni l'un ni l'autre et la partie
-  continue. Une case terminale à un seul jeton serait un contresens de règle.
+- **Elle peut être atteinte par les deux joueurs à la fois.** 194.2 exige d'avoir le seuil
+  **et plus de points que tout adversaire** ; 194.2.a prévoit nommément le cas où plusieurs
+  joueurs dépassent le seuil et départage par le nombre de points ; **194.2.b** conclut que, à
+  égalité, « *play continues until one player has more points in a cleanup* ». Deux joueurs à 8
+  ne gagnent donc ni l'un ni l'autre et la partie continue. Une case terminale qui ne saurait
+  décrire qu'un vainqueur serait un contresens de règle.
 - **8 est un défaut, pas une constante.** 194.3 le pose, 194.3.a le laisse altérer, et
   chaque mode le redéclare (485.3, 486.3, 487.3, 488.3 — tous à 8). La longueur de la piste
   est un paramètre du mode.
+
+**Écart avec le thème livré, à ne pas résoudre en silence.** `docs/getdesign.md` §12.9 et la
+section 27 de `public/css/theme-neon-rift.css` décrivent désormais une case terminale
+**mono-couleur** — `.is-won-p1` / `.is-won-p2`, exclusifs, plus le mot « FIN » — au motif que
+« le second ne l'atteindra jamais ». 194.2.b dit le contraire, et c'est la règle qui tranche :
+il manque un **troisième état, contesté**, que le vocabulaire livré ne porte pas. Le thème ne
+s'édite pas pour l'occasion (`.agent/frontend.md` : il est resynchronisé tel quel depuis la
+source hors dépôt, toute retouche y serait perdue sans trace) ; l'état manquant se traite à
+l'étape 13qui du plan §18, et d'ici là le manque est écrit des deux côtés plutôt que masqué.
 
 ## Schéma
 

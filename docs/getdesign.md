@@ -1,6 +1,37 @@
 # Guide de design — thème *Neon Rift* (Bootstrap 5.3)
 
-> État : **spécification, non implémentée dans le projet**. Dernière mise à jour : 2026-08-02.
+> État : **socle implémenté** — étapes 1–8, 8bis, 11–13, 12bis, 13qua et 13ter du plan §18.
+> Restent ouverts : le rail latéral (§9.2), le **plateau** (§12.9, étape 13qui), les onglets
+> secondaires de la fiche de deck (§9.4, §12.3), la recherche par besoin (§11) et les petits
+> multiples par domaine (§12.4).
+> Le **jeu courant** de §8.2 n'est plus une hypothèse : il est en session
+> (`Core\Game\Context\CurrentGame`), le sélecteur de la navbar le fixe et les écrans
+> rattachés à un jeu l'appliquent par défaut. Le rail latéral §9.2, qui l'attendait, devient
+> faisable.
+> Dernière mise à jour : 2026-08-09.
+>
+> **Les symboles ne sont plus une hypothèse** (§2.4bis, étape 12bis) : `public/icons/domains/`
+> et `public/icons/types/` sont en place, `rb-sym.css` et `rb-type.css` sont chargés par
+> `base.html.twig` (qui explique pourquoi `rb-domain.css`, lui, ne l'est pas), et
+> `card/_domains.html.twig` / `card/_types.html.twig` les rendent. Une seule pièce manque, et
+> §20 la nomme : **l'icône `Rune`**.
+>
+> **Le plateau est spécifié, il n'est pas rendu.** §12.9 et les sections 27 / 27.b du thème
+> existent — `.rb-bd*`, la case terminale, les trois variantes de piste de score — mais
+> **aucun template ne les utilise** : `templates/session/play.html.twig` reste un shell de
+> panneaux `.rb-frame` qui charge son état par `GET /api/sessions/{id}/state`. C'est l'étape
+> 13qui, et elle est entière. Le pendant Riftbound de §12.9, celui qui porte les numéros de
+> règle, vit dans `src/Plugin/Riftbound/document/boardgame.md` — les deux documents doivent
+> rester d'accord sur la case terminale.
+>
+> Le règlement (§12.5-12.6, étape 13ter) est en place — `/rules`, `/rules/{numéro}` et
+> `/api/rules/{jeu}/{numéro}`, sur 2 381 entrées chargées en base par `riftbound:rules:import`,
+> renvois résolus **dans les deux sens**. Trois éléments de §12.5-12.6 en sont absents, et
+> chacun parce qu'il demande une donnée que le dépôt n'a pas :
+> les **termes définis** ne sont pas liés (il manque l'index terme → règle de définition,
+> §20) ; le **titre court en français** de la fiche n'existe pas rule par rule, la section
+> faisant autorité tient ce rôle ; et **« Appliquée dans le produit »** demanderait une table
+> règle → code que rien ne porte — l'inventer donnerait une liste plausible et fausse.
 >
 > Ce document définit la couche de présentation. Il ne décrit ni le moteur, ni les KPI, ni le
 > pipeline CardAst — il décrit **comment leurs sorties s'affichent, et comment on navigue entre
@@ -8,10 +39,18 @@
 > fermé (les tokens ci-dessous sont la seule source de couleur autorisée), rien d'écarté
 > silencieusement, hypothèses non confirmées marquées comme telles (§20).
 >
-> Livrables associés : `assets/css/theme-neon-rift.css` (implémentation), `demo.html`
-> (kitchen-sink), `home.html` (écran d'accueil), `deck.html` (fiche de deck),
-> `rules.html` (règlement), `kpi.html` (les 27 KPI), `form-kit.html` (contrôles de formulaire),
-> `nav-table-kit.html` (navbar et tables), `tools/design/contrast.py` (vérification WCAG).
+> Livrables associés, **aux chemins réels du projet** — qui n'a aucune chaîne d'assets
+> (`.agent/frontend.md` : ni AssetMapper, ni Webpack, ni npm), donc rien ne vit sous `assets/` :
+> `public/css/theme-neon-rift.css` (implémentation, resynchronisée telle quelle),
+> `public/css/app.css` (les rares ajouts applicatifs, pour ne pas forker le thème),
+> `public/css/{rb-sym,rb-type}.css` (les symboles §2.4bis),
+> `public/css/fonts.css` + `public/fonts/` (polices auto-hébergées, régénérées par
+> `tools/design/fetch-fonts.py`), et les maquettes servies par l'application :
+> `/design/demo.html`, `/design/home.html`, `/design/deck.html`, `/design/rules.html`,
+> `/design/kpi.html`, `/design/form-kit.html`, `/design/nav-table-kit.html` et
+> `/design/score-rail.html` (la piste de score, §12.9).
+> `tools/design/contrast.py` est **absent du dépôt** : la table §3 est reprise telle
+> quelle, non revérifiée ici.
 
 **Sommaire.** §1–7 : le système (tokens, typo, formes, mapping Bootstrap). §8–14 : les écrans
 (architecture, navigation, listes, recherche, détail, formulaires, états). §15–17 : composants,
@@ -136,6 +175,31 @@ existe déjà et fait autorité sur le rendu des symboles : un badge de domaine 
 *et* la couleur, jamais la couleur seule. C'est ce qui rend l'interface utilisable en deutéranopie
 (Fury/Calm/Body se confondent) et en impression noir et blanc — et c'est décisif dans une grille
 de 950 cartes filtrable par domaine.
+
+### 2.4bis Filière des symboles
+
+Domaines (§2.4) et types de carte (§15.5bis) partagent **une seule filière**, et c'est ce qui
+permet de les mélanger sur une même ligne sans que rien ne jure. Elle vaut pour toute famille
+d'icônes ajoutée plus tard.
+
+| Règle | Pourquoi |
+|---|---|
+| Source officielle **64 × 64** minimum | Une source en 17 × 17 produit un tracé mou une fois redessiné ; le passage en 64 × 64 a réglé la netteté sans rien changer d'autre |
+| **Tracé unique**, `viewBox="0 0 24 24"` | Un seul chemin par symbole : pas de groupe, pas de masque, rien qui casse à la mise à l'échelle |
+| **`currentColor`**, aucune couleur dans le fichier | Le symbole hérite de son contexte — c'est ce qu'aucune autre solution ne fait sans contournement (§12.2) |
+| **Fidélité mesurée**, IoU ≥ 0,977 contre la source | Un redessin se vérifie, il ne s'apprécie pas |
+| **Confusabilité mesurée** par recouvrement de masses | Deux symboles trop proches se détectent avant la mise en production, pas après |
+| **Plancher 14 px** | En deçà, le tracé ne se distingue plus de son voisin |
+
+**Le recouvrement de masses est la mesure qui décide du libellé.** Deux repères relevés :
+`mind` / `chaos` est à **0,57** — la paire de domaines la plus proche ; `Legend` / `Champion`
+est à **0,71 à 12 px et 0,69 à 32 px**, et l'écart ne se creuse pas quand on agrandit. Une paire
+au-dessus de ~0,65 ne se distingue pas par la forme seule : **elle exige un libellé**, ou une
+seconde dimension qui la départage.
+
+C'est cette mesure, et non un jugement à l'œil, qui explique pourquoi les domaines peuvent parfois
+se passer de libellé (la couleur les départage, §2.4) et pourquoi les types ne le peuvent
+jamais (ils sont achromatiques, §15.5bis).
 
 ### 2.5 Halo néon
 
@@ -806,14 +870,30 @@ EN-TÊTE DE DECK   nom · domaines · Legend · légalité (checklist) · action
 ┌──────────────────────────────────────┬───────────────────────────┐
 │ COMPOSITION                          │ ANALYSE (COLLANTE)        │
 │   bascule Grille · Liste · Texte     │   2 KPI de tête           │
-│   1. Legend            1/1   r.173   │   Courbe de coût          │
-│   2. Battlefields      3/3   r.169   │   Équilibre de domaine    │
-│   3. Rune deck       12/12   r.160   │   Main d'ouverture        │
-│   4. Main deck       40/40   r.101.2 │   Santé (épuisement…)     │
-│   5. Sideboard        8/10   §20     │   Petits multiples        │
+│   1. Legend            1/1   103.1   │   Courbe de coût          │
+│   2. Champion          1/1   103.2.a │   Équilibre de domaine    │
+│   3. Battlefields      3/3   485.4.a │   Main d'ouverture        │
+│   4. Rune deck       12/12   103.3.a │   Santé (épuisement…)     │
+│   5. Main deck        ≥ 40   103.2   │   Petits multiples        │
+│   6. Sideboard        8/—    §20     │                           │
 └──────────────────────────────────────┴───────────────────────────┘
 ONGLETS   Analyse complète · Synergies · Parties · Versions
 ```
+
+Les numéros ci-dessus ont été **relus dans `RiftboundCoreRules_en_EN.md`** (2026-08-03, revérifiés
+le 2026-08-09) et remplacent les `r.173 / r.169 / r.160 / r.101.2` de la rédaction initiale, qui
+ne correspondaient à aucune règle du document. **La source hors dépôt les réintroduit à chaque
+resynchro** — c'est le premier endroit à revérifier après une copie. Trois écarts comptent plus
+que le renumérotage :
+
+- **Le Chosen Champion est un groupe à part entière** (`103.2.a`) et il est **compté dans les
+  40** (`103.2` : « A Main Deck of at least 40 cards: A Chosen Champion Unit, as well as… »).
+  Le corpus le range dans sa propre section — 39 + 1 — donc n'afficher que `main` montrerait
+  39/40 et déclarerait illégal chaque deck préconstruit du jeu.
+- **Le main deck est un plancher**, « at least 40 », pas une taille exacte : le compteur s'écrit
+  `≥ 40` et un deck de 42 cartes est légal.
+- **Le nombre de Battlefields vient du mode de jeu** (`103.4.a`), pas de la construction. Les
+  trois viennent de `485.4.a`, la règle du Duel — le seul mode que ce projet couvre.
 
 #### L'ordre des groupes n'est pas graphique
 
@@ -863,16 +943,38 @@ sa cause : il faut deviner quelle contrainte est violée. `.rb-legality` liste c
 avec son état et **le numéro de règle exact** :
 
 ```
-✓ Main deck 40 / 40                              101.2
-✓ Rune deck 12 / 12                              101.4
-✕ Battlefield « The Arena's Greatest » banni     484
-! Sideboard 8 / 10                               §20 — à confirmer
+✓ Main deck 41 (≥ 40)                            103.2
+✓ Rune deck 12 / 12                              103.3.a
+✕ Battlefield « The Arena's Greatest » banni     103.2.e
+✕ « Gust » hors identité de domaine (Fury/Order) 103.1.b
+! Sideboard 8 — aucune règle trouvée             §20 — à confirmer
 ✓ Contrainte Unique respectée                    825
 ```
 
 C'est l'application directe du principe §2.3 de `PROJECT_GUIDELINES.md` : une contrainte sans
 numéro de règle est une hypothèse, et doit s'afficher comme telle — d'où la ligne `!` sur le
-sideboard, dont la règle exacte est une question ouverte (§20).
+sideboard, dont le règlement ne parle **nulle part** (zéro occurrence, vérifié deux fois).
+
+**L'identité de domaine est la contrainte structurante, et elle manquait à cette liste.**
+`103.1.b` : toute carte du deck doit respecter la Domain Identity dictée par le Champion Legend
+— une carte multi-domaine n'est permise que dans une identité qui contient **tous** ses domaines
+(`103.1.b.4`), et la règle est rappelée séparément pour le rune deck (`103.3.a.1`) et les
+battlefields (`103.4.b`). Mesuré sur le corpus : les Legends portent deux domaines, donc poser
+un Legend rend **inéligibles les deux tiers des cartes** (403 sur 1181 pour `fury + order`).
+Ce n'est donc pas seulement une ligne de checklist, c'est le filtre par défaut du catalogue de
+construction.
+
+Deux autres contraintes du règlement, longtemps absentes de toute vérification, sont désormais
+dans la checklist : `103.4.c` (pas deux battlefields de même nom) et `825` (**Unique**, qui est
+littéralement une *Deck Constraint Permission*). La seconde repère le mot-clé sur sa forme
+**entre crochets** — `[Unique]`, la façon dont le corpus écrit tous ses mots-clés — parce que
+l'index faisant autorité (`KeywordDictionary.json`, artefacts CardAst) n'est pas en base et que
+l'y lire obligerait une vérification d'écran à ouvrir 1181 fichiers.
+
+**Une ligne en échec nomme ses coupables.** Chaque contrainte qui peut désigner des cartes porte
+leurs identifiants, ce qui rend son libellé cliquable jusqu'à la ligne fautive du panneau Deck ;
+une contrainte de taille, elle, n'accuse personne en particulier et reste du texte — un bouton
+sans destination est pire qu'une absence de bouton.
 
 #### Onglets secondaires
 
@@ -1221,7 +1323,8 @@ seulement justifient une dépendance** :
    « en main / payable / jouable » sur 15 tours. Échelles, axes, crosshair et tooltip
    représentent du code non trivial et sans valeur métier.
 2. **Le graphe de synergie** (§5.2, `CardKnowledge`) — layout de force, zoom/pan, et surtout
-   **les algorithmes de graphe** que §5.5 exige (Tarjan SCC pour la détection de cycles, plus
+   **les algorithmes de graphe** que `PROJECT_GUIDELINES.md` §5.5 exige (Tarjan SCC pour la
+   détection de cycles, plus
    courts chemins, centralité). Ici la bibliothèque remplace du code métier, pas seulement du
    rendu.
 3. **Matrice de win-rate entre versions d'IA** (§8) — une heatmap n×n. Optionnelle tant que le
@@ -1266,7 +1369,8 @@ et acceptable pour un usage local et non-commercial.
 
 **Cytoscape.js** est le seul candidat qui apporte les **algorithmes** en plus du rendu — c'est ce
 qui le distingue de Sigma.js et vis-network, qui rendent des graphes sans les analyser. Comme
-§5.5 demande explicitement une détection de cycles par Tarjan SCC, la bibliothèque supprime du
+`PROJECT_GUIDELINES.md` §5.5 demande explicitement une détection de cycles par Tarjan SCC, la
+bibliothèque supprime du
 code au lieu d'en ajouter. Son rendu canvas est acceptable là où il ne l'est pas ailleurs : un
 graphe de force n'est de toute façon pas lisible au lecteur d'écran — il **doit** être doublé
 d'une table des paires à haute synergie, qui devient la version accessible.
@@ -1328,7 +1432,7 @@ absorbe la largeur restante. Une troisième catégorie ferait réapparaître les
 |---|---|
 | Étiquette de zone `.rb-bd__tag` | **Derrière** les cartes : elle nomme une case vide, la carte parle ensuite |
 | Piste de score | Un score est un **cumul**, pas une position : la piste se remplit jusqu'au nombre atteint. Un jeton dirait « le joueur est ici », faux d'un compteur |
-| Case terminale | N'appartient à personne, se remplit **par moitiés** — 194.2 exige le seuil *et* plus de points que l'adversaire, donc 8/8 ne gagne pas |
+| Case terminale | **Une seule couleur, celle du gagnant**, et le mot **FIN** : l'état terminal se dit, il ne se déduit pas d'une teinte. Le motif avancé — « le second ne l'atteindra jamais » — est faux au regard de `194.2.b`, d'où l'état contesté qui manque encore (encadré §12.9) |
 | Pioche vide | La case **reste** et se voit vide (trait pointillé). Une zone ne disparaît pas parce qu'elle est vide |
 | Rune épuisée | **Couchée**, pas grisée (415.1.a) — une conséquence de règle, pas un choix de rendu |
 | Chevauchement | Borné à 60 % de la carte : en deçà, une ligne ne dit plus ce qu'elle contient |
@@ -1358,6 +1462,76 @@ chamfrer ». Soixante tient largement ; mais les zones `*` n'ont pas de plafond,
 trente permanents ferait grimper le compte. Si le rendu se dégrade, **le chamfer des cartes en
 flux est la première chose à retirer** — pas la taille de carte.
 
+#### Piste de score — le vocabulaire de forme
+
+**Diagnostic : la piste de base étiquette ses seize cases.** Ce n'est pas un manque de couleur
+qui la rend terne, c'est l'absence de hiérarchie — seize chiffres de même poids, et le score,
+seule information qui compte, ne se lit pas plus vite que les graduations. C'est l'anti-patron
+« un nombre sur chaque donnée » que §12.4 refuse sur les graphes ; il ne devient pas acceptable
+parce qu'on l'applique à une piste.
+
+Comparaison des sept traitements : **`/design/score-rail.html`**. Aucun ne change la palette ni les
+règles ; ils changent la forme et **ce qui est étiqueté**.
+
+| Variante | Forme | Étiquetage | Apport |
+|---|---|---|---|
+| V1 — actuelle | Rectangles pleins | Toutes les cases | Référence, sans hiérarchie |
+| V2 — chevrons | Chevrons vers la case terminale | Toutes | La **direction** de la progression, sans une couleur de plus |
+| V3 — barre + tête | Aplat continu, relief sur la tête | 0, seuil, valeur | Le score se lit **sans compter** |
+| V4 — barre numérotée | Barre continue (V3) + numérotation complète (V1) | Toutes, la tête agrandie | La position se voit sans lire, le chiffre reste pour le détail |
+| V5 — chevrons + écart | Chevrons + crochets d'angle sur la tête | Valeur courante et écart | Direction, tête lisible, et l'écart entre joueurs |
+| V6 — segments | Segments biseautés + repère à mi-course | Toutes | Vocabulaire de jauge ; le repère à 4 permet de comparer les deux joueurs |
+| **V7 — segments, tête seule** | Segments biseautés, **sans** repère de mi-course | Toutes, la tête agrandie | **Retenue.** V6 débarrassée de son seul élément non porteur : une seule chose capte l'œil |
+
+**Pourquoi V7.** C'est V6 débarrassée de ce qui ne portait rien. Le repère de mi-course supposait
+qu'on veuille comparer les deux joueurs à mi-parcours ; en pratique **l'écart se lit en regardant
+les deux têtes**, pas en cherchant une marque à mi-hauteur — et il ajoutait une marque de plus
+dans une piste qui en avait déjà trop. Retiré, il ne manque pas.
+
+Reste ce qui porte : le vocabulaire de **segments**, dont les biseaux et les gouttières donnent à
+la piste une texture que la barre continue n'a pas, et la surbrillance **réservée à la seule case
+courante**. Une seule chose capte l'œil sur toute la hauteur du plateau, et c'est le score.
+
+**Les cases franchies gardent une teinte atténuée**, et ce n'est pas négociable : sans elles le
+cumul disparaîtrait, et une piste qui n'affiche que la position redeviendrait un jeton — ce que
+§12.9 refuse depuis le début.
+
+**V4 reste le repli** si la numérotation doit primer sur la texture : barre continue, tous les
+chiffres, tête en relief. Elle ajoute de la lisibilité sans rien retirer, là où V7 assume de
+retirer une marque.
+
+Implémentation additive, trois modificateurs indépendants : **`.rb-bd__rail--seg`** (V7,
+retenue), **`.rb-bd__rail--bar`** (V4) et **`.rb-bd__rail--chevron`** (V5), avec `.is-head` sur
+la case du score courant, `.is-labelled` sur celles qui gardent leur numéro, et `.rb-bd__gap`
+pour l'écart. La piste de base reste valide — rien ne casse si aucun modificateur n'est posé.
+
+**La case terminale** utilise `.is-won-p1` / `.is-won-p2` (une seule des deux, jamais les deux) et
+porte `.rb-bd__goal-end` pour le mot « FIN ».
+
+> **Trou connu, relevé le 2026-08-09 en relisant le règlement — il ne se referme pas par une
+> teinte.** « Le second ne l'atteindra jamais » n'est pas vrai : `194.2` exige le seuil **et**
+> plus de points que tout adversaire, `194.2.a` tranche entre deux joueurs au-dessus du seuil
+> par le nombre de points, et `194.2.b` conclut que **s'ils sont à égalité, la partie
+> continue**. Deux joueurs peuvent donc être sur la case terminale sans que personne n'ait
+> gagné — c'est un état atteignable, pas une hypothèse (§20 l'a longtemps rangé comme telle).
+> Conséquence : le vocabulaire livré ici ne sait pas le représenter, puisque `.is-won-p1` et
+> `.is-won-p2` s'excluent et que le mot « FIN » annoncerait une fin qui n'a pas lieu. Il
+> **manque un troisième état, contesté**, et il est réservé à l'étape 13qui. Le thème n'est
+> pas modifié pour l'occasion (`.agent/frontend.md` : il se resynchronise, il ne s'édite
+> pas) ; le manque est nommé ici plutôt que masqué, et `src/Plugin/Riftbound/document/
+> boardgame.md` porte le même avertissement à côté de la règle.
+
+**Ce qui a été écarté, et pourquoi.** Pas de dégradé ni de lueur permanente (§2.5 : le halo
+signale l'état actif — il n'apparaît qu'à la fin de partie). Pas de glitch ni de scanlines : le
+plateau est une zone de données et §16 les y interdit. Pas d'animation de remplissage : le
+registre du thème est mécanique, et une barre qui se remplit en fondu retarde la lecture d'un
+score qui vient de changer. Si une transition est voulue, c'est 90 ms, linéaire, sur la couleur
+seule.
+
+**Le compteur reste un cumul dans toutes les variantes** : à 5 points, on a franchi 0 à 5. Un
+jeton unique dirait « le joueur est ici », ce qui est faux d'un compteur — c'est le seul point
+sur lequel aucune variante ne transige.
+
 #### Accessibilité — le manque principal de la maquette
 
 Un plateau est, pour un lecteur d'écran, une image de soixante `div`. Trois obligations, aucune
@@ -1372,7 +1546,7 @@ n'étant satisfaite aujourd'hui :
 3. **`aria-live="polite"`** sur le résumé pour les changements d'état (un score qui monte, une
    carte jouée). Poli, jamais `assertive` : une partie produit beaucoup d'événements.
 
-Rappel de §17.2 : le domaine d'une rune ne peut pas reposer sur la couleur seule — le symbole de
+Rappel du point 2 de §17 : le domaine d'une rune ne peut pas reposer sur la couleur seule — le symbole de
 `SymbolDictionary.json` doit apparaître sur la carte, y compris couchée.
 
 #### Le Rune Pool manque, et il manque vraiment
@@ -1415,7 +1589,7 @@ compare la géométrie réelle aux valeurs de la spec et marque les écarts. C'e
 une mise en page, de `contrast.py` pour la palette (§3) — une vérification exécutable plutôt
 qu'une affirmation. Toute future maquette à géométrie contrainte devrait en porter une.
 
-### 12.4 Fiche d'édition et fiche de jeu
+### 12.10 Fiche d'édition et fiche de jeu
 
 Archétype B minimal : en-tête d'objet + compteurs + liste des cartes de l'édition (archétype A
 imbriqué). Aucune mise en page spécifique — s'il faut en inventer une, c'est qu'on a un besoin
@@ -1915,6 +2089,7 @@ Ordonné par rendement décroissant. Chaque étape est visible isolément — ne
 | 10 | Composants JS : `modal`, `dropdown`, `offcanvas`, `tooltip`, `toast`, `pagination`, `breadcrumb` | Élimine les surfaces blanches résiduelles |
 | 11 | `.rb-frame` / `.rb-hud-title` sur les panneaux existants | Signature de forme |
 | 12 | Composants métier : `.rb-stat`, `.rb-meter`, `.rb-domain`, `.rb-keyword`, `.rb-diag`, `.rb-hit` | Écrans d'analyse et de recherche |
+| 12bis | Symboles : filière §2.4bis, `rb-type.css`, icône `Rune` manquante | Débloque la colonne « Type » et les filtres |
 | 13 | Fiche de deck : squelette, légalité, colonne collante, graphes (§12.3-12.4) | L'écran de travail principal |
 | 13bis | Rendu du texte de règles (§12.2) | Le composant le plus délicat, à faire une fois le reste stable |
 | 13qui | Plateau : `.rb-bd*`, résumé accessible, Rune Pool (§12.9) | L'écran de jeu — hors shell, à traiter isolément |
@@ -1933,35 +2108,123 @@ fuite hors du vocabulaire fermé — même principe qu'un `effectId` inventé ho
 
 ## 19. Correspondance avec l'arborescence
 
+L'arborescence ci-dessous est celle **effectivement en place**. Elle diffère de celle qu'on
+imagine naturellement — et de celle que la source hors dépôt décrit — sur un point structurant :
+le projet n'a aucune chaîne d'assets (`.agent/frontend.md`), donc CSS, polices et icônes sont
+servis statiquement depuis `public/` et référencés en dur dans `base.html.twig`. Il n'y a ni
+`templates/layout/`, ni `templates/components/` : les partiels vivent à plat sous
+`templates/{domaine}/`, et le shell est `templates/base.html.twig`.
+
 ```
-assets/
+public/
 ├─ css/
 │  ├─ theme-neon-rift.css      → tokens + surcharges Bootstrap + composants .rb-*
+│  │                             (resynchronisé tel quel, jamais édité — .agent/frontend.md)
+│  ├─ app.css                  → les rares ajouts applicatifs, pour ne pas forker le thème
+│  ├─ rb-sym.css               → §2.4bis, socle commun des symboles
+│  ├─ rb-type.css              → §15.5bis, famille de symboles de type
+│  ├─ rb-domain.css            → NON chargé : le thème définit déjà .rb-domain (cf. base.html.twig)
 │  └─ fonts.css                → @font-face auto-hébergés (Rajdhani, Inter, JetBrains Mono)
-└─ fonts/                      → .woff2, sous-ensemble latin
+├─ fonts/                      → .woff2, sous-ensemble latin (9 fichiers, 236 Ko)
+├─ icons/
+│  ├─ domains/                 → §2.4-2.4bis — six SVG + rb-domains.svg + domains.json
+│  └─ types/                   → §15.5bis — cinq SVG + rb-types.svg + types.json ; `Rune` manque (§20)
+├─ js/navbar.js                → raccourci « / » vers la recherche globale (§9.5)
+├─ favicon.svg                 → chamfer §5.2, tokens void + primary
+└─ design/                     → les huit épreuves, ouvrables à /design/*.html (détail plus bas)
 
 templates/
-├─ layout/
-│  ├─ base.html.twig           → shell §8.2 (navbar, rail, fil d'Ariane, pagehead)
-│  └─ _rail.html.twig
-└─ components/                 → macros Twig, un fichier par composant §15
-   ├─ _stat.html.twig  _meter.html.twig  _domain.html.twig  _keyword.html.twig
-   ├─ _filter_chip.html.twig   _empty.html.twig   _diag.html.twig   _hit.html.twig
-   └─ _rules_text.html.twig    → rendu §12.2, le plus délicat
+├─ base.html.twig              → data-bs-theme + ordre de chargement §7.1
+├─ _navbar.html.twig           → navbar §9.1 : marque · contexte · nav · outils
+├─ _pagination.html.twig       → pagination §10.5, avec le total
+├─ home/index.html.twig        → archétype G §8.4 : .rb-hero + .rb-metricbar + reprise + santé
+├─ deck/
+│  ├─ show.html.twig           → squelette §12.3 : deckhead, légalité, colonne collante
+│  ├─ analyse.html.twig        → page des 27 KPI (§12.7), avec _kpi_{rail,card,bound,horizon,…}
+│  ├─ build.html.twig          → catalogue de construction, filtré par identité de domaine
+│  ├─ _analysis.html.twig      → graphes §12.4 (courbe, barre empilée, jauge)
+│  └─ {_default,riftbound}/cards.html.twig → groupes en ordre de mise en place + 3 vues
+├─ card/
+│  ├─ _grid.html.twig          → grille de vignettes .rb-card-tile (§15.10)
+│  ├─ _domains.html.twig       → badges de domaine avec leur symbole (§15.5, §2.4bis)
+│  ├─ _types.html.twig         → symboles de type (§15.5bis)
+│  └─ {_default,riftbound}/detail.html.twig → panneaux de fiche (§12.1)
+├─ session/
+│  ├─ new.html.twig            → création d'une partie (sièges, decks, seed)
+│  └─ play.html.twig           → shell de partie — PAS le plateau §12.9, cf. étape 13qui
+└─ rule/
+   ├─ index.html.twig          → navigateur §12.5 : sommaire · section · mini-plan
+   ├─ show.html.twig           → page de la fiche — un conteneur, rien d'autre
+   ├─ _ruleview.html.twig      → LE composant §12.6, prévu aussi pour l'offcanvas
+   ├─ _rule.html.twig          → une règle : numéro en gouttière, data-depth
+   └─ _toc.html.twig           → les 45 sections groupées par les 4 parties
+
+src/
+├─ Core/Card/Query/CardFilterChip.php        → critères actifs en puces (§10.2)
+├─ Core/Deck/Query/DeckAnalysisSummary.php   → KPI persistés → formes de graphe (§12.4)
+├─ Core/Deck/Legality/LegalityCheck.php      → une ligne de checklist (§12.3)
+├─ Core/Rule/Entity/{GameRule,GameRuleText,RuleKind}.php → le règlement en base (§12.5)
+├─ Core/Rule/Query/{RulePoint,RulePointFactory}.php      → le contexte d'une règle (§12.6)
+├─ Core/Contract/{DeckLegalityInterface,PipelineHealthInterface}.php
+├─ Api/RuleController.php                    → GET /api/rules/{jeu}/{numéro}
+├─ Controller/RuleController.php             → /rules et /rules/{numéro}
+├─ Plugin/Riftbound/Service/RiftboundDeckLegality.php  → les numéros de règle, côté plugin
+├─ Core/Rule/Import/                         → lit les règlements, extrait les renvois
+├─ Plugin/Riftbound/Service/CardAstPipelineHealth.php  → lit var/cardast-run.json
+├─ Twig/RuleTextExtension.php                → markdown du règlement → HTML (§12.5)
+└─ Twig/NavigationExtension.php              → les jeux du sélecteur de contexte (§9.1)
 
 tools/design/
-└─ contrast.py                 → régénère la table §3
+└─ fetch-fonts.py              → régénère public/fonts/ + public/css/fonts.css (§4)
 
+src/Plugin/Riftbound/document/boardgame.md   → le pendant Riftbound de §12.9, avec ses numéros
 docs/getdesign.md              → ce document
-boardgame.html                 → maquette du plateau, avec sa vérification de géométrie (§12.9)
-demo.html                      → kitchen-sink de validation visuelle (16 sections)
-home.html                      → écran d'accueil de référence (§8.4)
-deck.html                      → fiche de deck de référence (§12.3-12.4)
-rules.html                     → navigateur de règlement + point de règle (§12.5-12.6)
-kpi.html                       → page d'analyse + tiroir KPI (§12.7)
-form-kit.html                  → catalogue des contrôles de formulaire (§13.6)
-nav-table-kit.html             → navbar et tables (§9.1, §15.2)
 ```
+
+```
+public/design/                  → les huit épreuves, ouvrables à /design/*.html
+├─ demo.html                    → kitchen-sink de validation visuelle (16 sections)
+├─ home.html                    → écran d'accueil de référence (§8.4)
+├─ deck.html                    → fiche de deck de référence (§12.3-12.4)
+├─ rules.html                   → navigateur de règlement + point de règle (§12.5-12.6)
+├─ kpi.html                     → page d'analyse + tiroir KPI (§12.7)
+├─ form-kit.html                → catalogue des contrôles de formulaire (§13.6)
+├─ nav-table-kit.html           → navbar et tables (§9.1, §15.2)
+└─ score-rail.html              → sept traitements de la piste de score (§12.9)
+```
+
+**Les épreuves sont versionnées — écart assumé avec la source, arbitré le 2026-08-09.** La
+source hors dépôt pose l'inverse : ce sont des bancs de vérification, ils se régénèrent depuis
+le composant, et les suivre en dépôt garantirait qu'ils divergent du CSS qu'ils sont censés
+éprouver. L'argument est juste sur le fond mais il ne s'applique pas ici, pour une raison de
+fait : ces épreuves ne sont **pas** régénérables depuis le dépôt — elles sont produites hors
+dépôt, dans `.local/design/`, qui est gitignoré et absent de tout clone. Les dé-suivre ne
+rendrait donc pas la reconstruction possible, elle rendrait la consultation impossible : ce
+sont les seules références visuelles des composants, et l'application les sert à `/design/*.html`
+justement pour qu'on puisse comparer un écran à son modèle. Elles restent citées comme
+livrables en tête de ce document.
+
+Ce que la source avait raison de rappeler, et qui reste vrai : **le CSS fait foi.** Une épreuve
+n'est jamais une source — quand elle contredit le thème, c'est elle qui a vieilli. Et une
+épreuve absente n'est pas une épreuve manquante : `boardgame.html`, que le §19 de la source
+annonce, n'a jamais été livrée ; la géométrie du plateau se vérifie dans
+`src/Plugin/Riftbound/document/boardgame.md`.
+
+**Non implémenté à ce jour** : `tools/design/contrast.py`, le rail latéral §9.2, la pastille
+`.rb-nav-badge` et les onglets secondaires de §12.3 (leurs écrans n'existent pas — un onglet
+qui ne mène nulle part coûte plus cher qu'un onglet absent), les petits multiples par domaine
+(§12.4), le **plateau §12.9** (le CSS est là, aucun template ne l'appelle) et le rendu du texte
+de règles §12.2.
+
+Trois manques propres au règlement, tous faute de donnée et non faute de temps : les **termes
+définis** ne sont pas liés (§20 — rien ne dit laquelle des 106 occurrences en gras de
+`**Battlefield**` le définit, et un terme sans définition connue doit rester en gras simple
+plutôt que devenir un lien mort) ; le **titre court en français** de la fiche §12.6 n'existe
+nulle part rule par rule, la section faisant autorité l'a remplacé ; et **« Appliquée dans le
+produit »** demande une table règle → code que le dépôt ne porte pas. La déduire d'un `grep`
+sur les numéros cités en commentaire produirait une liste plausible et fausse — précisément
+ce que §2.3 de `PROJECT_GUIDELINES.md` interdit. Ce dernier bloc est celui qui manque le
+plus : c'est lui qui ferme la boucle règle → contrainte du code.
 
 ---
 
@@ -1973,12 +2236,37 @@ Marquées comme telles plutôt qu'implémentées comme réglées (principe §2.3
 - **Teintes exactes des six domaines** — les couleurs canoniques (rouge/vert/bleu/orange/jaune/
   violet) sont confirmées, mais les hex de §2.4 sont une adaptation néon contrainte par le
   contraste, pas les valeurs officielles. À recaler sur les visuels de rune officiels lorsqu'un
-  référentiel fiable existe. Note liée : `recherche-de-cartes-par-fonctionnement.md` signale que
-  **seul l'id `fury` est confirmé** côté données — les cinq autres ids sont à vérifier avant de
-  câbler les classes `.rb-domain--*`.
-- **Rendu des symboles de domaine** — dépend de `SymbolDictionary.json` ; le format (police
-  d'icônes, SVG inline, sprite) n'est pas tranché. Le SVG inline est le seul qui hérite de
-  `currentColor` sans contournement (§12.2).
+  référentiel fiable existe.
+
+  **Les ids, eux, ne sont plus une hypothèse** (vérifiés en base le 2026-08-03) : la table
+  `domain` en porte **sept**, `chaos`, `mind`, `body`, `calm`, `fury`, `order` — et
+  `colorless`. Les six premiers ont leur classe `.rb-domain--*` ; **`colorless` n'en a pas**.
+  Il correspond à ce que le règlement appelle « no domain » (`163.1.a`), il couvre 78 cartes du
+  corpus, et n'étant contraint par aucune identité de domaine il est toujours éligible — donc
+  il lui faut un rendu neutre, pas une septième teinte qui le ferait passer pour un domaine.
+  L'enum `DomainId` de `CardAst.schema.json` porte les mêmes sept. La source hors dépôt rouvre
+  cette question à chaque resynchro (« seul l'id `fury` est confirmé ») : elle est fermée.
+- ~~**Rendu des symboles de domaine**~~ — **tranché** (§2.4bis) : SVG inline, tracé unique,
+  `viewBox="0 0 24 24"`, `currentColor`, source 64 × 64, fidélité vérifiée à l'IoU. Reste à
+  câbler le lien avec `SymbolDictionary.json`.
+- **`Champion` est un supertype, pas un type** (§15.5bis, règle 133.7.a) — mis dans la même barre
+  de filtres que les cinq types, il produit deux valeurs non exclusives là où les autres le sont.
+  Deux issues : le sortir vers un filtre « supertypes » (avec `Signature`, 133.7.b), ou afficher
+  que la barre mélange deux dimensions. La première est la seule qui reste vraie vis-à-vis du
+  règlement — à trancher avant de câbler le filtre de §10.2.
+- **L'icône `Rune` manque** (§15.5bis) — c'est pourtant un type de carte à part entière
+  (133.5.a), avec son propre deck et son propre groupe en §12.3. Tant qu'elle manque, la colonne
+  « Type » d'une liste ne peut pas être exhaustive : trou connu, à ne pas masquer en repliant les
+  runes sur un autre symbole.
+- ~~**Seuil atteint simultanément**~~ (§12.9) — **ce n'est plus une hypothèse : le règlement
+  l'écrit** (relu le 2026-08-09). `194.2.a` prévoit explicitement « *more than one player has
+  points greater than or equal to the Victory Score* » et départage par le nombre de points ;
+  `194.2.b` conclut que **à égalité, la partie continue jusqu'à ce qu'un joueur ait plus de
+  points dans un cleanup**. Deux joueurs sur la case terminale, personne de gagnant, est donc un
+  état du jeu et non un cas de bord. Ce qui reste ouvert n'est plus « est-ce atteignable » mais
+  **comment le dessiner** : il faut un troisième état, contesté, distinct de la victoire et
+  distinct du repos, que ni `.is-won-p1` / `.is-won-p2` ni le mot « FIN » ne savent porter.
+  À traiter dans l'étape 13qui, sans éditer le thème.
 - **Seuils de coloration des KPI** (§15.3, §12.7) — tranché côté modèle : `KPI_INDEX.md` interdit
   toute couleur tant qu'aucun seuil n'existe, et le seul seuil légitime aujourd'hui
   (`consistencyThreshold`) est une hypothèse d'appelant affichée dans le bandeau de paramètres.
