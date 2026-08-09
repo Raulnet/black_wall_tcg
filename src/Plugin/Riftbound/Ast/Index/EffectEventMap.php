@@ -6,7 +6,7 @@ namespace App\Plugin\Riftbound\Ast\Index;
 
 /**
  * Lecture de `Resources/Knowledge/EffectEventMap.json` — la table effet → événement de
- * l'étape 12 tâche 1, dont chaque ligne porte son numéro de règle.
+ * l'étape 12, dont chaque ligne porte son numéro de règle.
  *
  * Le lecteur ne juge rien : il rend ce que la table dit. Ce qu'elle ne dit pas — `relation:
  * none` — sort comme une liste vide, ce qui est la réponse citée et non un trou.

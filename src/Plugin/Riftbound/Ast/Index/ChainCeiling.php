@@ -6,7 +6,7 @@ namespace App\Plugin\Riftbound\Ast\Index;
 
 /**
  * Combien de fois une carte peut faire survenir un événement en un tour — **un plafond, et le
- * mot est dans le nom de la classe** (étape 12 tâche 3).
+ * mot est dans le nom de la classe** (étape 12).
  *
  * Le mécanisme est celui que le cadrage de l'étape a isolé, et il est tout entier dans
  * l'artefact : `Ride the Wind` bouge une unité (`binding_208`) puis **ready la carte qu'il vient
@@ -79,7 +79,7 @@ final readonly class ChainCeiling
             }
 
             // **`inherent` ne compte QUE s'il y a remboursement**, et la nuance est le cœur de
-            // la tâche. Le Standard Move d'une unité (420.3, 144) existe qu'une carte
+            // ce terme. Le Standard Move d'une unité (420.3, 144) existe qu'une carte
             // intervienne ou non : l'attribuer à toute carte qui bouge gonflerait le plafond de
             // chaque déplacement du corpus. C'est le `ready` qui le rattache à la chaîne, en
             // « transformant un coup unique en multiplicateur » — les mots du cadrage.

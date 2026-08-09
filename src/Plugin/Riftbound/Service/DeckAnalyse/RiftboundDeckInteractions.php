@@ -10,7 +10,7 @@ use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 
 /**
  * Les appariements qu'un deck porte **en propre**, dérivés par lookup dans l'index inversé
- * (étape 12 tâche 2).
+ * (étape 12).
  *
  * **Aucune carte n'est comparée à une autre.** Pour chaque clef que l'index connaît, on
  * intersecte deux listes déjà construites avec les cartes du deck : les demandeurs, les
@@ -115,7 +115,7 @@ final readonly class RiftboundDeckInteractions
 
     /**
      * Combien de fois l'événement d'une clef peut survenir, **au plus**, avec les
-     * fournisseurs présents dans ce deck (étape 12 tâche 3).
+     * fournisseurs présents dans ce deck (étape 12).
      *
      * `null` hors des clefs d'événement : un plafond de déclenchements n'a aucun sens sur une
      * zone ou une ressource, et rendre 0 le laisserait lire comme « aucun ».
@@ -146,7 +146,7 @@ final readonly class RiftboundDeckInteractions
 
     /**
      * Ce que l'appariement **rend**, en unités comptables et sur toute la hauteur du plafond
-     * (étape 12 tâche 4).
+     * (étape 12).
      *
      * Chaque consommateur se déclenche à **chaque** occurrence de l'événement, donc son
      * rendement par déclenchement est multiplié par le même plafond, puis les consommateurs

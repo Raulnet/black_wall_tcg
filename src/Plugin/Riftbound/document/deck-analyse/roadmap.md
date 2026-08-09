@@ -37,9 +37,9 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
-| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **en pause** (2026-08-08) — tâches 0 à 3 faites ; [pourquoi](#etape-10-pause), reprend après la 12 |
+| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **en pause** (2026-08-08) — tâches 0 à 3 faites ; [pourquoi](#etape-10-pause), son entrée existe depuis la 12 |
 | [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **livrée** (2026-08-07) |
-| [12](#etape-12) | L'**index inversé** `provides`/`requires` — relier les cartes sans les comparer | **cadrée** (2026-08-08) — [journal](etape-12-journal.md) |
+| [12](#etape-12) | L'**index inversé** `provides`/`requires` — relier les cartes sans les comparer | **livrée** (2026-08-09) |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -1362,10 +1362,13 @@ la simulation.
   ordre pour une remesure.
 
 <a id="etape-12"></a>
-## Étape 12 — l'**index inversé** `provides` / `requires` — cadrée
+## Étape 12 — l'**index inversé** `provides` / `requires` — **livrée** (2026-08-09)
 
-> **Le chemin est tenu à part**, dans [`etape-12-journal.md`](etape-12-journal.md) : le découpage
-> en tâches et ce que chacune vérifie. Cette section-ci porte le cadrage et rien d'autre.
+> **Le journal de chantier a été replié ici et supprimé** (2026-08-09), selon son propre contrat :
+> il portait le chemin — six tâches et ce que chacune a trouvé — et il disparaît quand l'étape est
+> livrée. Cette section porte donc le cadrage d'origine **et** ce que la réalisation en a fait,
+> dans cet ordre. Ce qui a été écarté du repliage est le découpage lui-même ; ce qu'il a produit
+> est ci-dessous.
 
 > **Née d'une séance sur l'[étape 10](#etape-10)**, et d'un désaccord utile : cette étape-là
 > supposait qu'un plan de deck s'**écrit** à la main. Il se **dérive** — pas l'archétype, qui reste
@@ -1379,8 +1382,8 @@ seulement en tirer un **playbook**, lui-même en trois temps : *le mieux pour co
 consolidation*, *la méta*.
 
 L'étape 10 attaquait le troisième étage sans le deuxième : elle demandait un playbook écrit à la
-main faute d'inventaire à lire. Elle est donc [mise en pause](#etape-10-pause) et reprendra quand
-cette étape lui donnera son entrée — et ce qu'elle a livré (deux critères nommés, le vocabulaire
+main faute d'inventaire à lire. Elle a donc été [mise en pause](#etape-10-pause) et son entrée
+existe depuis que cette étape est livrée — ce qu'elle avait produit (deux critères nommés, le vocabulaire
 d'archétypes, la règle d'information) reste valable, c'est la **source** du contenu qui change.
 
 <a id="etape-12-specifie"></a>
@@ -1451,18 +1454,275 @@ La forme générale : *une capacité déclenchée sur un événement E* + *un ef
 éventuellement *un `ready` sur le même binding*, qui transforme un coup unique en multiplicateur.
 
 <a id="etape-12-piece"></a>
-### Ce qui manque : les tables de correspondance, pas la donnée
+### Ce qui manquait : les tables de correspondance, pas la donnée
 
 Chaque nature demande de dire **ce qui répond à quoi**. La plus manifestement absente :
-**aucune table ne relie un effet à l'événement qu'il produit.** Le dictionnaire d'événements a tout
-le reste et a même remarqué le couple sans le câbler — la description de `unit_readied` dit mot
-pour mot *« Distinct from the existing 'ready' EffectDictionary entry »*. Les règles fournissent les
-liens : `move` → `move_completed` (448), `discard` → `card_discarded` (422), `draw` → `draw` (413),
-`ready` → `unit_readied` (415).
+**aucune table ne reliait un effet à l'événement qu'il produit.** Le dictionnaire d'événements avait
+tout le reste et avait même remarqué le couple sans le câbler — la description de `unit_readied` dit
+mot pour mot *« Distinct from the existing 'ready' EffectDictionary entry »*.
 
 C'est **la méthode de l'[étape 3](#etape-3) sur un autre axe** : elle apparie déjà « carte qui
 revient du trash » avec « cartes qui l'y ramènent » et en dérive 50 combos `recursion`. Ici
 l'appariement se fait sur l'**événement** au lieu de la zone.
+
+---
+
+<a id="etape-12-livre"></a>
+### Ce que l'étape a produit
+
+Deux tables de règles **versionnées**, deux dérivations **générées**, et deux commandes :
+
+| Livrable | Ce qu'il porte |
+|---|---|
+| `Resources/Knowledge/EffectEventMap.json` | 41 liens effet → événement — 24 `produces`, 2 `suppresses`, 15 `none` — sur **75 numéros de règle distincts**, chacun vérifié à la lecture |
+| `Resources/Knowledge/EffectZoneMap.json` | 41 entrées : quelle zone un effet remplit, laquelle il vide, et **de qui** |
+| `Ast/Index/InteractionIndexBuilder` | une passe O(n) sur les 1 180 artefacts → **53 clefs `provides`, 43 `requires`** |
+| `Ast/Index/ChainCeiling` | combien de fois une carte peut faire survenir un événement — un **plafond**, le mot est dans le nom |
+| `Ast/Index/ChainYield` | ce que ces occurrences **rendent**, en unités comptables, gains et coûts sur deux colonnes |
+| `Service/DeckAnalyse/RiftboundDeckInteractions` | les appariements d'un deck, par **lookup** — le coût suit le nombre de clefs, jamais le carré du nombre de cartes |
+
+```bash
+# L'index n'est pas versionné et dérive des artefacts : le reconstruire APRÈS tout
+# `riftbound:ast:generate`, sinon les appariements décrivent un corpus qui n'existe plus.
+php bin/console riftbound:index:build
+php bin/console riftbound:deck:interactions
+php bin/console riftbound:deck:interactions --deck="Zed Lex 1" --detail
+```
+
+Le cas de référence du cadrage se résout par lookup, sans qu'une carte ait été comparée à une
+autre, et rend le chiffre annoncé avant qu'une ligne de code existe :
+
+```
+event:move_completed  ≤5  ogn-173-298, ogn-199-298  →  ogn-185-298, sfd-130-221, ven-095-166
+                          ↳ gagne create_object 5 draw 5 · paie burn 5 discard 5
+                            · non chiffré modifier:increase
+```
+
+<a id="etape-12-citations"></a>
+### Six citations fausses, et le garde qui ne les aurait pas vues
+
+Écrire une table dont chaque ligne porte son numéro de règle a obligé à **lire** ces règles. Six
+numéros déjà publiés étaient faux, dont quatre dans les dictionnaires :
+
+| Entrée | Citait | Dit en réalité |
+|---|---|---|
+| `move_completed`, description | 448 | **453** — « When a Move action is complete, perform a Cleanup » |
+| `move_completed`, condition | 441.2 | **446.2** — 441 est *Empower* |
+| `returned`, description | 449-453 | **454-458** — 449-453 sont les règles du **Move** |
+| `recall` (`EffectDictionary`) | 449–453 | **454–458**, dans l'entrée dont tout l'intérêt est qu'un Recall n'est *pas* un Move |
+| `recalled`, description | « to its owner's **hand** » | **455** : vers sa **Base**. La main, c'est `returned` |
+| `control_changed`, description | 187 | **188** / **189**. 187 décrit les caractéristiques d'un token |
+
+**Le réflexe — un balayage vérifiant que chaque numéro cité existe — n'en aurait attrapé aucune.**
+448, 441.2, 449-453 et 187 existent tous ; ils parlent d'autre chose. Pire, `467` et `188` sont des
+**titres de section** et non des règles, donc un balayage naïf les aurait signalés à tort.
+
+Ce qui est automatisable est donc **l'identifiant** (`effectId` inconnu de l'`EffectDictionary`,
+`eventId` inconnu de l'`EventDictionary`), et rien d'autre. La citation se vérifie à la lecture.
+Le dire ici évite qu'un garde vert soit pris pour une table vérifiée — les trois rapports CardAst
+ont déjà appris cette leçon, un artefact structurellement valide pouvant être sémantiquement faux.
+
+<a id="etape-12-invente"></a>
+### La fuite que les trois rapports ne pouvaient pas voir : `lose_control`
+
+Énumérer le vocabulaire a rendu **38 `effectId` employés par le corpus pour 40 déclarés — dont un
+employé qui n'était déclaré nulle part**. `EffectVerbMap` produit `lose_control` sur `Hostile
+Takeover`, avec un canonical de Lexicon distinct de `lose` (qui vaut « dépenser un buff », 702.2.b)
+précisément pour éviter la collision, et le commentaire du parseur cite même la règle 189. **Seule
+l'entrée de dictionnaire manquait.**
+
+La raison mérite d'être retenue : **les trois rapports lisent ce que la grammaire a *perdu*, jamais
+ce qu'elle a *inventé*.** Un identifiant hors vocabulaire ne produit ni `UNRESOLVED_NODE`, ni
+`_unparsedContext`, ni `SILENT_DISCARD` — il produit un artefact impeccable qui nomme une mécanique
+qu'aucun dictionnaire ne définit, donc qu'aucune table ne pourra jamais apparier. Corrigé en
+**étendant le dictionnaire** (`EffectDictionary` 1.9 → 1.10), et le balayage manquant est
+désormais écrit : il lit les 1 180 artefacts et se saute explicitement s'ils sont absents plutôt
+que de passer au vert sur zéro fichier.
+
+<a id="etape-12-cout-verbe"></a>
+### Un coût est un verbe de jeu, et l'oublier coûtait deux tiers d'un producteur
+
+Première version de l'index : `discard` remplissait la trash pour **14** cartes, contre 39
+annoncées. L'index ne lisait que les nœuds d'action, alors qu'un coût porte son verbe dans `kind`
+et non dans `effectId`.
+
+| Producteur | comme effet | comme coût | total indexé |
+|---|---|---|---|
+| `discard` | 14 | 12 | **39** |
+| `burn` | 8 | 1 | **9** |
+| `kill` | 41 | 8 | **65 clefs** (39 `either`, 16 `self`, 10 `opponent`) |
+
+Les deux premiers retombent exactement sur les chiffres annoncés plus haut. **Le troisième non**,
+et c'est un enseignement sur la mesure : `kill` 41 était le compte des seuls effets, tandis que les
+39 `discard` étaient un compte effets **+** coûts. Les trois producteurs avaient été mesurés de deux
+façons différentes — dans la section qui explique justement qu'ils ne sont pas interchangeables.
+
+**`either` est une réponse, et c'est le cas majoritaire** : le côté ne se dérive que du filtre de
+contrôleur, qui n'existe que sur 11 des 42 nœuds `kill`. Les faire basculer vers `self` par défaut
+aurait produit un « moteur de trash personnelle » sur 39 cartes dont la majorité peut viser l'un ou
+l'autre siège — une affirmation fausse, et invisible puisque la clef existe et se remplit.
+
+<a id="etape-12-zone-cout"></a>
+### La zone d'origine d'un coût était perdue, et la réparer a failli emporter 20 cartes
+
+`Vi, Destructive` — l'exemple que ce cadrage donne de l'axe Cost-enabling — porte le coût
+« Recycle 1 from your trash » avec `target.zone: null`, et **le mot `trash` n'apparaissait nulle
+part dans son artefact**. Zéro diagnostic. Mesuré : **0 des 76 nœuds de coût du corpus ne portait sa
+zone d'origine.** L'axe n'était donc pas dérivable côté demande.
+
+`TargetPhraseParser` connaissait `in your/the ZONE`, `from opponents' ZONE` et `from their ZONE` —
+et **pas** `from your ZONE`, le propriétaire le plus courant des trois. La correction évidente
+(ajouter `from` à la branche `your/the`) a été essayée et **démentie par le diff de corpus** : 25
+artefacts changeaient au lieu de 5. Sur 20 cartes d'effet, la phrase de cible se mettait à avaler
+« from your trash » et la zone quittait `ActionEffectNode.fromZone` — où elle était correctement
+rangée — pour atterrir sur `target.zone`. Rien n'était perdu et tout avait bougé : un lecteur
+interrogeant `fromZone` aurait lu `null` sur 20 cartes d'un coup.
+
+**Les trois rapports étaient à zéro dans les deux versions.** Seule la comparaison artefact par
+artefact contre une copie prise avant la modification l'a montré — la discipline que
+`docs/CARDAST.md` impose parce que les artefacts ne sont pas versionnés. La réparation retenue est
+donc étroite : `matchOwnZoneTrailer()` n'accepte `from` que si l'appelant l'ouvre, et seul
+`CostClauseParser` le fait — un `CostNode` n'a pas de `fromZone` où ranger la zone, ce qui est la
+raison même de la perte. Diff final : **les 5 cartes visées, aucune autre**. `zone:self:trash`
+compte désormais 5 demandeurs face à 102 fournisseurs.
+
+<a id="etape-12-mesure"></a>
+### La mesure, et ce qu'elle tempère
+
+**122 appariements sur 34 decks** — trigger 55, cost 67, target 0, condition 0, keyword 0 — plus 36
+auto-appariements comptés à part. Mais **plus de la moitié du compte tient à deux clefs quasi
+universelles** : `zone:self:main_deck` (36 — quelqu'un recycle, quelqu'un pioche) et
+`zone:self:hand` (31 — quelqu'un remplit la main, quelqu'un la vide). Vraies, et presque vides de
+sens.
+
+**Hors ces deux-là, 30 decks sur 34 portent au moins un appariement spécifique, pour 79 au total.**
+C'est ce chiffre-là qui décrit le corpus, et il est plus honnête que les 122. Aucune correction
+n'est apportée au compte : écarter une clef parce qu'elle est fréquente serait un seuil choisi, ce
+que le dossier interdit. La distribution est publiée à la place — le même démenti que
+l'[étape 3](#etape-3) avait connu sur l'axe tribal.
+
+Deux decks n'apparient rien (`Garen Proving Grounds`, `Yi Proving Grounds`) : ce sont des decks
+d'initiation, et c'est un résultat. **Trois colonnes restent vides pour deux raisons différentes** :
+`target_enabling` et `condition_enabling` n'ont aucune clef — rien ne les indexe ;
+`keyword_composition` en a côté offre (`grantedKeywordId`) mais **aucune carte ne déclare exiger un
+mot-clé**, donc elle ne peut pas s'apparier. Les trois restent affichées : une colonne vide est un
+chantier nommé, une colonne absente un oubli invisible.
+
+<a id="etape-12-plafond"></a>
+### Le multiplicateur : trois termes, et celui qu'il ne faut pas accorder à tout le monde
+
+| Terme | D'où il vient | Règle |
+|---|---|---|
+| `direct` | les nœuds de la carte qui produisent l'événement | `EffectEventMap` |
+| `inherent` | l'unité bougée avait déjà son Standard Move | 420.3, 144 |
+| `refunded` | un `ready` sur le binding bougé **rend** ce coût | 415.1 + 420.3.a |
+
+`Ride the Wind` : 1 + 1 + 1 = **3**. Première version : `inherent` valait 1 dès qu'un mouvement
+existait — or le Standard Move d'une unité existe qu'une carte intervienne ou non, et l'attribuer à
+tout déplacement gonflait le plafond de chaque carte du corpus qui bouge quoi que ce soit.
+**`inherent` ne compte donc que s'il y a remboursement** : c'est le `ready` qui rattache le Standard
+Move préexistant à la chaîne, « transformant un coup unique en multiplicateur ».
+
+Le motif se rapproche au niveau de la **capacité** et non de la séquence : mesuré par séquence, il
+n'existait qu'une fois dans tout le corpus, parce que `Rogue Assassin` place son `ready` sous une
+condition. Rapproché correctement, il est sur **3 cartes**, toutes à 3. Un plafond compte une
+branche conditionnelle : elle est atteignable, et c'est tout ce qu'un plafond affirme.
+
+<a id="etape-12-rendement"></a>
+### Ce que la chaîne rend, et ce qu'elle refuse de chiffrer
+
+Sur les 34 listes : **55 appariements d'événement, et tous les 55 rendent au moins une unité.**
+
+| Colonne | Total | Ce qui la remplit |
+|---|---|---|
+| gagné | 383 | `draw` 83, `create_object` 56, `deal_damage` 40, `move` 30, `ready` 26, `channel` 25 |
+| payé | 88 | `discard` 21, `recycle` 15, `banish` 14, `burn` 14, `resource:power` 11, `resource:energy` 9 |
+| non chiffré | 31 | `modifier:*` 26 (Might, mots-clés), `determiner:each` 3, `factor:for_each` 1 |
+
+**Deux colonnes, jamais une soustraction.** Une défausse est ici un coût (`cost_gated`), et écrire
+« rendement net 0 » serait faux deux fois : une carte défaussée n'est pas une carte piochée en
+moins, et elle atterrit dans une zone que 57 cartes du corpus lisent. Le payload n'a **aucun champ
+scalaire** où un score pourrait se loger, et un test l'affirme structurellement.
+
+**Ce qui n'est pas chiffrable ne vaut surtout pas 1.** Un facteur inconnu — `for_each`, un `repeat`
+borné par une condition et non par un compte, un montant `stat_ref` — rend **tout son sous-arbre**
+non chiffré, et la raison est comptée. `Dazzling Aurora` révèle des cartes « until you reveal a
+unit » : `reveal` n'apparaît nulle part et `factor:repeat` est nommé. Lui donner 1 publierait un
+nombre qui ne serait ni un plancher ni un plafond, mais qui se lirait. Même contrat que les deux
+sites `SILENT_DISCARD` de `report-gaps` : le compte des raisons doit **baisser**, et une raison ne
+se supprime jamais pour faire propre.
+
+**Un coût écarté se compte en écarts, jamais en points** : les points seraient le coût imprimé
+d'une autre carte, ce que l'[étape 11](#etape-11) a démonté. Un `cost_modifier` n'est pas chiffré
+non plus, et pour une raison supplémentaire — sa `direction` peut valoir `increase`, donc le
+chiffrer en gain compterait une taxe imposée à l'adversaire comme un cadeau fait à soi-même.
+
+<a id="etape-12-branche"></a>
+### Une perte silencieuse trouvée par une carte, et un `default` qui a servi avant d'être un garde
+
+`Hwei, Brooding Painter` rendait **2 unités au lieu de 4**. Les branches d'un `type_branch` sont des
+enveloppes `{cardTypeId, effect}` et non des effets : passées telles quelles à la descente, elles
+disparaissaient sans un seul diagnostic. Trouvé en lisant le résultat d'une carte réelle.
+
+La descente ne traite depuis que les formes que le corpus montre ; tout autre `kind` sort en
+`node:{kind}`, nommé. Écrit comme un filet, il a immédiatement trouvé deux formes que le
+recensement préalable avait manquées — `domain_branch` et `action_exemption` — et il est devenu un
+**test de corpus** : le relevé `node:` doit rester vide sur les 1 180 artefacts, donc un genre de
+nœud apporté par une extension échoue au lieu de disparaître d'un compte. Un second balayage tient
+les **unités** contre leurs vocabulaires fermés — l'`EffectDictionary` d'un côté, les `kind` de
+`CostNode` **lus dans le schéma** de l'autre.
+
+<a id="etape-12-divergence"></a>
+### Deux dérivations du même artefact divergent en silence — l'étape l'a payé deux fois
+
+C'est la leçon centrale, et elle a coûté deux fois le même prix :
+
+| | Ce qui divergeait | Comment ça s'est vu |
+|---|---|---|
+| plafond | l'index comptait les verbes payés en **coût**, le plafond ne lisait que les effets joués | deux appariements affichés « **≤0** », c'est-à-dire déclarés impossibles par la mesure elle-même |
+| rendement | l'index balaie **tout** l'artefact, le rendement ne lisait que le premier niveau | deux appariements avec un plafond de 2 ou 5 et un rendement **vide** — des `[Deathknell]` sous `[Empowered]` |
+
+Les deux fois, la correction est la même : **partager la règle**, et la verrouiller par un balayage
+de corpus qui compare les deux dérivations **par leur résultat** plutôt qu'en refaisant le
+repérage. D'où `ChainYield.watchers`, publié pour que le garde existe : un test qui redérive la
+règle qu'il vérifie ne vérifie que lui-même.
+
+**Aucun rapport ne voit ce défaut-là.** Les trois de `ast-report` lisent ce que la grammaire a
+perdu, pas ce que deux lecteurs en tirent différemment.
+
+<a id="etape-12-gardes"></a>
+### Les gardes, et la remesure
+
+- **Le couple de référence en valeur, de bout en bout** : deux identifiants de cartes en entrée, et
+  seulement le résultat final en sortie — plafond 3, `draw 3`, `discard 3`, chacun vérifié
+  séparément. Chaque maillon avait déjà son test ; aucun ne vérifiait que les quatre s'accordent,
+  et c'est exactement là que l'étape s'est trompée. L'index y est reconstruit **en mémoire** :
+  `InteractionIndex.json` est un artefact généré, et un garde vert sur un index d'hier ne garde
+  rien.
+- **Deux balayages sur les 617 couples (carte, événement)** que l'index déclare côté demande :
+  tout consommateur est vu par le rendement (617/617), et tout consommateur rend une unité ou nomme
+  une raison (615/617).
+- **L'ensemble muet est écrit en valeur**, pas sauté par une règle : `The List` et `Fallen Feline`
+  ne rendent rien et ne nomment rien, parce que leur capacité déclenchée *nomme* un tag ou un sort
+  — ce qui n'est pas une unité comptable. Un troisième muet fera rougir le garde, et quelqu'un
+  décidera. Même contrat que `report-gaps`, qui vaut 2 et non 0.
+- **Six mutations, six rouges** : une unité renommée, `domain_branch` retiré du dispatch, un
+  facteur inconnu remplacé par 1, le repérage ramené au premier niveau, le rendement cessant de
+  suivre le plafond, nommer un tag devenant une unité. La quatrième rejoue exactement le défaut
+  trouvé à la main.
+- `make deck-remeasure` : **384 valeurs, 0 écart**. `make deck-baseline` : diff limité à
+  `generatedAt`, donc jeté ([la règle](corpus-baseline.md#diff-horodatage)). Attendu — l'étape ne
+  touche aucun champ de KPI — mais vérifié plutôt que supposé.
+
+<a id="etape-12-reste"></a>
+### Ce qui reste ouvert
+
+- **L'ordre d'exécution d'une chaîne.** Savoir que A doit précéder B demande d'évaluer un plateau.
+  L'étape rend l'ensemble et le plafond, pas la séquence.
+- **Le remplissage passif d'une zone**, détaillé [ci-dessous](#etape-12-deux-natures) : ses
+  producteurs sont des règles, pas des cartes.
+- **Le playbook**, qui est l'[étape 10](#etape-10) et reprend maintenant, avec cet inventaire pour
+  entrée.
 
 <a id="etape-12-deux-natures"></a>
 ### Deux natures de synergie, et la seconde n'est pas une chaîne

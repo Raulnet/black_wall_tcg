@@ -9,7 +9,7 @@ use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Le multiplicateur de chaîne (étape 12 tâche 3), et **le chiffre que le cadrage annonçait**.
+ * Le multiplicateur de chaîne (étape 12), et **le chiffre que le cadrage annonçait**.
  *
  * `Ride the Wind` bouge une unité puis ready celle qu'il vient de bouger : le binding le dit,
  * et cela autorise un troisième mouvement — 1 (le Standard Move que l'unité avait déjà, 420.3)

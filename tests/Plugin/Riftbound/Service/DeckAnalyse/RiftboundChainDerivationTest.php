@@ -15,7 +15,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **La chaîne entière, de bout en bout, sur le corpus réel** (étape 12 tâche 5).
+ * **La chaîne entière, de bout en bout, sur le corpus réel** (étape 12).
  *
  * Les autres tests de l'étape éprouvent un maillon chacun : l'index apparie
  * (`InteractionIndexTest`), le plafond compte (`ChainCeilingTest`), le rendement chiffre

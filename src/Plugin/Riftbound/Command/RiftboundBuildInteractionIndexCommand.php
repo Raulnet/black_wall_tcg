@@ -16,7 +16,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * `php bin/console riftbound:index:build` — l'index inversé `provides`/`requires` du pool
- * entier, en une passe (étape 12 tâche 1b).
+ * entier, en une passe (étape 12).
  *
  * **L'artefact est généré, jamais écrit à la main, et non versionné** — même statut que
  * `Resources/Knowledge/CardAst/`, et pour la même raison : il dérive intégralement des

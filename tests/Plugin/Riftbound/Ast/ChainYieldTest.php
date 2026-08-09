@@ -8,7 +8,7 @@ use App\Plugin\Riftbound\Ast\Index\ChainYield;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Ce que la chaîne rend, en unités comptables (étape 12 tâche 4).
+ * Ce que la chaîne rend, en unités comptables (étape 12).
  *
  * Le premier test porte **le chiffre du cadrage** : `Traveling Merchant` déclenché trois fois
  * rend 3 pioches et 3 défausses. Les suivants portent la **retenue**, qui compte autant — ce que
@@ -32,9 +32,9 @@ final class ChainYieldTest extends TestCase
     /**
      * **Trois pioches et trois défausses**, annoncées par le cadrage avant qu'une ligne de code
      * existe : `Traveling Merchant` fait une chose par mouvement achevé, et `Ride the Wind` en
-     * autorise trois (le plafond de la tâche 3).
+     * autorise trois (le plafond de `ChainCeiling`).
      *
-     * Les deux nombres sont rendus **séparément**, et c'est le fond de la tâche : une défausse
+     * Les deux nombres sont rendus **séparément**, et c'est le fond du sujet : une défausse
      * est ici un coût, mais l'écrire « rendement net 0 » effacerait trois cartes envoyées au
      * trash — une zone que 57 cartes du corpus lisent.
      */
@@ -70,7 +70,7 @@ final class ChainYieldTest extends TestCase
      * `Hwei, Brooding Painter` : « draw 1, then discard 1. Then, based on the discarded card's
      * type: Spell — Draw 1. Gear — Ready up to 2 runes. Unit — Give me +3 Might. »
      *
-     * Trois choses d'un coup, et chacune est une règle de la tâche :
+     * Trois choses d'un coup, et chacune est une règle de la couche :
      *
      *  - **toutes les branches comptent**, chacune dans sa colonne — 2 pioches et 2 `ready` sont
      *    deux plafonds exacts qu'aucune partie ne réalisera ensemble ;
@@ -152,7 +152,7 @@ final class ChainYieldTest extends TestCase
      * Ce test tient surtout l'**accord des deux dérivations**. L'index déclare cette carte
      * consommatrice de `permanent_killed` parce qu'il balaie tout l'artefact ; ne lire ici que
      * le premier niveau lui faisait répondre « rien », et un appariement affichait un plafond de
-     * 2 pour un rendement vide. C'est la même divergence silencieuse que la tâche 3 avait payée
+     * 2 pour un rendement vide. C'est la même divergence silencieuse que le plafond avait payée
      * sur les appariements « ≤0 », et elle s'est reproduite au nœud suivant.
      */
     public function test_a_trigger_nested_under_a_static_ability_still_renders(): void

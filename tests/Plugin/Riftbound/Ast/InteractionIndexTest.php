@@ -12,7 +12,7 @@ use App\Plugin\Riftbound\Ast\Index\InteractionIndexBuilder;
 use PHPUnit\Framework\TestCase;
 
 /**
- * L'index inversé `provides`/`requires` (étape 12 tâche 1b), éprouvé sur le **corpus réel**.
+ * L'index inversé `provides`/`requires` (étape 12), éprouvé sur le **corpus réel**.
  *
  * Ce que ces tests protègent n'est pas la mécanique de la passe — elle est triviale — mais les
  * trois décisions qui font que l'index dit quelque chose de vrai :
@@ -47,7 +47,7 @@ final class InteractionIndexTest extends TestCase
     }
 
     /**
-     * Le cas de référence de la tâche 0, et la raison d'être de l'index : deux cartes reliées
+     * Le cas de référence de l'étape, et la raison d'être de l'index : deux cartes reliées
      * par **lookup**, sans les avoir comparées.
      *
      * `Ride the Wind` bouge une unité, `Traveling Merchant` se déclenche sur un mouvement

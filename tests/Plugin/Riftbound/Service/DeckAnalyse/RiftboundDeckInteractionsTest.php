@@ -13,10 +13,10 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions;
 use PHPUnit\Framework\TestCase;
 
 /**
- * La dérivation des appariements d'un deck (étape 12 tâche 2), sur une **fixture** et non sur
+ * La dérivation des appariements d'un deck (étape 12), sur une **fixture** et non sur
  * le corpus : ce qui est éprouvé ici est la règle de dérivation, pas l'état du pool.
  *
- * Trois exigences de la tâche, chacune tenue par un test :
+ * Trois exigences de l'étape, chacune tenue par un test :
  *
  *  1. **par lookup**, jamais en croisant les cartes deux à deux ;
  *  2. une carte qui alimente sa propre demande n'est pas un appariement **entre** deux cartes ;

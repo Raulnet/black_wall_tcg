@@ -6,7 +6,7 @@ namespace App\Plugin\Riftbound\Ast\Index;
 
 /**
  * L'index inversé `provides` / `requires` sur tout le pool — `PROJECT_GUIDELINES.md` §5.3,
- * étape 12 tâche 1b.
+ * étape 12.
  *
  * **Une passe O(n) sur les artefacts, puis des lookups.** C'est le principe 6 du dossier :
  * indexer, ne jamais comparer exhaustivement. Un deck se lit ensuite en interrogeant l'index

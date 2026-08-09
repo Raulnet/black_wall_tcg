@@ -8,10 +8,10 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Le garde de la table effet → événement (`Resources/Knowledge/EffectEventMap.json`,
- * étape 12 tâche 1) — et surtout, **ce qu'un garde peut et ne peut pas tenir ici**.
+ * étape 12) — et surtout, **ce qu'un garde peut et ne peut pas tenir ici**.
  *
  * La table a été écrite après la découverte de six citations fausses dans les dictionnaires
- * (`document/deck-analyse/etape-12-journal.md#t1-448`). Le réflexe était d'écrire un balayage
+ * (`document/deck-analyse/roadmap.md#etape-12-citations`). Le réflexe était d'écrire un balayage
  * qui vérifie l'existence de chaque numéro cité : **il n'aurait attrapé aucune des six.** 448,
  * 441.2, 449-453 et 187 existent tous, ils parlent d'autre chose. Un numéro se vérifie à la
  * lecture, et rien d'autre ne le fera.

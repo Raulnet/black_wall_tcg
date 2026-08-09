@@ -6,9 +6,9 @@ namespace App\Plugin\Riftbound\Ast\Index;
 
 /**
  * Ce qu'une chaîne **rend**, en unités comptables — pioches, défausses, coût écarté, exécutions
- * (étape 12 tâche 4).
+ * (étape 12).
  *
- * La tâche 3 a répondu *combien de fois* l'événement peut survenir ; celle-ci répond *ce que ça
+ * `ChainCeiling` répond *combien de fois* l'événement peut survenir ; celle-ci répond *ce que ça
  * produit*. `Traveling Merchant` se déclenche sur `move_completed` et fait une chose par
  * déclenchement : défausser 1, puis piocher 1. Trois mouvements rendent donc **3 pioches et 3
  * défausses** — le chiffre que le cadrage annonçait, et deux nombres, jamais un.
@@ -80,7 +80,7 @@ final readonly class ChainYield
             // **Combien de nœuds répondent à l'événement**, et non ce qu'ils rendent. Publié
             // parce qu'un rendement vide a deux causes opposées — une capacité qui ne rend rien
             // de comptable, ou une capacité que cette couche n'a pas vue — et que seul ce
-            // nombre les sépare. Sans lui, le balayage de la tâche 5 devrait **redériver** la
+            // nombre les sépare. Sans lui, le balayage de corpus devrait **redériver** la
             // règle de repérage pour se vérifier, c'est-à-dire refaire l'erreur qu'il traque.
             'watchers' => \count($watchers),
             'occurrences' => $occurrences,
@@ -98,13 +98,13 @@ final readonly class ChainYield
      *
      * Pas seulement les capacités déclenchées de premier niveau : `Noxian Emissary` porte la
      * sienne sous une capacité `static` conditionnée par `[Empowered]`, et un plafond compte
-     * cette branche — c'est la règle de la tâche 3, mot pour mot.
+     * cette branche — c'est la règle du plafond, mot pour mot.
      *
      * **La règle est celle de `InteractionIndexBuilder::trigger()`, et elle doit le rester** :
      * l'index balaie tout l'artefact et déclare consommateur quiconque porte
      * `trigger.events`. Ne lire ici que le premier niveau faisait dire à l'index « cette carte
      * consomme `permanent_killed` » et à cette couche « elle ne rend rien » — deux dérivations
-     * du même fait divergeant en silence, exactement le défaut que la tâche 3 avait payé sur
+     * du même fait divergeant en silence, exactement le défaut que le plafond avait payé sur
      * les appariements « ≤0 ». Mesuré : 2 appariements du corpus, tous deux des `[Deathknell]`
      * sous `[Empowered]`.
      *
@@ -166,7 +166,7 @@ final readonly class ChainYield
             'sequence' => $this->each($node['steps'] ?? [], $factor, $tally),
             // Les deux branches d'un conditionnel, les trois d'un branchement de type, tous les
             // modes d'un choix : un plafond de colonne compte chaque branche atteignable,
-            // exactement comme le `ready` conditionnel de la tâche 3. « Pioche 1 ou tue 1 »
+            // exactement comme le `ready` conditionnel que compte `ChainCeiling`. « Pioche 1 ou tue 1 »
             // sort à `draw 1` ET `kill 1` — deux plafonds exacts, jamais réalisés ensemble.
             'conditional' => $this->each([$node['then'] ?? null, $node['else'] ?? null], $factor, $tally),
             'choice' => $this->each($node['modes'] ?? [], $factor, $tally),
@@ -267,7 +267,7 @@ final readonly class ChainYield
 
     /**
      * Ce qu'une capacité **paie**. Le verbe est dans le `kind` du `CostNode` et non dans un
-     * `effectId` — la distinction que la tâche 1b avait déjà payée sur l'index, où l'ignorer
+     * `effectId` — la distinction que l'index avait déjà payée, où l'ignorer
      * faisait perdre deux tiers des producteurs de `discard`.
      *
      * @param array{gains: array<string,int>, costs: array<string,int>, unpriced: array<string,int>} $tally

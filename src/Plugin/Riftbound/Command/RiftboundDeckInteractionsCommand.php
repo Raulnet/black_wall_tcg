@@ -17,9 +17,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * `php bin/console riftbound:deck:interactions` — ce que chaque deck du corpus apparie, par
- * lookup dans l'index inversé (étape 12 tâche 2).
+ * lookup dans l'index inversé (étape 12).
  *
- * **La mesure est le livrable, pas l'illustration.** La tâche l'exige mot pour mot, et
+ * **La mesure est le livrable, pas l'illustration.** L'étape l'exige mot pour mot, et
  * l'[étape 3](document/deck-analyse/roadmap.md#etape-3) explique pourquoi : elle avait supposé
  * que dériver les groupes comblerait le silence d'un KPI, et le corpus a répondu que l'axe
  * tribal était étroit — 62 cartes sur 1 180. Le nombre d'appariements réellement portés par
@@ -179,7 +179,7 @@ final class RiftboundDeckInteractionsCommand extends Command
     }
 
     /**
-     * Ce que l'appariement rend, **gagné d'un côté, payé de l'autre** (étape 12 tâche 4).
+     * Ce que l'appariement rend, **gagné d'un côté, payé de l'autre** (étape 12).
      *
      * Les deux listes ne sont jamais soustraites l'une de l'autre à l'affichage, parce qu'elles
      * ne le sont pas dans le calcul : `Traveling Merchant` sur trois mouvements affiche
