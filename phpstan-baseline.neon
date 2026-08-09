@@ -3733,12 +3733,6 @@ parameters:
 			path: tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php
 
 		-
-			message: '#^Class App\\Plugin\\Riftbound\\Kpi\\RiftboundSupplyKpi constructor invoked with 2 parameters, 1 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: tests/Plugin/Riftbound/Kpi/RiftboundNeverDrawnPilesTest.php
-
-		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''App\\\\Plugin\\\\Riftbound\\\\Query\\\\Kpi\\\\KpiFamily'' and App\\Plugin\\Riftbound\\Query\\Kpi\\KpiFamily will always evaluate to true\.$#'
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1

@@ -107,12 +107,27 @@ final readonly class RiftboundAnalysisWindow
      */
     public function runesChannelled(int $turn): int
     {
-        $channelled = $turn * $this->parameters['runesPerTurn'];
+        return $this->channelledFromDeck($turn) + $this->resourcesAdded($turn);
+    }
+
+    /**
+     * Ce que le **channelling seul** a sorti du Rune Deck à la fin du tour `$turn`, plafonné par
+     * la taille de la pile.
+     *
+     * Extrait de `runesChannelled()` parce qu'un second lecteur en a besoin sans les ressources
+     * ajoutées : le [KPI 12](../document/deck-analyse/kpi-draw.md#kpi-12) situe l'horizon des
+     * runes, c'est-à-dire le tour où cette pile-ci finit de se vider. Une carte qui ajoute une
+     * ressource ne repousse pas cet horizon — elle ne touche pas au Rune Deck (166.1, 168) — donc
+     * le lire sur `runesChannelled()` le repousserait à tort.
+     */
+    public function channelledFromDeck(int $turn): int
+    {
+        $channelled = $turn * (int) $this->parameters['runesPerTurn'];
         if (!$this->parameters['onThePlay']) {
-            $channelled += $this->parameters['extraRuneOnTheDraw'];
+            $channelled += (int) $this->parameters['extraRuneOnTheDraw'];
         }
 
-        return min($channelled, $this->runeDeckSize) + $this->resourcesAdded($turn);
+        return min($channelled, $this->runeDeckSize);
     }
 
     /**

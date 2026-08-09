@@ -96,6 +96,14 @@ du trash est rejouée sans être tirée à nouveau. **C'est une borne, pas une p
 elle vit sur son propre axe pour qu'on ne la moyenne jamais avec les autres. `null` signifie
 non bornée, jamais « non calculée ».
 
+<a id="au-dessus"></a>
+## Ce qui se lit **au-dessus** des KPI
+
+La [classification d'un deck](classification.md) — profil stratégique, plan, forme — n'est **pas un
+28ᵉ KPI**. Elle ne calcule aucune probabilité : elle lit les champs ci-dessus à travers la
+[ligne de base du corpus](corpus-baseline.md) et n'ajoute qu'une position. Les formules de chaque
+dimension, et le champ exact qu'elle lit, sont dans [`classification.md`](classification.md#profil).
+
 <a id="lecture"></a>
 ## Trois choses à savoir en les lisant
 

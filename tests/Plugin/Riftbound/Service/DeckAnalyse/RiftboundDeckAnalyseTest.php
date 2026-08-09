@@ -116,6 +116,29 @@ final class RiftboundDeckAnalyseTest extends TestCase
     private RiftboundDeckAnalyse $analyser;
     private Deck $deck;
 
+    /**
+     * Les feuilles qui sont **fonction du nombre de runes disponibles**, donc constantes une fois
+     * le Rune Deck vidé. Déclarée et non devinée : `affordableCopies`, `bestRatio` ou
+     * `playableCopies` ne portent pas le mot « rune » et répondent pourtant tous à « ce que je
+     * peux payer », tandis que `expectedMightInHand` — qui dépend des cartes vues — continue de
+     * bouger bien au-delà.
+     *
+     * @var list<string>
+     */
+    private const RUNE_BOUND_LEAVES = [
+        'affordableCopies',
+        'bestRatio',
+        'channelled',
+        'playableCopies',
+        'reachableAttackMight',
+        'reachableCost',
+        'reachableMight',
+        'resources',
+        'runesChannelled',
+        'runesInPlay',
+        'uplift',
+    ];
+
     protected function setUp(): void
     {
         // Fixture ASTs rather than the real corpus: the usage bound must be asserted on
@@ -2137,6 +2160,170 @@ final class RiftboundDeckAnalyseTest extends TestCase
         self::assertSame(10, $result['byTurn'][6]['cardsSeen']);
         self::assertSame(30, $result['byTurn'][6]['remaining']);
         self::assertFalse($result['byTurn'][6]['exhausted']);
+    }
+
+    /**
+     * **Le garde de l'étape 5 : rien ne gèle au-delà de l'horizon sans être déclaré.**
+     *
+     * Au-delà de `deckExhaustion.validThroughTurn`, une partie de l'analyse cesse de bouger — le
+     * Rune Deck est vidé, donc tout ce qui répond « ce que je peux payer » reste constant. Ce
+     * n'est pas faux, c'est **muet**, et un lecteur d'une fenêtre élargie lirait volontiers une
+     * suite de nombres stables comme « ce deck est très consistant en fin de partie ».
+     *
+     * Le garde balaie donc **tout champ indexé par tour** et exige, pour chacun qui gèle entre
+     * l'horizon et le dernier tour analysé, l'une des deux raisons :
+     *
+     *  - **il est fonction du nombre de runes** — et la liste est déclarée ci-dessous plutôt que
+     *    devinée sur le nom : `affordableCopies` ou `bestRatio` ne disent pas « rune » et le sont
+     *    pourtant, alors que `expectedMightInHand`, qui dépend des cartes vues, continue de bouger ;
+     *  - **il est saturé** à 0 ou 1 — une probabilité qui a atteint sa borne ne peut plus bouger,
+     *    et ça n'a rien à voir avec la fenêtre.
+     *
+     * Tout le reste est un champ qui gèle sans raison connue : le test échoue avec son chemin.
+     */
+    public function test_nothing_freezes_past_the_horizon_without_a_declared_reason(): void
+    {
+        $result = $this->analyser->analyse($this->deck, ['turns' => range(1, 12)]);
+        $horizon = $result->deckExhaustion['validThroughTurn'];
+        $wide = $this->flattenNumbers($this->publicArrays($result));
+
+        self::assertSame(6, $horizon, 'la fenêtre élargie ne repousse pas l\'horizon');
+
+        $undeclared = [];
+        $frozen = 0;
+        foreach ($wide as $path => $value) {
+            $atHorizon = $wide[str_replace('.12.', '.' . $horizon . '.', $path)] ?? null;
+            if (!str_contains($path, '.12.') || $atHorizon === null || abs($atHorizon - $value) > 1e-9) {
+                continue;
+            }
+
+            ++$frozen;
+            $leaf = (string) array_slice(explode('.', $path), -1)[0];
+            $saturated = abs($value) < 1e-9 || abs($value - 1.0) < 1e-9;
+            if (!\in_array($leaf, self::RUNE_BOUND_LEAVES, true) && !$saturated) {
+                $undeclared[str_replace('.12.', '.{T}.', $path)] = $value;
+            }
+        }
+
+        self::assertGreaterThan(0, $frozen, 'aucun champ gelé : le balayage ne prouverait rien');
+        self::assertSame([], $undeclared, 'un champ gèle au-delà de l\'horizon sans raison déclarée');
+    }
+
+    /**
+     * **Et la liste déclarée n'est pas trop large** : chaque feuille qu'elle nomme doit
+     * réellement geler. Une entrée qui ne gèle plus est une exemption qui protège quelque chose
+     * qui n'a plus besoin d'elle — et qui masquerait le jour où un vrai gel apparaît au même nom.
+     */
+    public function test_every_declared_rune_bound_leaf_actually_freezes(): void
+    {
+        $result = $this->analyser->analyse($this->deck, ['turns' => range(1, 12)]);
+        $horizon = $result->deckExhaustion['validThroughTurn'];
+        $wide = $this->flattenNumbers($this->publicArrays($result));
+
+        $frozenLeaves = [];
+        foreach ($wide as $path => $value) {
+            $atHorizon = $wide[str_replace('.12.', '.' . $horizon . '.', $path)] ?? null;
+            if (str_contains($path, '.12.') && $atHorizon !== null && abs($atHorizon - $value) <= 1e-9) {
+                $frozenLeaves[(string) array_slice(explode('.', $path), -1)[0]] = true;
+            }
+        }
+
+        self::assertSame([], array_diff(self::RUNE_BOUND_LEAVES, array_keys($frozenLeaves)));
+    }
+
+    /**
+     * @param object $result
+     *
+     * @return array<string, array<mixed>>
+     */
+    private function publicArrays(object $result): array
+    {
+        $payload = [];
+        foreach ((new \ReflectionObject($result))->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
+            $value = $property->getValue($result);
+            if (\is_array($value)) {
+                $payload[$property->getName()] = $value;
+            }
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     *
+     * @return array<string, float>
+     */
+    private function flattenNumbers(array $payload, string $prefix = ''): array
+    {
+        $out = [];
+        foreach ($payload as $key => $value) {
+            $path = $prefix === '' ? (string) $key : $prefix . '.' . $key;
+            if (\is_array($value)) {
+                $out += $this->flattenNumbers($value, $path);
+            } elseif (\is_int($value) || \is_float($value)) {
+                $out[$path] = (float) $value;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * **KPI 12 — le second horizon : le Rune Deck, et il tombe bien avant le main deck.**
+     *
+     * 12 runes, 2 channelées par tour : la pile est vidée au tour **6**, quand le main deck de 40
+     * cartes en demanderait 36. Les deux horizons ne sont pas de même nature — passé celui du main
+     * deck les réponses sont **fausses** (431.2 : la pile n'existe plus), passé celui des runes
+     * elles sont **vraies mais figées**, `runesChannelled` ne bougeant plus. `validThroughTurn`
+     * prend le minimum des deux : il répond à la question la plus prudente, *jusqu'où l'analyse
+     * dit-elle encore quelque chose*.
+     *
+     * **L'horizon borne au tour même, pas au tour d'avant** : au tour 6 le channelling finit, et
+     * les réponses de ressources y sont encore exactes. C'est à partir du tour 7 qu'elles gèlent.
+     */
+    public function test_the_rune_deck_horizon_bounds_the_analysis_before_the_main_deck_does(): void
+    {
+        $result = $this->analyser->analyse($this->deck, ['turns' => range(1, 12)])->deckExhaustion;
+
+        self::assertSame(6, $result['runeHorizonTurn'], 'douze runes, deux par tour');
+        self::assertNull($result['exhaustionTurn'], 'le main deck, lui, tient bien au-delà');
+        self::assertSame(6, $result['validThroughTurn'], 'le minimum des deux horizons');
+    }
+
+    /**
+     * **Élargir la fenêtre ne repousse plus l'horizon en silence**, et c'est tout l'objet de
+     * l'étape 5. Avant, `validThroughTurn` valait le dernier tour analysé dès que le main deck
+     * tenait — donc 12 sur une fenêtre de 12, alors que les réponses de ressources gèlent au 7.
+     */
+    public function test_widening_the_window_does_not_widen_what_the_analysis_answers_for(): void
+    {
+        $six = $this->analyser->analyse($this->deck)->deckExhaustion;
+        $twelve = $this->analyser->analyse($this->deck, ['turns' => range(1, 12)])->deckExhaustion;
+
+        self::assertSame($six['validThroughTurn'], $twelve['validThroughTurn']);
+        self::assertArrayHasKey(12, $twelve['byTurn'], 'la fenêtre est bien élargie');
+        self::assertArrayNotHasKey(12, $six['byTurn']);
+    }
+
+    /**
+     * **Une ressource ajoutée ne repousse pas l'horizon des runes.** Une carte qui dit « [Add] a
+     * Power » ne touche pas au Rune Deck (166.1, 168) : elle met une ressource dans le Rune Pool.
+     * Lire l'horizon sur `runesChannelled()` — qui additionne les deux — le repousserait à tort,
+     * d'où `channelledFromDeck()`.
+     */
+    public function test_added_resources_do_not_push_the_rune_horizon_back(): void
+    {
+        // Au tour 4 le channelling seul a sorti 8 runes des 12 ; avec les 5 ajoutées, le Rune
+        // Pool en compte 13. Lire l'horizon sur le total le placerait donc au tour **4**, alors
+        // que la pile de 12 n'est vidée qu'au tour 6.
+        $result = $this->analyser->analyse($this->deck, [
+            'turns' => range(1, 12),
+            'extraRunesByTurn' => [4 => 5],
+        ])->deckExhaustion;
+
+        self::assertSame(6, $result['runeHorizonTurn']);
+        self::assertSame(6, $result['validThroughTurn']);
     }
 
     /**

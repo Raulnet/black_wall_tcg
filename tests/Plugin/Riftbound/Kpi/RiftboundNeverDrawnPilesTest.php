@@ -104,7 +104,7 @@ final class RiftboundNeverDrawnPilesTest extends TestCase
             new RiftboundUsageBound($profiler),
             new RiftboundBoardKpi($hypergeometric, $profiler),
             new RiftboundPermissionKpi($hypergeometric, $profiler, $reader, new RiftboundDomainIdentity()),
-            new RiftboundSupplyKpi($profiler, $hypergeometric),
+            new RiftboundSupplyKpi($profiler),
             new RiftboundSideboardSubstitution(),
             $legality,
         );

@@ -75,6 +75,13 @@ final class AnalyseDecksCommand extends Command
             'Overwrite the newest version instead of appending a new one',
         );
         $this->addOption(
+            'turns',
+            null,
+            InputOption::VALUE_REQUIRED,
+            'Analysis window, e.g. "1,2,3,4,5,6" or "1-12" — the analyser\'s default applies when absent',
+        );
+
+        $this->addOption(
             'on-the-draw',
             null,
             InputOption::VALUE_NONE,
@@ -104,6 +111,51 @@ final class AnalyseDecksCommand extends Command
     }
 
     /**
+     * La fenêtre d'analyse, `"1,2,3"` ou `"1-12"`, et **vide quand rien n'est passé**.
+     *
+     * Vide plutôt que défautée, pour la raison qui vaut déjà pour `--on-the-draw` : l'analyseur
+     * possède ses propres défauts ancrés dans les règles, et en écrire un second ici en ferait
+     * deux endroits à tenir d'accord.
+     *
+     * **Élargir la fenêtre ne rend pas l'analyse plus vraie plus longtemps.** Au-delà de
+     * `deckExhaustion.validThroughTurn`, les réponses de ressources cessent de bouger — le Rune
+     * Deck est vidé — et celles de pioche finissent par porter sur une pile qui n'existe plus
+     * (431.2). Le KPI 12 publie les deux horizons ; cette option ne les repousse pas, elle rend
+     * seulement visible ce qui se passe après.
+     *
+     * @return list<int>
+     */
+    private function turns(mixed $spec): array
+    {
+        $spec = trim((string) ($spec ?? ''));
+        if ($spec === '') {
+            return [];
+        }
+
+        if (preg_match('/^(\d+)\s*-\s*(\d+)$/', $spec, $bounds) === 1) {
+            $from = (int) $bounds[1];
+            $to = (int) $bounds[2];
+            if ($from < 1 || $to < $from) {
+                throw new \InvalidArgumentException(sprintf('Fenêtre "%s" : bornes incohérentes.', $spec));
+            }
+
+            return range($from, $to);
+        }
+
+        $turns = [];
+        foreach (explode(',', $spec) as $piece) {
+            $turn = trim($piece);
+            if ($turn === '' || preg_match('/^\d+$/', $turn) !== 1 || (int) $turn < 1) {
+                throw new \InvalidArgumentException(sprintf('Fenêtre "%s" : "%s" n\'est pas un tour.', $spec, $turn));
+            }
+
+            $turns[] = (int) $turn;
+        }
+
+        return $turns;
+    }
+
+    /**
      * @param list<Deck> $decks
      *
      * @return array{rows: list<array<int, string|int>>, failures: list<string>}
@@ -116,6 +168,11 @@ final class AnalyseDecksCommand extends Command
         $parameters = [];
         if ($input->getOption('on-the-draw')) {
             $parameters['onThePlay'] = false;
+        }
+
+        $turns = $this->turns($input->getOption('turns'));
+        if ($turns !== []) {
+            $parameters['turns'] = $turns;
         }
 
         $replace = (bool) $input->getOption('replace');

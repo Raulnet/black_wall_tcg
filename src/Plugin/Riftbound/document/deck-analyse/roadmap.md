@@ -31,10 +31,10 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [1](#etape-1) | Légalité structurelle en checklist, table `card_legality` | **livrée** (2026-08-04) |
 | [2](#etape-2) | Seuils **mesurés** sur le corpus (`corpusBaseline`) | **livrée** (2026-08-04) |
 | [3](#etape-3) | Synergies dérivées de l'AST plutôt que déclarées | **livrée** (2026-08-04) |
-| [4](#etape-4) | Archétype comme prior déclaré, jamais comme verdict | débloquée par l'étape 2 |
-| [5](#etape-5) | Fenêtre d'analyse paramétrable au-delà de T1–T6 | à faire |
+| [4](#etape-4) | Archétype comme prior déclaré, jamais comme verdict | **socle livré** (2026-08-09) — restent la [confrontation](#etape-4-reste) et les [sous-types](#etape-4-soustypes) |
+| [5](#etape-5) | Fenêtre d'analyse paramétrable au-delà de T1–T6 | **livrée** (2026-08-09) |
 | [6](#etape-6) | Simulation, périmètre 1 : **mains et mulligan** (pas un tour de jeu) | **recadrée** (2026-08-06) — [journal](etape-6-journal.md) |
-| [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
+| [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **livrée** (2026-08-09) |
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
 | [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **livrée** (2026-08-09) |
@@ -370,34 +370,364 @@ appariement n'en est pas une. Le corpus reste ce qu'il dit être.
 `hidden` sont les quatre axes que le corpus n'exerce presque pas.
 
 <a id="etape-4"></a>
-## Étape 4 — archétype : un prior, pas un verdict — débloquée
+## Étape 4 — archétype : un prior, pas un verdict — **socle livré** (2026-08-09)
+
+> **Le journal de chantier a été replié ici et supprimé** (2026-08-09). L'étape n'est pas close
+> pour autant, et cette section reste donc le seul endroit qui dit ce qui n'existe pas encore :
+> **deux chantiers restent ouverts**, la [confrontation](#etape-4-reste) et les
+> [sous-types](#etape-4-soustypes).
+>
+> **Les définitions et les calculs sont dans [`classification.md`](classification.md)** ; cette
+> section-ci porte l'histoire — ce qui a été mesuré, dans quel ordre, et ce que ça a démenti.
 
 `getdesign.md` §12.3 traite déjà le Champion Legend comme le prior d'archétype et marque sa
-distribution comme **non calibrée**. Ce qui reste à faire est une classification qui **cite
+distribution comme **non calibrée**. Ce qui restait à faire est une classification qui **cite
 les KPI qui la produisent** et reste `null` quand aucune signature ne se dégage.
 
-Elle se calibre sur la [ligne de base](corpus-baseline.md) de l'étape 2, qui existe désormais :
-le socle est là. Ce qui reste à décider est **quels champs signent un archétype**, et la ligne
-de base ne le décide pas — elle fournit la distribution, pas le choix des axes. Les 220 champs
-plats sont un point de départ par la négative : aucun d'eux ne peut signer quoi que ce soit.
+Elle se calibre sur la [ligne de base](corpus-baseline.md) de l'étape 2 : le socle était là. Ce
+qui restait à décider est **quels champs signent un archétype**, et la ligne de base ne le décide
+pas — elle fournit la distribution, pas le choix des axes.
 
-Ce que l'étape n'autorise pas : repondérer un KPI selon l'archétype. Deux KPI qui se
-contredisent, c'est voulu — les [KPI 18](kpi-board.md#kpi-18) et [21](kpi-board.md#kpi-21)
-donnent deux Might pour le même deck, et les réconcilier de force ferait répondre faux à
-l'une des deux questions.
+<a id="etape-4-cadre"></a>
+### Le cadre, et ce que la stratégie du projet y a changé
+
+Deux décisions d'ouverture, prises le 2026-08-09 :
+
+| Question | Réponse retenue |
+|---|---|
+| ce qui a le droit de signer | les **KPI seuls**, par leur position dans la ligne de base — un seuil mesuré, jamais choisi |
+| ce qui peut le démentir | les guides de deck, réécrits dans le dépôt sous la responsabilité de qui les a lus |
+
+Et une troisième, qui a déplacé le livrable : **le projet valide en trois temps** — écrire
+l'analyse, la confronter à la **simulation**, puis la reconfronter aux **parties réelles** par les
+snapshots. Ce qui compte aujourd'hui n'est donc pas qu'un chiffre soit juste — personne ne peut le
+savoir — mais qu'il soit **confrontable plus tard**. Une étiquette `"aggro"` ne l'est par rien ;
+une dimension mesurée l'est dimension par dimension.
+
+<a id="etape-4-livre"></a>
+### Ce que l'étape a produit
+
+| Livrable | Ce qu'il porte |
+|---|---|
+| `StrategicProfile` | **le livrable** : onze dimensions, chacune un champ de KPI cité, position dans le corpus |
+| `ArchetypeSignature` | trois signatures de trois axes conjoints, coupe à la **médiane** — plus `combo` sans axe |
+| `ModifierSignature` + `DeckModifier` | second axe fermé (`swarm`, `voltron`, `ramp`, `engine`), un axe, coupe au **quartile** |
+| `GuideArchetypeClassifier` | les seuils absolus des guides, prior externe, pour être **en désaccord** |
+| `CorpusAxis` | l'axe partagé par les deux vocabulaires : chemin, direction, coupe, KPI cité |
+| `riftbound:deck:archetype` | les deux classifieurs côte à côte, le profil, et le taux d'abstention |
+
+```bash
+php bin/console riftbound:deck:archetype
+php bin/console riftbound:deck:archetype --deck="Zed Lex 1"
+```
+
+<a id="etape-4-vecteur"></a>
+### Le vecteur est le livrable, l'étiquette n'en est que le résumé
+
+Onze dimensions, **une par champ**, jamais une moyenne de plusieurs : moyenner cacherait lequel a
+bougé, or le propre d'une confrontation est de pouvoir le dire. Sur `Zed Lex 1`, le vecteur décrit
+quelque chose là où la signature d'archétype rendait `null` avec trois 1/3 — un deck qui rampe fort
+(`resourceAcceleration` 0,87), paie tôt (`curveTension` 0,22), ne se bloque presque jamais
+(`screwRisk` 0,16) et **n'interagit pas** (`interaction` 0,18).
+
+**Le rang moyen, et le piège qu'il corrige.** `atOrBelow` compte les égalités : `Garen Proving
+Grounds` a **zéro** ramp et un rang de 26/34, parce que 26 decks sont à zéro aussi. Publier 0,76
+pour un deck qui n'accélère rien serait faux **dans le sens flatteur** — le seul sens où personne
+ne vérifie. La position est donc le rang moyen du groupe d'égalité, et le deck sort à 0,38.
+
+**Aucune dimension n'est inversée** : `screwRisk` et `curveTension` montent avec la fragilité et la
+lenteur. Les retourner pour que « haut = bien » fabriquerait une note déguisée ; le nom porte le
+sens.
+
+<a id="etape-4-coupes"></a>
+### Deux coupes, et pourquoi elles diffèrent
+
+| | Ce que l'affirmation prétend | Axes | Coupe | Étiquette |
+|---|---|---|---|---|
+| archétype | une **manière de gagner** | 3, conjoints | médiane | 4 decks sur 34 |
+| modificateur | une **forme de plateau** | 1 | quartile | 20 decks sur 34 |
+
+Un plan a besoin d'une conjonction parce que **les plans sont confusables** : « pose un gros corps
+au tour 2 » décrit autant un aggro qu'un contrôle qui a bien tiré. Une forme est une seule grandeur
+comptable, et deux formes ne se confondent pas. Les deux restent comparables en sélectivité — trois
+conditions à la médiane ≈ 12 %, une condition au quartile = 25 %.
+
+**Les deux coupes ont été mesurées avant d'être choisies, et l'ordre est écrit parce qu'il
+compte** : la table d'archétypes a d'abord été évaluée au quartile et étiquetait **1 deck sur 34**
+— trois conditions conjointes à q3 forment un filtre à 1,6 %, c'est-à-dire un *verdict* quand
+l'étape demande un *prior*. Symétriquement, un modificateur à la médiane retenait **17 decks sur
+34**, la moitié du corpus. Changer une coupe après avoir vu son compte est un réglage sur un score :
+la seule protection est de publier les deux et de dire dans quel ordre ils ont été obtenus.
+
+**Deux formes coexistent là où deux plans se contredisent.** Un deck peut être large *et* rampant :
+ce sont deux faits sur le plateau, pas deux réponses à une même question. Deux archétypes complets
+rendent `null`, parce que les départager demanderait un score.
+
+<a id="etape-4-combo"></a>
+### Le résultat négatif : `combo` et `engine` ne sont pas signables, pour la **même** raison
+
+**Aucun des 710 chemins de la ligne de base ne vient du [KPI 6](kpi-combo.md#kpi-6).** La cause est
+la règle qui rend la ligne de base honnête, écrite dans le fichier lui-même : sont exclues *« toute
+clef nommant une carte du deck analysé »* et *« toute position dans une liste »*. Or
+`combo_probabilities` est une liste dont chaque entrée nomme les cartes du deck — comparer
+`combos[0]` de deux decks comparerait **deux combos différentes**.
+
+`engine` bute sur exactement le même mur : une boucle de valeur répétable se lit dans l'inventaire
+de **chaînes** de l'[étape 12](#etape-12), lui aussi hors ligne de base et pour la même règle. Deux
+entrées de deux vocabulaires différents insignables pour une seule raison, et c'est un résultat
+plutôt qu'une coïncidence : **ce que la ligne de base ne sait pas porter est précisément ce qui se
+dit carte par carte.**
+
+Les deux restent déclarés **sans axe** plutôt que retirés du vocabulaire — une case nommée est un
+chantier, une case absente est un oubli.
+
+<a id="etape-4-abstention"></a>
+### L'abstention est le résultat, pas un garde-fou
+
+Le cadrage demandait « reste `null` quand aucune signature ne se dégage » comme une précaution. La
+composition du corpus en fait le **résultat principal** : sur 34 listes, **11 sont des decks
+préconstruits de champion, 4 des decks d'initiation, 2 des drafts**. Un classifieur qui
+étiquetterait trente listes aurait tort avant qu'on regarde lesquelles.
+
+Mesuré : **4 plans, 20 formes**. Aucun des quatre decks étiquetés n'annonce son plan dans son nom,
+et aucun deck qui l'annonce n'est étiqueté — `Leblanc Tempo Primer` tient **0 axe sur 3** de la
+signature `tempo` et 2 sur 3 de `control`. Trois lectures possibles, et l'étape n'en tranche
+aucune : les axes sont mauvais, le nom annonce une intention que la liste ne porte pas, ou
+« tempo » ne veut pas dire ce que la signature en dit. C'est ce que la
+[confrontation](#etape-4-reste) devra dire.
+
+<a id="etape-4-desaccord"></a>
+### Deux classifieurs, et le désaccord comme livrable
+
+Le second lit les **quantités de la decklist** avec les seuils absolus des guides de jeu, là où le
+premier lit une **position dans le corpus**. Il existe pour être en désaccord : en attendant la
+simulation, deux classifieurs qui répondent différemment donnent 34 points de confrontation
+immédiats.
+
+**19 désaccords sur 34**, et leur composition compte plus que le nombre : 12 accords par
+abstention, 16 cas où l'un se prononce et l'autre s'abstient, **trois accords positifs**, et
+**aucune contradiction franche**.
+
+Et une trouvaille qui relativise l'ensemble : **les trois mesures des guides se prononcent rarement
+ensemble** — pour un tiers du corpus, leur verdict repose sur le seul coût moyen. Ils étiquettent
+beaucoup plus que le classifieur de corpus parce qu'ils **exigent moins**, pas parce qu'ils en
+savent plus. Aucun des deux n'arbitre l'autre, et la commande le répète à chaque exécution.
+
+<a id="etape-4-cme"></a>
+#### La définition du coût a changé en cours d'étape, et elle a tout déplacé
+
+Trois définitions sont en circulation, et elles classent le même deck dans trois bandes :
+
+| | Formule | Où |
+|---|---|---|
+| coût converti | `max(energy, power)` | `getConvertedCost()`, tout le projet |
+| coût en Energy | `energy` | première lecture des guides |
+| **coût brut (CME)** | **`energy + power`** | la définition explicite des guides |
+
+Le classifieur a d'abord été écrit sur la deuxième, puis corrigé sur la troisième. L'effet est net :
+
+| | Energy seule | `energy + power` |
+|---|---|---|
+| désaccords | 22 | **19** |
+| accords positifs | 1 | **3** |
+| contradictions franches | **1** (`Vex Champion Deck`) | **0** |
+
+**Les deux classifieurs ne se contredisent plus nulle part sur le corpus**, et les trois decks que
+le classifieur de corpus étiquette reçoivent la même étiquette des guides ; le quatrième reçoit une
+abstention, pas un démenti.
+
+Ce n'est **pas une preuve** — deux classifieurs peuvent s'accorder et se tromper ensemble. Mais le
+changement a été fait pour une raison **définitionnelle** et non pour améliorer l'accord, et un
+accord qui apparaît sans avoir été cherché est le genre de signal que la boucle de validation
+attend. Il reste à confirmer au temps 2.
+
+<a id="etape-4-somme"></a>
+#### Ce classifieur somme deux monnaies, et c'est le seul endroit qui en a le droit
+
+`energy + power` viole frontalement le troisième non-négociable du dossier. L'exception est bornée
+et tient à trois choses : la formule vient de la **source** et non de ce projet ; la source la
+justifie — *« on ne compte que les ressources que vous devez extraire de vos Runes »*, et les deux
+monnaies sortent des mêmes 12 runes ; et **rien de cette somme n'entre dans un KPI**. Le
+classifieur de corpus, lui, ne somme rien.
+
+**Deux autres substitutions sont nommées** : une unité est une carte qui porte un Might, faute de
+colonne de type de carte ; le ratio de sorts devient donc « ce qui n'est pas une unité ». Une
+quatrième mesure des guides, l'indice de réactivité, **n'est pas implémentée** — elle demande l'AST
+et non la decklist.
+
+**Les trous entre bandes des guides sont conservés** : `< 2,2`, `2,3 – 3,1`, `> 3,2` laissent un
+deck à 2,25 sans réponse, et combler le trou demanderait de choisir un bord. Deux guides donnent
+d'ailleurs deux bornes différentes pour la même question (`< 2,2` et `≤ 2,0`), ce qui est un rappel
+utile de ce que vaut un seuil déclaré.
+
+<a id="etape-4-gardes"></a>
+### Les gardes
+
+`DeclaredCorpusPathsTest` **balaie le répertoire** et retient toute classe exposant un
+`declared(): array` statique — les trois tables actuelles, et la quatrième le jour où son fichier
+arrive. Quatre invariants, chacun attrapant une panne qui ne lèverait aucune erreur : le chemin
+**existe**, **sépare**, **couvre les 34 decks**, et son seuil **ne touche pas une borne**. Plus deux
+gardes sur ce qui rend une déclaration contestable — tout axe et toute dimension **citent leur KPI
+et leur raison**, et **deux dimensions ne partagent jamais un chemin**.
+
+**13 chemins pour 20 déclarations, et le partage est voulu** : `boardPressure.byTurn.2.reachableMight`
+porte l'axe `aggro`, l'axe `tempo` et la dimension `earlyPressure`. Une grandeur, trois lectures —
+d'où l'asymétrie du garde, qui interdit deux *dimensions* sur un champ (redondance du vecteur) mais
+autorise une dimension et un axe (deux questions posées à la même grandeur).
+
+Quatorze mutations au total sur l'étape, toutes rouges. `make deck-remeasure` : 384 valeurs, 0
+écart ; `make deck-baseline` : diff limité à `generatedAt`, jeté. Attendu, puisque l'étape **lit**
+les KPI sans en toucher aucun — mais vérifié.
+
+**Ce que la remesure ne couvre pas** : les comptes publiés ici (4 plans, 20 formes, 22 désaccords)
+ne sont dans aucun tableau balisé de fichier de KPI. Ils sont tenus par les tests pour ce qui est
+des *règles*, pas des *valeurs* — acceptable parce que ce sont des mesures d'un corpus, pas des
+affirmations sur le jeu.
+
+<a id="etape-4-soustypes"></a>
+### En pause : les sous-types, à redéfinir
+
+L'idée d'un `supertype` (le plan) et d'un `subtype` (ce sur quoi le deck est bâti), sur le modèle
+de `classification.cardTypes` / `superTypes` / `tags`. **Rien n'a été codé** ; ce qui suit est ce
+qui a été mesuré, pour que la reprise ne le redérive pas.
+
+**Un sous-type ne sort pas d'un seul vocabulaire**, et le qualificatif doit nommer celui dont la
+valeur sort — c'est lui qui dit contre quoi on peut la démentir :
+
+| Qualificatif | Source | Nature |
+|---|---|---|
+| `tribe` | `tags`, sous-ensemble « types de créature » | **ouvert**, 117 entrées, non catégorisé |
+| `cardType` | `classification.cardTypes` | **fermé**, 3 valeurs |
+| `category` | `tags`, sous-ensemble « catégories » | ouvert |
+
+**Les tags ne sont pas catégorisés, et c'est délibéré** — le `TagDictionary` le dit lui-même :
+*« a closed KeywordId-style enum would be wrong here »*. Rien dans la donnée ne distingue une tribu
+d'une région, d'où la liste déclarée qui reste due.
+
+Ce que la mesure a établi :
+
+- **une tribu peut être minuscule dans le pool et massive dans un deck** : `Spider` compte 5 cartes
+  sur 1 180 et **23 exemplaires sur 39** dans `vex_spiderlings`. Le critère porte donc sur la part
+  du deck, jamais sur la taille de la tribu ;
+- **le tag dominant est le plus souvent une région**, et région et tribu sont portées par **les
+  mêmes cartes** — `vex_spiderlings` est à 59 % `Shadow Isles` *et* 59 % `Spider`. Un « tag
+  majoritaire » naïf nommerait l'identité de domaine, que `domainBalance` mesure déjà ;
+- **`gear` est l'axe le plus net des trois types de carte** : médiane 8 %, 11 decks à zéro, deux
+  decks à 54 % et 49 %. `unit` discrimine mal — 54 % de médiane, « deck d'unités » décrit la norme ;
+- **un deck peut relever de deux sous-types** : `ornn_poro_attack_force` sort `cardType:gear` 49 %
+  et `tribe:poro` 23 %.
+
+Restent dus à la reprise : **quels tags sont des tribus** et lesquels des catégories, **la liste des
+régions** à écarter (celle utilisée pour mesurer a été posée par le classifieur et n'est pas
+validée), le **recouvrement `Equipment` / `gear`** non mesuré, et si un deck peut porter deux
+sous-types.
+
+<a id="etape-4-reste"></a>
+### Ce qui reste : la confrontation
+
+Le classifieur n'a encore été démenti par rien. Six listes du corpus ont une transcription de guide
+hors dépôt, et la règle de l'[étape 10](#etape-10-matiere) s'applique : **ce qui est retenu d'un
+guide doit être réécrit dans le dépôt sous la responsabilité de qui l'a lu**. Il manque donc six
+archétypes déclarés, et le rapport qui les confronte au dérivé.
+
+Ce que ce rapport dira est déjà partiellement visible : **aucun des six n'est étiqueté par le
+classifieur de corpus**, et `Leblanc Tempo Primer` tient 0 axe sur 3 de la signature dont il porte
+le nom. La confrontation a donc de la matière — un classifieur qui l'aurait étiqueté `tempo`
+n'aurait rien prouvé.
+
+Au-delà, la vraie confrontation est celle du **temps 2** : la simulation ne va aujourd'hui pas plus
+loin que le mulligan, et un `earlyPressure` ne se réfute qu'en jouant jusqu'au tour 2.
+
+### Ce que l'étape n'autorise pas
+
+- **Repondérer un KPI selon l'archétype.** Deux KPI qui se contredisent, c'est voulu — les
+  [KPI 18](kpi-board.md#kpi-18) et [21](kpi-board.md#kpi-21) donnent deux Might pour le même deck,
+  et les réconcilier de force ferait répondre faux à l'une des deux questions.
+- **Classer un deck que la table ne signe pas.** L'abstention est une réponse, et sur ce corpus
+  c'est la réponse majoritaire.
+- **Départager deux signatures complètes.** Il faudrait pondérer des axes qui ne le sont pas.
+- **Publier une note.** Un rang, un compte d'axes, une position — jamais un score qui additionne
+  des natures différentes.
 
 <a id="etape-5"></a>
-## Étape 5 — élargir la fenêtre — à faire
+## Étape 5 — élargir la fenêtre — **livrée** (2026-08-09)
 
-Toute l'analyse tient sur T1–T6, et trois choses butent dessus : le `recycle` (416.1.a, 33
-occurrences dans l'AST) qui remet des cartes en fond de deck, hors de portée sur 10 cartes
-vues ; le burn out (431.2), jamais atteint sur le corpus, où `Hypergeometric::clampDrawn()`
-sature **silencieusement** à 1,0 ; et le deck Zed, première construction du corpus à approcher
-la limite ([`usage-bound.md`](usage-bound.md#burn)).
+Le cadrage disait : « rendre la fenêtre paramétrable est probablement une petite modification,
+ce qui coûte c'est ce qu'elle réveille ». Les deux moitiés se sont vérifiées, et la seconde plus
+que prévu.
 
-Rendre la fenêtre paramétrable est probablement une petite modification. **Ce qui coûte, c'est
-ce qu'elle réveille** : traiter d'abord le garde — un test qui échoue quand une configuration
-franchit `validThroughTurn` sans que le [KPI 12](kpi-draw.md#kpi-12) le dise.
+<a id="etape-5-deja"></a>
+### La fenêtre était déjà paramétrable — aucun point d'entrée ne l'exposait
+
+`[1,2,3,4,5,6]` n'était qu'un **défaut** de `RiftboundDeckAnalyse`. Le paramètre traversait déjà
+`DeckAnalyseService::compute($deck, ?$parameters)` et `RiftboundAnalysisWindow::$turns` ; il
+manquait seulement une option de commande. `app:deck:analyse --turns=1-12` la donne, sur le modèle
+exact de `--on-the-draw` — **vide par défaut**, parce que l'analyseur possède ses défauts ancrés
+dans les règles et qu'en écrire un second dans la commande ferait deux endroits à tenir d'accord.
+
+Découvert en essayant de mesurer : l'élargissement était impossible depuis l'extérieur.
+
+<a id="etape-5-horizons"></a>
+### Ce qu'elle a réveillé : il y a **deux** horizons, et le KPI 12 n'en surveillait qu'un
+
+| Horizon | Atteint au tour | Ce qui se passe au-delà |
+|---|---|---|
+| main deck épuisé (39 cartes, `4 + T` vues) | **T35** | les réponses sont **fausses** — 431.2 recycle le trash |
+| **rune deck épuisé** (12 runes, `2 × T`) | **T6** | les réponses sont **vraies mais figées** |
+
+Mesuré : `exhaustionTurn` est **`null` sur les 34 decks** et `validThroughTurn` valait **6
+partout** — c'est-à-dire qu'il ne faisait que répéter le dernier tour de la fenêtre. Il ne disait
+rien. Pendant ce temps le Rune Deck était vidé au tour 6 sur tous les decks et **rien ne le
+signalait** : le dernier tour analysé était exactement le premier tour saturé, et les deux
+coïncidant, personne ne l'a vu.
+
+**Le KPI 4 était déjà muet à l'intérieur de la fenêtre** : au tour 5, 96 % de ses chemins ne
+distinguent aucun deck ; au tour 6, **100 %**. Une fois les 12 runes channelées, « quelle est la
+probabilité d'avoir k runes de couleur X » n'a plus d'aléa — c'est « le deck en contient-il k ».
+
+`validThroughTurn` prend désormais le **minimum des deux**, et `runeHorizonTurn` dit lequel a
+borné. Détail et bornes : [KPI 12](kpi-draw.md#kpi-12-horizons).
+
+<a id="etape-5-garde"></a>
+### Le garde, comme le cadrage l'exigeait
+
+Sur une fenêtre T1–T12, **62 champs indexés par tour gèlent** et 52 continuent de bouger. Le garde
+balaie les 62 et exige pour chacun l'une de **deux** raisons déclarées : le champ est fonction du
+nombre de runes, ou il est saturé à 0/1. Une troisième raison fait échouer le test, avec le chemin.
+
+La liste des feuilles bornées par les runes est **déclarée, pas devinée sur le nom** :
+`affordableCopies`, `bestRatio`, `reachableCost`, `playableCopies` ne portent pas le mot « rune »
+et répondent pourtant tous à « ce que je peux payer », tandis qu'`expectedMightInHand` — qui dépend
+des cartes vues — bouge bien au-delà. Un second garde vérifie que la liste n'est pas **trop
+large** : toute feuille déclarée doit réellement geler, sans quoi elle protégerait un gel qui
+n'existe plus.
+
+Trois mutations, trois rouges : un champ qui gèle sans être déclaré, une liste trop large, un KPI
+qui se met à geler pour une raison nouvelle. Une quatrième mutation était passée au vert au premier
+essai — le harnais filtrait sur un nom que le second test ne portait pas, donc il n'était pas
+exécuté. Le garde n'était pas faible ; la façon de le mettre à l'épreuve l'était.
+
+<a id="etape-5-baseline"></a>
+### La remesure, et un diff qui n'est pas un horodatage
+
+384 valeurs remesurées, 0 écart. La ligne de base gagne **un chemin** — `deckExhaustion.runeHorizonTurn`
+— et **aucune distribution existante ne bouge** : 1 ajout, 0 retrait, 0 déplacement. Ce diff-là se
+commite, contrairement à [ceux qui se réduisent à `generatedAt`](corpus-baseline.md#diff-horodatage).
+
+Le nouveau chemin est **plat à 6 sur les 34 listes**, et cette platitude est correcte : l'horizon
+des runes est une propriété du jeu — 12 runes, 2 par tour — pas d'un deck. Il rejoint les chemins
+plats pour la même raison que le KPI 5.
+
+<a id="etape-5-reste"></a>
+### Ce qui reste ouvert
+
+Le cadrage citait trois choses qui butent sur la fenêtre. Une seule est traitée :
+
+- le **`recycle`** (416.1.a, 33 occurrences dans l'AST) remet des cartes en fond de deck, hors de
+  portée sur 10 cartes vues. Élargir la fenêtre ne le résout pas — les cartes recyclées sont
+  atteignables *en principe*, mais aucune probabilité ne les compte ;
+- le **burn out** (431.2) reste jamais atteint sur le corpus ;
+- le deck Zed reste la construction qui en approche le plus ([`usage-bound.md`](usage-bound.md#burn)).
 
 <a id="etape-6"></a>
 ## Étape 6 — simulation, périmètre 1 : **mains et mulligan** — recadrée
@@ -542,7 +872,12 @@ dépasse cette étape, puisque **le mulligan qu'on mesure est celui que le moteu
 
 
 <a id="etape-7"></a>
-## Étape 7 — les piles que chaque KPI lit — **KPI corrigés, garde à écrire**
+## Étape 7 — les piles que chaque KPI lit — **livrée** (2026-08-09)
+
+> **L'état de cette section était périmé** : elle s'annonçait « garde à écrire » alors que son
+> corps décrit le garde comme écrit, et que `RiftboundNeverDrawnPilesTest` existe, passe et
+> couvre 50 cas depuis le commit `a34a1a8`. Vérifié et corrigé le 2026-08-09, avec
+> [deux affirmations](#etape-7-verif) que la vérification a démenties.
 
 > **Hors prompt d'origine.** Cette étape est née d'un deck : `Leblanc Tempo Primer`, dont le
 > Champion Legend `Deceiver` fabrique un jeton Reflection à chaque conquête — le plan entier de
@@ -660,12 +995,45 @@ la mutation empêche.
 `conditionalCards` bouge sur **12 decks sur 28** au passage 3.1 → 3.2 : le correctif est
 mesurable, là où la structure le prédisait.
 
-`ceiling`, lui, ne bouge sur **aucun**, et ce n'est pas un défaut : **aucune des 421 cartes
-legend/champion du corpus ne porte de pioche inconditionnelle**. Pour un Legend c'est
-structurel — il ne résout jamais (174.2), donc ses capacités sont activées ou déclenchées par
-construction. Pour un Chosen Champion c'est un fait de pool, qu'une extension peut démentir.
-Cette branche reste donc gardée par la fixture seule, et **demander un deck pour la prouver
-serait demander l'impossible** — ce qui a été fait avant d'être vérifié.
+`ceiling`, lui, ne bouge sur **aucun**, et ce n'est pas un défaut : **aucune des 412 cartes
+legend/champion du corpus ne porte de pioche inconditionnelle**. Cette branche reste donc gardée
+par la fixture seule, et **demander un deck pour la prouver serait demander l'impossible** — ce qui
+a été fait avant d'être vérifié.
+
+<a id="etape-7-verif"></a>
+### Ce que la vérification du 2026-08-09 a démenti
+
+**Deux affirmations de cette section étaient fausses**, et la seconde l'était dans le sens qui
+compte — elle annonçait un risque qui n'existe pas.
+
+| Affirmé | Mesuré |
+|---|---|
+| « 421 cartes legend/champion » | **412** (117 legend + 295 champions unités) |
+| « pour un Chosen Champion c'est un fait de pool, qu'une extension peut démentir » | **structurel aussi**, pour une autre raison que le Legend |
+
+`unconditionalDraw` ne compte que les capacités `spell_effect` **sans condition**
+(`RiftboundRecursionProfiler::collectUnconditionalDraw`). Or `spell_effect` n'apparaît que sur les
+cartes de type `spell` : **233 sur 233, et zéro sur les 1 178 autres artefacts** — ni unité, ni
+legend, ni gear, ni battlefield, ni rune.
+
+Un Chosen Champion est toujours une **unité** (103.2.a ; les 9 cartes à supertype `champion` qui ne
+sont pas des unités sont des Champion **Legends**, et vont dans l'autre pile). Une unité ne résout
+pas en effet : ce qu'elle fait en arrivant est un **déclenchement**, que ce KPI exclut délibérément.
+Aucune extension ne peut donc démentir cette branche sans changer le type d'un Chosen Champion, ce
+que les règles interdisent.
+
+La distinction vaut d'être gardée parce que c'est celle que tout ce dossier traque : « aucun deck
+ne le montre » et « le modèle ne peut pas le montrer » ne se gardent pas de la même façon.
+
+**Et un reste de code mort, trouvé au passage** : le garde construisait `RiftboundSupplyKpi` avec
+deux arguments là où le constructeur n'en prend qu'un — PHP ignore l'excédent en silence, donc rien
+n'échouait et la ligne donnait à croire que ce KPI avait besoin d'un `Hypergeometric`. Supprimé.
+
+Ce n'était pas invisible pour autant : l'erreur était **gelée dans `phpstan-baseline.neon`**, et
+c'est le baseline qui a signalé le correctif — l'ignore ne matchant plus, PHPStan a échoué sur
+l'ignore inutile. La dette frozen passe de **641 à 640**, ce qui est le sens dans lequel elle a le
+droit de bouger (`CLAUDE.md` : un baseline qui grossit est un défaut introduit, un qui rétrécit est
+une dette remboursée).
 
 ### Ce que le garde ne dit pas
 

@@ -107,10 +107,56 @@ saturent à 1,0 et la ligne se lit comme un deck extraordinairement consistant.
 l'analyse est vrai.
 
 `exhaustionTurn` vaut `null` quand la fenêtre n'y arrive jamais, ce qui est le cas ordinaire :
-sur les 18 listes aux paramètres par défaut, **aucune** ne s'épuise (29 cartes restantes au T6
+sur les 34 listes aux paramètres par défaut, **aucune** ne s'épuise (29 cartes restantes au T6
 sur 39). Le KPI est neutre quand il doit l'être. Il ne bouge que par `extraDrawsByTurn` — et
 c'est le sujet de [les boucles de ressources](limits.md#boucles-de-ressources) : sur un deck construit pour se vider, ce paramètre cesse d'être une
 hypothèse d'appelant.
+
+<a id="kpi-12-horizons"></a>
+### Deux horizons, pas un — et le plus proche est celui des runes
+
+Le main deck n'est pas la seule pile qui se vide. Le **Rune Deck** en compte 12 (103.3.a) et le
+channelling en sort 2 par tour (315.3.b) : il est donc épuisé au **tour 6**, quand le main deck en
+demanderait 35. `runeHorizonTurn` porte ce second horizon, et `validThroughTurn` est le **minimum
+des deux**.
+
+**Les deux ne sont pas de même nature, et c'est ce qui décide de la borne :**
+
+| Horizon | Ce qui se passe au-delà | Borne |
+|---|---|---|
+| main deck épuisé | les réponses sont **fausses** — 431.2 recycle le trash, la pile est une autre | `exhaustionTurn − 1` |
+| **rune deck épuisé** | les réponses sont **vraies mais figées** — `runesChannelled` ne bouge plus | `runeHorizonTurn`, le tour même |
+
+L'horizon des runes borne **au tour même** parce qu'au tour 6 le channelling finit : les réponses
+de ressources y sont encore exactes. C'est à partir du tour 7 qu'elles gèlent.
+
+**Une ressource ajoutée ne repousse pas cet horizon.** Une carte qui dit « [Add] a Power » ne
+touche pas au Rune Deck (166.1, 168) : elle remplit le Rune Pool. L'horizon se lit donc sur
+`RiftboundAnalysisWindow::channelledFromDeck()`, le channelling seul, et non sur
+`runesChannelled()` qui additionne les deux.
+
+`runeHorizonTurn` vaut **6 sur les 34 listes du corpus**, et cette platitude est correcte : c'est
+une propriété du jeu — 12 runes, 2 par tour — pas une propriété d'un deck. Elle rejoint les
+[chemins plats](corpus-baseline.md) pour la même raison que le KPI 5.
+
+<a id="kpi-12-gel"></a>
+### Ce que ça change quand on élargit la fenêtre
+
+`app:deck:analyse --turns=1-12` existe pour rendre visible ce qui se passe après l'horizon. Ce
+n'est pas une extension de validité : **62 champs indexés par tour gèlent** entre le tour 6 et le
+tour 12, contre 52 qui continuent de bouger.
+
+Les gelés le sont pour deux raisons seulement, et un test de corpus l'exige :
+
+- **ils sont fonction du nombre de runes** — `affordableCopies`, `bestRatio`, `reachableCost`,
+  `playableCopies` ne portent pas le mot « rune » et répondent pourtant tous à « ce que je peux
+  payer » ;
+- **ils sont saturés** à 0 ou 1 : une probabilité qui a atteint sa borne ne peut plus bouger, et
+  ça n'a rien à voir avec la fenêtre.
+
+Un champ qui gèlerait pour une troisième raison fait échouer le garde, avec son chemin. Sans lui,
+un lecteur d'une analyse T1–T12 verrait une suite de nombres parfaitement stables et pourrait y
+lire « ce deck est très consistant en fin de partie ».
 
 <a id="kpi-14"></a>
 ## KPI 14 — la courbe de coûts

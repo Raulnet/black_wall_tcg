@@ -40,6 +40,7 @@
 | [`kpi-permission.md`](kpi-permission.md) | KPI 20, 22, 25 — les **permissions** : tour adverse, Legend, légalité | `RiftboundPermissionKpi` |
 | [`usage-bound.md`](usage-bound.md) | `maxUses` : trash, récursion, Flow, Burn — **pas une probabilité** | `RiftboundUsageBound` |
 | [`corpus-baseline.md`](corpus-baseline.md) | La **distribution du corpus** : ce que 26 listes font sur chaque champ, et pourquoi c'est le seul seuil autorisé | `Core\Deck\Baseline\*` |
+| [`classification.md`](classification.md) | **Profil, plan, forme** : ce qui est dérivé des KPI et comment chaque nombre se calcule — aucun KPI de plus | `Service\DeckAnalyse\*` |
 | [`limits.md`](limits.md) | Décisions de conception, points ouverts, boucles de ressources | — |
 | [`verification.md`](verification.md) | Comment c'est vérifié, et ce que ça a trouvé | — |
 | [`roadmap.md`](roadmap.md) | Les étapes 0 à 6, ce qui est livré et ce qui ne l'est pas | — |

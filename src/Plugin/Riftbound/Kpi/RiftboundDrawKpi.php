@@ -291,6 +291,7 @@ final class RiftboundDrawKpi
      * @return array{
      *     mainDeckSize: int,
      *     exhaustionTurn: int|null,
+     *     runeHorizonTurn: int|null,
      *     validThroughTurn: int,
      *     byTurn: array<int, array{cardsSeen: int, remaining: int, exhausted: bool}>
      * }
@@ -299,6 +300,7 @@ final class RiftboundDrawKpi
     {
         $byTurn = [];
         $exhaustionTurn = null;
+        $runeHorizonTurn = null;
 
         foreach ($window->turns as $turn) {
             $seen = $window->cardsSeen($turn);
@@ -306,6 +308,13 @@ final class RiftboundDrawKpi
 
             if ($exhausted && $exhaustionTurn === null) {
                 $exhaustionTurn = $turn;
+            }
+
+            // Le second horizon : le tour où le channelling finit de vider le Rune Deck. Il se
+            // lit sur le channelling SEUL — `runesChannelled()` y ajoute les ressources qu'une
+            // carte apporte (KPI 27), et celles-là ne viennent pas de la pile de 12.
+            if ($runeHorizonTurn === null && $window->channelledFromDeck($turn) >= $window->runeDeckSize) {
+                $runeHorizonTurn = $turn;
             }
 
             $byTurn[$turn] = [
@@ -318,7 +327,8 @@ final class RiftboundDrawKpi
         return [
             'mainDeckSize' => $window->mainDeckSize,
             'exhaustionTurn' => $exhaustionTurn,
-            'validThroughTurn' => $this->lastValidTurn($window, $exhaustionTurn),
+            'runeHorizonTurn' => $runeHorizonTurn,
+            'validThroughTurn' => $this->lastValidTurn($window, $exhaustionTurn, $runeHorizonTurn),
             'byTurn' => $byTurn,
         ];
     }
@@ -329,23 +339,33 @@ final class RiftboundDrawKpi
      * valid behind it, and `validThroughTurn` then sits one turn *below* the window, which is
      * the honest way to say "none of this holds".
      */
-    private function lastValidTurn(RiftboundAnalysisWindow $window, ?int $exhaustionTurn): int
-    {
+    private function lastValidTurn(
+        RiftboundAnalysisWindow $window,
+        ?int $exhaustionTurn,
+        ?int $runeHorizonTurn,
+    ): int {
         $turns = $window->turns;
-        $last = $turns === [] ? 0 : (int) end($turns);
+        $valid = $turns === [] ? 0 : (int) end($turns);
 
-        if ($exhaustionTurn === null) {
-            return $last;
-        }
-
-        $valid = $exhaustionTurn - 1;
-        foreach ($turns as $turn) {
-            if ($turn < $exhaustionTurn) {
-                $valid = $turn;
+        if ($exhaustionTurn !== null) {
+            $before = $exhaustionTurn - 1;
+            foreach ($turns as $turn) {
+                if ($turn < $exhaustionTurn) {
+                    $before = $turn;
+                }
             }
+
+            $valid = min($valid, $before, $exhaustionTurn - 1);
         }
 
-        return min($valid, $exhaustionTurn - 1);
+        // L'horizon des runes borne **au tour même**, pas au tour d'avant : au tour où le
+        // channelling finit, les réponses de ressources sont encore exactes. C'est à partir du
+        // tour suivant qu'elles cessent de bouger.
+        if ($runeHorizonTurn !== null) {
+            $valid = min($valid, $runeHorizonTurn);
+        }
+
+        return $valid;
     }
 
     /**
