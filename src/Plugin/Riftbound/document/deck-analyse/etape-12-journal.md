@@ -23,9 +23,15 @@ attendait sans le savoir, et c'est ce que `PROJECT_GUIDELINES.md` §5.3 spécifi
 ## Reprise — mesurer, pas se souvenir
 
 ```bash
-make start && make test && make stan
+make start && make test && make stan   # 825 tests, PHPStan propre, baseline à 771
 make ast-report LIMIT=5     # unresolved 0, unparsed 0, gaps : 2 sites SILENT_DISCARD connus
 git log --oneline -8
+
+# L'index n'est pas versionné et dérive des artefacts : le reconstruire APRÈS tout
+# `riftbound:ast:generate`, sinon les appariements décrivent un corpus qui n'existe plus.
+php bin/console riftbound:index:build          # 1 180 cartes, 53 clefs provides, 49 requires
+php bin/console riftbound:deck:interactions    # 34 decks : trigger 55, cost 67, le reste à 0
+php bin/console riftbound:deck:interactions --deck="Zed Lex 1" --detail   # + ce que ça rend
 ```
 
 | # | Tâche | État |
@@ -35,8 +41,8 @@ git log --oneline -8
 | [1b](#t1b) | L'**index** lui-même : une passe O(n) sur le pool | **fait** (2026-08-08) |
 | [2](#t2) | Dériver les interactions d'un deck **par lookup**, et **compter** | **fait** (2026-08-08) |
 | [3](#t3) | Le **multiplicateur**, et pourquoi c'est un plafond | **fait** (2026-08-08) |
-| [4](#t4) | Ce que la chaîne **rend**, en unités comptables | à faire |
-| [5](#t5) | Les gardes, et la remesure | à faire |
+| [4](#t4) | Ce que la chaîne **rend**, en unités comptables | **fait** (2026-08-09) |
+| [5](#t5) | Les gardes, et la remesure | **fait** (2026-08-09) |
 
 ---
 
@@ -435,26 +441,196 @@ n'en offre pas le moyen.
 ---
 
 <a id="t4"></a>
-## 4. Ce que la chaîne rend — à faire
+## 4. Ce que la chaîne rend — **fait** (2026-08-09)
 
-- [ ] En **unités comptables** : pioches, défausses, coût réduit, exécutions supplémentaires.
-- [ ] **Pas de Might**, et pas d'agrégat de natures différentes : trois pioches et trois défausses
-      sont deux chiffres, jamais une note.
-- [ ] Une défausse est un **coût** ici (`cost_gated`), donc un rendement net se dit en deux
+**Livré** : `ChainYield`, branché dans `RiftboundDeckInteractions` et affiché par
+`riftbound:deck:interactions --detail`. Le cas de référence rend **3 pioches et 3 défausses**,
+le chiffre que le cadrage annonçait — et deux nombres, jamais un.
+
+```
+event:move_completed  ≤5  ogn-173-298, ogn-199-298  →  ogn-185-298, sfd-130-221, ven-095-166
+                          ↳ gagne create_object 5 draw 5 · paie burn 5 discard 5
+                            · non chiffré modifier:increase
+```
+
+Sur les 34 listes : **55 appariements d'événement, et tous les 55 rendent au moins une unité**
+(383 unités gagnées, 88 payées). **17** en rendent des deux côtés à la fois, et **21** portent au
+moins une raison non chiffrée.
+
+| Colonne | Total | Ce qui la remplit |
+|---|---|---|
+| gagné | 383 | `draw` 83, `create_object` 56, `deal_damage` 40, `move` 30, `ready` 26, `channel` 25 |
+| payé | 88 | `discard` 21, `recycle` 15, `banish` 14, `burn` 14, `resource:power` 11, `resource:energy` 9 |
+| non chiffré | 31 | `modifier:*` 26 (Might, mots-clés), `determiner:each` 3, `factor:for_each` 1, `activate_triggers` 1 |
+
+Sur le corpus entier, **550 cartes surveillent un événement** : 453 rendent au moins une unité
+chiffrée, 95 ne rendent que des raisons nommées, et **2 ne rendent rien du tout** — `The List` et
+`Fallen Feline`, dont la capacité déclenchée *nomme* un tag ou un sort. Nommer n'est pas une unité
+comptable, et ce qui dépend du nom vit dans une capacité statique. C'est une réponse, pas un trou.
+
+- [x] En **unités comptables** : pioches, défausses, coût écarté, exécutions.
+- [x] **Pas de Might**, et pas d'agrégat de natures différentes : trois pioches et trois défausses
+      sont deux chiffres, jamais une note. Le payload n'a **aucun champ scalaire** où un score
+      pourrait se loger, et un test l'affirme structurellement — le même garde que l'absence de
+      `severity` dans la ligne de base de corpus.
+- [x] Une défausse est un **coût** ici (`cost_gated`), donc un rendement net se dit en deux
       colonnes, pas en une soustraction — une carte défaussée n'est pas une carte piochée en moins,
       elle atterrit dans une zone que trois autres cartes du même deck exploitent.
+
+<a id="t4-un"></a>
+### Ce qui n'est pas chiffrable ne vaut surtout pas 1
+
+C'est la décision qui structure toute la classe. Un facteur inconnu — `for_each` (un compte de
+plateau), un `repeat` borné par une **condition** et non par un compte, un montant `stat_ref` —
+rend **tout son sous-arbre** non chiffré, et la raison est comptée dans `unpriced`.
+
+`Dazzling Aurora` en est le cas net : « reveal cards from the top of your Main Deck **until you
+reveal a unit**. Play it, ignoring its cost ». Le `play` et le coût écarté sont chiffrés, `reveal`
+n'apparaît nulle part, et `factor:repeat` est nommé. Lui donner 1 publierait un nombre qui ne
+serait **ni un plancher ni un plafond** — c'est-à-dire rien du tout, mais qui se lirait.
+
+C'est le même aveu que les deux sites `SILENT_DISCARD` de `report-gaps`, et il obéit à la même
+règle : le nombre de raisons non chiffrées doit **baisser**, et une raison ne se supprime jamais
+pour faire propre.
+
+<a id="t4-cout"></a>
+### Un coût écarté se compte en écarts, jamais en points
+
+Quinze cartes du corpus jouent une autre carte « ignoring its cost ». La tentation est de chiffrer
+l'économie en Energy — et ce serait chiffrer le **coût imprimé d'une autre carte**, ce que
+l'[étape 11](roadmap.md#etape-11) a précisément démonté. L'unité est donc `cost_waived:{all|energy}`,
+comptée en écarts.
+
+Un `cost_modifier` (« your next card costs 2 less ») n'est pas chiffré non plus, pour une raison
+supplémentaire qui vaut d'être écrite : sa `direction` peut valoir `increase`. Sur les 3 du corpus,
+`unl-219-219` **augmente** le coût de l'adversaire — le chiffrer en gain compterait une taxe
+imposée à l'autre siège comme un cadeau fait à soi-même.
+
+<a id="t4-branche"></a>
+### La branche qui manquait, trouvée par une carte et non par une lecture de code
+
+`Hwei, Brooding Painter` : « draw 1, then discard 1. Then, based on the discarded card's type:
+Spell — Draw 1. Gear — Ready up to 2 runes. Unit — Give me +3 Might. »
+
+Il rendait **2 unités au lieu de 4**. Les branches d'un `type_branch` sont des enveloppes
+`{cardTypeId, effect}` et non des effets : passées telles quelles à la descente, elles étaient
+**silencieusement perdues**. Zéro diagnostic, zéro erreur — la forme de perte exacte contre
+laquelle `docs/CARDAST.md` met en garde, et que seule la lecture du résultat d'une carte réelle
+montre.
+
+Corrigé, la carte rend `draw 2`, `discard 1`, `ready 2` (le `up to 2` compte pour 2 : un plafond
+prend la borne haute d'un choix), et le Might sort en `modifier:increase`. **Toutes les branches
+comptent, chacune dans sa colonne** — c'est la règle de la [tâche 3](#t3) appliquée telle quelle,
+et « pioche 1 ou tue 1 » sort à `draw 1` **et** `kill 1`, deux plafonds de colonne exacts qu'aucune
+partie ne réalisera ensemble.
+
+<a id="t4-defaut"></a>
+### Le `default` a servi avant d'être un garde
+
+La descente ne traite que les formes que le corpus montre : tout autre `kind` sort en
+`node:{kind}` dans `unpriced`, plutôt que d'être deviné. Écrit comme un filet, il a trouvé deux
+formes que le recensement préalable avait manquées — `domain_branch` (`Twisted Fate, Gambler`) et
+`action_exemption` (`Safety Inspector`) — et il est désormais **un test de corpus** : le relevé
+`node:` doit rester vide sur les 1 180 artefacts, donc un genre de nœud apporté par une extension
+échoue ici au lieu de disparaître d'un compte.
+
+Un second balayage tient les **unités** contre leurs vocabulaires fermés — l'`EffectDictionary`
+pour ce qui est joué, les `kind` de `CostNode` **lus dans le schéma** pour ce qui est payé. Sans
+lui, un `draws` au pluriel ouvrirait une colonne de plus que personne ne remarquerait : deux
+colonnes voisines sont indiscernables d'une seule bien remplie.
+
+<a id="t4-divergence"></a>
+### Deux dérivations du même fait, encore — et la même correction
+
+La [tâche 3](#t3-zero) avait trouvé deux appariements « ≤0 » parce que l'index comptait les verbes
+payés en coût et que le plafond ne lisait que les effets joués. **Le même défaut s'est reproduit au
+nœud suivant**, sous une autre forme : `ChainYield` ne lisait que les capacités déclenchées de
+**premier niveau**, alors que l'index balaie tout l'artefact et déclare consommateur quiconque
+porte `trigger.events`.
+
+Conséquence mesurée : 2 appariements affichaient un plafond de 2 ou 5 pour un rendement **vide** —
+`Baccai Witherclaw` et `Noxian Emissary`, dont le `[Deathknell]` vit sous une capacité `static`
+conditionnée par `[Empowered]`. La règle de balayage est maintenant la même des deux côtés, et
+c'est écrit dans le docblock des deux classes : `Baccai Witherclaw` rend `channel 4` sur un plafond
+de 2.
+
+La leçon générale, deux fois payée : **deux lectures du même artefact doivent partager leur
+règle, ou elles divergeront en silence.** Aucun rapport ne voit ce défaut-là — les trois de
+`ast-report` lisent ce que la grammaire a perdu, pas ce que deux lecteurs en tirent
+différemment.
 
 ---
 
 <a id="t5"></a>
-## 5. Les gardes, et la remesure — à faire
+## 5. Les gardes, et la remesure — **fait** (2026-08-09)
 
-- [ ] Le couple `Traveling Merchant` × `Ride the Wind` rend 3, et un garde le dit en valeur.
-- [ ] Un balayage, pas une liste : toute chaîne dérivée passe le garde, donc la suivante est
-      couverte dès que le corpus l'apporte.
-- [ ] Vérification **par mutation** — la discipline que l'étape 11 a payée six fois.
-- [ ] `make deck-remeasure` puis `make deck-baseline`. Un diff qui n'est que `generatedAt` se jette
-      ([la règle](corpus-baseline.md#diff-horodatage)).
+**Livré** : `RiftboundChainDerivationTest` (le couple de bout en bout) et deux balayages de corpus
+dans `InteractionIndexTest`. `make test` passe de 810 à **825 tests**, PHPStan reste propre.
+
+- [x] Le couple `Traveling Merchant` × `Ride the Wind` rend 3, et un garde le dit **en valeur** :
+      plafond 3, `draw 3`, `discard 3`, chacun vérifié séparément.
+- [x] Un balayage, pas une liste — **617 couples (carte, événement)** vérifiés, voir
+      [ci-dessous](#t5-balayage).
+- [x] Vérification **par mutation**, [trois pour la tâche 4](#t5-mutation) et trois pour celle-ci.
+- [x] `make deck-remeasure` : **384 valeurs, 0 écart**. `make deck-baseline` : le diff n'était que
+      `generatedAt`, donc jeté ([la règle](corpus-baseline.md#diff-horodatage)). Attendu — cette
+      étape ne touche aucun champ de KPI, et c'est justement ce qu'il fallait vérifier plutôt que
+      supposer.
+
+<a id="t5-bout-en-bout"></a>
+### Ce que les tests unitaires ne pouvaient pas voir
+
+Chaque maillon avait son test : l'index apparie, le plafond compte, le rendement chiffre, la
+dérivation de deck intersecte sur fixture. **Aucun ne vérifiait que les quatre s'accordent** — et
+c'est exactement là que l'étape s'est trompée deux fois, aux tâches 3 et 4, sans qu'un seul test
+unitaire rougisse.
+
+`RiftboundChainDerivationTest` part donc de deux identifiants de cartes et ne demande que le
+résultat final. Il reconstruit l'index **en mémoire** plutôt que de lire
+`Resources/Knowledge/InteractionIndex.json` : ce fichier est un artefact généré, donc possiblement
+périmé, et un garde vert sur un index d'hier ne garde rien.
+
+Un second cas y tient la règle de composition : ajouter `Tideturner` (deux mouvements, aucun
+`ready`) porte le plafond à 5 et les deux nombres avec — la somme porte sur les fournisseurs
+d'**une même clef**, et additionner deux clefs reste impossible par construction.
+
+<a id="t5-balayage"></a>
+### Le balayage, et l'ensemble muet qu'il a fallu nommer
+
+Deux invariants sur les **617 couples (carte, événement)** que l'index déclare côté demande :
+
+| Invariant | Résultat | Ce qu'il attrape |
+|---|---|---|
+| tout consommateur est **vu** par le rendement (`watchers ≥ 1`) | 617/617 | la divergence de la [tâche 4](#t4-divergence) |
+| tout consommateur rend une unité **ou** nomme une raison | 615/617 | un rendement vide qui ne dit pas pourquoi |
+
+Le second a demandé une décision. Deux cartes ne rendent rien **et** ne nomment rien : `The List`
+et `Fallen Feline`, dont la capacité déclenchée *nomme* un tag ou un sort. C'est une réponse juste
+— nommer n'est pas une unité comptable, et ce qui dépend du nom vit dans une capacité statique.
+
+L'ensemble est donc écrit **en valeur** dans le test, pas sauté par une règle : un troisième
+consommateur muet fera rougir le garde et quelqu'un décidera s'il est du même genre ou s'il est
+une perte. Même contrat que `report-gaps`, qui vaut 2 et non 0 pour cette raison exacte.
+
+**Le balayage compare les deux dérivations par leur résultat**, jamais en refaisant le repérage :
+c'est pour ça que `ChainYield` publie `watchers`. Un test qui redérive la règle qu'il vérifie ne
+vérifie que lui-même — et la règle en question est précisément celle qui avait divergé.
+
+<a id="t5-mutation"></a>
+### Les six mutations, et ce que chacune devait faire rougir
+
+| Mutation | Attendu | Obtenu |
+|---|---|---|
+| une unité renommée (`create_object` → `create_objects`) | vocabulaire fermé rouge | 1 échec |
+| `domain_branch` retiré du dispatch | relevé `node:` rouge | 1 échec |
+| un facteur inconnu remplacé par 1 | `Dazzling Aurora` rouge | 1 échec |
+| le repérage redevient « premier niveau seulement » | balayage + bout-en-bout rouges | 2 échecs |
+| le rendement cesse de suivre le plafond | bout-en-bout rouge | 2 échecs |
+| nommer un tag devient une unité | ensemble muet rouge | 1 échec |
+
+Les trois dernières valident les gardes de cette tâche-ci ; les trois premières avaient validé
+ceux de la tâche 4. Aucune n'a été écrite après coup pour confirmer un test déjà vert : la
+quatrième rejoue exactement le défaut que la tâche 4 avait trouvé à la main, et elle rougit.
 
 ---
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Ast;
 
 use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
+use App\Plugin\Riftbound\Ast\Index\ChainYield;
 use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use App\Plugin\Riftbound\Ast\Index\EffectZoneMap;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndexBuilder;
@@ -168,6 +169,95 @@ final class InteractionIndexTest extends TestCase
                     $ceiling->forEvent($raw, $eventId)['ceiling'],
                     sprintf('%s est fournisseur de %s avec un plafond nul.', $cardId, $key),
                 );
+                ++$checked;
+            }
+        }
+
+        self::assertGreaterThan(100, $checked, 'Le balayage doit porter sur tout le pool.');
+    }
+
+    /**
+     * **Le versant demande du même accord, et il a coûté la même erreur.** L'index déclare une
+     * carte consommatrice dès qu'un nœud, **où qu'il soit dans l'artefact**, porte
+     * `trigger.events`. `ChainYield` ne lisait d'abord que les capacités déclenchées de premier
+     * niveau : deux appariements du corpus affichaient un plafond de 2 ou 5 pour un rendement
+     * vide — `Baccai Witherclaw` et `Noxian Emissary`, dont le `[Deathknell]` vit sous une
+     * capacité `static` conditionnée par `[Empowered]`.
+     *
+     * Le balayage compare les deux dérivations **par leur résultat** (`watchers`), et non en
+     * refaisant le repérage ici : un test qui redérive la règle qu'il vérifie ne vérifie que
+     * lui-même.
+     */
+    public function test_every_event_consumer_is_visible_to_the_yield(): void
+    {
+        $blind = [];
+        foreach ($this->eventConsumers() as [$cardId, $eventId, $rendered]) {
+            if ($rendered['watchers'] < 1) {
+                $blind[] = $cardId . ' / ' . $eventId;
+            }
+        }
+
+        self::assertSame([], $blind, 'L\'index les dit consommateurs, le rendement ne les voit pas.');
+    }
+
+    /**
+     * **Ce qui ne rend rien du tout est un ensemble nommé, pas une exception tolérée.**
+     *
+     * Deux consommateurs sur les 617 du corpus ne rendent aucune unité et ne nomment aucune
+     * raison : `The List` et `Fallen Feline`, dont la capacité déclenchée *nomme* un tag ou un
+     * sort. Nommer n'est pas une unité comptable et ce qui dépend du nom vit dans une capacité
+     * statique — c'est une réponse juste.
+     *
+     * L'ensemble est écrit ici en valeur plutôt que sauté par une règle : un troisième
+     * consommateur muet fera rougir ce test, et quelqu'un décidera s'il est du même genre ou
+     * s'il est une perte. C'est le contrat de `report-gaps`, qui vaut 2 et non 0 pour la même
+     * raison.
+     */
+    public function test_the_only_consumers_that_render_nothing_are_the_two_that_name_a_card(): void
+    {
+        $mute = [];
+        foreach ($this->eventConsumers() as [$cardId, $eventId, $rendered]) {
+            $said = $rendered['perOccurrence']['gains'] + $rendered['perOccurrence']['costs'] + $rendered['unpriced'];
+            if ($said === []) {
+                $mute[] = $cardId;
+            }
+        }
+
+        self::assertSame(['unl-138-219', 'ven-132-166'], array_values(array_unique($mute)));
+    }
+
+    /**
+     * Chaque couple (carte, événement) que l'index déclare demandeur, avec ce que le rendement
+     * en dit — 617 sur le corpus courant.
+     *
+     * @return \Generator<array{0: string, 1: string, 2: array{
+     *     watchers: int,
+     *     occurrences: int,
+     *     perOccurrence: array{gains: array<string, int>, costs: array<string, int>},
+     *     total: array{gains: array<string, int>, costs: array<string, int>},
+     *     unpriced: array<string, int>,
+     * }}>
+     */
+    private function eventConsumers(): \Generator
+    {
+        $yield = new ChainYield();
+        $checked = 0;
+
+        foreach (self::$index['requires'] as $key => $cardIds) {
+            if (!str_starts_with($key, 'event:')) {
+                continue;
+            }
+
+            $eventId = substr($key, \strlen('event:'));
+            foreach ($cardIds as $cardId) {
+                $raw = json_decode(
+                    (string) file_get_contents(self::KNOWLEDGE . '/CardAst/' . $cardId . '.json'),
+                    true,
+                );
+                self::assertIsArray($raw);
+
+                /** @var array<string, mixed> $raw */
+                yield [$cardId, $eventId, $yield->forTrigger($raw, $eventId, 1)];
                 ++$checked;
             }
         }

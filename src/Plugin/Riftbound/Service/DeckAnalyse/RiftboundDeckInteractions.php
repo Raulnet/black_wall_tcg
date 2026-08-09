@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\DeckAnalyse;
 
 use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
+use App\Plugin\Riftbound\Ast\Index\ChainYield;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 
 /**
@@ -32,6 +33,7 @@ final readonly class RiftboundDeckInteractions
     public function __construct(
         private InteractionIndex $index,
         private ChainCeiling $ceiling,
+        private ChainYield $yield,
         private RiftboundCardAstReader $astReader,
     ) {
     }
@@ -43,7 +45,9 @@ final readonly class RiftboundDeckInteractions
      *
      * @return array{
      *     pairings: list<array{key: string, nature: ?string, providers: list<string>,
-     *                            consumers: list<string>, ceiling: ?int}>,
+     *                            consumers: list<string>, ceiling: ?int,
+     *                            yield: array{gains: array<string, int>, costs: array<string, int>,
+     *                                          unpriced: array<string, int>}|null}>,
      *     selfPairings: list<array{key: string, nature: ?string, cards: list<string>}>,
      *     byNature: array<string, int>,
      *     unindexed: list<string>,
@@ -84,12 +88,16 @@ final readonly class RiftboundDeckInteractions
                 continue;
             }
 
+            $listed = $across === [] ? $consumers : $across;
+            $ceiling = $this->ceilingFor($key, $providers);
+
             $pairings[] = [
                 'key' => $key,
                 'nature' => $nature,
                 'providers' => $providers,
-                'consumers' => $across === [] ? $consumers : $across,
-                'ceiling' => $this->ceilingFor($key, $providers),
+                'consumers' => $listed,
+                'ceiling' => $ceiling,
+                'yield' => $this->yieldFor($key, $listed, $ceiling),
             ];
 
             if ($nature !== null) {
@@ -137,12 +145,75 @@ final readonly class RiftboundDeckInteractions
     }
 
     /**
+     * Ce que l'appariement **rend**, en unités comptables et sur toute la hauteur du plafond
+     * (étape 12 tâche 4).
+     *
+     * Chaque consommateur se déclenche à **chaque** occurrence de l'événement, donc son
+     * rendement par déclenchement est multiplié par le même plafond, puis les consommateurs
+     * s'additionnent **unité par unité** : trois pioches de deux cartes différentes restent des
+     * pioches. Ce qui n'est jamais additionné, c'est deux unités distinctes — `gains` et `costs`
+     * sont deux colonnes, et une défausse payée n'annule pas une pioche gagnée.
+     *
+     * `null` hors des clefs d'événement, pour la même raison que le plafond : une zone ou une
+     * ressource n'a pas de rendement par déclenchement, et rendre `[]` se lirait « rien ».
+     *
+     * @param list<string> $consumers
+     *
+     * @return array{gains: array<string, int>, costs: array<string, int>,
+     *                unpriced: array<string, int>}|null
+     */
+    private function yieldFor(string $key, array $consumers, ?int $ceiling): ?array
+    {
+        if ($ceiling === null) {
+            return null;
+        }
+
+        $eventId = substr($key, \strlen('event:'));
+        $totals = ['gains' => [], 'costs' => [], 'unpriced' => []];
+
+        foreach ($consumers as $cardId) {
+            $artifact = $this->astReader->read($cardId);
+            if ($artifact === null) {
+                continue;
+            }
+
+            $rendered = $this->yield->forTrigger($artifact, $eventId, $ceiling);
+            foreach (['gains', 'costs'] as $column) {
+                $totals[$column] = $this->merge($totals[$column], $rendered['total'][$column]);
+            }
+
+            $totals['unpriced'] = $this->merge($totals['unpriced'], $rendered['unpriced']);
+        }
+
+        return $totals;
+    }
+
+    /**
+     * @param array<string, int> $into
+     * @param array<string, int> $from
+     *
+     * @return array<string, int>
+     */
+    private function merge(array $into, array $from): array
+    {
+        foreach ($from as $unit => $count) {
+            $into[$unit] = ($into[$unit] ?? 0) + $count;
+        }
+
+        ksort($into);
+
+        return $into;
+    }
+
+    /**
      * Les clefs appariées qu'aucune nature ne réclame — vide aujourd'hui, et c'est le but :
      * un préfixe de clef ajouté à l'index sans être rattaché à une des cinq colonnes de §5.2
      * disparaîtrait du compte sans rien signaler.
      *
      * @param list<array{key: string, nature: ?string, providers: list<string>,
-     *                    consumers: list<string>, ceiling: ?int}> $pairings
+     *                    consumers: list<string>, ceiling: ?int,
+     *                    yield: array{gains: array<string, int>, costs: array<string, int>,
+     *                                  unpriced: array<string, int>}|null}> $pairings
      *
      * @return list<string>
      */

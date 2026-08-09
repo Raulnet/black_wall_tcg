@@ -116,7 +116,10 @@ final class RiftboundDeckInteractionsCommand extends Command
 
     /**
      * @param array{pairings: list<array{key: string, providers: list<string>,
-     *                                    consumers: list<string>, ceiling: ?int}>,
+     *                                    consumers: list<string>, ceiling: ?int,
+     *                                    yield: array{gains: array<string, int>,
+     *                                                  costs: array<string, int>,
+     *                                                  unpriced: array<string, int>}|null}>,
      *              selfPairings: list<array{key: string, cards: list<string>}>} $result
      */
     private function detail(SymfonyStyle $io, string $name, array $result): void
@@ -132,6 +135,11 @@ final class RiftboundDeckInteractionsCommand extends Command
                 implode(', ', $pairing['providers']),
                 implode(', ', $pairing['consumers']),
             ));
+
+            $rendered = self::rendered($pairing['yield']);
+            if ($rendered !== '') {
+                $io->writeln('  ' . str_repeat(' ', 30) . $rendered);
+            }
         }
 
         foreach ($result['selfPairings'] as $pairing) {
@@ -168,6 +176,44 @@ final class RiftboundDeckInteractionsCommand extends Command
         }
 
         return $ids;
+    }
+
+    /**
+     * Ce que l'appariement rend, **gagné d'un côté, payé de l'autre** (étape 12 tâche 4).
+     *
+     * Les deux listes ne sont jamais soustraites l'une de l'autre à l'affichage, parce qu'elles
+     * ne le sont pas dans le calcul : `Traveling Merchant` sur trois mouvements affiche
+     * « gagne draw 3 · paie discard 3 », deux nombres, et pas un rendement net de zéro qui
+     * effacerait trois cartes envoyées au trash — une zone que d'autres cartes du deck lisent.
+     *
+     * Ce que la couche n'a pas su chiffrer est affiché à la même ligne plutôt qu'omis : un
+     * compte qui tait ce qu'il ignore se lit comme un compte complet.
+     *
+     * @param array{gains: array<string, int>, costs: array<string, int>,
+     *               unpriced: array<string, int>}|null $rendered
+     */
+    private static function rendered(?array $rendered): string
+    {
+        if ($rendered === null) {
+            return '';
+        }
+
+        $parts = [];
+        foreach (['gagne' => $rendered['gains'], 'paie' => $rendered['costs']] as $label => $units) {
+            if ($units !== []) {
+                $parts[] = $label . ' ' . implode(' ', array_map(
+                    static fn (string $unit, int $count): string => $unit . ' ' . $count,
+                    array_keys($units),
+                    $units,
+                ));
+            }
+        }
+
+        if ($rendered['unpriced'] !== []) {
+            $parts[] = '<comment>non chiffré</comment> ' . implode(' ', array_keys($rendered['unpriced']));
+        }
+
+        return $parts === [] ? '' : '↳ ' . implode(' · ', $parts);
     }
 
     private static function short(string $nature): string

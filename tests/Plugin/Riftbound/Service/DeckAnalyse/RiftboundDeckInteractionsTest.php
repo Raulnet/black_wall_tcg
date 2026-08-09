@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\DeckAnalyse;
 
 use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
+use App\Plugin\Riftbound\Ast\Index\ChainYield;
 use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
@@ -161,6 +162,7 @@ final class RiftboundDeckInteractionsTest extends TestCase
         return (new RiftboundDeckInteractions(
             new InteractionIndex($this->indexPath),
             new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json')),
+            new ChainYield(),
             new RiftboundCardAstReader($this->emptyArtifactDir),
         ))->derive($deck);
     }
