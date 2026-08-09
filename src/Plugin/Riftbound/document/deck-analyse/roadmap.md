@@ -37,7 +37,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
-| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **en pause** (2026-08-08) — tâches 0 à 3 faites ; [pourquoi](#etape-10-pause), son entrée existe depuis la 12 |
+| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **reprise** (2026-08-09) — tâches 0 à 3b faites ; reste la [table croisée](#etape-10-croise) — [journal](etape-10-journal.md) |
 | [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **livrée** (2026-08-07) |
 | [12](#etape-12) | L'**index inversé** `provides`/`requires` — relier les cartes sans les comparer | **livrée** (2026-08-09) |
 
@@ -888,7 +888,7 @@ Le matchup est la couche 4 « Matchup & meta » de `PROJECT_GUIDELINES.md`, qui 
 sans jamais le déduire. Le déduire serait un verdict, et c'est l'interdit ci-dessous.
 
 <a id="etape-10-pause"></a>
-### En pause depuis le 2026-08-08 — il lui manque son entrée
+### La pause du 2026-08-08, et ce qu'elle a changé
 
 Les tâches 0 à 3 sont faites : le critère est [séparable et nommé](etape-10-journal.md#t1-noop), un
 [second critère](etape-10-journal.md#t2-mesure) mesure 0,43 là où le premier annonce 0,983, et le
@@ -899,10 +899,13 @@ l'archétype — celui-là reste un verdict déclaré — mais les **chaînes**,
 l'interaction de deux cartes et que l'AST porte déjà. L'étape demandait donc son entrée à un humain
 faute d'un inventaire à lire.
 
-L'[étape 12](#etape-12) produit cet inventaire. L'étape 10 reprend ensuite, et deux choses y
-changeront : la source du contenu d'un playbook, et son critère — qui devra mesurer une
-**distance** à une chaîne plutôt qu'une combo réunie, parce qu'une main tenant la moitié d'une
-chaîne plus un moteur de pioche est un garde légitime.
+L'[étape 12](#etape-12) a produit cet inventaire, et l'étape 10 a repris le 2026-08-09. Les deux
+choses annoncées ont changé : la source du contenu d'un playbook — qui **nomme** désormais une
+chaîne dérivée plutôt que d'en écrire les cartes — et son critère, qui mesure une **distance** à
+une chaîne plutôt qu'une combo réunie, parce qu'une main tenant la moitié d'une chaîne plus un
+moteur de pioche est un garde légitime. Mesuré sur `Zed Lex 1` : le critère universel garde la main
+95 % du temps, la chaîne est tenue des deux bouts **une fois sur sept**
+([journal](etape-10-journal.md#t3b-mesure)).
 
 <a id="etape-10-refuter"></a>
 ### Réfuter un playbook est permis ; l'ajuster sur un score ne l'est pas

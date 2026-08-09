@@ -8,8 +8,11 @@ use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Exception\GameSetupFailedException;
 use App\Plugin\Riftbound\Exception\MulliganPolicyViolationException;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\AtLeastOnePlayableCardCriterion;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\ChainDistanceCriterion;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog;
+use App\Plugin\Riftbound\Service\Simulation\ChainCriteriaFactory;
 use App\Plugin\Riftbound\Service\Simulation\MulliganMeasurement;
 use App\Plugin\Riftbound\Service\Simulation\MulliganMeasurementRunner;
 use App\Repository\DeckRepository;
@@ -53,6 +56,7 @@ final class RiftboundMeasureMulliganCommand extends Command
         private readonly DeckRepository $deckRepository,
         private readonly MulliganMeasurementRunner $runner,
         private readonly MulliganPolicyCatalog $policies,
+        private readonly ChainCriteriaFactory $chains,
     ) {
         parent::__construct();
     }
@@ -67,6 +71,17 @@ final class RiftboundMeasureMulliganCommand extends Command
         $this->addOption('mulligan2', null, InputOption::VALUE_REQUIRED, "Player 2's policy: {$names}, or positions like \"0,2\"");
         $this->addOption('runs', null, InputOption::VALUE_REQUIRED, 'How many matches to set up', (string) self::DEFAULT_RUNS);
         $this->addOption('seed', null, InputOption::VALUE_REQUIRED, 'First seed; run i uses seed + i', '0');
+        // Une clef de chaîne PAR SIÈGE, parce qu'une chaîne appartient à un deck : imposer celle
+        // du siège 0 au siège 1 mesurerait un deck contre le plan de l'autre. C'est la même
+        // raison qui fait que la politique est déjà par siège.
+        foreach ([1, 2] as $seat) {
+            $this->addOption(
+                'chain'.$seat,
+                null,
+                InputOption::VALUE_REQUIRED,
+                sprintf('Score player %d on a derived chain key instead (e.g. "event:move_completed")', $seat),
+            );
+        }
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -88,8 +103,19 @@ final class RiftboundMeasureMulliganCommand extends Command
             $deckTwo = $this->requireDeck($game, (string) $input->getOption('deck2'));
             $policies = $this->requirePolicies($input);
 
+            $curves = $this->requireChainCurves($input, [$deckOne, $deckTwo]);
+
             $startedAt = microtime(true);
-            $measurements = $this->runner->run($deckOne, $deckTwo, $policies, $runs, $seed);
+            $measurements = [];
+            // **Une passe par point de la courbe, sur la MÊME graine.** Ce sont donc exactement
+            // les mêmes parties, notées sous deux questions — la seule façon d'attribuer l'écart
+            // à la question plutôt qu'au tirage. Sans chaîne nommée, il n'y a qu'une passe et
+            // c'est le critère injecté qui répond, comme avant.
+            foreach ($this->criteriaPasses($curves) as $criteria) {
+                foreach ($this->runner->run($deckOne, $deckTwo, $policies, $runs, $seed, $criteria) as $measurement) {
+                    $measurements[] = $measurement;
+                }
+            }
             $elapsed = microtime(true) - $startedAt;
         } catch (\InvalidArgumentException|GameSetupFailedException|MulliganPolicyViolationException $e) {
             $io->error($e->getMessage());
@@ -122,11 +148,15 @@ final class RiftboundMeasureMulliganCommand extends Command
      */
     private function report(SymfonyStyle $io, MulliganMeasurement $m): void
     {
+        // **La paire politique × critère identifie la mesure**, jamais la politique seule : la
+        // diagonale est une tautologie, donc deux blocs qui n'afficheraient que la politique
+        // seraient indiscernables alors qu'ils répondent à deux questions.
         $io->section(sprintf(
-            'Seat %d — %s — policy "%s" — %s (%d runes on T1)',
+            'Seat %d — %s — policy "%s" × criterion "%s" — %s (%d runes on T1)',
             $m->seatIndex,
             $m->deckName,
             $m->policyName,
+            $m->criterionName,
             $m->side(),
             $m->runesAtTurnOne(),
         ));
@@ -147,15 +177,83 @@ final class RiftboundMeasureMulliganCommand extends Command
         }
         $rows[] = ['mean m', sprintf('%6.3f', $m->meanSetAside()), 'chosen, never imposed — no KPI gives this'];
         $rows[] = ['---', '---', '---'];
+
+        // **La forme close ne répond qu'à UNE question**, celle du KPI 11. La mettre en regard
+        // d'un critère de combo ou de chaîne afficherait un « écart » entre deux mesures qui ne
+        // mesurent pas la même chose — le genre de faux voisinage que ce dossier traque partout
+        // ailleurs. Un critère sans forme close le dit, plutôt que d'emprunter celle du voisin.
+        $comparable = $m->criterionName === AtLeastOnePlayableCardCriterion::NAME;
         $rows[] = [
-            'holds a play (T1)',
+            'hand satisfies it',
             sprintf('%6.4f', $m->keepableSimulated),
-            sprintf('closed form, same side, no mulligan: %.4f', $m->keepableClosedForm),
+            $comparable
+                ? sprintf('closed form, same side, no mulligan: %.4f', $m->keepableClosedForm)
+                : 'no closed form answers this criterion',
         ];
-        $rows[] = ['gap', sprintf('%+6.4f', $m->gapAgainstClosedForm()), 'not an error — two different questions'];
+
+        if ($comparable) {
+            $rows[] = ['gap', sprintf('%+6.4f', $m->gapAgainstClosedForm()), 'not an error — two different questions'];
+        }
 
         $io->table(['', 'measured', 'in regard'], $rows);
         $io->writeln(sprintf('  %d runs from seed %d.', $m->runs, $m->baseSeed));
+    }
+
+    /**
+     * La courbe de chaque siège qui en a nommé une — vide quand personne n'en nomme, et c'est le
+     * cas nominal : la mesure de l'étape 6 continue de répondre à sa question.
+     *
+     * @param list<Deck> $decks
+     *
+     * @return array<int, list<ChainDistanceCriterion>>
+     */
+    private function requireChainCurves(InputInterface $input, array $decks): array
+    {
+        $curves = [];
+        foreach ([0, 1] as $seat) {
+            $key = trim((string) ($input->getOption('chain'.($seat + 1)) ?? ''));
+            if ($key !== '') {
+                $curves[$seat] = $this->chains->curveFor($decks[$seat], $key);
+            }
+        }
+
+        return $curves;
+    }
+
+    /**
+     * Les passes à exécuter : une par point de courbe, chacune portant le critère de chaque siège
+     * à cette distance-là.
+     *
+     * Un siège dont la chaîne a moins de points que l'autre garde son **dernier** critère sur les
+     * passes suivantes plutôt que de retomber sur le critère injecté : mélanger deux questions
+     * dans une même passe produirait deux nombres de même forme qui ne se comparent pas, et le
+     * nom du critère est justement ce qui doit rester lisible ligne par ligne.
+     *
+     * @param array<int, list<ChainDistanceCriterion>> $curves
+     *
+     * @return list<array<int, ChainDistanceCriterion>>
+     */
+    private function criteriaPasses(array $curves): array
+    {
+        $points = 0;
+        foreach ($curves as $curve) {
+            $points = max($points, \count($curve));
+        }
+
+        if ($points === 0) {
+            return [[]];
+        }
+
+        $passes = [];
+        for ($i = 0; $i < $points; ++$i) {
+            $pass = [];
+            foreach ($curves as $seat => $curve) {
+                $pass[$seat] = $curve[$i] ?? $curve[\count($curve) - 1];
+            }
+            $passes[] = $pass;
+        }
+
+        return $passes;
     }
 
     private function requireDeck(Game $game, string $name): Deck

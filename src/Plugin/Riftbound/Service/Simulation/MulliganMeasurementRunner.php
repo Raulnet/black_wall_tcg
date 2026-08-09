@@ -58,13 +58,26 @@ final class MulliganMeasurementRunner
 
     /**
      * @param array<int, MulliganPolicy> $policies seat index => how that seat decides rule 117
+     * @param array<int, MulliganCriterion> $criteria seat index => the plan that seat's hand is
+     *                                     scored against, defaulting to the injected one. **Par
+     *                                     siège, et pas un pour la partie** : un critère de
+     *                                     chaîne nomme une chaîne d'un deck donné, donc l'imposer
+     *                                     aux deux sièges mesurerait un deck contre le plan de
+     *                                     l'autre. C'est aussi la forme dont la table croisée a
+     *                                     besoin — une politique d'un côté, un critère de l'autre
      *
      * @return list<MulliganMeasurement> one per seat **and per side of the turn order**, so four
      *                                   in a Duel — see `MulliganMeasurement` for why the sides
      *                                   are not averaged together
      */
-    public function run(Deck $deckOne, Deck $deckTwo, array $policies, int $runs, int $baseSeed): array
-    {
+    public function run(
+        Deck $deckOne,
+        Deck $deckTwo,
+        array $policies,
+        int $runs,
+        int $baseSeed,
+        array $criteria = [],
+    ): array {
         $decks = [$deckOne, $deckTwo];
         $compositions = [
             0 => $this->compositions->build($deckOne),
@@ -92,7 +105,8 @@ final class MulliganMeasurementRunner
                 ++$counted[$seat][$side];
                 $distribution[$seat][$side][$m] = ($distribution[$seat][$side][$m] ?? 0) + 1;
 
-                if ($this->handSatisfiesCriterion($result->game, $seat, $compositions[$seat], $result->firstPlayerIndex)) {
+                $criterion = $criteria[$seat] ?? $this->criterion;
+                if ($this->handSatisfiesCriterion($criterion, $result->game, $seat, $compositions[$seat], $result->firstPlayerIndex)) {
                     ++$held[$seat][$side];
                 }
             }
@@ -109,7 +123,7 @@ final class MulliganMeasurementRunner
                     seatIndex: $seat,
                     deckName: $decks[$seat]->getName() ?? sprintf('deck %d', $seat),
                     policyName: $policies[$seat]->name(),
-                    criterionName: $this->criterion->name(),
+                    criterionName: ($criteria[$seat] ?? $this->criterion)->name(),
                     onThePlay: $onThePlay,
                     runs: $seen,
                     baseSeed: $baseSeed,
@@ -135,6 +149,7 @@ final class MulliganMeasurementRunner
      * between a forecast and an outcome.
      */
     private function handSatisfiesCriterion(
+        MulliganCriterion $criterion,
         Boardgame $game,
         int $seat,
         RiftboundDeckComposition $composition,
@@ -142,7 +157,7 @@ final class MulliganMeasurementRunner
     ): bool {
         $view = $this->views->build($game, $seat, $composition, $firstPlayerIndex);
 
-        return $this->criterion->isSatisfied(
+        return $criterion->isSatisfied(
             $view->hand,
             $view->runesAtTurnOne,
             $this->topRunes($game, $seat, $composition, $view->runesAtTurnOne),

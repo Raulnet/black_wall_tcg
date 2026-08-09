@@ -13,13 +13,14 @@
 la [table croisée](roadmap.md#etape-10-croise), pas la diagonale — une politique mesurée contre son
 propre plan a raison par construction.
 
-> **En pause depuis le 2026-08-08, après la tâche 3.** Ce que l'étape supposait est faux : un plan
-> de deck ne s'écrit pas à la main, il se **dérive** — pas l'archétype, qui reste un verdict
-> déclaré, mais les **chaînes**, qui sont des faits sur l'interaction de deux cartes et que l'AST
-> porte déjà. L'[étape 12](roadmap.md#etape-12) produit cet inventaire ; celle-ci reprend après, et
-> deux choses y changeront : la **source** du contenu d'un playbook, et son critère, qui devra
-> mesurer une **distance** à une chaîne plutôt qu'une combo réunie. Rien de ce qui a été livré
-> n'est jeté — voir [le détail](roadmap.md#etape-10-pause).
+> **Mise en pause le 2026-08-08 après la tâche 3, reprise le 2026-08-09.** Ce que l'étape
+> supposait est faux : un plan de deck ne s'écrit pas à la main, il se **dérive** — pas
+> l'archétype, qui reste un verdict déclaré, mais les **chaînes**, qui sont des faits sur
+> l'interaction de deux cartes et que l'AST porte déjà. L'[étape 12](roadmap.md#etape-12) a produit
+> cet inventaire et est livrée ; les deux choses annoncées ont changé, et c'est la
+> [tâche 3b](#t3b) : la **source** du contenu d'un playbook, et son critère, qui mesure désormais
+> une **distance** à une chaîne au lieu d'une combo réunie. Rien de ce qui avait été livré n'est
+> jeté.
 
 <a id="reprise"></a>
 ## Reprise — mesurer, pas se souvenir
@@ -36,8 +37,9 @@ git log --oneline -8
 | [1](#t1) | Rendre le critère **séparable et nommé** — sans rien déplacer | **fait** (2026-08-08) — [no-op vérifié](#t1-noop) |
 | [2](#t2) | Un **second critère**, celui que le corpus réclame | **fait** (2026-08-08) — [0,983 contre 0,43](#t2-mesure) |
 | [3](#t3) | Le playbook **déclaré** | **fait** (2026-08-08) — [le format, pas les playbooks](#t3-ecrits) |
-| [4](#t4) | La table croisée | **en pause** — voir ci-dessous |
-| [5](#t5) | Les gardes, et la remesure | **en pause** |
+| [3b](#t3b) | La **distance à une chaîne** — le critère que l'étape 12 rend possible | **fait** (2026-08-09) — [la courbe](#t3b-mesure) |
+| [4](#t4) | La table croisée | à faire |
+| [5](#t5) | Les gardes, et la remesure | à faire |
 
 ---
 
@@ -342,6 +344,134 @@ de test.
 
 Le répertoire est donc vide de playbooks réels, et il est fait pour le rester longtemps : `ls`
 répond « aucun deck ne déclare de plan », ce qui est la vérité d'aujourd'hui.
+
+---
+
+<a id="t3b"></a>
+## 3b. La distance à une chaîne — **fait** (2026-08-09)
+
+**Livré** : `ChainDistanceCriterion`, `ChainCriteriaFactory`, `PlaybookEntry.chains`, et deux
+options `--chain1/--chain2` sur `riftbound:mulligan:measure`.
+
+```bash
+php bin/console riftbound:mulligan:measure --deck1="Zed Lex 1" --deck2="Zed Lex 1" \
+    --mulligan1=keep --mulligan2=keep --chain1="event:move_completed" --runs=40000
+```
+
+Deux décisions ont été prises en ouverture, et elles décident du reste.
+
+<a id="t3b-courbe"></a>
+### La distance se publie en courbe, parce qu'un seuil se choisirait
+
+Une chaîne n'est pas une combo. `HoldsComboPiecesCriterion` pose la question du KPI 6 — tous les
+groupes présents, oui ou non — et c'est bien le plan d'un deck combo. Mais une chaîne est une
+**interaction entre deux cartes**, et en tenir la moitié n'est pas en tenir zéro : la moitié plus
+un moteur de pioche est une garde légitime, ce que la mise en pause disait mot pour mot. Demander
+« réunie ? » à une chaîne jette la seule distinction qui compte.
+
+La réponse est donc une distance — et une distance se coupe quelque part, ce qui serait un seuil
+choisi, interdit ici. **Elle est donc publiée sur toute sa courbe** : un critère par valeur de `d`,
+chacun nommé, exactement la forme des `after[0..2]` des KPI 3 et 11 et celle de la distribution de
+m de l'[étape 6](roadmap.md#etape-6). Aucune ligne de code ne décide où couper.
+
+**Le dernier point de la courbe n'existe pas**, et c'est le garde qui rend la courbe honnête : une
+distance égale au nombre de rôles est satisfaite par toute main, main vide comprise. La publier
+produirait une colonne de 1,0 qui se lit comme un résultat. Refusée à la construction, pour la
+raison exacte qui fait refuser une combo sans groupe.
+
+**La distance se compte en rôles, jamais en cartes.** Une main tenant les *deux* fournisseurs et
+aucun consommateur tient deux cartes de la chaîne et ne peut pas la faire tourner : elle est à 1.
+Compter les cartes ferait paraître un deck qui joue quatre exemplaires d'une extrémité plus proche
+de son plan qu'un deck qui joue les deux — l'inverse du vrai.
+
+<a id="t3b-source"></a>
+### Le playbook nomme une chaîne **dérivée**, et c'est la ligne exacte de l'étape
+
+| Ce qui est | Qui le produit |
+|---|---|
+| *quelles* chaînes ce deck contient | l'index de l'étape 12 — ce sont des **faits** sur deux cartes |
+| *laquelle* il joue | le playbook, écrit par qui a lu le deck — c'est un **plan** |
+
+`PlaybookEntry.chains` porte donc des **clefs** (`event:move_completed`) et pas des listes de
+cartes. `ChainCriteriaFactory` résout la clef contre les appariements du deck, et **ne choisit
+jamais** : « la chaîne au plus haut plafond » serait commode et serait un verdict, le premier
+interdit de l'étape. Une clef que le deck ne porte pas est une erreur bruyante qui liste ce qu'il
+porte vraiment — se rabattre en silence mesurerait un plan que personne n'a déclaré, et le nom du
+critère l'aurait dit sans que personne le lise.
+
+Le loader, lui, lit les clefs sans les valider : il n'importe pas l'index, et une clef déclarée
+qu'un deck ne porte pas est une erreur de **plan**, pas de format. Elle se dit là où l'index
+existe, c'est-à-dire au moment de mesurer.
+
+<a id="t3b-mesure"></a>
+### La mesure sur `Zed Lex 1`, et sa validation en forme close
+
+Chaîne `event:move_completed` : `Ride the Wind` ×2 et `Tideturner` ×1 fournissent (3 cartes),
+`Traveling Merchant` ×3, `Shadow Order Disciple` ×3 et `Treasure Hunter` ×1 consomment (7 cartes).
+Politique `keep` des deux côtés, 40 000 parties, graine 7 :
+
+| Critère | en premier | en second | forme close |
+|---|---|---|---|
+| `chain_distance:…:d0` — les deux bouts | 0,1395 | 0,1301 | **0,1354** |
+| `chain_distance:…:d1` — au moins un bout | 0,7081 | 0,7103 | **0,7112** |
+| `at_least_one_playable_card` (publié) | 0,9531 | 0,9969 | 0,9539 / 0,9963 |
+
+La forme close est calculée à la main sur une main de 4 cartes tirée de 39, `a` = 3 et `b` = 7 :
+`1 − C(36,4)/C(39,4) − C(32,4)/C(39,4) + C(29,4)/C(39,4)` = 0,1354 pour `d0`, et
+`1 − C(29,4)/C(39,4)` = 0,7112 pour `d1`. Les deux côtés l'encadrent à moins de 2 σ.
+
+**La direction est celle que la [tâche 0](#t0-sature) annonçait** : un critère par plan ne peut que
+faire baisser un chiffre, puisqu'il ajoute une exigence à une main qui satisfaisait déjà la seule
+qu'on lui posait. Ici il le divise par sept. `Zed Lex 1` garde sa main 95 % du temps sous le
+critère universel et tient les deux bouts de sa chaîne **une fois sur sept**.
+
+<a id="t3b-cote"></a>
+### Ce que la mesure a trouvé et qui n'était pas la question : ce critère est **aveugle au côté**
+
+`d0` rend 0,1395 et 0,1301, `d1` rend 0,7081 et 0,7103 : les deux côtés de l'ordre du tour donnent
+le même nombre, au bruit près. C'est **par construction** — le critère ignore `resources` et
+`supply`, comme celui de la combo, parce qu'être près d'une chaîne est une question sur les cartes
+tenues et non sur le fait de les payer ce tour-ci.
+
+Là où `at_least_one_playable_card` sépare franchement les deux côtés (0,9531 contre 0,9969, la rune
+de 485.7), celui-ci ne le peut pas. **Ça ne dit pas que le côté n'a pas d'importance pour ce
+deck** — l'[étape 6](roadmap.md#etape-6) a mesuré qu'une rune déplace le mulligan moyen de 1,833 à
+1,444 — ça dit que *ce critère-là ne peut pas le voir*, ce qu'une politique, elle, pourrait. À
+noter avant la [table croisée](#t4), qui croisera précisément les deux.
+
+<a id="t3b-close"></a>
+### La forme close ne répond qu'à **une** question, et le rapport le dit maintenant
+
+`riftbound:mulligan:measure` affichait `keepableClosedForm` et un `gap` en regard de **tout**
+critère. Sous un critère de chaîne — ou de combo — c'est mettre en vis-à-vis deux mesures qui ne
+mesurent pas la même chose, et l'appeler « écart ». Corrigé : la colonne dit *« no closed form
+answers this criterion »*, et la ligne `gap` disparaît au lieu d'emprunter celle du voisin.
+
+L'en-tête de bloc porte désormais **la paire politique × critère**. Deux passes qui n'afficheraient
+que la politique seraient indiscernables alors qu'elles répondent à deux questions — et c'est
+exactement ce que la table croisée va produire en série.
+
+<a id="t3b-passe"></a>
+### Une passe par point, sur la même graine
+
+Le runner accepte un critère **par siège** (`run(..., array $criteria = [])`), et non un pour la
+partie : une chaîne appartient à un deck, donc imposer celle du siège 0 au siège 1 mesurerait un
+deck contre le plan de l'autre. C'est aussi la forme dont la [table croisée](#t4) a besoin.
+
+La courbe se mesure en autant de passes que de points, **sur la même graine** : ce sont donc
+exactement les mêmes parties, notées sous deux questions, ce qui est la seule façon d'attribuer
+l'écart à la question plutôt qu'au tirage. Le siège qui n'a pas nommé de chaîne garde son critère
+injecté et rend le même nombre à chaque passe — vérifié à l'écran, et c'est la preuve que les
+passes sont bien les mêmes parties.
+
+<a id="t3b-mutation"></a>
+### Vérification par mutation
+
+| Mutation | Attendu | Obtenu |
+|---|---|---|
+| la distance compte des **cartes** au lieu de rôles | deux fournisseurs ≠ distance 0 | 1 échec |
+| la distance triviale (`d` = nombre de rôles) est autorisée | le point qui vaut 1,0 partout | 1 échec |
+| la fabrique se rabat sur la première chaîne venue | la clef absente doit être bruyante | 1 échec |
 
 ---
 

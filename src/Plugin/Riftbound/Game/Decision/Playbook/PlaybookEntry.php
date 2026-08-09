@@ -41,6 +41,14 @@ final readonly class PlaybookEntry
      *                                 the combos this plan assembles, in KPI 6's own group shape so
      *                                 the criterion and the closed form stay one vocabulary. Empty
      *                                 unless `criterion` is the combo one
+     * @param list<string>  $chains    the chains this plan runs, **by the key step 12's index
+     *                                 writes** (`event:move_completed`). The chain itself is a
+     *                                 derived fact about two cards; naming *which* one the deck
+     *                                 plays is the declared part, and the split is the whole
+     *                                 reason this field holds a key and not a card list — see
+     *                                 `ChainDistanceCriterion`. A key the deck's own pairings do
+     *                                 not produce is a plan the deck cannot run, and the caller
+     *                                 that has the index says so out loud rather than measuring it
      */
     public function __construct(
         public string $name,
@@ -48,6 +56,7 @@ final readonly class PlaybookEntry
         public ?bool $onThePlay,
         public string $criterion,
         public array $combos = [],
+        public array $chains = [],
     ) {
     }
 

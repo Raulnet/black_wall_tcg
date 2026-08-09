@@ -110,6 +110,11 @@ final class DeckPlaybookLoader
                 onThePlay: array_key_exists('onThePlay', $raw) && $raw['onThePlay'] !== null ? (bool) $raw['onThePlay'] : null,
                 criterion: (string) ($raw['criterion'] ?? ''),
                 combos: $combos,
+                // Les clefs de chaîne sont lues telles quelles : les valider ici demanderait
+                // l'index, que ce répertoire n'importe pas — et une clef déclarée qu'un deck ne
+                // porte pas est une erreur de PLAN, pas de format. Elle se dit là où l'index
+                // existe, c'est-à-dire au moment de mesurer.
+                chains: $this->strings($raw['chains'] ?? null),
             );
         }
 
@@ -118,5 +123,24 @@ final class DeckPlaybookLoader
             plan: DeckPlan::fromValues(array_values(array_map('strval', $archetypes))),
             entries: $entries,
         );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function strings(mixed $values): array
+    {
+        if (!is_array($values)) {
+            return [];
+        }
+
+        $strings = [];
+        foreach ($values as $value) {
+            if (is_string($value) && $value !== '') {
+                $strings[] = $value;
+            }
+        }
+
+        return $strings;
     }
 }
