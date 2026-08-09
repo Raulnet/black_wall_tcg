@@ -37,7 +37,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
-| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **reprise** (2026-08-09) — tâches 0 à 4 faites ; restent les gardes — [journal](etape-10-journal.md) |
+| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **toutes tâches faites** (2026-08-09) — reste à replier le [journal](etape-10-journal.md) |
 | [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **livrée** (2026-08-07) |
 | [12](#etape-12) | L'**index inversé** `provides`/`requires` — relier les cartes sans les comparer | **livrée** (2026-08-09) |
 

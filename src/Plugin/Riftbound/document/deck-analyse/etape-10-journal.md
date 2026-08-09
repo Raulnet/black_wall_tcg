@@ -39,7 +39,7 @@ git log --oneline -8
 | [3](#t3) | Le playbook **déclaré** | **fait** (2026-08-08) — [le format, pas les playbooks](#t3-ecrits) |
 | [3b](#t3b) | La **distance à une chaîne** — le critère que l'étape 12 rend possible | **fait** (2026-08-09) — [la courbe](#t3b-mesure) |
 | [4](#t4) | La table croisée | **fait** (2026-08-09) — [le tableau](#t4-tableau) |
-| [5](#t5) | Les gardes, et la remesure | à faire |
+| [5](#t5) | Les gardes, et la remesure | **fait** (2026-08-09) — [le balayage](#t5-balayage) |
 
 ---
 
@@ -618,9 +618,56 @@ demain soit rangée sans que personne y pense.
 ---
 
 <a id="t5"></a>
-## 5. Les gardes, et la remesure — à faire
+## 5. Les gardes, et la remesure — **fait** (2026-08-09)
 
-- [ ] Un balayage, pas une liste : tout critère déclaré passe le garde.
-- [ ] Vérification **par mutation** — la discipline que l'étape 11 a payée six fois.
-- [ ] `make deck-remeasure` puis `make deck-baseline`. Un diff qui n'est que `generatedAt` se jette
-      ([la règle](corpus-baseline.md#diff-horodatage)).
+- [x] Un balayage, pas une liste : `MulliganCriterionRuleTest`, [ci-dessous](#t5-balayage).
+- [x] Vérification **par mutation**, [quatre](#t5-mutation).
+- [x] `make deck-remeasure` : **384 valeurs, 0 écart**. `make deck-baseline` : le diff n'était que
+      `generatedAt`, donc jeté ([la règle](corpus-baseline.md#diff-horodatage)). Attendu — l'étape
+      ne touche aucun champ de KPI — mais vérifié plutôt que supposé.
+
+<a id="t5-balayage"></a>
+### Le garde qui manquait : les critères n'en avaient aucun
+
+Les **politiques** étaient balayées depuis l'étape 6 (`MulliganInformationRuleTest` : découverte
+par réflexion, vue masquée, rien qui révèle un ordre). Les **critères**, eux, n'avaient qu'un test
+nominatif sur `AtLeastOnePlayableCardCriterion` — c'est-à-dire une liste d'un, et le mode d'échec
+que ce dossier traque partout ailleurs. Trois critères existent maintenant, dont deux qui portent
+un plan.
+
+`MulliganCriterionRuleTest` est donc le pendant exact du garde des politiques, sur cinq propriétés :
+
+| Ce qui est tenu | Ce que sa violation coûterait |
+|---|---|
+| trois arguments à `isSatisfied`, et le premier est la main | un quatrième serait une seconde source de vérité |
+| la source ne nomme ni `Boardgame`, ni `Zone`, ni une entité | un critère qui lit l'ordre du paquet est un **oracle**, et le nombre serait faux dans le sens flatteur |
+| un critère est **pur** | un taux qui bouge sans qu'un tirage ait changé, attribué à une case du tableau croisé |
+| deux critères ne partagent jamais un nom | deux questions indiscernables dans le champ qui a l'air de les distinguer |
+| un critère bâti sur un plan **porte ce plan** dans son nom | `all_combo_groups_in_hand` seul nomme une *famille* : le corpus a 80 combos de récursion et 21 tribales |
+
+Deux choses le rendent différent d'une liste déguisée. La famille « bâti sur un plan » se reconnaît
+**par la signature** — un paramètre `string` obligatoire est l'identifiant du plan — et non par une
+énumération ; et le versant symétrique est vérifié aussi : un critère *sans* plan doit rendre le
+même nom quoi qu'on lui passe.
+
+<a id="t5-construire"></a>
+### Un garde qui ne sait pas construire quelque chose doit **échouer**, pas sauter
+
+Le balayage instancie chaque critère depuis sa signature, avec un échantillon par nom de paramètre
+(`groups` dans la forme du KPI 6, `roles` en extrémités, `maxDistance`, et tout collaborateur sans
+argument construit tel quel). Un paramètre qu'il ne sait pas fournir **fait rougir le test** au
+lieu de sauter le critère.
+
+C'est la différence entre un balayage et une illusion de balayage : un garde qui se tait sur ce
+qu'il ne sait pas construire ne garde que ce qu'il connaissait déjà. Vérifié — renommer un
+paramètre du constructeur fait tomber trois cas, avec le nom du paramètre dans le message.
+
+<a id="t5-mutation"></a>
+### Vérification par mutation
+
+| Mutation | Attendu | Obtenu |
+|---|---|---|
+| un critère va chercher une `Zone` (l'ordre du paquet) | l'oracle déguisé | 1 échec |
+| son nom ne porte plus la chaîne | une famille au lieu d'un plan | 1 échec |
+| `isSatisfied` prend un quatrième argument | une seconde source de vérité | 1 échec |
+| un paramètre de constructeur inconnu du balayage | le critère sortirait du garde | 3 échecs |
