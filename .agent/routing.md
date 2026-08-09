@@ -75,7 +75,7 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 
 | Route                                  | Méthode | Description                        |
 |----------------------------------------|---------|------------------------------------|
-| `/api/session`                         | POST    | Créer une partie                   |
+| `/api/sessions`                        | POST    | Créer une partie (**écrite**)      |
 | `/api/session/{id}/state`              | GET     | État courant de la partie          |
 | `/api/session/{id}/action`             | POST    | Soumettre une action joueur        |
 | `/api/session/{id}/decisions`          | GET     | Logs décisionnels IA               |
@@ -83,6 +83,23 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
 | `/api/replay/{snapshotId}`            | GET     | Charger un snapshot                |
 | `/api/replay/{snapshotId}/what-if`    | POST    | Simuler une décision alternative   |
+
+Ce tableau est une **cible**, pas un inventaire : la seule ligne du bloc « session » qui existe
+aujourd'hui est `POST /api/sessions` (`src/Api/GameSessionController.php`). Le pluriel y est la
+convention réellement suivie par le code écrit depuis (`/api/decks/{id}`, `/api/rules`), et les
+lignes non écrites gardent le singulier de la rédaction initiale — elles seront corrigées quand
+elles seront implémentées, pas avant.
+
+Son payload est `{seats: [{deck, controller?, behaviour?, name?}, …], seed?, matchId?}`, et
+`seats` est **ordonné** : la position d'un siège dans le tableau est sa position dans l'état de
+la partie. La porter par l'ordre plutôt que par une clef évite qu'un client envoie deux sièges 0.
+
+**Cette route ne monte pas la manche elle-même**, et c'est la règle à retenir pour les suivantes :
+elle appelle `RiftboundStartGameSession`, l'objet que `riftbound:game:init` appelle aussi. Un
+contrôleur de jeu ne porte que du HTTP — lire un JSON, résoudre des identifiants, traduire un
+refus de règle en code de statut. Toute la stratégie du projet (analyse → simulation → parties
+réelles) suppose que ces trois chemins traversent le **même** service ; une seconde façon de
+démarrer une partie rendrait les trois incomparables.
 
 ## Format de réponse API
 

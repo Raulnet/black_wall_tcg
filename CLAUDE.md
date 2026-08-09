@@ -184,13 +184,15 @@ make deck-position DECK="Zed Champion Deck"
 # The Setup Process run on two imported deck lists, stored as snapshot 0 of a new
 # `GameSession`. The first thing in this project to produce a *game* rather than an analysis,
 # and the first caller `src/Plugin/Riftbound/Game/` ever had.
-# It runs rules 110 to **117** when told how each seat decides its Mulligan, and stops at 116
-# when it is not. Rule 118 stays out either way, and `SessionStatus::Setup` is a finished state
-# for what it claims to be.
-# `--mulligan1/2` take a policy NAME or hand positions. Omitting them is not "keep": it means
-# nobody was asked, which is a different state from two players who were asked and declined —
-# naming `keep` is how you say the second. Rule 117 has *players* perform theirs, so naming one
-# seat and not the other is refused (see `document/deck-analyse/etape-6-journal.md#t4-defaut`).
+# A SESSION ALWAYS STOPS AT RULE 116, whatever its seats hold. The Mulligan is a player decision
+# and a session that took it for a human seat would not be that player's game, so rule 117 is a
+# STEP of the match, applied seat by seat on a Boardgame reread from a snapshot. Rule 118 stays
+# out, and `SessionStatus::Setup` is a finished state for what it claims to be.
+# `--seat1/2` say WHO plays: `human` (the default) waits to be asked, `cpu:BEHAVIOUR` names the
+# strategy that will answer for it — a policy name or hand positions, resolved at creation so a
+# typo fails while you are still reading the command line.
+# The one-shot 110 → 117 path is untouched and is `RiftboundGameSetup`'s own: both seats or
+# neither, no session, 7 000 matches/s — what `riftbound:mulligan:measure` calls.
 # Not idempotent, unlike every other command here: two runs of one seed are two matches that
 # start alike, not one match imported twice.
 # Determinism is per named operation, not per game: `Boardgame::randomizerFor('shuffle:…')`
@@ -200,8 +202,17 @@ make deck-position DECK="Zed Champion Deck"
 # recycle order is one of those streams, so a two-card mulligan shifts nothing else.
 php bin/console riftbound:game:init --deck1="Lux Proving Grounds" --deck2="Zed Champion Deck"
 php bin/console riftbound:game:init --deck1=… --deck2=… --seed=42 --dry-run --output=state.json
-php bin/console riftbound:game:init --deck1=… --deck2=… --mulligan1=unplayable_first_turn --mulligan2=keep
-php bin/console riftbound:game:init --deck1=… --deck2=… --mulligan1=0,2 --mulligan2=keep   # declared
+php bin/console riftbound:game:init --deck1=… --deck2=… --seat1=human --seat2=cpu:unplayable_first_turn
+php bin/console riftbound:game:init --deck1=… --deck2=… --seat2=cpu:0,2   # declared positions
+
+# The same thing over HTTP: `POST /api/sessions` with {seats: [{deck, controller?, behaviour?,
+# name?}, …], seed?, matchId?} — decks by id there, by name on the command line. `seats` is
+# ORDERED: a seat's index in the array is its position in the game state. Neither one mounts the round
+# itself: both call `RiftboundStartGameSession`, which is the whole point. The project's strategy
+# (analysis → simulation → real games) only holds if the three paths cross the SAME service, so a
+# second way to start a match would make them incomparable. `--dry-run` is the one path that skips
+# it, calling `RiftboundGameSetup` alone — the game rule with no session, which is exactly what the
+# simulator calls.
 
 # What a Mulligan policy actually does over N matches, against the closed form — a SIMULATED
 # value, on its own axis, never written into a KPI field. KPI 3 and KPI 11 answer `after[0..2]`,

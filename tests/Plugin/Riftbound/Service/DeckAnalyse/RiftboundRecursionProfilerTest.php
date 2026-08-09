@@ -347,7 +347,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
         self::assertSame(
             ['sfd-106-221', 'sfd-188-221', 'unl-015-219'],
             $this->allScaledDrawCards($profiler, $this->corpusDir()),
-            'The corpus scaled-draw cards changed — update src/Plugin/Riftbound/document/deck-analyse/kpi-resources.md#kpi-13.',
+            'The corpus scaled-draw cards changed — update src/Plugin/Riftbound/document/deck-analyse/kpi-supply.md#kpi-13.',
         );
     }
 

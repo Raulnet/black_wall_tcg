@@ -33,7 +33,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [3](#etape-3) | Synergies dérivées de l'AST plutôt que déclarées | **livrée** (2026-08-04) |
 | [4](#etape-4) | Archétype comme prior déclaré, jamais comme verdict | **socle livré** (2026-08-09) — restent la [confrontation](#etape-4-reste) et les [sous-types](#etape-4-soustypes) |
 | [5](#etape-5) | Fenêtre d'analyse paramétrable au-delà de T1–T6 | **livrée** (2026-08-09) |
-| [6](#etape-6) | Simulation, périmètre 1 : **mains et mulligan** (pas un tour de jeu) | **recadrée** (2026-08-06) — [journal](etape-6-journal.md) |
+| [6](#etape-6) | Simulation, périmètre 1 : **mains et mulligan** (pas un tour de jeu) | **livrée** (2026-08-09) |
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **livrée** (2026-08-09) |
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
@@ -730,11 +730,16 @@ Le cadrage citait trois choses qui butent sur la fenêtre. Une seule est traité
 - le deck Zed reste la construction qui en approche le plus ([`usage-bound.md`](usage-bound.md#burn)).
 
 <a id="etape-6"></a>
-## Étape 6 — simulation, périmètre 1 : **mains et mulligan** — recadrée
+## Étape 6 — simulation, périmètre 1 : **mains et mulligan** — **livrée** (2026-08-09)
 
-> **Le chemin est tenu à part**, dans [`etape-6-journal.md`](etape-6-journal.md) : le découpage
-> en tâches, ce que chacune vérifie, et ce qu'elle a trouvé. Cette section-ci porte le cadrage
-> et rien d'autre ; l'état officiel reste le tableau en tête de fichier.
+> **Le journal de chantier a été replié ici et supprimé** (2026-08-09), selon son propre contrat.
+> Il portait le chemin — neuf tâches et ce que chacune a trouvé — et cette section porte désormais
+> le cadrage d'origine **et** ce que la réalisation en a fait.
+>
+> **Une chose en a été extraite plutôt que repliée** : la contrainte *iso* et la règle
+> d'information qu'elle impose vivent dans [`limits.md`](limits.md#iso), parce qu'elles ne
+> décrivent pas cette étape — elles décrivent comment toute simulation de ce projet devra être
+> montée.
 
 Elle n'est pas une option, c'est la **seule réponse** à une liste de limites que les documents
 nomment une par une : le plateau réel est un sous-ensemble choisi sous contrainte de budget
@@ -756,7 +761,7 @@ de décision : une simulation dont on ne peut pas nommer la stratégie n'est pas
 
 C'est le plus petit périmètre qui referme une limite **entière**. Mais **la raison n'est pas
 celle que cette section donnait d'abord**, et la relecture qui l'a corrigée est le premier
-résultat de l'étape — le détail est dans [le journal](etape-6-journal.md#t0).
+résultat de l'étape — le détail est [plus bas](#etape-6-relecture).
 
 Le cadrage initial annonçait que `openingHandKeep.afterMulligan` et `mulliganGain` reposaient
 « non pas sur de l'arithmétique mais sur une hypothèse de modélisation » qu'il s'agissait de
@@ -838,10 +843,160 @@ tire sans consommer le hasard d'un shuffle.
 **Et il est monté comme une vraie manche, pas comme un échantillonnage.** La simulation emprunte
 les services du jeu et n'en réimplémente aucun : plateau vide, deux joueurs, un deck chacun ; on
 place le Legend et le Champion, on constitue Main Deck et Rune Deck, on mélange, on pioche —
-c'est-à-dire `RiftboundGameSetup` de la 110 à la 116, dans l'ordre où le règlement les déploie.
+c'est-à-dire `RiftboundGameSetup` de la 110 à la 117, dans l'ordre où le règlement les déploie.
 N manches sont N appels à ce service avec N graines. Cette contrainte, ses conséquences et le
-raccourci qu'elle ferme sont dans [le journal](etape-6-journal.md#iso) ; elle a une portée qui
-dépasse cette étape, puisque **le mulligan qu'on mesure est celui que le moteur jouera**.
+raccourci qu'elle ferme sont dans [`limits.md`](limits.md#iso) ; elle a une portée qui dépasse
+cette étape, puisque **le mulligan qu'on mesure est celui que le moteur jouera**.
+
+<a id="etape-6-relecture"></a>
+### La relecture qui a démenti le cadrage — premier résultat de l'étape
+
+Demandée avant d'écrire une ligne, et elle a bien fait. Le périmètre restait bon, **sa
+justification était fausse** : le cadrage annonçait que `afterMulligan` et `mulliganGain`
+reposaient « non pas sur de l'arithmétique mais sur une hypothèse de modélisation ». Mesuré, la
+forme close est **algébriquement identique** à « voir m cartes de plus » — écart maximal
+**5,55e-17** sur neuf combinaisons. L'échantillonner serait tombé sous le premier interdit de
+l'étape, qu'il a donc fallu invoquer **contre le cadrage lui-même**.
+
+Deux points de règle manquaient aussi, et l'un des deux comptait :
+
+- **416.5** — deux cartes recyclées ensemble y vont dans un **ordre aléatoire**, donc un flux nommé
+  de plus (`recycle:mulligan:{siège}`). Un hasard non nommé ne se rejoue pas : sans lui, un
+  mulligan à deux cartes rendait le snapshot irreproductible. Inobservable dans une fenêtre de
+  quatre cartes, ce qui est exactement pourquoi il serait passé inaperçu ;
+- **l'ordre du tour était surestimé** : en duel chacun pioche dans son propre deck, donc l'ordre de
+  la 117 n'est observable **que si** une politique lit le compte de mulligan de l'adversaire. La
+  boucle part quand même du First Player parce que la règle le dit, et l'écrire vaut mieux que de
+  laisser croire l'inverse.
+
+<a id="etape-6-borne"></a>
+### La borne déplacée, et pourquoi rien n'est défauté
+
+`setUp()` reçoit des politiques clefées par siège : avec elles il va jusqu'à la 117, sans elles il
+s'arrête à 116 comme avant. **Ce n'est pas de la compatibilité ascendante**, c'est l'argument que
+l'ancien docblock donnait pour s'arrêter :
+
+> *Running it with an invented "I keep my hand" would produce a state indistinguishable from one
+> where both players were consulted and declined.*
+
+Il tient toujours. Un appelant qui veut que les deux gardent le dit en nommant `KeepHandPolicy`, et
+le résultat enregistre alors qu'une politique nommée `keep` en a décidé. **Aucune politique** reste
+ce que c'était : personne n'a été consulté, et `wentThroughMulligan()` est la question qui
+distingue les deux.
+
+Une politique pour un **seul** siège est refusée : la 117 fait perform *aux joueurs*, au pluriel —
+un appelant qui n'en nomme qu'un a oublié l'autre, il n'a pas demandé une partie à moitié.
+
+<a id="etape-6-ordre-recycle"></a>
+### Le test qui a montré que douze autres ne voyaient rien
+
+Avec 35 cartes en pile, **piocher-puis-recycler et recycler-puis-piocher donnent le même état** :
+les écartées vont au fond, les pioches viennent du dessus, les deux ne se croisent jamais. Le
+premier test écrit prétendait vérifier l'ordre de la 117.2 → 117.3 et serait passé dans les deux
+cas.
+
+L'ordre n'est observable que sur une pile **trop courte pour la repioche**. Le test utilise donc un
+main deck de 4 cartes que la main d'ouverture vide entièrement — illégal au sens de la 103.2, sans
+importance ici puisque le setup *rapporte* au lieu d'imposer. Vérifié en inversant les deux
+appels : ce test échoue, et c'est le **seul** des treize.
+
+Et le hasard n'est demandé **qu'à partir de deux cartes** : `randomizerFor()` incrémente un
+compteur que le snapshot stocke, donc tirer un flux pour une carte seule — qui n'a aucun ordre à
+randomiser — y inscrirait un recyclage aléatoire qui n'a pas eu lieu.
+
+<a id="etape-6-cote"></a>
+### Le côté **clefe** une mesure, il n'y est pas moyenné
+
+Première mesure, avec `keep` — qui n'écarte rien, donc le mulligan n'explique aucune part de
+l'écart : les deux sièges affichaient +0,1223 et +0,0549 contre la forme close, stables à 20 000
+manches. **C'était la 485.7**, la rune du siège qui joue second, qu'un `onThePlay: true` ne peut
+pas accorder aux deux.
+
+La première version rendait un bloc par siège, mélangeant ses manches sur le play et sur le draw.
+C'était faux, et pas seulement au sens du résultat : `UnplayableFirstTurnPolicy` lit
+`runesAtTurnOne` pour juger ce qui est injouable, donc **la position change la décision
+elle-même**. La mesure rend donc **quatre blocs**, deux sièges × deux positions, chacun comparé à
+la forme close calculée avec le même `onThePlay`. Les quatre écarts en `keep` tombent alors à
+−0,0018, +0,0026, −0,0018 et +0,0009.
+
+| Deck | `keepable` play → draw | m moyen play → draw |
+|---|---|---|
+| Lux Proving Grounds | 0,6650 → 0,9137 (**+0,25**) | 1,967 → 1,762 |
+| Zed Champion Deck | 0,8571 → 0,9751 | 1,833 → **1,444** |
+
+Une seule rune vaut vingt-cinq points de jouabilité au tour 1 sur une des deux listes, et la même
+liste mulligane franchement moins quand elle l'a. Corollaire mesurable : **la forme close est
+d'autant meilleure que la décision est contrainte** — `Lux` sur le play est à la limite de la 117.1
+dans 96,9 % des manches, donc son résultat endogène (0,8209) rejoint presque l'`after[2]` imposé
+(0,8180), quand `Zed` sur le draw répartit m sur 10,8 / 33,9 / 55,2 % et qu'aucune des trois
+réponses du KPI n'y décrit ce qui se passe. Détail :
+[`limits.md`](limits.md#on-the-play-deux-decks).
+
+<a id="etape-6-gardes"></a>
+### Deux gardes réécrits en balayage, et ce qu'ils ont trouvé
+
+Six gardes existaient déjà, écrits en même temps que ce qu'ils protègent. Les deux derniers
+manquaient, et tous deux gardent une propriété dont la violation rendrait la mesure **flatteuse**
+plutôt que fausse — donc invisible :
+
+- **une politique ne peut pas lire un ordre** — le balayage et la règle qu'il tient sont dans
+  [`limits.md`](limits.md#iso-information) ;
+- **aucun champ de KPI ne reçoit de valeur simulée** — `SimulatedValueStaysOffTheKpiAxisTest` garde
+  une **direction de dépendance** plutôt qu'une valeur : rien sous `Kpi/`, `Service/DeckAnalyse/`,
+  `Query/Kpi/` ni `Core/Deck/` ne peut nommer `Service\Simulation`. Un contrôle de valeur
+  n'attraperait que la fuite à laquelle on a pensé ; celui-ci ferme le chemin. Vérifié par
+  mutation : ajouter un `use` de la simulation dans `RiftboundDrawKpi` le fait rougir, et c'est le
+  seul test qui bouge.
+
+**Ce que le garde a trouvé du premier coup** : `DeclaredMulliganPolicy` s'appelait `declared`, un
+nom que le catalogue ne savait pas relire — donc une mesure stockée sous ce nom n'était comparable
+à rien. Pire, deux instructions différentes, `0,2` et `1,3`, portaient le **même** nom alors que ce
+sont deux stratégies distinctes. La cause était une généralité inutile : la politique était clefée
+par siège alors que tous ses appelants la construisent pour un seul. Sans le siège, le nom peut
+porter ce qui fait la stratégie — `declared:0,2`.
+
+<a id="etape-6-oracle"></a>
+### Le contrefactuel, et le coût de ne pas savoir
+
+> Idée entrée hors découpage : *« si je ne mulligan pas, est-ce que les cartes suivantes donnent un
+> avantage ? »* **La réponse est mesurée, et elle est non — pas contre ce critère-là.**
+
+Le cadrage disait « m = 0, 1 ou 2 ». C'est faux : écarter une carte c'est choisir **laquelle**, en
+écarter deux **lesquelles** — sur une main de quatre, 1 + 4 + 6 = **onze** décisions distinctes,
+et l'oracle est la meilleure des onze jugée après coup.
+
+**L'oracle n'est pas une politique.** Choisir en regardant ce qui vient ensuite ne produit pas une
+stratégie mais un tricheur : son chiffre est un **plafond**, que personne ne peut jouer, et la
+commande l'écrit en avertissement à chaque exécution. Il n'a de sens que parce que la règle
+d'information est **structurellement** tenue — sinon l'écart vaudrait zéro par construction.
+
+Coût de ne pas savoir au tour 1, sur 600 manches :
+
+| Politique | Lux, play | Lux, draw | Zed, play | Zed, draw |
+|---|---|---|---|---|
+| `keep` | **+0,1404** | +0,0390 | +0,0487 | +0,0103 |
+| `unplayable_first_turn` | **0,0000** | 0,0000 | 0,0000 | 0,0000 |
+
+La première ligne prouve que la mesure mesure. La seconde est le résultat de l'étape : **la
+politique du KPI 11 est optimale a posteriori sur 100 % des mains**, alors qu'elle choisit sans
+voir le futur. Ce n'est pas une tautologie — elle juge sur le *plafond de fourniture* de son deck,
+le critère sur les runes *réellement* au-dessus — mais les deux tombent d'accord parce que le
+critère est monotone dans « écarter l'injouable et voir plus de cartes ».
+
+<a id="etape-6-sature"></a>
+**Et ce que le zéro dit vraiment : le critère est saturé.** Dès le tour 2 les quatre blocs sont à
+1,0000 ou presque. Un critère qu'une main sur cent manque ne peut pas départager deux stratégies —
+le coût des cartes envoyées au fond, celui que la forme close ne facture jamais, vaut donc
+**environ un point au tour 2 et zéro ensuite**. Réel, et petit.
+
+**La marge n'est pas dans la politique, elle est dans le critère.** C'est l'argument le plus fort
+qu'on ait eu pour l'[étape 10](#etape-10), et elle l'a suivi.
+
+Un garde protège le zéro lui-même : une machine qui répond toujours zéro et une machine qui répond
+correctement zéro se ressemblent vues de l'extérieur, donc un cas est **construit pour que l'écart
+soit réel** — six cartes jouables sur trente-neuf, politique `keep` — et deux autres vérifient les
+deux zéros légitimes. Il a aussi attrapé un vrai défaut de typage : en PHP `20/20` rend un **int**,
+donc un tableau promis en `float` recevait des entiers.
 
 <a id="etape-6-interdits"></a>
 ### Ce que l'étape n'autorise pas
@@ -858,9 +1013,9 @@ dépasse cette étape, puisque **le mulligan qu'on mesure est celui que le moteu
   c'est-à-dire tout le reste du moteur.
   **Précision, et non assouplissement** (2026-08-06) : *peler* les T cartes du dessus d'un deck
   déjà mélangé n'est pas jouer un tour — ni phase, ni priorité, ni channel, ni décision. C'est ce
-  que `cardsSeen` désigne déjà dans la couche statique, et la
-  [tâche 8](etape-6-journal.md#t8-trancher) s'en sert pour voir le seul coût du mulligan que la
-  forme close ne facture jamais : les deux cartes envoyées au fond. Cette projection est bornée à
+  que `cardsSeen` désigne déjà dans la couche statique, et le
+  [contrefactuel](#etape-6-oracle) s'en sert pour voir le seul coût du mulligan que la forme close
+  ne facture jamais : les deux cartes envoyées au fond. Cette projection est bornée à
   la fenêtre d'analyse (T1–T6), se nomme « projection » et jamais « partie ». Franchir cette
   ligne — channeler, résoudre, décider quoi que ce soit après la 117 — reste interdit.
 - **Retirer les cartes écartées du deck.** 416.1 les met au fond ; les retirer changerait la
@@ -1580,7 +1735,7 @@ consiste à lui donner un vocabulaire fermé et une place dans le dépôt, pas �
   deux mesures d'une même chose, et une moyenne des deux ne décrirait aucun deck — le troisième
   interdit du dossier, appliqué ici.
 - **Oublier le côté.** L'étape 6 a montré que la position dans l'ordre du tour clefe une mesure
-  ([journal](etape-6-journal.md#t6-cote)). Un critère par plan doit se mesurer sur les deux côtés,
+  ([le côté clefe une mesure](#etape-6-cote)). Un critère par plan doit se mesurer sur les deux côtés,
   sans quoi il refera l'erreur qu'elle a corrigée.
 
 <a id="etape-11"></a>

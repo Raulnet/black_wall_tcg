@@ -6,20 +6,17 @@ namespace App\Plugin\Riftbound\Command;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
-use App\Core\Session\Entity\GameSession;
-use App\Core\Session\Entity\GameSnapshot;
-use App\Core\Session\Entity\SessionStatus;
+use App\Core\Session\Entity\SeatController;
+use App\Core\Session\SeatRequest;
 use App\Plugin\Riftbound\Exception\GameSetupFailedException;
 use App\Plugin\Riftbound\Exception\MulliganPolicyViolationException;
 use App\Plugin\Riftbound\Game\Action\MulliganOutcome;
-use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog;
-use App\Plugin\Riftbound\Game\GameMode;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSetupResult;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundStartGameSession;
 use App\Repository\DeckRepository;
 use App\Repository\GameRepository;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -36,11 +33,15 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * when it is not; either way the session is left in `SessionStatus::Setup`, a finished state for
  * what it claims to be rather than a half-written one. Rule 118 stays out.
  *
- * **`--mulligan1` and `--mulligan2` are not optional in the ordinary sense**, and the reason is
- * the one this command used to print as an excuse. Omitting them does not mean "keep": it means
- * nobody was asked, which is a different state from two players who were asked and declined.
- * Naming `keep` is how a caller says the second thing. Rule 117 has *players* perform theirs, so
- * naming one seat and not the other is refused rather than half-run.
+ * **`--seat1` and `--seat2` say who plays**, and that is now what decides whether rule 117 runs at
+ * all. `human` leaves the seat waiting to be asked; `cpu:{behaviour}` names the strategy that will
+ * answer for it. A session always stops at rule 116 — the Mulligan is a player decision and a
+ * session that took it at the player's place would not be their game — so the behaviour recorded
+ * here is what the *decision step* will use, not something this command plays.
+ *
+ * The one-shot 110 → 117 path still exists and is untouched: it is `RiftboundGameSetup`'s own, the
+ * one `riftbound:mulligan:measure` and `riftbound:mulligan:oracle` call 7 000 times a second with
+ * nobody to consult.
  *
  * Requires `riftbound:decks:import` to have run — decks are looked up by name.
  *
@@ -56,17 +57,11 @@ final class RiftboundInitGameCommand extends Command
 {
     private const GAME_NAME = 'Riftbound';
 
-    /**
-     * `rng_seed` is a signed 32-bit column, so a generated seed stops here. A seed that
-     * overflowed on write would name a match nobody could reproduce.
-     */
-    private const MAX_SEED = 2147483647;
-
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
         private readonly GameRepository $gameRepository,
         private readonly DeckRepository $deckRepository,
         private readonly RiftboundGameSetup $setup,
+        private readonly RiftboundStartGameSession $startGame,
         private readonly MulliganPolicyCatalog $policies,
     ) {
         parent::__construct();
@@ -81,17 +76,17 @@ final class RiftboundInitGameCommand extends Command
         $this->addOption('output', null, InputOption::VALUE_REQUIRED, 'Write the state JSON to this file instead of stdout');
         $this->addOption('dry-run', null, InputOption::VALUE_NONE, 'Run setup and print the state without writing a session');
 
-        $policies = implode('|', $this->policies->names());
+        $behaviours = implode('|', $this->policies->names());
         foreach ([1, 2] as $seat) {
             $this->addOption(
-                "mulligan{$seat}",
+                "seat{$seat}",
                 null,
                 InputOption::VALUE_REQUIRED,
                 sprintf(
-                    'How player %d decides rule 117: %s, or hand positions such as "0,2". '
-                    .'Omitting both stops setup at rule 116 — nobody asked.',
+                    'Who plays seat %d: "human" (default), or "cpu:BEHAVIOUR" with BEHAVIOUR one '
+                    .'of %s, or hand positions such as "0,2".',
                     $seat,
-                    $policies,
+                    $behaviours,
                 ),
             );
         }
@@ -117,17 +112,32 @@ final class RiftboundInitGameCommand extends Command
             return Command::FAILURE;
         }
 
-        $seed = $this->resolveSeed($input->getOption('seed'));
-        $matchId = (string) ($input->getOption('match-id') ?? '') ?: bin2hex(random_bytes(8));
+        $seedOption = $input->getOption('seed');
 
         try {
-            $result = $this->setup->setUp(
-                $matchId,
-                $seed,
-                $deckOne,
-                $deckTwo,
-                mulliganPolicies: $this->resolvePolicies($input),
-            );
+            $seed = $this->startGame->resolveSeed(($seedOption === null || $seedOption === '') ? null : (int) $seedOption);
+            $seats = $this->resolveSeats($input, $deckOne, $deckTwo);
+        } catch (\InvalidArgumentException|MulliganPolicyViolationException $e) {
+            $io->error($e->getMessage());
+
+            return Command::FAILURE;
+        }
+
+        $matchId = $this->startGame->resolveMatchId((string) ($input->getOption('match-id') ?? ''));
+        $dryRun = (bool) $input->getOption('dry-run');
+
+        try {
+            // **Un dry-run monte la manche sans ouvrir de session** : c'est la règle du jeu
+            // seule, donc `RiftboundGameSetup` directement — le même service que le simulateur
+            // appelle, et pour la même raison. Dès qu'il y a une session à écrire, c'est le cas
+            // d'usage qui s'en charge, celui que la route HTTP appellera aussi.
+            if ($dryRun) {
+                $started = null;
+                $result = $this->setup->setUp($matchId, $seed, $deckOne, $deckTwo);
+            } else {
+                $started = $this->startGame->start($game, $seats, $seed, $matchId);
+                $result = $started->result;
+            }
         } catch (GameSetupFailedException|MulliganPolicyViolationException $e) {
             $io->error(sprintf('Setup refused on rule %s: %s', $e->rule, $e->getMessage()));
 
@@ -136,40 +146,58 @@ final class RiftboundInitGameCommand extends Command
 
         $json = json_encode($result->game, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         $this->emit($io, $json, $input->getOption('output'));
-        $this->summarize($io, $result, $seed, $matchId);
+        $this->summarize($io, $result, $seed, $matchId, $seats);
 
-        if ($input->getOption('dry-run')) {
+        if ($started === null) {
             $io->note('Dry run — no session written.');
 
             return Command::SUCCESS;
         }
 
-        $session = $this->persist($game, $deckOne, $deckTwo, $seed, $result);
-        $io->success(sprintf('Session %d created, snapshot 0 stored.', (int) $session->getId()));
+        $io->success(sprintf('Session %d created, snapshot 0 stored.', (int) $started->session->getId()));
 
         return Command::SUCCESS;
     }
 
     /**
-     * Both seats or neither: rule 117 has *players* perform theirs. A caller naming one has
-     * forgotten the other, which `RiftboundGameSetup` refuses — this only turns the two options
-     * into the seat-keyed array it expects, and lets that refusal come from the rule.
+     * The two seats, from `--seat1` / `--seat2`.
      *
-     * @return array<int, MulliganPolicy>
+     * **A behaviour is resolved here even though nothing plays it yet**, and that is the point:
+     * `cpu:typo` must fail while a human is still reading the command line, not three screens
+     * later when the decision step tries to honour it. The catalog is the one place that decides
+     * what a behaviour name means.
+     *
+     * @return array<int, SeatRequest>
      */
-    private function resolvePolicies(InputInterface $input): array
+    private function resolveSeats(InputInterface $input, Deck $deckOne, Deck $deckTwo): array
     {
-        $policies = [];
-        foreach ([0, 1] as $seat) {
-            $spec = (string) ($input->getOption('mulligan'.($seat + 1)) ?? '');
-            if (trim($spec) === '') {
+        $decks = [$deckOne, $deckTwo];
+        $seats = [];
+
+        foreach ([0, 1] as $position) {
+            $spec = trim((string) ($input->getOption('seat'.($position + 1)) ?? ''));
+            $deck = $decks[$position];
+
+            if ($spec === '' || $spec === SeatController::Human->value) {
+                $seats[$position] = SeatRequest::human($position, $deck);
                 continue;
             }
 
-            $policies[$seat] = $this->policies->fromSpec($spec, $seat);
+            if (!str_starts_with($spec, SeatController::Cpu->value.':')) {
+                throw new \InvalidArgumentException(sprintf(
+                    '--seat%d must be "human" or "cpu:BEHAVIOUR", got "%s".',
+                    $position + 1,
+                    $spec,
+                ));
+            }
+
+            $behaviour = substr($spec, strlen(SeatController::Cpu->value) + 1);
+            $this->policies->fromSpec($behaviour, $position);
+
+            $seats[$position] = SeatRequest::cpu($position, $behaviour, $deck);
         }
 
-        return $policies;
+        return $seats;
     }
 
     private function requireDeck(Game $game, string $name): Deck
@@ -186,20 +214,6 @@ final class RiftboundInitGameCommand extends Command
         return $deck;
     }
 
-    private function resolveSeed(mixed $option): int
-    {
-        if ($option === null || $option === '') {
-            return random_int(0, self::MAX_SEED);
-        }
-
-        $seed = (int) $option;
-        if ($seed < 0 || $seed > self::MAX_SEED) {
-            throw new \InvalidArgumentException(sprintf('--seed must be between 0 and %d.', self::MAX_SEED));
-        }
-
-        return $seed;
-    }
-
     private function emit(SymfonyStyle $io, string $json, mixed $path): void
     {
         if (is_string($path) && $path !== '') {
@@ -212,7 +226,8 @@ final class RiftboundInitGameCommand extends Command
         $io->writeln($json);
     }
 
-    private function summarize(SymfonyStyle $io, RiftboundSetupResult $result, int $seed, string $matchId): void
+    /** @param array<int, SeatRequest> $seats */
+    private function summarize(SymfonyStyle $io, RiftboundSetupResult $result, int $seed, string $matchId, array $seats): void
     {
         $game = $result->game;
         $rows = [
@@ -239,6 +254,16 @@ final class RiftboundInitGameCommand extends Command
                     implode(', ', $result->removedBattlefields[$player->index]),
                 ),
             ];
+
+            $seat = $seats[$player->index] ?? null;
+            if ($seat !== null) {
+                $rows[] = [
+                    '  Seat',
+                    $seat->controller === SeatController::Cpu
+                        ? sprintf('cpu — %s', (string) $seat->behaviour)
+                        : 'human',
+                ];
+            }
 
             $outcome = $result->mulliganOutcomes[$player->index] ?? null;
             if ($outcome !== null) {
@@ -270,8 +295,9 @@ final class RiftboundInitGameCommand extends Command
 
     /**
      * The line this command used to print — *"a player decision, with no decision layer to make
-     * it"* — was true until there was one. It now says which rule setup stopped before, and when
-     * it stopped early it says that nobody was asked rather than blaming a missing layer.
+     * it"* — was true until there was one, and then wrong again once a seat could be human. A
+     * session stops at 116 whatever its seats hold: the Mulligan is the players' to perform, and
+     * the state now says *who* will perform each one rather than that nobody was asked.
      */
     private function stopNote(RiftboundSetupResult $result): string
     {
@@ -279,35 +305,7 @@ final class RiftboundInitGameCommand extends Command
             return 'Stopped before rule 118 (begin play): the Mulligan is done, a turn needs the rest of the engine.';
         }
 
-        return 'Stopped before rule 117 (Mulligan): no policy was given, so nobody was asked. '
-            .'Pass --mulligan1 and --mulligan2 to run it.';
-    }
-
-    private function persist(Game $game, Deck $deckOne, Deck $deckTwo, int $seed, RiftboundSetupResult $result): GameSession
-    {
-        $session = (new GameSession())
-            ->setGame($game)
-            ->setMode(GameMode::Duel1v1->value)
-            ->setRngSeed($seed)
-            ->setStatus(SessionStatus::Setup)
-            ->setDeckOne($deckOne)
-            ->setDeckTwo($deckTwo)
-        ;
-
-        $state = json_decode(json_encode($result->game, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
-        $snapshot = (new GameSnapshot())
-            ->setSequence(0)
-            ->setState($state)
-            ->setSchemaVersion($state['schemaVersion'])
-            ->setTurnNumber($result->game->turnNumber())
-            ->setPhase($result->game->currentPhase()->value)
-        ;
-        $session->addSnapshot($snapshot);
-
-        $this->entityManager->persist($session);
-        $this->entityManager->persist($snapshot);
-        $this->entityManager->flush();
-
-        return $session;
+        return 'Stopped before rule 117 (Mulligan): each seat performs its own, and this is where '
+            .'the session waits for them.';
     }
 }

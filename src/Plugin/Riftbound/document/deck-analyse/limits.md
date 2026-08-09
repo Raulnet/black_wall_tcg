@@ -114,6 +114,81 @@ fois**. Savoir s'il a déjà été joué au T4 demande de simuler des décisions
 analyse statique ne fait pas. Hypothèse documentée en tête de `calculateScrewRisk`. Une
 couche de simulation (`GameSimulator`) pourrait un jour la remplacer par une vraie mesure.
 
+<a id="iso"></a>
+## La simulation est **iso** avec une vraie partie — décision du 2026-08-06
+
+> Prise avant toute ligne de code de l'[étape 6](roadmap.md#etape-6), et sa portée dépasse cette
+> étape : **le mulligan qu'on mesure est celui que le moteur jouera.**
+
+**La simulation emprunte les services du jeu. Elle n'en réimplémente aucun.** Une manche simulée
+est montée exactement comme une manche jouée : plateau vide, deux joueurs, un deck chacun ; on
+place le Legend et le Champion, on constitue Main Deck et Rune Deck, on mélange, on pioche — dans
+l'ordre que le règlement déploie, pas dans un ordre commode. C'est-à-dire `RiftboundGameSetup` de
+la 110 à la 117, et `Boardgame` / `Player` / `Zone` / `CardInstance` pour l'état. **N manches sont
+N appels à ce service avec N graines**, jamais une boucle d'échantillonnage écrite à côté.
+
+<a id="iso-raccourci"></a>
+### Le raccourci que ça ferme
+
+Tirer les mains directement dans les tableaux d'une `RiftboundDeckComposition` aurait été plus
+rapide. Il aurait aussi produit **un second mulligan** — celui qu'on mesure — à côté de celui que
+le moteur jouera. Les deux auraient divergé, et l'écart mesuré serait devenu **un écart entre deux
+codes** au lieu d'un écart entre un modèle et le jeu.
+
+D'où l'interdit : *aucune boucle d'échantillonnage parallèle au moteur*. Si mesurer demande un
+raccourci que le jeu ne prend pas, **c'est la mesure qui change, pas le chemin**.
+
+<a id="iso-consequences"></a>
+### Ce que la contrainte impose
+
+| Conséquence | Détail |
+|---|---|
+| la politique est du **niveau jeu** | mais ne voit ni `Player` ni `CardInstance` : une vue masquée de scalaires |
+| `CardInstance` ne porte **qu'un `cardId`** | ni coût, ni domaine, ni texte |
+| la donnée carte se **résout** | depuis `RiftboundDeckComposition::$mainCards`, clefé par `originId` — la deck list du joueur |
+| N manches = **N mises en place complètes** | build de composition, deux mélanges, tirage de battlefield, à chaque fois |
+| le coût se **mesure** avant de choisir N | et non s'estime : `riftbound:mulligan:measure` affiche son débit à chaque passage |
+| le deck vient de la **base** | `setUp()` prend des entités `Deck`, comme en partie |
+
+<a id="iso-information"></a>
+### La règle d'information, que la contrainte iso rend nécessaire plutôt que théorique
+
+> **Est consultable ce qu'un joueur peut voir.** Sa main au moment du mulligan, et la
+> **composition** de ses propres piles — puisque chacun connaît sa deck list. **Jamais l'ordre.**
+
+Sous le montage réel, une politique qui recevrait un `Player` pourrait appeler `Zone::cards()`,
+qui rend la liste **ordonnée** du main deck comme du rune deck : elle connaîtrait la partie
+entière. Rien dans le code ne l'en empêcherait, et rien ne signalerait qu'elle l'a fait.
+
+| Lecture | Autorisée ? | Pourquoi |
+|---|---|---|
+| composition du rune deck (12 runes, tel split) | **oui** | c'est sa deck list |
+| composition du main deck (39 cartes, telles copies) | **oui** | idem |
+| **ordre** de l'une ou l'autre | **non** | c'est le mélange, personne ne le connaît |
+| main de l'adversaire | **non** | privée |
+
+> **La simulation est l'arbitre — elle voit tout. La politique est un joueur — elle voit le
+> masqué.**
+
+**Ce n'est pas un second modèle de données**, c'est le masquage que la couche HTTP devra faire de
+toute façon : l'objet de partie reste complet, et c'est au moment de répondre au navigateur que le
+privé est masqué. Deux définitions de « ce que le joueur X peut voir » dériveraient, et **la dérive
+serait invisible** — le jour où le masquage HTTP se resserre sans que la politique suive, l'IA
+tricherait sans que rien ne le signale.
+
+**Cette couche n'existe pas encore.** `Boardgame::jsonSerialize()` sérialise tout, sans notion de
+destinataire — les deux joueurs, toutes les zones dans l'ordre, et jusqu'à `rngSeed` : `deriveSeed()`
+étant `public static`, un joueur qui la recevrait **rejoue tous les mélanges à venir**. L'étape 6
+est le premier client de ce masquage, pas son propriétaire.
+
+C'est aussi ce qui sauve le contrefactuel : si oracle et politique lisaient la même chose, le
+« coût de ne pas savoir » vaudrait **zéro par construction** et on croirait la politique parfaite.
+
+Le garde est un **balayage** — `MulliganInformationRuleTest` découvre les politiques en balayant
+`Game/Decision/Mulligan/`, donc une quatrième est couverte dès que son fichier existe — et il lit
+le **code** de la politique, pas seulement sa signature : un `Boardgame` gardé en constructeur
+passerait la signature.
+
 <a id="hypotheses-inertes"></a>
 ## Les hypothèses d'appelant **inertes** — le mécanisme existe, personne ne le renseigne (2026-08-06)
 

@@ -83,6 +83,30 @@ français sont identiques numéro pour numéro (560 entrées de part et d'autre,
 Le français de Riftbound, lui, porte 346 numéros que l'anglais n'a pas — même modèle, deux
 issues opposées, ce que la colonne `locale` unique aurait rendu indistinguable.
 
+## Un siège dit qui décide, et le Core ne sait pas comment
+
+`game_session_seats` a remplacé les colonnes `deck_one_id` / `deck_two_id` de `game_sessions`,
+et le remplacement dit quelque chose que les deux colonnes ne pouvaient pas dire : **qui joue
+ce siège**. `SeatController` n'a que deux valeurs — `human`, `cpu` — parce que c'est la seule
+distinction dont le moteur puisse tirer une conséquence : soit une décision se calcule sans
+attendre personne, soit la partie s'arrête et demande.
+
+Ce que le Core ne porte pas, et qu'il faut résister à ajouter ici : **comment** un siège CPU
+décide. La colonne `behaviour` est une chaîne opaque, même contrat que `GameSession::$mode` et
+`DeckCard::$section` — le plugin possède la liste fermée des valeurs. Pour Riftbound c'est un
+nom de `MulliganPolicy` aujourd'hui, ce sera un profil d'IA demain, et un enum côté Core devrait
+énumérer les comportements de tous les jeux.
+
+Un siège CPU sans `behaviour` est refusé à la création plutôt que rattrapé par un défaut : une
+partie mesurée doit pouvoir nommer la stratégie qui l'a jouée. Un siège humain a toujours
+`behaviour = NULL`, ce qui n'est pas un défaut manquant mais l'absence de la question.
+
+**La référence de deck ne reconstruit pas la partie**, et cet avertissement a suivi les colonnes
+qu'il accompagnait : `{jeu}:decks:import` réécrit chaque deck importé à chaque `make db`, donc
+une partie qui se relirait depuis son deck jouerait une autre manche après une remise à zéro. Le
+snapshot est autonome (il stocke des identifiants de cartes) et répond à « qu'est-ce qui a été
+joué » ; la colonne ne répond qu'à « de quelle liste ça vient », d'où son `ON DELETE SET NULL`.
+
 ## Champs JSON
 
 Les champs JSON sont utilisés uniquement quand le format est trop variable pour des colonnes fixes.
@@ -110,6 +134,7 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `ai_profiles`          | `game_id`       | Personnalités IA (agressif, défensif...) |
 | `heuristic_weights`    | `game_id`       | Poids par carte, phase, contexte         |
 | `game_sessions`        | `game_id`       | Parties                                  |
+| `game_session_seats`   | `session_id`    | Un siège : position, contrôleur, deck     |
 | `game_snapshots`       | `session_id`    | État complet à chaque tour               |
 | `ai_decision_logs`     | `snapshot_id`   | Log décisionnel de l'IA                  |
 | `optimizer_runs`       | `game_id`       | Suivi des générations d'entraînement     |

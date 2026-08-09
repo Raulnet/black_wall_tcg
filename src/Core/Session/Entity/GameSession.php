@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core\Session\Entity;
 
-use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
 use App\Repository\GameSessionRepository;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -15,18 +14,15 @@ use Doctrine\ORM\Mapping as ORM;
  * One match, from setup to its end — the row every `GameSnapshot` hangs from.
  *
  * It holds what is true of the match as a whole and never changes during it (which game,
- * which mode, which seed, which two lists it was built from). Everything that changes is in
+ * which mode, which seed, which seats it was built from). Everything that changes is in
  * the snapshots, and the Core cannot read those: `.agent/architecture.md` forbids game logic
  * here, so this entity never opens `GameSnapshot::$state`.
  *
- * **The two deck references are traceability, not the source of truth**, and the difference
- * matters more here than anywhere else in this schema. `{game}:decks:import` rewrites every
- * imported deck's rows on each `make db` (`Deck::$imported` exists to mark exactly those), so
- * a session that reconstructed its state by re-reading `deck_one`/`deck_two` would silently
- * play a different match after a reset. The snapshot is self-contained by design — it stores
- * card ids, not deck ids — and answers "what was played". These two columns only answer
- * "which list was it built from", which is why they are nullable and survive their deck
- * being deleted.
+ * **Les deux decks ne sont plus ici**, ils sont sur les sièges (`GameSessionSeat`) avec le
+ * contrôleur qui les joue — un siège porte trois faits, et `deck_one` / `deck_two` décrivaient
+ * un joueur par son numéro dans le nom de la colonne. La mise en garde qui accompagnait ces
+ * colonnes vaut toujours et a suivi : une référence de deck trace d'où vient une liste, elle
+ * ne reconstruit pas la partie.
  */
 #[ORM\Entity(repositoryClass: GameSessionRepository::class)]
 #[ORM\Table(name: 'game_sessions')]
@@ -82,13 +78,19 @@ class GameSession
     #[ORM\Column(nullable: true)]
     private ?int $winnerIndex = null;
 
-    #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
-    private ?Deck $deckOne = null;
-
-    #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
-    private ?Deck $deckTwo = null;
+    /**
+     * Les sièges de la partie, dans l'ordre de leur position.
+     *
+     * @var Collection<int, GameSessionSeat>
+     */
+    #[ORM\OneToMany(
+        targetEntity: GameSessionSeat::class,
+        mappedBy: 'session',
+        cascade: ['persist'],
+        orphanRemoval: true,
+    )]
+    #[ORM\OrderBy(['position' => 'ASC'])]
+    private Collection $seats;
 
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
@@ -108,6 +110,7 @@ class GameSession
     public function __construct()
     {
         $this->snapshots = new ArrayCollection();
+        $this->seats = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
     }
 
@@ -176,28 +179,57 @@ class GameSession
         return $this;
     }
 
-    public function getDeckOne(): ?Deck
+    /**
+     * @return Collection<int, GameSessionSeat>
+     */
+    public function getSeats(): Collection
     {
-        return $this->deckOne;
+        return $this->seats;
     }
 
-    public function setDeckOne(?Deck $deck): static
+    public function addSeat(GameSessionSeat $seat): static
     {
-        $this->deckOne = $deck;
+        if (!$this->seats->contains($seat)) {
+            $this->seats->add($seat);
+            $seat->setSession($this);
+        }
 
         return $this;
     }
 
-    public function getDeckTwo(): ?Deck
+    /**
+     * Le siège d'une position, ou `null` s'il n'y en a pas.
+     *
+     * Une recherche linéaire sur deux entrées, et c'est délibéré : indexer la collection par
+     * position obligerait chaque appelant à savoir qu'elle est indexée, pour gagner un
+     * parcours de longueur 2.
+     */
+    public function getSeat(int $position): ?GameSessionSeat
     {
-        return $this->deckTwo;
+        foreach ($this->seats as $seat) {
+            if ($seat->getPosition() === $position) {
+                return $seat;
+            }
+        }
+
+        return null;
     }
 
-    public function setDeckTwo(?Deck $deck): static
+    /**
+     * Vrai dès qu'un siège attend une décision humaine.
+     *
+     * C'est la question que pose l'écran de liste — « cette partie attend-elle quelqu'un ? » —
+     * et le Core peut y répondre sans ouvrir un payload qu'il n'a pas le droit de lire.
+     */
+    public function hasHumanSeat(): bool
     {
-        $this->deckTwo = $deck;
+        foreach ($this->seats as $seat) {
+            if ($seat->isHuman()) {
+                return true;
+            }
+        }
 
-        return $this;
+        return false;
     }
 
     public function getCreatedAt(): \DateTimeImmutable

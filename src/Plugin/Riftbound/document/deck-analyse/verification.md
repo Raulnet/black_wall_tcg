@@ -60,17 +60,23 @@ qui est publié, pas ce qui manque. Un tableau écrit sur 16 listes et jamais co
 reste vert tant que ses 16 lignes sont exactes — c'est ainsi que le tableau du
 [KPI 21](kpi-board.md#kpi-21) a gardé quatre decks de retard tout en étant juste. `--coverage`
 donne l'autre moitié de l'honnêteté : combien de colonnes de corpus ne sont mesurées par
-personne (aujourd'hui **47 sur 65**, sur 15 tableaux, le reste étant de la prose ou une somme
+personne (aujourd'hui **47 sur 61**, sur 14 tableaux, le reste étant de la prose ou une somme
 de deux champs).
 
-**Ce ratio-là n'est vérifié par rien, et il s'était périmé.** Il a été publié à « 47 sur 61 »,
-mesuré à **67** le 2026-08-07 puis à **65** le lendemain : le numérateur n'avait pas bougé, le
-dénominateur, si. La cause est un piège utile à connaître — **un titre qui contient le mot
-« corpus » fait entrer son tableau dans le dénominateur**, quel que soit son contenu. Replier le
-journal de l'[étape 11](roadmap.md#etape-11) a renommé un titre et sorti du compte un tableau de
-prose qui n'avait jamais rien à y faire. Rien de mesurable n'a été perdu, mais un chiffre publié a
-changé sans qu'aucune commande n'ait à le dire : `--coverage` mesure la documentation, et personne
-ne mesure `--coverage`.
+**Ce ratio-là n'est vérifié par rien, et il se périme à chaque fois.** Il a été publié à
+« 47 sur 61 », mesuré à **67** le 2026-08-07, à **65** le lendemain, et de nouveau à **61** le
+2026-08-09 : le numérateur n'a jamais bougé, le dénominateur trois fois. La cause est un piège
+utile à connaître — **un titre qui contient le mot « corpus » fait entrer son tableau dans le
+dénominateur**, quel que soit son contenu.
+
+Les trois mouvements ont la même origine : **replier un journal de chantier**. Ceux des étapes 11,
+10 et 6 portaient chacun des tableaux de prose dont le titre contenait le mot, et les supprimer les
+a sortis du compte. Rien de mesurable n'a jamais été perdu — mais un chiffre publié a changé trois
+fois sans qu'aucune commande n'ait à le dire : **`--coverage` mesure la documentation, et personne
+ne mesure `--coverage`.**
+
+C'est aussi pourquoi il vaut mieux le relire après tout repliage, et pourquoi le prochain journal
+replié le déplacera encore.
 
 - **180 tests dédiés** (13 + 7 + 106 + 15 + 31 + 8) : `HypergeometricTest` (dont le cas de
   référence 40 cartes / 3 copies / main de 4 ≈ 27,73 %), `DeckAnalyseServiceTest` (dispatch,
