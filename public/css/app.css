@@ -403,3 +403,14 @@ a.rb-type:focus-visible {
     outline: 2px solid var(--rb-primary);
     outline-offset: 2px;
 }
+
+/* §13.1 impose une colonne de formulaire de 640 px au maximum — « le formulaire
+   multi-colonnes rend l'ordre de tabulation ambigu » — mais le thème ne fournit
+   aucune classe pour la poser, et Bootstrap n'a pas d'utilitaire de largeur à
+   cette valeur. Seule la contrainte de largeur est écrite ici : la densité, les
+   libellés et la barre d'actions restent ceux du thème. À remonter à la
+   spécification le jour où un second formulaire long en a besoin, pour qu'elle
+   nomme le composant plutôt que chaque page le refasse. */
+.rb-form-column {
+    max-width: 640px;
+}

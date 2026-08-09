@@ -57,13 +57,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class RiftboundStartGameSession
 {
-    /**
-     * `rng_seed` est une colonne entière **signée sur 32 bits**, donc une graine tirée s'arrête
-     * ici. Une graine qui déborderait à l'écriture nommerait une partie que personne ne peut
-     * rejouer — et une partie qu'on ne peut pas rejouer ne sert à rien dans ce projet.
-     */
-    public const MAX_SEED = 2147483647;
-
     public function __construct(
         private RiftboundGameSetup $setup,
         private EntityManagerInterface $entityManager,
@@ -185,32 +178,4 @@ final readonly class RiftboundStartGameSession
         return [$decks[0], $decks[1]];
     }
 
-    /**
-     * La graine, tirée quand l'appelant n'en donne pas — **la même règle pour la commande et
-     * pour la route**, sinon deux façons de nommer une partie finiraient par ne pas accepter
-     * les mêmes nombres.
-     *
-     * @throws \InvalidArgumentException si la graine ne tient pas dans la colonne
-     */
-    public function resolveSeed(?int $seed): int
-    {
-        if ($seed === null) {
-            return random_int(0, self::MAX_SEED);
-        }
-
-        if ($seed < 0 || $seed > self::MAX_SEED) {
-            throw new \InvalidArgumentException(sprintf('A seed must be between 0 and %d.', self::MAX_SEED));
-        }
-
-        return $seed;
-    }
-
-    /**
-     * L'identifiant de la manche voyage **dans le payload d'état**, pas dans la ligne : c'est ce
-     * qui permet à un fichier d'état exporté par `--dry-run` de se nommer sans base de données.
-     */
-    public function resolveMatchId(?string $matchId): string
-    {
-        return ($matchId !== null && trim($matchId) !== '') ? trim($matchId) : bin2hex(random_bytes(8));
-    }
 }

@@ -1,0 +1,144 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New game — {{ game.name }}{% endblock %}
+
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'game', currentGame: game }) }}
+
+    <main class="container py-5">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_game_index') }}">Games</a>
+                </li>
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_game_show', { id: game.id }) }}">{{ game.name }}</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">New game</li>
+            </ol>
+        </nav>
+
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">New game</h1>
+            <div class="rb-pagehead__meta"><span class="rb-label">{{ game.slug }}</span></div>
+        </div>
+
+        {#
+            §13.1 : une colonne, 640 px, libellé AU-DESSUS du champ, aide sous le champ et
+            présente avant l'erreur. Les deux sièges sont deux groupes de la même colonne et
+            non deux colonnes côte à côte — l'ordre de tabulation doit rester celui de la
+            lecture.
+        #}
+        <form class="rb-form-column" id="session-form" novalidate
+              data-endpoint="{{ path('api_session_create') }}">
+
+            <div class="alert alert-danger" role="alert" data-form-error hidden></div>
+
+            {% if decks is empty %}
+                <div class="rb-empty">
+                    <p class="rb-empty__title">No deck to play</p>
+                    <p class="rb-empty__text">
+                        A game needs two lists. Import the preconstructed decks, or build one.
+                    </p>
+                    <code class="rb-empty__cmd">php bin/console {{ game.slug }}:decks:import</code>
+                </div>
+            {% else %}
+                {% for seat in 0..1 %}
+                    <fieldset class="rb-seat" data-seat="{{ seat }}">
+                        <legend class="rb-hud-title">Seat {{ seat + 1 }}</legend>
+
+                        <div class="mb-3">
+                            <span class="form-label d-block">Controlled by</span>
+                            <div class="btn-group" role="group"
+                                 aria-label="Who plays seat {{ seat + 1 }}">
+                                <input type="radio" class="btn-check" name="controller-{{ seat }}"
+                                       id="controller-{{ seat }}-human" value="human"
+                                       {{ seat == 0 ? 'checked' : '' }} data-controller>
+                                <label class="btn btn-outline-primary btn-sm"
+                                       for="controller-{{ seat }}-human">Human</label>
+
+                                <input type="radio" class="btn-check" name="controller-{{ seat }}"
+                                       id="controller-{{ seat }}-cpu" value="cpu"
+                                       {{ seat == 1 ? 'checked' : '' }} data-controller>
+                                <label class="btn btn-outline-primary btn-sm"
+                                       for="controller-{{ seat }}-cpu">CPU</label>
+                            </div>
+                            <p class="form-text">
+                                A human seat is asked for its decisions; a CPU seat answers with
+                                the behaviour named below.
+                            </p>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="deck-{{ seat }}">Deck</label>
+                            <select class="form-select" id="deck-{{ seat }}" data-deck>
+                                <option value="random">Random — draw one from this game</option>
+                                {% for deck in decks %}
+                                    <option value="{{ deck.id }}">{{ deck.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <p class="form-text">
+                                Random draws when the form is submitted, and the drawn list is
+                                named in the game that follows — it is a convenience of this
+                                screen, not part of the match seed.
+                            </p>
+                        </div>
+
+                        <div class="mb-3" data-behaviour-field>
+                            <label class="form-label" for="behaviour-{{ seat }}">CPU behaviour</label>
+                            <select class="form-select" id="behaviour-{{ seat }}" data-behaviour>
+                                {% for behaviour in behaviours %}
+                                    <option value="{{ behaviour.id }}"
+                                            data-description="{{ behaviour.description }}">
+                                        {{ behaviour.label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <p class="form-text" data-behaviour-help>
+                                {{ behaviours|first ? behaviours|first.description : '' }}
+                            </p>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="name-{{ seat }}">
+                                Player name <span class="text-body-secondary">(optional)</span>
+                            </label>
+                            <input type="text" class="form-control" id="name-{{ seat }}"
+                                   maxlength="64" data-name
+                                   placeholder="Defaults to the deck name">
+                        </div>
+                    </fieldset>
+                {% endfor %}
+
+                <div class="mb-3">
+                    <label class="form-label" for="seed">
+                        Seed <span class="text-body-secondary">(optional)</span>
+                    </label>
+                    <input type="number" class="form-control" id="seed" min="0" max="2147483647"
+                           placeholder="Drawn at random when left empty">
+                    <p class="form-text">
+                        Every random decision of the match derives from it, so two games with the
+                        same seed and the same decks start identically.
+                    </p>
+                </div>
+
+                {# §13.3 : action primaire à GAUCHE, « annuler » en lien. #}
+                <div class="rb-formbar">
+                    <button type="submit" class="btn btn-primary" data-submit>Start the game</button>
+                    <a class="btn btn-link" href="{{ path('app_game_show', { id: game.id }) }}">
+                        Cancel
+                    </a>
+                </div>
+            {% endif %}
+        </form>
+    </main>
+
+    <footer class="container border-top py-4">
+        <p class="text-body-secondary mb-0">Black Wall TCG — personal R&amp;D project.</p>
+    </footer>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script type="module" src="/js/session-new.js"></script>
+{% endblock %}

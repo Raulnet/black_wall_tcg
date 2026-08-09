@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Game;
+use App\Core\Session\Service\GameSessionService;
 use App\Repository\CardSetRepository;
 use App\Repository\DeckRepository;
 use App\Repository\GameRepository;
@@ -37,11 +38,15 @@ final class GameController extends AbstractController
         CardSetRepository $cardSetRepository,
         DeckRepository $deckRepository,
         CurrentGame $currentGame,
+        GameSessionService $sessions,
     ): Response {
         return $this->render('game/show.html.twig', [
             'game' => $currentGame->remember($game),
             'cardSets' => $cardSetRepository->findByGameOrderedByName($game),
             'deckCount' => $deckRepository->countByGame($game),
+            // Un jeu « règlement seul » n'a pas de moteur : le bouton « jouer » ne s'affiche
+            // pas plutôt que de mener à une page qui refuse.
+            'canPlay' => $sessions->supports($game),
         ]);
     }
 }

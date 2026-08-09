@@ -154,6 +154,31 @@ class DeckRepository extends ServiceEntityRepository
      * Counted in SQL rather than through a collection on `Game`: the game details page
      * only shows the number and links to the decks view for the rest.
      */
+    /**
+     * Les decks d'un jeu, par nom — ce qu'un formulaire propose.
+     *
+     * Aucune notion de « jouable » ici, et c'est délibéré : savoir si une liste peut démarrer une
+     * partie est une règle du jeu (`RiftboundGameSetup` la fait respecter à la 111, la 112 et la
+     * 485.4.a), pas une requête. Le formulaire propose donc tout, et le refus vient de la règle
+     * avec son numéro — ce qui apprend quelque chose, là où une liste silencieusement amputée
+     * laisserait chercher pourquoi un deck n'y figure pas.
+     *
+     * @return list<Deck>
+     */
+    public function findByGameOrderedByName(Game $game): array
+    {
+        /** @var list<Deck> $decks */
+        $decks = $this->createQueryBuilder('d')
+            ->andWhere('d.game = :game')
+            ->setParameter('game', $game)
+            ->orderBy('d.name', 'ASC')
+            ->getQuery()
+            ->getResult()
+        ;
+
+        return $decks;
+    }
+
     public function countByGame(Game $game): int
     {
         return (int) $this->createQueryBuilder('d')

@@ -1,0 +1,75 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Game #{{ session.id }} — {{ game.name }}{% endblock %}
+
+{% block body %}
+    {{ include('_navbar.html.twig', { active: 'game', currentGame: game }) }}
+
+    {#
+        §8.1 ne décrit que six archétypes d'écran, et aucun n'est un plateau de jeu : la
+        spécification a été écrite avant qu'il y ait un moteur. Ce shell reste donc
+        délibérément pauvre — des panneaux `.rb-frame` étiquetés, aucune classe inventée,
+        aucun CSS ajouté. Le plateau est un archétype manquant qui doit être décidé dans
+        `docs/getdesign.md`, pas improvisé ici.
+    #}
+    <main class="container-xxl py-4" id="board"
+          data-state-url="{{ path('api_session_state', { id: session.id }) }}">
+
+        <div class="alert alert-danger" role="alert" data-board-error hidden></div>
+
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">Game #{{ session.id }}</h1>
+            <span class="rb-pagehead__count" data-turn>—</span>
+            <div class="rb-pagehead__meta">
+                <span class="rb-label" data-status>loading</span>
+                <span class="rb-label" data-phase></span>
+                <span class="rb-label" data-sequence></span>
+            </div>
+            <div class="rb-pagehead__actions">
+                <a class="btn btn-secondary btn-sm"
+                   href="{{ path('app_game_show', { id: game.id }) }}">{{ game.name }}</a>
+            </div>
+        </div>
+
+        {# Deux sièges, l'adversaire en haut : l'ordre de lecture d'une table de jeu. #}
+        <div class="row g-3" data-seats>
+            <div class="col-12">
+                <div class="rb-frame"><div class="rb-frame__body">
+                    <p class="text-body-secondary mb-0" data-board-loading>
+                        Loading the last state of this game…
+                    </p>
+                </div></div>
+            </div>
+        </div>
+
+        <template data-seat-template>
+            <div class="col-12">
+                <div class="rb-frame"><div class="rb-frame__body">
+                    <h2 class="rb-hud-title" data-seat-name></h2>
+                    <p class="text-body-secondary" data-seat-meta></p>
+
+                    <div class="row row-cols-2 row-cols-lg-4 g-3" data-zones></div>
+
+                    <h3 class="rb-hud-title mt-3">Hand</h3>
+                    <ul class="list-unstyled mb-0" data-hand></ul>
+                </div></div>
+            </div>
+        </template>
+
+        <template data-zone-template>
+            <div class="col"><div class="rb-stat">
+                <span class="rb-stat__label" data-zone-label></span>
+                <span class="rb-stat__value" data-zone-value></span>
+            </div></div>
+        </template>
+    </main>
+
+    <footer class="container border-top py-4">
+        <p class="text-body-secondary mb-0">Black Wall TCG — personal R&amp;D project.</p>
+    </footer>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script type="module" src="/js/session-play.js"></script>
+{% endblock %}

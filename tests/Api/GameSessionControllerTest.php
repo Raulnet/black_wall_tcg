@@ -76,9 +76,9 @@ final class GameSessionControllerTest extends WebTestCase
         self::assertTrue($body['success']);
         self::assertSame(42, $body['data']['seed']);
         self::assertSame('setup', $body['data']['status']);
-        self::assertSame('117', $body['meta']['stoppedBeforeRule']);
+        self::assertSame('117', $body['meta']['setup']['stoppedBeforeRule']);
         self::assertSame(0, $body['meta']['snapshotSequence']);
-        self::assertContains($body['data']['firstPlayerIndex'], [0, 1]);
+        self::assertContains($body['meta']['setup']['firstPlayerIndex'], [0, 1]);
     }
 
     /** Les sièges sont rendus dans l'ordre des positions, avec qui les contrôle. */
@@ -130,8 +130,8 @@ final class GameSessionControllerTest extends WebTestCase
         ]]);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('UNKNOWN_BEHAVIOUR', $body['error']['code']);
-        self::assertSame('117', $body['meta']['rule']);
+        self::assertSame('INVALID_SEAT', $body['error']['code']);
+        self::assertStringContainsString('unplayable_first_turn', $body['error']['message']);
     }
 
     public function test_an_unknown_deck_is_refused(): void

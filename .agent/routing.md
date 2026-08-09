@@ -23,7 +23,8 @@ Le HTML rendu utilise Bootstrap 5.3 comme unique librairie de design — voir
 | `GET /rules`       | RuleController     | Navigateur de règlement        |
 | `GET /rules/{index}` | RuleController   | Fiche d'une règle (`103.2.b`)  |
 | `GET /deck`        | DeckController     | Shell du deck builder          |
-| `GET /game/{id}`   | GameController     | Shell de la partie             |
+| `GET /games/{id}/sessions/new` | SessionController | Créer une partie      |
+| `GET /sessions/{id}` | SessionController | Shell de la partie (**écrit**) |
 | `GET /replay/{id}` | ReplayController   | Shell d'analyse de partie      |
 
 ### Les vues collection filtrent par la query string
@@ -76,7 +77,7 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | Route                                  | Méthode | Description                        |
 |----------------------------------------|---------|------------------------------------|
 | `/api/sessions`                        | POST    | Créer une partie (**écrite**)      |
-| `/api/session/{id}/state`              | GET     | État courant de la partie          |
+| `/api/sessions/{id}/state`             | GET     | État d'une partie (**écrite**)     |
 | `/api/session/{id}/action`             | POST    | Soumettre une action joueur        |
 | `/api/session/{id}/decisions`          | GET     | Logs décisionnels IA               |
 | `/api/rules/{gameSlug}/{index}`       | GET     | Une règle depuis son numéro        |
@@ -94,12 +95,22 @@ Son payload est `{seats: [{deck, controller?, behaviour?, name?}, …], seed?, m
 `seats` est **ordonné** : la position d'un siège dans le tableau est sa position dans l'état de
 la partie. La porter par l'ordre plutôt que par une clef évite qu'un client envoie deux sièges 0.
 
-**Cette route ne monte pas la manche elle-même**, et c'est la règle à retenir pour les suivantes :
-elle appelle `RiftboundStartGameSession`, l'objet que `riftbound:game:init` appelle aussi. Un
-contrôleur de jeu ne porte que du HTTP — lire un JSON, résoudre des identifiants, traduire un
-refus de règle en code de statut. Toute la stratégie du projet (analyse → simulation → parties
-réelles) suppose que ces trois chemins traversent le **même** service ; une seconde façon de
-démarrer une partie rendrait les trois incomparables.
+**Ces deux routes ne nomment aucun jeu**, et c'est la règle à retenir pour les suivantes. La
+création résout des identifiants de deck, en déduit le jeu, et demande à `GameSessionService` le
+plugin qui sait le monter — la même forme que l'analyse de deck. Un contrôleur de jeu ne porte que
+du HTTP : lire un JSON, résoudre des identifiants, traduire un refus de règle en code de statut.
+Toute la stratégie du projet (analyse → simulation → parties réelles) suppose que ces chemins
+traversent le **même** service ; une seconde façon de démarrer une partie rendrait les trois
+incomparables.
+
+`GET /api/sessions/{id}/state` **recopie un snapshot, il n'en calcule aucun**. `state` est un
+payload que le plugin possède ; un contrôleur qui déciderait ici de ce qu'est « la main du joueur
+0 » remettrait la règle du jeu dans `src/Api/`. `?sequence=N` rend un état antérieur — « reprendre
+depuis un état » commence par pouvoir en lire un.
+
+**La vue de jeu ne rend aucun état dans son HTML.** Le premier geste de son JS est d'appeler cette
+route, y compris à l'ouverture. Servir l'état dans le HTML puis le rafraîchir en JSON donnerait
+deux sérialisations du même plateau, dont une seule serait éprouvée.
 
 ## Format de réponse API
 

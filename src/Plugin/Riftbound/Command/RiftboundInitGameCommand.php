@@ -8,6 +8,7 @@ use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\SeatRequest;
+use App\Core\Session\SeedFactory;
 use App\Plugin\Riftbound\Exception\GameSetupFailedException;
 use App\Plugin\Riftbound\Exception\MulliganPolicyViolationException;
 use App\Plugin\Riftbound\Game\Action\MulliganOutcome;
@@ -62,6 +63,7 @@ final class RiftboundInitGameCommand extends Command
         private readonly DeckRepository $deckRepository,
         private readonly RiftboundGameSetup $setup,
         private readonly RiftboundStartGameSession $startGame,
+        private readonly SeedFactory $seeds,
         private readonly MulliganPolicyCatalog $policies,
     ) {
         parent::__construct();
@@ -115,7 +117,7 @@ final class RiftboundInitGameCommand extends Command
         $seedOption = $input->getOption('seed');
 
         try {
-            $seed = $this->startGame->resolveSeed(($seedOption === null || $seedOption === '') ? null : (int) $seedOption);
+            $seed = $this->seeds->resolve(($seedOption === null || $seedOption === '') ? null : (int) $seedOption);
             $seats = $this->resolveSeats($input, $deckOne, $deckTwo);
         } catch (\InvalidArgumentException|MulliganPolicyViolationException $e) {
             $io->error($e->getMessage());
@@ -123,7 +125,7 @@ final class RiftboundInitGameCommand extends Command
             return Command::FAILURE;
         }
 
-        $matchId = $this->startGame->resolveMatchId((string) ($input->getOption('match-id') ?? ''));
+        $matchId = $this->seeds->matchId((string) ($input->getOption('match-id') ?? ''));
         $dryRun = (bool) $input->getOption('dry-run');
 
         try {

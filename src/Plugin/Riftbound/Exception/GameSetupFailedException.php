@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Exception;
 
-use RuntimeException;
+use App\Core\Session\Exception\SessionSetupRefusedException;
 
 /**
  * A deck that cannot be put into play, refused on the setup rule it fails.
@@ -18,14 +18,20 @@ use RuntimeException;
  * with an empty Legend Zone, and a deck with two Battlefields could be started with two —
  * both would produce a game state that is valid JSON and wrong at rule level, which
  * PROJECT_GUIDELINES principle 3 rules out: an unmet requirement is not a default to invent.
+ *
+ * **Il étend le refus générique du Core** (`SessionSetupRefusedException`) plutôt que
+ * `RuntimeException` : sans cela, un contrôleur générique devrait connaître le nom de
+ * l'exception de chaque jeu pour traduire un refus en code de statut. Ce qu'il ajoute est le
+ * nom du deck fautif, qui n'a de sens que pour un jeu où une partie se monte à partir de
+ * listes nommées.
  */
-final class GameSetupFailedException extends RuntimeException
+final class GameSetupFailedException extends SessionSetupRefusedException
 {
     public function __construct(
         string $message,
-        public readonly string $rule,
+        string $rule,
         public readonly ?string $deckName = null,
     ) {
-        parent::__construct($message);
+        parent::__construct($message, $rule);
     }
 }

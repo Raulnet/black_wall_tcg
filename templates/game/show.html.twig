@@ -20,8 +20,18 @@
             <h1 class="rb-pagehead__title">{{ game.name }}</h1>
             <span class="rb-pagehead__count">{{ game.cards|length }}</span>
             <div class="rb-pagehead__meta"><span class="rb-label">{{ game.slug }}</span></div>
+            {#
+                §8.3 : une seule action primaire. C'est « jouer » depuis qu'il y a un moteur —
+                parcourir les cartes reste possible depuis la navbar, démarrer une partie non.
+                Le bouton n'apparaît que pour un jeu qui sait en démarrer une : deux des trois
+                jeux chargés n'ont qu'un règlement, et leur proposer « jouer » serait faux.
+            #}
             <div class="rb-pagehead__actions">
-                <a class="btn btn-primary btn-sm"
+                {% if canPlay %}
+                    <a class="btn btn-primary btn-sm"
+                       href="{{ path('app_session_new', { id: game.id }) }}">New game</a>
+                {% endif %}
+                <a class="btn btn-secondary btn-sm"
                    href="{{ path('app_card_index', { game: game.id }) }}">Browse cards</a>
                 <a class="btn btn-secondary btn-sm"
                    href="{{ path('app_deck_index', { game: game.id }) }}">Browse decks</a>
