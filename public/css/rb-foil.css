@@ -1,0 +1,317 @@
+/* ============================================================================
+ * `.rb-foil` — la finition holographique d'une carte imprimée.
+ *
+ * Chargé UNIQUEMENT par `card/show.html.twig`, et seulement si la carte affichée est foil.
+ * Rien de ce fichier n'existe donc sur la grille, la liste, la modale, le deck builder, la
+ * main ou le plateau : c'est un composant neuf, pas une surcharge du thème (même statut que
+ * `rb-type.css` — il n'y a rien à écraser, `.rb-foil` n'existe nulle part ailleurs).
+ *
+ * L'effet simule une RÉFLEXION DE LUMIÈRE SUR UNE SURFACE IMPRIMÉE, pas un filtre d'interface.
+ * Trois couches empilées, chacune un phénomène distinct :
+ *
+ *   1. `--spectrum` — l'irisation du vernis. Présente en permanence, très discrète, elle donne
+ *      sa couleur au reflet. Dérive lentement au repos pour ne pas être une image fixe.
+ *   2. `--sheen`    — la bande large qui balaie la carte quand on la bouge. C'est elle qui
+ *      donne l'impression que la surface est INCLINÉE, pas seulement colorée.
+ *   3. `--glare`    — le point spéculaire, sous le curseur. Le seul blanc du lot.
+ *
+ * ---------------------------------------------------------------------------
+ * D'OÙ VIENNENT LES COULEURS
+ *
+ * La règle du projet interdit toute couleur littérale hors du thème (§18). Elle n'a pas eu à
+ * être contournée ici : le spectre demandé — cyan, violet, bleu, vert, jaune, magenta — est
+ * déjà dans le vocabulaire fermé, et il y désigne exactement ces teintes.
+ *
+ *   cyan    → --rb-info            violet  → --rb-domain-chaos
+ *   bleu    → --rb-domain-mind     vert    → --rb-domain-calm
+ *   jaune   → --rb-domain-order    magenta → --rb-accent
+ *
+ * Le foil est donc irisé DANS LA PALETTE DU JEU, ce qu'aucune couleur inventée n'aurait donné.
+ * Les alphas passent par `color-mix()` plutôt que par des composantes `--rb-*-rgb` : le thème
+ * n'en publie que pour cinq accents, aucune pour les domaines.
+ *
+ * La lumière blanche (`--sheen`, `--glare`) emprunte `--rb-text` (#E6EDF3), le blanc cassé
+ * froid du thème. Un `#fff` pur aurait été une couleur littérale ET un blanc plus dur que
+ * tout ce que la page contient par ailleurs.
+ *
+ * ---------------------------------------------------------------------------
+ * LES RÉGLAGES — tout se règle ici, rien dans le JavaScript
+ *
+ * Le script ne connaît que la position du curseur. Toute l'intensité de l'effet est dans les
+ * six tokens ci-dessous : changer l'un d'eux change le rendu sans toucher une ligne de JS.
+ * -------------------------------------------------------------------------- */
+.rb-foil {
+    /* --- Réglages : les six valeurs à toucher pour ajuster l'effet ---------- */
+
+    /* Opacité de la couche irisée. Réglée à l'œil sur une carte sombre (`Abandon`, UNL-131) :
+       en dessous de ~.30 l'irisation ne se lit plus, au-dessus de ~.55 l'illustration se
+       teinte au lieu d'être révélée — c'est la limite du « voile » que §9 interdit. */
+    --rb-foil-spectrum: .42;
+
+    /* Intensité du point spéculaire sous le curseur. C'est le réglage le plus visible, et
+       celui à toucher en premier pour rendre l'effet plus ou moins démonstratif. */
+    --rb-foil-glare: .72;
+
+    /* Intensité de la bande de balayage. Volontairement sous le glare : c'est un appui. */
+    --rb-foil-sheen: .34;
+
+    /* Saturation de l'irisation. 1 = les teintes du thème telles quelles ; au-dessus de 1.6
+       le vernis vire au néon et perd son aspect imprimé. */
+    --rb-foil-saturation: 1.25;
+
+    /* Amplitude de la parallaxe. Le JS n'écrit qu'un nombre de -1 à 1 ; l'angle réel est
+       ce token. §6 plafonne à ±3deg / ±4deg — la valeur retenue reste en dessous, la carte
+       doit se pencher, pas tourner. */
+    --rb-foil-tilt-x: 2.5deg;
+    --rb-foil-tilt-y: 3.5deg;
+
+    /* Dérive de l'irisation au repos. §7 demande 8 à 15 s : assez lent pour qu'on ne
+       surprenne jamais le mouvement, juste assez pour que l'image ne soit pas figée. */
+    --rb-foil-drift: 14s;
+
+    /* --- Géométrie de la trame : les trois valeurs sont LIÉES, ne pas les régler séparément.
+     *
+     * `--rb-foil-step` est la largeur d'une bande MESURÉE HORIZONTALEMENT, et c'est la seule
+     * longueur pour laquelle une translation horizontale rejoue le motif à l'identique. Elle
+     * sert deux fois — taille de la tuile, et pas de la dérive — et c'est cette égalité qui
+     * fait qu'aucune cassure n'apparaît, ni entre deux tuiles, ni au bouclage de l'animation.
+     *
+     * Elle est CALCULÉE et non saisie : une bande large de `band` le long d'une oblique à
+     * `angle` occupe `band / sin(angle)` à l'horizontale. Écrire le résultat en dur (331px
+     * pour les valeurs actuelles) marcherait jusqu'à ce que quelqu'un change l'angle, et la
+     * cassure reviendrait sans que la ligne fautive soit celle qu'on a modifiée.
+     *
+     * Donc : `angle` et `band` se règlent, `step` jamais.
+     * ------------------------------------------------------------------------------------ */
+    --rb-foil-angle: 115deg;
+    --rb-foil-band: 300px;
+    --rb-foil-step: calc(var(--rb-foil-band) / sin(var(--rb-foil-angle)));
+
+    /* --- État courant : écrit par `card-foil.js`, jamais à la main ---------- */
+
+    /* Position du curseur dans la carte, en pourcentage. Le centre est le repos. */
+    --foil-x: 50%;
+    --foil-y: 50%;
+
+    /* Inclinaison, en nombre sans unité de -1 à 1. Le degré est appliqué plus bas :
+       le JS ignore ainsi complètement l'amplitude, qui reste un réglage CSS. */
+    --foil-tilt-x: 0;
+    --foil-tilt-y: 0;
+
+    /* 0 au repos, 1 curseur sur la carte. Ce seul nombre éteint le reflet dynamique et
+       laisse l'irisation de fond — c'est ce qui rend le retour au neutre continu. */
+    --foil-active: 0;
+
+    position: relative;
+    display: block;
+
+    /* La forme réelle de la carte dans ce thème n'est pas un `border-radius` mais le chanfrein
+       `--rb-cut-path-md` (§8 : les couches doivent respecter la forme exacte). Il est porté
+       par le CONTENEUR et non par l'image : c'est lui qui découpe les trois couches d'un coup,
+       et l'image n'a plus besoin de `.rb-cut-md`. `overflow: hidden` double le découpage pour
+       ce qui déborderait sans être clippé. */
+    clip-path: var(--rb-cut-path-md);
+    overflow: hidden;
+
+    /* Confine les `mix-blend-mode` des couches à l'intérieur de la carte. Sans cela elles se
+       mélangeraient au fond de la page dès qu'un ancêtre cesse de créer un contexte
+       d'empilement — le reflet baverait alors sur la colonne voisine. */
+    isolation: isolate;
+
+    /* La perspective est dans la transformation plutôt que sur un parent : le composant reste
+       ainsi une seule boîte, posable n'importe où sans conteneur d'accompagnement. */
+    transform:
+        perspective(900px)
+        rotateX(calc(var(--foil-tilt-x) * var(--rb-foil-tilt-x)))
+        rotateY(calc(var(--foil-tilt-y) * var(--rb-foil-tilt-y)));
+
+    /* Le retour au neutre de §13 : la sortie du curseur remet les nombres à 0 d'un coup, et
+       c'est cette transition qui rend le mouvement fluide. Elle ne porte QUE sur `transform`
+       et `--foil-active` (via l'opacité des couches), jamais sur la position du reflet — une
+       position amortie donnerait un reflet qui traîne derrière le curseur. */
+    transition: transform 260ms var(--rb-ease);
+    will-change: transform;
+}
+
+.rb-foil__art {
+    display: block;
+    width: 100%;
+}
+
+/* Les trois couches occupent exactement l'image : elles sont posées sur elle, pas dessinées
+   à côté. `inset: 0` sur un conteneur dimensionné par l'image suffit — aucune valeur de
+   taille n'est écrite, donc le ratio de la carte est celui du fichier, quel qu'il soit. */
+.rb-foil__layer {
+    position: absolute;
+    inset: 0;
+
+    /* Le conteneur écoute `pointermove`, pas les couches : sans cela chaque franchissement
+       d'une couche produirait un `pointerleave` parasite sur la carte. */
+    pointer-events: none;
+}
+
+/* ----------------------------------------------------------------------------
+ * 1. L'irisation
+ *
+ * Deux dégradés composés par `background-blend-mode` plutôt qu'un seul arc-en-ciel : un
+ * dégradé unique se lit comme un dégradé, alors que deux trames d'angles différents qui
+ * s'interfèrent se lisent comme un VERNIS. C'est la différence que demande §3.
+ *
+ * Le premier est la trame colorée, en diagonale. Le second est un halo radial centré sur le
+ * curseur, qui module la trame : l'irisation est donc plus vive là où l'œil « regarde », ce
+ * qui est le comportement d'une vraie surface diffractante.
+ *
+ * `mix-blend-mode: overlay` est le choix qui évite le voile blanc de §9 : contrairement à
+ * `screen` ou `color-dodge`, il assombrit autant qu'il éclaircit et laisse les valeurs de
+ * l'illustration en place — il la TEINTE, il ne la recouvre pas.
+ * -------------------------------------------------------------------------- */
+.rb-foil__layer--spectrum {
+    /* Les arrêts sont en PIXELS, fraction de `--rb-foil-band`, et non plus en pourcentage.
+       C'est ce qui rend la période du motif indépendante de la taille de la carte — sans
+       quoi le pas de dérive juste ci-dessous devrait être recalculé pour chaque format. */
+    background-image:
+        repeating-linear-gradient(
+            var(--rb-foil-angle),
+            color-mix(in srgb, var(--rb-info) 70%, transparent) 0,
+            color-mix(in srgb, var(--rb-domain-calm) 70%, transparent)
+                calc(var(--rb-foil-band) * .170),
+            color-mix(in srgb, var(--rb-domain-order) 70%, transparent)
+                calc(var(--rb-foil-band) * .319),
+            color-mix(in srgb, var(--rb-accent) 70%, transparent)
+                calc(var(--rb-foil-band) * .489),
+            color-mix(in srgb, var(--rb-domain-chaos) 70%, transparent)
+                calc(var(--rb-foil-band) * .660),
+            color-mix(in srgb, var(--rb-domain-mind) 70%, transparent)
+                calc(var(--rb-foil-band) * .830),
+            color-mix(in srgb, var(--rb-info) 70%, transparent) var(--rb-foil-band)
+        ),
+        radial-gradient(
+            circle at var(--foil-x) var(--foil-y),
+            color-mix(in srgb, var(--rb-text) 45%, transparent) 0%,
+            transparent 60%
+        );
+
+    /* LA LIGNE QUI SUPPRIME LA CASSURE. La tuile de la trame vaut exactement une bande
+       mesurée horizontalement, donc le motif se raccorde d'une tuile à la suivante et le
+       `repeat` par défaut devient invisible. Avec une tuile quelconque (c'était `260%`), un
+       motif oblique ne se raccorde JAMAIS : une arête nette apparaît à chaque bord de tuile
+       et balaie la carte — le défaut n'était pas en fin de cycle, il était permanent.
+       Le halo radial garde `100% 100%` : une seule tuile, donc pas de raccord à assurer. */
+    background-size: var(--rb-foil-step) 100%, 100% 100%;
+    background-position: var(--foil-x) 50%, 0 0;
+    background-blend-mode: overlay;
+
+    mix-blend-mode: overlay;
+    filter: saturate(var(--rb-foil-saturation));
+    opacity: var(--rb-foil-spectrum);
+
+    /* La dérive lente de §7 : au repos la trame avance seule, ce qui empêche l'effet d'être
+       une image fixe.
+       ATTENTION à la ligne ci-dessus : une animation l'emporte sur une déclaration normale,
+       donc tant que celle-ci tourne, c'est ELLE qui tient `background-position` — le curseur
+       ne déplace jamais la trame. Ce n'est pas un conflit mais le partage voulu : le curseur
+       agit sur le second dégradé, le halo radial, qui vit dans `background-image` et n'est
+       donc pas concerné. La trame donne la couleur, le curseur dit où elle s'allume.
+       La déclaration `background-position` garde malgré tout son utilité : elle reprend la
+       main dès que l'animation est coupée, ce qui donne au mode « mouvement réduit » un
+       spectre encore sensible au curseur au lieu d'une image morte. */
+    animation: rb-foil-drift var(--rb-foil-drift) linear infinite;
+}
+
+/* Un cycle = une tuile, donc l'image d'arrivée est exactement l'image de départ et le
+   bouclage ne se voit pas. L'ancienne version allait de `0` à `200%`, ce qui n'avait aucune
+   raison de retomber en phase — et pire, avec une image de 260 % en `no-repeat` implicite,
+   au-delà de `100%` le bord droit de l'image traversait la carte.
+   `50%` en vertical, et non `0` : la trame reste centrée, sinon régler `--rb-foil-band`
+   déplacerait aussi le motif verticalement. */
+@keyframes rb-foil-drift {
+    from { background-position: 0 50%, 0 0; }
+    to   { background-position: var(--rb-foil-step) 50%, 0 0; }
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. La bande de balayage
+ *
+ * Une bande claire étroite, orientée en travers de la carte, dont la position suit le
+ * curseur. Elle porte l'information « la surface est inclinée » : le glare seul donnerait une
+ * lampe de poche posée sur une image mate.
+ *
+ * `screen` et non `overlay` : c'est de la lumière AJOUTÉE. Son alpha est bas pour cette raison
+ * exacte — un `screen` à forte opacité est précisément le voile blanc de §9.
+ * -------------------------------------------------------------------------- */
+.rb-foil__layer--sheen {
+    background-image: linear-gradient(
+        105deg,
+        transparent 32%,
+        color-mix(in srgb, var(--rb-text) 55%, transparent) 46%,
+        color-mix(in srgb, var(--rb-info) 40%, transparent) 50%,
+        color-mix(in srgb, var(--rb-text) 55%, transparent) 54%,
+        transparent 68%
+    );
+    background-size: 220% 100%;
+
+    /* Le curseur à gauche place la bande à gauche : `background-position` en pourcentage se
+       lit à l'envers de l'intuition (0% = bord gauche du dégradé aligné à gauche du bloc),
+       d'où le passage par `--foil-x` tel quel, qui donne le bon sens de déplacement. */
+    background-position: var(--foil-x) 0;
+    background-repeat: no-repeat;
+
+    mix-blend-mode: screen;
+    opacity: calc(var(--rb-foil-sheen) * var(--foil-active));
+    transition: opacity 260ms var(--rb-ease);
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. Le point spéculaire
+ *
+ * Le reflet de §4, à la position du curseur. Trois arrêts et non deux : le second (12 % à
+ * 20 % du rayon) est ce qui donne au reflet un CŒUR et un halo au lieu d'une tache uniforme.
+ *
+ * Il s'éteint complètement au repos — un spéculaire sans source lumineuse mobile n'a pas de
+ * raison d'être, et le laisser allumé au centre trahirait l'illusion.
+ * -------------------------------------------------------------------------- */
+.rb-foil__layer--glare {
+    background-image: radial-gradient(
+        circle at var(--foil-x) var(--foil-y),
+        color-mix(in srgb, var(--rb-text) 55%, transparent) 0%,
+        color-mix(in srgb, var(--rb-text) 12%, transparent) 20%,
+        transparent 45%
+    );
+
+    mix-blend-mode: screen;
+    opacity: calc(var(--rb-foil-glare) * var(--foil-active));
+    transition: opacity 260ms var(--rb-ease);
+}
+
+/* ----------------------------------------------------------------------------
+ * Mouvement réduit (§11)
+ *
+ * Le réglage se fait par les TOKENS, pas en désactivant des règles : l'amplitude tombe à zéro
+ * et la dérive s'arrête, donc la transformation et l'animation restent écrites une seule fois.
+ * C'est ce qui évite qu'un futur ajout de rotation oublie ce bloc.
+ *
+ * Ce qui reste : l'irisation statique et le reflet au curseur. Aucun des deux n'est un
+ * mouvement automatique — ils répondent à un geste de l'utilisateur, ce que la préférence ne
+ * demande pas de supprimer. Ce qui disparaît, c'est tout ce qui bouge sans qu'on l'ait
+ * demandé : la parallaxe et la dérive.
+ * -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    .rb-foil {
+        --rb-foil-tilt-x: 0deg;
+        --rb-foil-tilt-y: 0deg;
+        transition: none;
+    }
+
+    .rb-foil__layer--spectrum {
+        animation: none;
+    }
+
+    .rb-foil__layer--sheen,
+    .rb-foil__layer--glare {
+        transition: none;
+    }
+}
+
+/* `color-mix()` est la seule fonction récente du fichier. Un navigateur qui ne la connaît pas
+   ignore chaque déclaration qui l'utilise, donc les trois couches deviennent transparentes et
+   la carte s'affiche telle quelle : la dégradation est déjà correcte, sans repli à écrire. */

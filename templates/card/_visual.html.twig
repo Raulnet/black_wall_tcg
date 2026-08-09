@@ -1,0 +1,38 @@
+{#
+    L'illustration de la **fiche de carte**, et elle seule.
+
+    Ce gabarit existe pour porter l'effet foil sans le rendre disponible ailleurs. La grille
+    (`card/_grid.html.twig`), l'aperçu (`card/_preview.html.twig`), la modale, le deck builder
+    et la main du plateau posent leur `<img>` eux-mêmes : aucun d'eux n'inclut ce fichier, donc
+    aucun d'eux ne peut hériter de l'effet par accident. C'est la raison d'être de l'extraction
+    — mettre le foil dans un composant de carte générique l'aurait allumé dans les six vues,
+    dont les cinq où il coûte cher pour rien.
+
+    Hiérarchie : `card/show.html.twig` (la page) → ce fichier (le visuel) → les couches foil.
+
+    **La carte non foil rend exactement le HTML d'avant** : une `<img>` nue, sans conteneur,
+    sans couche, sans attribut. Le `{% if %}` n'est pas une optimisation, c'est la garantie
+    qu'une carte ordinaire ne peut pas changer d'apparence.
+
+    Les couches sont `aria-hidden` et sans texte : elles ne décrivent rien, elles simulent une
+    réflexion. `alt` reste sur l'image, qui porte seule le sens.
+#}
+{% if card.imgUrl %}
+    {% if card.foil %}
+        <div class="rb-foil" data-rb-foil>
+            <img src="{{ card.imgUrl }}" alt="{{ card.name }}" class="rb-foil__art img-fluid">
+            <span class="rb-foil__layer rb-foil__layer--spectrum" aria-hidden="true"></span>
+            <span class="rb-foil__layer rb-foil__layer--sheen" aria-hidden="true"></span>
+            <span class="rb-foil__layer rb-foil__layer--glare" aria-hidden="true"></span>
+        </div>
+    {% else %}
+        <img src="{{ card.imgUrl }}" alt="{{ card.name }}" class="rb-cut-md img-fluid">
+    {% endif %}
+{% else %}
+    {# Pas un `.rb-skeleton` : celui-ci veut dire « en cours de chargement ». #}
+    <div class="ratio ratio-1x1 border">
+        <div class="d-flex align-items-center justify-content-center rb-label">
+            No illustration
+        </div>
+    </div>
+{% endif %}

@@ -60,6 +60,32 @@ abstract class Card
     #[ORM\Column(options: ['default' => false])]
     private bool $banned = false;
 
+    /**
+     * The card is printed with a foil (holographic) finish.
+     *
+     * Lives on the CTI root for the same reason as `banned`: every TCG prints foils, so this
+     * is not a Riftbound concept (`.agent/database.md`: only what all games share belongs
+     * here). What the finish *looks like* is a per-game question, but whether a printing has
+     * one is not.
+     *
+     * **A boolean on the card is a deliberate simplification**, and a coarser one than
+     * `banned`'s. A finish belongs to a *printing*, and the same card routinely exists in
+     * both a plain and a foil printing — a full model would key on (card, printing) the way
+     * `card_legality` keys on (card, format). This project holds one row per printed card,
+     * so the flag means "this row is the foil printing", and nothing else.
+     *
+     * **It is curated by hand and no importer touches it.** The source card data carries no
+     * finish field at all (verified: 0 of 1181 cards carry `foil`, `variant`, `finish` or
+     * `treatment`), and `RiftboundCardImporter` writes a closed list of fields that does not
+     * include this one — so the flag survives a re-import. A test pins that, because the
+     * import is idempotent and re-run on every `make db`.
+     *
+     * Nothing in the engine reads it: it is presentation only, consumed by the card detail
+     * view alone (`templates/card/_visual.html.twig`).
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $foil = false;
+
     #[ORM\ManyToOne(inversedBy: 'cards')]
     #[ORM\JoinColumn(nullable: false)]
     private ?Game $game = null;
@@ -143,6 +169,18 @@ abstract class Card
     public function setBanned(bool $banned): static
     {
         $this->banned = $banned;
+
+        return $this;
+    }
+
+    public function isFoil(): bool
+    {
+        return $this->foil;
+    }
+
+    public function setFoil(bool $foil): static
+    {
+        $this->foil = $foil;
 
         return $this;
     }

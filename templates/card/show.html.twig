@@ -2,6 +2,24 @@
 
 {% block title %}{{ card.name }}{% endblock %}
 
+{#
+    Le foil ne se charge que s'il y a un foil à rendre. C'est la contrepartie de la règle
+    posée dans `card/_visual.html.twig` : l'effet n'existe que sur cette page, et sur cette
+    page il n'existe que pour les cartes concernées — une carte ordinaire ne télécharge ni la
+    feuille ni le script.
+#}
+{% block stylesheets %}
+    {% if card.foil %}
+        <link href="/css/rb-foil.css" rel="stylesheet">
+    {% endif %}
+{% endblock %}
+
+{% block javascripts %}
+    {% if card.foil %}
+        <script src="/js/card-foil.js" type="module"></script>
+    {% endif %}
+{% endblock %}
+
 {% block body %}
     {{ include('_navbar.html.twig', { active: 'card', currentGame: game }) }}
 
@@ -42,16 +60,7 @@
             {# Illustration à gauche, contenu à droite : §12.1. #}
             <div class="col-12 col-md-5 col-lg-4">
                 {# The printed card carries most of the answer; the panel only restates it. #}
-                {% if card.imgUrl %}
-                    <img src="{{ card.imgUrl }}" alt="{{ card.name }}" class="rb-cut-md img-fluid">
-                {% else %}
-                    {# Pas un `.rb-skeleton` : celui-ci veut dire « en cours de chargement ». #}
-                    <div class="ratio ratio-1x1 border">
-                        <div class="d-flex align-items-center justify-content-center rb-label">
-                            No illustration
-                        </div>
-                    </div>
-                {% endif %}
+                {{ include('card/_visual.html.twig', { card: card }) }}
             </div>
             <div class="col-12 col-md-7 col-lg-8">
                 {#
