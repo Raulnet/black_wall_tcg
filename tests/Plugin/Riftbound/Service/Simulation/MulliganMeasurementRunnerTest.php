@@ -183,11 +183,61 @@ final class MulliganMeasurementRunnerTest extends TestCase
     }
 
     /**
+     * **Le siège adverse ne peut pas déplacer nos chiffres**, et la table croisée de l'étape 10 en
+     * dépend entièrement : chacune de ses douze cases fixe la politique de l'adversaire, donc si
+     * ce choix perturbait notre siège, la table entière comparerait des parties différentes en
+     * croyant comparer des politiques.
+     *
+     * Le mécanisme est censé l'interdire — chaque opération nommée tire dans son propre flux
+     * (`Boardgame::randomizerFor`), donc un mulligan adverse de deux cartes ne décale rien chez
+     * nous. « Censé » n'est pas une mesure : ce test change la politique adverse et exige que la
+     * mesure de notre siège soit **identique**, objet pour objet.
+     *
+     * **Il n'est cassable par aucune mutation d'une ligne, et c'est une information plutôt qu'une
+     * faiblesse.** La propriété ne tient pas seulement au nom des flux : `RiftboundGameSetup` tire
+     * les deux mains d'ouverture **avant** que le moindre mulligan soit décidé, donc la main de ce
+     * siège est déjà une fonction pure de (graine, siège) quand l'adversaire choisit. Renommer un
+     * flux ou partager celui du recyclage ne change donc rien — seul un **réordonnancement** du
+     * setup le ferait, et c'est exactement ce que ce garde verrouille pour la suite.
+     *
+     * Le deck est mixte exprès. Sur un deck homogène, notre valeur vaut 0 ou 1 quoi qu'il arrive
+     * et le test passerait sans rien prouver — c'est le garde qui passe sur le vide, le défaut que
+     * l'étape 11 a traqué six fois.
+     */
+    public function test_the_opposing_seat_policy_cannot_move_this_seat_numbers(): void
+    {
+        // Notre siège mulligane lui aussi, pour que tout le chemin de rule 117 tourne des deux
+        // côtés : un garde où seul l'adversaire creuse ne verrait pas un flux de recyclage partagé.
+        $ours = new UnplayableFirstTurnPolicy();
+        $whenTheyKeep = $this->measure([0 => $ours, 1 => new KeepHandPolicy()], runs: 200, cost: 1, secondCost: 9);
+        $whenTheyDig = $this->measure([0 => $ours, 1 => new UnplayableFirstTurnPolicy()], runs: 200, cost: 1, secondCost: 9);
+
+        // Le deck mixte discrimine : sans ça, comparer deux 1,0 ne dirait rien.
+        $sample = $this->pick($whenTheyKeep, seat: 0, onThePlay: true);
+        self::assertGreaterThan(0.0, $sample->keepableSimulated);
+        self::assertLessThan(1.0, $sample->keepableSimulated);
+
+        foreach ([true, false] as $onThePlay) {
+            self::assertEquals(
+                $this->pick($whenTheyKeep, seat: 0, onThePlay: $onThePlay),
+                $this->pick($whenTheyDig, seat: 0, onThePlay: $onThePlay),
+                'un mulligan adverse a déplacé notre siège',
+            );
+        }
+
+        // Et l'adversaire, lui, a bien fait autre chose — sinon les deux passes seraient la même.
+        self::assertNotEquals(
+            $this->pick($whenTheyKeep, seat: 1, onThePlay: true)->setAsideDistribution,
+            $this->pick($whenTheyDig, seat: 1, onThePlay: true)->setAsideDistribution,
+        );
+    }
+
+    /**
      * @param array<int, MulliganPolicy> $policies
      *
      * @return list<\App\Plugin\Riftbound\Service\Simulation\MulliganMeasurement>
      */
-    private function measure(array $policies, int $runs, int $cost, int $seed = 0): array
+    private function measure(array $policies, int $runs, int $cost, int $seed = 0, ?int $secondCost = null): array
     {
         $compositions = new RiftboundDeckCompositionBuilder();
         $profiler = new RiftboundRecursionProfiler(new RiftboundCardAstReader(sys_get_temp_dir()));
@@ -205,7 +255,13 @@ final class MulliganMeasurementRunnerTest extends TestCase
             new AtLeastOnePlayableCardCriterion(new TurnOnePlayability()),
         );
 
-        return $runner->run($this->buildDeck(0, $cost), $this->buildDeck(1, $cost), $policies, $runs, $seed);
+        return $runner->run(
+            $this->buildDeck(0, $cost, $secondCost),
+            $this->buildDeck(1, $cost, $secondCost),
+            $policies,
+            $runs,
+            $seed,
+        );
     }
 
     /** @return array<int, KeepHandPolicy> */
@@ -214,14 +270,24 @@ final class MulliganMeasurementRunnerTest extends TestCase
         return [0 => new KeepHandPolicy(), 1 => new KeepHandPolicy()];
     }
 
-    private function buildDeck(int $suffix, int $cost): Deck
+    /**
+     * @param int|null $secondCost quand il est donné, le main deck est **mixte** : un tiers de
+     *                             cartes à ce second coût. Un deck homogène rend 0 ou 1 et ne peut
+     *                             donc rien discriminer
+     */
+    private function buildDeck(int $suffix, int $cost, ?int $secondCost = null): Deck
     {
         $deck = (new Deck())
             ->setName("Test deck {$suffix}")
             ->setGame((new Game())->setSlug('riftbound'))
         ;
 
-        $this->add($deck, 'main', self::MAIN_DECK_SIZE, "main-{$suffix}", 'fury', $cost);
+        $cheap = $secondCost === null ? self::MAIN_DECK_SIZE : 13;
+        if ($secondCost !== null) {
+            $this->add($deck, 'main', self::MAIN_DECK_SIZE - $cheap, "second-{$suffix}", 'fury', $secondCost);
+        }
+
+        $this->add($deck, 'main', $cheap, "main-{$suffix}", 'fury', $cost);
         $this->add($deck, 'rune', 12, "rune-fury-{$suffix}", 'fury');
 
         for ($i = 0; $i < 3; $i++) {

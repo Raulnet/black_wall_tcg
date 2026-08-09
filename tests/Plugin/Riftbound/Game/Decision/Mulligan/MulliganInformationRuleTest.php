@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Decision\Mulligan;
 
+use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganCriterion;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganView;
@@ -106,10 +107,25 @@ final class MulliganInformationRuleTest extends TestCase
         }
     }
 
+    /** Le nom du plan que le critère bouchon annonce — ce que le nom d'une politique doit citer. */
+    public const STUB_PLAN = 'stub_plan';
+
     /**
      * A policy whose name the catalogue cannot read back would label a stored measurement with
      * something nothing resolves — and the measurement would stop being comparable to anything
      * without any test going red.
+     *
+     * <a id="deux-familles"></a>
+     * **Sauf qu'il y a deux familles depuis l'étape 10, et la seconde ne peut pas se résoudre par
+     * son nom.** Une politique bâtie sur un **plan** (`KeepsForPlanPolicy`) reçoit un critère, et
+     * ce critère vient d'une dérivation sur un deck donné : aucun catalogue ne peut le
+     * reconstruire depuis une chaîne de caractères, exactement comme `HoldsComboPiecesCriterion`
+     * n'a pas de forme « service » puisqu'il se construit avec une combo nommée.
+     *
+     * La famille se reconnaît **par la signature** et non par une liste — une politique de plus
+     * demain est rangée sans que personne y pense. Et l'exigence n'est pas levée, elle est
+     * remplacée : ce qui ne peut pas se relire doit au moins **citer son plan dans son nom**,
+     * sans quoi deux mesures de deux plans porteraient la même étiquette.
      *
      * @param class-string<MulliganPolicy> $policy
      */
@@ -120,6 +136,17 @@ final class MulliganInformationRuleTest extends TestCase
         $name = $instance->name();
 
         self::assertNotSame('', $name);
+
+        if (self::isPlanDriven($policy)) {
+            self::assertStringContainsString(
+                self::STUB_PLAN,
+                $name,
+                sprintf('%s ne cite pas le plan qu\'elle sert, donc deux plans porteraient un même nom', $policy),
+            );
+
+            return;
+        }
+
         self::assertInstanceOf(
             $policy,
             (new MulliganPolicyCatalog())->fromSpec($name, 0),
@@ -163,8 +190,9 @@ final class MulliganInformationRuleTest extends TestCase
     }
 
     /**
-     * `DeclaredMulliganPolicy` needs its indices; the others take nothing. Built from the
-     * signature rather than from a list, so a new policy with its own constructor still runs.
+     * `DeclaredMulliganPolicy` needs its indices, une politique de plan a besoin d'un critère ;
+     * les autres ne prennent rien. Bâti depuis la **signature** et non depuis une liste, pour
+     * qu'une politique ajoutée demain soit couverte le jour où son fichier arrive.
      *
      * @param class-string<MulliganPolicy> $policy
      */
@@ -175,6 +203,44 @@ final class MulliganInformationRuleTest extends TestCase
             return new $policy();
         }
 
+        if (self::isPlanDriven($policy)) {
+            return new $policy(self::stubCriterion(), ['a-plan-card']);
+        }
+
         return new $policy([]);
+    }
+
+    /**
+     * Une politique **du plan** se reconnaît à ce qu'elle réclame un critère : son plan vient
+     * d'une dérivation sur un deck, donc rien ne la reconstruit depuis son seul nom
+     * ([les deux familles](#deux-familles)).
+     *
+     * @param class-string<MulliganPolicy> $policy
+     */
+    private static function isPlanDriven(string $policy): bool
+    {
+        foreach ((new \ReflectionClass($policy))->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $type = $parameter->getType();
+            if ($type instanceof \ReflectionNamedType && $type->getName() === MulliganCriterion::class) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function stubCriterion(): MulliganCriterion
+    {
+        return new class () implements MulliganCriterion {
+            public function name(): string
+            {
+                return MulliganInformationRuleTest::STUB_PLAN;
+            }
+
+            public function isSatisfied(array $hand, int $resources, array $supply): bool
+            {
+                return false;
+            }
+        };
     }
 }

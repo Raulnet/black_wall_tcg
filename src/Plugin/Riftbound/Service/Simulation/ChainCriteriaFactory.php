@@ -33,6 +33,15 @@ final readonly class ChainCriteriaFactory
     }
 
     /**
+     * La chaîne nommée, résolue une fois — et **une seule**, parce que le critère et la politique
+     * qui en sortent doivent décrire le même plan (`DerivedChain`).
+     */
+    public function resolve(Deck $deck, string $chainKey): DerivedChain
+    {
+        return new DerivedChain($chainKey, $this->rolesOf($deck, $chainKey));
+    }
+
+    /**
      * La courbe complète d'une chaîne nommée : un critère par distance, du plus exigeant au plus
      * lâche.
      *
@@ -40,14 +49,7 @@ final readonly class ChainCriteriaFactory
      */
     public function curveFor(Deck $deck, string $chainKey): array
     {
-        $roles = $this->rolesOf($deck, $chainKey);
-
-        $curve = [];
-        for ($distance = 0; $distance < \count($roles); ++$distance) {
-            $curve[] = new ChainDistanceCriterion($chainKey, $roles, $distance);
-        }
-
-        return $curve;
+        return $this->resolve($deck, $chainKey)->criteria();
     }
 
     /**

@@ -37,7 +37,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [7](#etape-7) | Les **piles** que chaque KPI lit — et le garde qui rend l'oubli visible | **KPI corrigés**, garde à écrire |
 | [8](#etape-8) | Le Might qu'aucune carte n'imprime — 32 decks sur 33 | **livrée** (2026-08-05) |
 | [9](#etape-9) | La fidélité des modificateurs de Might — **l'étape s'est démentie** | **livrée** (2026-08-05) |
-| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **reprise** (2026-08-09) — tâches 0 à 3b faites ; reste la [table croisée](#etape-10-croise) — [journal](etape-10-journal.md) |
+| [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **reprise** (2026-08-09) — tâches 0 à 4 faites ; restent les gardes — [journal](etape-10-journal.md) |
 | [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **livrée** (2026-08-07) |
 | [12](#etape-12) | L'**index inversé** `provides`/`requires` — relier les cartes sans les comparer | **livrée** (2026-08-09) |
 
@@ -865,6 +865,12 @@ donc être séparables**, et le livrable est la table croisée plutôt que la di
 Les deux cases utiles sont hors diagonale. Elles répondent à « quelle stratégie de départ ce deck
 demande-t-il, et que perd-on à ne pas la suivre » — la question posée, et une que la couche
 statique ne peut pas poser puisqu'elle ne décide rien.
+
+**Mesurées le 2026-08-09** sur `Zed Lex 1` et sa chaîne `event:move_completed` : un joueur
+générique coûte 0,031 en premier et **0,075 en second**, tandis que se tromper de point de la
+courbe en coûte 0,124 — quatre fois plus que de ne pas jouer le plan du tout. Le tableau complet
+et sa règle de lecture (*on lit une colonne, jamais une ligne*) sont dans le
+[journal](etape-10-journal.md#t4-tableau).
 
 <a id="etape-10-indexe"></a>
 ### Un playbook n'est pas unique — il est **indexé**

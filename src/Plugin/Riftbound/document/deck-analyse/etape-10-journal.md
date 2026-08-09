@@ -38,7 +38,7 @@ git log --oneline -8
 | [2](#t2) | Un **second critère**, celui que le corpus réclame | **fait** (2026-08-08) — [0,983 contre 0,43](#t2-mesure) |
 | [3](#t3) | Le playbook **déclaré** | **fait** (2026-08-08) — [le format, pas les playbooks](#t3-ecrits) |
 | [3b](#t3b) | La **distance à une chaîne** — le critère que l'étape 12 rend possible | **fait** (2026-08-09) — [la courbe](#t3b-mesure) |
-| [4](#t4) | La table croisée | à faire |
+| [4](#t4) | La table croisée | **fait** (2026-08-09) — [le tableau](#t4-tableau) |
 | [5](#t5) | Les gardes, et la remesure | à faire |
 
 ---
@@ -476,11 +476,144 @@ passes sont bien les mêmes parties.
 ---
 
 <a id="t4"></a>
-## 4. La table croisée — à faire
+## 4. La table croisée — **fait** (2026-08-09)
 
-Le livrable de l'étape. Les deux cases utiles sont **hors diagonale**
-([roadmap](roadmap.md#etape-10-croise)) : ce qu'un joueur générique coûte à un deck combo, et ce
-que le plan coûte quand il se trompe.
+**Livré** : `riftbound:mulligan:cross`, et la **politique du plan** (`KeepsForPlanPolicy`) sans
+laquelle il n'y avait rien à croiser.
+
+```bash
+php bin/console riftbound:mulligan:cross --deck="Zed Lex 1" --against="Zed Lex 1" \
+    --chain="event:move_completed" --runs=20000
+```
+
+<a id="t4-ligne"></a>
+### La ligne qui manquait : une politique **du plan**
+
+Le cadrage demandait deux lignes — politique générique, politique du plan — et il n'en existait
+qu'une. `keep` ne creuse jamais et `unplayable_first_turn` creuse vers « une carte jouable au tour
+1 » : les deux servent le **même** plan implicite. Sans une politique qui garde pour autre chose,
+la table n'a qu'une colonne de politiques, donc pas de croisement.
+
+`KeepsForPlanPolicy` garde si le plan tient, et creuse sinon **en jetant ce qui ne sert pas le
+plan** — y compris une carte parfaitement jouable, ce qui est exactement la différence que la
+table mesure. Trois décisions la tiennent :
+
+- **elle pose la question du critère, elle ne la réécrit pas.** Un prédicat maison ferait porter
+  l'écart sur deux *définitions* au lieu de porter sur la différence entre une prévision et un
+  résultat — le défaut que l'[étape 12](roadmap.md#etape-12-divergence) a payé deux fois ;
+- **ce qu'elle jette est déclaré, pas déduit** : un critère dit *si* le plan tient, jamais
+  *quelles cartes* le servent. La liste arrive donc à côté, depuis la même dérivation
+  (`DerivedChain`), pour que les deux ne puissent pas décrire deux plans différents ;
+- **son nom cite le critère** — `keeps_for:{critère}` — ce qui rend la diagonale lisible à l'œil :
+  `keeps_for:X` mesurée sous `X` a raison par construction. Une politique anonyme aurait rendu la
+  tautologie invisible.
+
+<a id="t4-tableau"></a>
+### Le tableau, sur `Zed Lex 1` — 20 000 parties, graine 1
+
+Chaque case est une passe complète **sur la même graine** : les mêmes parties, jouées ou notées
+autrement, ce qui est la seule façon d'attribuer un écart à la case plutôt qu'au tirage.
+
+**En premier** (2 runes au T1) :
+
+| politique \ critère | `at_least_one_playable_card` | chaîne `d0` | chaîne `d1` |
+|---|---|---|---|
+| `keep` | 0,9549 | 0,1385 | 0,7111 |
+| `unplayable_first_turn` | 0,9910 | 0,2426 | 0,8441 |
+| `keeps_for:…:d0` | 0,9907 | **0,2733** = | 0,8573 |
+| `keeps_for:…:d1` | 0,9886 | 0,1491 | **0,8573** = |
+
+**En second** (3 runes au T1) :
+
+| politique \ critère | `at_least_one_playable_card` | chaîne `d0` | chaîne `d1` |
+|---|---|---|---|
+| `keep` | 0,9966 | 0,1308 | 0,7107 |
+| `unplayable_first_turn` | 0,9995 | 0,1923 | 0,8030 |
+| `keeps_for:…:d0` | 0,9992 | **0,2674** = | 0,8547 |
+| `keeps_for:…:d1` | 0,9993 | 0,1415 | **0,8547** = |
+
+<a id="t4-lecture"></a>
+### On lit une colonne, jamais une ligne
+
+C'est la seule règle de lecture de cette table, et la commande la répète à chaque exécution. Deux
+politiques sous un même critère répondent à la **même** question : leur écart est une mesure. Deux
+critères sous une même politique répondent à **deux** questions : leur écart n'est pas une
+quantité, c'est un changement de sujet. La commande ne calcule donc aucune valeur par ligne, et il
+n'existe nulle part de « meilleure politique toutes colonnes confondues » — ce serait le score de
+synergie que le dossier interdit, déguisé en tableau.
+
+Ce que les deux cases hors diagonale disent, colonne `d0` :
+
+| Question | En premier | En second |
+|---|---|---|
+| ce qu'un **joueur générique** coûte à ce plan | 0,0307 | **0,0751** |
+| ce que le plan coûte **quand il se trompe** de point | 0,1242 | 0,1259 |
+| ce que le plan coûte sur le critère générique | 0,0003 | 0,0003 |
+
+**Trois résultats, et aucun n'était prévisible avant de mesurer.**
+
+1. **Jouer pour la chaîne est quasi gratuit** : 0,0003 de jouabilité perdue, pour 3 à 8 points
+   d'assemblage gagnés. Sur ce deck, la politique du plan domine — ce qui n'était pas acquis,
+   puisqu'elle jette des cartes jouables.
+2. **Se tromper de point de la courbe coûte quatre fois plus cher qu'un joueur générique**
+   (0,1242 contre 0,0307). `keeps_for:d1` s'arrête de creuser dès qu'elle tient *une* extrémité :
+   mesurée sur `d0`, elle fait **pire que quelqu'un qui ne joue pas le plan du tout**. C'est la
+   case « ce que le plan coûte quand il se trompe » dans sa forme la plus nette.
+3. **Le coût du joueur générique dépend du côté**, et il est 2,4 fois plus élevé en second. Avec
+   trois runes presque tout est jouable, donc `unplayable_first_turn` creuse moins — et creuse
+   donc moins vers la chaîne. C'est précisément pour ça que l'[étape 6](roadmap.md#etape-6) a
+   imposé de ne jamais moyenner les deux côtés.
+
+<a id="t4-identiques"></a>
+### Deux cases identiques, et c'est une propriété et non une coïncidence
+
+`keeps_for:d0` et `keeps_for:d1` rendent **exactement** le même chiffre dans la colonne `d1`
+(0,8573 et 0,8547). Ce n'est pas du bruit : une politique du plan ne met **jamais** de côté une
+carte du plan, donc creuser davantage ne peut pas faire perdre une extrémité déjà tenue. `d1`, une
+fois satisfaite, le reste. Les deux politiques sont donc indiscernables sur cette colonne par
+construction — le noter évite qu'on lise un jour une égalité parfaite comme un bug.
+
+<a id="t4-siege"></a>
+### Ce dont la table entière dépend, et qui a été vérifié plutôt que supposé
+
+Chacune des douze cases **fixe la politique de l'adversaire**. Si ce choix perturbait notre siège,
+la table comparerait des parties différentes en croyant comparer des politiques.
+
+Le mécanisme est censé l'interdire — chaque opération nommée tire dans son propre flux
+(`Boardgame::randomizerFor`). Un test change la politique adverse et exige que la mesure de notre
+siège soit **identique, objet pour objet**, sur un deck mixte exprès (sur un deck homogène la
+valeur vaut 0 ou 1 quoi qu'il arrive, et le garde passerait sur le vide).
+
+**Ce garde n'est cassable par aucune mutation d'une ligne, et c'est une information.** La propriété
+ne tient pas qu'au nom des flux : `RiftboundGameSetup` tire les **deux** mains d'ouverture avant
+que le moindre mulligan soit décidé, donc notre main est déjà une fonction pure de (graine, siège)
+quand l'adversaire choisit. Renommer un flux ou partager celui du recyclage ne change rien ; seul
+un **réordonnancement** du setup le ferait, et c'est ce que le garde verrouille pour la suite.
+
+<a id="t4-familles"></a>
+### Le balayage des politiques a trouvé qu'il y en a maintenant **deux familles**
+
+`MulliganInformationRuleTest` découvre les politiques par réflexion et exige que le catalogue
+relise chaque nom. `KeepsForPlanPolicy` a fait rougir ce garde, et à raison : son plan vient d'une
+**dérivation sur un deck**, donc aucun catalogue ne peut la reconstruire depuis une chaîne de
+caractères — exactement comme `HoldsComboPiecesCriterion` n'a pas de forme « service » puisqu'il se
+construit avec une combo nommée.
+
+L'exigence n'a pas été levée, elle a été **remplacée** : ce qui ne peut pas se relire doit au moins
+**citer son plan dans son nom**, sans quoi deux mesures de deux plans porteraient la même
+étiquette. Et la famille se reconnaît **par la signature** — une politique qui réclame un
+`MulliganCriterion` est bâtie sur un plan — jamais par une liste, pour qu'une politique de plus
+demain soit rangée sans que personne y pense.
+
+<a id="t4-mutation"></a>
+### Vérification par mutation
+
+| Mutation | Attendu | Obtenu |
+|---|---|---|
+| la politique du plan jette aussi les cartes du plan | creuser en s'éloignant du plan | 1 échec |
+| elle réécrit la question au lieu de la poser au critère | deux définitions au lieu d'une | 1 échec |
+| son nom ne cite plus le plan | la diagonale devient invisible | 3 échecs |
+| les deux sièges partagent un flux d'aléa | *rien* — [et c'est le résultat](#t4-siege) | 0, expliqué |
 
 ---
 
