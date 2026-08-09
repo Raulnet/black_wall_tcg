@@ -1,26 +1,170 @@
 /*
- * La vue de jeu.
+ * La vue de jeu — le plateau de §12.9.
  *
  * Le HTML servi est un plateau **vide** : le premier geste de ce module est d'appeler
  * `GET /api/sessions/{id}/state`, et c'est le seul chemin par lequel un état atteint
  * l'écran — y compris à l'ouverture. Rendre l'état dans le HTML puis le rafraîchir en JSON
  * donnerait deux sérialisations du même plateau, dont une seule serait éprouvée.
  *
- * Ce qu'il affiche aujourd'hui est l'état tel qu'il est stocké : des identifiants de cartes
- * et des comptes par zone. Les faces de cartes et les animations de mise en place (poser la
- * Legend, mélanger, tirer le premier joueur, piocher) demandent que le serveur émette la
- * SÉQUENCE du montage, pas seulement son résultat — le snapshot 0 est un aboutissement, et
- * l'animer depuis lui seul produirait une fiction. C'est la tranche suivante.
+ * Ce module ne décide rien du jeu. Il lit le snapshot tel qu'il a été écrit et pose des
+ * cartes ; toute question qui demanderait une règle (« cette carte en base est-elle une
+ * rune ? ») est laissée ouverte plutôt que devinée — voir CE QUE LE SNAPSHOT NE DIT PAS.
+ *
+ * CE QUE LE SNAPSHOT NE DIT PAS, et qui manque au plateau :
+ *
+ *  1. **Rune ou permanent.** 107.1.c met les deux dans la Base, et un `CardInstance` porte
+ *     un `cardId` et une `zone`, pas un type. Rien dans l'état ne permet donc de verser une
+ *     carte de la base dans la rangée des runes plutôt que dans celle des permanents. Tout
+ *     va dans la base, et la case des runes reste vide pour que le manque se voie. Il se
+ *     referme par un type dans le payload ou par une consultation du catalogue de cartes.
+ *  2. **Les unités à un champ de bataille.** `Battlefield` porte `card`, `controllerIndex`,
+ *     `contested` et `facedownZone` — aucune liste d'unités. Le modèle de jeu ne sait pas
+ *     encore où se tient une unité engagée, donc les deux bandes restent vides. Ce n'est pas
+ *     un trou de rendu : c'est `src/Plugin/Riftbound/Game/Battlefield.php` qui n'a pas le
+ *     champ.
+ *
+ * Les deux se voient à l'écran plutôt que d'être comblés par une supposition, et le résumé
+ * accessible les dit en toutes lettres.
  */
 
+import { PlayerHand, bindHandToggle } from './hand.js';
+import { bindKey } from './keys.js';
+
+const CARD_IMAGE = '/images/game/riftbound/cards/';
+
 const board = document.getElementById('board');
+
+/*
+ * Les deux mains. `PlayerHand` ne sait pas ce qu'est une carte Riftbound : il reçoit ici la
+ * fonction qui en rend une, et celle-ci réutilise `.rb-bd__face` — le même composant que le
+ * plateau, pas un second rendu de carte qui divergerait au premier ajustement.
+ *
+ * Seule la main du bas est interactive : on ne manipule pas celle d'en face. Et son éventail
+ * est inversé, pour qu'il se lise comme tenu par quelqu'un qui nous fait face.
+ */
+const hands = {
+    p1: new PlayerHand(document.querySelector('[data-hand="p1"]'), {
+        renderCard: (card) => handCard(card, true),
+        interactive: true,
+    }),
+    p2: new PlayerHand(document.querySelector('[data-hand="p2"]'), {
+        renderCard: (card) => handCard(card, false),
+        inverted: true,
+        revealed: false,
+    }),
+};
+
+bindHandToggle(Object.values(hands).map((hand) => hand.root));
+
+/*
+ * F10 range le bandeau. La classe ne fait que remettre `--app-chrome` à zéro : le bandeau se
+ * referme, le plateau récupère la hauteur et la main d'en face remonte, sans que rien d'autre
+ * ait à être averti.
+ *
+ * Sans garde de saisie, contrairement à Espace : F10 n'est pas une touche imprimable, elle ne
+ * veut jamais dire autre chose dans un champ. Le `preventDefault` reste, lui, indispensable —
+ * c'est la touche du menu du navigateur.
+ *
+ * Les mains sont mesurées en px à partir de leurs variables CSS : quand la hauteur du chrome
+ * change, il faut les replacer. Le `transitionend` du bandeau est le bon moment — avant, la
+ * largeur disponible est encore celle d'hier.
+ */
+bindKey('F10', () => {
+    document.body.classList.toggle('is-chrome-hidden');
+}, { guardTyping: false });
+
+/*
+ * H ouvre le détail de la carte SURVOLÉE — la même modale que la fiche de deck, pas une
+ * seconde. Le pointeur désigne, le clavier confirme : sur un plateau où tout est cliquable
+ * demain, ouvrir un aperçu au simple survol serait un piège, et au clic volerait le geste de
+ * jeu.
+ *
+ * La carte est désignée par son identifiant de corpus, le seul que le snapshot porte —
+ * d'où `app_card_preview_by_origin`. Une carte face cachée n'a pas de `data-card-id` : la
+ * main adverse n'est donc pas prévisualisable, ce qui est la règle (108.7, 128) et non une
+ * limite du code.
+ */
+let hovered = null;
+
+document.addEventListener('pointerover', (event) => {
+    hovered = event.target.closest('[data-card-id]');
+});
+
+document.addEventListener('pointerout', (event) => {
+    if (hovered && !hovered.contains(event.relatedTarget)) {
+        hovered = null;
+    }
+});
+
+bindKey('KeyH', () => {
+    const preview = window.rbCardPreview;
+    if (!preview) {
+        return;
+    }
+
+    /* H referme ce que H a ouvert. Le test passe AVANT celui de la carte survolée, et pas
+       après : une fois la modale ouverte elle couvre le plateau, donc le pointeur n'est plus
+       sur aucune carte et `hovered` est nul. Dans l'autre ordre, la touche n'aurait plus
+       jamais rien fermé. Échap continue de fonctionner, c'est Bootstrap. */
+    if (preview.isOpen()) {
+        preview.close();
+
+        return;
+    }
+
+    if (!hovered) {
+        return;
+    }
+
+    // Ni nom ni lien : le snapshot ne porte que l'identifiant de corpus. Le fragment les
+    // apporte et la modale corrige son titre et son pied à l'arrivée.
+    window.rbCardPreview.open({
+        url: `/cards/origin/${encodeURIComponent(hovered.dataset.cardId)}/preview`,
+    });
+});
+
+document.querySelector('.rb-play-chrome')?.addEventListener('transitionend', (event) => {
+    if (event.propertyName === 'height') {
+        for (const hand of Object.values(hands)) {
+            hand.layout();
+        }
+    }
+});
+
+document.getElementById('reveal-opponent')?.addEventListener('change', (event) => {
+    hands.p2.setRevealed(event.target.checked);
+});
+
+/**
+ * Une carte de main. Face visible : l'illustration. Face cachée : le dos de deck principal
+ * du thème — le MÊME que la pioche du plateau, parce que c'est le même dos physique.
+ */
+function handCard(card, revealed) {
+    const node = document.createElement('div');
+    const face = document.createElement('div');
+
+    if (revealed) {
+        face.className = 'rb-bd__face rb-bd__face--img';
+        face.append(image(card.cardId));
+    } else {
+        face.className = 'rb-bd__face rb-bd__face--down rb-bd__face--main-deck';
+    }
+
+    node.append(face);
+
+    return node;
+}
 
 if (board) {
     load(board);
 }
 
+document.getElementById('board-summary')?.addEventListener('change', (event) => {
+    document.getElementById('board-state').classList.toggle('is-visible', event.target.checked);
+});
+
 async function load(board) {
-    const box = board.querySelector('[data-board-error]');
+    const box = board.parentElement.querySelector('[data-board-error]');
 
     try {
         const response = await fetch(board.dataset.stateUrl, {
@@ -32,91 +176,322 @@ async function load(board) {
             throw new Error(body?.error?.message ?? 'This game has no readable state.');
         }
 
-        render(board, body.data, body.meta);
+        render(body.data, body.meta);
     } catch (error) {
         box.textContent = error.message;
         box.hidden = false;
-        board.querySelector('[data-board-loading]')?.remove();
     }
 }
 
-function render(board, data, meta) {
-    board.querySelector('[data-turn]').textContent = `T${data.turn}`;
-    board.querySelector('[data-status]').textContent = data.status;
-    board.querySelector('[data-phase]').textContent = data.phase ?? '';
+function render(data, meta) {
+    const state = data.state;
 
-    // Un écran qui regarde le passé doit le dire : sans ce rang, une partie reprise depuis un
-    // état ancien serait indistinguable de la partie en cours.
-    board.querySelector('[data-sequence]').textContent =
-        `snapshot ${data.sequence} of ${meta.latestSequence}`;
+    header(data, meta);
 
-    const host = board.querySelector('[data-seats]');
-    host.textContent = '';
+    // Le nombre de champs de bataille est une donnée de la partie, pas une constante du
+    // gabarit : le thème masque le troisième sur `data-battlefields="2"`.
+    board.dataset.battlefields = String(state.battlefields.length);
 
-    // L'adversaire en haut : l'ordre de lecture d'une table de jeu. Le siège 0 est celui
-    // qu'on tient, donc il descend en bas.
-    for (const player of [...data.state.players].reverse()) {
-        host.append(seatOf(board, player, data));
+    buildRail(state.victoryScore ?? 8, state.players);
+    buildBattlefields(state.battlefields);
+
+    // Le siège 0 est celui qu'on tient : il descend en bas, l'adversaire monte. C'est
+    // l'ordre de lecture d'une table de jeu, et il fixe quelle moitié est `--bottom`.
+    for (const player of state.players) {
+        seat(player.index === 0 ? 'p1' : 'p2', player, data);
+    }
+
+    hand(state.players);
+    summarise(data, meta);
+}
+
+function header(data, meta) {
+    text('[data-status]', data.status);
+    text('[data-turn]', `T${data.turn}`);
+    text('[data-phase]', data.phase ?? '');
+    // Un écran qui regarde le passé doit le dire : sans ce rang, une partie reprise depuis
+    // un état ancien serait indistinguable de la partie en cours.
+    text('[data-sequence]', `snapshot ${data.sequence} of ${meta.latestSequence}`);
+}
+
+/* ---- Piste de score ---------------------------------------------------------
+ * Sa longueur est le Victory Score du snapshot : 194.3 le pose à 8 par défaut et 194.3.a le
+ * laisse altérer, donc l'écrire en dur ferait mentir la piste d'un mode qui le change.
+ */
+function buildRail(victory, players) {
+    const rail = board.querySelector('[data-rail]');
+    const score = { p1: pointsOf(players, 0), p2: pointsOf(players, 1) };
+    rail.textContent = '';
+
+    for (let n = 0; n < victory; n++) {
+        rail.append(tick('p2', n, score.p2));
+    }
+
+    const goal = document.createElement('div');
+    goal.className = 'rb-bd__goal';
+    goal.title = `Victory Score — ${victory} (194.3), altérable (194.3.a)`;
+    goal.append(span('rb-bd__goal-n', String(victory)), span('rb-bd__goal-end', 'fin'));
+
+    /* 194.2 : gagner demande le seuil ET strictement plus de points que tout adversaire.
+       `.is-won-*` s'excluent, donc l'égalité au seuil ne se dessine pas — et c'est le trou
+       que §12.9 nomme : 194.2.b fait CONTINUER la partie dans ce cas, si bien que le mot
+       « fin » annoncerait une fin qui n'a pas lieu. On n'invente pas de troisième état ;
+       le résumé le dit en toutes lettres. */
+    if (score.p1 >= victory && score.p1 > score.p2) { goal.classList.add('is-won-p1'); }
+    if (score.p2 >= victory && score.p2 > score.p1) { goal.classList.add('is-won-p2'); }
+    rail.append(goal);
+
+    for (let n = victory - 1; n >= 0; n--) {
+        rail.append(tick('p1', n, score.p1));
     }
 }
 
-function seatOf(board, player, data) {
-    const node = board.querySelector('[data-seat-template]').content.cloneNode(true);
-    const seat = data.seats.find((candidate) => candidate.position === player.index);
-
-    node.querySelector('[data-seat-name]').textContent =
-        seat?.name ?? player.displayName ?? `Seat ${player.index}`;
-    node.querySelector('[data-seat-meta]').textContent = describeSeat(seat, player, data);
-
-    const zones = node.querySelector('[data-zones]');
-    for (const [label, value] of zoneCounts(player)) {
-        zones.append(zoneOf(board, label, value));
-    }
-
-    const hand = node.querySelector('[data-hand]');
-    for (const card of player.hand?.cards ?? []) {
-        const line = document.createElement('li');
-        line.textContent = card.cardId;
-        hand.append(line);
-    }
+function tick(side, n, score) {
+    const node = document.createElement('div');
+    node.className = `rb-bd__tick rb-bd__tick--${side}`;
+    // Un score est un CUMUL : à 3 points on a aussi franchi 0, 1 et 2. Un jeton unique
+    // dirait « le joueur est ici », ce qui est faux d'un compteur.
+    if (n <= score) { node.classList.add('is-reached'); }
+    if (n === score) { node.classList.add('is-head'); }
+    if (n === 0 || n === score) { node.classList.add('is-labelled'); }
+    node.append(span('', String(n)));
 
     return node;
 }
 
-function describeSeat(seat, player, data) {
-    const parts = [];
+/* ---- Champs de bataille -----------------------------------------------------
+ * La carte du lieu occupe le bout extérieur de sa moitié de plateau : première pour le
+ * premier champ, dernière pour le dernier, de sorte que les deux soient symétriques par
+ * rapport au centre. Celui du milieu prend la sienne en premier, par convention — aucun de
+ * ses bouts n'y est « l'extérieur ».
+ */
+function buildBattlefields(battlefields) {
+    const host = board.querySelector('[data-battlefields-host]');
+    host.textContent = '';
 
-    if (seat) {
-        parts.push(seat.controller === 'cpu' ? `CPU — ${seat.behaviour}` : 'Human');
-        if (seat.deck) {
-            parts.push(seat.deck);
-        }
-    }
+    battlefields.forEach((battlefield, index) => {
+        const last = index === battlefields.length - 1;
+        const node = document.createElement('div');
+        node.className = `rb-bd__bf rb-bd__bf--${last ? 'end' : 'start'}`;
+        node.dataset.gab = '*';
+        if (index === 2) { node.classList.add('rb-bd__bf--optional'); }
 
-    if (data.state.firstPlayerIndex === player.index) {
-        parts.push('goes first');
+        const card = document.createElement('span');
+        card.className = 'rb-bd__bfcard';
+        card.append(image(battlefield.card.cardId));
+
+        const top = strip('p2');
+        const bottom = strip('p1');
+        node.append(last ? top : card, last ? bottom : top, last ? card : bottom);
+        host.append(node);
+    });
+}
+
+function strip(side) {
+    const node = document.createElement('div');
+    node.className = `rb-bd__strip rb-bd__strip--${side}`;
+
+    return node;
+}
+
+/* ---- Un siège ------------------------------------------------------------ */
+function seat(side, player, data) {
+    const info = data.seats.find((candidate) => candidate.position === player.index);
+
+    pile(side, 'main-deck', player.mainDeck?.cards ?? []);
+    pile(side, 'rune-deck', player.runeDeck?.cards ?? []);
+    pile(side, 'trash', player.trash?.cards ?? []);
+    single(side, 'legend', player.legendZone?.cards?.[0]);
+    single(side, 'champion', player.championZone?.cards?.[0]);
+
+    // Toute la base va ici : rien dans le snapshot ne distingue une rune d'un permanent
+    // (voir l'en-tête). La case des runes reste vide, et son compteur à 0/0.
+    flow(`[data-base="${side}"]`, player.base?.cards ?? []);
+
+    const pool = board.querySelector(`[data-pool="${side}"] .rb-bd__pool-n`);
+    pool.textContent = '0/0';
+
+    // Le Rune Pool : Energy et Power (166.2), vidés à chaque Cleanup (316.3). Il affiche
+    // alors 0 et jamais « — » : un tiret dirait « inconnu » là où la valeur vaut zéro.
+    const power = Object.values(player.powerPool ?? {}).reduce((total, n) => total + n, 0);
+    resource(side, 'energy', player.energy ?? 0);
+    resource(side, 'power', power);
+
+    const section = board.querySelector(`[data-seat="${side}"]`);
+    section.setAttribute('aria-label', describe(info, player, data));
+}
+
+function describe(info, player, data) {
+    const parts = [info?.name ?? player.displayName ?? `Seat ${player.index}`];
+
+    if (info) {
+        parts.push(info.controller === 'cpu' ? `CPU — ${info.behaviour}` : 'Human');
+        if (info.deck) { parts.push(info.deck); }
     }
+    if (data.state.firstPlayerIndex === player.index) { parts.push('joue en premier'); }
 
     return parts.join(' · ');
 }
 
-function zoneCounts(player) {
-    return [
-        ['Hand', player.hand?.cards?.length ?? 0],
-        ['Main deck', player.mainDeck?.cards?.length ?? 0],
-        ['Rune deck', player.runeDeck?.cards?.length ?? 0],
-        ['Base', player.base?.cards?.length ?? 0],
-        ['Trash', player.trash?.cards?.length ?? 0],
-        ['Legend', player.legendZone?.cards?.[0]?.cardId ?? '—'],
-        ['Champion', player.championZone?.cards?.[0]?.cardId ?? '—'],
-        ['Energy', player.energy ?? 0],
-    ];
+/* Une pile n'affiche un dos QUE si son compte est > 0 ; à zéro la case reste et se voit
+   vide. Les deux pioches sont Secret Information (108.4.d, 108.5.d) — un compte et un dos,
+   jamais un contenu. La défausse est publique (108.2.d) et montre sa carte du dessus. */
+function pile(side, kind, cards) {
+    const slot = board.querySelector(`[data-pile="${kind}"][data-side="${side}"]`);
+    slot.querySelectorAll('.rb-bd__face').forEach((face) => face.remove());
+    slot.classList.toggle('is-empty', cards.length === 0);
+    if (cards.length === 0) { return; }
+
+    const face = document.createElement('div');
+    const count = span('rb-bd__count', String(cards.length));
+
+    if (kind === 'trash') {
+        face.className = 'rb-bd__face rb-bd__face--img';
+        face.append(image(cards[cards.length - 1].cardId));
+        count.classList.add('rb-bd__count--corner');
+    } else {
+        face.className = `rb-bd__face rb-bd__face--down rb-bd__face--${kind}`;
+    }
+
+    face.append(count);
+    slot.append(face);
 }
 
-function zoneOf(board, label, value) {
-    const node = board.querySelector('[data-zone-template]').content.cloneNode(true);
-    node.querySelector('[data-zone-label]').textContent = label;
-    node.querySelector('[data-zone-value]').textContent = String(value);
+function single(side, zone, card) {
+    const slot = board.querySelector(`[data-zone="${zone}"][data-side="${side}"]`);
+    slot.querySelectorAll('.rb-bd__face').forEach((face) => face.remove());
+    slot.classList.toggle('is-empty', !card);
+    if (!card) { return; }
+
+    const face = document.createElement('div');
+    face.className = `rb-bd__face rb-bd__face--img rb-bd__face--${zone === 'legend' ? 'legend' : 'champ'}`;
+    face.append(image(card.cardId));
+    slot.append(face);
+}
+
+function flow(selector, cards) {
+    const host = board.querySelector(selector);
+    host.textContent = '';
+
+    for (const card of cards) {
+        const face = document.createElement('div');
+        face.className = 'rb-bd__face rb-bd__face--fill rb-bd__face--img';
+        // 415.1.a : ready, c'est « rotate the card 90 degrees opposite of Exhausting ».
+        // Une carte épuisée est donc COUCHÉE, et son état se lit sans couleur.
+        if (card.exhausted) { face.classList.add('rb-bd__rune--exhausted'); }
+        face.append(image(card.cardId));
+        host.append(face);
+    }
+
+    layout(host);
+}
+
+/* Le pas d'un flux : la gouttière normale tant que ça rentre, sinon la valeur négative qui
+   fait tenir la ligne — chaque carte passant par-dessus la précédente. Borné à 60 % de la
+   carte : en deçà, une ligne ne dit plus ce qu'elle contient. C'est la seule réponse au
+   débordement qui ne cache rien : un défilement masquerait de l'information publique
+   (107.1.d), et réduire la taille de carte déplacerait tout le plateau. */
+function layout(host) {
+    host.style.removeProperty('--flow-step');
+    const cards = [...host.children];
+    if (cards.length < 2) { return; }
+
+    const styles = getComputedStyle(host);
+    const gap = Number.parseFloat(getComputedStyle(cards[1]).marginLeft) || 0;
+    const available = host.clientWidth
+        - Number.parseFloat(styles.paddingLeft)
+        - Number.parseFloat(styles.paddingRight);
+    const total = cards.reduce((sum, card) => sum + card.getBoundingClientRect().width, 0);
+    if (total + gap * (cards.length - 1) <= available) { return; }
+
+    const floor = -0.6 * cards[0].getBoundingClientRect().width;
+    const step = Math.max(floor, (available - total) / (cards.length - 1));
+    host.style.setProperty('--flow-step', `${step}px`);
+}
+
+function resource(side, kind, value) {
+    const node = board.querySelector(`[data-res="${side}"] [data-${kind}]`);
+    node.textContent = String(value);
+    node.closest('.rb-bd__res-item').classList.toggle('is-zero', value === 0);
+}
+
+/* ---- Main et résumé ------------------------------------------------------ */
+function hand(players) {
+    const mine = players.find((player) => player.index === 0);
+    const theirs = players.find((player) => player.index === 1);
+
+    hands.p1.setCards(mine?.hand?.cards ?? []);
+    hands.p2.setCards(theirs?.hand?.cards ?? []);
+
+    // Le contenu d'une main est privé, son COMPTE est public (108.7.c, 128) — et il reste
+    // affiché même quand la main adverse est rangée par la barre d'espace.
+    document.querySelector('[data-opponent-hand]').textContent =
+        `main adverse : ${theirs?.hand?.cards?.length ?? 0}`;
+}
+
+function summarise(data, meta) {
+    const state = data.state;
+    const victory = state.victoryScore ?? 8;
+    const [p1, p2] = [pointsOf(state.players, 0), pointsOf(state.players, 1)];
+    const diff = p1 - p2;
+
+    const standing = diff !== 0
+        ? `${diff > 0 ? 'joueur 1' : 'joueur 2'} mène de ${Math.abs(diff)}`
+        : (p1 >= victory
+            ? 'les deux au seuil, personne ne gagne, la partie continue (194.2.b)'
+            : 'égalité');
+
+    const seats = state.players.map((player) => {
+        const piles = ['mainDeck', 'runeDeck', 'trash', 'base', 'hand']
+            .map((zone) => `${zone} ${player[zone]?.cards?.length ?? 0}`)
+            .join(', ');
+
+        return `${player.displayName ?? `siège ${player.index}`} : ${pointsOf(state.players, player.index)} point(s), ${piles}.`;
+    }).join(' ');
+
+    const fields = state.battlefields
+        .map((battlefield) => battlefield.card.cardId)
+        .join(', ');
+
+    document.getElementById('board-state').textContent = [
+        `Tour ${data.turn}, phase ${data.phase ?? '—'}, snapshot ${data.sequence} sur ${meta.latestSequence}.`,
+        `Seuil de victoire ${victory} — ${standing}.`,
+        seats,
+        `Champs de bataille : ${fields}.`,
+        'Les unités engagées et la séparation runes / permanents ne sont pas dans le snapshot.',
+    ].join(' ');
+}
+
+/* ---- Utilitaires --------------------------------------------------------- */
+function pointsOf(players, index) {
+    return players.find((player) => player.index === index)?.points ?? 0;
+}
+
+/*
+ * `data-card-id` porte l'identifiant de corpus, et c'est LUI que la touche H cherche sous le
+ * pointeur. Il est posé sur l'image et non sur la case : une case vide ne désigne aucune
+ * carte, et une carte face cachée n'a pas d'image — donc pas d'aperçu, ce qui est la règle.
+ */
+function image(cardId) {
+    const node = document.createElement('img');
+    node.className = 'rb-bd__img';
+    node.src = `${CARD_IMAGE}${cardId}.png`;
+    node.alt = cardId;
+    node.loading = 'lazy';
+    node.dataset.cardId = cardId;
 
     return node;
+}
+
+function span(className, content) {
+    const node = document.createElement('span');
+    if (className) { node.className = className; }
+    node.textContent = content;
+
+    return node;
+}
+
+function text(selector, content) {
+    const node = document.querySelector(selector);
+    if (node) { node.textContent = content; }
 }

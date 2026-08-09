@@ -1,0 +1,70 @@
+{#
+    Un BoardPlayer — deux niveaux, jamais repliés en une rangée.
+
+    L'ordre des colonnes s'INVERSE entre les deux sièges : c'est la rotation de 180° du
+    plateau, et elle porte sur le DOM autant que sur le CSS. Le thème place les colonnes
+    (`.rb-bp--top/bottom .rb-bp__row--lv2`), mais il ne peut pas réordonner le balisage —
+    si les deux moitiés écrivaient leurs cases dans le même ordre, la grille les
+    superposerait à contresens.
+
+    Aucun état ici : le HTML servi est un plateau VIDE (`.agent/routing.md`), et
+    `session-play.js` le remplit depuis `GET /api/sessions/{id}/state`. Chaque case porte
+    donc son crochet `data-*` et rien d'autre.
+
+    `side` vaut `p1` (siège 0, en bas, celui qu'on tient) ou `p2` (l'adversaire, en haut).
+#}
+{% set top = side == 'p2' %}
+
+<section class="rb-bp rb-bp--{{ top ? 'top' : 'bottom' }}"
+         aria-label="{{ top ? 'Adversaire' : 'Joueur' }}" data-seat="{{ side }}">
+
+    {# Le Rune Pool est un RÉSERVOIR, pas une zone : rien n'y réside. Il vit donc à côté
+       du BoardPlayer plutôt que dedans, ancré à son bord extérieur. #}
+    <div class="rb-bd__res" data-res="{{ side }}">
+        <span class="rb-bd__res-item"><span class="rb-bd__res-k">energy</span>
+            <span class="rb-bd__res-energy" data-energy>0</span></span>
+        <span class="rb-bd__res-item"><span class="rb-bd__res-k">power</span>
+            <span class="rb-bd__res-power" data-power>0</span></span>
+    </div>
+
+    {#
+        L'ORDRE DES DEUX NIVEAUX s'inverse aussi, pas seulement celui des colonnes : la
+        rotation de 180° retourne le BoardPlayer en entier. Le niveau 1 (défausse, runes,
+        deck de runes) est le bord EXTÉRIEUR du joueur — en haut chez l'adversaire, tout en
+        bas chez nous. Les émettre dans le même ordre des deux côtés, comme c'était le cas,
+        met le deck de runes du joueur du bas au milieu du plateau au lieu du bord.
+    #}
+    {% set rows = top ? ['lv1', 'lv2'] : ['lv2', 'lv1'] %}
+
+    {% for row in rows %}
+    {% if row == 'lv1' %}
+    {# ---- niveau 1 : trash · runes * · deck runes ---------------------------- #}
+    <div class="rb-bp__row rb-bp__row--lv1">
+        {% if top %}
+            {{ include('session/_slot_pile.html.twig', { side: side, pile: 'trash', label: 'Trash' }) }}
+            {{ include('session/_slot_runes.html.twig', { side: side }) }}
+            {{ include('session/_slot_pile.html.twig', { side: side, pile: 'rune-deck', label: 'Deck runes' }) }}
+        {% else %}
+            {{ include('session/_slot_pile.html.twig', { side: side, pile: 'rune-deck', label: 'Deck runes' }) }}
+            {{ include('session/_slot_runes.html.twig', { side: side }) }}
+            {{ include('session/_slot_pile.html.twig', { side: side, pile: 'trash', label: 'Trash' }) }}
+        {% endif %}
+    </div>
+    {% else %}
+    {# ---- niveau 2 : main deck · base * · legend · champion ------------------ #}
+    <div class="rb-bp__row rb-bp__row--lv2">
+        {% if top %}
+            {{ include('session/_slot_pile.html.twig', { side: side, pile: 'main-deck', label: 'Main deck' }) }}
+            {{ include('session/_slot_base.html.twig', { side: side }) }}
+            {{ include('session/_slot_card.html.twig', { side: side, zone: 'legend', label: 'Legend' }) }}
+            {{ include('session/_slot_card.html.twig', { side: side, zone: 'champion', label: 'Champion' }) }}
+        {% else %}
+            {{ include('session/_slot_card.html.twig', { side: side, zone: 'champion', label: 'Champion' }) }}
+            {{ include('session/_slot_card.html.twig', { side: side, zone: 'legend', label: 'Legend' }) }}
+            {{ include('session/_slot_base.html.twig', { side: side }) }}
+            {{ include('session/_slot_pile.html.twig', { side: side, pile: 'main-deck', label: 'Main deck' }) }}
+        {% endif %}
+    </div>
+    {% endif %}
+    {% endfor %}
+</section>

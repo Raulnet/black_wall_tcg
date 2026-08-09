@@ -8,7 +8,15 @@
     un seul endroit. Une modale qui redirait les attributs à sa façon divergerait de la fiche
     au premier changement.
 #}
-<div class="row g-4">
+{#
+    Le nom et la fiche complète sont portés par le fragment lui-même, pour les appelants qui
+    ne les connaissent pas : la fiche de deck les tient de son lien, mais le plateau de jeu
+    n'a que l'identifiant de corpus du snapshot. Sans ça, sa modale s'intitulerait
+    « ogn-007a-298 » et son pied ne mènerait nulle part.
+#}
+<div class="row g-4"
+     data-card-preview-name="{{ card.name }}"
+     data-card-preview-href="{{ path('app_card_show', { id: card.id }) }}">
     <div class="col-12 col-md-5">
         {% if card.imgUrl %}
             <img src="{{ card.imgUrl }}" alt="{{ card.name }}" class="rb-cut-md img-fluid">

@@ -414,3 +414,106 @@ a.rb-type:focus-visible {
 .rb-form-column {
     max-width: 640px;
 }
+
+/* ---------------------------------------------------------------------------
+ * Plateau de jeu — ce que le template doit au thème (§12.9, étape 13qui).
+ *
+ * Rien ici ne redéfinit une règle de la section 27 : le thème est resynchronisé
+ * tel quel et une surcharge y serait perdue sans trace (`.agent/frontend.md`).
+ * On n'écrit que la propriété absente, jamais la règle entière.
+ * ------------------------------------------------------------------------- */
+
+/* Le thème déclare `--bd-back-main/rune: none` et ne connaît AUCUN chemin de
+   fichier : les dos de pioche sont des ressources de l'application, pas du
+   design. C'est le seul contrat que la section 27 demande au template. */
+/* Les dos servent au plateau ET à la main adverse, qui est un overlay hors du
+   plateau : la déclaration est donc sur `body`, pour couvrir les deux.
+   Elle est RÉPÉTÉE sur `#board`, et ce n'est pas une redondance : la section 27
+   du thème pose `--bd-back-main: none` sur `.rb-bd` lui-même, et une propriété
+   personnalisée déclarée sur l'élément l'emporte sur celle qu'il hérite. Sans
+   cette seconde ligne, les dos de pioche disparaissent du plateau — mesuré. */
+body,
+#board {
+    --bd-back-main: url(/images/game/riftbound/back-blue.png);
+    --bd-back-rune: url(/images/game/riftbound/back-white.png);
+}
+
+/* La hauteur du bandeau réduit, écrite UNE fois. Deux composants en dépendent —
+   le plateau, qui doit tenir dessous, et la main d'en face, qui doit passer
+   dessous — et ni l'un ni l'autre ne peut lire la variable de l'autre : le thème
+   déclare `--bd-chrome` sur `.rb-bd`, ce qui coupe l'héritage à cet endroit. */
+body { --app-chrome: 56px; }
+
+/* F10 range le bandeau. Une SEULE variable change, et les trois choses qui en
+   dépendent suivent d'elles-mêmes : le bandeau se referme, le plateau récupère
+   la hauteur, la main d'en face remonte. C'est tout l'intérêt de ne l'avoir
+   écrite qu'une fois — un `display: none` sur l'en-tête n'aurait rien donné aux
+   deux autres, et n'aurait rien laissé à animer. */
+body.is-chrome-hidden { --app-chrome: 0px; }
+
+/* Le repli passe par `max-height` sur des valeurs LITTÉRALES, et c'est le seul
+   point de tout ce fichier qui n'utilise pas la variable — délibérément.
+   Mesuré trois fois : une propriété transitionnée dont la valeur de départ vient
+   d'un `var()` ne s'amorce pas. Avec `height: var(--app-chrome)`, l'animation
+   restait `running` au-delà de trois fois sa durée, figée sur 56 px ; en coupant
+   la transition, la hauteur tombait immédiatement à 17. La cascade était juste,
+   c'est l'interpolation qui refusait de partir.
+   `--app-chrome` garde donc son rôle — le budget de place que le plateau et la
+   main d'en face se partagent — et le bandeau anime sa propre borne. La borne
+   haute est plus généreuse que la hauteur réelle du bandeau : elle ne sert qu'à
+   donner un point de départ à l'animation, jamais à dimensionner. */
+.rb-play-chrome {
+    max-height: 6rem;
+    padding-block: var(--rb-sp-2);
+    overflow: hidden;
+    transition:
+        max-height var(--rb-dur-base) var(--rb-ease),
+        padding-block var(--rb-dur-base) var(--rb-ease),
+        border-bottom-width var(--rb-dur-base) var(--rb-ease),
+        opacity var(--rb-dur-base) var(--rb-ease);
+}
+
+/* Le rembourrage et la bordure se replient AUSSI. `max-height: 0` ne borne que la
+   boîte de contenu : sans ces deux lignes le bandeau garde 17 px — mesuré — et
+   le plateau ne récupère que la moitié de ce qu'on lui promet. */
+body.is-chrome-hidden .rb-play-chrome {
+    max-height: 0;
+    padding-block: 0;
+    border-bottom-width: 0;
+    opacity: 0;
+}
+
+#board {
+    /* Ce que la PAGE occupe autour du plateau — le bandeau, et lui seul. Les
+       mains n'y comptent PAS : elles sont en `position: fixed`, hors du flux, et
+       recouvrent les bords du plateau plutôt que de lui prendre de la hauteur.
+       Leur réserver de la place ici reviendrait à la payer deux fois. */
+    --bd-chrome: var(--app-chrome);
+}
+
+/* Deux propriétés MANQUANTES dans le thème, pas des surcharges. Les trois
+   variantes de piste (section 27.b) posent des `::before` en `inset: 0` et des
+   `left: 100%` : sans bloc conteneur, tout se place sur le viewport. Le labo
+   `.local/design/score-rail.html` a bien `.sc__t { position: relative }` et
+   `.v5 .sc { position: relative }` — la transcription vers `.rb-bd__tick` et
+   `.rb-bd__rail` les a perdus. À corriger à la source : ces deux lignes doivent
+   disparaître à la resynchro suivante, pas s'installer. */
+.rb-bd__rail { position: relative; }
+.rb-bd__tick { position: relative; }
+
+/* Le Rune Pool est déclaré `position: absolute` par le thème, sans top ni left :
+   il laisse au template le soin de dire OÙ. §12.9 dit « au bord extérieur du
+   BoardPlayer, comme le flux des cartes » — ce qui n'est pas le même bord chez
+   les deux sièges, puisque le plateau est symétrique par rotation de 180°. */
+.rb-bp { position: relative; }
+.rb-bp--top .rb-bd__res { top: 0; left: 0; }
+.rb-bp--bottom .rb-bd__res { bottom: 0; right: 0; }
+
+/* La main a son propre composant et ses propres réglages : `public/css/rb-hand.css`,
+   chargé par la seule vue qui l'utilise. Une seule chose la relie à cette page :
+   le bandeau, sous lequel la main d'en face doit passer — d'où `--app-chrome`.
+
+   Deux classes et non une : `rb-hand.css` est chargé APRÈS `app.css` et pose son
+   défaut `--hand-inset: 0` sur `.rb-hand`. À spécificité égale, le dernier gagne
+   — il faut donc passer devant, pas seulement après. */
+.rb-hand.rb-hand--top { --hand-inset: var(--app-chrome); }

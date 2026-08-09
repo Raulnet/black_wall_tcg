@@ -1,0 +1,206 @@
+/* ============================================================================
+ * `.rb-hand` — la main en éventail.
+ *
+ * Composant NEUF : `theme-neon-rift.css` ne connaît pas la main (§12.9 la renvoie
+ * au « HUD du joueur, sous le plateau » sans la dessiner). Il vit donc dans son
+ * propre fichier, comme `rb-sym.css` et `rb-type.css`, plutôt que dans `app.css`
+ * qui est réservé aux rares ajustements applicatifs — et surtout pas dans le
+ * thème, qui se resynchronise et perdrait tout ce qu'on y écrirait.
+ *
+ * Il ne rend PAS les cartes : `.rb-bd__face` / `.rb-bd__img` du thème s'en
+ * chargent, ici comme sur le plateau. Ce fichier ne pose que la géométrie de
+ * l'éventail, les états et les transitions.
+ *
+ * La main est un OVERLAY : `position: fixed`, hors du flux. Elle ne change ni la
+ * taille du plateau ni son ratio, et son apparition ne provoque aucun reflow.
+ * C'est aussi pourquoi elle recouvre les bords du plateau — et pourquoi la barre
+ * d'espace existe (voir `hand.js`).
+ *
+ * Aucune couleur littérale : uniquement les tokens `--rb-*`.
+ * ========================================================================== */
+
+/* Ces six réglages sont ENREGISTRÉS, et pas seulement déclarés. Une propriété
+   personnalisée ordinaire garde sa valeur telle qu'écrite : `getPropertyValue()`
+   rendrait la chaîne « calc(94px * var(--hand-scale)) », que le JS ne sait pas
+   lire. Enregistrées avec un `syntax`, elles sont CALCULÉES — le JS reçoit
+   « 141px » et l'échelle marche des deux côtés. C'est ce qui permet de tout
+   piloter par `--hand-scale` sans dupliquer le facteur dans le script.
+   Navigateur sans `@property` : les valeurs de repli du JS prennent le relais,
+   la main reste correcte, seule l'échelle ne suit plus. */
+@property --hand-card-width  { syntax: '<length>'; inherits: true; initial-value: 94px; }
+@property --hand-card-height { syntax: '<length>'; inherits: true; initial-value: 132px; }
+@property --hand-overlap     { syntax: '<length>'; inherits: true; initial-value: 40px; }
+@property --hand-arc         { syntax: '<length>'; inherits: true; initial-value: 18px; }
+@property --hand-max-rotation { syntax: '<angle>'; inherits: true; initial-value: 16deg; }
+@property --hand-angle-step   { syntax: '<angle>'; inherits: true; initial-value: 5deg; }
+
+.rb-hand {
+    /* ---- Les seuls réglages à toucher -----------------------------------
+     * Tout le reste en dérive, y compris le calcul JS qui lit ces valeurs.
+     * Les surcharger sur `.rb-hand--top` / `--bottom` suffit à donner deux
+     * mains de tailles différentes.
+     *
+     * `--hand-scale` est le raccourci : un seul nombre agrandit la carte, le
+     * recouvrement, l'arc et l'élévation au survol ensemble. Les changer un par
+     * un reste possible — il suffit de les réécrire après.
+     */
+    --hand-scale: 1;
+    --hand-card-width: calc(94px * var(--hand-scale));
+    --hand-card-height: calc(132px * var(--hand-scale));   /* 5/7, le gabarit du projet */
+    --hand-overlap: calc(40px * var(--hand-scale));        /* recouvrement au repos */
+    --hand-max-rotation: 16deg;     /* inclinaison de la carte la plus externe */
+    --hand-angle-step: 5deg;        /* par carte, tant que le plafond tient */
+    --hand-arc: calc(18px * var(--hand-scale));   /* creux de l'arc : 0 = plat */
+    --hand-peek: 0.6;               /* part de la carte visible au repos */
+    /* Décollement du bord d'écran, en part de carte. `--hand-peek` dit ce qui
+       dépasse ; celui-ci dit à quelle hauteur la main est tenue. Les deux sont
+       séparés parce qu'ils ne répondent pas à la même question. */
+    --hand-lift: 0;
+    --hand-hover-lift: calc(44px * var(--hand-scale));
+    --hand-hover-scale: 1.4;
+    --hand-width: min(70vw, 1080px);
+    --hand-dur: var(--rb-dur-base);
+    /* Ce que la main doit laisser libre de son côté d'écran — un bandeau, une
+       barre d'outils. Nul par défaut : le composant ne connaît pas son hôte. */
+    --hand-inset: 0px;
+
+    position: fixed;
+    left: 50%;
+    z-index: 20;
+    width: var(--hand-width);
+    height: var(--hand-card-height);
+    /* Le cadre ne capte rien : entre deux cartes, c'est le plateau qu'on vise. */
+    pointer-events: none;
+    transition:
+        transform var(--rb-dur-base) var(--rb-ease),
+        opacity var(--rb-dur-base) var(--rb-ease);
+}
+
+/* Seule la fraction `--hand-peek` dépasse au repos : une main tenue se devine,
+   elle ne s'étale pas. Le survol va chercher le reste. */
+/* La main qu'on tient est la seule qu'on lise vraiment : +50 %. L'échelle porte
+   sur la carte ET sur tout ce qui en dérive — recouvrement, arc, élévation —
+   donc l'éventail garde exactement la même forme, en plus grand. */
+.rb-hand--bottom {
+    --hand-scale: 1.5;
+    /* Remontée de 30 % de la carte : les cartes rasaient le bas de l'écran et il
+       fallait les survoler pour les lire. Avec `--hand-peek: 0.6`, la main passe
+       de « 40 % sous le bord » à « 10 % ». Une demi-carte, essayée d'abord, la
+       décollait franchement du bord et la faisait flotter au-dessus du plateau. */
+    --hand-lift: 0.3;
+    bottom: calc(
+        var(--hand-card-height) * (var(--hand-peek) - 1 + var(--hand-lift)) + var(--hand-inset));
+    transform: translateX(-50%);
+}
+
+.rb-hand--top {
+    top: calc(
+        var(--hand-card-height) * (var(--hand-peek) - 1 + var(--hand-lift)) + var(--hand-inset));
+    transform: translateX(-50%);
+}
+
+/* ---- Masquage par la barre d'espace -------------------------------------
+ * Les deux mains sortent par leur propre bord, pas en fondu seul : le geste doit
+ * se lire comme « je baisse ma main », pas comme un élément qui s'efface.
+ * Jamais `display: none` — il n'y aurait rien à animer.
+ */
+.rb-hand.is-hidden { opacity: 0; pointer-events: none; }
+.rb-hand--bottom.is-hidden { transform: translateX(-50%) translateY(115%); }
+.rb-hand--top.is-hidden { transform: translateX(-50%) translateY(-115%); }
+
+/* ---- Une carte -----------------------------------------------------------
+ * Position et rotation viennent du JS par `--x`, `--y`, `--rot`, `--z`. Le CSS
+ * ne sait pas combien il y a de cartes et n'a pas à le savoir.
+ *
+ * L'origine de rotation est le bord PROCHE du joueur (bas pour la main du bas,
+ * haut pour celle d'en face) : une carte pivote là où la tiendrait la main, et
+ * l'agrandissement au survol pousse alors la carte vers l'intérieur de l'écran
+ * plutôt que hors de lui.
+ */
+.rb-hand__card {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: var(--hand-card-width);
+    height: var(--hand-card-height);
+    margin-left: calc(var(--hand-card-width) / -2);
+    z-index: var(--z, 0);
+    pointer-events: auto;
+    transform-origin: 50% 100%;
+    transform:
+        translateX(var(--x, 0px))
+        translateY(var(--y, 0px))
+        rotate(var(--rot, 0deg));
+    transition:
+        transform var(--hand-dur) var(--rb-ease),
+        filter var(--hand-dur) var(--rb-ease);
+    will-change: transform;
+}
+
+.rb-hand--top .rb-hand__card { transform-origin: 50% 0; }
+
+/* La profondeur vient de l'ombre portée, pas d'un dégradé : les cartes se
+   détachent les unes des autres alors qu'elles se chevauchent. */
+.rb-hand__card .rb-bd__face {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;                     /* la boîte fait déjà le 5/7 */
+    filter: drop-shadow(0 3px 8px color-mix(in srgb, var(--rb-void) 78%, transparent));
+}
+
+/* ---- Survol --------------------------------------------------------------
+ * `--hand-interactive` n'est posé que sur la main qu'on tient : la main adverse
+ * ne réagit pas, parce qu'on ne la manipule pas.
+ *
+ * La rotation revient à 0 pour que la carte se lise, et RIEN d'autre ne bouge :
+ * les voisines gardent leur transform, donc aucune ne se déplace. C'est la
+ * raison d'être du positionnement absolu — un `display: flex` réarrangerait la
+ * ligne entière à chaque survol.
+ */
+.rb-hand--interactive .rb-hand__card:hover,
+.rb-hand--interactive .rb-hand__card:focus-visible {
+    z-index: 60;
+    transform:
+        translateX(var(--x, 0px))
+        translateY(calc(var(--y, 0px) - var(--hand-hover-lift)))
+        rotate(0deg)
+        scale(var(--hand-hover-scale));
+}
+
+.rb-hand--interactive .rb-hand__card:hover .rb-bd__face,
+.rb-hand--interactive .rb-hand__card:focus-visible .rb-bd__face {
+    filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--rb-void) 88%, transparent));
+}
+
+.rb-hand__card:focus-visible {
+    outline: 2px solid var(--rb-primary);
+    outline-offset: 2px;
+}
+
+/* ---- États, posés pour la suite ------------------------------------------
+ * Le moteur n'en pilote encore aucun. Ils existent pour que « jouable »,
+ * « sélectionnée » et le glisser-déposer n'aient pas à réécrire la géométrie
+ * quand ils arriveront — chacun ne touche que la bordure, l'opacité ou le
+ * halo, jamais le `transform`, qui appartient au calcul de l'éventail.
+ */
+.rb-hand__card--playable .rb-bd__face { border-color: var(--rb-success); }
+
+.rb-hand__card--unplayable { opacity: .55; }
+.rb-hand__card--unplayable .rb-bd__face { filter: grayscale(.6); }
+
+.rb-hand__card.is-selected { z-index: 70; }
+.rb-hand__card.is-selected .rb-bd__face {
+    border-color: var(--rb-primary);
+    box-shadow: var(--rb-glow-primary);
+}
+
+.rb-hand__card.is-dragging { opacity: .4; pointer-events: none; }
+
+/* ---- Mouvement -----------------------------------------------------------
+ * Le registre du thème est mécanique (§2.5) : on coupe le mouvement quand le
+ * système le demande, on ne le ralentit pas.
+ */
+@media (prefers-reduced-motion: reduce) {
+    .rb-hand,
+    .rb-hand__card { transition-duration: 1ms; }
+}

@@ -1,0 +1,30 @@
+{#
+    L'aperçu d'une carte, en modale — une seule pour toute la page.
+
+    Remplie en asynchrone (`app_card_preview`) : une fiche de deck compte une soixantaine de
+    cartes et une partie en compte davantage ; les pré-rendre alourdirait chaque chargement
+    pour les deux ou trois qu'on ouvrira réellement.
+
+    Le pied garde le chemin vers la fiche complète — un aperçu ne doit pas être un cul-de-sac.
+
+    Ce fragment était recopié dans la fiche de deck et le deck builder ; la vue de jeu en
+    aurait fait une troisième copie. Extrait ici pour qu'un changement de balisage n'ait pas
+    à être fait trois fois — et à être oublié une fois sur trois.
+#}
+<div class="modal fade" id="card-preview-modal" tabindex="-1"
+     aria-labelledby="card-preview-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="card-preview-title" data-card-preview-title></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+            <div class="modal-body" data-card-preview-body></div>
+            <div class="modal-footer">
+                <a class="btn btn-secondary btn-sm" href="{{ path('app_card_index') }}"
+                   data-card-preview-link>Open the full card page</a>
+            </div>
+        </div>
+    </div>
+</div>

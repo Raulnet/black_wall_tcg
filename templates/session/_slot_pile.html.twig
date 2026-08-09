@@ -1,0 +1,12 @@
+{#
+    Une pile : main deck, deck runes, défausse. Porte-carte 5/7, vide au rendu.
+
+    La case n'affiche un dos QUE si son compte est > 0 (`session-play.js`) ; à zéro elle
+    reste, en tireté, avec son étiquette — une zone ne disparaît pas parce qu'elle est vide.
+    Les deux pioches sont Secret Information (108.4.d, 108.5.d) : un compte et un dos,
+    jamais un contenu. La défausse est publique (108.2.d) et montre sa carte du dessus.
+#}
+<div class="rb-bd__slot rb-bd__slot--card" data-gab="5/7"
+     data-pile="{{ pile }}" data-side="{{ side }}">
+    <span class="rb-bd__tag">{{ label }}</span>
+</div>

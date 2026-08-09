@@ -1,0 +1,12 @@
+{#
+    La Base : les permanents contrôlés par le joueur (107.1.c). Zone `*` — elle n'a pas de
+    plafond, donc son flux se chevauche quand il déborde plutôt que de défiler : masquer
+    de l'information publique (107.1.d) serait le mauvais arbitrage.
+
+    Les cartes partent du bord EXTÉRIEUR du joueur, comme dans toute zone `*` — le thème
+    s'en charge (`.rb-bp--top/bottom .rb-bd__flow`).
+#}
+<div class="rb-bd__slot rb-bd__slot--flex" data-gab="*">
+    <span class="rb-bd__tag">Base</span>
+    <div class="rb-bd__flow" data-flow data-base="{{ side }}"></div>
+</div>

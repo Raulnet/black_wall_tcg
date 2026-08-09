@@ -3,73 +3,108 @@
 {% block title %}Game #{{ session.id }} — {{ game.name }}{% endblock %}
 
 {% block body %}
-    {{ include('_navbar.html.twig', { active: 'game', currentGame: game }) }}
+    {#
+        §12.9 — LE PLATEAU SORT DU SHELL. Pas de `.rb-shell`, pas de rail latéral, pas de
+        `.rb-pagehead` : une partie en cours occupe la fenêtre, et chaque élément de chrome
+        lui vole de la hauteur, donc de la taille de carte, puisque tout dérive de `--bd-h`.
+        Ce bandeau réduit garde la sortie et le contexte de jeu, et rien de plus.
+
+        La hauteur qu'il consomme est PARAMÉTRÉE — `--bd-chrome`, dans `app.css` — et non
+        écrite en dur : sinon la hauteur du chrome existe à deux endroits et diverge au
+        premier ajustement.
+    #}
+    {# Pas de `py-*` : les utilitaires Bootstrap sont `!important` et le bandeau doit
+       pouvoir replier son rembourrage. Il le porte donc lui-même. #}
+    <header class="rb-play-chrome d-flex flex-wrap align-items-center gap-3 px-3 border-bottom">
+        <a class="rb-label text-decoration-none" href="{{ path('app_game_show', { id: game.id }) }}">
+            ← {{ game.name }}
+        </a>
+        <span class="rb-label">Game #{{ session.id }}</span>
+        <span class="rb-label" data-status>loading</span>
+        <span class="rb-label" data-turn></span>
+        <span class="rb-label" data-phase></span>
+        <span class="rb-label" data-sequence></span>
+        <span class="rb-label ms-auto" data-opponent-hand></span>
+        {# Mode spectateur / débogage : la main adverse est cachée par la règle, pas par
+           une limite du rendu — l'afficher doit rester un geste explicite. #}
+        <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="reveal-opponent">
+            <label class="form-check-label rb-label" for="reveal-opponent">Faces adverses</label>
+        </div>
+        <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="board-summary">
+            <label class="form-check-label rb-label" for="board-summary">Résumé</label>
+        </div>
+    </header>
+
+    <div class="alert alert-danger m-3" role="alert" data-board-error hidden></div>
 
     {#
-        §8.1 ne décrit que six archétypes d'écran, et aucun n'est un plateau de jeu : la
-        spécification a été écrite avant qu'il y ait un moteur. Ce shell reste donc
-        délibérément pauvre — des panneaux `.rb-frame` étiquetés, aucune classe inventée,
-        aucun CSS ajouté. Le plateau est un archétype manquant qui doit être décidé dans
-        `docs/getdesign.md`, pas improvisé ici.
+        Le résumé textuel est au plateau ce que la table est à un graphe (§15.4) : sans lui,
+        l'état de la partie est une image de soixante `div` pour un lecteur d'écran.
+        `polite`, jamais `assertive` — une partie produit beaucoup d'événements.
+
+        Il vit HORS du cadre : `.rb-bd` est une grille CSS et `.is-visible` repasse le résumé
+        en `position: static` — dedans, il deviendrait une piste de grille et déformerait le
+        plateau au moment précis où on l'affiche.
     #}
-    <main class="container-xxl py-4" id="board"
-          data-state-url="{{ path('api_session_state', { id: session.id }) }}">
+    <p class="rb-bd__state" id="board-state" role="status" aria-live="polite"></p>
 
-        <div class="alert alert-danger" role="alert" data-board-error hidden></div>
+    {#
+        Le plateau servi est VIDE (`.agent/routing.md`) : le premier geste du JS est
+        d'appeler `GET /api/sessions/{id}/state`, y compris à l'ouverture. Servir l'état
+        dans le HTML puis le rafraîchir en JSON donnerait deux sérialisations du même
+        plateau, dont une seule serait éprouvée.
 
-        <div class="rb-pagehead">
-            <h1 class="rb-pagehead__title">Game #{{ session.id }}</h1>
-            <span class="rb-pagehead__count" data-turn>—</span>
-            <div class="rb-pagehead__meta">
-                <span class="rb-label" data-status>loading</span>
-                <span class="rb-label" data-phase></span>
-                <span class="rb-label" data-sequence></span>
-            </div>
-            <div class="rb-pagehead__actions">
-                <a class="btn btn-secondary btn-sm"
-                   href="{{ path('app_game_show', { id: game.id }) }}">{{ game.name }}</a>
-            </div>
+        `data-battlefields` est posé par le JS d'après le snapshot : le nombre de champs de
+        bataille est une donnée de la partie, pas une constante du gabarit.
+    #}
+    <div class="rb-bd" id="board" aria-label="Plateau de la partie"
+         data-state-url="{{ path('api_session_state', { id: session.id }) }}">
+
+        {# La piste est construite en JS : sa longueur est le Victory Score du snapshot
+           (194.3 le pose à 8 par défaut, 194.3.a le laisse altérer), pas une constante. #}
+        <div class="rb-bd__rail rb-bd__rail--seg" data-rail
+             aria-label="Piste de score commune"></div>
+
+        <div class="rb-bd__play">
+            {{ include('session/_boardplayer.html.twig', { side: 'p2' }) }}
+            <div class="rb-bd__bfs" data-battlefields-host></div>
+            {{ include('session/_boardplayer.html.twig', { side: 'p1' }) }}
         </div>
+    </div>
 
-        {# Deux sièges, l'adversaire en haut : l'ordre de lecture d'une table de jeu. #}
-        <div class="row g-3" data-seats>
-            <div class="col-12">
-                <div class="rb-frame"><div class="rb-frame__body">
-                    <p class="text-body-secondary mb-0" data-board-loading>
-                        Loading the last state of this game…
-                    </p>
-                </div></div>
-            </div>
-        </div>
+    {#
+        Les deux mains. Elles n'entrent PAS dans le cadre 16/9 partagé (§12.9) : ce sont des
+        overlays en `position: fixed`, hors du flux, donc leur apparition ne change ni la
+        taille du plateau ni son ratio.
 
-        <template data-seat-template>
-            <div class="col-12">
-                <div class="rb-frame"><div class="rb-frame__body">
-                    <h2 class="rb-hud-title" data-seat-name></h2>
-                    <p class="text-body-secondary" data-seat-meta></p>
+        Elles recouvrent les bords du plateau, comme dans tout jeu de cartes numérique — et
+        c'est exactement pour ça que la barre d'espace les range : voir le plateau entier est
+        un geste, pas un compromis permanent sur la taille des cartes.
 
-                    <div class="row row-cols-2 row-cols-lg-4 g-3" data-zones></div>
+        La main adverse est cachée par la RÈGLE (108.7, 128), pas par une limite technique :
+        seul son compte est public. `rb-hand--top` la rend dos visible et l'éventail inversé.
+    #}
+    <div class="rb-hand rb-hand--top" data-hand="p2" aria-hidden="true"></div>
 
-                    <h3 class="rb-hud-title mt-3">Hand</h3>
-                    <ul class="list-unstyled mb-0" data-hand></ul>
-                </div></div>
-            </div>
-        </template>
+    <div class="rb-hand rb-hand--bottom" data-hand="p1"
+         role="list" aria-label="Votre main"></div>
 
-        <template data-zone-template>
-            <div class="col"><div class="rb-stat">
-                <span class="rb-stat__label" data-zone-label></span>
-                <span class="rb-stat__value" data-zone-value></span>
-            </div></div>
-        </template>
-    </main>
+    {# La MÊME modale que la fiche de deck, pas une seconde : `H` sur la carte survolée
+       l'ouvre par `window.rbCardPreview.open()`. #}
+    {{ include('card/_preview_modal.html.twig') }}
+{% endblock %}
 
-    <footer class="container border-top py-4">
-        <p class="text-body-secondary mb-0">Black Wall TCG — personal R&amp;D project.</p>
-    </footer>
+{% block stylesheets %}
+    {{ parent() }}
+    {# Composant hors thème, chargé par la seule vue qui en a l'usage. #}
+    <link href="/css/rb-hand.css" rel="stylesheet">
 {% endblock %}
 
 {% block javascripts %}
     {{ parent() }}
+    {# Avant le module : il expose `window.rbCardPreview`, que `session-play.js` appelle. #}
+    <script src="/js/card-modal.js" defer></script>
     <script type="module" src="/js/session-play.js"></script>
 {% endblock %}

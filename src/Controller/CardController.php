@@ -126,6 +126,35 @@ final class CardController extends AbstractController
     }
 
     /**
+     * Le même aperçu, désigné par l'identifiant du **corpus** et non par la clef primaire.
+     *
+     * Une seconde route et non un second gabarit : c'est `preview()` qui rend, à l'identique.
+     * Elle existe parce qu'un snapshot de partie ne connaît pas les clefs primaires — un
+     * `CardInstance` porte l'`originId` (`ogn-007a-298`), et rien d'autre. L'alternative
+     * aurait été de faire porter à la vue de jeu une table de correspondance de la centaine
+     * de cartes des deux decks, c'est-à-dire de rendre des données de référence dans un HTML
+     * que `.agent/routing.md` veut réduit à l'identifiant de session et à l'URL d'état.
+     *
+     * L'identifiant est unique par jeu et non globalement : sans jeu courant, on prend la
+     * première correspondance, ce qui est exact tant qu'un seul jeu a un corpus.
+     */
+    #[Route(
+        '/origin/{originId}/preview',
+        name: 'app_card_preview_by_origin',
+        methods: ['GET'],
+        requirements: ['originId' => '[A-Za-z0-9_.-]+'],
+    )]
+    public function previewByOrigin(string $originId, CardRepository $cardRepository): Response
+    {
+        $card = $cardRepository->findOneBy(['originId' => $originId]);
+        if ($card === null) {
+            throw $this->createNotFoundException(sprintf('No card has origin id "%s".', $originId));
+        }
+
+        return $this->render('card/_preview.html.twig', ['card' => $card]);
+    }
+
+    /**
      * The game the list is currently scoped to, if any — it names itself in the heading,
      * and a cross-game list has none to name.
      *

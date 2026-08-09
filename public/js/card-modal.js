@@ -47,16 +47,32 @@
         }
 
         event.preventDefault();
-        open(trigger);
+        open({
+            url: trigger.getAttribute('data-card-preview'),
+            name: trigger.getAttribute('data-card-name'),
+            href: trigger.getAttribute('href'),
+        });
     });
 
-    function open(trigger) {
-        var url = trigger.getAttribute('data-card-preview');
-        var name = trigger.getAttribute('data-card-name') || 'Card';
+    /*
+     * Ouverture programmatique, pour les vues qui n'ont pas de lien à intercepter — le
+     * plateau de jeu ouvre l'aperçu au clavier, sur la carte survolée. Exposer `open` plutôt
+     * que réécrire la modale ailleurs : c'est la même, et une seconde implémentation aurait
+     * divergé sur le jeton de requête ou le repli en cas d'échec.
+     */
+    window.rbCardPreview = {
+        open: open,
+        close: function () { modal.hide(); },
+        isOpen: function () { return element.classList.contains('show'); },
+    };
+
+    function open(source) {
+        var url = source.url;
+        var name = source.name || 'Card';
         var token = ++request;
 
         title.textContent = name;
-        footerLink.href = trigger.getAttribute('href');
+        footerLink.href = source.href || footerLink.href;
         body.innerHTML = '<div class="rb-skeleton rb-skeleton--line"></div>'
             + '<div class="rb-skeleton rb-skeleton--line"></div>';
         modal.show();
@@ -72,8 +88,21 @@
             .then(function (html) {
                 // Une réponse arrivée après un second clic n'a plus rien à écraser : sans ce
                 // jeton, ouvrir deux cartes vite ferait afficher la première par-dessus.
-                if (token === request) {
-                    body.innerHTML = html;
+                if (token !== request) {
+                    return;
+                }
+
+                body.innerHTML = html;
+
+                // Le fragment sait ce que l'appelant ignorait. Le plateau de jeu n'a que
+                // l'identifiant de corpus du snapshot ; il ouvre donc avec lui, et le titre
+                // comme le lien de pied se corrigent dès que la fiche arrive.
+                var meta = body.querySelector('[data-card-preview-name]');
+                if (meta && !source.name) {
+                    title.textContent = meta.getAttribute('data-card-preview-name');
+                }
+                if (meta && !source.href) {
+                    footerLink.href = meta.getAttribute('data-card-preview-href');
                 }
             })
             .catch(function () {
