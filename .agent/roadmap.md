@@ -198,6 +198,13 @@ replie donc aujourd'hui sur `unplayable_first_turn`, sur tout le corpus.
       qui nomme un critère de combo se replie en silence aujourd'hui ; seul le critère de chaîne
       est câblé, parce que `DerivedChain` est le seul endroit qui produise le critère *et* la
       politique depuis une dérivation unique.
+- [ ] **Persister le `MulliganOutcome`.** `PerformMulligan` nomme la politique qui a décidé, les
+      cartes écartées et les repiochées — et les deux chemins HTTP jettent ce retour. Le snapshot
+      ne porte que `mulliganedSeats` : on sait *qu'*un siège a accompli la 117, jamais *quoi* ni
+      *sous quelle politique*. Tant que `deck_plan` se replie sur tout le corpus, c'est
+      précisément l'information qui manque pour distinguer un plan suivi d'un plan absent.
+      Le fermer demande un `Boardgame` 1.3 ou un journal à côté du snapshot — une décision de
+      format, pas un ajout de champ en passant.
 - [ ] `against` — le plan qu'on **croit** affronter. Il reste `null` : la couche d'inférence en
       partie n'existe pas, et lire le playbook d'en face serait regarder la liste de l'adversaire.
 - [ ] Un `slug` en colonne sur `Deck`. Il se redérive du nom aujourd'hui

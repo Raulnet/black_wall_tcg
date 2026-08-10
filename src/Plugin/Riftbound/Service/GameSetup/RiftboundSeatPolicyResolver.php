@@ -31,11 +31,16 @@ use App\Plugin\Riftbound\Service\Simulation\ChainCriteriaFactory;
  * exactement comme `unplayable_first_turn`, qui est la politique mesurée optimale a posteriori sur
  * 100 % des mains d'un deck du corpus — un repli adossé à une mesure, pas à un goût.
  *
- * **Et le repli se voit.** Ce qui est écrit dans le snapshot est le nom de la politique qui a
- * réellement décidé (`MulliganOutcome::$policyName`), donc `unplayable_first_turn` quand le plan
- * manquait et `keeps_for:{critère}` quand il était là. La colonne `behaviour` dit ce qu'on a
- * demandé au siège, la trace dit ce qui a décidé — une partie ne peut donc pas prétendre avoir
- * suivi un plan qu'elle n'avait pas.
+ * **Et le repli ne se voit PAS encore — ne pas compter dessus.** `PerformMulligan` produit bien un
+ * `MulliganOutcome` qui nomme la politique ayant décidé, mais les deux chemins HTTP
+ * (`RiftboundApplySessionAction::apply()` et `::decideFor()`) **jettent ce retour** : le snapshot
+ * n'enregistre que `mulliganedSeats`, c'est-à-dire *qu'*un siège a accompli la 117, jamais *quoi*
+ * ni *sous quelle politique*. Une partie ne peut donc pas encore prouver qu'elle a suivi un plan
+ * — ni prouver qu'elle ne l'a pas suivi, ce qui est le vrai manque tant que ce repli est le
+ * chemin de tout le corpus. La colonne `behaviour` dit seulement ce qu'on a *demandé* au siège.
+ *
+ * Ce trou est nommé dans `.agent/roadmap.md` : le fermer demande de persister l'outcome, donc un
+ * `Boardgame` 1.3 ou un journal à côté du snapshot, ce qui est une décision de format.
  *
  * **Le playbook d'un siège, jamais celui d'en face.** `DeckPlaybookLoader` sait charger n'importe
  * quel deck, et c'est justement pourquoi la règle est écrite : une décision prise pour un siège
