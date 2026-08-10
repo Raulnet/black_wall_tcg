@@ -219,6 +219,46 @@ final class GameSessionControllerTest extends WebTestCase
     }
 
     /**
+     * Le journal nomme **ce qui a décidé**, pas ce qu'on a demandé.
+     *
+     * C'est toute la raison d'être de `decidedBy` : le siège porte `deck_plan`, et tant qu'aucun
+     * deck ne déclare de playbook cette demande se replie sur une politique nommée. Deux valeurs
+     * identiques ici voudraient dire que le journal recopie le siège au lieu de l'observer, et le
+     * repli redeviendrait invisible — exactement le trou que cette table est venue combler.
+     */
+    public function test_the_journal_names_the_policy_a_cpu_seat_actually_used(): void
+    {
+        $client = $this->clientWithDecks();
+
+        // **La graine est fixée ici, contrairement aux autres tests de ce fichier.** 117 décide
+        // dans l'ordre du tour (115), tiré au hasard : sans graine, le CPU n'ouvre qu'une fois sur
+        // deux et ce test ne vérifierait rien la moitié du temps. Ailleurs on éprouve l'invariant
+        // « la partie n'attend jamais une machine », qui vaut des deux côtés du tirage ; ici on a
+        // besoin qu'une décision CPU ait eu lieu, donc du tirage lui-même.
+        $body = $this->post($client, ['seed' => 7, 'seats' => [
+            ['deck' => $this->deckIds[0]],
+            ['deck' => $this->deckIds[1], 'controller' => 'cpu'],
+        ]]);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(1, $body['data']['state']['firstPlayerIndex'], 'la graine 7 fait ouvrir le siège 1');
+
+        $client->request('GET', sprintf('/api/sessions/%d/journal', $body['data']['sessionId']));
+        self::assertResponseIsSuccessful();
+        $entries = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['data'];
+
+        self::assertCount(1, $entries);
+        self::assertSame('cpu', $entries[0]['controller']);
+        self::assertSame(1, $entries[0]['seat']);
+        self::assertSame('117', $entries[0]['rule']);
+        self::assertSame(
+            'unplayable_first_turn',
+            $entries[0]['decidedBy'],
+            'ce qui a décidé, jamais le `deck_plan` qu’on a demandé',
+        );
+        self::assertSame('deck_plan', $body['data']['seats'][1]['behaviour'], 'et les deux diffèrent');
+    }
+
+    /**
      * Et ce siège CPU **joue tout seul** : la 117 lui est demandée sans qu'on la lui demande.
      *
      * C'est la condition pour qu'une partie humain contre CPU atteigne le joueur. Sans elle,

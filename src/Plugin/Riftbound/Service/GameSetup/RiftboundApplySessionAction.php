@@ -7,9 +7,14 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
+use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Exception\SessionActionRefusedException;
+use App\Core\Session\RecordedDecision;
 use App\Core\Session\Service\GameSessionLifecycle;
+use App\Core\Session\Service\SessionDecisionRecorder;
+use App\Plugin\Riftbound\Game\Action\MulliganOutcome;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
+use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
 use App\Repository\GameSnapshotRepository;
@@ -48,6 +53,7 @@ final readonly class RiftboundApplySessionAction
         private RiftboundMulliganActions $mulliganActions,
         private PerformMulligan $mulligan,
         private GameSessionLifecycle $lifecycle,
+        private SessionDecisionRecorder $decisions,
         private RiftboundSeatPolicyResolver $policies,
         private MulliganViewFactory $views,
         private RiftboundDeckCompositionBuilder $compositions,
@@ -89,11 +95,14 @@ final readonly class RiftboundApplySessionAction
             );
         }
 
-        $decision = $this->mulliganActions->decisionFor($actionId, $board->player($seat)->hand->count());
-        $this->mulligan->apply($board, $seat, $decision);
+        $handSize = $board->player($seat)->hand->count();
+        $decision = $this->mulliganActions->decisionFor($actionId, $handSize);
+        $outcome = $this->mulligan->apply($board, $seat, $decision);
 
         $snapshot = $this->write($session, $board);
-        $this->beginPlayIfReady($session, $board);
+        // `decidedBy` reste nul : personne n'a répondu pour ce siège, c'est le sens de la colonne.
+        $this->journal($session, $snapshot, $seat, SeatController::Human, $actionId, null, $handSize, $outcome);
+        $this->commit($session, $board);
 
         return $snapshot;
     }
@@ -124,7 +133,7 @@ final readonly class RiftboundApplySessionAction
             $board = Boardgame::fromArray($latest->getState());
             $seat = $board->seatsAwaitingMulligan()[0] ?? null;
             if ($seat === null) {
-                $this->beginPlayIfReady($session, $board);
+                $this->commit($session, $board);
 
                 return $written;
             }
@@ -175,16 +184,80 @@ final readonly class RiftboundApplySessionAction
         );
 
         $view = $this->views->build($board, $seat, $this->compositions->build($deck), $board->firstPlayerIndex());
-        $this->mulligan->apply($board, $seat, $policy->decide($view));
+        $handSize = $board->player($seat)->hand->count();
+        $decision = $policy->decide($view);
+        $outcome = $this->mulligan->apply($board, $seat, $decision);
 
         $snapshot = $this->write($session, $board);
-        $this->beginPlayIfReady($session, $board);
+        // **`$policy->name()`, jamais `$behaviour`.** Le siège dit ce qu'on lui a demandé
+        // (`deck_plan`), ceci dit ce qui a décidé — donc `unplayable_first_turn` quand le plan
+        // manquait. C'est le seul endroit où le repli de `deck_plan` devient visible après coup.
+        $this->journal(
+            $session,
+            $snapshot,
+            $seat,
+            SeatController::Cpu,
+            // L'action, dans le vocabulaire du joueur — pas le nom de la politique, qui est déjà
+            // le champ suivant. Sans ça, une décision de machine et une décision d'humain ne
+            // seraient pas comparables dans le journal, ce qui est tout son intérêt.
+            $this->mulliganActions->idFor($decision->handIndices),
+            $policy->name(),
+            $handSize,
+            $outcome,
+        );
+        $this->commit($session, $board);
 
         return $snapshot;
     }
 
-    private function beginPlayIfReady(GameSession $session, Boardgame $board): void
+    /**
+     * La décision, consignée à côté de l'état qu'elle a produit.
+     *
+     * **Les alternatives sont celles de la main d'avant**, calculées sur `$handSize` mesuré avant
+     * que 117 ne touche à quoi que ce soit. Après coup la main est revenue à quatre et la liste
+     * serait identique par coïncidence — jusqu'au jour où une décision changera la taille d'une
+     * main, où elle deviendrait fausse sans que rien ne le dise.
+     */
+    private function journal(
+        GameSession $session,
+        GameSnapshot $snapshot,
+        int $seat,
+        SeatController $controller,
+        string $actionId,
+        ?string $decidedBy,
+        int $handSize,
+        MulliganOutcome $outcome,
+    ): void {
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: $controller,
+            kind: AwaitingKind::Mulligan->value,
+            rule: (string) AwaitingKind::Mulligan->rule(),
+            actionId: $actionId,
+            decidedBy: $decidedBy,
+            alternatives: $this->mulliganActions->forHandSize($handSize),
+            detail: [
+                'setAside' => $outcome->setAsideCardIds,
+                'drawn' => $outcome->drawnCardIds,
+            ],
+        ));
+    }
+
+    /**
+     * Écrit l'état et sa décision **ensemble**, puis seulement franchit la 118.
+     *
+     * **L'ordre est le sujet de cette méthode, pas une commodité.** La garde de `begin_play`
+     * répond en relisant le dernier snapshot *depuis la base* — c'est ce qui la rend utile plutôt
+     * que tautologique. L'interroger avant le `flush()` lui ferait donc lire l'état d'avant, où le
+     * siège doit encore son mulligan : la transition serait refusée, la partie resterait en
+     * `setup`, et rien n'aurait l'air cassé.
+     *
+     * `beginPlay()` fait son propre `flush()` ; celui-ci reste nécessaire et vient d'abord.
+     */
+    private function commit(GameSession $session, Boardgame $board): void
     {
+        $this->entityManager->flush();
+
         if ($board->seatsAwaitingMulligan() === [] && $this->lifecycle->canBeginPlay($session)) {
             $this->lifecycle->beginPlay($session);
         }
@@ -194,6 +267,10 @@ final readonly class RiftboundApplySessionAction
      * Le snapshot suivant, dont le numéro est lu en base et non compté sur la collection : un
      * snapshot supprimé ne doit pas céder son numéro à un nouveau, et la contrainte d'unicité
      * `(session_id, sequence)` transforme la course en erreur plutôt qu'en écrasement silencieux.
+     *
+     * **Il ne `flush()` pas**, et l'appelant le fait une fois, après avoir consigné la décision :
+     * un état écrit sans la décision qui l'a produit — ou l'inverse — serait un journal qui ment
+     * sur ce qui s'est passé.
      */
     private function write(GameSession $session, Boardgame $board): GameSnapshot
     {
@@ -210,7 +287,6 @@ final readonly class RiftboundApplySessionAction
         $session->addSnapshot($snapshot);
 
         $this->entityManager->persist($snapshot);
-        $this->entityManager->flush();
 
         return $snapshot;
     }

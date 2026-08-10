@@ -35,6 +35,11 @@
             <input class="form-check-input" type="checkbox" id="board-summary">
             <label class="form-check-label rb-label" for="board-summary">Résumé</label>
         </div>
+        {# Un bouton et non un interrupteur : le journal est un tiroir qu'on ouvre, pas un état
+           de la vue. Il n'est PAS ouvert par défaut — c'est un outil de mise au point, et une
+           partie normale doit occuper l'écran (§12.9). #}
+        <button class="btn btn-outline-secondary btn-sm" type="button"
+                data-bs-toggle="offcanvas" data-bs-target="#journal">Journal</button>
     </header>
 
     <div class="alert alert-danger m-3" role="alert" data-board-error hidden></div>
@@ -103,6 +108,30 @@
     #}
     <div data-mulligan
          data-action-url="{{ path('api_session_action', { id: session.id }) }}" hidden></div>
+
+    {#
+        Le journal des décisions — le tiroir de mise au point.
+
+        `offcanvas` de Bootstrap, thémé par `.rb-kpi-drawer` (§12.7) : c'est le même composant que
+        le tiroir d'analyse, et lui en donner un second serait deux tiroirs qui se ressemblent.
+
+        Vide à l'ouverture, comme le plateau : son contenu vient de `GET /api/sessions/{id}/journal`
+        et de nulle part ailleurs.
+    #}
+    <div class="offcanvas offcanvas-end rb-kpi-drawer" tabindex="-1" id="journal"
+         aria-labelledby="journalLabel"
+         data-journal-url="{{ path('api_session_journal', { id: session.id }) }}">
+        <div class="offcanvas-header">
+            <div class="rb-kpi-drawer__head">
+                <h5 class="offcanvas-title rb-label" id="journalLabel">Journal des décisions</h5>
+                <p class="rb-label mb-0 text-body-secondary">
+                    Ce qui a été décidé, et par quoi — jamais une note sur la décision.
+                </p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+        </div>
+        <div class="offcanvas-body" data-journal></div>
+    </div>
 
     {# La MÊME modale que la fiche de deck, pas une seconde : `H` sur la carte survolée
        l'ouvre par `window.rbCardPreview.open()`. #}

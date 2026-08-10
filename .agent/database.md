@@ -163,7 +163,7 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `game_sessions`        | `game_id`       | Parties                                  |
 | `game_session_seats`   | `session_id`    | Un siège : position, contrôleur, deck, joueur |
 | `game_snapshots`       | `session_id`    | État complet à chaque tour               |
-| `ai_decision_logs`     | `snapshot_id`   | Log décisionnel de l'IA                  |
+| `session_decisions`    | `session_id`    | Une décision prise : qui, quoi, parmi quoi |
 | `optimizer_runs`       | `game_id`       | Suivi des générations d'entraînement     |
 | `heuristic_snapshots`  | `optimizer_run` | Archive des poids par génération         |
 
@@ -176,6 +176,38 @@ Les entités et repositories respectent aussi les limites de `.agent/conventions
 (méthodes < 50 lignes, lignes < 120 caractères, < 10 méthodes par classe, ≤ 10
 dépendances par constructeur). Un repository qui accumule trop de requêtes spécialisées
 doit être scindé plutôt qu'étendu indéfiniment.
+
+## `session_decisions` — qui a décidé quoi, et parmi quoi
+
+C'est le `ai_decision_logs` de `.agent/ai.md`, **renommé pour ce qu'il contient** : la moitié de
+ses lignes sont des décisions humaines, le tiroir de la vue de jeu servant à suivre le
+comportement de l'IA *et* du joueur. Une table nommée `ai_decision_logs` dont un rang sur deux
+vient d'un humain serait un nom faux, et ce dépôt en refuse ailleurs.
+
+Elle répond à une question qu'aucune autre table ne sait poser :
+
+| Table | Ce qu'elle dit |
+|---|---|
+| `game_session_seats.behaviour` | ce qu'on a **demandé** au siège (`deck_plan`) |
+| `game_snapshots.state.mulliganedSeats` | **qu'**un siège a accompli sa 117 |
+| `session_decisions.decided_by` | ce qui a **répondu** (`unplayable_first_turn`) |
+
+Le troisième est le seul endroit où le repli de `deck_plan` devient visible après coup — et tant
+qu'aucun deck ne déclare de playbook, ce repli est le chemin de tout le corpus.
+
+**Ce que `.agent/ai.md` décrit en plus n'a pas de producteur** : le *score* de chaque alternative
+et le modificateur déterminant supposent `CardScorer` et `HeuristicWeight`, qui n'existent pas.
+`alternatives` porte donc les actions offertes sans leur score, ce qui est déjà ce qui manquait
+pour lire une décision (« il a gardé sa main » ne dit pas s'il pouvait faire autrement).
+
+**Une décision n'est pas un événement**, et ne doit pas le devenir. §12.12 réserve `events[]` au
+flux fin que le front anime et que le replay rejoue ; une décision est ce qu'un siège a *choisi*,
+l'événement est ce qui en *découle*. Transformer cette table en journal d'événements le jour où le
+moteur d'effets arrivera produirait exactement les deux structures que le contrat d'état interdit.
+
+Comme partout ailleurs, le Core **stocke sans lire** : `kind`, `rule`, `action_id` et `decided_by`
+sont des identifiants du plugin. Seul `controller` est interprété, parce que c'est la distinction
+dont le moteur tire une conséquence.
 
 ## Snapshots de partie
 

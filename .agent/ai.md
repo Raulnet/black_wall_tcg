@@ -36,6 +36,13 @@ Ils sont lus au démarrage de chaque partie et cachés en mémoire pour la duré
 
 ### 3. DecisionLogger (`Core/AI/Decision/`)
 
+> **État : la table existe, sous un autre nom, et n'a que la moitié de ces champs.**
+> `session_decisions` (`src/Core/Session/`) consigne déjà chaque décision — l'action retenue, les
+> alternatives offertes, et la stratégie qui a répondu — pour les sièges **CPU comme humains**,
+> d'où son nom : le tiroir de la vue de jeu suit les deux. Ce qui manque est ce qui suppose un
+> moteur de score : le **score** de chaque alternative et le modificateur déterminant, qui
+> arriveront avec `CardScorer` et `HeuristicWeight`. Voir `.agent/database.md`.
+
 Produit un `AiDecisionLog` pour chaque action, contenant :
 - l'action choisie et son score final
 - toutes les alternatives évaluées et leur score

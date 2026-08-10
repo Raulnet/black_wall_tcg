@@ -263,6 +263,61 @@ final class GameSessionActionControllerTest extends WebTestCase
     }
 
     /**
+     * Le journal — et **la distinction qui lui donne sa raison d'être**.
+     *
+     * `game_session_seats.behaviour` dit ce qu'on a *demandé* au siège CPU (`deck_plan`) ;
+     * `decidedBy` dit ce qui a *répondu*. Tant qu'aucun deck ne déclare de playbook, `deck_plan`
+     * se replie — et c'est la seule colonne où ce repli devient visible après coup. Deux valeurs
+     * identiques ici voudraient dire que le journal recopie le siège au lieu de l'observer.
+     */
+    public function test_the_journal_records_who_decided_and_by_what(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $seat = $this->awaitedSeat($client, $sessionId);
+
+        $client->loginUser($this->users[$seat]);
+        $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
+            'seq' => $this->latestSequence($client, $sessionId),
+            'actionId' => 'declared:0,2',
+        ]);
+        self::assertResponseIsSuccessful();
+
+        $client->request('GET', sprintf('/api/sessions/%d/journal', $sessionId));
+        self::assertResponseIsSuccessful();
+        $entries = json_decode((string) $client->getResponse()->getContent(), true)['data'];
+
+        $mine = array_values(array_filter($entries, static fn (array $e): bool => $e['seat'] === $seat));
+        self::assertCount(1, $mine, 'une décision, une ligne');
+        self::assertSame('human', $mine[0]['controller']);
+        self::assertSame('declared:0,2', $mine[0]['actionId']);
+        self::assertNull($mine[0]['decidedBy'], 'personne n’a répondu à la place du joueur');
+        self::assertSame('117', $mine[0]['rule']);
+        self::assertCount(2, $mine[0]['detail']['setAside'], '117.1');
+        self::assertCount(2, $mine[0]['detail']['drawn'], '117.2 repioche autant');
+        self::assertCount(self::LEGAL_MULLIGANS, $mine[0]['alternatives'], 'et ce qu’il aurait pu faire');
+    }
+
+    /** Une partie sans décision rend un journal vide, pas une erreur. */
+    public function test_a_game_where_nobody_decided_has_an_empty_journal(): void
+    {
+        [$client, $sessionId] = $this->game();
+
+        $client->request('GET', sprintf('/api/sessions/%d/journal', $sessionId));
+
+        self::assertResponseIsSuccessful();
+        $body = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame([], $body['data']);
+        self::assertSame(0, $body['meta']['count']);
+    }
+
+    private function latestSequence(KernelBrowser $client, int $sessionId): int
+    {
+        $client->request('GET', sprintf('/api/sessions/%d/state', $sessionId));
+
+        return $this->projectionOf($client)['seq'];
+    }
+
+    /**
      * @return array{0: KernelBrowser, 1: int}
      */
     private function game(bool $login = true): array

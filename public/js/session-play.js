@@ -30,6 +30,7 @@
 import { PlayerHand, bindHandToggle } from './hand.js';
 import { bindKey } from './keys.js';
 import { renderMulligan } from './session-mulligan.js';
+import { refreshJournal } from './session-journal.js';
 
 const CARD_IMAGE = '/images/game/riftbound/cards/';
 
@@ -160,6 +161,8 @@ if (board) {
     load(board);
 }
 
+document.getElementById('journal')?.addEventListener('show.bs.offcanvas', () => journal(true));
+
 document.getElementById('board-summary')?.addEventListener('change', (event) => {
     document.getElementById('board-state').classList.toggle('is-visible', event.target.checked);
 });
@@ -182,6 +185,7 @@ async function load(board) {
         // Après le plateau, jamais avant : la modale se pose par-dessus un état déjà rendu, de
         // sorte que refuser une décision laisse quelque chose de lisible derrière elle.
         awaiting(body.data);
+        journal();
     } catch (error) {
         box.textContent = error.message;
         box.hidden = false;
@@ -208,6 +212,21 @@ function awaiting(data) {
         box.textContent = error.message;
         box.hidden = false;
     }
+}
+
+/*
+ * Le journal, rafraîchi à chaque chargement d'état — donc après chaque décision, la sienne comme
+ * celle de la machine.
+ *
+ * Il se recharge même tiroir fermé : c'est un `fetch` par action, et l'ouvrir devrait montrer ce
+ * qui vient de se passer plutôt que déclencher un aller-retour de plus. Le module ne repeint que
+ * si le nombre de lignes a bougé.
+ */
+function journal(force = false) {
+    const drawer = document.getElementById('journal');
+    if (!drawer) { return; }
+
+    refreshJournal(drawer.querySelector('[data-journal]'), drawer.dataset.journalUrl, force);
 }
 
 /*

@@ -85,6 +85,22 @@ final readonly class RiftboundMulliganActions
     }
 
     /**
+     * L'identifiant canonique d'une mise à l'écart — **le même pour un humain et pour une IA**.
+     *
+     * C'est ce qui rend le journal comparable, et il a fallu une ligne fausse à l'écran pour le
+     * voir : le chemin CPU consignait le *nom de sa politique* comme action, si bien qu'une
+     * décision de machine et une décision de joueur ne parlaient pas le même vocabulaire — et que
+     * la ligne se lisait « unplayable_first_turn par unplayable_first_turn ». Une action est ce
+     * qui a été fait ; la stratégie qui l'a choisie se dit ailleurs.
+     *
+     * @param list<int> $setAside
+     */
+    public function idFor(array $setAside): string
+    {
+        return (new DeclaredMulliganPolicy($setAside))->name();
+    }
+
+    /**
      * @param list<int> $setAside
      *
      * @return array{id: string, type: string, setAside: list<int>}
@@ -92,7 +108,7 @@ final readonly class RiftboundMulliganActions
     private function describe(array $setAside): array
     {
         return [
-            'id' => (new DeclaredMulliganPolicy($setAside))->name(),
+            'id' => $this->idFor($setAside),
             'type' => self::TYPE,
             'setAside' => $setAside,
         ];

@@ -105,14 +105,14 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/sessions`                        | POST    | Créer une partie (**écrite**)      |
 | `/api/sessions/{id}/state`             | GET     | État d'une partie (**écrite**)     |
 | `/api/sessions/{id}/action`            | POST    | Rejouer une action légale (**écrite**) |
-| `/api/session/{id}/decisions`          | GET     | Logs décisionnels IA               |
+| `/api/sessions/{id}/journal`           | GET     | Journal des décisions (**écrite**) |
 | `/api/rules/{gameSlug}/{index}`       | GET     | Une règle depuis son numéro        |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
 | `/api/replay/{snapshotId}`            | GET     | Charger un snapshot                |
 | `/api/replay/{snapshotId}/what-if`    | POST    | Simuler une décision alternative   |
 
-Ce tableau est une **cible**, pas un inventaire : la seule ligne du bloc « session » qui existe
-aujourd'hui est `POST /api/sessions` (`src/Api/GameSessionController.php`). Le pluriel y est la
+Ce tableau est une **cible**, pas un inventaire : du bloc « session », les quatre premières lignes
+existent, les deux de `replay` non. Le pluriel y est la
 convention réellement suivie par le code écrit depuis (`/api/decks/{id}`, `/api/rules`), et les
 lignes non écrites gardent le singulier de la rédaction initiale — elles seront corrigées quand
 elles seront implémentées, pas avant.
@@ -158,6 +158,14 @@ raison.
 La projection et l'action passent par `GameSessionPlayInterface`, troisième contrat de siège après
 `GameSessionSetupInterface` (monter) et `GameSessionLifecycleInterface` (franchir) — même
 frontière à chaque fois : le Core porte le transport, le plugin porte la règle.
+
+`GET /api/sessions/{id}/journal` est l'exception qui confirme la règle : il **ne traverse aucun
+plugin**. Une décision consignée n'est que des identifiants opaques et du JSON (`session_decisions`,
+`.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en « Mulligan »
+ici remettrait la règle du jeu dans `src/Api/`. La lecture est publique comme `/sessions`, et pour
+la même raison : une partie jouée est un résultat de mesure. Rien de secret n'y passe — une
+décision porte des identifiants de cartes **déjà jouées**, jamais un ordre de deck ni une main en
+cours.
 
 ## Format de réponse API
 
