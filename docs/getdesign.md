@@ -11,7 +11,9 @@
 > Dernière mise à jour : 2026-08-10 — resynchro partielle, en trois passes le même jour : la source
 > a apporté **§15.10bis** (effets de carte) + l'épreuve `card-fx.html`, puis **§12.11** (mise en
 > place) + `setup.html` + la **section 28 du thème**, puis **§12.12** (contrat d'état) +
-> `game-state.html`. Le thème a été recopié intégralement — son
+> `game-state.html`, puis l'**indicateur de tour** (§12.9) + `turn-indicator.html` + la
+> **section 29 du thème** — diff purement additif lui aussi, aucun retrait. Le thème a été
+> recopié intégralement — son
 > diff est purement additif, 128 lignes ajoutées, rien de retiré. Du **texte** de la source,
 > **rien d'autre que ces deux sections n'a été repris** : le reste de sa copie réintroduisait les
 > numéros de règle `r.173 / r.169 / r.160`, le main deck à `40/40`, le trou `194.2.b` refermé et
@@ -65,7 +67,8 @@
 > `/design/demo.html`, `/design/home.html`, `/design/deck.html`, `/design/rules.html`,
 > `/design/kpi.html`, `/design/form-kit.html`, `/design/nav-table-kit.html`,
 > `/design/score-rail.html` (la piste de score, §12.9), `/design/card-fx.html`
-> (les effets de carte, §15.10bis) et `/design/game-state.html` (le contrat d'état, §12.12).
+> (les effets de carte, §15.10bis), `/design/game-state.html` (le contrat d'état, §12.12) et
+> `/design/turn-indicator.html` (tour · main · état, §12.9).
 > `tools/design/contrast.py` est **absent du dépôt** : la table §3 est reprise telle
 > quelle, non revérifiée ici.
 
@@ -1549,6 +1552,57 @@ seule.
 jeton unique dirait « le joueur est ici », ce qui est faux d'un compteur — c'est le seul point
 sur lequel aucune variante ne transige.
 
+#### Indicateur de tour — trois repères, pas un
+
+Épreuve : **`turn-indicator.html`**. Composants : `.rb-turnbar`, `.rb-phase`,
+`.rb-bp.is-turn`, `.rb-bp.has-priority`, `.rb-bd__hand`, `.rb-turnbar__state`.
+
+**« À qui le tour » et « qui peut jouer » sont deux choses différentes**, et c'est le règlement
+qui les sépare : 312.2.d fait passer la priorité au joueur suivant dès qu'une chaîne existe —
+donc **l'adversaire peut avoir la main pendant votre tour**. Un indicateur unique qui dit « Tour
+de J1 » devient faux à chaque échange, c'est-à-dire souvent.
+
+| Repère | Règle | Change | Traitement | Où |
+|---|---|---|---|---|
+| **Le tour** | 315+ | 1× par tour | Liseré 2 px au bord **extérieur** du BoardPlayer, couleur du joueur | Plateau, ambiant |
+| **La main** (priorité) | 312 | plusieurs fois par tour | **Crochets d'angle** `--rb-primary` + puce `.rb-bd__hand` | Plateau, net |
+| **L'état** | 310 | à chaque chaîne | Bande, **seulement hors Neutral Open** | Bandeau de tour |
+| Focus | 313 | en Showdown | Un mot dans la puce — 313.2 le fait impliquer la priorité | — |
+
+**Le bandeau vit dans le chrome, la main vit sur le plateau.** Tout le plateau dérive de
+`--bd-h` : lui prendre une bande de 32 px réduit la taille de toutes les cartes. Le bandeau de
+tour va donc dans la navbar réduite du mode partie, où il ne coûte rien. La main, elle, change
+plusieurs fois par tour et **commande l'action** — la chercher en haut de l'écran à chaque
+passage de priorité serait un aller-retour permanent.
+
+**Pourquoi des crochets pour la priorité, et pas un second liseré.** Deux liserés de bord se
+confondraient : il faudrait mémoriser lequel dit quoi. Les crochets d'angle sont déjà le
+« celui-ci » du système (§5.3 — sélection de carte, tirage de battlefield), et `--rb-primary` est
+son accent d'action, ce qu'est exactement la priorité. Le vocabulaire existait.
+
+**La main hors de son tour se dit.** Quand la priorité est chez le joueur dont ce n'est pas le
+tour (312.2.d), crochets et puce passent en `--rb-warning` et la puce porte « hors tour ». C'est
+le cas que l'indicateur existe pour rendre lisible : il ne doit pas se déduire d'une absence de
+liseré.
+
+**La bande d'état n'apparaît que hors Neutral Open.** C'est l'état par défaut — il n'a rien à
+annoncer, et une bande permanente devient invisible en trois tours. Elle sort quand la situation
+restreint ce qui est jouable, et **les cartes non jouables s'atténuent alors** (309.1.a,
+308.1.a). Cette atténuation est de l'**information**, pas un effet : elle survit à
+`prefers-reduced-motion`, contrairement à toute la famille C de §15.10bis.
+
+**« L'IA calcule » n'est pas « votre tour mais rien ne marche ».** Quand `awaiting.kind` vaut
+`none` (§12.12), le bandeau porte `.rb-bd__waiting`, une barre indéterminée. Un plateau muet
+pendant deux secondes se lit comme un bug — c'est la première chose qu'on signale sur un jeu au
+tour par tour.
+
+> **Collision de noms rencontrée à l'implémentation.** `.rb-bd__state` était déjà pris par le
+> résumé textuel accessible du plateau (section 27), en `width: 1px; clip-path: inset(50%)`. La
+> bande d'état réutilisant ce nom se retrouvait écrasée à 24 × 4 px **tout en restant
+> `display: flex`** : les styles calculés la disaient visible, l'écran non. Elle s'appelle
+> `.rb-turnbar__state`, ce qui dit aussi où elle vit. À retenir pour tout ajout au préfixe
+> `.rb-bd__` — c'est le namespace le plus chargé du thème.
+
 #### Accessibilité — le manque principal de la maquette
 
 Un plateau est, pour un lecteur d'écran, une image de soixante `div`. Trois obligations, aucune
@@ -1605,15 +1659,6 @@ faveur de la place, et la maquette le mesure à l'écran plutôt que de l'affirm
 compare la géométrie réelle aux valeurs de la spec et marque les écarts. C'est l'équivalent, pour
 une mise en page, de `contrast.py` pour la palette (§3) — une vérification exécutable plutôt
 qu'une affirmation. Toute future maquette à géométrie contrainte devrait en porter une.
-
-> **Composant manquant relevé à l'usage : le Turn Player (rule 304).** §12.9 spécifie le plateau,
-> ses zones et la piste de score, et ne dit **rien** de qui prend le tour — ni `.rb-bd`, ni
-> `.rb-bp*`, ni les cases n'ont d'état « c'est à lui ». C'est pourtant la première question qu'on
-> pose en reprenant une partie. Le dépôt le rend en attendant, dans `app.css` : un liseré
-> `--rb-primary` sur le bord **extérieur** du BoardPlayer (le plateau étant symétrique par
-> rotation de 180°, c'est le même bord physique des deux côtés) et un libellé en toutes lettres
-> dans le bandeau — §17 interdisant que la couleur porte seule une information. À spécifier à la
-> source plutôt qu'à laisser s'installer.
 
 ### 12.10 Fiche d'édition et fiche de jeu
 
@@ -2609,8 +2654,9 @@ public/design/                  → les dix épreuves, ouvrables à /design/*.ht
 ├─ score-rail.html              → sept traitements de la piste de score (§12.9)
 ├─ card-fx.html                 → seize effets de carte, trois familles (§15.10bis)
 ├─ setup.html                   → mise en place de partie, rule 110 (§12.11)
-└─ game-state.html              → contrat d'état pour le front (§12.12) — **une étude**,
-                                  dont cinq projections sont fausses et corrigées en §12.12
+├─ game-state.html              → contrat d'état pour le front (§12.12) — **une étude**,
+│                                 dont cinq projections sont fausses et corrigées en §12.12
+└─ turn-indicator.html          → tour · main · état, quatre situations (§12.9, thème §29)
 ```
 
 **Les épreuves sont versionnées — écart assumé avec la source, arbitré le 2026-08-09.** La

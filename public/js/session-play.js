@@ -133,10 +133,6 @@ document.querySelector('.rb-play-chrome')?.addEventListener('transitionend', (ev
     }
 });
 
-document.getElementById('reveal-opponent')?.addEventListener('change', (event) => {
-    hands.p2.setRevealed(event.target.checked);
-});
-
 /**
  * Une carte de main. Face visible : l'illustration. Face cachée : le dos de deck principal
  * du thème — le MÊME que la pioche du plateau, parce que c'est le même dos physique.
@@ -292,11 +288,76 @@ function render(data, meta) {
 function header(data, meta) {
     text('[data-status]', data.status);
     text('[data-turn]', `T${data.turn}`);
-    text('[data-phase]', data.phase ?? '');
-    text('[data-turn-player]', `au tour de ${nameOf(data, data.state.turnPlayerIndex)}`);
     // Un écran qui regarde le passé doit le dire : sans ce rang, une partie reprise depuis
     // un état ancien serait indistinguable de la partie en cours.
     text('[data-sequence]', `snapshot ${data.sequence} of ${meta.latestSequence}`);
+
+    turnPlayer(data);
+    phases(data);
+    turnState(data);
+}
+
+/*
+ * Rule 315+ — à qui le tour, avec la couleur de son siège.
+ *
+ * ATTENTION à ce que ce repère dit vraiment : `turnPlayerIndex` est posé à la construction et ne
+ * bouge que par `Boardgame::advanceToNextTurn()`, que RIEN n'appelle. Il est donc exact et
+ * immobile — il désigne le premier joueur (115) tant que le moteur de tour n'existe pas. Ne pas
+ * en conclure que le plateau suit les tours.
+ */
+function turnPlayer(data) {
+    const node = document.querySelector('[data-turn-player]');
+    if (!node) { return; }
+
+    const index = data.state.turnPlayerIndex;
+    node.hidden = false;
+    node.className = `rb-turnbar__who rb-turnbar__who--${index === 0 ? 'p1' : 'p2'}`;
+    node.textContent = nameOf(data, index);
+}
+
+/*
+ * La séquence de phases vient du moteur (`turn.phases`), jamais d'une liste écrite ici : `Phase`
+ * est un vocabulaire fermé du plugin, et une seconde copie divergerait le jour où il bouge.
+ *
+ * Elle en compte **six**, là où l'épreuve de design en montre sept : `Cleanup` (318) n'est pas un
+ * `case` de l'enum. On rend ce que le moteur connaît, pas ce que la maquette dessine — inventer
+ * la septième donnerait une phase que rien ne peut jamais allumer.
+ */
+function phases(data) {
+    const host = document.querySelector('[data-phases]');
+    const list = data.projection?.turn?.phases;
+    if (!host || !list) { return; }
+
+    const current = list.indexOf(data.projection.turn.phase);
+    host.replaceChildren(...list.map((phase, index) => {
+        const node = document.createElement('span');
+        node.className = `rb-phase${index < current ? ' is-done' : ''}${index === current ? ' is-current' : ''}`;
+        node.textContent = phase;
+
+        return node;
+    }));
+}
+
+/*
+ * Rule 310 — la bande d'état, montrée seulement hors Neutral Open.
+ *
+ * `showdown` vaut `null` et non `false` : ce moteur n'a ni showdown ni combat, donc il ne sait
+ * pas répondre. Le test de vérité traite les deux pareil — la bande se tait — mais la nuance
+ * compte pour qui lira le payload plutôt que l'écran.
+ */
+function turnState(data) {
+    const node = document.querySelector('[data-turn-state]');
+    const state = data.projection?.state;
+    if (!node) { return; }
+
+    const closed = state?.closed === true;
+    const showdown = state?.showdown === true;
+
+    node.className = 'rb-turnbar__state'
+        + (showdown ? ' rb-turnbar__state--showdown' : '')
+        + (closed ? ' rb-turnbar__state--closed' : '');
+    // 309.1.a : en Closed State, seules les Reaction sont jouables — le plus restrictif l'emporte.
+    node.textContent = closed ? 'reaction seulement' : (showdown ? 'showdown' : '');
 }
 
 /* ---- Piste de score ---------------------------------------------------------
@@ -405,15 +466,24 @@ function seat(side, player, data) {
     const section = board.querySelector(`[data-seat="${side}"]`);
     section.setAttribute('aria-label', describe(info, player, data));
 
-    /* Rule 304 — le Turn Player. Le marquer sur le siège plutôt que seulement dans le bandeau :
-       c'est le plateau qu'on regarde en jouant, et une information de tour qui n'existe que dans
-       un coin de chrome est une information qu'on relit à chaque fois au lieu de la voir.
+    /* Rule 315+ — le tour : un liseré ambiant au bord extérieur, il change une fois par tour.
+       Rule 312 — la main : des crochets d'angle, nets, parce qu'elle change plusieurs fois par
+       tour et commande l'action. Deux repères et pas un, parce que 312.2.d fait passer la
+       priorité au joueur suivant dès qu'une chaîne existe : l'adversaire peut avoir la main
+       PENDANT votre tour, et un indicateur unique serait alors faux.
 
-       ATTENTION à ce que cela dit vraiment : `turnPlayerIndex` est posé à la construction et ne
-       bouge que par `Boardgame::advanceToNextTurn()`, que RIEN n'appelle encore. Le marqueur est
-       donc exact et immobile — il désigne le premier joueur (115) tant que le moteur de tour
-       n'existe pas. Ne pas en conclure que le plateau suit les tours. */
+       CE QUI SERT DE PRIORITÉ ICI : `awaiting.seat`, c'est-à-dire le siège à qui le moteur
+       demande quelque chose. Rule 312 n'est modélisée nulle part — `Boardgame` n'a pas de
+       priorité — et « à qui on demande » est ce qui s'en approche sans rien inventer. Le jour où
+       la priorité existe, elle remplace cette source et rien d'autre ne bouge ici. */
+    const awaiting = data.projection?.awaiting ?? {};
+    const hasPriority = awaiting.seat === player.index;
+    const offTurn = hasPriority && player.index !== data.state.turnPlayerIndex;
+
     section.classList.toggle('is-turn', player.index === data.state.turnPlayerIndex);
+    section.classList.toggle('has-priority', hasPriority);
+    section.classList.toggle('is-offturn', offTurn);
+    handPill(section, hasPriority, offTurn);
 }
 
 /*
@@ -426,6 +496,23 @@ function nameOf(data, index) {
     const player = data.state.players.find((candidate) => candidate.index === index);
 
     return info?.name ?? player?.displayName ?? `siège ${index}`;
+}
+
+/*
+ * La puce de main, au bord extérieur du siège — jamais au centre, où elle couvrirait des cartes.
+ *
+ * Elle porte le mot, le liseré porte la couleur : §17 interdit que la couleur soit seule à dire
+ * quelque chose, et « hors tour » est précisément le cas que l'indicateur existe pour rendre
+ * lisible (312.2.d). Il doit se dire, pas se déduire d'une absence de liseré.
+ */
+function handPill(section, hasPriority, offTurn) {
+    section.querySelector('.rb-bd__hand')?.remove();
+    if (!hasPriority) { return; }
+
+    const pill = document.createElement('span');
+    pill.className = `rb-bd__hand${offTurn ? ' rb-bd__hand--offturn' : ''}`;
+    pill.textContent = offTurn ? 'la main · hors tour' : 'la main';
+    section.append(pill);
 }
 
 function describe(info, player, data) {
@@ -441,6 +528,7 @@ function describe(info, player, data) {
     }
     if (data.state.firstPlayerIndex === player.index) { parts.push('joue en premier'); }
     if (data.state.turnPlayerIndex === player.index) { parts.push('à son tour'); }
+    if (data.projection?.awaiting?.seat === player.index) { parts.push('a la main'); }
 
     return parts.join(' · ');
 }
@@ -533,12 +621,9 @@ function hand(players) {
     const theirs = players.find((player) => player.index === 1);
 
     hands.p1.setCards(mine?.hand?.cards ?? []);
+    // Le contenu d'une main est privé, son COMPTE est public (108.7.c, 128) : l'éventail de dos
+    // le porte déjà, une carte par dos, et un compteur en toutes lettres le disait deux fois.
     hands.p2.setCards(theirs?.hand?.cards ?? []);
-
-    // Le contenu d'une main est privé, son COMPTE est public (108.7.c, 128) — et il reste
-    // affiché même quand la main adverse est rangée par la barre d'espace.
-    document.querySelector('[data-opponent-hand]').textContent =
-        `main adverse : ${theirs?.hand?.cards?.length ?? 0}`;
 }
 
 function summarise(data, meta) {

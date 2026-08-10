@@ -504,8 +504,11 @@ body.is-chrome-hidden .rb-play-chrome {
 /* Le Rune Pool est déclaré `position: absolute` par le thème, sans top ni left :
    il laisse au template le soin de dire OÙ. §12.9 dit « au bord extérieur du
    BoardPlayer, comme le flux des cartes » — ce qui n'est pas le même bord chez
-   les deux sièges, puisque le plateau est symétrique par rotation de 180°. */
-.rb-bp { position: relative; }
+   les deux sièges, puisque le plateau est symétrique par rotation de 180°.
+
+   `.rb-bp { position: relative }` a disparu d'ici : la section 29 du thème le
+   déclare pour ses propres `::before` / `::after`. C'est ce qu'une surcharge
+   doit faire quand la spec la reprend — s'effacer, pas cohabiter. */
 .rb-bp--top .rb-bd__res { top: 0; left: 0; }
 .rb-bp--bottom .rb-bd__res { bottom: 0; right: 0; }
 
@@ -517,23 +520,3 @@ body.is-chrome-hidden .rb-play-chrome {
    défaut `--hand-inset: 0` sur `.rb-bd-hand`. À spécificité égale, le dernier gagne
    — il faut donc passer devant, pas seulement après. */
 .rb-bd-hand.rb-bd-hand--top { --hand-inset: var(--app-chrome); }
-
-/* Le siège qui prend le tour (rule 304). COMPOSANT MANQUANT au thème, pas une surcharge :
-   §12.9 spécifie le plateau, ses zones et la piste de score, et ne dit rien du Turn Player —
-   `.rb-bd`, `.rb-bp*` et les cases n'ont aucun état « c'est à lui ». À remonter à la
-   spécification plutôt qu'à laisser s'installer ici (`.agent/frontend.md`).
-
-   Un liseré sur le bord EXTÉRIEUR du BoardPlayer, pas un halo : §5.3 réserve la mise en avant
-   par crochets à « celui-ci » et le halo à « important », et c'est bien « celui-ci » qu'on dit.
-   Le bord extérieur parce que le plateau est symétrique par rotation de 180° — le même bord
-   physique est en haut chez l'adversaire et en bas chez nous, donc les deux moitiés se lisent
-   pareil. La couleur ne porte aucun jugement : elle désigne, elle ne note pas.
-
-   `box-shadow` et non `border` : une bordure ajouterait 2 px à la hauteur d'une grille dont
-   TOUT dérive de `--bd-h`, et déplacerait le plateau au moment précis où le tour change. */
-.rb-bp--top.is-turn    { box-shadow: inset 0 2px 0 0 var(--rb-primary); }
-.rb-bp--bottom.is-turn { box-shadow: inset 0 -2px 0 0 var(--rb-primary); }
-
-/* Le même repère dans le bandeau, pour que l'information ne dépende pas d'une seule couleur
-   (§17 : jamais la couleur comme unique porteuse). */
-.rb-label--turn { color: var(--rb-primary); }

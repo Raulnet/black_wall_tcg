@@ -2778,3 +2778,154 @@ tr:focus-within .rb-rowactions .btn,
   background: color-mix(in srgb, var(--rb-warning) 8%, transparent);
   border-left: 3px solid var(--rb-warning);
   font-size: var(--rb-fs-sm); }
+
+/* ============================================================================
+ * 29. INDICATEUR DE TOUR (§12.9)
+ *
+ * Le règlement distingue TROIS choses qu'un seul repère ne peut pas porter :
+ *   Turn Player (315+)  — à qui est le tour            · change 1× par tour
+ *   Priority    (312)   — qui peut agir MAINTENANT     · change n× par tour
+ *   Focus       (313)   — qui peut agir en Showdown    · implique la priorité
+ *
+ * 312.2.d : en Closed State la priorité passe au joueur suivant — donc
+ * L'ADVERSAIRE PEUT AVOIR LA MAIN PENDANT VOTRE TOUR. Un indicateur qui dit
+ * seulement « Tour de J1 » est faux dès qu'une chaîne existe.
+ * ========================================================================== */
+
+/* --- Bandeau de tour : dans le chrome, PAS dans le cadre 16/9 -------------
+   Le plateau dérive tout de --bd-h ; lui prendre une bande, c'est réduire la
+   taille des cartes. Le bandeau vit donc dans la navbar réduite du mode
+   partie (§12.9), là où il ne coûte rien. */
+.rb-turnbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-sp-3);
+  padding: var(--rb-sp-2) var(--rb-sp-4);
+  background: var(--rb-surface-1);
+  border-bottom: 1px solid var(--rb-line-strong);
+}
+.rb-turnbar > * { flex: 0 0 auto; }   /* aucun item ne se comprime à zéro */
+.rb-turnbar__n { font-family: var(--rb-font-mono); font-size: var(--rb-fs-sm);
+  color: var(--rb-text-dim); }
+.rb-turnbar__who {
+  display: inline-flex; align-items: center; gap: var(--rb-sp-2);
+  padding: 2px var(--rb-sp-3);
+  clip-path: var(--rb-cut-path-sm);
+  font-family: var(--rb-font-chrome); font-weight: 700;
+  font-size: var(--rb-fs-sm); text-transform: uppercase;
+  letter-spacing: var(--rb-track-btn);
+}
+.rb-turnbar__who--p1 { background: var(--rb-accent); color: var(--rb-void); }
+.rb-turnbar__who--p2 { background: var(--rb-info);   color: var(--rb-void); }
+
+/* Séquence de phases : la courante seule est allumée. Étiquetage sélectif —
+   sept phases toutes lisibles, c'est sept fois rien de lisible (§12.4). */
+.rb-phases { display: flex; gap: 2px; margin-left: auto; flex: 0 0 auto; }
+.rb-phase {
+  padding: 3px var(--rb-sp-2);
+  background: var(--rb-surface-1);
+  border-top: 2px solid var(--rb-line);
+  font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-label); text-transform: uppercase;
+  letter-spacing: var(--rb-track-label); color: var(--rb-text-dim);
+}
+.rb-phase.is-done { color: var(--rb-text-muted); border-top-color: var(--rb-line-strong); }
+.rb-phase.is-current { border-top-color: var(--rb-primary); color: var(--rb-primary);
+  background: var(--rb-surface-2); }
+
+/* --- Le tour, sur le plateau : un liseré extérieur -----------------------
+   Ambiant et périphérique : il change une fois par tour, il ne doit pas
+   capter l'œil. Sur le bord EXTÉRIEUR du BoardPlayer — le bord intérieur
+   appartient à la zone contestée. */
+.rb-bp { position: relative; }
+.rb-bp.is-turn::before {
+  content: ""; position: absolute; left: 0; right: 0; height: 2px;
+  pointer-events: none; z-index: 2;
+}
+.rb-bp--top.is-turn::before    { top: -1px;    background: var(--rb-info); }
+.rb-bp--bottom.is-turn::before { bottom: -1px; background: var(--rb-accent); }
+
+/* --- La main, sur le plateau : les crochets d'angle -----------------------
+   Le vocabulaire de §5.3, en --rb-primary : la priorité EST le droit d'agir,
+   et primary est l'accent d'action du thème. Il change vite, donc il est net.
+   Un liseré de plus aurait été confondu avec celui du tour. */
+.rb-bp.has-priority::after {
+  content: ""; position: absolute; inset: -4px; z-index: 3; pointer-events: none;
+  border: 2px solid var(--rb-primary);
+  --rb-pri-mask:
+    linear-gradient(#000,#000) top left     / 24px 24px no-repeat,
+    linear-gradient(#000,#000) top right    / 24px 24px no-repeat,
+    linear-gradient(#000,#000) bottom left  / 24px 24px no-repeat,
+    linear-gradient(#000,#000) bottom right / 24px 24px no-repeat;
+  -webkit-mask: var(--rb-pri-mask); mask: var(--rb-pri-mask);
+}
+/* Puce de main, au bord extérieur — jamais au centre, où elle couvrirait des cartes. */
+.rb-bd__hand {
+  position: absolute; z-index: 4;
+  display: inline-flex; align-items: center; gap: var(--rb-sp-2);
+  padding: 2px calc(var(--bd-h, 900px) * 8 / 900);
+  background: var(--rb-void);
+  border: 1px solid var(--rb-primary);
+  clip-path: var(--rb-cut-path-sm);
+  font-family: var(--rb-font-chrome); font-weight: 700;
+  font-size: calc(var(--bd-h, 900px) * 10 / 900);
+  text-transform: uppercase; letter-spacing: var(--rb-track-label);
+  color: var(--rb-primary); white-space: nowrap;
+}
+.rb-bp--top.has-priority    .rb-bd__hand { top: -1px;    right: calc(var(--bd-h, 900px) * 12 / 900); }
+.rb-bp--bottom.has-priority .rb-bd__hand { bottom: -1px; left:  calc(var(--bd-h, 900px) * 12 / 900); }
+
+/* --- L'exception : la main hors de son tour ------------------------------
+   312.2.d. C'est le cas que l'indicateur existe pour rendre lisible : il doit
+   donc se DIRE, pas se déduire d'une absence de liseré. */
+.rb-bd__hand--offturn { border-color: var(--rb-warning); color: var(--rb-warning); }
+.rb-bp.has-priority.is-offturn::after { border-color: var(--rb-warning); }
+
+/* --- État du tour (310) : quatre états, une bande ------------------------
+   « Vous ne pouvez jouer que des Reaction » n'est pas déductible du plateau.
+   La bande n'apparaît QUE hors Neutral Open — l'état par défaut n'a rien à
+   annoncer, et une bande permanente devient invisible.
+
+   NOM : `.rb-turnbar__state`, et surtout pas `.rb-bd__state` — ce dernier est
+   déjà le résumé textuel accessible du plateau (section 27), en
+   `width: 1px; clip-path: inset(50%)`. La collision écrasait la bande à 24×4 px
+   tout en la laissant `display: flex` : le symptôme est « elle n'apparaît pas »
+   alors que tout, dans les styles calculés, la dit visible. */
+.rb-turnbar__state {
+  display: none; flex: 0 0 auto;
+  align-items: center; gap: var(--rb-sp-2);
+  padding: 2px var(--rb-sp-3);
+  font-family: var(--rb-font-chrome); font-weight: 700;
+  font-size: var(--rb-fs-label); text-transform: uppercase;
+  letter-spacing: var(--rb-track-label);
+}
+/* Deux modificateurs plutôt qu'une dépendance à un ancêtre : la bande vit dans
+   le bandeau de tour (chrome), où aucun `.rb-bd[data-state]` ne l'englobe. */
+.rb-turnbar__state--showdown { display: inline-flex; background: var(--rb-info);    color: var(--rb-void); }
+.rb-turnbar__state--closed   { display: inline-flex; background: var(--rb-warning); color: var(--rb-void); }
+/* Showdown Closed : le plus restrictif l'emporte — Reaction seulement. */
+.rb-turnbar__state--showdown.rb-turnbar__state--closed { background: var(--rb-warning); color: var(--rb-void); }
+
+/* En Closed State seules les Reaction sont jouables (309.1.a) : les cartes qui
+   ne le sont pas s'atténuent. C'est de l'INFORMATION, pas un effet — elle
+   survit à prefers-reduced-motion. */
+.rb-bd[data-state$="closed"] .rb-bd__face:not([data-playable]),
+.rb-bd[data-state^="showdown"] .rb-bd__face:not([data-playable]) { opacity: .42; }
+
+/* --- Attente : l'IA calcule ---------------------------------------------
+   Doit se distinguer de « votre tour mais rien ne marche ». Une barre
+   indéterminée, jamais un plateau muet. */
+.rb-bd__waiting {
+  display: inline-flex; align-items: center; gap: var(--rb-sp-2);
+  font-family: var(--rb-font-chrome); font-weight: 600;
+  font-size: var(--rb-fs-label); text-transform: uppercase;
+  letter-spacing: var(--rb-track-label); color: var(--rb-text-muted);
+}
+.rb-bd__waiting::before {
+  content: ""; width: 40px; height: 3px;
+  background: linear-gradient(90deg, transparent, var(--rb-info), transparent);
+  background-size: 200% 100%;
+  animation: rb-wait 1.1s linear infinite;
+}
+@keyframes rb-wait { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rb-bd__waiting::before { animation: none; background: var(--rb-info); }
+}

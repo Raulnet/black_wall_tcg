@@ -212,10 +212,54 @@ replie donc aujourd'hui sur `unplayable_first_turn`, sur tout le corpus.
       — toutes en `_` — et cesserait de l'être au premier fichier nommé avec un tiret, en rendant
       « pas de playbook » : une réponse plausible et fausse.
 
+### Indicateur de tour (§12.9, section 29 du thème)
+
+Trois des cinq repères que la spec décrit sont rendus ; deux n'ont pas de producteur, et
+**afficher un repère que rien ne pilote serait pire que l'absence** — il dirait toujours la même
+chose et se lirait comme un état.
+
+- [x] Le tour (315+), la main (312, servie par `awaiting.seat`), la séquence de phases
+- [ ] **La bande d'état de 310.** `closed` est dérivable et vaut toujours `false` (la chaîne est
+      vide, rien ne l'empile) ; `showdown` vaut `null` parce que ce moteur n'a **ni showdown ni
+      combat** — pas une case, pas un champ. La bande se tait donc, ce qui est correct pour du
+      Neutral Open, et le restera jusqu'au moteur d'effets.
+- [ ] **`.rb-bd__waiting` — « l'IA calcule ».** Aucun moment de calcul asynchrone n'existe :
+      `advance()` fait décider les sièges CPU **dans la requête**. Une barre indéterminée
+      permanente affirmerait un calcul qui n'a pas lieu. Elle arrive avec une IA qui réfléchit
+      assez longtemps pour qu'on l'attende — donc avec `SearchEngine`.
+- [ ] **`[data-playable]` et l'atténuation des cartes injouables** (309.1.a, 308.1.a). Le sélecteur
+      du thème atténue tout `.rb-bd__face` qui n'en porte pas : tant que rien ne le pose, activer
+      `data-state` en `closed`/`showdown` griserait **tout le plateau**. Les deux vont ensemble.
+- [ ] **`Cleanup` (318) n'est pas un `case` de `Phase`.** L'épreuve en montre sept, l'enum en a
+      six, et l'écran rend l'enum. À trancher dans le moteur, pas dans l'affichage.
+
 ### Structure du tour
 
 - [ ] Règle 118 et la suite (phases, priorité, chaîne). Le moteur de tour est une **fonction pure**,
       pas un workflow — §12.12 dit pourquoi, et la décision est prise, pas en attente.
+
+### Le masquage s'arrête à `projection`, et `state` est servi à côté
+
+`GET /api/sessions/{id}/state` rend **deux** choses : `projection`, masquée par siège, et `state`,
+qui est le snapshot brut. Or un snapshot est complet par contrat (`.agent/database.md`) — il porte
+la main de l'adversaire et **l'ordre des deux decks**. Un joueur qui ouvre les outils de
+développement lit donc la partie entière, et le masque de `RiftboundSessionProjection` n'y change
+rien.
+
+Ce n'est pas un oubli d'implémentation, c'est une question qui n'a pas encore été tranchée : la
+route sert le snapshot brut **exprès**, parce que `?sequence=N` et le replay en ont besoin. Les
+deux usages sont légitimes et demandent des droits différents.
+
+- [ ] Décider qui a droit au snapshot brut. Trois pistes, aucune gratuite : réserver `state` au
+      replay d'une partie **terminée** ; le réserver à un compte qui ne tient aucun siège ; ou le
+      masquer aussi et donner au replay sa propre route. La troisième est la plus propre et la plus
+      chère.
+- [ ] En attendant, ne pas construire d'écran qui lise `state` pour ce que `projection` sait dire —
+      chaque lecture de plus rendra la correction plus coûteuse. `session-play.js` en dépend encore
+      pour le plateau, ce qui est le gros du travail à reprendre.
+
+**Ce que ça ne remet pas en cause** : l'IA, elle, ne triche pas. Une politique lit une
+`MulliganView`, pas le plateau, et ce masquage-là est structurel (`MulliganView`).
 
 ---
 

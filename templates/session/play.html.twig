@@ -15,26 +15,39 @@
     #}
     {# Pas de `py-*` : les utilitaires Bootstrap sont `!important` et le bandeau doit
        pouvoir replier son rembourrage. Il le porte donc lui-même. #}
-    <header class="rb-play-chrome d-flex flex-wrap align-items-center gap-3 px-3 border-bottom">
+    {#
+        Le bandeau de tour (§12.9, section 29 du thème) vit **dans le chrome**, jamais dans le
+        cadre 16/9 : tout le plateau dérive de `--bd-h`, donc lui prendre une bande de 32 px
+        réduit la taille de toutes les cartes. `.rb-play-chrome` reste par-dessus, parce que
+        c'est lui qui porte le repli sur F10 et le budget `--app-chrome`.
+    #}
+    <header class="rb-play-chrome rb-turnbar d-flex flex-wrap align-items-center gap-3">
         <a class="rb-label text-decoration-none" href="{{ path('app_game_show', { id: game.id }) }}">
             ← {{ game.name }}
         </a>
         <span class="rb-label">Game #{{ session.id }}</span>
         <span class="rb-label" data-status>loading</span>
-        <span class="rb-label" data-turn></span>
-        <span class="rb-label" data-phase></span>
-        {# Rule 304 — qui prend le tour. Dit en toutes lettres et pas seulement marqué sur le
-           plateau : « à qui le tour » est la première question qu'on pose en reprenant une
-           partie, et une couleur seule ne se lit pas sans avoir appris la convention. #}
-        <span class="rb-label rb-label--turn" data-turn-player></span>
+        <span class="rb-turnbar__n" data-turn></span>
+        {# Rule 315+ — à qui le tour, en toutes lettres. La pastille prend la couleur du siège,
+           mais §17 interdit que la couleur porte seule : le nom y est écrit. #}
+        <span class="rb-turnbar__who" data-turn-player hidden></span>
+        {# Rule 310 — la bande d'état, masquée par le thème tant qu'aucun modificateur ne la
+           montre : Neutral Open est l'état par défaut et n'a rien à annoncer. #}
+        <span class="rb-turnbar__state" data-turn-state></span>
         <span class="rb-label" data-sequence></span>
-        <span class="rb-label ms-auto" data-opponent-hand></span>
-        {# Mode spectateur / débogage : la main adverse est cachée par la règle, pas par
-           une limite du rendu — l'afficher doit rester un geste explicite. #}
-        <div class="form-check form-switch mb-0">
-            <input class="form-check-input" type="checkbox" id="reveal-opponent">
-            <label class="form-check-label rb-label" for="reveal-opponent">Faces adverses</label>
-        </div>
+        {#
+            Rules 315-317 — la séquence de phases, construite en JS depuis `turn.phases` : le
+            vocabulaire est celui de l'enum du plugin, pas une liste recopiée ici.
+
+            ELLE OUVRE LE BLOC DE DROITE, et c'est mesuré, pas esthétique. Le thème lui donne
+            `margin-left: auto` en supposant qu'elle est seule à droite d'un bandeau qui n'a que
+            le tour à porter ; ce bandeau-ci porte aussi les contrôles de la vue. Avec deux marges
+            automatiques — l'ancienne `ms-auto` était sur le compteur de main adverse — la place
+            libre se partageait entre les deux et les phases atterrissaient à x≈834, c'est-à-dire
+            SOUS l'éventail de la main adverse (fixe, centré, x≈820-1000). Une seule marge auto,
+            portée par le premier élément du bloc, pousse tout le groupe au-delà de l'éventail.
+        #}
+        <span class="rb-phases" data-phases></span>
         <div class="form-check form-switch mb-0">
             <input class="form-check-input" type="checkbox" id="board-summary">
             <label class="form-check-label rb-label" for="board-summary">Résumé</label>

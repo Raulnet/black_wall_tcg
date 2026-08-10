@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganDecision;
+use App\Plugin\Riftbound\Game\Phase;
 
 /**
  * Ce qu'un siège a le droit de voir d'une partie de Riftbound, et ce qu'il a le droit d'y faire.
@@ -68,7 +69,14 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 'player' => $board->turnPlayerIndex(),
                 'phase' => $board->currentPhase()->value,
                 'step' => $board->currentStep()?->value,
+                // La séquence, servie par le moteur plutôt que recopiée dans le JS : `Phase` est
+                // un vocabulaire fermé du plugin, et une liste écrite côté navigateur en serait
+                // une seconde — qui divergerait le jour où une phase est ajoutée. Elle en compte
+                // **six** et non sept : `Cleanup` (318) n'est pas un `case` de l'enum, ce que
+                // l'épreuve de design suppose. Servir l'enum plutôt que la maquette.
+                'phases' => array_map(static fn (Phase $phase): string => $phase->value, Phase::cases()),
             ],
+            'state' => $this->turnState($board),
             'awaiting' => $this->awaiting($awaited, $board),
             'legalActions' => $this->legalActions($awaited, $forSeat, $board),
             'seats' => array_map(
@@ -86,6 +94,27 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
     public function advance(GameSession $session): ?GameSnapshot
     {
         return $this->actions->advance($session);
+    }
+
+    /**
+     * Les deux axes de la règle 310 — **dérivés, jamais stockés**.
+     *
+     * 309.1 dit « *if a Chain exists* » : `closed` se lit donc sur la longueur de la chaîne, et
+     * rien d'autre. 308.1 dit « *if a Showdown or Combat is in progress* », et ce moteur n'a **ni
+     * showdown ni combat** — pas une case, pas un champ. La réponse est donc `null` et surtout pas
+     * `false` : le second affirmerait « il n'y a pas de showdown », ce que rien ici ne sait, alors
+     * que `null` dit « ce moteur ne modélise pas la question ». L'écran n'affiche la bande d'état
+     * que sur une valeur vraie, donc l'un et l'autre se taisent — mais seul `null` reste honnête
+     * le jour où quelqu'un lira ce payload pour autre chose que l'affichage.
+     *
+     * @return array{closed: bool, showdown: null}
+     */
+    private function turnState(Boardgame $board): array
+    {
+        return [
+            'closed' => $board->chain->count() > 0,
+            'showdown' => null,
+        ];
     }
 
     /**
