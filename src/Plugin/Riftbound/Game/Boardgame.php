@@ -38,8 +38,13 @@ final class Boardgame implements \JsonSerializable
      * shape change, so a bump rather than a silent edit. Nothing had ever
      * serialized a Boardgame before this, so there is no stored 1.0 payload
      * to migrate.
+     *
+     * 1.2 added `mulliganedSeats` - see the property. Purely additive, and
+     * fromArray() defaults it to empty, so a stored 1.1 payload still reads:
+     * a snapshot written before this existed is one where nobody had
+     * mulliganed, which is exactly what the default says.
      */
-    public const SCHEMA_VERSION = '1.1';
+    public const SCHEMA_VERSION = '1.2';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -62,6 +67,28 @@ final class Boardgame implements \JsonSerializable
     private bool $gameOver = false;
 
     private ?int $winnerIndex = null;
+
+    /**
+     * Which seats have carried out rule 117, as seat indices.
+     *
+     * **It has to be stored, because nothing can derive it.** 117.2 draws
+     * back as many cards as 117.1 set aside, so a hand is four cards before
+     * a Mulligan and four cards after one; a seat that kept and a seat that
+     * was never asked are indistinguishable from the state alone. The
+     * project's rule against persisting a derivation (rules 308.1/309.1's
+     * axes, `docs/getdesign.md` §12.12) cuts the other way here - this is a
+     * fact about what happened, not a function of the data.
+     *
+     * It exists because a session STOPS at rule 116 the moment a seat is
+     * human: the Mulligan then becomes a step performed on a Boardgame
+     * reread from a snapshot, one seat at a time, and "whose turn is it to
+     * decide" has to survive the round trip. The one-shot setup path fills
+     * it too - both go through PerformMulligan - so a Boardgame the
+     * simulator produced answers the same question the same way.
+     *
+     * @var list<int>
+     */
+    private array $mulliganedSeats = [];
 
     /**
      * @param list<Player> $players
@@ -246,6 +273,58 @@ final class Boardgame implements \JsonSerializable
         $this->setPhase(Phase::Awaken);
     }
 
+    /**
+     * Rule 117 - the seats that still owe a Mulligan, **in turn order**,
+     * because 117 says "In turn order, players perform their Mulligan" and
+     * that is the order they must be asked in.
+     *
+     * Empty means the Setup Process is done and rule 118 may begin. That is
+     * the whole question the lifecycle's `begin_play` guard asks, and the
+     * reason this returns the queue rather than a boolean: an interface has
+     * to name the seat it is waiting on, not merely know that it waits.
+     *
+     * @return list<int>
+     */
+    public function seatsAwaitingMulligan(): array
+    {
+        $awaiting = [];
+        foreach ([$this->firstPlayerIndex, 1 - $this->firstPlayerIndex] as $seat) {
+            if (!$this->hasMulliganed($seat)) {
+                $awaiting[] = $seat;
+            }
+        }
+
+        return $awaiting;
+    }
+
+    public function hasMulliganed(int $seatIndex): bool
+    {
+        return in_array($seatIndex, $this->mulliganedSeats, true);
+    }
+
+    /**
+     * Records that a seat has performed rule 117 - called by
+     * `PerformMulligan`, which is the single place the rule is carried out,
+     * so both the one-shot setup and the seat-by-seat HTTP path record it
+     * without either having to remember to.
+     *
+     * A second Mulligan for one seat is refused rather than ignored: 117
+     * gives each player one, and a caller asking twice has lost track of the
+     * state rather than requested a legal thing. Silently no-op'ing would
+     * let a double-submitted HTTP request redraw a hand.
+     */
+    public function markMulliganed(int $seatIndex): void
+    {
+        // Validates the index by the same route every other seat lookup does.
+        $this->player($seatIndex);
+
+        if ($this->hasMulliganed($seatIndex)) {
+            throw new \LogicException(sprintf('Seat %d has already performed its Mulligan (rule 117).', $seatIndex));
+        }
+
+        $this->mulliganedSeats[] = $seatIndex;
+    }
+
     public function isGameOver(): bool
     {
         return $this->gameOver;
@@ -370,6 +449,7 @@ final class Boardgame implements \JsonSerializable
             'currentStep' => $this->currentStep?->value,
             'gameOver' => $this->gameOver,
             'winnerIndex' => $this->winnerIndex,
+            'mulliganedSeats' => $this->mulliganedSeats,
             'rngSeed' => $this->rngSeed,
             'rngOperationCounts' => $this->rngOperationCounts,
         ];
@@ -401,6 +481,9 @@ final class Boardgame implements \JsonSerializable
         );
         $game->gameOver = $data['gameOver'];
         $game->winnerIndex = $data['winnerIndex'];
+        // Absent from a 1.1 payload, and empty is the truthful reading of that:
+        // nothing had performed a Mulligan when nothing recorded one.
+        $game->mulliganedSeats = array_values(array_map(intval(...), $data['mulliganedSeats'] ?? []));
         foreach (Zone::fromArray($data['chain'])->cards() as $card) {
             $game->chain->add($card);
         }

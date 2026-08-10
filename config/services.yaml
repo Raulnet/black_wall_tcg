@@ -75,3 +75,21 @@ services:
     # Exposes <hashedPassword('...')> to the Alice fixtures (fixtures/user.yaml).
     App\User\Fixtures\PasswordFakerProvider:
         tags: ['nelmio_alice.faker.provider']
+
+# Les services que seuls des tests instancient directement.
+#
+# Un service privé qu'aucun autre ne consomme est **retiré** du conteneur compilé, pas seulement
+# rendu inaccessible : `GameSessionLifecycle` est appelé par le plugin qui résout la dernière
+# décision de la mise en place, et le rendre public ici permet de l'éprouver pour lui-même plutôt
+# qu'à travers ce qui l'appelle. La déclaration reste vraie le jour où un appelant existe — elle
+# ne le remplace pas.
+when@test:
+    services:
+        # `_defaults` ne traverse pas les blocs `when@` : sans cette ligne, redéclarer le service
+        # ici le prive de l'autowiring et il est construit sans argument.
+        _defaults:
+            autowire: true
+            autoconfigure: true
+
+        App\Core\Session\Service\GameSessionLifecycle:
+            public: true

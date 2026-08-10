@@ -40,6 +40,12 @@ final class PerformMulligan
     {
         $player = $game->player($seatIndex);
 
+        // Before anything is moved, so a seat asked twice is refused rather than half-applied:
+        // this throws, and 117.1 has already set nothing aside at that point. It is also why
+        // the mark lives here and not in the two callers - `RiftboundGameSetup`'s one-shot path
+        // and the seat-by-seat HTTP one both cross this method, and neither can forget.
+        $game->markMulliganed($seatIndex);
+
         // 117.1 — "A player may choose up to two cards in their hand. They set those cards aside."
         $setAside = $this->setAside($player, $decision);
 

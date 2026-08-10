@@ -1,0 +1,54 @@
+# Le **cycle de vie** d'une partie, et rien d'autre.
+#
+# `docs/getdesign.md` §12.12 tranche la question que cette configuration incarne : deux machines,
+# pas une. Symfony Workflow est le bon outil ici — quelques transitions par partie, des gardes
+# métier, un marking persisté — et le mauvais pour la structure du tour, qui est une pile
+# réentrante (325) explorée par l'IA à des milliers d'états par décision. Le tour est un
+# `enum Phase` et une fonction pure ; il n'apparaîtra jamais dans ce fichier.
+#
+# **`supports` nomme une entité du Core, jamais un plugin.** Tout TCG a un montage, une partie en
+# cours et une partie finie ; `GameSession` porte déjà `SessionStatus` avec l'index
+# `(game_id, status)` et le filtre `?status=` de `/sessions` par-dessus. Ce qui est spécifique à
+# un jeu, c'est la *condition* de franchissement — « tous les sièges ont résolu leur mulligan »
+# est une phrase Riftbound — et elle passe par `GameSessionLifecycleInterface`, taguée par jeu,
+# appelée depuis `GameSessionGuard`.
+#
+# **Aucun écouteur métier ici.** Un `workflow.game_session.transition` qui distribuerait des
+# cartes rendrait la mise en place non rejouable : la seule source de vérité d'un état de partie
+# est la suite de snapshots. Le workflow marque, le moteur agit.
+framework:
+    workflows:
+        game_session:
+            # `state_machine` et non `workflow` : une partie est dans un état et un seul. Le type
+            # `workflow` autorise plusieurs jetons simultanés, ce qui n'a aucun sens ici et
+            # rendrait `getStatus()` incapable de répondre.
+            type: state_machine
+            audit_trail:
+                enabled: '%kernel.debug%'
+            marking_store:
+                type: method
+                property: status
+            supports:
+                - App\Core\Session\Entity\GameSession
+            initial_marking: setup
+            # Les trois valeurs que `SessionStatus` porte déjà, à l'identique. La maquette en
+            # proposait cinq : `playing` est un renommage d'`in_progress` qui casserait les lignes
+            # en base, et `draft` / `abandoned` n'ont aucun producteur — ils sont nommés et mis de
+            # côté dans `.agent/roadmap.md` plutôt qu'ajoutés « au cas où ».
+            places:
+                - setup
+                - in_progress
+                - finished
+            transitions:
+                # Règle 118 — commencer la partie. La garde est chez le plugin : pour Riftbound,
+                # elle exige que la 117 soit résolue pour tous les sièges.
+                begin_play:
+                    from: setup
+                    to: in_progress
+                # Règle 472 — la partie est gagnée. Personne ne la franchit encore : le moteur de
+                # tour n'existe pas. Elle est déclarée parce que `conclude` est la seule sortie
+                # légitime d'`in_progress`, et qu'une machine dont l'état final serait
+                # inatteignable ne dirait rien.
+                conclude:
+                    from: in_progress
+                    to: finished

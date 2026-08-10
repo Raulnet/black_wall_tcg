@@ -229,14 +229,29 @@ final class RiftboundGameSetupTest extends TestCase
     /**
      * The distinction the whole `$mulliganPolicies` argument exists for: keeping under a named
      * policy leaves the same *cards* as never being asked, and a different *record*.
+     *
+     * The record used to live only on the result object, and the two states were byte-identical.
+     * They no longer are: `Boardgame::$mulliganedSeats` carries it into the snapshot as well,
+     * because a session that stops at 116 and resumes seat by seat has to reread which seats
+     * still owe a decision. The assertion therefore compares the **hands** rather than the whole
+     * payload — that is what "no card moved" ever meant.
      */
     public function testKeepingIsRecordedWhereNotBeingAskedIsNot(): void
     {
         $unasked = $this->setUp42();
         $kept = $this->runSetup(seed: 42, policies: $this->keepBoth());
 
-        self::assertSame(json_encode($unasked->game), json_encode($kept->game), 'no card moved');
+        foreach ([0, 1] as $seat) {
+            self::assertSame(
+                json_encode($unasked->game->player($seat)->hand),
+                json_encode($kept->game->player($seat)->hand),
+                'no card moved',
+            );
+        }
+
         self::assertNotSame($unasked->wentThroughMulligan(), $kept->wentThroughMulligan());
+        self::assertSame([0, 1], $unasked->game->seatsAwaitingMulligan(), 'nobody was asked');
+        self::assertSame([], $kept->game->seatsAwaitingMulligan(), 'both declined, and it is written down');
     }
 
     /** A policy that sets cards aside puts the hand back to four and the deck back to 35. */

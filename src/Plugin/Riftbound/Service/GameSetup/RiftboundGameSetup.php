@@ -30,10 +30,16 @@ use Random\Randomizer;
  *
  * This class used to stop at 116 unconditionally, on the grounds that "running it with an
  * invented *I keep my hand* would produce a state indistinguishable from one where both players
- * were consulted and declined". That reasoning still holds — which is why no policy is defaulted
- * in. A caller that wants both seats to keep says so by naming `KeepHandPolicy`, and the result
- * then records that a policy called `keep` decided it. No policy at all remains what it always
- * was: nobody was asked, and nothing pretends otherwise.
+ * were consulted and declined". The conclusion still holds — no policy is defaulted in — but the
+ * premise no longer does, and that is an improvement rather than a wrinkle: `PerformMulligan`
+ * now writes `Boardgame::$mulliganedSeats`, so a seat that declined and a seat nobody consulted
+ * differ **in the state**, not merely in a result object the snapshot does not carry. What used
+ * to rest on discipline is now a fact the payload holds, which is what lets a session stop at
+ * 116 and be resumed seat by seat.
+ *
+ * A caller that wants both seats to keep says so by naming `KeepHandPolicy`, and the result then
+ * records that a policy called `keep` decided it. No policy at all remains what it always was:
+ * nobody was asked, and nothing pretends otherwise.
  *
  * **Rule 118 is still outside.** A finished setup is `SessionStatus::Setup` either way; beginning
  * play needs the stack, priority and combat, which is the rest of the engine.

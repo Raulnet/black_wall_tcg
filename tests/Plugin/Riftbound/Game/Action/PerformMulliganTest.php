@@ -122,15 +122,57 @@ final class PerformMulliganTest extends TestCase
         }
     }
 
-    public function test_a_kept_hand_changes_nothing_at_all(): void
+    /**
+     * Keeping moves no card — **and is recorded anyway**, which is the one place this assertion
+     * has changed on purpose.
+     *
+     * It used to read "keeping must be indistinguishable from not asking", and that was a
+     * statement about a gap rather than a property worth having: 117.2 redraws as many cards as
+     * 117.1 set aside, so a hand is four cards either way and nothing in the state could tell a
+     * seat that declined from a seat nobody consulted. It cost nothing while both seats were
+     * decided in one call; it becomes a blocker the moment a human seat is asked one at a time,
+     * since "whose turn is it to decide" then has no answer. `Boardgame::$mulliganedSeats` is
+     * that answer, so the two are now distinguishable — the cards still are not.
+     */
+    public function test_a_kept_hand_moves_no_card_but_is_still_recorded(): void
     {
         $game = $this->game();
-        $before = json_encode($game);
+        $before = json_encode($game->player(0)->hand);
 
         $outcome = $this->perform($game, 0, []);
 
         self::assertTrue($outcome->isKeep());
-        self::assertSame($before, json_encode($game), 'keeping must be indistinguishable from not asking');
+        self::assertSame($before, json_encode($game->player(0)->hand), 'keeping moves no card');
+        self::assertTrue($game->hasMulliganed(0), 'and it still counts as performed (117)');
+    }
+
+    /** 117 gives each player one Mulligan; a seat asked twice is a caller that lost track. */
+    public function test_a_seat_cannot_perform_its_mulligan_twice(): void
+    {
+        $game = $this->game();
+        $this->perform($game, 0, [0, 1]);
+        $handAfterFirst = json_encode($game->player(0)->hand);
+
+        try {
+            $this->perform($game, 0, [0]);
+            self::fail('A second Mulligan for one seat should be refused.');
+        } catch (\LogicException) {
+            self::assertSame($handAfterFirst, json_encode($game->player(0)->hand), 'and nothing moved');
+        }
+    }
+
+    /** 117 asks in turn order, so the queue is the answer to "who decides next", not a set. */
+    public function test_the_awaiting_queue_empties_in_turn_order(): void
+    {
+        $game = $this->game();
+        $first = $game->seatsAwaitingMulligan();
+        self::assertCount(2, $first);
+
+        $this->perform($game, $first[0], []);
+        self::assertSame([$first[1]], $game->seatsAwaitingMulligan());
+
+        $this->perform($game, $first[1], []);
+        self::assertSame([], $game->seatsAwaitingMulligan(), 'the Setup Process is done (118)');
     }
 
     /**
