@@ -8,6 +8,7 @@ use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Game;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Query\SessionListFilter;
+use App\Core\Session\SeatBehaviour;
 use App\Core\Session\Service\GameSessionService;
 use App\Repository\DeckRepository;
 use App\Repository\GameRepository;
@@ -118,8 +119,30 @@ final class SessionController extends AbstractController
         return $this->render('session/new.html.twig', [
             'game' => $currentGame->remember($game),
             'decks' => $this->decks->findByGameOrderedByName($game),
-            'behaviours' => $this->sessions->seatBehaviours($game),
+            // Ce que le CPU fera, pas ce qu'on lui demande de faire : l'écran ne propose plus de
+            // choisir une politique de mulligan — c'est une décision de moteur, et le plugin la
+            // possède. Il reste à la dire, sans quoi le joueur ne saurait pas contre quoi il joue.
+            'defaultBehaviour' => $this->defaultBehaviourOf($game),
         ]);
+    }
+
+    /**
+     * Le comportement par défaut, décrit — ou `null` si le plugin ne le déclare pas parmi les siens.
+     *
+     * Le repli est silencieux à dessein : l'identifiant seul (`deck_plan`) n'apprend rien à qui lit
+     * l'écran, alors qu'une ligne vide se remarque et se corrige. Un identifiant sans description
+     * serait la pire des trois options — vrai, affiché, et illisible.
+     */
+    private function defaultBehaviourOf(Game $game): ?SeatBehaviour
+    {
+        $default = $this->sessions->defaultSeatBehaviour($game);
+        foreach ($this->sessions->seatBehaviours($game) as $behaviour) {
+            if ($behaviour->id === $default) {
+                return $behaviour;
+            }
+        }
+
+        return null;
     }
 
     /**

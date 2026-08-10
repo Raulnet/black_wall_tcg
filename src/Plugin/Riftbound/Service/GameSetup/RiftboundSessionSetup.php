@@ -43,9 +43,22 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
         return $game->getSlug() === self::GAME_SLUG;
     }
 
+    public function defaultSeatBehaviour(): string
+    {
+        return RiftboundSeatPolicyResolver::DEFAULT;
+    }
+
     public function seatBehaviours(): array
     {
         return [
+            new SeatBehaviour(
+                RiftboundSeatPolicyResolver::DEFAULT,
+                'Deck plan',
+                'Suit le plan déclaré du deck (`{deck}.playbook.json`) : garde ce qui sert la '
+                .'chaîne que la liste annonce jouer, creuse sinon. Aucun deck du corpus n\'en '
+                .'déclare encore, donc ce comportement se replie aujourd\'hui sur '
+                .'« Unplayable first turn » — et la partie enregistre laquelle a réellement décidé.',
+            ),
             new SeatBehaviour(
                 KeepHandPolicy::NAME,
                 'Keep',

@@ -50,4 +50,27 @@ final readonly class SeatRequest
     {
         return new self($position, SeatController::Cpu, $deck, $behaviour, $displayName);
     }
+
+    /**
+     * Le même siège, avec le comportement que le plugin donne par défaut — et **seulement** si
+     * l'appelant n'en a nommé aucun.
+     *
+     * Elle existe pour un ordre imposé : le comportement par défaut appartient au jeu, et le jeu
+     * se déduit des decks des sièges, donc il n'est connu qu'une fois les sièges lus. Remplir la
+     * valeur ici plutôt que de la laisser vide est ce qui permet à l'écran de création de ne plus
+     * poser la question sans que la colonne devienne nulle : `.agent/database.md` veut qu'une
+     * partie mesurée nomme la stratégie qui l'a jouée, ce qu'un défaut nommé fait très bien et ce
+     * qu'un `NULL` ne fait pas.
+     *
+     * Un siège humain la traverse sans rien recevoir : l'absence de comportement n'y est pas un
+     * défaut manquant, c'est l'absence de la question.
+     */
+    public function withDefaultBehaviour(string $behaviour): self
+    {
+        if ($this->controller !== SeatController::Cpu || $this->behaviour !== null) {
+            return $this;
+        }
+
+        return new self($this->position, $this->controller, $this->deck, $behaviour, $this->displayName, $this->user);
+    }
 }

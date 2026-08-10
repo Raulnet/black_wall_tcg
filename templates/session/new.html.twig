@@ -101,18 +101,19 @@
                             </p>
                         </div>
 
+                        {#
+                            Le comportement du CPU **ne se choisit plus**. Une politique de
+                            mulligan est une décision de moteur, pas une préférence de joueur :
+                            la faire choisir sur un écran de création demandait à quelqu'un
+                            d'arbitrer entre deux stratégies avant d'avoir vu une carte. Le
+                            plugin donne son défaut (`GameSessionSetupInterface`), la colonne
+                            reste nommée, et l'écran se contente de dire ce qui décidera.
+                        #}
                         <div class="mb-3" data-behaviour-field>
-                            <label class="form-label" for="behaviour-{{ seat }}">CPU behaviour</label>
-                            <select class="form-select" id="behaviour-{{ seat }}" data-behaviour>
-                                {% for behaviour in behaviours %}
-                                    <option value="{{ behaviour.id }}"
-                                            data-description="{{ behaviour.description }}">
-                                        {{ behaviour.label }}
-                                    </option>
-                                {% endfor %}
-                            </select>
-                            <p class="form-text" data-behaviour-help>
-                                {{ behaviours|first ? behaviours|first.description : '' }}
+                            <span class="rb-label">CPU behaviour</span>
+                            <p class="form-text mb-0">
+                                {{ defaultBehaviour ? defaultBehaviour.label : 'Default' }} —
+                                {{ defaultBehaviour ? defaultBehaviour.description : '' }}
                             </p>
                         </div>
 

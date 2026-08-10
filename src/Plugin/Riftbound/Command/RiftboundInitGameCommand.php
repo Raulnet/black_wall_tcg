@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Exception\MulliganPolicyViolationException;
 use App\Plugin\Riftbound\Game\Action\MulliganOutcome;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatPolicyResolver;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSetupResult;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundStartGameSession;
 use App\Repository\DeckRepository;
@@ -185,9 +186,18 @@ final class RiftboundInitGameCommand extends Command
                 continue;
             }
 
+            if ($spec === SeatController::Cpu->value) {
+                // `cpu` tout court prend le défaut du plugin, comme l'écran de création qui ne
+                // pose plus la question. La commande garde la forme `cpu:NOM` parce qu'elle sert
+                // à mesurer : une mesure nomme la stratégie qu'elle compare, un défaut ne sert
+                // qu'à jouer.
+                $seats[$position] = SeatRequest::cpu($position, RiftboundSeatPolicyResolver::DEFAULT, $deck);
+                continue;
+            }
+
             if (!str_starts_with($spec, SeatController::Cpu->value.':')) {
                 throw new \InvalidArgumentException(sprintf(
-                    '--seat%d must be "human" or "cpu:BEHAVIOUR", got "%s".',
+                    '--seat%d must be "human", "cpu" or "cpu:BEHAVIOUR", got "%s".',
                     $position + 1,
                     $spec,
                 ));

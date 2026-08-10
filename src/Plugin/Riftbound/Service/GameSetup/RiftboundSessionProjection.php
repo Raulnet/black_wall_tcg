@@ -79,6 +79,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         return $this->actions->apply($session, $actionId, $bySeat);
     }
 
+    public function advance(GameSession $session): ?GameSnapshot
+    {
+        return $this->actions->advance($session);
+    }
+
     /**
      * @return array<string, mixed>
      */

@@ -54,6 +54,16 @@ final readonly class GameSessionPlayService
     }
 
     /**
+     * Fait décider les sièges qui n'attendent personne, et rend le dernier état écrit.
+     *
+     * @throws UnsupportedGameSessionException
+     */
+    public function advance(GameSession $session): ?GameSnapshot
+    {
+        return $this->playFor($this->gameOf($session))->advance($session);
+    }
+
+    /**
      * Vrai quand ce jeu sait rendre une partie jouable.
      *
      * La question a un sens réel, comme pour le montage : deux des trois jeux chargés n'ont qu'un

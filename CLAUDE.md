@@ -190,7 +190,10 @@ make deck-position DECK="Zed Champion Deck"
 # out, and `SessionStatus::Setup` is a finished state for what it claims to be.
 # `--seat1/2` say WHO plays: `human` (the default) waits to be asked, `cpu:BEHAVIOUR` names the
 # strategy that will answer for it — a policy name or hand positions, resolved at creation so a
-# typo fails while you are still reading the command line.
+# typo fails while you are still reading the command line. Bare `cpu` takes the plugin's default
+# (`deck_plan`), same as the creation screen, which no longer asks: a mulligan policy is an engine
+# decision, not a player preference. The `cpu:NAME` form stays because THIS command measures, and
+# a measurement names the strategy it compares.
 # The one-shot 110 → 117 path is untouched and is `RiftboundGameSetup`'s own: both seats or
 # neither, no session, 7 000 matches/s — what `riftbound:mulligan:measure` calls.
 # Not idempotent, unlike every other command here: two runs of one seed are two matches that
@@ -202,6 +205,7 @@ make deck-position DECK="Zed Champion Deck"
 # recycle order is one of those streams, so a two-card mulligan shifts nothing else.
 php bin/console riftbound:game:init --deck1="Lux Proving Grounds" --deck2="Zed Champion Deck"
 php bin/console riftbound:game:init --deck1=… --deck2=… --seed=42 --dry-run --output=state.json
+php bin/console riftbound:game:init --deck1=… --deck2=… --seat1=human --seat2=cpu   # défaut du plugin
 php bin/console riftbound:game:init --deck1=… --deck2=… --seat1=human --seat2=cpu:unplayable_first_turn
 php bin/console riftbound:game:init --deck1=… --deck2=… --seat2=cpu:0,2   # declared positions
 

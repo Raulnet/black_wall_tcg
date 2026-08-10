@@ -62,4 +62,24 @@ interface GameSessionPlayInterface
      * @throws \App\Core\Session\Exception\SessionActionRefusedException
      */
     public function apply(GameSession $session, string $actionId, int $bySeat): GameSnapshot;
+
+    /**
+     * Laisse décider tout ce qui décide **sans qu'on le lui demande** — les sièges CPU — jusqu'à ce
+     * que la partie attende quelqu'un ou n'attende plus rien.
+     *
+     * Elle existe parce qu'un siège CPU n'a personne pour poster à sa place, et que le refus
+     * inter-sièges d'`apply()` interdit — à raison — que l'humain le fasse. Sans elle, une partie
+     * humain contre CPU s'arrête sur la première décision de la machine et n'en repart jamais.
+     *
+     * **C'est une étape de la partie, pas une étape du montage**, et la distinction est celle que
+     * `RiftboundGameSetup` défend : une session s'arrête toujours à la règle 116, quels que soient
+     * ses sièges. Ce qui vient après est joué siège par siège sur un état relu, ce que cette
+     * méthode fait — d'où sa place dans le contrat *jouer* et non dans le contrat *monter*.
+     *
+     * Appelée après la création et après chaque action humaine, **jamais depuis un `GET`** : une
+     * lecture qui ferait avancer une partie rendrait deux ouvertures d'onglet différentes.
+     *
+     * @return GameSnapshot|null le dernier état écrit, ou `null` si personne n'avait à décider
+     */
+    public function advance(GameSession $session): ?GameSnapshot;
 }

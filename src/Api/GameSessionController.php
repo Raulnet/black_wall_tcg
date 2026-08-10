@@ -6,11 +6,13 @@ namespace App\Api;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
+use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Exception\SessionSetupRefusedException;
 use App\Core\Session\Exception\UnsupportedGameSessionException;
 use App\Core\Session\SeatRequest;
 use App\Core\Session\SeedFactory;
+use App\Core\Session\Service\GameSessionPlayService;
 use App\Core\Session\Service\GameSessionService;
 use App\Core\Session\StartedSession;
 use App\Repository\DeckRepository;
@@ -61,6 +63,7 @@ final class GameSessionController extends AbstractController
     public function __construct(
         private readonly DeckRepository $decks,
         private readonly GameSessionService $sessions,
+        private readonly GameSessionPlayService $play,
         private readonly SeedFactory $seeds,
     ) {
     }
@@ -100,6 +103,10 @@ final class GameSessionController extends AbstractController
         try {
             $seats = $this->readSeats(array_values($payload['seats']), $user);
             $game = $this->requireOneGame($seats);
+            // Le comportement par défaut appartient au jeu, et le jeu se déduit des decks : il ne
+            // peut donc être appliqué qu'ici, une fois les sièges lus. C'est ce qui permet à
+            // l'écran de création de ne plus poser la question sans que la colonne devienne nulle.
+            $seats = $this->applyDefaultBehaviour($game, $seats);
             $this->assertBehavioursExist($game, $seats);
 
             $started = $this->sessions->start(
@@ -118,7 +125,12 @@ final class GameSessionController extends AbstractController
             return $this->error('SETUP_REFUSED', $e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY, ['rule' => $e->rule]);
         }
 
-        return $this->json($this->describe($started), Response::HTTP_CREATED);
+        // Le montage s'arrête à la règle 116 quels que soient les sièges ; la 117 est une étape,
+        // et un siège CPU l'accomplit sans qu'on la lui demande. Sans cet appel, une partie humain
+        // contre CPU s'ouvrirait sur le mulligan de la machine et n'en repartirait jamais.
+        $advanced = $this->play->advance($started->session);
+
+        return $this->json($this->describe($started, $advanced), Response::HTTP_CREATED);
     }
 
     /**
@@ -156,10 +168,6 @@ final class GameSessionController extends AbstractController
 
             $name = trim((string) ($row['name'] ?? '')) ?: null;
             $behaviour = trim((string) ($row['behaviour'] ?? '')) ?: null;
-
-            if ($controller === SeatController::Cpu && $behaviour === null) {
-                throw new \InvalidArgumentException(sprintf('The CPU at seat %d has no named behaviour.', $position));
-            }
 
             $seats[$position] = new SeatRequest(
                 $position,
@@ -226,6 +234,29 @@ final class GameSessionController extends AbstractController
     }
 
     /**
+     * Donne son comportement par défaut à tout siège CPU qui n'en nomme aucun.
+     *
+     * **Le refus n'a pas disparu, il s'est déplacé d'un cran.** `.agent/database.md` exige qu'une
+     * partie mesurée puisse nommer la stratégie qui l'a jouée, et c'est toujours vrai : un siège
+     * CPU finit toujours avec une valeur nommée en base. Ce qui change, c'est qui la fournit — le
+     * plugin plutôt que le client, parce qu'un formulaire qui fait choisir une politique de
+     * mulligan demande au joueur une décision de moteur.
+     *
+     * @param array<int, SeatRequest> $seats
+     *
+     * @return array<int, SeatRequest>
+     */
+    private function applyDefaultBehaviour(Game $game, array $seats): array
+    {
+        $default = $this->sessions->defaultSeatBehaviour($game);
+
+        return array_map(
+            static fn (SeatRequest $seat): SeatRequest => $seat->withDefaultBehaviour($default),
+            $seats,
+        );
+    }
+
+    /**
      * **Un comportement inconnu échoue à la création**, pendant que le client est encore devant
      * son formulaire — pas à l'étape de décision, trois écrans plus loin.
      *
@@ -269,8 +300,13 @@ final class GameSessionController extends AbstractController
      *
      * @return array<string, mixed>
      */
-    private function describe(StartedSession $started): array
+    private function describe(StartedSession $started, ?GameSnapshot $advanced = null): array
     {
+        // L'état rendu est le dernier écrit, pas celui du montage : les sièges CPU ont pu jouer
+        // leur 117 entre-temps, et renvoyer le snapshot 0 ferait mentir une réponse `201` sur ce
+        // que la partie contient déjà. `meta.setup` reste ce que le montage a produit — les deux
+        // ne disent pas la même chose et doivent rester distincts.
+        $snapshot = $advanced ?? $started->snapshot;
         return [
             'success' => true,
             'data' => [
@@ -291,12 +327,12 @@ final class GameSessionController extends AbstractController
                     ],
                     $started->session->getSeats()->toArray(),
                 ),
-                'state' => $started->snapshot->getState(),
+                'state' => $snapshot->getState(),
             ],
             'meta' => [
-                'snapshotSequence' => $started->snapshot->getSequence(),
-                'turn' => $started->snapshot->getTurnNumber(),
-                'phase' => $started->snapshot->getPhase(),
+                'snapshotSequence' => $snapshot->getSequence(),
+                'turn' => $snapshot->getTurnNumber(),
+                'phase' => $snapshot->getPhase(),
                 // Ce que le plugin a tenu à dire de son montage, recopié sans être lu.
                 'setup' => $started->summary,
             ],

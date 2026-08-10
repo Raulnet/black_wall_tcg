@@ -197,10 +197,15 @@ final class GameSessionControllerTest extends WebTestCase
     }
 
     /**
-     * **Un siège CPU sans comportement ne sait rien décider**, et c'est refusé plutôt que
-     * rattrapé par un défaut : une partie mesurée doit pouvoir nommer la stratégie qui l'a jouée.
+     * **Un siège CPU sans comportement reçoit celui du plugin**, il ne reste jamais vide.
+     *
+     * Le refus qui vivait ici s'est déplacé d'un cran, il n'a pas disparu. `.agent/database.md`
+     * exige qu'une partie mesurée puisse nommer la stratégie qui l'a jouée, et c'est toujours le
+     * cas : la colonne porte un identifiant nommé. Ce qui a changé, c'est **qui le fournit** — le
+     * plugin plutôt que le client, parce qu'un formulaire qui fait choisir une politique de
+     * mulligan demande au joueur d'arbitrer une décision de moteur avant d'avoir vu une carte.
      */
-    public function test_a_cpu_seat_without_a_behaviour_is_refused(): void
+    public function test_a_cpu_seat_without_a_behaviour_gets_the_plugin_default(): void
     {
         $client = $this->clientWithDecks();
 
@@ -209,9 +214,43 @@ final class GameSessionControllerTest extends WebTestCase
             ['deck' => $this->deckIds[1], 'controller' => 'cpu'],
         ]]);
 
-        self::assertResponseStatusCodeSame(422);
-        self::assertFalse($body['success']);
-        self::assertSame('INVALID_SEAT', $body['error']['code']);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([null, 'deck_plan'], array_column($body['data']['seats'], 'behaviour'));
+    }
+
+    /**
+     * Et ce siège CPU **joue tout seul** : la 117 lui est demandée sans qu'on la lui demande.
+     *
+     * C'est la condition pour qu'une partie humain contre CPU atteigne le joueur. Sans elle,
+     * l'état s'arrête sur le mulligan de la machine, que le refus inter-sièges empêche l'humain
+     * de prendre à sa place — donc une partie qui ne repart jamais.
+     */
+    public function test_a_cpu_seat_takes_its_own_mulligan_right_after_creation(): void
+    {
+        $client = $this->clientWithDecks();
+
+        $body = $this->post($client, ['seats' => [
+            ['deck' => $this->deckIds[0]],
+            ['deck' => $this->deckIds[1], 'controller' => 'cpu'],
+        ]]);
+
+        self::assertResponseStatusCodeSame(201);
+
+        // L'invariant est « la partie n'attend jamais une machine », pas « le CPU a joué » : 117
+        // fait décider **dans l'ordre du tour** (115), tiré au hasard. Quand l'humain est premier,
+        // le CPU attend son tour et c'est correct. Un test qui figerait la graine vérifierait un
+        // tirage plutôt qu'une règle.
+        $state = $body['data']['state'];
+        $cpuFirst = $state['firstPlayerIndex'] === 1;
+
+        self::assertNotContains(0, $state['mulliganedSeats'], 'personne ne décide pour le joueur');
+        self::assertSame(
+            $cpuFirst ? [1] : [],
+            $state['mulliganedSeats'],
+            $cpuFirst ? 'le CPU ouvre, donc il a déjà décidé' : 'le joueur ouvre, donc le CPU attend son tour',
+        );
+        self::assertSame($cpuFirst ? 1 : 0, $body['meta']['snapshotSequence'], 'une décision est un état de plus');
+        self::assertSame('117', $body['meta']['setup']['stoppedBeforeRule'], 'le montage, lui, s\'arrête toujours à 116');
     }
 
     /**

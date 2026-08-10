@@ -126,6 +126,23 @@ final class RiftboundDeckListParser
         return ucwords(str_replace(['_', '-'], ' ', $slug));
     }
 
+    /**
+     * L'inverse, et il vit **ici** pour que les deux ne puissent pas diverger : rien ne stocke le
+     * slug d'un deck, donc quiconque veut retrouver le fichier d'où vient une liste — le playbook
+     * d'un deck, par exemple — doit refaire ce chemin en sens contraire.
+     *
+     * **La réciproque n'est pas exacte, et il faut le savoir avant de s'en servir.**
+     * `deckNameFromPath()` écrase `_` et `-` sur la même espace, donc un fichier nommé avec des
+     * tirets ne se retrouve pas. Les 34 listes du corpus n'utilisent que des `_`, ce qui rend la
+     * réciproque exacte aujourd'hui — c'est un fait mesurable sur le dossier, pas une garantie, et
+     * le jour où un tiret apparaît, ce qui casse est une recherche de fichier qui rend « pas de
+     * playbook » : une réponse plausible et fausse. Un slug en base réglerait la question.
+     */
+    public function deckSlugFromName(string $name): string
+    {
+        return strtolower(str_replace(' ', '_', trim($name)));
+    }
+
     private function resolveSection(string $header, int $lineNumber): string
     {
         $key = strtolower(str_replace([' ', '_'], '', trim($header)));

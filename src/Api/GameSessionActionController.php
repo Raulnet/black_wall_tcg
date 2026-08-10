@@ -83,6 +83,10 @@ final class GameSessionActionController extends AbstractController
             return $this->refuse('UNSUPPORTED_GAME', $e->getMessage(), Response::HTTP_NOT_IMPLEMENTED);
         }
 
+        // Puis les sièges qui n'attendent personne — sinon le joueur devrait relancer une requête
+        // pour que la machine daigne répondre, et l'écran afficherait un tour qui n'est pas le sien.
+        $snapshot = $this->play->advance($session) ?? $snapshot;
+
         return $this->json([
             'success' => true,
             'data' => $this->play->project($session, $snapshot, $seat->getPosition()),

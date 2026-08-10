@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Core\Deck\Entity\Deck;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\Service\GameSessionLifecycle;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
 use App\Repository\GameSnapshotRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -38,11 +40,17 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class RiftboundApplySessionAction
 {
+    /** Rule 485 : un duel a deux sièges. La borne de `advance()`, pas une règle de plus. */
+    private const MAX_SEATS = 2;
+
     public function __construct(
         private GameSnapshotRepository $snapshots,
         private RiftboundMulliganActions $mulliganActions,
         private PerformMulligan $mulligan,
         private GameSessionLifecycle $lifecycle,
+        private RiftboundSeatPolicyResolver $policies,
+        private MulliganViewFactory $views,
+        private RiftboundDeckCompositionBuilder $compositions,
         private EntityManagerInterface $entityManager,
     ) {
     }
@@ -85,12 +93,101 @@ final readonly class RiftboundApplySessionAction
         $this->mulligan->apply($board, $seat, $decision);
 
         $snapshot = $this->write($session, $board);
+        $this->beginPlayIfReady($session, $board);
 
+        return $snapshot;
+    }
+
+    /**
+     * Fait décider les sièges CPU tant que la partie en attend un — et s'arrête net devant un
+     * humain.
+     *
+     * **La boucle est bornée par le nombre de sièges, pas par une condition.** Chaque tour retire
+     * un siège de la file de 117 (`PerformMulligan` refuse un second Mulligan), donc elle se
+     * termine ; la borne explicite est là pour que le jour où une attente réapparaît sans se
+     * consommer, ce soit une erreur bruyante plutôt qu'une requête qui ne rend jamais la main.
+     *
+     * Chaque décision écrit son propre snapshot. Deux mulligans CPU font donc deux états, pas un
+     * état combiné : le replay doit pouvoir montrer chaque décision séparément, et un état qui en
+     * porterait deux ne dirait plus laquelle a produit quoi.
+     */
+    public function advance(GameSession $session): ?GameSnapshot
+    {
+        $written = null;
+
+        for ($guard = 0; $guard <= self::MAX_SEATS; $guard++) {
+            $latest = $this->snapshots->findLatest($session);
+            if ($latest === null) {
+                return $written;
+            }
+
+            $board = Boardgame::fromArray($latest->getState());
+            $seat = $board->seatsAwaitingMulligan()[0] ?? null;
+            if ($seat === null) {
+                $this->beginPlayIfReady($session, $board);
+
+                return $written;
+            }
+
+            $seatRow = $session->getSeat($seat);
+            if ($seatRow === null || $seatRow->isHuman()) {
+                // La partie attend quelqu'un : c'est le résultat, pas un échec.
+                return $written;
+            }
+
+            $written = $this->decideFor($session, $board, $seat, $seatRow->getBehaviour(), $seatRow->getDeck());
+        }
+
+        throw new \LogicException('A CPU seat kept being awaited after every seat had decided.');
+    }
+
+    /**
+     * Une décision de siège CPU : résoudre sa politique, lui montrer ce qu'un joueur verrait, et
+     * appliquer ce qu'elle répond.
+     *
+     * **La politique lit une `MulliganView`, pas le plateau**, et c'est la même vue que le
+     * simulateur construit. Le masquage n'a donc pas deux définitions — celle-ci ne serait pas
+     * relue par les tests d'information, et l'IA finirait par voir l'ordre d'un deck sans que rien
+     * ne le dise (`MulliganView`).
+     */
+    private function decideFor(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ?string $behaviour,
+        ?Deck $deck,
+    ): GameSnapshot {
+        if ($behaviour === null || $deck === null) {
+            // Un siège CPU sans comportement est refusé à la création, et un siège sans deck ne
+            // peut pas décrire sa propre main. Les deux laissent la partie en attente plutôt que
+            // de faire décider un défaut inventé — l'attente se voit, un défaut non.
+            throw new SessionActionRefusedException(
+                sprintf('Seat %d cannot decide: it has %s.', $seat, $behaviour === null ? 'no behaviour' : 'no deck'),
+                '117',
+            );
+        }
+
+        $policy = $this->policies->resolve(
+            $behaviour,
+            $deck,
+            $seat,
+            onThePlay: $seat === $board->firstPlayerIndex(),
+        );
+
+        $view = $this->views->build($board, $seat, $this->compositions->build($deck), $board->firstPlayerIndex());
+        $this->mulligan->apply($board, $seat, $policy->decide($view));
+
+        $snapshot = $this->write($session, $board);
+        $this->beginPlayIfReady($session, $board);
+
+        return $snapshot;
+    }
+
+    private function beginPlayIfReady(GameSession $session, Boardgame $board): void
+    {
         if ($board->seatsAwaitingMulligan() === [] && $this->lifecycle->canBeginPlay($session)) {
             $this->lifecycle->beginPlay($session);
         }
-
-        return $snapshot;
     }
 
     /**

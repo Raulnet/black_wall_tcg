@@ -40,8 +40,6 @@ function wire(form) {
             });
         }
 
-        const behaviour = seat.querySelector('[data-behaviour]');
-        behaviour?.addEventListener('change', () => describeBehaviour(seat));
     }
 
     refresh(form);
@@ -78,6 +76,7 @@ function refresh(form) {
     }
 }
 
+/** Le bloc n'annonce plus un choix, il annonce ce qui décidera — donc il ne se montre qu'au CPU. */
 function toggleBehaviour(seat) {
     const field = seat.querySelector('[data-behaviour-field]');
     if (field) {
@@ -95,14 +94,6 @@ function describeOwner(form, seat) {
     const human = controllerOf(seat) === 'human';
     help.textContent = human ? `You play this seat, as ${form.dataset.viewer}.` : '';
     help.hidden = !human;
-}
-
-function describeBehaviour(seat) {
-    const select = seat.querySelector('[data-behaviour]');
-    const help = seat.querySelector('[data-behaviour-help]');
-    if (select && help) {
-        help.textContent = select.selectedOptions[0]?.dataset.description ?? '';
-    }
 }
 
 function controllerOf(seat) {
@@ -138,7 +129,9 @@ function payloadOf(form) {
         return {
             deck: deckOf(seat),
             controller,
-            behaviour: controller === 'cpu' ? seat.querySelector('[data-behaviour]')?.value : null,
+            // Rien : le comportement du CPU appartient au plugin, qui le pose côté serveur.
+            // L'envoyer d'ici en ferait une valeur que le client choisit, donc une valeur dont
+            // il pourrait mentir — même raison que pour le joueur d'un siège humain.
             name: name || null,
         };
     });

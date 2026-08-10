@@ -97,9 +97,23 @@ décide. La colonne `behaviour` est une chaîne opaque, même contrat que `GameS
 nom de `MulliganPolicy` aujourd'hui, ce sera un profil d'IA demain, et un enum côté Core devrait
 énumérer les comportements de tous les jeux.
 
-Un siège CPU sans `behaviour` est refusé à la création plutôt que rattrapé par un défaut : une
-partie mesurée doit pouvoir nommer la stratégie qui l'a jouée. Un siège humain a toujours
-`behaviour = NULL`, ce qui n'est pas un défaut manquant mais l'absence de la question.
+Un siège CPU sans `behaviour` est refusé : une partie mesurée doit pouvoir nommer la stratégie
+qui l'a jouée. Un siège humain a toujours `behaviour = NULL`, ce qui n'est pas un défaut manquant
+mais l'absence de la question.
+
+**Ce que le client n'a plus à fournir, le plugin le fournit** (`defaultSeatBehaviour()`). L'écran
+de création ne demande plus de choisir une politique : c'est une décision de moteur, pas une
+préférence de joueur, et la faire arbitrer avant d'avoir vu une carte n'apprenait rien à personne.
+Le refus n'a pas disparu pour autant, il a changé de responsable — la colonne porte toujours un
+identifiant nommé, jamais `NULL`, et un identifiant hors de la liste fermée reste refusé en `422`.
+
+Pour Riftbound ce défaut est `deck_plan` : **suivre le plan déclaré du deck**, pas un plan déduit
+de lui. La distinction est celle de `ChainCriteriaFactory` et il ne faut pas l'éroder — une chaîne
+est un fait dérivé, *laquelle un deck joue* est une déclaration, et choisir « la meilleure » serait
+un verdict. Aucun deck du corpus n'en déclare encore, donc `deck_plan` se replie aujourd'hui sur
+une politique nommée. **Le repli se lit dans la partie et non dans la colonne** : le snapshot porte
+le nom de la politique qui a réellement décidé, de sorte qu'une partie ne peut pas prétendre avoir
+suivi un plan qu'elle n'avait pas.
 
 **`user_id` dit *lequel* d'humain**, là où `controller` ne dit que « un humain décide ». Les deux
 sont nécessaires, et la preuve est ailleurs dans le modèle : `game_sessions.winner_index` est un

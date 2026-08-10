@@ -59,6 +59,16 @@ final readonly class GameSessionService
     }
 
     /**
+     * Le comportement qu'un siège CPU de ce jeu reçoit quand l'appelant n'en nomme pas.
+     *
+     * @throws UnsupportedGameSessionException
+     */
+    public function defaultSeatBehaviour(Game $game): string
+    {
+        return $this->setupFor($game)->defaultSeatBehaviour();
+    }
+
+    /**
      * Vrai quand ce jeu sait démarrer une partie.
      *
      * La question a un sens réel ici et n'est pas une précaution : deux des trois jeux chargés

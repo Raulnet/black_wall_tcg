@@ -166,6 +166,26 @@ sans producteur **lève** plutôt que de figurer dans un `match` qui ne s'exécu
       (`SnapshotStore`), pas une seconde qui lui ressemble ; l'écrire avant le replay produirait
       exactement les deux structures que §12.12 interdit.
 
+### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
+
+Le mécanisme est écrit et **n'a aucune donnée** : `KeepsForPlanPolicy` garde les cartes du plan,
+`DeckPlaybookLoader` lit le plan, et **0 deck sur 34 déclare un `.playbook.json`**. Le défaut se
+replie donc aujourd'hui sur `unplayable_first_turn`, sur tout le corpus.
+
+- [ ] Écrire un `Resources/Decks/{slug}.playbook.json` pour les decks du corpus dont on a lu le
+      guide. C'est de la **rédaction**, pas du code : un plan est déclaré, jamais dérivé
+      (`ChainCriteriaFactory` refuse explicitement de choisir une chaîne).
+- [ ] Construire les critères **autres que la chaîne** dans `RiftboundSeatPolicyResolver`. Un plan
+      qui nomme un critère de combo se replie en silence aujourd'hui ; seul le critère de chaîne
+      est câblé, parce que `DerivedChain` est le seul endroit qui produise le critère *et* la
+      politique depuis une dérivation unique.
+- [ ] `against` — le plan qu'on **croit** affronter. Il reste `null` : la couche d'inférence en
+      partie n'existe pas, et lire le playbook d'en face serait regarder la liste de l'adversaire.
+- [ ] Un `slug` en colonne sur `Deck`. Il se redérive du nom aujourd'hui
+      (`RiftboundDeckListParser::deckSlugFromName()`), ce qui est exact sur les 34 listes actuelles
+      — toutes en `_` — et cesserait de l'être au premier fichier nommé avec un tiret, en rendant
+      « pas de playbook » : une réponse plausible et fausse.
+
 ### Structure du tour
 
 - [ ] Règle 118 et la suite (phases, priorité, chaîne). Le moteur de tour est une **fonction pure**,

@@ -238,6 +238,19 @@ final class Boardgame implements \JsonSerializable
         return $this->turnPlayerIndex;
     }
 
+    /**
+     * Rule 115's draw — who goes first, for the whole match.
+     *
+     * Public information at a table, which is why exposing it leaks nothing: 485.7 gives the
+     * seat going second an extra Rune, so both players know the answer before anyone acts. A
+     * caller must not reach for `turnPlayerIndex()` instead — the two agree only until something
+     * advances a turn, and leaning on that coincidence breaks the day something does.
+     */
+    public function firstPlayerIndex(): int
+    {
+        return $this->firstPlayerIndex;
+    }
+
     public function turnPlayer(): Player
     {
         return $this->player($this->turnPlayerIndex);
