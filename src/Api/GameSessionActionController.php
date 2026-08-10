@@ -73,7 +73,7 @@ final class GameSessionActionController extends AbstractController
         }
 
         try {
-            $snapshot = $this->play->apply($session, $payload['actionId']);
+            $snapshot = $this->play->apply($session, $payload['actionId'], $seat->getPosition());
         } catch (SessionActionRefusedException $e) {
             return $this->json([
                 'success' => false,

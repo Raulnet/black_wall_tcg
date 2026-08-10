@@ -53,7 +53,13 @@ interface GameSessionPlayInterface
      * la légalité est déjà établie. Un client qui enverrait des paramètres libres rouvrirait la
      * porte que `legalActions` ferme.
      *
+     * **`$bySeat` est obligatoire et vient du serveur.** Tenir un siège dans une partie n'est pas
+     * la même chose que tenir *celui* qu'elle attend : sans ce paramètre, un joueur pourrait
+     * répondre à la place de son adversaire. Le contrôleur le déduit de l'utilisateur
+     * authentifié, jamais du payload — un siège que le client nommerait serait un siège dont il
+     * pourrait mentir.
+     *
      * @throws \App\Core\Session\Exception\SessionActionRefusedException
      */
-    public function apply(GameSession $session, string $actionId): GameSnapshot;
+    public function apply(GameSession $session, string $actionId, int $bySeat): GameSnapshot;
 }

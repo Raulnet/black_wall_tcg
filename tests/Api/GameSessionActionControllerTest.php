@@ -48,7 +48,20 @@ final class GameSessionActionControllerTest extends WebTestCase
     /** @var list<int> */
     private array $sessionIds = [];
 
-    private ?int $userId = null;
+    /** @var list<int> */
+    private array $userIds = [];
+
+    /**
+     * Un compte par siège, indexé par position.
+     *
+     * Deux comptes et non un, alors que `POST /api/sessions` refuse deux sièges humains : ce que
+     * ces tests éprouvent est le contrat du moteur, qui doit refuser qu'un joueur décide à la
+     * place de l'autre **avant** qu'une interface hotseat existe. Un compte unique sur les deux
+     * sièges rendrait ce refus intestable.
+     *
+     * @var array<int, User>
+     */
+    private array $users = [];
 
     protected function tearDown(): void
     {
@@ -63,14 +76,15 @@ final class GameSessionActionControllerTest extends WebTestCase
             $entityManager->createQuery('DELETE FROM App\Core\Session\Entity\GameSession s WHERE s.id IN (:ids)')
                 ->setParameter('ids', $this->sessionIds)->execute();
 
-            if ($this->userId !== null) {
-                $entityManager->createQuery('DELETE FROM App\User\Entity\User u WHERE u.id = :id')
-                    ->setParameter('id', $this->userId)->execute();
+            if ($this->userIds !== []) {
+                $entityManager->createQuery('DELETE FROM App\User\Entity\User u WHERE u.id IN (:ids)')
+                    ->setParameter('ids', $this->userIds)->execute();
             }
         }
 
         $this->sessionIds = [];
-        $this->userId = null;
+        $this->userIds = [];
+        $this->users = [];
 
         parent::tearDown();
     }
@@ -128,6 +142,7 @@ final class GameSessionActionControllerTest extends WebTestCase
         $before = $this->projectionOf($client);
         $seat = $before['awaiting']['seat'];
 
+        $client->loginUser($this->users[$seat]);
         $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
             'seq' => $before['seq'],
             'actionId' => 'declared:0,2',
@@ -161,6 +176,7 @@ final class GameSessionActionControllerTest extends WebTestCase
     public function test_an_action_that_was_never_offered_is_refused(): void
     {
         [$client, $sessionId] = $this->game();
+        $client->loginUser($this->users[$this->awaitedSeat($client, $sessionId)]);
 
         $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
             'seq' => 0,
@@ -199,6 +215,7 @@ final class GameSessionActionControllerTest extends WebTestCase
         [$client, $sessionId] = $this->game();
 
         foreach ([0, 1] as $step) {
+            $client->loginUser($this->users[$this->awaitedSeat($client, $sessionId)]);
             $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
                 'seq' => $step,
                 'actionId' => 'declared:none',
@@ -213,6 +230,39 @@ final class GameSessionActionControllerTest extends WebTestCase
     }
 
     /**
+     * Tenir un siège n'est pas tenir **celui** qu'on attend.
+     *
+     * 117 fait décider chaque joueur pour lui-même, et rien d'autre ne l'empêche : la projection
+     * vide bien `legalActions` pour qui n'est pas attendu, mais un client n'a pas besoin de la
+     * lire pour poster un identifiant. Le refus doit donc vivre dans le moteur, pas dans la vue.
+     */
+    public function test_a_player_cannot_answer_for_the_other_seat(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $awaited = $this->awaitedSeat($client, $sessionId);
+
+        $client->loginUser($this->users[1 - $awaited]);
+        $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
+            'seq' => 0,
+            'actionId' => 'declared:none',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        $body = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('ILLEGAL_ACTION', $body['error']['code']);
+        self::assertSame('117', $body['error']['rule']);
+    }
+
+    private function awaitedSeat(KernelBrowser $client, int $sessionId): int
+    {
+        $client->request('GET', sprintf('/api/sessions/%d/state', $sessionId));
+        $seat = $this->projectionOf($client)['awaiting']['seat'];
+        self::assertIsInt($seat);
+
+        return $seat;
+    }
+
+    /**
      * @return array{0: KernelBrowser, 1: int}
      */
     private function game(bool $login = true): array
@@ -221,14 +271,20 @@ final class GameSessionActionControllerTest extends WebTestCase
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         \assert($entityManager instanceof EntityManagerInterface);
 
-        $user = (new User())
-            ->setEmail(sprintf("seat-%d@example.test", random_int(1, 999999999)))
-            ->setUsername(sprintf("seat-%d", random_int(1, 999999999)))
-            ->setPassword('x')
-        ;
-        $entityManager->persist($user);
+        foreach ([0, 1] as $position) {
+            $suffix = random_int(1, 999999999);
+            $user = (new User())
+                ->setEmail(sprintf('seat-%d@example.test', $suffix))
+                ->setUsername(sprintf('seat-%d', $suffix))
+                ->setPassword('x')
+            ;
+            $entityManager->persist($user);
+            $this->users[$position] = $user;
+        }
         $entityManager->flush();
-        $this->userId = (int) $user->getId();
+        foreach ($this->users as $user) {
+            $this->userIds[] = (int) $user->getId();
+        }
 
         $board = Boardgame::newDuel('m-http', 'Seat zero', 'Seat one', rngSeed: 4242);
         $this->dealFourEach($board);
@@ -245,9 +301,7 @@ final class GameSessionActionControllerTest extends WebTestCase
                 (new GameSessionSeat())
                     ->setPosition($position)
                     ->setController(SeatController::Human)
-                    // Les deux sièges au même compte : ce test éprouve le contrat, pas le
-                    // hotseat, que `POST /api/sessions` refuse par ailleurs.
-                    ->setUser($user),
+                    ->setUser($this->users[$position]),
             );
         }
 
@@ -273,7 +327,7 @@ final class GameSessionActionControllerTest extends WebTestCase
         $this->sessionIds[] = (int) $session->getId();
 
         if ($login) {
-            $client->loginUser($user);
+            $client->loginUser($this->users[0]);
         }
 
         return [$client, (int) $session->getId()];

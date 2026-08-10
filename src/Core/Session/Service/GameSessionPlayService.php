@@ -48,9 +48,9 @@ final readonly class GameSessionPlayService
      * @throws UnsupportedGameSessionException
      * @throws \App\Core\Session\Exception\SessionActionRefusedException
      */
-    public function apply(GameSession $session, string $actionId): GameSnapshot
+    public function apply(GameSession $session, string $actionId, int $bySeat): GameSnapshot
     {
-        return $this->playFor($this->gameOf($session))->apply($session, $actionId);
+        return $this->playFor($this->gameOf($session))->apply($session, $actionId, $bySeat);
     }
 
     /**

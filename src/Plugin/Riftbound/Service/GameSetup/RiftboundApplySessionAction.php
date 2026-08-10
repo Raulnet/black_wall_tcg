@@ -50,7 +50,7 @@ final readonly class RiftboundApplySessionAction
     /**
      * @throws SessionActionRefusedException
      */
-    public function apply(GameSession $session, string $actionId): GameSnapshot
+    public function apply(GameSession $session, string $actionId, int $bySeat): GameSnapshot
     {
         $latest = $this->snapshots->findLatest($session);
         if ($latest === null) {
@@ -59,6 +59,18 @@ final readonly class RiftboundApplySessionAction
 
         $board = Boardgame::fromArray($latest->getState());
         $seat = $board->seatsAwaitingMulligan()[0] ?? null;
+
+        if ($seat !== null && $seat !== $bySeat) {
+            // 117 fait décider chaque joueur pour lui-même, et « tenir un siège » n'est pas
+            // « tenir celui qu'on attend ». Sans ce refus, un joueur répondrait à la place de son
+            // adversaire — ce que rien d'autre n'empêche, `legalActions` ne vidant la liste que
+            // dans la projection, jamais dans le moteur.
+            throw new SessionActionRefusedException(
+                sprintf('Rule 117: seat %d is deciding, not seat %d.', $seat, $bySeat),
+                '117',
+            );
+        }
+
         if ($seat === null) {
             // La seule attente que ce moteur sache produire est la 117 ; tant que la pile et le
             // combat n'existent pas, une partie commencée n'attend rien de personne. Le dire est
