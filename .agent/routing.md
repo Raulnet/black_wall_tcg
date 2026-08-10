@@ -104,7 +104,7 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 |----------------------------------------|---------|------------------------------------|
 | `/api/sessions`                        | POST    | Créer une partie (**écrite**)      |
 | `/api/sessions/{id}/state`             | GET     | État d'une partie (**écrite**)     |
-| `/api/session/{id}/action`             | POST    | Soumettre une action joueur        |
+| `/api/sessions/{id}/action`            | POST    | Rejouer une action légale (**écrite**) |
 | `/api/session/{id}/decisions`          | GET     | Logs décisionnels IA               |
 | `/api/rules/{gameSlug}/{index}`       | GET     | Une règle depuis son numéro        |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
@@ -137,6 +137,27 @@ depuis un état » commence par pouvoir en lire un.
 **La vue de jeu ne rend aucun état dans son HTML.** Le premier geste de son JS est d'appeler cette
 route, y compris à l'ouverture. Servir l'état dans le HTML puis le rafraîchir en JSON donnerait
 deux sérialisations du même plateau, dont une seule serait éprouvée.
+
+À côté de `state`, la réponse porte `projection` : ce que le **siège qui regarde** a le droit de
+voir. Deux champs y comptent, et `docs/getdesign.md` §12.12 dit pourquoi :
+
+- **`awaiting`** — le seul champ que l'interface consulte pour savoir quoi afficher. Vocabulaire
+  fermé (`AwaitingKind`, neuf valeurs, deux avec un producteur), chaque attente citant sa règle.
+  Un `kind` inconnu du front est une erreur bruyante, jamais un repli sur « lecture seule » ;
+- **`legalActions`** — calculé par le moteur. Le front n'en dérive aucune légalité, il en rejoue
+  une par son identifiant. Autrement il faudrait réimplémenter les règles en JavaScript.
+
+`POST /api/sessions/{id}/action` prend `{seq, actionId}` et **rien d'autre** : le siège se déduit
+de l'utilisateur authentifié — un siège que le client nommerait serait un siège dont il pourrait
+mentir — et l'action est un identifiant que `state` a listé. `seq` périmé → `409`, ce qui tue le
+double-clic et l'arrivée désordonnée sans une ligne de JS ; ce contrôle est du HTTP et vit dans le
+contrôleur, là où le refus de règle (`422`, avec son numéro) vient du plugin. Comme la création,
+la lecture est ouverte et l'action demande un compte, avec le `401` écrit à la main pour la même
+raison.
+
+La projection et l'action passent par `GameSessionPlayInterface`, troisième contrat de siège après
+`GameSessionSetupInterface` (monter) et `GameSessionLifecycleInterface` (franchir) — même
+frontière à chaque fois : le Core porte le transport, le plugin porte la règle.
 
 ## Format de réponse API
 

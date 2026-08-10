@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game;
+
+/**
+ * Ce que la partie attend d'un joueur — **le seul champ que l'interface consulte pour savoir quoi
+ * afficher** (`docs/getdesign.md` §12.12).
+ *
+ * Vocabulaire **fermé**, au sens fort du projet : le front ne reçoit pas un nom d'état pour en
+ * déduire ce qui est jouable, il reçoit une attente nommée et la liste des actions légales qui va
+ * avec. Un `kind` qu'il ne connaît pas est une erreur bruyante, jamais un repli sur « plateau en
+ * lecture seule » — un défaut silencieux masquerait un blocage de partie au lieu de le signaler.
+ *
+ * **Les neuf valeurs sont complètes par conception, et deux seulement ont un producteur.** Les
+ * énumérer toutes est ce qui empêche d'en inventer une dixième en passant ; les sept autres
+ * supposent la pile, la priorité et le combat — `LayersResolver`, `EffectExecutor`, `SearchEngine`
+ * ne sont écrits nulle part. `producers()` dit lesquelles le moteur sait réellement produire
+ * aujourd'hui, pour que la différence soit lisible dans le code plutôt que dans un commentaire :
+ * une valeur sans producteur doit faire lever, pas figurer dans un `match` qui ne s'exécute jamais.
+ *
+ * Chaque valeur cite sa règle, et c'est ce qui permet à l'écran d'afficher une puce `.rb-ruleref`
+ * à côté de ce qu'il demande — donc de rendre vérifiable le fait que la demande est légitime.
+ */
+enum AwaitingKind: string
+{
+    /** 117 — le Mulligan de la mise en place, une fois par siège. */
+    case Mulligan = 'mulligan';
+
+    /** 410.1 — Neutral Open, le joueur prioritaire peut jouer discrétionnairement. */
+    case Discretionary = 'discretionary';
+
+    /** 309.1.a — Closed State : seules les Reactions sont ouvertes. */
+    case Reaction = 'reaction';
+
+    /** 308.1.a — Showdown Open : Action ou Reaction. */
+    case Showdown = 'showdown';
+
+    /** 756 — un effet attend ses cibles. */
+    case Target = 'target';
+
+    /** 444 — un coût composé doit être réglé. */
+    case Pay = 'pay';
+
+    /** 382 — plusieurs déclenchements simultanés doivent être ordonnés. */
+    case OrderTriggers = 'order_triggers';
+
+    /** 750 — un choix modal dans un effet. */
+    case Choice = 'choice';
+
+    /** Rien n'est attendu de personne ici : tour adverse, IA en calcul, ou partie finie. */
+    case None = 'none';
+
+    /**
+     * Le numéro de règle qui fonde l'attente, ou `null` pour `none`, qui n'en demande aucune.
+     */
+    public function rule(): ?string
+    {
+        return match ($this) {
+            self::Mulligan => '117',
+            self::Discretionary => '410.1',
+            self::Reaction => '309.1.a',
+            self::Showdown => '308.1.a',
+            self::Target => '756',
+            self::Pay => '444',
+            self::OrderTriggers => '382',
+            self::Choice => '750',
+            self::None => null,
+        };
+    }
+
+    /**
+     * Les valeurs que le moteur sait produire aujourd'hui.
+     *
+     * Elle existe pour être **assertée** : un test vérifie que la projection ne rend rien d'autre,
+     * de sorte que le jour où une huitième valeur apparaît sans producteur, quelque chose le dit.
+     *
+     * @return list<self>
+     */
+    public static function producers(): array
+    {
+        return [self::Mulligan, self::None];
+    }
+
+    public function hasProducer(): bool
+    {
+        return in_array($this, self::producers(), true);
+    }
+}

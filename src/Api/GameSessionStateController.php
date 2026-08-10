@@ -6,6 +6,7 @@ namespace App\Api;
 
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
+use App\Core\Session\Service\GameSessionPlayService;
 use App\Repository\GameSnapshotRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -35,6 +36,7 @@ final class GameSessionStateController extends AbstractController
 {
     public function __construct(
         private readonly GameSnapshotRepository $snapshots,
+        private readonly GameSessionPlayService $play,
     ) {
     }
 
@@ -71,6 +73,30 @@ final class GameSessionStateController extends AbstractController
         ]);
     }
 
+    /**
+     * Le siège de l'utilisateur connecté dans cette partie, ou `null` s'il n'y en a pas.
+     *
+     * **C'est la seule chose qui décide de ce que la réponse montre**, et elle est lue côté
+     * serveur : un champ que le client remplirait serait un champ qu'il pourrait mentir. Un
+     * anonyme, un spectateur et une partie CPU contre CPU passent tous par `null`, et voient
+     * la même chose — des comptes, jamais une main.
+     */
+    private function viewerSeat(GameSession $session): ?int
+    {
+        $user = $this->getUser();
+        if ($user === null) {
+            return null;
+        }
+
+        foreach ($session->getSeats() as $seat) {
+            if ($seat->getUser() === $user) {
+                return $seat->getPosition();
+            }
+        }
+
+        return null;
+    }
+
     /** @return array<string, mixed> */
     private function describe(GameSession $session, GameSnapshot $snapshot): array
     {
@@ -94,6 +120,26 @@ final class GameSessionStateController extends AbstractController
             'phase' => $snapshot->getPhase(),
             'schemaVersion' => $snapshot->getSchemaVersion(),
             'state' => $snapshot->getState(),
+            // Ce que l'écran lit réellement : `awaiting` dit quoi demander, `legalActions` ce
+            // qu'il a le droit de rejouer. Le plugin le calcule ; ce contrôleur ne fait que
+            // transporter. `state` reste à côté, brut, parce que le replay en a besoin — la
+            // projection masque, un replay ne doit rien masquer.
+            'projection' => $this->projection($session, $snapshot),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>|null `null` quand aucun plugin ne sait jouer ce jeu, ce qui
+     *                                   n'est pas une erreur : deux des trois jeux chargés n'ont
+     *                                   qu'un règlement, et leurs parties n'existent pas
+     */
+    private function projection(GameSession $session, GameSnapshot $snapshot): ?array
+    {
+        $game = $session->getGame();
+        if ($game === null || !$this->play->supports($game)) {
+            return null;
+        }
+
+        return $this->play->project($session, $snapshot, $this->viewerSeat($session));
     }
 }
