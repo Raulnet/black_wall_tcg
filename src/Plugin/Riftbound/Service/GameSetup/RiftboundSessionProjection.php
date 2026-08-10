@@ -59,6 +59,10 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         return [
             'seq' => $snapshot->getSequence(),
             'lifecycle' => $session->getStatus()->value,
+            // Qui regarde, dit par le serveur plutôt que déduit par l'écran. Le front pourrait
+            // le retrouver — c'est le seul siège dont `hand` n'est pas nul — mais une déduction
+            // qui marche par coïncidence est une déduction qui casse quand le masquage bouge.
+            'viewerSeat' => $forSeat,
             'turn' => [
                 'n' => $board->turnNumber(),
                 'player' => $board->turnPlayerIndex(),

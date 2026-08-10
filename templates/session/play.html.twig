@@ -91,6 +91,19 @@
     <div class="rb-bd-hand rb-bd-hand--bottom" data-hand="p1"
          role="list" aria-label="Votre main"></div>
 
+    {#
+        La modale de mulligan (§12.11), branchée sur `awaiting` et sur rien d'autre.
+
+        Le gabarit ne sert qu'un conteneur vide : ce qu'elle affiche dépend de ce que le moteur
+        attend, et le rendre ici obligerait le serveur à décider deux fois — une pour le HTML,
+        une pour la projection JSON — de ce qu'est « la main du joueur 0 ».
+
+        `data-action-url` est la seule chose que le JS ne peut pas déduire : une route se
+        construit avec `path()`, jamais en concaténant une chaîne côté navigateur.
+    #}
+    <div data-mulligan
+         data-action-url="{{ path('api_session_action', { id: session.id }) }}" hidden></div>
+
     {# La MÊME modale que la fiche de deck, pas une seconde : `H` sur la carte survolée
        l'ouvre par `window.rbCardPreview.open()`. #}
     {{ include('card/_preview_modal.html.twig') }}

@@ -29,6 +29,7 @@
 
 import { PlayerHand, bindHandToggle } from './hand.js';
 import { bindKey } from './keys.js';
+import { renderMulligan } from './session-mulligan.js';
 
 const CARD_IMAGE = '/images/game/riftbound/cards/';
 
@@ -176,11 +177,75 @@ async function load(board) {
             throw new Error(body?.error?.message ?? 'This game has no readable state.');
         }
 
+        box.hidden = true;
         render(body.data, body.meta);
+        // Après le plateau, jamais avant : la modale se pose par-dessus un état déjà rendu, de
+        // sorte que refuser une décision laisse quelque chose de lisible derrière elle.
+        awaiting(body.data);
     } catch (error) {
         box.textContent = error.message;
         box.hidden = false;
     }
+}
+
+/*
+ * Ce que la partie attend — le seul champ que cet écran consulte pour savoir quoi demander.
+ *
+ * L'erreur n'est PAS avalée : un `kind` que la modale ne sait pas rendre remonte jusqu'ici et
+ * s'affiche. C'est la règle des vocabulaires fermés (§12.12) : un repli silencieux sur « plateau
+ * en lecture seule » masquerait un blocage de partie au lieu de le signaler.
+ */
+function awaiting(data) {
+    const host = document.querySelector('[data-mulligan]');
+    if (!host) { return; }
+
+    const box = board.parentElement.querySelector('[data-board-error]');
+
+    try {
+        renderMulligan(host, data, (actionId) => act(host, data, actionId));
+    } catch (error) {
+        host.hidden = true;
+        box.textContent = error.message;
+        box.hidden = false;
+    }
+}
+
+/*
+ * Rejouer une action légale, puis **recharger l'état**.
+ *
+ * La réponse porte bien la nouvelle projection, et on ne s'en sert pas pour peindre le plateau :
+ * `GET /state` reste le seul chemin par lequel un état atteint l'écran. Deux chemins donneraient
+ * deux sérialisations du même plateau, dont une seule serait éprouvée — et celle de la réponse
+ * d'action ne porte même pas `state`.
+ *
+ * `seq` vient de la projection qu'on a sous les yeux, pas d'un compteur local : c'est ce qui rend
+ * le double-clic inoffensif, un numéro périmé recevant un 409 du serveur.
+ */
+async function act(host, data, actionId) {
+    const box = board.parentElement.querySelector('[data-board-error]');
+    host.querySelectorAll('button').forEach((button) => { button.disabled = true; });
+
+    try {
+        const response = await fetch(host.dataset.actionUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ seq: data.projection.seq, actionId }),
+        });
+        const body = await response.json();
+
+        if (!response.ok || !body.success) {
+            throw new Error(body?.error?.message ?? 'Cette action a été refusée.');
+        }
+    } catch (error) {
+        box.textContent = error.message;
+        box.hidden = false;
+
+        // Le rechargement a lieu même après un refus : un 409 veut dire que la partie a avancé
+        // sans nous, donc que l'écran est en retard. Le laisser tel quel afficherait des actions
+        // qui n'existent plus.
+    }
+
+    await load(board);
 }
 
 function render(data, meta) {

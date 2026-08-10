@@ -175,6 +175,25 @@ replie donc aujourd'hui sur `unplayable_first_turn`, sur tout le corpus.
 - [ ] Écrire un `Resources/Decks/{slug}.playbook.json` pour les decks du corpus dont on a lu le
       guide. C'est de la **rédaction**, pas du code : un plan est déclaré, jamais dérivé
       (`ChainCriteriaFactory` refuse explicitement de choisir une chaîne).
+
+      **Le mulligan est la première section à prévoir**, et elle se sépare en deux moitiés qui
+      n'appartiennent pas à la même couche :
+
+      | Qui décide | Quoi | Où |
+      |---|---|---|
+      | Le **playbook** | les valeurs visées — quelles statistiques la main d'ouverture doit atteindre pour que le plan tienne | `{slug}.playbook.json` |
+      | Le **profil d'IA** | jusqu'où creuser pour s'en approcher, donc la prise de risque | `ai_profiles.risk_tolerance` (`.agent/ai.md`) |
+
+      Le playbook dit *ce qu'on cherche*, jamais *quand mulliganer*. Deux profils lisant le même
+      plan doivent pouvoir décider différemment sur la même main — un profil prudent garde une
+      main qui n'atteint pas la cible, un profil agressif la creuse — sans quoi le seuil serait
+      écrit dans le plan et le profil ne servirait à rien. C'est aussi ce qui rend la mesure
+      lisible : `riftbound:mulligan:oracle` chiffre déjà l'écart d'une politique à son plafond, et
+      cet écart devient l'axe sur lequel une prise de risque se compare.
+
+      **Aucun seuil n'est choisi**, ici comme partout : un seuil de ce projet est mesuré ou
+      n'existe pas (`resources/deck-baseline/`). La valeur visée d'un plan est donc une cible
+      lue dans les KPI du deck, et la tolérance du profil se règle contre l'oracle, pas au goût.
 - [ ] Construire les critères **autres que la chaîne** dans `RiftboundSeatPolicyResolver`. Un plan
       qui nomme un critère de combo se replie en silence aujourd'hui ; seul le critère de chaîne
       est câblé, parce que `DerivedChain` est le seul endroit qui produise le critère *et* la
