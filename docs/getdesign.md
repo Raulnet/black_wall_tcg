@@ -8,14 +8,23 @@
 > (`Core\Game\Context\CurrentGame`), le sélecteur de la navbar le fixe et les écrans
 > rattachés à un jeu l'appliquent par défaut. Le rail latéral §9.2, qui l'attendait, devient
 > faisable.
-> Dernière mise à jour : 2026-08-10 — resynchro partielle, en deux passes le même jour : la source
+> Dernière mise à jour : 2026-08-10 — resynchro partielle, en trois passes le même jour : la source
 > a apporté **§15.10bis** (effets de carte) + l'épreuve `card-fx.html`, puis **§12.11** (mise en
-> place) + `setup.html` + la **section 28 du thème**. Le thème a été recopié intégralement — son
+> place) + `setup.html` + la **section 28 du thème**, puis **§12.12** (contrat d'état) +
+> `game-state.html`. Le thème a été recopié intégralement — son
 > diff est purement additif, 128 lignes ajoutées, rien de retiré. Du **texte** de la source,
 > **rien d'autre que ces deux sections n'a été repris** : le reste de sa copie réintroduisait les
 > numéros de règle `r.173 / r.169 / r.160`, le main deck à `40/40`, le trou `194.2.b` refermé et
 > une arborescence `assets/` que ce projet n'a pas ; §12.3 et §19 disent depuis longtemps qu'il
 > faut les rejeter à chaque copie.
+>
+> **§12.12 est une étude, et cinq de ses projections étaient fausses** — le workflow posé sur
+> `Boardgame` plutôt que sur `GameSession`, cinq places de cycle de vie au lieu de trois, une garde
+> métier dans le Core, des routes `/api/game/{id}` que ce projet n'a pas, et une graine
+> hexadécimale accompagnée du `rngDrawCount` retiré en 1.1. Toutes sont corrigées **dans** la
+> section, chacune dans son encadré, et rejoignent la liste des choses à rejeter à chaque copie. Ce
+> qu'elle affirme sur le fond — **deux machines, pas une** — tient et commande l'implémentation.
+> Les deux places écartées (`draft`, `abandoned`) sont nommées dans `.agent/roadmap.md`.
 >
 > **Les symboles ne sont plus une hypothèse** (§2.4bis, étape 12bis) : `public/icons/domains/`
 > et `public/icons/types/` sont en place, `rb-sym.css` et `rb-type.css` sont chargés par
@@ -55,8 +64,8 @@
 > `tools/design/fetch-fonts.py`), et les maquettes servies par l'application :
 > `/design/demo.html`, `/design/home.html`, `/design/deck.html`, `/design/rules.html`,
 > `/design/kpi.html`, `/design/form-kit.html`, `/design/nav-table-kit.html`,
-> `/design/score-rail.html` (la piste de score, §12.9) et `/design/card-fx.html`
-> (les effets de carte, §15.10bis).
+> `/design/score-rail.html` (la piste de score, §12.9), `/design/card-fx.html`
+> (les effets de carte, §15.10bis) et `/design/game-state.html` (le contrat d'état, §12.12).
 > `tools/design/contrast.py` est **absent du dépôt** : la table §3 est reprise telle
 > quelle, non revérifiée ici.
 
@@ -1750,6 +1759,164 @@ maquette la coupe :
 > désactive la moitié d'un composant du thème, indistinguable d'un oubli à la copie suivante.
 > Les variables `--hand-*` gardent leur nom : le thème n'en définit aucune.
 
+### 12.12 Contrat d'état pour le front (§ rule 307-318)
+
+Note d'architecture : **`/design/game-state.html`**. Cette section ne décide pas du moteur — elle
+décide **ce que l'interface a le droit de savoir**, ce qui est un sujet de design.
+
+> **C'est une étude, et elle projetait du code qui n'existe pas.** La source a été écrite en
+> regardant le règlement, pas le dépôt : cinq de ses affirmations nomment une classe, une place ou
+> une route que le code contredit. Elles sont corrigées ci-dessous, chacune dans un encadré comme
+> celui-ci, **et il faut les rejeter à chaque copie** — même consigne que §12.3 et §19. Le fond de
+> la section, lui, tient entièrement : deux machines, pas une.
+
+#### Le verdict : deux machines, deux tempos
+
+Symfony Workflow est le bon outil pour le **cycle de vie** d'une partie, et le mauvais pour la
+**structure du tour**. Les mélanger produit soit un workflow qui explose combinatoirement, soit un
+moteur inutilisable dans la recherche de l'IA.
+
+| | Cycle de vie | Structure du tour |
+|---|---|---|
+| Outil | `state_machine` Symfony Workflow | moteur pur (`enum Phase` + `next()`) |
+| Tempo | quelques transitions par partie | des milliers d'états par décision d'IA |
+| Persistance | une colonne, un index | rien — dérivé de la donnée |
+
+Trois raisons pour lesquelles le tour n'est pas un workflow, et elles viennent du règlement :
+
+- **L'état du tour est un produit, pas un marking** (310). 308.1 dit « *if a Showdown or Combat is
+  in progress* », 309.1 dit « *if a Chain exists* » : deux axes orthogonaux et **dérivés**. Les
+  stocker dans un marking duplique une dérivation, et garantit qu'elle se désynchronisera.
+- **La chaîne est une pile** (325, 337-340). Un Showdown s'imbrique dans un Combat, qui s'imbrique
+  dans une phase. Un state machine n'a ni pile, ni imbrication, ni réentrance : à plat il faudrait
+  un état par combinaison profondeur × phase × axe, et la profondeur n'est pas bornée.
+- **L'IA simule.** Chaque transition Symfony Workflow passe par le conteneur, le `Registry`, un
+  `MarkingStore` et un `EventDispatcher` : parfait à dix transitions par partie, inutilisable à
+  cent mille par décision — et §2.1 des guidelines exige une fonction pure et traçable, qu'un
+  workflow à écouteurs contredit par construction.
+
+Les phases se succèdent dans un ordre fixe et ne se choisissent pas. La seule qui demande quelque
+chose au joueur est **Main**, et 316.5 dit qu'elle « *has no defined structure* » — précisément ce
+qu'un state machine ne sait pas modéliser.
+
+> **La source place le workflow sur `Boardgame`. Il va sur `GameSession`.** Elle écrit
+> `supports: [App\Plugin\Riftbound\Game\Boardgame]` avec `property: status`, et cela ne peut pas
+> fonctionner : `Boardgame` n'est pas une entité Doctrine, rien ne le persiste, et un `marking`
+> dessus vivrait **dans le payload du snapshot** — donc rejoué à chaque relecture. Ce ne serait pas
+> un cycle de vie, ce serait un champ d'état de jeu de plus, exactement ce que l'encadré « ne pas
+> persister les axes de 310 » interdit deux paragraphes plus bas.
+>
+> `GameSession` porte déjà `SessionStatus` persisté, avec l'index `(game_id, status)` et le filtre
+> `?status=` de `/sessions` par-dessus. La machine existe déjà ; elle n'est simplement pas déclarée.
+> Et sa place est dans le **Core** : tout TCG a un montage, une partie en cours et une partie finie,
+> même raisonnement que `banned` et `game_rules` (`.agent/database.md`). Aucun FQCN de plugin dans
+> `config/packages/workflow.yaml`.
+
+> **La source liste cinq places. Il y en a trois.** Elle propose
+> `draft · setup · playing · finished · abandoned` ; les places sont les valeurs que
+> `SessionStatus` porte déjà — `setup`, `in_progress`, `finished`.
+>
+> `playing` est un **renommage** de `in_progress` qui casserait les lignes existantes pour rien.
+> `draft` et `abandoned` n'ont **aucun producteur** : rien ne crée de session avant le montage
+> (`RiftboundStartGameSession` écrit la session *et* le snapshot 0 dans le même geste), et aucun
+> écran n'abandonne. Une place que rien n'atteint, c'est l'état « restreinte » que
+> `.agent/database.md` a explicitement refusé de modéliser dans `card_legality` avant qu'un
+> document le définisse. Les deux sont **nommées et mises de côté** dans `.agent/roadmap.md`, pas
+> oubliées.
+
+> **La garde de `begin_play` est une règle du jeu, elle ne peut pas vivre dans le Core.**
+> `setup → in_progress` se franchit quand **tous les sièges ont résolu leur mulligan** (117), et
+> « ce jeu-là a un mulligan » est une connaissance de plugin. La garde passe donc par une interface
+> taguée par jeu, appelée depuis un écouteur `workflow.*.guard` du Core — une garde qui répond
+> oui/non, jamais un écouteur qui distribue des cartes : c'est l'interdit que pose l'encadré
+> « trois pièges » ci-dessous, et une garde ne le franchit pas.
+
+#### Le front affiche, le moteur décide
+
+Le front **ne reçoit pas un nom d'état pour en déduire ce qui est jouable**. Il reçoit la liste des
+actions légales, calculée côté moteur, et il en rejoue une par son identifiant :
+
+```
+POST /api/sessions/{id}/action   { "seq": 42, "actionId": "a7", "targets": { "0": "u19" } }
+```
+
+C'est le principe de `recherche-de-cartes-par-fonctionnement.md` transposé — « le SQL pré-filtre,
+le moteur décide » devient **« le front affiche, le moteur décide »**. Toute autre répartition
+oblige à réimplémenter en JavaScript la légalité des fenêtres de priorité (312), les restrictions
+Action/Reaction (308.1.a, 309.1.a) et le paiement des coûts composés (444) — donc à maintenir deux
+implémentations des règles, qui divergeront.
+
+`seq` rend l'action idempotente : un numéro périmé renvoie `409`, ce qui tue le double-clic et le
+désordre sans une ligne de logique côté front.
+
+> **La source écrit `/api/game/{id}`. Les routes de ce projet sont `/api/sessions/{id}`.**
+> `GET /api/sessions/{id}/state` existe déjà (`src/Api/GameSessionStateController.php`) et
+> `.agent/routing.md` dit pourquoi le pluriel : c'est la convention réellement suivie par le code
+> écrit depuis (`/api/decks/{id}`, `/api/rules`). Une seconde famille de routes de partie ferait
+> deux façons d'atteindre le même plateau.
+>
+> Même encadré pour la graine du payload : la source écrit `"rngSeed": "0x7F3A9C21"` et
+> `"rngDrawCount": 7`. `rngSeed` est un **entier signé 32 bits** (`GameSession::$rngSeed`, et la
+> colonne est un `INTEGER`), pas une chaîne hexadécimale ; et `rngDrawCount` a été retiré par
+> `Boardgame` **1.1** au profit de `rngOperationCounts`, pour la raison que §12.11 détaille déjà.
+
+#### `awaiting.kind` — vocabulaire fermé, un composant chacun
+
+C'est l'unique champ que l'interface consulte pour savoir **quoi afficher**. Neuf valeurs, et le
+lien avec les composants du système est fixe :
+
+| `kind` | Règle | Quand | Composant |
+|---|---|---|---|
+| `mulligan` | 117 | Mise en place, une fois par siège | Modale `.rb-setup` (§12.11) |
+| `discretionary` | 410.1 | Neutral Open, priorité au joueur | Plateau actif : cartes jouables surlignées + « Passer » |
+| `reaction` | 309.1.a | Closed State | Bandeau de chaîne + fenêtre de réponse restreinte |
+| `showdown` | 308.1.a | Showdown Open, focus au joueur | Plateau restreint aux Action/Reaction |
+| `target` | 756 | Un effet attend ses cibles | `.fx-target` sur les candidats (§15.10bis, famille A) |
+| `pay` | 444 | Un coût composé doit être réglé | Modale de paiement, runes sélectionnables |
+| `order_triggers` | 382 | Plusieurs déclenchements simultanés | Liste réordonnable |
+| `choice` | 750 | Choix modal dans un effet | Modale à options |
+| `none` | — | Tour adverse, IA en calcul | Plateau en lecture seule + indicateur d'attente |
+
+**Un `kind` inconnu du front est une erreur bruyante, pas un repli silencieux.** Même principe que
+les vocabulaires fermés de §4.1 des guidelines : un `default:` qui retomberait sur « plateau en
+lecture seule » masquerait un blocage de partie au lieu de le signaler.
+
+**Chaque attente cite sa règle** (`awaiting.rule`). C'est ce qui permet à l'interface d'afficher une
+puce `.rb-ruleref` (§12.6) à côté de ce qu'elle demande — et de rendre vérifiable le fait que la
+demande est légitime.
+
+> **Les neuf valeurs sont une cible, pas un inventaire — et le moteur ne doit pas prétendre les
+> connaître.** Sept des neuf supposent la pile, la priorité et le combat, qui n'existent pas :
+> `LayersResolver`, `EffectExecutor` et `SearchEngine` ne sont écrits nulle part. Le vocabulaire
+> reste fermé et complet **côté design**, parce que c'est ce qui empêche d'inventer un dixième
+> `kind` en passant ; côté moteur, une valeur qu'aucun code ne produit encore doit lever plutôt que
+> figurer dans un `match` qui ne s'exécute jamais. `mulligan` et `none` sont les deux qui ont un
+> producteur. Même remarque pour `legalActions` : la liste n'a de sens qu'une fois le moteur d'effets
+> écrit — avant, elle ne peut porter que les actions de la 117.
+
+#### Ce que le front n'a pas le droit de savoir
+
+- **Les axes de l'état du tour ne sont pas persistés.** 308.1 et 309.1 sont des **dérivations**. La
+  projection les expose calculés (`state.showdown`, `state.closed`) ; ni la base ni le front ne les
+  stockent.
+- **La représentation interne de la chaîne reste privée.** La projection est un contrat versionné ;
+  si le front connaît la structure du moteur, un refactor du moteur casse l'interface.
+- **Aucun écouteur métier sur le workflow de cycle de vie.** Un `workflow.*.transition` qui
+  distribuerait des cartes rendrait la mise en place non rejouable. Le workflow marque, le moteur
+  agit.
+
+#### Le journal d'événements est la même structure que le replay
+
+La réponse à une action renvoie `events[]` depuis `seq` — ce que le front anime — et c'est exactement
+ce que `SnapshotStore` persiste (§9 de `PROJECT_GUIDELINES.md`). Une seule structure, deux usages :
+si le journal suffit à rejouer une partie, il suffit à animer le plateau. L'inverse n'aurait aucune
+raison d'être vrai, et deux structures divergeraient au premier ajout d'effet.
+
+**Conséquence de design** : les effets de carte de §15.10bis (famille A — état de jeu) sont déclenchés
+**par un événement du journal**, jamais par une déduction du front. Un flash de dégâts qui se joue
+parce que le front a comparé deux états est un flash qui manquera le jour où deux dégâts arrivent
+dans le même lot.
+
 ---
 
 ## 13. Formulaires (archétype D)
@@ -2432,7 +2599,9 @@ public/design/                  → les dix épreuves, ouvrables à /design/*.ht
 ├─ nav-table-kit.html           → navbar et tables (§9.1, §15.2)
 ├─ score-rail.html              → sept traitements de la piste de score (§12.9)
 ├─ card-fx.html                 → seize effets de carte, trois familles (§15.10bis)
-└─ setup.html                   → mise en place de partie, rule 110 (§12.11)
+├─ setup.html                   → mise en place de partie, rule 110 (§12.11)
+└─ game-state.html              → contrat d'état pour le front (§12.12) — **une étude**,
+                                  dont cinq projections sont fausses et corrigées en §12.12
 ```
 
 **Les épreuves sont versionnées — écart assumé avec la source, arbitré le 2026-08-09.** La

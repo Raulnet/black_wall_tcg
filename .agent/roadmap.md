@@ -128,6 +128,51 @@ sont des placeholders vides jusqu'à leur développement effectif.
 
 ---
 
+## Mis de côté — nommé, pas oublié
+
+Ce que la conception a décrit et que le code **n'implémente délibérément pas**, parce que rien ne
+le produirait encore. Écarter est permis, écarter en silence ne l'est pas : c'est la règle que
+`document/deck-analyse/limits.md#mecaniques-ecartees` applique aux mécaniques et que cette section
+applique au moteur de partie. Chaque ligne porte **ce qui la débloquerait**, pour qu'on sache la
+reprendre plutôt qu'avoir à la redécouvrir.
+
+### Cycle de vie de partie (`SessionStatus` + workflow, `docs/getdesign.md` §12.12)
+
+| Écarté | Pourquoi | Ce qui le débloque |
+|---|---|---|
+| Place `draft` | Rien ne crée de session avant son montage : `RiftboundStartGameSession` écrit la session **et** le snapshot 0 dans le même geste, et `POST /api/sessions` la crée complète. | Un écran de création en plusieurs étapes qui persiste avant que les sièges soient arrêtés. |
+| Place `abandoned` | Aucune route, aucun bouton n'abandonne une partie. Une place que rien n'atteint est un état inatteignable de plus dans le `match` de chaque appelant. | Un `POST /api/sessions/{id}/abandon`, ou une purge des parties humaines jamais reprises. |
+| `winnerIndex` renseigné | La colonne existe et rien ne la remplit : la victoire (472) demande le moteur de tour. | La transition `conclude`, donc la fin de partie réelle. |
+
+> Le renommage `in_progress` → `playing` que la maquette propose est **refusé**, pas écarté : il
+> casserait les lignes existantes et l'index `(game_id, status)` pour un synonyme.
+
+### Contrat d'état pour le front (`awaiting.kind`, §12.12)
+
+Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche d'inventer un dixième
+`kind` en passant. Côté moteur, deux valeurs ont un producteur :
+
+- [x] `mulligan` (117) et `none` — la tranche verticale de la règle 117
+- [ ] `discretionary` (410.1), `reaction` (309.1.a), `showdown` (308.1.a), `target` (756),
+      `pay` (444), `order_triggers` (382), `choice` (750)
+
+Les sept supposent la pile, la priorité et le combat, c'est-à-dire `LayersResolver`,
+`EffectExecutor` et `SearchEngine`, qui ne sont écrits nulle part (phase 2.3 et 3.3). Une valeur
+sans producteur **lève** plutôt que de figurer dans un `match` qui ne s'exécute jamais.
+
+- [ ] `legalActions` au-delà de la 117 — même dépendance : la liste n'a de sens qu'une fois le
+      moteur d'effets écrit.
+- [ ] `events[]` dans la réponse d'action — la structure doit être *celle* du replay
+      (`SnapshotStore`), pas une seconde qui lui ressemble ; l'écrire avant le replay produirait
+      exactement les deux structures que §12.12 interdit.
+
+### Structure du tour
+
+- [ ] Règle 118 et la suite (phases, priorité, chaîne). Le moteur de tour est une **fonction pure**,
+      pas un workflow — §12.12 dit pourquoi, et la décision est prise, pas en attente.
+
+---
+
 ## Conventions de suivi
 
 - Une phase n'est démarrée que quand la précédente est testée
