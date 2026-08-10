@@ -23,6 +23,11 @@
  *    rechargement de `GET /state` : c'est le seul chemin par lequel un état atteint l'écran,
  *    y compris ici. Rendre le plateau depuis la réponse de l'action donnerait deux
  *    sérialisations du même plateau, dont une seule serait éprouvée.
+ *
+ * 4. **On ne décide pas depuis le passé.** `?sequence=N` rend un état antérieur, et la projection
+ *    est calculée sur CET état : remonter à un snapshot où un siège devait encore son mulligan
+ *    rouvrait la modale sur une décision déjà prise. Le serveur l'aurait refusée — `seq` périmé,
+ *    `409` — mais proposer une action impossible est le défaut, pas la laisser passer.
  */
 
 /** 117.1 — « up to two cards ». Le compteur l'affiche, il ne le décide pas. */
@@ -58,13 +63,19 @@ let openFor = null;
  *
  * @param {HTMLElement} host   le conteneur vide servi par le gabarit
  * @param {object}      data   le payload de `GET /state`, `state` + `projection`
+ * @param {object}      meta   le `meta` de la même réponse — pour `latestSequence`
  * @param {function}    submit appelé avec l'identifiant d'action choisi
  */
-export function renderMulligan(host, data, submit) {
+export function renderMulligan(host, data, meta, submit) {
     const projection = data.projection;
     if (!projection) {
         // Un jeu sans moteur n'a pas de projection : deux des trois jeux chargés n'ont qu'un
         // règlement. Ce n'est pas une erreur, c'est une partie qui n'existe pas.
+        return close(host);
+    }
+
+    if (meta && projection.seq !== meta.latestSequence) {
+        // Un état antérieur : ce qui y était attendu l'a été, et l'a été il y a longtemps.
         return close(host);
     }
 

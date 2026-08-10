@@ -520,3 +520,44 @@ body.is-chrome-hidden .rb-play-chrome {
    défaut `--hand-inset: 0` sur `.rb-bd-hand`. À spécificité égale, le dernier gagne
    — il faut donc passer devant, pas seulement après. */
 .rb-bd-hand.rb-bd-hand--top { --hand-inset: var(--app-chrome); }
+
+/* Le tour : un highlight léger à la place du liseré de la section 29.
+   -------------------------------------------------------------------------
+   SURCHARGE ASSUMÉE, ET QUI DOIT REMONTER À LA SPEC. Le thème dit le tour par
+   un liseré de 2 px au bord extérieur du BoardPlayer, et argumente contre le
+   halo (§5.3 : les crochets disent « celui-ci », le halo dirait « important »).
+   Le liseré a été jugé trop discret à l'usage — deux traits de 2 px sur un
+   plateau de 900 px de haut se perdent — donc il cède la place à un fond teinté.
+   Tant que la spec ne l'a pas repris, ces règles désactivent la moitié d'un
+   composant du thème : c'est exactement ce que §12.11 met en garde de laisser
+   s'installer, et la raison pour laquelle ce bloc porte son propre pourquoi.
+
+   CE QUI EST CONSERVÉ : la couleur par siège. Elle porte l'information « lequel »
+   — `--rb-info` en haut, `--rb-accent` en bas, comme le liseré qu'elle remplace —
+   et le bandeau écrit le nom en toutes lettres, §17 interdisant que la couleur
+   soit seule à dire quelque chose. Seule la FORME change.
+
+   Fond seulement, aucune géométrie : `.rb-bp` est une grille dont tout dérive de
+   `--bd-h`. Une bordure ou un rembourrage déplacerait le plateau au moment précis
+   où le tour change.
+
+   DEUX SURFACES ET NON UNE, et c'est mesuré : les cases (`.rb-bd__slot`) sont
+   opaques en `--rb-surface-1`, si bien qu'un fond posé sur `.rb-bp` seul ne
+   transparaît que dans les gouttières — `--bd-gap`, soit environ 6 px. Le rendu
+   était un contour diffus, pas un highlight, et donc plus discret encore que le
+   liseré qu'il remplaçait. La teinte porte aussi sur les cases, à un taux plus
+   faible : c'est la moitié de plateau qui se réchauffe, ce qu'on cherchait. */
+.rb-bp.is-turn::before { content: none; }
+
+.rb-bp.is-turn {
+    background: color-mix(in srgb, var(--rb-turn-tint) 16%, transparent);
+}
+
+/* Les cases : la même teinte, posée SUR la surface du thème plutôt qu'à sa place —
+   `--rb-surface-1` reste la base, elle ne fait que virer. */
+.rb-bp.is-turn .rb-bd__slot {
+    background: color-mix(in srgb, var(--rb-turn-tint) 7%, var(--rb-surface-1));
+}
+
+.rb-bp--top.is-turn    { --rb-turn-tint: var(--rb-info); }
+.rb-bp--bottom.is-turn { --rb-turn-tint: var(--rb-accent); }

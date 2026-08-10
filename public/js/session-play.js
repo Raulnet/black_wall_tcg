@@ -180,7 +180,7 @@ async function load(board) {
         render(body.data, body.meta);
         // Après le plateau, jamais avant : la modale se pose par-dessus un état déjà rendu, de
         // sorte que refuser une décision laisse quelque chose de lisible derrière elle.
-        awaiting(body.data);
+        awaiting(body.data, body.meta);
         journal();
     } catch (error) {
         box.textContent = error.message;
@@ -195,14 +195,14 @@ async function load(board) {
  * s'affiche. C'est la règle des vocabulaires fermés (§12.12) : un repli silencieux sur « plateau
  * en lecture seule » masquerait un blocage de partie au lieu de le signaler.
  */
-function awaiting(data) {
+function awaiting(data, meta) {
     const host = document.querySelector('[data-mulligan]');
     if (!host) { return; }
 
     const box = board.parentElement.querySelector('[data-board-error]');
 
     try {
-        renderMulligan(host, data, (actionId) => act(host, data, actionId));
+        renderMulligan(host, data, meta, (actionId) => act(host, data, actionId));
     } catch (error) {
         host.hidden = true;
         box.textContent = error.message;
