@@ -23,6 +23,10 @@
         <span class="rb-label" data-status>loading</span>
         <span class="rb-label" data-turn></span>
         <span class="rb-label" data-phase></span>
+        {# Rule 304 — qui prend le tour. Dit en toutes lettres et pas seulement marqué sur le
+           plateau : « à qui le tour » est la première question qu'on pose en reprenant une
+           partie, et une couleur seule ne se lit pas sans avoir appris la convention. #}
+        <span class="rb-label rb-label--turn" data-turn-player></span>
         <span class="rb-label" data-sequence></span>
         <span class="rb-label ms-auto" data-opponent-hand></span>
         {# Mode spectateur / débogage : la main adverse est cachée par la règle, pas par

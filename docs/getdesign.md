@@ -1606,6 +1606,15 @@ compare la géométrie réelle aux valeurs de la spec et marque les écarts. C'e
 une mise en page, de `contrast.py` pour la palette (§3) — une vérification exécutable plutôt
 qu'une affirmation. Toute future maquette à géométrie contrainte devrait en porter une.
 
+> **Composant manquant relevé à l'usage : le Turn Player (rule 304).** §12.9 spécifie le plateau,
+> ses zones et la piste de score, et ne dit **rien** de qui prend le tour — ni `.rb-bd`, ni
+> `.rb-bp*`, ni les cases n'ont d'état « c'est à lui ». C'est pourtant la première question qu'on
+> pose en reprenant une partie. Le dépôt le rend en attendant, dans `app.css` : un liseré
+> `--rb-primary` sur le bord **extérieur** du BoardPlayer (le plateau étant symétrique par
+> rotation de 180°, c'est le même bord physique des deux côtés) et un libellé en toutes lettres
+> dans le bandeau — §17 interdisant que la couleur porte seule une information. À spécifier à la
+> source plutôt qu'à laisser s'installer.
+
 ### 12.10 Fiche d'édition et fiche de jeu
 
 Archétype B minimal : en-tête d'objet + compteurs + liste des cartes de l'édition (archétype A

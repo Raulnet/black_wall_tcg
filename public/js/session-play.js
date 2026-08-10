@@ -293,6 +293,7 @@ function header(data, meta) {
     text('[data-status]', data.status);
     text('[data-turn]', `T${data.turn}`);
     text('[data-phase]', data.phase ?? '');
+    text('[data-turn-player]', `au tour de ${nameOf(data, data.state.turnPlayerIndex)}`);
     // Un écran qui regarde le passé doit le dire : sans ce rang, une partie reprise depuis
     // un état ancien serait indistinguable de la partie en cours.
     text('[data-sequence]', `snapshot ${data.sequence} of ${meta.latestSequence}`);
@@ -403,16 +404,43 @@ function seat(side, player, data) {
 
     const section = board.querySelector(`[data-seat="${side}"]`);
     section.setAttribute('aria-label', describe(info, player, data));
+
+    /* Rule 304 — le Turn Player. Le marquer sur le siège plutôt que seulement dans le bandeau :
+       c'est le plateau qu'on regarde en jouant, et une information de tour qui n'existe que dans
+       un coin de chrome est une information qu'on relit à chaque fois au lieu de la voir.
+
+       ATTENTION à ce que cela dit vraiment : `turnPlayerIndex` est posé à la construction et ne
+       bouge que par `Boardgame::advanceToNextTurn()`, que RIEN n'appelle encore. Le marqueur est
+       donc exact et immobile — il désigne le premier joueur (115) tant que le moteur de tour
+       n'existe pas. Ne pas en conclure que le plateau suit les tours. */
+    section.classList.toggle('is-turn', player.index === data.state.turnPlayerIndex);
+}
+
+/*
+ * Le nom d'un siège — une seule définition, parce que trois endroits le demandent : le bandeau,
+ * l'étiquette accessible du siège et le résumé. L'ordre est celui de `GameSessionSeat::label()`,
+ * et le deck vient en dernier : dans un miroir, il donne deux fois le même libellé.
+ */
+function nameOf(data, index) {
+    const info = data.seats.find((candidate) => candidate.position === index);
+    const player = data.state.players.find((candidate) => candidate.index === index);
+
+    return info?.name ?? player?.displayName ?? `siège ${index}`;
 }
 
 function describe(info, player, data) {
-    const parts = [info?.name ?? player.displayName ?? `Seat ${player.index}`];
+    const name = nameOf(data, player.index);
+    const parts = [name];
 
     if (info) {
         parts.push(info.controller === 'cpu' ? `CPU — ${info.behaviour}` : 'Human');
-        if (info.deck) { parts.push(info.deck); }
+        // Le deck seulement s'il n'est pas déjà le nom : un siège sans nom saisi prend celui de
+        // sa liste, et l'ajouter à nouveau donnait « Annie Proving Grounds · CPU · Annie Proving
+        // Grounds ». C'est le cas que l'ordre de `GameSessionSeat::label()` annonce.
+        if (info.deck && info.deck !== name) { parts.push(info.deck); }
     }
     if (data.state.firstPlayerIndex === player.index) { parts.push('joue en premier'); }
+    if (data.state.turnPlayerIndex === player.index) { parts.push('à son tour'); }
 
     return parts.join(' · ');
 }
@@ -539,6 +567,7 @@ function summarise(data, meta) {
 
     document.getElementById('board-state').textContent = [
         `Tour ${data.turn}, phase ${data.phase ?? '—'}, snapshot ${data.sequence} sur ${meta.latestSequence}.`,
+        `Au tour de ${nameOf(data, state.turnPlayerIndex)}.`,
         `Seuil de victoire ${victory} — ${standing}.`,
         seats,
         `Champs de bataille : ${fields}.`,
