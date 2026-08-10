@@ -509,11 +509,11 @@ body.is-chrome-hidden .rb-play-chrome {
 .rb-bp--top .rb-bd__res { top: 0; left: 0; }
 .rb-bp--bottom .rb-bd__res { bottom: 0; right: 0; }
 
-/* La main a son propre composant et ses propres réglages : `public/css/rb-hand.css`,
+/* La main a son propre composant et ses propres réglages : `public/css/rb-bd-hand.css`,
    chargé par la seule vue qui l'utilise. Une seule chose la relie à cette page :
    le bandeau, sous lequel la main d'en face doit passer — d'où `--app-chrome`.
 
-   Deux classes et non une : `rb-hand.css` est chargé APRÈS `app.css` et pose son
-   défaut `--hand-inset: 0` sur `.rb-hand`. À spécificité égale, le dernier gagne
+   Deux classes et non une : `rb-bd-hand.css` est chargé APRÈS `app.css` et pose son
+   défaut `--hand-inset: 0` sur `.rb-bd-hand`. À spécificité égale, le dernier gagne
    — il faut donc passer devant, pas seulement après. */
-.rb-hand.rb-hand--top { --hand-inset: var(--app-chrome); }
+.rb-bd-hand.rb-bd-hand--top { --hand-inset: var(--app-chrome); }

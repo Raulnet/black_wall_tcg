@@ -5,7 +5,7 @@
  * normalise, et écrit quatre nombres dans les variables CSS de l'élément. Toute l'apparence —
  * couleurs, opacités, saturation, amplitude de l'inclinaison, vitesse de la dérive — est dans
  * `rb-foil.css`, et s'y règle sans toucher à ce fichier. C'est le même partage que
- * `hand.js` / `rb-hand.css` : le JS place, la feuille de style compose.
+ * `hand.js` / `rb-bd-hand.css` : le JS place, la feuille de style compose.
  *
  * Deux conséquences directes :
  *

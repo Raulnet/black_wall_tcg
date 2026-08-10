@@ -1,11 +1,23 @@
 /* ============================================================================
- * `.rb-hand` — la main en éventail.
+ * `.rb-bd-hand` — la main en éventail.
  *
- * Composant NEUF : `theme-neon-rift.css` ne connaît pas la main (§12.9 la renvoie
- * au « HUD du joueur, sous le plateau » sans la dessiner). Il vit donc dans son
- * propre fichier, comme `rb-sym.css` et `rb-type.css`, plutôt que dans `app.css`
+ * Composant NEUF : `theme-neon-rift.css` ne dessine pas la main du plateau (§12.9
+ * la renvoie au « HUD du joueur, sous le plateau » sans la poser). Il vit donc dans
+ * son propre fichier, comme `rb-sym.css` et `rb-type.css`, plutôt que dans `app.css`
  * qui est réservé aux rares ajustements applicatifs — et surtout pas dans le
  * thème, qui se resynchronise et perdrait tout ce qu'on y écrirait.
+ *
+ * `rb-bd-hand` et non `rb-hand`, renommé le 2026-08-10 : la section 28 du thème
+ * (mise en place, §12.11) a pris `.rb-hand` / `.rb-hand__card` pour la main de
+ * QUATRE cartes du mulligan — flex, cartes de 120 px, bandeau « ÉCARTÉE ». Deux
+ * composants sans rapport sous un nom, et pas seulement en théorie : le thème est
+ * chargé avant ce fichier, mais sa règle `.rb-hand__card:hover { transform:
+ * translateY(-6px) }` (spécificité 0,1,1) l'emportait sur le `transform` de
+ * `.rb-hand__card` ici (0,1,0), donc survoler une carte de la main D'EN FACE — la
+ * seule qui ne soit pas `.rb-hand--interactive` — lui faisait perdre sa place dans
+ * l'éventail. C'est le dépôt qui cède le nom, pas le thème : la main du plateau est
+ * un composant du plateau, donc de la famille `.rb-bd*`, et le thème ne s'édite pas.
+ * Les variables `--hand-*` gardent leur nom : le thème n'en définit aucune.
  *
  * Il ne rend PAS les cartes : `.rb-bd__face` / `.rb-bd__img` du thème s'en
  * chargent, ici comme sur le plateau. Ce fichier ne pose que la géométrie de
@@ -34,10 +46,10 @@
 @property --hand-max-rotation { syntax: '<angle>'; inherits: true; initial-value: 16deg; }
 @property --hand-angle-step   { syntax: '<angle>'; inherits: true; initial-value: 5deg; }
 
-.rb-hand {
+.rb-bd-hand {
     /* ---- Les seuls réglages à toucher -----------------------------------
      * Tout le reste en dérive, y compris le calcul JS qui lit ces valeurs.
-     * Les surcharger sur `.rb-hand--top` / `--bottom` suffit à donner deux
+     * Les surcharger sur `.rb-bd-hand--top` / `--bottom` suffit à donner deux
      * mains de tailles différentes.
      *
      * `--hand-scale` est le raccourci : un seul nombre agrandit la carte, le
@@ -81,7 +93,7 @@
 /* La main qu'on tient est la seule qu'on lise vraiment : +50 %. L'échelle porte
    sur la carte ET sur tout ce qui en dérive — recouvrement, arc, élévation —
    donc l'éventail garde exactement la même forme, en plus grand. */
-.rb-hand--bottom {
+.rb-bd-hand--bottom {
     --hand-scale: 1.5;
     /* Remontée de 30 % de la carte : les cartes rasaient le bas de l'écran et il
        fallait les survoler pour les lire. Avec `--hand-peek: 0.6`, la main passe
@@ -93,7 +105,7 @@
     transform: translateX(-50%);
 }
 
-.rb-hand--top {
+.rb-bd-hand--top {
     top: calc(
         var(--hand-card-height) * (var(--hand-peek) - 1 + var(--hand-lift)) + var(--hand-inset));
     transform: translateX(-50%);
@@ -104,9 +116,9 @@
  * se lire comme « je baisse ma main », pas comme un élément qui s'efface.
  * Jamais `display: none` — il n'y aurait rien à animer.
  */
-.rb-hand.is-hidden { opacity: 0; pointer-events: none; }
-.rb-hand--bottom.is-hidden { transform: translateX(-50%) translateY(115%); }
-.rb-hand--top.is-hidden { transform: translateX(-50%) translateY(-115%); }
+.rb-bd-hand.is-hidden { opacity: 0; pointer-events: none; }
+.rb-bd-hand--bottom.is-hidden { transform: translateX(-50%) translateY(115%); }
+.rb-bd-hand--top.is-hidden { transform: translateX(-50%) translateY(-115%); }
 
 /* ---- Une carte -----------------------------------------------------------
  * Position et rotation viennent du JS par `--x`, `--y`, `--rot`, `--z`. Le CSS
@@ -117,7 +129,7 @@
  * l'agrandissement au survol pousse alors la carte vers l'intérieur de l'écran
  * plutôt que hors de lui.
  */
-.rb-hand__card {
+.rb-bd-hand__card {
     position: absolute;
     top: 0;
     left: 50%;
@@ -137,11 +149,11 @@
     will-change: transform;
 }
 
-.rb-hand--top .rb-hand__card { transform-origin: 50% 0; }
+.rb-bd-hand--top .rb-bd-hand__card { transform-origin: 50% 0; }
 
 /* La profondeur vient de l'ombre portée, pas d'un dégradé : les cartes se
    détachent les unes des autres alors qu'elles se chevauchent. */
-.rb-hand__card .rb-bd__face {
+.rb-bd-hand__card .rb-bd__face {
     width: 100%;
     height: 100%;
     aspect-ratio: auto;                     /* la boîte fait déjà le 5/7 */
@@ -157,8 +169,8 @@
  * raison d'être du positionnement absolu — un `display: flex` réarrangerait la
  * ligne entière à chaque survol.
  */
-.rb-hand--interactive .rb-hand__card:hover,
-.rb-hand--interactive .rb-hand__card:focus-visible {
+.rb-bd-hand--interactive .rb-bd-hand__card:hover,
+.rb-bd-hand--interactive .rb-bd-hand__card:focus-visible {
     z-index: 60;
     transform:
         translateX(var(--x, 0px))
@@ -167,12 +179,12 @@
         scale(var(--hand-hover-scale));
 }
 
-.rb-hand--interactive .rb-hand__card:hover .rb-bd__face,
-.rb-hand--interactive .rb-hand__card:focus-visible .rb-bd__face {
+.rb-bd-hand--interactive .rb-bd-hand__card:hover .rb-bd__face,
+.rb-bd-hand--interactive .rb-bd-hand__card:focus-visible .rb-bd__face {
     filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--rb-void) 88%, transparent));
 }
 
-.rb-hand__card:focus-visible {
+.rb-bd-hand__card:focus-visible {
     outline: 2px solid var(--rb-primary);
     outline-offset: 2px;
 }
@@ -183,24 +195,24 @@
  * quand ils arriveront — chacun ne touche que la bordure, l'opacité ou le
  * halo, jamais le `transform`, qui appartient au calcul de l'éventail.
  */
-.rb-hand__card--playable .rb-bd__face { border-color: var(--rb-success); }
+.rb-bd-hand__card--playable .rb-bd__face { border-color: var(--rb-success); }
 
-.rb-hand__card--unplayable { opacity: .55; }
-.rb-hand__card--unplayable .rb-bd__face { filter: grayscale(.6); }
+.rb-bd-hand__card--unplayable { opacity: .55; }
+.rb-bd-hand__card--unplayable .rb-bd__face { filter: grayscale(.6); }
 
-.rb-hand__card.is-selected { z-index: 70; }
-.rb-hand__card.is-selected .rb-bd__face {
+.rb-bd-hand__card.is-selected { z-index: 70; }
+.rb-bd-hand__card.is-selected .rb-bd__face {
     border-color: var(--rb-primary);
     box-shadow: var(--rb-glow-primary);
 }
 
-.rb-hand__card.is-dragging { opacity: .4; pointer-events: none; }
+.rb-bd-hand__card.is-dragging { opacity: .4; pointer-events: none; }
 
 /* ---- Mouvement -----------------------------------------------------------
  * Le registre du thème est mécanique (§2.5) : on coupe le mouvement quand le
  * système le demande, on ne le ralentit pas.
  */
 @media (prefers-reduced-motion: reduce) {
-    .rb-hand,
-    .rb-hand__card { transition-duration: 1ms; }
+    .rb-bd-hand,
+    .rb-bd-hand__card { transition-duration: 1ms; }
 }

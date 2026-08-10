@@ -84,11 +84,11 @@
         un geste, pas un compromis permanent sur la taille des cartes.
 
         La main adverse est cachée par la RÈGLE (108.7, 128), pas par une limite technique :
-        seul son compte est public. `rb-hand--top` la rend dos visible et l'éventail inversé.
+        seul son compte est public. `rb-bd-hand--top` la rend dos visible et l'éventail inversé.
     #}
-    <div class="rb-hand rb-hand--top" data-hand="p2" aria-hidden="true"></div>
+    <div class="rb-bd-hand rb-bd-hand--top" data-hand="p2" aria-hidden="true"></div>
 
-    <div class="rb-hand rb-hand--bottom" data-hand="p1"
+    <div class="rb-bd-hand rb-bd-hand--bottom" data-hand="p1"
          role="list" aria-label="Votre main"></div>
 
     {# La MÊME modale que la fiche de deck, pas une seconde : `H` sur la carte survolée
@@ -99,7 +99,7 @@
 {% block stylesheets %}
     {{ parent() }}
     {# Composant hors thème, chargé par la seule vue qui en a l'usage. #}
-    <link href="/css/rb-hand.css" rel="stylesheet">
+    <link href="/css/rb-bd-hand.css" rel="stylesheet">
 {% endblock %}
 
 {% block javascripts %}

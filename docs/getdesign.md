@@ -1,18 +1,21 @@
 # Guide de design — thème *Neon Rift* (Bootstrap 5.3)
 
 > État : **socle implémenté** — étapes 1–8, 8bis, 11–13, 12bis, 13qua et 13ter du plan §18.
-> Restent ouverts : le rail latéral (§9.2), le **plateau** (§12.9, étape 13qui), les onglets
-> secondaires de la fiche de deck (§9.4, §12.3), la recherche par besoin (§11) et les petits
-> multiples par domaine (§12.4).
+> Restent ouverts : le rail latéral (§9.2), le **plateau** (§12.9, étape 13qui), la **mise en
+> place** (§12.11, étape 13sex), les onglets secondaires de la fiche de deck (§9.4, §12.3), la
+> recherche par besoin (§11) et les petits multiples par domaine (§12.4).
 > Le **jeu courant** de §8.2 n'est plus une hypothèse : il est en session
 > (`Core\Game\Context\CurrentGame`), le sélecteur de la navbar le fixe et les écrans
 > rattachés à un jeu l'appliquent par défaut. Le rail latéral §9.2, qui l'attendait, devient
 > faisable.
-> Dernière mise à jour : 2026-08-10 — resynchro partielle : la source a apporté §15.10bis
-> (effets de carte) et l'épreuve `card-fx.html`, **rien d'autre n'a été repris**. Le reste de
-> sa copie réintroduisait les numéros de règle `r.173 / r.169 / r.160`, le main deck à `40/40`,
-> le trou `194.2.b` refermé et une arborescence `assets/` que ce projet n'a pas ; §12.3 et §19
-> disent depuis longtemps qu'il faut les rejeter à chaque copie.
+> Dernière mise à jour : 2026-08-10 — resynchro partielle, en deux passes le même jour : la source
+> a apporté **§15.10bis** (effets de carte) + l'épreuve `card-fx.html`, puis **§12.11** (mise en
+> place) + `setup.html` + la **section 28 du thème**. Le thème a été recopié intégralement — son
+> diff est purement additif, 128 lignes ajoutées, rien de retiré. Du **texte** de la source,
+> **rien d'autre que ces deux sections n'a été repris** : le reste de sa copie réintroduisait les
+> numéros de règle `r.173 / r.169 / r.160`, le main deck à `40/40`, le trou `194.2.b` refermé et
+> une arborescence `assets/` que ce projet n'a pas ; §12.3 et §19 disent depuis longtemps qu'il
+> faut les rejeter à chaque copie.
 >
 > **Les symboles ne sont plus une hypothèse** (§2.4bis, étape 12bis) : `public/icons/domains/`
 > et `public/icons/types/` sont en place, `rb-sym.css` et `rb-type.css` sont chargés par
@@ -1600,6 +1603,153 @@ Archétype B minimal : en-tête d'objet + compteurs + liste des cartes de l'édi
 imbriqué). Aucune mise en page spécifique — s'il faut en inventer une, c'est qu'on a un besoin
 qui n'est pas décrit ici.
 
+### 12.11 Mise en place de partie (rule 110)
+
+Maquette : **`/design/setup.html`**. Composants : `.rb-setup`, `.rb-steps`, `.rb-draw`,
+`.rb-seed`, `.rb-hand`, `.rb-houserule` (section 28 du thème).
+
+#### Le constat qui commande tout
+
+La séquence de la règle 110 fait huit étapes. **Une seule porte une décision.**
+
+| Règle | Étape | Nature | Interface |
+|---|---|---|---|
+| 101 | Légalité du deck | Contrôle | Aucune — **modale seulement si ça échoue** |
+| 111-112 | Legend et Champion en zone | Automatique | Sur le plateau, animée |
+| 113 · 485.5 | Battlefield | **Aléatoire** | Modale de révélation |
+| 114 | Mélange des deux decks | Automatique | Sur le plateau, animée |
+| 115 | Ordre du tour | **Aléatoire** | Modale de révélation |
+| 116 | Pioche de 4 | Automatique | Sur le plateau, animée |
+| **117** | **Mulligan** | **DÉCISION** | **Modale interactive — la seule** |
+| 118 | Début | Automatique | Récapitulatif, un bouton |
+
+> **Une modale par décision, jamais par étape.** Une boîte de dialogue dont le seul bouton est
+> « OK » est un ralentisseur, pas une interface. Les étapes automatiques se jouent **sur le
+> plateau**, pas derrière un voile : le joueur voit sa Legend se poser et ses decks se mélanger.
+
+**Les huit numéros ci-dessus ont été relus dans `RiftboundCoreRules_en_EN.md` le 2026-08-10**,
+et cette fois la source était juste — 113, 114, 115, 116, 117.1, 117.3, 485.5 et 485.7 disent
+exactement ce qu'elle leur fait dire. Le contrôle reste obligatoire à chaque resynchro : §12.3
+porte la trace de la fois où il ne l'a pas été.
+
+#### Deux écarts avec le règlement, à ne pas implémenter par réflexe
+
+**Le battlefield n'est pas choisi, il est tiré.** 485.5 : « *Each player **randomly selects** one
+(1) of their three Battlefields* ». Le choix a eu lieu au **deck-building** — trois battlefields
+dans la liste (103.4) — pas au lancement. Une modale « choisissez votre battlefield »
+implémenterait une règle qui n'existe pas.
+
+> Précision qui n'est pas dans la source, et qui compte le jour où un second mode arrive :
+> **c'est le mode qui rend ce tirage aléatoire, pas le jeu.** 486.5 (1v1 Match) écrit
+> « *selects* » là où 485.5 écrit « *randomly selects* » — même geste, décision du joueur dans un
+> cas, tirage dans l'autre. Ce projet ne couvre que le Duel, donc l'affirmation tient ; elle
+> cesserait de tenir telle quelle en mode Match. À noter aussi que 485.4.a dit « *chosen during
+> setup* » quand 485.5 dit « *randomly selects* » : le règlement se contredit dans son propre
+> mode, et c'est 485.5, la règle de Setup, qui décrit le geste.
+
+**Personne ne choisit qui commence.** 115 : « *Determine Turn Order using any fair random
+method* ». Le mode Duel ne redéfinit aucun First Player — 485.1 à 485.7 couvrent le nombre de
+joueurs, le Victory Score, les battlefields, le format et le First Turn Process, rien d'autre
+(vérifié) — alors même que 115.1.a prévoit qu'un mode puisse le faire. Ce que le Duel donne, c'est
+une Rune supplémentaire au **second** joueur lors de sa première Channel Phase (485.7) : la
+compensation du mode, **à la place** du choix. La convention « le gagnant du tirage choisit de
+commencer » vient d'autres jeux.
+
+Si cette convention est voulue quand même, elle doit être un **paramètre de mode déclaré comme
+règle maison** (`.rb-houserule`), jamais un comportement par défaut. C'est le principe §2.3 de
+`PROJECT_GUIDELINES.md` appliqué à l'interface : une hypothèse non adossée à un numéro de règle
+s'affiche comme telle.
+
+#### Chaque étape porte son numéro de règle
+
+Le rail `.rb-steps` affiche `101 · 111-112 · 485.5 · 114 · 115 · 116 · 117 · 118`. Une mise en
+place qui ne dit pas d'où vient chaque étape est une mise en place qu'on ne peut pas vérifier —
+et c'est précisément le moment où une erreur d'implémentation se fige pour toute la partie.
+L'étape qui demande une décision est marquée `·choix` : on distingue ce qu'on subit de ce qu'on
+décide avant même d'y arriver.
+
+#### Un tirage se constate, il ne se contemple pas
+
+Le joueur n'a **aucune agence** sur 485.5 ni sur 115 : le résultat est déjà calculé quand la
+modale s'ouvre. D'où trois règles :
+
+1. **Animation bornée à 600 ms et interruptible au clic.** Faire patienter devant un résultat
+   acquis est du temps volé — et le bouton « Passer l'animation » est visible, pas caché.
+2. **Les écartés restent affichés, atténués** (`.is-out`). On doit voir ce qui n'a *pas* été tiré,
+   sinon le tirage n'est pas vérifiable.
+3. **Le tiré porte les crochets d'angle** (§5.3), pas un halo : les crochets disent « celui-ci »,
+   un halo dirait « important ».
+
+#### La graine est affichée dès la mise en place
+
+Trois des quatre sources d'aléa du jeu tombent ici — ordre du tour (115), sélection du
+battlefield (485.5), mélange des deux decks (114). `.rb-seed` affiche la graine sur chaque écran
+de la séquence.
+
+Ce n'est pas du décor de développeur : c'est **la promesse de déterminisme du projet rendue
+visible** plutôt qu'affirmée, et c'est ce qui rend la partie rejouable à l'identique (§9 de
+`PROJECT_GUIDELINES.md`). Une mise en place qui cache sa graine produit des parties non
+reproductibles sans que personne ne le remarque.
+
+> **La source nomme un champ qui n'existe plus.** Elle écrit « `.rb-seed` affiche `rngSeed` et
+> `rngDrawCount` » ; `rngDrawCount` a été retiré par `Boardgame` **1.1**, qui l'a remplacé par
+> `rngOperationCounts` — un compteur **par opération nommée**, parce que `randomizerFor('shuffle:…')`
+> dérive un flux propre à chaque opération. C'est ce qui permet à un snapshot de reprendre sans que
+> personne ait à compter combien d'aléa un mélange a consommé. `rngSeed`, lui, existe bien et vit
+> sur `GameSession`. L'écran affiche donc **une graine et un compteur par opération**, ou la graine
+> seule — jamais un compteur global de tirages, qui donnerait un nombre faux.
+
+#### Le mulligan, seule décision
+
+- Quatre cartes, **jusqu'à deux** écartées (117.1), le compteur `n / 2` toujours visible.
+- **« Écartée » n'est pas « défaussée ».** 117.1 dit *set aside* et 117.3 *Recycle* : les cartes
+  reviennent au fond du deck. La carte écartée reste donc **affichée et marquée**, elle ne
+  disparaît pas — et le libellé dit « Recyclées », jamais « défaussées ».
+- Le bouton primaire porte l'action réelle : « Garder cette main » à zéro, « Mulligan de *n* »
+  sinon. Jamais « Valider », qui ne dit pas ce qui va se passer.
+
+#### Le récapitulatif n'est pas une politesse
+
+L'étape 118 ne demande rien, mais elle existe pour qu'on puisse **vérifier la mise en place avant
+qu'elle devienne irréversible** : battlefield tiré, premier joueur, taille du mulligan, et la Rune
+supplémentaire de 485.7 attribuée au bon joueur. C'est le dernier point où une erreur se rattrape
+sans rejouer la partie.
+
+#### Ce que le moteur fait déjà, et où l'écran se branche
+
+§12.11 arrive **après** le code, pas avant, et la séquence est déjà découpée exactement là où la
+maquette la coupe :
+
+- `RiftboundStartGameSession` — le service que la commande `riftbound:game:init` **et**
+  `POST /api/sessions` traversent tous les deux — joue 110 → **116** et s'arrête là. Le snapshot 0
+  est donc l'état « quatre cartes en main, rien de décidé » : précisément l'entrée de la modale de
+  mulligan. `SessionStatus::Setup` est un état **fini** pour ce qu'il prétend être.
+- **117 est une étape de la partie**, appliquée siège par siège sur un `Boardgame` relu depuis un
+  snapshot. C'est ce qui rend la modale possible : une mise en place qui aurait pris la décision
+  à la place du joueur n'aurait pas été sa partie.
+- **118 est hors périmètre** aujourd'hui. Le récapitulatif ci-dessus est donc le premier écran de
+  la séquence qui n'a encore rien derrière lui.
+- Un siège CPU ne voit jamais cette modale : son `behaviour` nomme une `MulliganPolicy` résolue à
+  la création. L'écran de mise en place est la vue d'un siège **humain** ; les autres sièges y
+  sont un résultat, pas une attente.
+
+> **`.rb-hand` appartient au mulligan — le plateau a cédé le nom (2026-08-10).** La section 28 du
+> thème définit `.rb-hand` / `.rb-hand__card` pour la main de quatre cartes de cet écran : flex,
+> cartes de 120 px, bandeau « ÉCARTÉE ». Le dépôt utilisait **les mêmes noms** depuis la veille
+> pour un composant sans rapport — la main en éventail du plateau, `position: fixed` avec ses
+> cartes en `position: absolute` placées par `hand.js`. Ce n'était pas une gêne théorique : le
+> thème est chargé avant, mais sa règle `.rb-hand__card:hover { transform: translateY(-6px) }`
+> (spécificité 0,1,1) l'emportait sur le `transform` de `.rb-hand__card` du dépôt (0,1,0), donc
+> survoler une carte de la main **d'en face** — la seule qui ne soit pas `.rb-hand--interactive` —
+> lui faisait perdre sa place dans l'éventail ; `cursor: pointer` y fuitait aussi.
+>
+> Le composant du dépôt s'appelle donc **`.rb-bd-hand`** (`public/css/rb-bd-hand.css`), ce qui est
+> aussi le nom juste : la main du plateau est un composant du plateau, famille `.rb-bd*` de §12.9.
+> C'est le dépôt qui cède, jamais le thème — il se resynchronise, il ne s'édite pas
+> (`.agent/frontend.md`) — et la neutraliser dans `app.css` aurait produit une surcharge qui
+> désactive la moitié d'un composant du thème, indistinguable d'un oubli à la copie suivante.
+> Les variables `--hand-*` gardent leur nom : le thème n'en définit aucune.
+
 ---
 
 ## 13. Formulaires (archétype D)
@@ -2177,6 +2327,7 @@ Ordonné par rendement décroissant. Chaque étape est visible isolément — ne
 | 12bis | Symboles : filière §2.4bis, `rb-type.css`, icône `Rune` manquante | Débloque la colonne « Type » et les filtres |
 | 13 | Fiche de deck : squelette, légalité, colonne collante, graphes (§12.3-12.4) | L'écran de travail principal |
 | 13bis | Rendu du texte de règles (§12.2) | Le composant le plus délicat, à faire une fois le reste stable |
+| 13sex | Mise en place : `.rb-setup`, rail d'étapes, tirages, mulligan (§12.11) | Sans elle le plateau démarre déjà joué — et le moteur s'arrête déjà à 116, donc l'écran a son point d'accroche |
 | 13qui | Plateau : `.rb-bd*`, résumé accessible, Rune Pool (§12.9) | L'écran de jeu — hors shell, à traiter isolément |
 | 13qua | Analyse : page des 27 KPI, tiroir, bandeau d'horizon (§12.7) | Rend l'analyse consultable au-delà des 4 KPI de tête |
 | 13ter | Règlement : navigateur + point de règle + puces `.rb-ruleref` (§12.5-12.6) | Rend vérifiable chaque contrainte affichée ailleurs |
@@ -2209,7 +2360,8 @@ public/
 │  ├─ rb-sym.css               → §2.4bis, socle commun des symboles
 │  ├─ rb-type.css              → §15.5bis, famille de symboles de type
 │  ├─ rb-foil.css              → §15.10bis, le seul effet de carte rendu (famille C, foil)
-│  ├─ rb-hand.css              → la main du plateau (§12.9)
+│  ├─ rb-bd-hand.css           → la main en éventail du plateau (§12.9) ; PAS .rb-hand, qui est
+│  │                             la main de mulligan du thème (§12.11)
 │  ├─ rb-domain.css            → NON chargé : le thème définit déjà .rb-domain (cf. base.html.twig)
 │  └─ fonts.css                → @font-face auto-hébergés (Rajdhani, Inter, JetBrains Mono)
 ├─ fonts/                      → .woff2, sous-ensemble latin (9 fichiers, 236 Ko)
@@ -2219,7 +2371,7 @@ public/
 ├─ js/navbar.js                → raccourci « / » vers la recherche globale (§9.5)
 ├─ js/card-foil.js             → les nombres du foil §15.10bis (--foil-*), rien d'autre
 ├─ favicon.svg                 → chamfer §5.2, tokens void + primary
-└─ design/                     → les neuf épreuves, ouvrables à /design/*.html (détail plus bas)
+└─ design/                     → les dix épreuves, ouvrables à /design/*.html (détail plus bas)
 
 templates/
 ├─ base.html.twig              → data-bs-theme + ordre de chargement §7.1
@@ -2270,7 +2422,7 @@ docs/getdesign.md              → ce document
 ```
 
 ```
-public/design/                  → les neuf épreuves, ouvrables à /design/*.html
+public/design/                  → les dix épreuves, ouvrables à /design/*.html
 ├─ demo.html                    → kitchen-sink de validation visuelle (16 sections)
 ├─ home.html                    → écran d'accueil de référence (§8.4)
 ├─ deck.html                    → fiche de deck de référence (§12.3-12.4)
@@ -2279,7 +2431,8 @@ public/design/                  → les neuf épreuves, ouvrables à /design/*.h
 ├─ form-kit.html                → catalogue des contrôles de formulaire (§13.6)
 ├─ nav-table-kit.html           → navbar et tables (§9.1, §15.2)
 ├─ score-rail.html              → sept traitements de la piste de score (§12.9)
-└─ card-fx.html                 → seize effets de carte, trois familles (§15.10bis)
+├─ card-fx.html                 → seize effets de carte, trois familles (§15.10bis)
+└─ setup.html                   → mise en place de partie, rule 110 (§12.11)
 ```
 
 **Les épreuves sont versionnées — écart assumé avec la source, arbitré le 2026-08-09.** La
@@ -2357,6 +2510,19 @@ Marquées comme telles plutôt qu'implémentées comme réglées (principe §2.3
   **comment le dessiner** : il faut un troisième état, contesté, distinct de la victoire et
   distinct du repos, que ni `.is-won-p1` / `.is-won-p2` ni le mot « FIN » ne savent porter.
   À traiter dans l'étape 13qui, sans éditer le thème.
+- **Choix du premier joueur** (§12.11) — 115 impose un tirage aléatoire, 115.1.a autorise un mode
+  à le redéfinir, et le Duel (485.1-485.7) **ne le redéfinit pas** : il compense le second joueur
+  par une Rune (485.7). La convention « le gagnant du tirage choisit » n'a donc aucun ancrage ici.
+  Si elle est retenue, c'est comme paramètre de mode déclaré règle maison, et il faudra décider si
+  485.7 s'applique encore — une compensation qui survit à la disparition de ce qu'elle compensait
+  serait un avantage net offert au second joueur.
+- ~~**Nom du composant `.rb-hand`**~~ (§12.11) — **tranché le 2026-08-10** : le nom reste au thème
+  (main de mulligan) et le dépôt a renommé la sienne en **`.rb-bd-hand`**, `public/css/rb-bd-hand.css`.
+  Détail et spécificités en cause dans l'encadré de §12.11. Ce qu'il faut en retenir au-delà du
+  cas : **un composant inventé dans le dépôt sous un préfixe `.rb-` peut se faire prendre son nom
+  à la resynchro suivante**, sans conflit et sans avertissement — le thème gagne toujours, et le
+  seul signe avant-coureur est une règle qui se met à s'appliquer là où on ne l'attendait pas.
+  Un nom neuf gagne à porter la famille à laquelle il appartient (`.rb-bd*` pour le plateau).
 - **Seuils de coloration des KPI** (§15.3, §12.7) — tranché côté modèle : `KPI_INDEX.md` interdit
   toute couleur tant qu'aucun seuil n'existe, et le seul seuil légitime aujourd'hui
   (`consistencyThreshold`) est une hypothèse d'appelant affichée dans le bandeau de paramètres.

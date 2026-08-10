@@ -2650,3 +2650,131 @@ tr:focus-within .rb-rowactions .btn,
 .rb-bd__rail--seg .rb-bd__tick.is-head {
   color: var(--rb-void); font-size: calc(var(--bd-h) * 17 / 900); }
 .rb-bd__rail--seg .rb-bd__tick > span { position: relative; z-index: 1; }
+
+/* ============================================================================
+ * 28. MISE EN PLACE DE PARTIE (§12.11)
+ *
+ * Séquence rule 110 : 111 Legend · 112 Champion · 113 Battlefields ·
+ * 114 mélanges · 115 ordre du tour · 116 pioche de 4 · 117 mulligan · 118 début.
+ *
+ * Constat qui commande tout : sur ces huit étapes, **une seule porte une
+ * décision** — le mulligan (117). Le reste est automatique ou aléatoire.
+ * D'où la règle : UNE MODALE PAR DÉCISION, jamais par étape.
+ * ========================================================================== */
+
+.rb-setup {
+  position: fixed; inset: 0; z-index: 1080;
+  display: grid; place-items: center;
+  padding: var(--rb-sp-6);
+  background: color-mix(in srgb, var(--rb-void) 88%, transparent);
+  backdrop-filter: blur(2px);
+}
+.rb-setup__panel {
+  width: min(920px, 100%);
+  max-height: calc(100dvh - 64px);
+  overflow: auto;
+  background: var(--rb-surface-1);
+  border: 1px solid var(--rb-line-strong);
+  border-left: 3px solid var(--rb-primary);
+  clip-path: var(--rb-cut-path-md);
+  padding: var(--rb-sp-6);
+}
+.rb-setup__head { display: flex; align-items: baseline; gap: var(--rb-sp-3); margin-bottom: var(--rb-sp-2); }
+.rb-setup__title { font-family: var(--rb-font-chrome); font-weight: 700; font-size: 1.5rem; margin: 0; }
+.rb-setup__lead { color: var(--rb-text-muted); max-width: 64ch; margin: 0 0 var(--rb-sp-5); }
+.rb-setup__foot { display: flex; align-items: center; gap: var(--rb-sp-3);
+  margin-top: var(--rb-sp-6); padding-top: var(--rb-sp-4);
+  border-top: 1px solid var(--rb-line); }
+
+/* --- Rail d'étapes -------------------------------------------------------
+   Chaque étape porte SON NUMÉRO DE RÈGLE. Une mise en place qui ne dit pas
+   d'où vient chaque étape est une mise en place qu'on ne peut pas vérifier. */
+.rb-steps { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: var(--rb-sp-5); }
+.rb-step {
+  flex: 1 1 96px; min-width: 0;
+  display: grid; gap: 2px;
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  background: var(--rb-surface-1);
+  border-top: 2px solid var(--rb-line);
+}
+.rb-step__n { font-family: var(--rb-font-mono); font-size: var(--rb-fs-label); color: var(--rb-text-dim); }
+.rb-step__l { font-family: var(--rb-font-chrome); font-weight: 600; font-size: var(--rb-fs-sm);
+  text-transform: uppercase; letter-spacing: var(--rb-track-btn); color: var(--rb-text-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb-step.is-done    { border-top-color: var(--rb-line-strong); }
+.rb-step.is-done    .rb-step__l { color: var(--rb-text-muted); }
+.rb-step.is-current { border-top-color: var(--rb-primary); background: var(--rb-surface-2); }
+.rb-step.is-current .rb-step__l { color: var(--rb-primary); }
+/* Une étape qui demande une décision se distingue de celles qu'on subit. */
+.rb-step.is-choice .rb-step__n::after { content: " ·choix"; color: var(--rb-info); }
+
+/* --- Tirage aléatoire ----------------------------------------------------
+   Aucune agence : le joueur ne choisit pas, il constate. L'animation est donc
+   BORNÉE et interruptible — faire attendre devant un résultat déjà calculé
+   est du temps volé. */
+.rb-draw { display: flex; flex-wrap: wrap; gap: var(--rb-sp-4); justify-content: center; }
+.rb-draw__item { position: relative; display: grid; gap: var(--rb-sp-2); justify-items: center;
+  transition: opacity var(--rb-dur-base) var(--rb-ease); }
+.rb-draw__item.is-rolling { animation: rb-roll 90ms steps(1, end) infinite alternate; }
+@keyframes rb-roll { from { opacity: .35; } to { opacity: 1; } }
+/* Écartées : atténuées, jamais retirées — on doit voir ce qui n'a pas été tiré. */
+.rb-draw__item.is-out { opacity: .22; filter: saturate(.2); }
+.rb-draw__item.is-picked::after {
+  content: ""; position: absolute; inset: -6px; pointer-events: none;
+  border: 2px solid var(--rb-primary);
+  --m: linear-gradient(#000,#000) top left / 20px 20px no-repeat,
+       linear-gradient(#000,#000) top right / 20px 20px no-repeat,
+       linear-gradient(#000,#000) bottom left / 20px 20px no-repeat,
+       linear-gradient(#000,#000) bottom right / 20px 20px no-repeat;
+  -webkit-mask: var(--m); mask: var(--m);
+}
+.rb-draw__cap { font-family: var(--rb-font-chrome); font-weight: 600; font-size: var(--rb-fs-label);
+  text-transform: uppercase; letter-spacing: var(--rb-track-label); color: var(--rb-text-muted); }
+
+/* --- Graine du générateur ------------------------------------------------
+   Trois des quatre sources d'aléa du jeu tombent ici : ordre du tour (115),
+   battlefield (485.5), mélanges (114). Afficher la graine, c'est ce qui rend
+   la partie rejouable — et c'est la promesse de déterminisme du projet. */
+.rb-seed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rb-sp-2);
+  padding: var(--rb-sp-2) var(--rb-sp-3);
+  background: var(--rb-surface-3);
+  border-left: 3px solid var(--rb-info);
+  font-family: var(--rb-font-mono); font-size: var(--rb-fs-sm); }
+.rb-seed__k { color: var(--rb-text-dim); }
+.rb-seed__v { color: var(--rb-info); }
+
+/* --- Mulligan : la seule vraie décision ---------------------------------- */
+.rb-hand { display: flex; gap: var(--rb-sp-3); justify-content: center; flex-wrap: wrap; }
+.rb-hand__card { position: relative; cursor: pointer; background: none; border: 0; padding: 0;
+  transition: transform var(--rb-dur-fast) var(--rb-ease); }
+.rb-hand__card:hover { transform: translateY(-6px); }
+.rb-hand__card:focus-visible { outline: 2px solid var(--rb-primary); outline-offset: 3px; }
+.rb-hand__card img { display: block; width: 120px; aspect-ratio: 5/7; object-fit: cover;
+  border: 1px solid var(--rb-line-strong); clip-path: var(--rb-cut-path-sm); }
+/* Mise à l'écart : la carte reste visible et marquée, elle ne disparaît pas —
+   117.1 dit « set aside », pas « discard ». */
+.rb-hand__card.is-set-aside img { opacity: .4; filter: saturate(.25); }
+.rb-hand__card.is-set-aside::after {
+  content: "ÉCARTÉE"; position: absolute; left: 0; right: 0; top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 0; text-align: center;
+  background: var(--rb-void); border-block: 1px solid var(--rb-warning);
+  font-family: var(--rb-font-chrome); font-weight: 700; font-size: 10px;
+  letter-spacing: var(--rb-track-label); color: var(--rb-warning);
+}
+.rb-mull__count { font-family: var(--rb-font-mono); color: var(--rb-text-muted); }
+.rb-mull__count.is-max { color: var(--rb-warning); }
+
+/* --- Conséquence de mode ------------------------------------------------- */
+.rb-consequence { display: flex; gap: var(--rb-sp-3); align-items: baseline;
+  padding: var(--rb-sp-3);
+  background: var(--rb-surface-1);
+  border-left: 3px solid var(--rb-info);
+  font-size: var(--rb-fs-sm); }
+
+/* --- Règle maison : ce qui n'est PAS dans le règlement -------------------- */
+.rb-houserule { display: flex; gap: var(--rb-sp-3); align-items: baseline;
+  padding: var(--rb-sp-3);
+  background: color-mix(in srgb, var(--rb-warning) 8%, transparent);
+  border-left: 3px solid var(--rb-warning);
+  font-size: var(--rb-fs-sm); }

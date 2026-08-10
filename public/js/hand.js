@@ -4,7 +4,7 @@
  * Module GÉNÉRIQUE : il ne connaît ni Riftbound, ni le plateau, ni la forme d'une carte. Il
  * reçoit une liste de données opaques et une fonction qui sait en rendre une, et il place le
  * résultat. C'est ce qui permet au moteur de le réutiliser pour un autre jeu — la seule
- * chose qu'il impose est la classe `.rb-hand__card` sur ce qu'il positionne.
+ * chose qu'il impose est la classe `.rb-bd-hand__card` sur ce qu'il positionne.
  *
  * Trois responsabilités, délibérément séparées :
  *
@@ -94,8 +94,8 @@ export class PlayerHand {
         this.revealed = revealed;
         this.cards = [];
 
-        this.root.classList.add('rb-hand');
-        this.root.classList.toggle('rb-hand--interactive', interactive);
+        this.root.classList.add('rb-bd-hand');
+        this.root.classList.toggle('rb-bd-hand--interactive', interactive);
 
         // Une seule mesure par trame, quel que soit le nombre d'événements : la largeur
         // disponible n'a de valeur qu'une fois la mise en page faite.
@@ -125,7 +125,7 @@ export class PlayerHand {
 
         this.cards.forEach((card, index) => {
             const node = this.renderCard(card, index, this);
-            node.classList.add('rb-hand__card');
+            node.classList.add('rb-bd-hand__card');
             node.dataset.handIndex = String(index);
             this.root.append(node);
         });
