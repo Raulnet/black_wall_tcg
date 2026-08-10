@@ -1,15 +1,21 @@
 {#
     Paginator of the collection views.
 
-    Takes a `CardPage`-shaped object as `pager`, the `route` to link to and the query
-    `params` to carry over — the current filters, so walking the pages never silently drops
-    them. Disabled edges are rendered as `<span>`: a link that goes nowhere is still
-    clickable, and a keyboard reaches it.
+    Takes a `ResultPage` as `pager`, the `route` to link to and the query `params` to carry
+    over — the current filters, so walking the pages never silently drops them. Disabled
+    edges are rendered as `<span>`: a link that goes nowhere is still clickable, and a
+    keyboard reaches it.
+
+    `label` names what is being paged, for the screen reader that meets two paginators on
+    one page. It defaults to cards because this partial was written for them, and a default
+    that lies about the content is worse than a generic one — so callers paging anything
+    else pass their own.
 #}
 {% set params = params|default({}) %}
+{% set label = label|default('Card') %}
 
 {% if pager.pageCount > 1 %}
-    <nav aria-label="Card pagination">
+    <nav aria-label="{{ label }} pagination">
         <ul class="pagination mb-0 flex-wrap">
             <li class="page-item {{ pager.hasPrevious ? '' : 'disabled' }}">
                 {% if pager.hasPrevious %}

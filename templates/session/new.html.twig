@@ -14,6 +14,9 @@
                 <li class="breadcrumb-item">
                     <a href="{{ path('app_game_show', { id: game.id }) }}">{{ game.name }}</a>
                 </li>
+                <li class="breadcrumb-item">
+                    <a href="{{ path('app_session_index', { game: game.id }) }}">Games played</a>
+                </li>
                 <li class="breadcrumb-item active" aria-current="page">New game</li>
             </ol>
         </nav>
@@ -28,9 +31,15 @@
             présente avant l'erreur. Les deux sièges sont deux groupes de la même colonne et
             non deux colonnes côte à côte — l'ordre de tabulation doit rester celui de la
             lecture.
+
+            `data-viewer` porte le compte connecté : un siège humain EST ce compte-là, le
+            formulaire n'a donc rien à envoyer à ce sujet (la route lit l'utilisateur de la
+            requête) et cette valeur ne sert qu'à l'écrire à l'écran. Un champ « joueur » serait
+            un champ qu'on pourrait mentir.
         #}
         <form class="rb-form-column" id="session-form" novalidate
-              data-endpoint="{{ path('api_session_create') }}">
+              data-endpoint="{{ path('api_session_create') }}"
+              data-viewer="{{ app.user.username ?? app.user.userIdentifier }}">
 
             <div class="alert alert-danger" role="alert" data-form-error hidden></div>
 
@@ -63,10 +72,18 @@
                                 <label class="btn btn-outline-primary btn-sm"
                                        for="controller-{{ seat }}-cpu">CPU</label>
                             </div>
+                            {#
+                                Deux aides et non une : la première dit la règle, la seconde dit
+                                l'état — qui tient CE siège-ci. §13.1 veut l'aide sous le champ et
+                                avant l'erreur, donc c'est ici que « c'est vous » se lit, pas dans
+                                une alerte qui n'apparaîtrait qu'après un refus.
+                            #}
                             <p class="form-text">
                                 A human seat is asked for its decisions; a CPU seat answers with
-                                the behaviour named below.
+                                the behaviour named below. Only one seat can be human — picking
+                                Human here hands the other seat to a CPU.
                             </p>
+                            <p class="form-text" data-seat-owner hidden></p>
                         </div>
 
                         <div class="mb-3">
@@ -106,6 +123,12 @@
                             <input type="text" class="form-control" id="name-{{ seat }}"
                                    maxlength="64" data-name
                                    placeholder="Defaults to the deck name">
+                            {# L'ordre est celui de `GameSessionSeat::label()` : nom saisi, puis
+                               compte, puis deck. Le deck est le pire des trois — un miroir donne
+                               deux fois le même libellé — d'où son rang. #}
+                            <p class="form-text">
+                                A human seat otherwise shows your account; a CPU seat shows its deck.
+                            </p>
                         </div>
                     </fieldset>
                 {% endfor %}

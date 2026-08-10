@@ -1,0 +1,270 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Games played{% endblock %}
+
+{% block body %}
+    {# Même contrat que les listes de cartes et de decks : le sélecteur refiltre la liste,
+       il ne la quitte pas. #}
+    {{ include('_navbar.html.twig', {
+        active: 'game', currentGame: game, gameRoute: 'app_session_index', gameClearable: true,
+    }) }}
+
+    <main class="container py-5">
+        {#
+            En-tête §8.3 : titre, compteur, métadonnées, actions — toujours dans cet ordre. Le
+            compteur porte le total FILTRÉ, qui est ce que la liste montre. Pas de « N of TOTAL »
+            ici, contrairement aux cartes : le total absolu d'un corpus est un repère stable
+            (1 181 cartes), celui des parties change à chaque manche jouée et ne dit rien.
+        #}
+        <div class="rb-pagehead">
+            <h1 class="rb-pagehead__title">Games played</h1>
+            <span class="rb-pagehead__count">{{ page.total }}</span>
+            <div class="rb-pagehead__meta">
+                {% if game %}<span class="rb-label">{{ game.name }}</span>{% endif %}
+            </div>
+            {#
+                Démarrer une partie demande d'être connecté : un siège humain EST un compte
+                (`GameSessionSeat::$user`), donc une partie anonyme aurait un joueur que rien ne
+                nomme. Le bouton mène au jeu courant quand il y en a un ; sinon à la liste des
+                jeux, qui est là qu'on choisit lequel jouer.
+            #}
+            <div class="rb-pagehead__actions">
+                {% if app.user %}
+                    <a class="btn btn-primary btn-sm"
+                       href="{{ game ? path('app_session_new', { id: game.id }) : path('app_game_index') }}">
+                        New game
+                    </a>
+                {% else %}
+                    <a class="btn btn-secondary btn-sm" href="{{ path('app_login') }}">Log in to play</a>
+                {% endif %}
+            </div>
+        </div>
+
+        {#
+            Formulaire GET simple : les critères vivent dans la query string, donc une liste
+            filtrée reste un signet, et « mes parties » est l'URL `?user=<mon id>` plutôt qu'un
+            état implicite du navigateur.
+        #}
+        <form method="get" action="{{ path('app_session_index') }}" class="card mb-4">
+            <div class="card-body">
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <label class="form-label" for="filter-game">Game</label>
+                        <select class="form-select" id="filter-game" name="game">
+                            <option value="0">All games</option>
+                            {% for candidate in games %}
+                                <option value="{{ candidate.id }}"
+                                        {{ filter.gameId == candidate.id ? 'selected' : '' }}>
+                                    {{ candidate.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    {#
+                        Trois états et pas un de plus : c'est tout ce que le Core distingue sans
+                        ouvrir un payload qui appartient au plugin. « À quelle phase en est-elle »
+                        est dans le snapshot, et un filtre par phase remettrait de la règle de jeu
+                        dans une requête générique.
+                    #}
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <label class="form-label" for="filter-status">State</label>
+                        <select class="form-select" id="filter-status" name="status">
+                            {% for value, label in constant('App\\Core\\Session\\Query\\SessionListFilter::STATUSES') %}
+                                <option value="{{ value }}" {{ filter.status == value ? 'selected' : '' }}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-md-2">
+                        <label class="form-label" for="filter-players">Seats</label>
+                        <select class="form-select" id="filter-players" name="players">
+                            {% for value, label in constant('App\\Core\\Session\\Query\\SessionListFilter::PLAYERS') %}
+                                <option value="{{ value }}" {{ filter.players == value ? 'selected' : '' }}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    {#
+                        La liste ne propose que les joueurs qui tiennent réellement un siège :
+                        offrir un compte qui n'a jamais joué serait offrir un filtre dont on sait
+                        déjà qu'il ne rend rien. « (me) » est un repère, pas une valeur à part —
+                        c'est le même identifiant, donc l'URL reste partageable telle quelle.
+                    #}
+                    <div class="col-12 col-sm-6 col-md-2">
+                        <label class="form-label" for="filter-user">Player</label>
+                        <select class="form-select" id="filter-user" name="user">
+                            <option value="">Anyone</option>
+                            {% for player in players %}
+                                <option value="{{ player.id }}" {{ filter.userId == player.id ? 'selected' : '' }}>
+                                    {{ player.username ?? player.email }}{{ app.user and player.id == app.user.id ? ' (me)' : '' }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-md-2">
+                        <label class="form-label" for="filter-sort">Order by</label>
+                        <select class="form-select" id="filter-sort" name="sort">
+                            {% for value, label in constant('App\\Core\\Session\\Query\\SessionListFilter::SORTS') %}
+                                <option value="{{ value }}" {{ filter.sort == value ? 'selected' : '' }}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Apply filters</button>
+                        {% if filter.isActive %}
+                            {# `game: 0` : sans paramètre, le jeu courant se réappliquerait (§8.2). #}
+                            <a class="btn btn-outline-secondary"
+                               href="{{ path('app_session_index', { game: 0 }) }}">Reset</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        {#
+            Table §15.2, cas A pour la navigation : le lien est dans la première colonne. Une
+            ligne entièrement cliquable tuerait la sélection de texte des noms de joueur.
+            La date est triable et porte `aria-sort` ; c'est la seule colonne qui l'est, une
+            partie n'ayant ni nom ni rang à trier.
+        #}
+        {% set dateSort = filter.sort == 'recent' ? 'oldest' : 'recent' %}
+        <div class="rb-table-wrap rb-table-wrap--auto">
+            <table class="table rb-table">
+                <caption class="visually-hidden">Games, all games together</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Game</th>
+                        <th scope="col">Seats</th>
+                        <th scope="col">State</th>
+                        <th scope="col" class="rb-num">Seed</th>
+                        <th scope="col" class="rb-num">Snapshots</th>
+                        <th scope="col"
+                            aria-sort="{{ filter.sort == 'oldest' ? 'ascending' : 'descending' }}">
+                            <a class="rb-th-sort"
+                               href="{{ path('app_session_index', filter.toQuery|merge({ sort: dateSort })) }}">
+                                Started
+                            </a>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for session in page.items %}
+                        <tr>
+                            <td>
+                                <a class="rb-cell-link" href="{{ path('app_session_play', { id: session.id }) }}">
+                                    {{ session.game.name }} <span class="rb-unit">#{{ session.id }}</span>
+                                </a>
+                            </td>
+                            <td>
+                                {#
+                                    Un siège par ligne, dans l'ordre de sa position — cet ordre EST
+                                    sa place dans l'état de la partie, donc le mélanger mentirait.
+                                    Ce qu'un siège affiche est ce qui le distingue : qui décide, et
+                                    avec quoi. Le comportement d'un CPU est nommé parce qu'une
+                                    partie mesurée doit pouvoir dire quelle stratégie l'a jouée.
+                                #}
+                                <div class="d-flex flex-column gap-1">
+                                    {% for seat in session.seats %}
+                                        <span>
+                                            {% if seat.human %}
+                                                <span class="badge text-bg-primary">Human</span>
+                                            {% else %}
+                                                <span class="badge text-bg-secondary">CPU</span>
+                                            {% endif %}
+                                            {{ seat.label ?? 'Unnamed seat' }}
+                                            {% if seat.behaviour %}
+                                                <span class="rb-keyword">{{ seat.behaviour }}</span>
+                                            {% endif %}
+                                            {% if seat.deck and seat.label != seat.deck.name %}
+                                                <a class="rb-unit" href="{{ path('app_deck_show', { id: seat.deck.id }) }}">
+                                                    {{ seat.deck.name }}
+                                                </a>
+                                            {% endif %}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-body-secondary">No seat recorded</span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            <td>
+                                {#
+                                    « Set up » n'est pas un état à moitié écrit : une session
+                                    s'arrête TOUJOURS à la règle 116, le mulligan étant une
+                                    décision de joueur. C'est un état terminal pour ce qu'il
+                                    prétend être, donc il n'est pas rendu comme un avertissement.
+                                #}
+                                {% set states = {
+                                    'setup': 'text-bg-secondary',
+                                    'in_progress': 'text-bg-info',
+                                    'finished': 'text-bg-success',
+                                } %}
+                                <span class="badge {{ states[session.status.value] ?? 'text-bg-secondary' }}">
+                                    {{ session.status.value|replace({'_': ' '}) }}
+                                </span>
+                                {% if session.winnerIndex is not null %}
+                                    <span class="rb-unit">seat {{ session.winnerIndex }} won</span>
+                                {% endif %}
+                            </td>
+                            {# La graine reproduit la manche : elle se lit, se copie et se recolle
+                               dans le formulaire de création. C'est pour ça qu'elle est en mono. #}
+                            <td class="rb-num">{{ session.rngSeed }}</td>
+                            <td class="rb-num">{{ snapshotCounts[session.id]|default(0) }}</td>
+                            <td><time datetime="{{ session.createdAt|date('c') }}">
+                                {{ session.createdAt|date('Y-m-d H:i') }}
+                            </time></td>
+                        </tr>
+                    {% else %}
+                        {# Le `thead` reste affiché : il dit ce que la table contiendrait. #}
+                        <tr>
+                            <td colspan="6">
+                                {% if filter.isActive %}
+                                    <div class="rb-empty rb-empty--filtered">
+                                        <p class="rb-empty__title">No game matches</p>
+                                        <p class="rb-empty__text">
+                                            The filters above narrowed the list to nothing.
+                                        </p>
+                                        <a class="btn btn-primary"
+                                           href="{{ path('app_session_index', { game: 0 }) }}">Clear the filters</a>
+                                    </div>
+                                {% else %}
+                                    <div class="rb-empty">
+                                        <p class="rb-empty__title">No game played yet</p>
+                                        <p class="rb-empty__text">
+                                            Start one from a game that has an engine, or mount one
+                                            from the command line.
+                                        </p>
+                                        <code class="rb-empty__cmd">php bin/console riftbound:game:init --deck1=… --deck2=…</code>
+                                    </div>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page.total > 0 %}
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4">
+                <span class="rb-pagination-range">
+                    {{ page.firstRank }}–{{ page.lastRank }} of {{ page.total }}
+                </span>
+                {{ include('_pagination.html.twig', {
+                    pager: page, route: 'app_session_index', params: filter.toQuery, label: 'Game'
+                }) }}
+            </div>
+        {% endif %}
+    </main>
+
+    <footer class="container border-top py-4">
+        <p class="text-body-secondary mb-0">Black Wall TCG — personal R&amp;D project.</p>
+    </footer>
+{% endblock %}

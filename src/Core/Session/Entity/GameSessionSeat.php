@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Session\Entity;
 
 use App\Core\Deck\Entity\Deck;
+use App\User\Entity\User;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -75,6 +76,27 @@ class GameSessionSeat
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Deck $deck = null;
+
+    /**
+     * **Qui** tient ce siège, quand c'est quelqu'un de connu.
+     *
+     * `$controller` dit qu'un humain décide ; cette colonne dit **lequel**, et les deux sont
+     * nécessaires : `GameSession::$winnerIndex` est déjà un index et non un `User` parce qu'un
+     * siège CPU n'a aucune ligne dans `user`. La question « quelles sont mes parties ? » ne se
+     * répond donc pas depuis la session, seulement depuis ses sièges.
+     *
+     * **Nullable, et pas seulement par prudence.** Trois cas la laissent vide, tous légitimes :
+     * un siège CPU (la question ne se pose pas), une partie montée par `{jeu}:game:init` (une
+     * ligne de commande n'a personne d'authentifié), et une partie dont le joueur a été supprimé
+     * — d'où le `SET NULL`, même contrat que `$deck` : une partie survit à ce qui l'a produite.
+     *
+     * Ce que le Core n'impose pas ici : qu'un siège humain **ait** un utilisateur. La contrainte
+     * existe, mais elle appartient au chemin HTTP (`Api\GameSessionController`), qui est le seul
+     * à disposer d'une identité — l'écrire en `NOT NULL` interdirait la commande.
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?User $user = null;
 
     public function getId(): ?int
     {
@@ -153,8 +175,36 @@ class GameSessionSeat
         return $this;
     }
 
+    public function getUser(): ?User
+    {
+        return $this->user;
+    }
+
+    public function setUser(?User $user): static
+    {
+        $this->user = $user;
+
+        return $this;
+    }
+
     public function isHuman(): bool
     {
         return $this->controller === SeatController::Human;
+    }
+
+    /**
+     * Le nom à afficher pour ce siège, dans l'ordre où il devient informatif.
+     *
+     * Un nom saisi l'emporte, puis le joueur connecté, puis le deck. Ce dernier est le pire des
+     * trois et c'est pour cela qu'il est en dernier : un miroir donne deux fois le même libellé.
+     * Aucun repli n'invente de nom — un siège CPU anonyme reste `null`, ce que la vue rend comme
+     * l'absence qu'il est.
+     */
+    public function label(): ?string
+    {
+        return $this->displayName
+            ?? $this->user?->getUsername()
+            ?? $this->user?->getEmail()
+            ?? $this->deck?->getName();
     }
 }

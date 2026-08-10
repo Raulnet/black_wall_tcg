@@ -31,6 +31,10 @@
                     <a class="btn btn-primary btn-sm"
                        href="{{ path('app_session_new', { id: game.id }) }}">New game</a>
                 {% endif %}
+                {# Les parties déjà jouées, ce jeu-ci seulement. Le lien vaut aussi pour les jeux
+                   sans moteur : la liste y est simplement vide, ce qui est la réponse juste. #}
+                <a class="btn btn-secondary btn-sm"
+                   href="{{ path('app_session_index', { game: game.id }) }}">Browse games</a>
                 <a class="btn btn-secondary btn-sm"
                    href="{{ path('app_card_index', { game: game.id }) }}">Browse cards</a>
                 <a class="btn btn-secondary btn-sm"

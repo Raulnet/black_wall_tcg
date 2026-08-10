@@ -23,7 +23,8 @@ Le HTML rendu utilise Bootstrap 5.3 comme unique librairie de design — voir
 | `GET /rules`       | RuleController     | Navigateur de règlement        |
 | `GET /rules/{index}` | RuleController   | Fiche d'une règle (`103.2.b`)  |
 | `GET /deck`        | DeckController     | Shell du deck builder          |
-| `GET /games/{id}/sessions/new` | SessionController | Créer une partie      |
+| `GET /sessions`    | SessionController  | Liste des parties (**écrite**) |
+| `GET /games/{id}/sessions/new` | SessionController | Créer une partie (**auth**) |
 | `GET /sessions/{id}` | SessionController | Shell de la partie (**écrit**) |
 | `GET /replay/{id}` | ReplayController   | Shell d'analyse de partie      |
 
@@ -56,6 +57,31 @@ de cette mémorisation (des listes implicitement filtrées) et c'est là qu'il s
 Conséquence à ne pas oublier en écrivant un lien : **`path('app_card_index')` ne vide plus
 la liste de ses critères**, puisque l'absence de `game` signifie désormais « applique le
 contexte ». Un bouton « tout effacer » et la croix d'une puce doivent passer `game: 0`.
+
+### Lire une partie est public, en démarrer une demande un compte
+
+`/sessions` liste **toutes** les parties, sans authentification : une partie jouée est un
+résultat de mesure, et ce projet publie ses mesures. Elle liste donc aussi celles de
+`{jeu}:game:init`, qui n'ont pas de joueur — les cacher ferait d'elle une vue partielle sans
+le dire, alors que son filtre « joueur » les écarte quand on n'en veut pas.
+
+La **création** est l'inverse, et la raison n'est pas la protection d'une écriture : un siège
+humain *est* un compte (`game_session_seats.user_id`), donc une partie créée par un anonyme
+aurait un joueur que rien ne nomme. Le refus est écrit deux fois, et différemment à dessein :
+
+| Route | Refus | Pourquoi cette forme |
+|---|---|---|
+| `GET /games/{id}/sessions/new` | `IsGranted` → redirection `/login` | c'est un écran HTML |
+| `POST /api/sessions` | `401` JSON `UNAUTHENTICATED`, écrit à la main | un `IsGranted` déclencherait le point d'entrée du pare-feu `form_login`, donc une **redirection** que `fetch()` suivrait pour finir par parser du HTML |
+
+Deux conséquences sur le payload de `POST /api/sessions`, toutes deux vérifiées par un test :
+
+- **le joueur ne s'envoie pas.** Le siège humain reçoit l'utilisateur de la requête ; un champ
+  que le client remplirait serait un champ qu'on pourrait mentir ;
+- **un seul siège humain**, refusé en `422`. Deux demanderaient un hotseat (une interface
+  capable de cacher une main à quelqu'un qui regarde le même écran) ou un multijoueur, dont
+  aucun n'existe. **Zéro reste valide** : c'est une partie CPU contre CPU, ce que la mesure
+  produit. La commande n'est pas concernée — elle n'authentifie personne, et c'est son usage.
 
 **Le règlement fait exception, et c'est délibéré.** `/rules` porte bien un `?game=`, mais le
 jeu n'y est pas un critère : c'est l'identité du document. Un contexte vide n'y donne donc

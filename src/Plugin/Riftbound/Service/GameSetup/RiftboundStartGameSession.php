@@ -104,7 +104,10 @@ final readonly class RiftboundStartGameSession
                     ->setController($seat->controller)
                     ->setBehaviour($seat->behaviour)
                     ->setDisplayName($seat->displayName)
-                    ->setDeck($seat->deck),
+                    ->setDeck($seat->deck)
+                    // Recopié tel quel, sans être exigé : seul le chemin HTTP connaît une
+                    // identité, et la commande monte des parties dont aucun siège n'en a.
+                    ->setUser($seat->user),
             );
         }
 

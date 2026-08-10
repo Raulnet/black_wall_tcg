@@ -11,6 +11,16 @@
  * l'écran, pas une décision de la partie. La graine reproduit les mélanges, pas
  * l'appariement des listes — et le deck tiré est nommé dans la partie qui suit, donc rien
  * n'est caché.
+ *
+ * **Le joueur n'est pas dans le payload**, et ce n'est pas un oubli : un siège humain est le
+ * compte authentifié de la requête, que la route lit elle-même. Un champ que ce formulaire
+ * enverrait serait un champ qu'on pourrait mentir — démarrer une partie au nom de quelqu'un
+ * d'autre. `data-viewer` ne sert donc qu'à l'écrire à l'écran.
+ *
+ * **Un seul siège humain**, tenu ici ET refusé par la route. La règle est celle de la route
+ * (voir `Api\GameSessionController`, « un seul humain ») ; ce qu'on fait ici n'est que la
+ * rendre impossible à enfreindre plutôt qu'à découvrir après l'envoi — deux sièges humains
+ * demanderaient soit un hotseat, soit un multijoueur, dont aucun n'existe.
  */
 
 const form = document.getElementById('session-form');
@@ -24,14 +34,17 @@ function wire(form) {
         // Le champ « comportement » n'a de sens que pour un siège CPU. Le masquer plutôt que
         // le désactiver : un champ grisé se lit comme quelque chose qu'on pourrait débloquer.
         for (const radio of seat.querySelectorAll('[data-controller]')) {
-            radio.addEventListener('change', () => toggleBehaviour(seat));
+            radio.addEventListener('change', () => {
+                claimHumanSeat(form, seat);
+                refresh(form);
+            });
         }
 
         const behaviour = seat.querySelector('[data-behaviour]');
         behaviour?.addEventListener('change', () => describeBehaviour(seat));
-
-        toggleBehaviour(seat);
     }
+
+    refresh(form);
 
     form.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -39,11 +52,49 @@ function wire(form) {
     });
 }
 
+/**
+ * Passer un siège en Humain rend l'autre à la machine.
+ *
+ * Le geste vaut mieux qu'un refus : quelqu'un qui coche « Humain » sur le second siège dit
+ * qu'il veut jouer CELUI-LÀ, pas qu'il veut deux humains. Déplacer le siège humain fait donc
+ * ce qui a été demandé, là où une alerte ferait défaire un clic.
+ */
+function claimHumanSeat(form, changed) {
+    if (controllerOf(changed) !== 'human') {
+        return;
+    }
+
+    for (const seat of form.querySelectorAll('[data-seat]')) {
+        if (seat !== changed && controllerOf(seat) === 'human') {
+            seat.querySelector('[data-controller][value="cpu"]').checked = true;
+        }
+    }
+}
+
+function refresh(form) {
+    for (const seat of form.querySelectorAll('[data-seat]')) {
+        toggleBehaviour(seat);
+        describeOwner(form, seat);
+    }
+}
+
 function toggleBehaviour(seat) {
     const field = seat.querySelector('[data-behaviour-field]');
     if (field) {
         field.hidden = controllerOf(seat) !== 'cpu';
     }
+}
+
+/** Qui tient ce siège, écrit là où §13.1 veut l'aide : sous le champ, avant toute erreur. */
+function describeOwner(form, seat) {
+    const help = seat.querySelector('[data-seat-owner]');
+    if (!help) {
+        return;
+    }
+
+    const human = controllerOf(seat) === 'human';
+    help.textContent = human ? `You play this seat, as ${form.dataset.viewer}.` : '';
+    help.hidden = !human;
 }
 
 function describeBehaviour(seat) {

@@ -6,6 +6,7 @@ namespace App\Core\Session;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Session\Entity\SeatController;
+use App\User\Entity\User;
 
 /**
  * Un siège **demandé**, avant qu'une partie n'existe.
@@ -21,18 +22,28 @@ use App\Core\Session\Entity\SeatController;
  */
 final readonly class SeatRequest
 {
+    /**
+     * @param ?User $user qui tiendra ce siège, quand l'appelant le sait. Seul le chemin HTTP le
+     *                    sait : `{jeu}:game:init` n'a personne d'authentifié, et un siège CPU
+     *                    n'a pas la question
+     */
     public function __construct(
         public int $position,
         public SeatController $controller,
         public ?Deck $deck = null,
         public ?string $behaviour = null,
         public ?string $displayName = null,
+        public ?User $user = null,
     ) {
     }
 
-    public static function human(int $position, ?Deck $deck = null, ?string $displayName = null): self
-    {
-        return new self($position, SeatController::Human, $deck, null, $displayName);
+    public static function human(
+        int $position,
+        ?Deck $deck = null,
+        ?string $displayName = null,
+        ?User $user = null,
+    ): self {
+        return new self($position, SeatController::Human, $deck, null, $displayName, $user);
     }
 
     public static function cpu(int $position, string $behaviour, ?Deck $deck = null, ?string $displayName = null): self

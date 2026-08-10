@@ -7,15 +7,21 @@ namespace App\Controller;
 use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Game;
 use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Query\SessionListFilter;
 use App\Core\Session\Service\GameSessionService;
 use App\Repository\DeckRepository;
+use App\Repository\GameRepository;
+use App\Repository\GameSessionRepository;
+use App\Repository\GameSnapshotRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Les écrans de partie : ouvrir une manche, puis la jouer.
+ * Les écrans de partie : parcourir les manches jouées, en ouvrir une, puis la jouer.
  *
  * **Thin shell, comme le reste** (`.agent/routing.md`) : le formulaire est du HTML servi une
  * fois, et tout ce qui bouge passe par `POST /api/sessions`. Le contrôleur ne fournit que ce
@@ -35,11 +41,70 @@ final class SessionController extends AbstractController
     }
 
     /**
+     * La collection des parties — toutes, tous jeux confondus, et filtrable.
+     *
+     * **Elle est ouverte aux visiteurs anonymes**, contrairement à la création : une partie jouée
+     * est un résultat de mesure, et ce projet publie ses mesures. Ce qu'un anonyme ne peut pas
+     * faire, c'est en démarrer une.
+     *
+     * Elle liste aussi les parties de `{jeu}:game:init`, qui n'ont pas de joueur : les cacher
+     * ferait de la liste une vue partielle sans le dire, alors que le filtre « joueur » les écarte
+     * quand on ne les veut pas. C'est la même règle que les decks préconstruits.
+     */
+    #[Route('/sessions', name: 'app_session_index', methods: ['GET'])]
+    public function index(
+        Request $request,
+        GameSessionRepository $sessionRepository,
+        GameSnapshotRepository $snapshotRepository,
+        GameRepository $gameRepository,
+        CurrentGame $currentGame,
+    ): Response {
+        // Même contrat que les listes de cartes et de decks : l'URL l'emporte, la session comble,
+        // et le jeu résolu repasse par l'objet de filtre pour rester visible comme critère (§8.2).
+        $game = $currentGame->apply($request);
+
+        $filter = SessionListFilter::fromQuery(
+            $game?->getId(),
+            $request->query->get('status'),
+            $request->query->get('players'),
+            $request->query->get('user'),
+            $request->query->get('sort'),
+            $request->query->get('page'),
+        );
+
+        $page = $sessionRepository->search($filter);
+
+        return $this->render('session/index.html.twig', [
+            'page' => $page,
+            // Une requête pour toute la page : `session.snapshots|length` dans le gabarit
+            // chargerait la collection de chaque ligne, payloads JSON compris, pour n'en compter
+            // que le nombre. Même geste que `summarizeDecks()` sur la liste des decks.
+            'snapshotCounts' => $snapshotRepository->countBySessions($page->items),
+            'games' => $gameRepository->findAllOrderedByName(),
+            'players' => $sessionRepository->playersHoldingSeats(),
+            'filter' => $filter,
+            // Null sur une liste inter-jeux — un état que cette page a légitimement, et celui que
+            // le sélecteur rend en « All games ».
+            'game' => $game,
+        ]);
+    }
+
+    /**
      * L'écran de création : deux sièges, qui les contrôle, avec quelle liste.
      *
      * Ouvrir cet écran fixe le jeu courant, exactement comme la fiche du jeu (§8.2) : on ne
      * démarre pas une partie « tous jeux confondus ».
+     *
+     * **Il faut être connecté**, et la raison n'est pas la protection d'une écriture : un siège
+     * humain est rattaché à un compte (`GameSessionSeat::$user`), donc une partie créée par un
+     * anonyme aurait un joueur que rien ne nomme. Le refus est ici *et* sur la route API, qui est
+     * la seule à réellement écrire — celui-ci évite seulement de faire remplir un formulaire qui
+     * sera refusé à l'envoi.
+     *
+     * `IsGranted` sur un anonyme déclenche le point d'entrée du pare-feu, donc une redirection
+     * vers `/login` : c'est ce qu'on veut d'un écran HTML, là où l'API doit rendre un JSON.
      */
+    #[IsGranted('ROLE_USER')]
     #[Route('/games/{id}/sessions/new', name: 'app_session_new', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function new(Game $game, CurrentGame $currentGame): Response
     {

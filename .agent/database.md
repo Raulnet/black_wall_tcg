@@ -101,6 +101,19 @@ Un siège CPU sans `behaviour` est refusé à la création plutôt que rattrapé
 partie mesurée doit pouvoir nommer la stratégie qui l'a jouée. Un siège humain a toujours
 `behaviour = NULL`, ce qui n'est pas un défaut manquant mais l'absence de la question.
 
+**`user_id` dit *lequel* d'humain**, là où `controller` ne dit que « un humain décide ». Les deux
+sont nécessaires, et la preuve est ailleurs dans le modèle : `game_sessions.winner_index` est un
+index et non un `User` précisément parce qu'un siège CPU n'a aucune ligne dans `user`. « Quelles
+sont mes parties ? » ne se répond donc que depuis les sièges — c'est le critère `?user=` de
+`/sessions`.
+
+La colonne est **nullable même pour un siège humain**, et trois cas légitimes la laissent vide :
+un siège CPU (la question ne se pose pas), une partie montée par `{jeu}:game:init` (une ligne de
+commande n'authentifie personne), un joueur supprimé après coup — d'où le `ON DELETE SET NULL`,
+même contrat que `deck_id` sur cette table. La contrainte « un siège humain a un utilisateur »
+existe bel et bien, mais elle vit sur le chemin HTTP, seul à disposer d'une identité : l'écrire
+`NOT NULL` interdirait la commande, donc toute la simulation.
+
 **La référence de deck ne reconstruit pas la partie**, et cet avertissement a suivi les colonnes
 qu'il accompagnait : `{jeu}:decks:import` réécrit chaque deck importé à chaque `make db`, donc
 une partie qui se relirait depuis son deck jouerait une autre manche après une remise à zéro. Le
@@ -134,7 +147,7 @@ Chaque entité enfant expose `getConvertedCost(): int` pour normaliser.
 | `ai_profiles`          | `game_id`       | Personnalités IA (agressif, défensif...) |
 | `heuristic_weights`    | `game_id`       | Poids par carte, phase, contexte         |
 | `game_sessions`        | `game_id`       | Parties                                  |
-| `game_session_seats`   | `session_id`    | Un siège : position, contrôleur, deck     |
+| `game_session_seats`   | `session_id`    | Un siège : position, contrôleur, deck, joueur |
 | `game_snapshots`       | `session_id`    | État complet à chaque tour               |
 | `ai_decision_logs`     | `snapshot_id`   | Log décisionnel de l'IA                  |
 | `optimizer_runs`       | `game_id`       | Suivi des générations d'entraînement     |

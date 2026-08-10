@@ -8,6 +8,7 @@ use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Repository\GameRepository;
+use App\User\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -29,6 +30,9 @@ final class GameSessionStateControllerTest extends WebTestCase
 
     private ?int $sessionId = null;
 
+    /** Le compte qui démarre la partie : la création exige d'être connecté. */
+    private ?int $userId = null;
+
     protected function tearDown(): void
     {
         if (static::$kernel !== null) {
@@ -49,10 +53,18 @@ final class GameSessionStateControllerTest extends WebTestCase
                 $entityManager->createQuery('DELETE FROM App\Core\Deck\Entity\Deck d WHERE d.id = :id')
                     ->setParameter('id', $deckId)->execute();
             }
+
+            // Après les sièges : la colonne est en `SET NULL`, donc l'ordre inverse passerait sans
+            // erreur en laissant des sièges sans joueur.
+            if ($this->userId !== null) {
+                $entityManager->createQuery('DELETE FROM App\User\Entity\User u WHERE u.id = :id')
+                    ->setParameter('id', $this->userId)->execute();
+            }
         }
 
         $this->deckIds = [];
         $this->sessionId = null;
+        $this->userId = null;
 
         parent::tearDown();
     }
@@ -160,6 +172,18 @@ final class GameSessionStateControllerTest extends WebTestCase
         if (count($cards) < 12) {
             self::markTestSkipped('Not enough Riftbound cards in the database — run `make db-test` first.');
         }
+
+        // La création exige d'être connecté : un siège humain **est** un compte, donc une partie
+        // anonyme aurait un joueur que rien ne nomme.
+        $user = (new User())
+            ->setEmail(sprintf('state-%s@test.local', uniqid()))
+            ->setUsername('state-test')
+            ->setPassword('irrelevant')
+        ;
+        $entityManager->persist($user);
+        $entityManager->flush();
+        $this->userId = (int) $user->getId();
+        $client->loginUser($user);
 
         foreach ([0, 1] as $seat) {
             $deck = (new Deck())->setName(sprintf('State test %d %s', $seat, uniqid()));

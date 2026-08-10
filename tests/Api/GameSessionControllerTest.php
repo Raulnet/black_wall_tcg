@@ -7,10 +7,12 @@ namespace App\Tests\Api;
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
 use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSessionSeat;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
 use App\Repository\GameRepository;
+use App\User\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -34,6 +36,14 @@ final class GameSessionControllerTest extends WebTestCase
     /** @var list<int> */
     private array $sessionIds = [];
 
+    /**
+     * Le compte qui poste. Il est indispensable et non décoratif : la route exige d'être
+     * connecté, parce qu'un siège humain **est** un compte.
+     */
+    private ?User $user = null;
+
+    private ?int $userId = null;
+
     protected function tearDown(): void
     {
         if (static::$kernel !== null) {
@@ -54,12 +64,100 @@ final class GameSessionControllerTest extends WebTestCase
                 $entityManager->createQuery('DELETE FROM App\Core\Deck\Entity\Deck d WHERE d.id = :id')
                     ->setParameter('id', $deckId)->execute();
             }
+
+            // Après les sièges, jamais avant : la colonne est en `SET NULL`, donc supprimer le
+            // compte d'abord passerait sans erreur en laissant des sièges sans joueur — le test
+            // suivant verrait une base qui n'est pas celle qu'il croit.
+            if ($this->userId !== null) {
+                $entityManager->createQuery('DELETE FROM App\User\Entity\User u WHERE u.id = :id')
+                    ->setParameter('id', $this->userId)->execute();
+            }
         }
 
         $this->deckIds = [];
         $this->sessionIds = [];
+        $this->user = null;
+        $this->userId = null;
 
         parent::tearDown();
+    }
+
+    /**
+     * **Anonyme, la route dit non en JSON** — et le format compte autant que le refus.
+     *
+     * Sur un pare-feu `form_login`, un refus d'accès classique redirige vers `/login` ; le
+     * `fetch()` du formulaire suivrait cette redirection et finirait par parser du HTML. Une
+     * route `/api/` répond en JSON, y compris pour refuser.
+     */
+    public function test_an_anonymous_client_cannot_start_a_game(): void
+    {
+        $client = $this->clientWithDecks(login: false);
+
+        $body = $this->post($client, ['seats' => $this->seats()]);
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertFalse($body['success']);
+        self::assertSame('UNAUTHENTICATED', $body['error']['code']);
+    }
+
+    /**
+     * **Le siège humain est le compte connecté**, et le client n'a rien envoyé à ce sujet.
+     *
+     * C'est ce qui rend « mes parties » interrogeable : `GameSession::$winnerIndex` est un index
+     * et non un `User` parce qu'un siège CPU n'a pas de ligne dans `user`, donc seule cette
+     * colonne-ci sait répondre. Le siège CPU, lui, reste sans joueur — pas par défaut manquant,
+     * mais parce que la question ne se pose pas.
+     */
+    public function test_the_human_seat_belongs_to_the_logged_in_user(): void
+    {
+        $client = $this->clientWithDecks();
+
+        $body = $this->post($client, ['seats' => $this->seats()]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([$this->userId, null], array_column($body['data']['seats'], 'user'));
+
+        $seats = $this->entityManager()->getRepository(GameSessionSeat::class)
+            ->findBy(['session' => $body['data']['sessionId']], ['position' => 'ASC']);
+
+        self::assertSame($this->userId, $seats[0]->getUser()?->getId());
+        self::assertNull($seats[1]->getUser());
+    }
+
+    /**
+     * **Deux sièges humains sont refusés** — voir `Api\GameSessionController`, « un seul humain » :
+     * ce serait un hotseat (une interface capable de cacher une main à quelqu'un qui regarde le
+     * même écran) ou un multijoueur, et ni l'un ni l'autre n'existe. Refuser vaut mieux que
+     * produire une partie qu'aucun écran ne sait jouer.
+     */
+    public function test_a_second_human_seat_is_refused(): void
+    {
+        $client = $this->clientWithDecks();
+
+        $body = $this->post($client, ['seats' => [
+            ['deck' => $this->deckIds[0], 'controller' => 'human'],
+            ['deck' => $this->deckIds[1], 'controller' => 'human'],
+        ]]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('INVALID_SEAT', $body['error']['code']);
+    }
+
+    /**
+     * **Zéro siège humain reste valide** : c'est une partie CPU contre CPU, exactement ce que la
+     * mesure produit. La règle porte sur le second humain, pas sur l'absence du premier.
+     */
+    public function test_a_game_with_no_human_seat_is_accepted(): void
+    {
+        $client = $this->clientWithDecks();
+
+        $body = $this->post($client, ['seats' => [
+            ['deck' => $this->deckIds[0], 'controller' => 'cpu', 'behaviour' => 'keep'],
+            ['deck' => $this->deckIds[1], 'controller' => 'cpu', 'behaviour' => 'keep'],
+        ]]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([null, null], array_column($body['data']['seats'], 'user'));
     }
 
     /**
@@ -207,13 +305,20 @@ final class GameSessionControllerTest extends WebTestCase
     }
 
     /**
-     * Deux sièges humains, un deck chacun — la forme la plus simple qu'un duel accepte.
+     * La forme la plus simple qu'un duel accepte : **un humain, un CPU**, un deck chacun.
+     *
+     * Le siège 0 s'appuie sur le défaut `human` du payload plutôt que de le nommer, ce qui garde
+     * ce défaut sous test. Le siège 1 est CPU parce qu'un second humain est refusé — un seul
+     * compte peut tenir un siège, et deux demanderaient un hotseat ou un multijoueur.
      *
      * @return list<array<string, mixed>>
      */
     private function seats(): array
     {
-        return [['deck' => $this->deckIds[0]], ['deck' => $this->deckIds[1]]];
+        return [
+            ['deck' => $this->deckIds[0]],
+            ['deck' => $this->deckIds[1], 'controller' => 'cpu', 'behaviour' => 'keep'],
+        ];
     }
 
     private function entityManager(): EntityManagerInterface
@@ -253,8 +358,11 @@ final class GameSessionControllerTest extends WebTestCase
      * Legend, un Chosen Champion, exactement trois Battlefields (485.4.a) et de quoi tirer
      * quatre cartes (116). Le setup ne lit que des `originId` — construire un deck de corpus
      * complet n'éprouverait rien de plus et lierait le test à une liste importée.
+     *
+     * Le compte est créé dans tous les cas et connecté seulement si on le demande : le test du
+     * refus anonyme a besoin de la même base que les autres, pas d'une base différente.
      */
-    private function clientWithDecks(): KernelBrowser
+    private function clientWithDecks(bool $login = true): KernelBrowser
     {
         $client = static::createClient();
         $entityManager = $this->entityManager();
@@ -274,6 +382,19 @@ final class GameSessionControllerTest extends WebTestCase
 
         if (count($cards) < 12) {
             self::markTestSkipped('Not enough Riftbound cards in the database — run `make db-test` first.');
+        }
+
+        $this->user = (new User())
+            ->setEmail(sprintf('player-%s@test.local', uniqid()))
+            ->setUsername('session-test')
+            ->setPassword('irrelevant')
+        ;
+        $entityManager->persist($this->user);
+        $entityManager->flush();
+        $this->userId = (int) $this->user->getId();
+
+        if ($login) {
+            $client->loginUser($this->user);
         }
 
         foreach ([0, 1] as $seat) {

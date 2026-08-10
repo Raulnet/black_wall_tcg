@@ -14,6 +14,7 @@ use App\Core\Session\SeedFactory;
 use App\Core\Session\Service\GameSessionService;
 use App\Core\Session\StartedSession;
 use App\Repository\DeckRepository;
+use App\User\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,6 +39,21 @@ use Symfony\Component\Routing\Attribute\Route;
  * quelque chose à quelqu'un : un siège humain doit pouvoir décider lui-même, et une partie qui
  * déciderait à sa place ne serait pas la sienne. Ce que les sièges déclarent ici est *qui*
  * décidera — un humain à qui on demandera, ou un CPU dont le comportement nommé répondra.
+ *
+ * <a id="authentification"></a>
+ * **Elle demande d'être connecté, et le siège humain est ce compte-là.** Ce n'est pas une
+ * protection d'écriture ajoutée par principe : « un humain décide » n'est actionnable que si la
+ * partie sait *à qui* demander, et un siège humain anonyme est une partie qui s'arrêtera devant
+ * une décision que personne ne peut prendre. Le corollaire est que le client ne choisit pas le
+ * joueur — il n'y a rien à envoyer dans le payload, le siège reçoit l'utilisateur de la requête.
+ *
+ * <a id="un-seul-humain"></a>
+ * **Un seul siège humain par partie**, décidé et refusé ici. Deux sièges humains seraient soit le
+ * même compte des deux côtés — un hotseat, qui suppose une interface capable de cacher une main à
+ * quelqu'un qui regarde le même écran — soit deux comptes, ce qui demande un multijoueur que rien
+ * n'implémente. Refuser tout de suite vaut mieux que produire une partie qu'aucun écran ne sait
+ * jouer. La commande, elle, n'est pas concernée : `--seat1=human --seat2=human` monte un état sans
+ * personne à qui demander, ce qui est exactement son usage de mesure.
  */
 #[Route('/api/sessions')]
 final class GameSessionController extends AbstractController
@@ -63,13 +79,26 @@ final class GameSessionController extends AbstractController
     #[Route('', name: 'api_session_create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
+        // Le refus est écrit ici plutôt que délégué à `IsGranted` : sur un pare-feu `form_login`,
+        // un anonyme refusé déclenche le point d'entrée et reçoit une **redirection vers /login**,
+        // que `fetch()` suit sans broncher pour finir par parser du HTML en JSON. Une route `/api/`
+        // doit répondre en JSON y compris pour dire non (`.agent/routing.md`).
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            return $this->error(
+                'UNAUTHENTICATED',
+                'Starting a game requires being logged in: a human seat is that account.',
+                Response::HTTP_UNAUTHORIZED,
+            );
+        }
+
         $payload = json_decode($request->getContent(), true);
         if (!is_array($payload) || !is_array($payload['seats'] ?? null)) {
             return $this->error('INVALID_PAYLOAD', 'A JSON object with a "seats" array is required.', Response::HTTP_BAD_REQUEST);
         }
 
         try {
-            $seats = $this->readSeats(array_values($payload['seats']));
+            $seats = $this->readSeats(array_values($payload['seats']), $user);
             $game = $this->requireOneGame($seats);
             $this->assertBehavioursExist($game, $seats);
 
@@ -93,11 +122,17 @@ final class GameSessionController extends AbstractController
     }
 
     /**
+     * Les sièges du payload, chacun rattaché à qui le tiendra.
+     *
+     * **Le joueur ne vient pas du payload.** Un client qui pourrait nommer l'occupant d'un siège
+     * pourrait démarrer une partie au nom de quelqu'un d'autre ; le siège humain reçoit donc
+     * l'utilisateur authentifié de la requête, et rien d'autre n'est lu à ce sujet.
+     *
      * @param list<mixed> $rows
      *
      * @return array<int, SeatRequest>
      */
-    private function readSeats(array $rows): array
+    private function readSeats(array $rows, User $user): array
     {
         if (count($rows) !== 2) {
             throw new \InvalidArgumentException(sprintf('A duel needs exactly 2 seats, got %d.', count($rows)));
@@ -126,10 +161,43 @@ final class GameSessionController extends AbstractController
                 throw new \InvalidArgumentException(sprintf('The CPU at seat %d has no named behaviour.', $position));
             }
 
-            $seats[$position] = new SeatRequest($position, $controller, $deck, $behaviour, $name);
+            $seats[$position] = new SeatRequest(
+                $position,
+                $controller,
+                $deck,
+                $behaviour,
+                $name,
+                $controller === SeatController::Human ? $user : null,
+            );
         }
 
+        $this->assertOneHumanAtMost($seats);
+
         return $seats;
+    }
+
+    /**
+     * Un siège humain au plus — voir « [un seul humain](#un-seul-humain) » en tête de classe.
+     *
+     * Le refus vise le second siège humain et non l'absence du premier : **zéro humain reste
+     * valide**, c'est une partie CPU contre CPU, exactement ce que la mesure produit et ce que
+     * cette route doit pouvoir lancer depuis un écran.
+     *
+     * @param array<int, SeatRequest> $seats
+     */
+    private function assertOneHumanAtMost(array $seats): void
+    {
+        $humans = array_keys(array_filter(
+            $seats,
+            static fn (SeatRequest $seat): bool => $seat->controller === SeatController::Human,
+        ));
+
+        if (count($humans) > 1) {
+            throw new \InvalidArgumentException(sprintf(
+                'Only one seat can be human; seats %s all are. Hand the others to a CPU behaviour.',
+                implode(', ', $humans),
+            ));
+        }
     }
 
     /**
@@ -216,6 +284,10 @@ final class GameSessionController extends AbstractController
                         'behaviour' => $seat->getBehaviour(),
                         'deck' => $seat->getDeck()?->getName(),
                         'name' => $seat->getDisplayName(),
+                        // Qui tient le siège, et `null` pour un CPU. L'identifiant plutôt que
+                        // l'adresse : c'est ce que `/sessions?user=` attend, et une réponse d'API
+                        // n'a pas à publier l'e-mail de quelqu'un pour dire « c'est vous ».
+                        'user' => $seat->getUser()?->getId(),
                     ],
                     $started->session->getSeats()->toArray(),
                 ),
