@@ -8,7 +8,11 @@
 > (`Core\Game\Context\CurrentGame`), le sélecteur de la navbar le fixe et les écrans
 > rattachés à un jeu l'appliquent par défaut. Le rail latéral §9.2, qui l'attendait, devient
 > faisable.
-> Dernière mise à jour : 2026-08-09.
+> Dernière mise à jour : 2026-08-10 — resynchro partielle : la source a apporté §15.10bis
+> (effets de carte) et l'épreuve `card-fx.html`, **rien d'autre n'a été repris**. Le reste de
+> sa copie réintroduisait les numéros de règle `r.173 / r.169 / r.160`, le main deck à `40/40`,
+> le trou `194.2.b` refermé et une arborescence `assets/` que ce projet n'a pas ; §12.3 et §19
+> disent depuis longtemps qu'il faut les rejeter à chaque copie.
 >
 > **Les symboles ne sont plus une hypothèse** (§2.4bis, étape 12bis) : `public/icons/domains/`
 > et `public/icons/types/` sont en place, `rb-sym.css` et `rb-type.css` sont chargés par
@@ -47,8 +51,9 @@
 > `public/css/fonts.css` + `public/fonts/` (polices auto-hébergées, régénérées par
 > `tools/design/fetch-fonts.py`), et les maquettes servies par l'application :
 > `/design/demo.html`, `/design/home.html`, `/design/deck.html`, `/design/rules.html`,
-> `/design/kpi.html`, `/design/form-kit.html`, `/design/nav-table-kit.html` et
-> `/design/score-rail.html` (la piste de score, §12.9).
+> `/design/kpi.html`, `/design/form-kit.html`, `/design/nav-table-kit.html`,
+> `/design/score-rail.html` (la piste de score, §12.9) et `/design/card-fx.html`
+> (les effets de carte, §15.10bis).
 > `tools/design/contrast.py` est **absent du dépôt** : la table §3 est reprise telle
 > quelle, non revérifiée ici.
 
@@ -2006,6 +2011,86 @@ damier. Coût en haut à gauche, mono, sur pastille `--rb-void`.
 
 C'est la seule zone où la couche FX (§16) est autorisée en usage courant.
 
+### 15.10bis Effets de carte (`.fx-*`)
+
+Catalogue : **`/design/card-fx.html`** — seize effets, HTML + CSS + une vingtaine de lignes de JS.
+
+#### Trois familles, et la frontière compte plus que les effets
+
+| Famille | Rôle | Se coupe ? |
+|---|---|---|
+| **A — État de jeu** | Porte de l'information : épuisée, sélectionnée, ciblée, touchée, face cachée, pile | **Jamais** |
+| **B — Affordance** | Aide à agir : relief au survol, inclinaison 3D, reflet, aperçu | Oui, sans perte |
+| **C — Parure** | Décoratif : foil, balayage, liseré, glitch, bannissement | Oui, sans perte |
+
+> **Un effet de parure ne doit jamais ressembler à un effet d'état.** Sinon « cette carte brille »
+> et « cette carte est épuisée » se lisent pareil — exactement le défaut que §1 refuse, appliqué
+> aux cartes.
+
+**Le test qui range un effet dans sa famille :** couper l'effet fait-il perdre une information ?
+Si oui, il est de famille A et `prefers-reduced-motion` ne doit pas le neutraliser — il doit
+seulement en retirer la transition. C'est le cas de la rotation d'épuisement : elle *est* l'état
+(415.1.a), pas une animation de l'état.
+
+#### Où chaque famille a le droit d'apparaître
+
+| Contexte | A | B | C |
+|---|---|---|---|
+| Plateau (≈ 60 cartes) | Tous | Relief, sélection | **Aucun** |
+| Grille de cartes (60/page) | — | Relief, liseré de domaine, aperçu | **Aucun** |
+| Fiche de carte (1 carte) | — | Inclinaison, reflet | Tous |
+| Aperçu détaché, ouverture de booster | — | Inclinaison, reflet | Tous, combiné compris |
+| Liste dense, table | — | Survol de ligne seul | **Aucun** |
+
+#### La règle de coût
+
+Inclinaison, reflet et foil sont pilotés au pointeur : ils repeignent la carte à chaque mouvement.
+Sur une carte c'est gratuit, sur soixante c'est un diaporama.
+
+- **Les effets pilotés au pointeur ne s'appliquent qu'à la carte survolée**, une seule à la fois.
+- **`will-change: transform` est posé à l'entrée et retiré à la sortie.** Le laisser en permanence
+  crée une couche de composition par carte et coûte plus cher que l'effet qu'il accélère.
+- Le `clip-path` du chamfer s'ajoute à tout ça : c'est la première chose à retirer si le rendu se
+  dégrade (§12.9), avant la taille de carte.
+
+#### Le JS n'écrit que deux paires de nombres
+
+Un écouteur délégué unique met à jour `--px` / `--py` (position dans la carte, 0→1) et
+`--tx` / `--ty` (écart au centre, −1→1). Tout le reste est du CSS. Deux conséquences qui valent
+la contrainte : **couper un effet, c'est retirer une classe** — jamais démonter du code — et le
+produit reste fonctionnel sans JS, simplement sans inclinaison.
+
+#### Deux réglages, et un piège
+
+`--fx-foil-strength` et `--fx-glare-strength` sont des variables, pas des valeurs en dur : le bon
+dosage dépend des visuels réels — il faut monter sur des illustrations sombres, descendre sur des
+claires. Ce sont les deux seuls effets qu'on rerègle après coup.
+
+**Le piège : le foil doit refléter une donnée, ou ne pas exister.** S'il apparaît sur des cartes
+qui ne sont pas réellement rares, il devient une information *fausse* — pire que pas d'effet du
+tout. Soit il est branché sur la rareté réelle du corpus, soit il reste un traitement d'aperçu que
+l'utilisateur déclenche lui-même.
+
+#### Ce qui est implémenté, et sous quel autre nom
+
+**Un seul des seize effets existe dans le produit : C1, le foil** — livré la veille de cette
+spécification, donc **sous un vocabulaire différent du sien**, et il faut le savoir avant de citer
+une classe `.fx-*` comme si elle existait :
+
+| La spécification dit | Le dépôt écrit |
+|---|---|
+| `.fx-foil` sur un porte-carte, couches en `::before` / `::after` | `.rb-foil` + trois `<span class="rb-foil__layer--{spectrum,sheen,glare}">` (`public/css/rb-foil.css`) |
+| `--px` / `--py`, `--tx` / `--ty` | `--foil-x` / `--foil-y`, `--foil-tilt-x` / `--foil-tilt-y`, plus `--foil-active` (`public/js/card-foil.js`) |
+| `--fx-foil-strength`, `--fx-glare-strength` | `--rb-foil-{spectrum,sheen,glare,saturation}`, quatre intensités au lieu de deux |
+| Un écouteur **délégué** unique | Trois écouteurs `pointer*` **par carte**, posés sur les seuls `[data-rb-foil]` |
+
+L'écart est assumé et non un oubli : le foil du dépôt est branché sur la colonne `card.foil`
+— donc sur une donnée, ce que le « piège » ci-dessus exige — et `card/_visual.html.twig` existe
+précisément pour qu'il ne puisse pas fuiter dans les cinq autres vues qui posent une `<img>`.
+Ce qui reste vrai de la spécification malgré le renommage : la règle de coût, la frontière des
+trois familles, et le fait que le JS n'écrive que des nombres. **Aucun effet de famille A n'est
+rendu** — l'épuisement, la sélection, le ciblage et la pile appartiennent au plateau, étape 13qui.
+
 ### 15.11 Formulaire
 
 Fond `--rb-surface-3`, trait bas 1 px `--rb-line-strong` seulement (pas de boîte complète),
@@ -2123,6 +2208,8 @@ public/
 │  ├─ app.css                  → les rares ajouts applicatifs, pour ne pas forker le thème
 │  ├─ rb-sym.css               → §2.4bis, socle commun des symboles
 │  ├─ rb-type.css              → §15.5bis, famille de symboles de type
+│  ├─ rb-foil.css              → §15.10bis, le seul effet de carte rendu (famille C, foil)
+│  ├─ rb-hand.css              → la main du plateau (§12.9)
 │  ├─ rb-domain.css            → NON chargé : le thème définit déjà .rb-domain (cf. base.html.twig)
 │  └─ fonts.css                → @font-face auto-hébergés (Rajdhani, Inter, JetBrains Mono)
 ├─ fonts/                      → .woff2, sous-ensemble latin (9 fichiers, 236 Ko)
@@ -2130,8 +2217,9 @@ public/
 │  ├─ domains/                 → §2.4-2.4bis — six SVG + rb-domains.svg + domains.json
 │  └─ types/                   → §15.5bis — cinq SVG + rb-types.svg + types.json ; `Rune` manque (§20)
 ├─ js/navbar.js                → raccourci « / » vers la recherche globale (§9.5)
+├─ js/card-foil.js             → les nombres du foil §15.10bis (--foil-*), rien d'autre
 ├─ favicon.svg                 → chamfer §5.2, tokens void + primary
-└─ design/                     → les huit épreuves, ouvrables à /design/*.html (détail plus bas)
+└─ design/                     → les neuf épreuves, ouvrables à /design/*.html (détail plus bas)
 
 templates/
 ├─ base.html.twig              → data-bs-theme + ordre de chargement §7.1
@@ -2182,7 +2270,7 @@ docs/getdesign.md              → ce document
 ```
 
 ```
-public/design/                  → les huit épreuves, ouvrables à /design/*.html
+public/design/                  → les neuf épreuves, ouvrables à /design/*.html
 ├─ demo.html                    → kitchen-sink de validation visuelle (16 sections)
 ├─ home.html                    → écran d'accueil de référence (§8.4)
 ├─ deck.html                    → fiche de deck de référence (§12.3-12.4)
@@ -2190,7 +2278,8 @@ public/design/                  → les huit épreuves, ouvrables à /design/*.h
 ├─ kpi.html                     → page d'analyse + tiroir KPI (§12.7)
 ├─ form-kit.html                → catalogue des contrôles de formulaire (§13.6)
 ├─ nav-table-kit.html           → navbar et tables (§9.1, §15.2)
-└─ score-rail.html              → sept traitements de la piste de score (§12.9)
+├─ score-rail.html              → sept traitements de la piste de score (§12.9)
+└─ card-fx.html                 → seize effets de carte, trois familles (§15.10bis)
 ```
 
 **Les épreuves sont versionnées — écart assumé avec la source, arbitré le 2026-08-09.** La
@@ -2213,8 +2302,9 @@ annonce, n'a jamais été livrée ; la géométrie du plateau se vérifie dans
 **Non implémenté à ce jour** : `tools/design/contrast.py`, le rail latéral §9.2, la pastille
 `.rb-nav-badge` et les onglets secondaires de §12.3 (leurs écrans n'existent pas — un onglet
 qui ne mène nulle part coûte plus cher qu'un onglet absent), les petits multiples par domaine
-(§12.4), le **plateau §12.9** (le CSS est là, aucun template ne l'appelle) et le rendu du texte
-de règles §12.2.
+(§12.4), le **plateau §12.9** (le CSS est là, aucun template ne l'appelle), le rendu du texte
+de règles §12.2, et **quinze des seize effets de carte §15.10bis** — seul le foil est rendu, sous
+le vocabulaire `.rb-foil*` du dépôt et non les `.fx-*` de l'épreuve (tableau d'écart en §15.10bis).
 
 Trois manques propres au règlement, tous faute de donnée et non faute de temps : les **termes
 définis** ne sont pas liés (§20 — rien ne dit laquelle des 106 occurrences en gras de
