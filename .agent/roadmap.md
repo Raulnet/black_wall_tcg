@@ -142,7 +142,12 @@ reprendre plutôt qu'avoir à la redécouvrir.
 |---|---|---|
 | Place `draft` | Rien ne crée de session avant son montage : `RiftboundStartGameSession` écrit la session **et** le snapshot 0 dans le même geste, et `POST /api/sessions` la crée complète. | Un écran de création en plusieurs étapes qui persiste avant que les sièges soient arrêtés. |
 | Place `abandoned` | Aucune route, aucun bouton n'abandonne une partie. Une place que rien n'atteint est un état inatteignable de plus dans le `match` de chaque appelant. | Un `POST /api/sessions/{id}/abandon`, ou une purge des parties humaines jamais reprises. |
-| `winnerIndex` renseigné | La colonne existe et rien ne la remplit : la victoire (472) demande le moteur de tour. | La transition `conclude`, donc la fin de partie réelle. |
+
+> **`winnerIndex` et `conclude` ne sont plus écartés.** Le moteur de tour les a débloqués, et par
+> un chemin qu'on n'attendait pas : sans combat, aucun battlefield ne change de mains, donc la 469.2
+> (Hold) n'accorde jamais rien et les points ont **une seule source**, la 431.2.c — l'adversaire
+> gagne un point à chaque Burn Out. Un deck s'épuise vers le tour 35, les burn out s'enchaînent, et
+> la 472 est atteinte pour de bon. C'est une fin de partie réelle, pas une fin plausible.
 
 > Le renommage `in_progress` → `playing` que la maquette propose est **refusé**, pas écarté : il
 > casserait les lignes existantes et l'index `(game_id, status)` pour un synonyme.
@@ -150,21 +155,28 @@ reprendre plutôt qu'avoir à la redécouvrir.
 ### Contrat d'état pour le front (`awaiting.kind`, §12.12)
 
 Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche d'inventer un dixième
-`kind` en passant. Côté moteur, deux valeurs ont un producteur :
+`kind` en passant. Côté moteur, trois valeurs ont un producteur :
 
 - [x] `mulligan` (117) et `none` — la tranche verticale de la règle 117
-- [ ] `discretionary` (410.1), `reaction` (309.1.a), `showdown` (308.1.a), `target` (756),
-      `pay` (444), `order_triggers` (382), `choice` (750)
+- [x] `discretionary` (410.1) — la Main Phase attend le joueur actif, et **n'ouvre qu'une action** :
+      la 305, ne rien faire et finir la phase. Ce n'est pas une simplification de la 410.1, c'est ce
+      qu'elle vaut sur un moteur où jouer une carte suppose un coût (444), une pile (325) et un
+      exécuteur d'effets, dont aucun n'existe. La liste s'allongera par le bas, `pass` restant ce
+      qu'il est.
+- [ ] `reaction` (309.1.a), `showdown` (308.1.a), `target` (756), `pay` (444),
+      `order_triggers` (382), `choice` (750)
 
-Les sept supposent la pile, la priorité et le combat, c'est-à-dire `LayersResolver`,
+Les six supposent la pile, la priorité et le combat, c'est-à-dire `LayersResolver`,
 `EffectExecutor` et `SearchEngine`, qui ne sont écrits nulle part (phase 2.3 et 3.3). Une valeur
 sans producteur **lève** plutôt que de figurer dans un `match` qui ne s'exécute jamais.
 
-- [ ] `legalActions` au-delà de la 117 — même dépendance : la liste n'a de sens qu'une fois le
-      moteur d'effets écrit.
-- [ ] `events[]` dans la réponse d'action — la structure doit être *celle* du replay
-      (`SnapshotStore`), pas une seconde qui lui ressemble ; l'écrire avant le replay produirait
-      exactement les deux structures que §12.12 interdit.
+- [ ] `legalActions` au-delà de la 117 et de la 305 — même dépendance : la liste n'a de sens qu'une
+      fois le moteur d'effets écrit.
+- [x] `events[]` dans la réponse d'action — **résolu en n'existant pas.** `POST /advance` fait un
+      pas et un seul, et chaque pas écrit son propre snapshot : la suite des états d'une partie
+      *est* le flux que l'écran anime et que le replay rejouera. Il n'y a donc pas de seconde
+      structure à écrire, ce qui était exactement la crainte. Le client redemande un pas tant qu'il
+      en revient un — il donne le rythme, jamais la décision.
 
 ### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
 
@@ -231,12 +243,39 @@ chose et se lirait comme un état.
       du thème atténue tout `.rb-bd__face` qui n'en porte pas : tant que rien ne le pose, activer
       `data-state` en `closed`/`showdown` griserait **tout le plateau**. Les deux vont ensemble.
 - [ ] **`Cleanup` (318) n'est pas un `case` de `Phase`.** L'épreuve en montre sept, l'enum en a
-      six, et l'écran rend l'enum. À trancher dans le moteur, pas dans l'affichage.
+      six, et l'écran rend l'enum. À trancher dans le moteur, pas dans l'affichage — et
+      `TurnPosition::sequence()` dérive les huit positions d'un tour de `Phase::cases()`, donc
+      l'ajouter change la structure du tour et non seulement le bandeau.
 
 ### Structure du tour
 
-- [ ] Règle 118 et la suite (phases, priorité, chaîne). Le moteur de tour est une **fonction pure**,
-      pas un workflow — §12.12 dit pourquoi, et la décision est prise, pas en attente.
+Le moteur existe (`Game/Turn/`), et c'est bien une **fonction pure** d'un `Boardgame` — pas un
+workflow, §12.12 dit pourquoi. Huit positions par tour, dérivées de `Phase::cases()` et
+`Phase::steps()` plutôt que recopiées, dont sept portent une tâche imposée et une (la Main Phase)
+attend un joueur.
+
+**Ce qu'il fait vraiment, et ce qu'il traverse sans rien faire.** Deux tâches sont nommées et
+vides, parce qu'il n'y a pas de moteur d'effets pour les accueillir ; elles restent des `case` et
+consomment un snapshot chacune, parce qu'un tour qui sauterait d'Awaken à Scoring aurait l'air
+complet et que personne ne saurait plus où les déclenchements doivent aller.
+
+- [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Débloqué par `EffectExecutor`.
+- [ ] **316.3** — le Rune Pool de chaque joueur se vide à l'entrée en Main Phase. Ce n'est pas une
+      tâche aujourd'hui, et pas par oubli : rien ne remplit un Rune Pool — `Channel` pose des
+      *cartes* rune sur le plateau, les exhauster pour de l'Energy est une action discrétionnaire
+      qui n'existe pas — et la 317.2.d vide déjà tout à la fin du tour précédent. Débloqué par la
+      première source d'Energy.
+- [ ] **317.2.b, 317.2.c, 317.2.f** — soigner les unités (aucun dégât n'est suivi sur un
+      `CardInstance`), expirer les effets « ce tour » (aucun n'est créé), reboucler sur FEPR
+      (aucun item ne résout). Trois quarts de l'Expiration Step, nommés dans `ExpireTurn`.
+- [ ] **469.1 (Conquer) et la comptabilité de la 470.** Seul le Hold est implémenté, faute de
+      combat ; « une seule fois par battlefield par tour » est donc structurel — le Scoring Step
+      passe une fois. Le jour où Conquer arrive, il faut un ensemble des battlefields déjà scorés
+      ce tour **sur `Boardgame`**, et rien d'autre ne tombera en panne pour le signaler.
+- [ ] Priorité et chaîne (309-313, 325). C'est ce qui transformera `awaitedSeat()` : il rend le
+      joueur actif parce que 316.5.b et 312.2.a se confondent en Neutral Open, et les deux cesseront
+      de se confondre dès qu'une chaîne existera. Lire la chaîne plutôt que le tour est le
+      changement à faire, pas un cas particulier à ajouter.
 
 ### Le masquage s'arrête à `projection`, et `state` est servi à côté
 

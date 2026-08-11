@@ -105,13 +105,14 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/sessions`                        | POST    | Créer une partie (**écrite**)      |
 | `/api/sessions/{id}/state`             | GET     | État d'une partie (**écrite**)     |
 | `/api/sessions/{id}/action`            | POST    | Rejouer une action légale (**écrite**) |
+| `/api/sessions/{id}/advance`           | POST    | **Un** pas du moteur (**écrite**)  |
 | `/api/sessions/{id}/journal`           | GET     | Journal des décisions (**écrite**) |
 | `/api/rules/{gameSlug}/{index}`       | GET     | Une règle depuis son numéro        |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
 | `/api/replay/{snapshotId}`            | GET     | Charger un snapshot                |
 | `/api/replay/{snapshotId}/what-if`    | POST    | Simuler une décision alternative   |
 
-Ce tableau est une **cible**, pas un inventaire : du bloc « session », les quatre premières lignes
+Ce tableau est une **cible**, pas un inventaire : du bloc « session », les cinq premières lignes
 existent, les deux de `replay` non. Le pluriel y est la
 convention réellement suivie par le code écrit depuis (`/api/decks/{id}`, `/api/rules`), et les
 lignes non écrites gardent le singulier de la rédaction initiale — elles seront corrigées quand
@@ -154,6 +155,31 @@ double-clic et l'arrivée désordonnée sans une ligne de JS ; ce contrôle est 
 contrôleur, là où le refus de règle (`422`, avec son numéro) vient du plugin. Comme la création,
 la lecture est ouverte et l'action demande un compte, avec le `401` écrit à la main pour la même
 raison.
+
+`POST /api/sessions/{id}/advance` fait avancer la partie **d'un seul pas** — un pas étant tout ce
+qui se produit sans qu'on le demande à personne : la décision d'un siège CPU, ou une tâche que les
+règles imposent (readier, channeler, piocher). Le client rappelle tant qu'un pas revient.
+
+C'est la répartition de §12.12 poussée jusqu'au bout : **le navigateur donne le rythme, jamais la
+décision**. Il ne choisit pas ce qui se passe, seulement quand le montrer. La méthode bouclait
+autrefois côté serveur jusqu'à ce que la partie attende un humain, si bien qu'une réponse portait
+plusieurs choses déjà faites et que l'écran ne pouvait animer que leur résultat cumulé.
+
+Trois conséquences, toutes vérifiées par un test :
+
+- **la création et l'action n'avancent plus rien.** Il n'y a qu'une façon de jouer un pas, sinon
+  un `201` rendrait un état qui n'est ni celui du montage ni celui de la partie ;
+- **chaque pas écrit son propre snapshot**, donc la suite des états *est* le flux que le replay
+  rejouera. C'est ce qui permet de ne pas écrire d'`events[]` à côté, et donc de ne pas produire
+  les deux structures que §12.12 interdit ;
+- **`step: null` n'est pas une erreur** : le moteur n'a plus rien à faire seul. Le client lit alors
+  `projection.awaiting` (qui attend-on ?) et `projection.advance` (reste-t-il un pas ?) — deux
+  questions distinctes, `none` couvrant aussi bien « une tâche attend le moteur » que « la partie
+  est finie ».
+
+Lire une partie est public, la faire avancer écrit : un compte est exigé, et l'appelant doit tenir
+un siège — sauf dans une partie qui n'en a aucun d'humain, la partie de mesure que personne ne
+pourrait dérouler autrement.
 
 La projection et l'action passent par `GameSessionPlayInterface`, troisième contrat de siège après
 `GameSessionSetupInterface` (monter) et `GameSessionLifecycleInterface` (franchir) — même

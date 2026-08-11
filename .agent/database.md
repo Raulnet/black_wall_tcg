@@ -191,6 +191,7 @@ Elle répond à une question qu'aucune autre table ne sait poser :
 | `game_session_seats.behaviour` | ce qu'on a **demandé** au siège (`deck_plan`) |
 | `game_snapshots.state.mulliganedSeats` | **qu'**un siège a accompli sa 117 |
 | `session_decisions.decided_by` | ce qui a **répondu** (`unplayable_first_turn`) |
+| `session_decisions.outcome` | si la règle l'a **acceptée** ou refusée |
 
 Le troisième est le seul endroit où le repli de `deck_plan` devient visible après coup — et tant
 qu'aucun deck ne déclare de playbook, ce repli est le chemin de tout le corpus.
@@ -199,6 +200,17 @@ qu'aucun deck ne déclare de playbook, ce repli est le chemin de tout le corpus.
 et le modificateur déterminant supposent `CardScorer` et `HeuristicWeight`, qui n'existent pas.
 `alternatives` porte donc les actions offertes sans leur score, ce qui est déjà ce qui manquait
 pour lire une décision (« il a gardé sa main » ne dit pas s'il pouvait faire autrement).
+
+**Un refus est une ligne comme une autre**, distingué par `outcome` (`accepted` / `refused`) et
+accompagné de `refused_reason`, le message de la règle mot pour mot. Une action illégale ne
+laissait rien derrière elle tant qu'un `422` la portait seul, si bien que le journal ne racontait
+que ce qui avait réussi — un siège qui butte trois fois sur la même règle est un défaut
+d'interface, et rien ne le disait. Une ligne refusée n'a pas de snapshot (aucun état n'a été
+écrit) et se classe sur le rang **depuis lequel** elle a été tentée.
+
+**Une tâche imposée par les règles n'y figure pas.** Channeler deux runes n'est pas une décision :
+personne n'a choisi, `alternatives` serait vide et `controller` mentirait. Ces pas-là s'écrivent en
+snapshots — un par tâche — et la suite des snapshots est déjà l'historique complet de la partie.
 
 **Une décision n'est pas un événement**, et ne doit pas le devenir. §12.12 réserve `events[]` au
 flux fin que le front anime et que le replay rejoue ; une décision est ce qu'un siège a *choisi*,

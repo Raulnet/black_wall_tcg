@@ -217,6 +217,19 @@ php bin/console riftbound:game:init --deck1=… --deck2=… --seat2=cpu:0,2   # 
 # second way to start a match would make them incomparable. `--dry-run` is the one path that skips
 # it, calling `RiftboundGameSetup` alone — the game rule with no session, which is exactly what the
 # simulator calls.
+#
+# WHAT COMES AFTER 118 IS ASKED FOR ONE STEP AT A TIME. `POST /api/sessions/{id}/advance` performs
+# exactly ONE thing that happens without anyone being asked — a CPU seat's decision, or a task the
+# rules make Outstanding (ready, score, channel, draw, expire) — and returns it with the state it
+# produced. The client calls again while a step comes back, which gives the browser the RHYTHM
+# without giving it the DECISION. Neither creation nor `POST /action` advances anything any more:
+# one way to play a step, or a `201` would return a state that is neither the setup's nor the
+# game's. Every step writes its own snapshot, so the sequence of states IS the stream a replay will
+# play back — which is why there is no `events[]` beside it (`docs/getdesign.md` §12.12 forbids the
+# two structures). The turn engine itself (`Game/Turn/`) is a pure function of a `Boardgame`: eight
+# positions derived from `Phase::cases()`, seven carrying a task and one — the Main Phase — waiting
+# on a player, whose only legal action is rule 305. `.agent/roadmap.md` names what each position
+# does NOT do yet, and why.
 
 # What a Mulligan policy actually does over N matches, against the closed form — a SIMULATED
 # value, on its own axis, never written into a KPI field. KPI 3 and KPI 11 answer `after[0..2]`,
