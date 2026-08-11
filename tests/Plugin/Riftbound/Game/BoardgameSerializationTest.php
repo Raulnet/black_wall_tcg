@@ -224,9 +224,9 @@ final class BoardgameSerializationTest extends TestCase
         $game->chain->add(new CardInstance('i-spell', 'ogn-001-010', 1, 1, ZoneId::Chain));
 
         // Turn 7 with player 1 to play. `turnNumber` has no setter by design, so the only way
-        // there is to play the turns — and since each one expires the turn player's Energy
-        // and Power (rule 317.2.d), the resources have to be set afterwards or they would be
-        // cleared right back to zero.
+        // there is to play the turns. The resources are set afterwards out of order-independence
+        // rather than necessity: rule 317.2.d's clearing lives in `ExpireTurn` (the Expiration
+        // Step, and for every seat), not in the handover this loop calls.
         while ($game->turnNumber() < 7) {
             $game->advanceToNextTurn();
         }

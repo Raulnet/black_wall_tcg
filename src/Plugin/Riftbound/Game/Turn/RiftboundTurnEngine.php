@@ -1,0 +1,234 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Turn;
+
+use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\ExpireTurn;
+use App\Plugin\Riftbound\Game\Action\ReadyAll;
+use App\Plugin\Riftbound\Game\Action\ScoreHolds;
+use App\Plugin\Riftbound\Game\Action\TurnDraw;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+
+/**
+ * The structure of a turn (rules 314-317), as a **pure function of a `Boardgame`** — rule 118 and
+ * everything it starts.
+ *
+ * <a id="pure"></a>
+ * **No repository, no session, no snapshot.** `.agent/roadmap.md` calls the turn engine a pure
+ * function rather than a workflow, and this is where that decision is spent: this class reads a
+ * board, mutates it, and returns what it did. The seat-by-seat HTTP path and the simulator can
+ * therefore cross the *same* object, which is the iso constraint
+ * (`document/deck-analyse/limits.md#iso`) that keeps a measurement and a real game comparable.
+ *
+ * **It answers two questions and performs two things**, and the split between them is the whole
+ * contract of `docs/getdesign.md` §12.12:
+ *
+ * | | |
+ * |---|---|
+ * | `outstanding()` | what the rules make the engine do, with nobody deciding |
+ * | `awaitedSeat()` | who the rules make decide, with the engine waiting |
+ * | `perform()` | carry out the former |
+ * | `pass()` | carry out the only decision the latter offers today (305) |
+ *
+ * The two questions are exclusive by construction: a position of the turn either has an
+ * Outstanding Task (`TurnTaskId::at()`) or it is the Main Phase, never both. That is why a caller
+ * never has to arbitrate between them, and why adding a third possibility means adding a position
+ * rather than a flag.
+ *
+ * **Nothing happens before rule 118.** A board whose seats still owe their Mulligan has no
+ * Outstanding Task and awaits nobody *here* — 117 is a step of the Setup Process, answered
+ * elsewhere. Saying "no task" rather than "the Awaken Phase's task" is what stops a session from
+ * readying a board that has not finished being dealt.
+ */
+final readonly class RiftboundTurnEngine
+{
+    /**
+     * Rule 305 — "When there are no items on the Chain and the Turn Player cannot or chooses not
+     * to perform any Discretionary Actions, the current phase or step of the turn ends."
+     *
+     * It is the *only* action the Main Phase offers today, and the identifier is deliberately not
+     * `main:pass`: 305 ends "the current phase or step", so the day a Showdown or a Closed State
+     * has a pass of its own, they are the same action taken at a different position.
+     */
+    public const PASS = 'pass';
+
+    /** Rule 315.3.b — "The Turn Player channels 2 runes from their Rune Deck." */
+    private const RUNES_PER_TURN = 2;
+
+    public function __construct(
+        private ReadyAll $readyAll,
+        private ScoreHolds $scoreHolds,
+        private Channel $channel,
+        private TurnDraw $turnDraw,
+        private ExpireTurn $expireTurn,
+    ) {
+    }
+
+    /**
+     * The task the rules make Outstanding right now, or `null` when nothing is — because the game
+     * is over, because the Setup Process is not finished, or because the Main Phase is waiting on
+     * a player.
+     */
+    public function outstanding(Boardgame $game): ?TurnTaskId
+    {
+        if (!$this->hasBegun($game)) {
+            return null;
+        }
+
+        return TurnPosition::of($game)->task();
+    }
+
+    /**
+     * The seat the turn is waiting on, or `null` when the engine is the one who has to move.
+     *
+     * **316.5.b is why this is the Turn Player and not "whoever has Priority".** In a Neutral Open
+     * state only the Turn Player may play spells or activate abilities; 312.2.a grants Priority on
+     * exactly that condition. The two agree here, and will stop agreeing the moment a Chain exists
+     * — at which point this method reads the Chain and not the turn, which is the change to make
+     * rather than a special case to add.
+     */
+    public function awaitedSeat(Boardgame $game): ?int
+    {
+        if (!$this->hasBegun($game)) {
+            return null;
+        }
+
+        return TurnPosition::of($game)->task() === null ? $game->turnPlayerIndex() : null;
+    }
+
+    /**
+     * Carries out one Outstanding Task and moves the turn to the next position.
+     *
+     * **The task is an argument and is still checked**, which looks redundant next to
+     * `outstanding()` and is not: the caller read the state, wrote a snapshot, and came back — the
+     * board it hands over may no longer be the one it looked at. Refusing here is the difference
+     * between a stale request and a turn quietly performing its Channel Phase twice.
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function perform(Boardgame $game, TurnTaskId $task): TurnTaskOutcome
+    {
+        $position = TurnPosition::of($game);
+        $expected = $this->outstanding($game);
+
+        if ($expected !== $task) {
+            throw new TurnRuleViolationException(sprintf(
+                'This turn is at "%s" and expects %s, not "%s".',
+                $position->phase->value,
+                $expected === null ? 'a player to act' : sprintf('"%s"', $expected->value),
+                $task->value,
+            ), '303');
+        }
+
+        // Read before the task runs: 317.3 changes the Turn Player, so asking afterwards would
+        // credit the Expiration Step of one turn to the seat that is about to take the next.
+        $seatIndex = $game->turnPlayerIndex();
+
+        $detail = $this->carryOut($game, $task);
+
+        // `EndingExpiration` has already handed the turn over (317.3), which is why the last
+        // position's `next()` is null rather than a ninth position: the wrap belongs to the rule,
+        // not to the walk. A game that just ended keeps its pointer where it ended, so the state
+        // still says which task the winning point came out of.
+        if (!$game->isGameOver()) {
+            $next = $position->next();
+            if ($next !== null) {
+                $game->setPhase($next->phase, $next->step);
+            }
+        }
+
+        return new TurnTaskOutcome(
+            actionId: $task->value,
+            rule: $task->rule(),
+            seatIndex: $seatIndex,
+            phase: $position->phase,
+            step: $position->step,
+            detail: $detail,
+            endsTurn: $task === TurnTaskId::EndingExpiration,
+        );
+    }
+
+    /**
+     * Rule 305 — the Turn Player takes no more Discretionary Actions and the Main Phase ends.
+     *
+     * **A seat that is not the Turn Player is refused, not ignored.** 316.5.b gives the Main Phase
+     * to the Turn Player alone; an opponent passing it would be an opponent ending someone else's
+     * phase. The session layer refuses across seats for the same reason it does at rule 117, and
+     * this refusal is the engine's own so the simulator gets it too.
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function pass(Boardgame $game, int $seatIndex): TurnTaskOutcome
+    {
+        $awaited = $this->awaitedSeat($game);
+
+        if ($awaited === null) {
+            throw new TurnRuleViolationException(
+                'Nothing is waiting on a player right now, so there is no phase to pass.',
+                '305',
+            );
+        }
+
+        if ($awaited !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 316.5.b: the Main Phase belongs to seat %d, not seat %d.',
+                $awaited,
+                $seatIndex,
+            ), '316.5.b');
+        }
+
+        $position = TurnPosition::of($game);
+        $next = $position->next();
+        if ($next !== null) {
+            $game->setPhase($next->phase, $next->step);
+        }
+
+        return new TurnTaskOutcome(
+            actionId: self::PASS,
+            rule: '305',
+            seatIndex: $seatIndex,
+            phase: $position->phase,
+            step: $position->step,
+        );
+    }
+
+    /**
+     * Rule 118 — play has begun, so a turn has structure to walk.
+     *
+     * Two things stop it, and they are different in kind: a finished game (472) has no next
+     * position at all, while an unfinished Setup Process (117) has one it may not reach yet.
+     */
+    private function hasBegun(Boardgame $game): bool
+    {
+        return !$game->isGameOver() && $game->seatsAwaitingMulligan() === [];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function carryOut(Boardgame $game, TurnTaskId $task): array
+    {
+        $turnPlayer = $game->turnPlayerIndex();
+
+        return match ($task) {
+            TurnTaskId::AwakenReady => ['readied' => $this->readyAll->controlledBy($game, $turnPlayer)],
+            TurnTaskId::BeginningHold => ['held' => $this->scoreHolds->forTurnPlayer($game)],
+            TurnTaskId::ChannelRunes => [
+                'channeled' => array_map(
+                    static fn (CardInstance $rune): string => $rune->cardId,
+                    // 315.3.b — two, and 430.3 lets it be fewer when the Rune Deck is short.
+                    $this->channel->fromRuneDeck($game->turnPlayer(), self::RUNES_PER_TURN),
+                ),
+            ],
+            TurnTaskId::DrawCard => $this->turnDraw->forTurnPlayer($game),
+            TurnTaskId::EndingExpiration => $this->expireTurn->apply($game),
+            // 315.2.a.1 and 317.1.a: game effects take place, and there are none to take place.
+            // The empty detail IS the report — see `TurnTaskId::hasProducer()`.
+            TurnTaskId::BeginningEffects, TurnTaskId::EndingEffects => [],
+        };
+    }
+}

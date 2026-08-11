@@ -274,13 +274,20 @@ final class Boardgame implements \JsonSerializable
 
     /**
      * Rule 306: the Turn Player changes when they reach the End of all
-     * Phases of their turn. Rule 317.2.d/317.3: resources expire and the
-     * next queued player becomes Turn Player - both folded into one call
-     * since nothing in the MVP needs to observe the moment between them.
+     * Phases of their turn, and rule 317.3 names the moment: the next player
+     * with their Turn queued becomes the Turn Player.
+     *
+     * **317.2.d used to be folded in here and no longer is.** This method
+     * cleared the outgoing Turn Player's Energy and Power on its way out,
+     * which reads plausibly and says something the rule does not: 317.2.d
+     * empties EVERY player's Rune Pool, and it does so as an instruction of
+     * the Expiration Step, not as part of the handover. `ExpireTurn` now
+     * carries it, one step earlier and for both seats. Nothing could have
+     * caught the difference — no Rune Pool is ever non-empty yet — which is
+     * exactly why it is written down rather than quietly fixed.
      */
     public function advanceToNextTurn(): void
     {
-        $this->turnPlayer()->clearExpiringResources();
         $this->turnPlayerIndex = 1 - $this->turnPlayerIndex;
         $this->turnNumber++;
         $this->setPhase(Phase::Awaken);

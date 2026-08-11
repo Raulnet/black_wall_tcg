@@ -1,0 +1,337 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Game\Turn;
+
+use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Action\BurnOut;
+use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\Draw;
+use App\Plugin\Riftbound\Game\Action\ExpireTurn;
+use App\Plugin\Riftbound\Game\Action\ReadyAll;
+use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Action\ScoreHolds;
+use App\Plugin\Riftbound\Game\Action\TurnDraw;
+use App\Plugin\Riftbound\Game\Battlefield;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Player;
+use App\Plugin\Riftbound\Game\Step;
+use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
+use App\Plugin\Riftbound\Game\Turn\TurnPosition;
+use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
+use App\Plugin\Riftbound\Game\ZoneId;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The structure of a turn, rules 314-317, walked one Outstanding Task at a time.
+ *
+ * Every test names the rule it holds up rather than the behaviour it observes, for the reason
+ * `PerformMulliganTest` gives: a hand that grew by one and a Rune Deck that shrank by two are
+ * only *right* because 315.4.b asks for a draw and 315.3.b asks for two runes. The arithmetic on
+ * its own would be just as happy with the wrong phase doing it.
+ */
+final class RiftboundTurnEngineTest extends TestCase
+{
+    /** Rule 118 — nothing of a turn exists until the Setup Process is finished. */
+    public function test_a_board_that_still_owes_a_mulligan_has_no_task_and_awaits_nobody(): void
+    {
+        $game = $this->board(mulliganed: false);
+        $engine = $this->engine();
+
+        self::assertNull($engine->outstanding($game), 'rule 118');
+        self::assertNull($engine->awaitedSeat($game), 'rule 117 is answered elsewhere');
+    }
+
+    /**
+     * Rules 315-317 in order, and rule 317.3 at the end of them.
+     *
+     * The expected list is written out rather than derived, on purpose: deriving it from the same
+     * `TurnPosition::sequence()` the engine walks would make the test agree with itself.
+     */
+    public function test_a_full_turn_walks_the_eight_positions_and_hands_over(): void
+    {
+        $game = $this->board();
+        $engine = $this->engine();
+
+        $walked = [];
+        for ($guard = 0; $guard < 20; $guard++) {
+            $task = $engine->outstanding($game);
+            if ($task === null) {
+                $awaited = $engine->awaitedSeat($game);
+                if ($awaited === null) {
+                    break;
+                }
+                $walked[] = RiftboundTurnEngine::PASS;
+                $outcome = $engine->pass($game, $awaited);
+                self::assertSame(Phase::Main, $outcome->phase, 'rule 316');
+
+                continue;
+            }
+
+            $walked[] = $task->value;
+            $outcome = $engine->perform($game, $task);
+            if ($outcome->endsTurn) {
+                break;
+            }
+        }
+
+        self::assertSame([
+            'awaken:ready',
+            'beginning:effects',
+            'beginning:hold',
+            'channel:runes',
+            'draw:card',
+            'pass',
+            'ending:effects',
+            'ending:expiration',
+        ], $walked);
+
+        self::assertSame(2, $game->turnNumber(), 'rule 317.3');
+        self::assertSame(1, $game->turnPlayerIndex(), 'rule 306: the other seat takes the next turn');
+        self::assertSame(Phase::Awaken, $game->currentPhase(), 'rule 315 starts over');
+        self::assertNull($game->currentStep());
+    }
+
+    /** Rule 315.1.b via 415.1.c — readying what is already Ready does nothing, so nothing is reported. */
+    public function test_awaken_readies_only_what_was_exhausted_and_only_for_the_turn_player(): void
+    {
+        $game = $this->board();
+        $mine = $this->put($game->player(0), ZoneId::Base, 'i-mine', exhausted: true);
+        $this->put($game->player(0), ZoneId::Base, 'i-ready', exhausted: false);
+        $theirs = $this->put($game->player(1), ZoneId::Base, 'i-theirs', exhausted: true);
+
+        $outcome = $this->engine()->perform($game, TurnTaskId::AwakenReady);
+
+        self::assertSame(['i-mine'], $outcome->detail['readied'], 'rule 415.3.a');
+        self::assertFalse($mine->isExhausted());
+        self::assertTrue($theirs->isExhausted(), 'rule 415.3.a: the Turn Player, not both');
+    }
+
+    /** Rule 315.3.b and 430.2.a — two runes, onto the board, readied. */
+    public function test_the_channel_phase_puts_two_readied_runes_on_the_board(): void
+    {
+        $game = $this->board();
+        $game->setPhase(Phase::Channel);
+        $before = $game->player(0)->runeDeck->count();
+
+        $outcome = $this->engine()->perform($game, TurnTaskId::ChannelRunes);
+
+        self::assertCount(2, $outcome->detail['channeled'], 'rule 315.3.b');
+        self::assertSame($before - 2, $game->player(0)->runeDeck->count());
+        self::assertSame(2, $game->player(0)->base->count(), 'rule 430.1: onto the board');
+        foreach ($game->player(0)->base->cards() as $rune) {
+            self::assertFalse($rune->isExhausted(), 'rule 430.2.a');
+        }
+        self::assertSame(Phase::Draw, $game->currentPhase());
+    }
+
+    /** Rule 430.3 — a short Rune Deck channels as many as possible, which is not an error. */
+    public function test_a_rune_deck_of_one_channels_one(): void
+    {
+        $game = $this->board(runes: 1);
+        $game->setPhase(Phase::Channel);
+
+        $outcome = $this->engine()->perform($game, TurnTaskId::ChannelRunes);
+
+        self::assertCount(1, $outcome->detail['channeled'], 'rule 430.3');
+        self::assertSame(0, $game->player(0)->runeDeck->count());
+    }
+
+    /** Rule 315.4.b — one card, from the top of the Main Deck. */
+    public function test_the_draw_phase_draws_one(): void
+    {
+        $game = $this->board();
+        $game->setPhase(Phase::Draw);
+
+        $outcome = $this->engine()->perform($game, TurnTaskId::DrawCard);
+
+        self::assertCount(1, $outcome->detail['drawn'], 'rule 315.4.b');
+        self::assertSame([], $outcome->detail['burnOuts']);
+        self::assertSame(1, $game->player(0)->hand->count());
+    }
+
+    /**
+     * Rule 315.4.b.1 into 431.2, and 315.4.b.2 out of it: the Burn Out repairs the deck, hands a
+     * point to an opponent, and the draw still happens.
+     */
+    public function test_an_empty_main_deck_burns_out_and_then_still_draws(): void
+    {
+        $game = $this->board(deck: 0);
+        $game->setPhase(Phase::Draw);
+        $this->put($game->player(0), ZoneId::Trash, 'i-trash-a');
+        $this->put($game->player(0), ZoneId::Trash, 'i-trash-b');
+
+        $outcome = $this->engine()->perform($game, TurnTaskId::DrawCard);
+
+        self::assertCount(1, $outcome->detail['burnOuts'], 'rule 431.2');
+        self::assertSame(2, $outcome->detail['burnOuts'][0]['recycled'], 'rule 431.2.b');
+        self::assertSame(1, $outcome->detail['burnOuts'][0]['pointTo'], 'rule 431.2.c');
+        self::assertSame(1, $game->player(1)->points());
+        self::assertCount(1, $outcome->detail['drawn'], 'rule 315.4.b.2');
+        self::assertSame(0, $game->player(0)->trash->count());
+    }
+
+    /**
+     * Rule 431.3.a — an empty deck AND an empty trash repeats, "until an opponent passes the
+     * Victory Score and wins the game". It is a loop by design and it must terminate.
+     */
+    public function test_burning_out_with_nothing_to_recycle_ends_the_game_by_points(): void
+    {
+        $game = $this->board(deck: 0);
+        $game->setPhase(Phase::Draw);
+
+        $this->engine()->perform($game, TurnTaskId::DrawCard);
+
+        self::assertTrue($game->isGameOver(), 'rule 431.3.a into 472');
+        self::assertSame(1, $game->winnerIndex());
+        self::assertSame($game->victoryScore, $game->player(1)->points());
+        self::assertSame(Phase::Draw, $game->currentPhase(), 'a finished game keeps the pointer where it ended');
+    }
+
+    /** Rules 469.2 and 471.1 — a Held Battlefield is one Point, an uncontrolled one is none. */
+    public function test_the_scoring_step_holds_only_the_battlefields_the_turn_player_controls(): void
+    {
+        $game = $this->board();
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('i-bf-mine', 'ogn-bf-001', 0, 0, ZoneId::Battlefield), controllerIndex: 0),
+            new Battlefield(new CardInstance('i-bf-open', 'ogn-bf-002', 1, 1, ZoneId::Battlefield)),
+        ]);
+        $game->setPhase(Phase::Beginning, Step::Scoring);
+
+        $outcome = $this->engine()->perform($game, TurnTaskId::BeginningHold);
+
+        self::assertSame(['ogn-bf-001'], $outcome->detail['held'], 'rule 469.2');
+        self::assertSame(1, $game->player(0)->points(), 'rule 471.1');
+        self::assertSame(0, $game->player(1)->points());
+    }
+
+    /** Rule 317.2.d — "**each** player's Rune Pool empties", not the Turn Player's alone. */
+    public function test_the_expiration_step_clears_both_seats(): void
+    {
+        $game = $this->board();
+        $game->player(0)->setEnergy(3);
+        $game->player(1)->addPower('fury', 2);
+        $game->setPhase(Phase::Ending, Step::Expiration);
+
+        $outcome = $this->engine()->perform($game, TurnTaskId::EndingExpiration);
+
+        self::assertSame([0, 1], $outcome->detail['cleared'], 'rule 317.2.d');
+        self::assertSame(0, $game->player(0)->energy());
+        self::assertSame([], $game->player(1)->powerPool());
+        self::assertTrue($outcome->endsTurn, 'rule 317.3');
+    }
+
+    /** Rule 316.5.a — the Main Phase waits on the Turn Player, and 305 is all it offers. */
+    public function test_the_main_phase_awaits_the_turn_player_and_offers_only_a_pass(): void
+    {
+        $game = $this->board();
+        $game->setPhase(Phase::Main);
+        $engine = $this->engine();
+
+        self::assertNull($engine->outstanding($game), 'rule 316.5: no Outstanding Task');
+        self::assertSame(0, $engine->awaitedSeat($game), 'rule 316.5.b');
+
+        $outcome = $engine->pass($game, 0);
+
+        self::assertSame(RiftboundTurnEngine::PASS, $outcome->actionId);
+        self::assertSame('305', $outcome->rule);
+        self::assertSame(Phase::Ending, $game->currentPhase());
+        self::assertSame(Step::Ending, $game->currentStep());
+    }
+
+    /** Rule 316.5.b — an opponent may not end someone else's phase. */
+    public function test_the_opponent_cannot_pass_the_turn_players_main_phase(): void
+    {
+        $game = $this->board();
+        $game->setPhase(Phase::Main);
+
+        $this->expectException(TurnRuleViolationException::class);
+        $this->expectExceptionMessage('belongs to seat 0, not seat 1');
+
+        $this->engine()->pass($game, 1);
+    }
+
+    /** Rule 303 — the phases of a turn are rigid, so a stale caller is refused rather than obeyed. */
+    public function test_performing_a_task_the_turn_is_not_at_is_refused(): void
+    {
+        $game = $this->board();
+
+        $this->expectException(TurnRuleViolationException::class);
+        $this->expectExceptionMessage('expects "awaken:ready", not "draw:card"');
+
+        $this->engine()->perform($game, TurnTaskId::DrawCard);
+    }
+
+    /**
+     * The eight positions, and the fact that exactly one of them has no task.
+     *
+     * It guards the derivation `TurnPosition::sequence()` performs: the day a Phase gains a Step
+     * or a `Cleanup` case appears in `Phase`, this is what says the turn changed shape.
+     */
+    public function test_a_turn_has_eight_positions_and_only_the_main_phase_waits(): void
+    {
+        $sequence = TurnPosition::sequence();
+
+        self::assertCount(8, $sequence);
+
+        $taskless = array_values(array_filter(
+            $sequence,
+            static fn (TurnPosition $position): bool => $position->task() === null,
+        ));
+
+        self::assertCount(1, $taskless);
+        self::assertSame(Phase::Main, $taskless[0]->phase, 'rule 316.5.a');
+    }
+
+    private function engine(): RiftboundTurnEngine
+    {
+        return new RiftboundTurnEngine(
+            new ReadyAll(),
+            new ScoreHolds(),
+            new Channel(),
+            new TurnDraw(new Draw(), new BurnOut(new Recycle())),
+            new ExpireTurn(),
+        );
+    }
+
+    /**
+     * A board past rule 117 with nothing on it — no Battlefields, no cards in play — which is what
+     * every one of these tests wants: the turn structure, without a game state distracting from it.
+     */
+    private function board(bool $mulliganed = true, int $deck = 10, int $runes = 12): Boardgame
+    {
+        $game = Boardgame::newDuel('m-turn', 'Alice', 'Bo', rngSeed: 4242, firstPlayerIndex: 0);
+
+        foreach ($game->players() as $player) {
+            for ($i = 0; $i < $deck; $i++) {
+                $this->put($player, ZoneId::MainDeck, "i-deck-{$player->index}-{$i}");
+            }
+            for ($i = 0; $i < $runes; $i++) {
+                $this->put($player, ZoneId::RuneDeck, "i-rune-{$player->index}-{$i}");
+            }
+            if ($mulliganed) {
+                $game->markMulliganed($player->index);
+            }
+        }
+
+        return $game;
+    }
+
+    private function put(Player $player, ZoneId $zone, string $instanceId, bool $exhausted = false): CardInstance
+    {
+        $card = new CardInstance($instanceId, 'ogn-001-00' . ($player->index + 1), $player->index, $player->index, $zone, $exhausted);
+
+        match ($zone) {
+            ZoneId::MainDeck => $player->mainDeck->add($card),
+            ZoneId::RuneDeck => $player->runeDeck->add($card),
+            ZoneId::Base => $player->base->add($card),
+            ZoneId::Trash => $player->trash->add($card),
+            default => throw new \InvalidArgumentException("This helper does not fill {$zone->value}."),
+        };
+
+        return $card;
+    }
+}

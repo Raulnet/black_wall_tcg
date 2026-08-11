@@ -16,11 +16,12 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * "the top is the end of the list" is one copy too many — the convention lives in
  * `Zone::add()`'s docblock and should be read from one place.
  *
- * **Rule 431.2 is not modelled.** A Main Deck that runs out is recycled from the Trash and
- * costs its owner a point (431.2.c), which is a rule this class deliberately does not
- * implement: nothing in the Setup Process can reach it — 39 cards, four drawn, at most two
- * redrawn — and implementing an unreachable branch would mean inventing behaviour no test
- * could exercise. It draws what it can and says how many that was.
+ * **Rule 431.2 is not modelled here, and that is now a division of labour rather than a gap.**
+ * A Main Deck that runs out is recycled from the Trash and costs its owner a point (431.2.c);
+ * this class draws what it can and says how many that was, and `TurnDraw` is what sequences the
+ * Burn Out around it for rule 315.4.b's draw. Keeping the two apart is what lets 117.2's redraw
+ * call the plain action: a Mulligan must not burn out mid-Setup, and it cannot reach the case
+ * anyway — 39 cards, four drawn, at most two redrawn.
  */
 final class Draw
 {
