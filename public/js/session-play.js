@@ -6,17 +6,23 @@
  * l'écran — y compris à l'ouverture. Rendre l'état dans le HTML puis le rafraîchir en JSON
  * donnerait deux sérialisations du même plateau, dont une seule serait éprouvée.
  *
- * Ce module ne décide rien du jeu. Il lit le snapshot tel qu'il a été écrit et pose des
- * cartes ; toute question qui demanderait une règle (« cette carte en base est-elle une
- * rune ? ») est laissée ouverte plutôt que devinée — voir CE QUE LE SNAPSHOT NE DIT PAS.
+ * Ce module ne décide rien du jeu. Il lit ce qu'on lui sert et pose des cartes ; toute
+ * question qui demanderait une règle (« cette carte en base est-elle une rune ? ») est
+ * répondue par le SERVEUR, jamais ici — voir CE QUE LE SNAPSHOT NE DIT PAS.
+ *
+ * **Deux sources, et la frontière est celle de `.agent/roadmap.md`.** `state` est le snapshot
+ * brut, `projection` est ce que le siège qui regarde a le droit de voir *et* ce que le plugin
+ * a su interpréter. Tout ce qui demande de savoir ce qu'est une carte vient de `projection` ;
+ * le reste vient encore de `state`, et doit finir par le quitter.
  *
  * CE QUE LE SNAPSHOT NE DIT PAS, et qui manque au plateau :
  *
- *  1. **Rune ou permanent.** 107.1.c met les deux dans la Base, et un `CardInstance` porte
- *     un `cardId` et une `zone`, pas un type. Rien dans l'état ne permet donc de verser une
- *     carte de la base dans la rangée des runes plutôt que dans celle des permanents. Tout
- *     va dans la base, et la case des runes reste vide pour que le manque se voie. Il se
- *     referme par un type dans le payload ou par une consultation du catalogue de cartes.
+ *  1. **Rune ou permanent — RÉSOLU, et pas dans ce fichier.** 107.1.c met les deux dans la
+ *     Base, et un `CardInstance` porte un `cardId` et une `zone`, pas un type : l'état seul
+ *     ne permet toujours pas de trancher. C'est `RiftboundSessionProjection` qui résout la
+ *     classification `rune` du corpus et sert `runes` et `permanents` séparément — donc le
+ *     plugin, qui a le droit de savoir ce qu'est une rune. Un `filter()` écrit ici aurait été
+ *     une seconde définition de la carte, hors de portée des tests.
  *  2. **Les unités à un champ de bataille.** `Battlefield` porte `card`, `controllerIndex`,
  *     `contested` et `facedownZone` — aucune liste d'unités. Le modèle de jeu ne sait pas
  *     encore où se tient une unité engagée, donc les deux bandes restent vides. Ce n'est pas
@@ -27,7 +33,7 @@
  * accessible les dit en toutes lettres.
  */
 
-import { PlayerHand, bindHandToggle } from './hand.js';
+import { PlayerHand } from './hand.js';
 import { bindKey } from './keys.js';
 import { closeMulligan, renderMulligan } from './session-mulligan.js';
 import { clear as clearTurn, renderResume, renderStep, renderTurnActions } from './session-turn.js';
@@ -74,7 +80,29 @@ const hands = {
     }),
 };
 
-bindHandToggle(Object.values(hands).map((hand) => hand.root));
+/*
+ * Espace range TOUT ce qui recouvre le plateau : les deux mains et le bandeau du tour.
+ *
+ * Un appui range, un autre rend — pas de maintien : on veut regarder le plateau le temps
+ * qu'on veut, pas le temps d'un doigt.
+ *
+ * **Un seul geste et pas un par overlay**, parce que la question que le joueur se pose est
+ * « montre-moi le plateau », pas « montre-moi le plateau sauf ce coin ». Deux touches à
+ * retenir pour un même besoin, c'est déjà une de trop.
+ *
+ * Le bandeau est désigné par son sélecteur et non par une référence gardée : c'est le même
+ * élément pendant toute la vie de la page, et le JS ne le remplace jamais — il en remplace
+ * le CONTENU. `is-hidden` survit donc à un repeint, ce qui est voulu : un bandeau rangé ne
+ * doit pas revenir tout seul au pas suivant.
+ */
+bindRuneSort();
+
+bindKey('Space', () => {
+    const overlays = [...Object.values(hands).map((hand) => hand.root), turnHost()];
+    for (const overlay of overlays) {
+        overlay?.classList.toggle('is-hidden');
+    }
+});
 
 /*
  * F10 range le bandeau. La classe ne fait que remettre `--app-chrome` à zéro : le bandeau se
@@ -610,12 +638,12 @@ function seat(side, player, data) {
     single(side, 'legend', player.legendZone?.cards?.[0]);
     single(side, 'champion', player.championZone?.cards?.[0]);
 
-    // Toute la base va ici : rien dans le snapshot ne distingue une rune d'un permanent
-    // (voir l'en-tête). La case des runes reste vide, et son compteur à 0/0.
-    flow(`[data-base="${side}"]`, player.base?.cards ?? []);
-
-    const pool = board.querySelector(`[data-pool="${side}"] .rb-bd__pool-n`);
-    pool.textContent = '0/0';
+    // La Base, séparée par le serveur : `runes` d'un côté, `permanents` de l'autre. C'est la
+    // seule chose du plateau qui vienne de `projection` et non de `state`, parce que c'est la
+    // seule qui demande de savoir ce qu'est une carte (voir l'en-tête).
+    const view = data.projection?.seats?.find((candidate) => candidate.index === player.index);
+    flow(`[data-base="${side}"]`, view?.permanents ?? []);
+    setRunes(side, view);
 
     // Le Rune Pool : Energy et Power (166.2), vidés à chaque Cleanup (316.3). Il affiche
     // alors 0 et jamais « — » : un tiret dirait « inconnu » là où la valeur vaut zéro.
@@ -769,6 +797,100 @@ function layout(host) {
     host.style.setProperty('--flow-step', `${step}px`);
 }
 
+/* ---- Les runes et leur colonne de lecture ---------------------------------
+ * Trois choses au bord gauche de la case : les runes couchées sur le total
+ * (415.1.a), les runes recyclées de toute la partie (416), et le tri par domaine.
+ *
+ * **Le tri est un geste de LECTURE, jamais un ordre de jeu.** Il ne réordonne que le DOM :
+ * l'ordre de la zone reste celui du channel (430.1), il vit dans le snapshot et personne ici
+ * ne le touche. C'est aussi pour ça que l'état du tri est gardé dans ce module et non demandé
+ * au serveur — un serveur qui trierait déciderait de la lecture d'un joueur.
+ *
+ * Il SURVIT à un repeint, et c'est le point délicat : la partie avance toute seule, chaque pas
+ * repeint le plateau, et un tri qui retomberait à chaque pas serait inutilisable. D'où un état
+ * par côté plutôt qu'une classe posée sur le DOM.
+ */
+const runeSort = {
+    /* Deux états et non trois : un clic trie, un second inverse. L'ordre de channel n'est donc
+       plus atteignable après le premier clic — c'est ce qui a été demandé, et il reste lisible
+       autrement (la dernière rune channelée est celle que le dernier pas a nommée). */
+    none: { next: 'asc', glyph: '—', label: 'Trier les runes par domaine' },
+    asc: { next: 'desc', glyph: '↑', label: 'Runes triées par domaine, croissant — inverser' },
+    desc: { next: 'asc', glyph: '↓', label: 'Runes triées par domaine, décroissant — inverser' },
+};
+
+/** Ce qu'un côté du plateau sait de ses runes, entre deux repeints. */
+const runes = {
+    p1: { cards: [], recycled: 0, sort: 'none' },
+    p2: { cards: [], recycled: 0, sort: 'none' },
+};
+
+/** Le tri, branché une fois : les trois éléments sont dans le HTML servi, pas construits ici. */
+function bindRuneSort() {
+    for (const button of document.querySelectorAll('[data-runes-sort]')) {
+        button.addEventListener('click', () => {
+            const side = button.dataset.runesSort;
+            runes[side].sort = runeSort[runes[side].sort].next;
+            renderRunes(side);
+        });
+    }
+}
+
+function setRunes(side, view) {
+    runes[side].cards = view?.runes ?? [];
+    runes[side].recycled = view?.recycledRunes ?? 0;
+    renderRunes(side);
+}
+
+function renderRunes(side) {
+    const { cards, recycled, sort } = runes[side];
+
+    flow(`[data-runes="${side}"]`, sorted(cards, sort));
+
+    // 415.1.a — couchées sur le total. Ce n'est PAS le Rune Pool (166.2), qui est de l'Energy
+    // et du Power et s'affiche dans `.rb-bd__res`.
+    const exhausted = cards.filter((card) => card.exhausted).length;
+    stat(`[data-runes-exhausted="${side}"]`, `${exhausted}/${cards.length}`);
+    stat(`[data-runes-recycled="${side}"]`, String(recycled));
+
+    const button = board.querySelector(`[data-runes-sort="${side}"]`);
+    button.classList.toggle('is-sorted', sort !== 'none');
+    button.querySelector('[data-dir]').textContent = runeSort[sort].glyph;
+    button.setAttribute('aria-label', runeSort[sort].label);
+}
+
+/*
+ * Le tri par domaine, sur une COPIE : la liste servie par la projection est l'ordre de la zone,
+ * et la trier sur place ferait qu'un second clic trierait un ordre déjà trié.
+ *
+ * Le domaine est celui de la carte (103.3.a.1) et une rune n'en porte qu'un ; une carte que le
+ * corpus ne connaît pas n'en porte aucun et va au bout, dans les deux sens — mieux vaut la voir
+ * en bout de ligne que la voir prendre la place d'un domaine qu'elle n'a pas.
+ */
+function sorted(cards, sort) {
+    if (sort === 'none') {
+        return cards;
+    }
+
+    const way = sort === 'asc' ? 1 : -1;
+
+    return [...cards].sort((a, b) => way * (
+        domainOf(a).localeCompare(domainOf(b)) || (a.name ?? '').localeCompare(b.name ?? '')
+    ));
+}
+
+function domainOf(card) {
+    // `￿` trie après toute lettre : c'est la place d'une carte sans domaine connu.
+    return card.domains?.[0] ?? '￿';
+}
+
+function stat(selector, value) {
+    const node = board.querySelector(`${selector} .rb-runes__n`);
+    if (node) {
+        node.textContent = value;
+    }
+}
+
 function resource(side, kind, value) {
     const node = board.querySelector(`[data-res="${side}"] [data-${kind}]`);
     node.textContent = String(value);
@@ -816,7 +938,10 @@ function summarise(data, meta) {
         `Seuil de victoire ${victory} — ${standing}.`,
         seats,
         `Champs de bataille : ${fields}.`,
-        'Les unités engagées et la séparation runes / permanents ne sont pas dans le snapshot.',
+        // La séparation runes / permanents n'y est plus : la projection la sert. Reste ce que
+        // le modèle de jeu ne porte toujours pas, et le résumé ne doit annoncer que ce qui
+        // manque VRAIMENT — une limite périmée est aussi trompeuse qu'une limite tue.
+        'Les unités engagées à un champ de bataille ne sont pas dans le snapshot.',
     ].join(' ');
 }
 

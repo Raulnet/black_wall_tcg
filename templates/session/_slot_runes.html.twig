@@ -1,5 +1,5 @@
 {#
-    Les runes en jeu, et le compteur de runes couchées.
+    Les runes en jeu, et la colonne de lecture qui les accompagne.
 
     ATTENTION — ce n'est pas une zone du règlement. 107.1.c : « Permanents **and Runes**
     controlled by a player reside in that player's **Base** ». Cette case et `_slot_base`
@@ -7,21 +7,47 @@
     ressources et permanents ne se lisent pas ensemble. Aucun `ZoneId::Runes` n'existe et il
     ne doit pas en apparaître un.
 
-    Conséquence à connaître : **le snapshot ne sait pas dire laquelle des deux**. Un
-    `CardInstance` porte un `cardId` et une `zone`, pas un type de carte — donc rien dans
-    l'état ne distingue une rune d'un permanent une fois en base. Tant que le payload ne
-    porte pas le type (ou que la vue ne consulte pas le catalogue), `session-play.js` verse
-    toute la base dans `_slot_base` et laisse cette case vide. Ce n'est pas un oubli, c'est
-    la donnée qui manque, et la case reste pour que le manque se voie.
+    **Ce qui a changé, et où la séparation se décide.** Le snapshot ne distingue toujours pas
+    une rune d'un permanent — un `CardInstance` porte un `cardId` et une zone, jamais un type
+    — mais `RiftboundSessionProjection` le fait désormais pour lui, en résolvant la
+    classification `rune` du corpus. La case n'est donc plus vide, et la règle tient toujours :
+    c'est le **plugin** qui sait ce qu'est une rune, jamais le JavaScript, qui se contente de
+    rendre deux listes qu'on lui donne.
 
-    Le compteur dit combien de runes sont COUCHÉES (414, 415.1.a) — pas ce que vaut le Rune
-    Pool, qui est de l'Energy et du Power (166.2) et vit dans `.rb-bd__res`.
+    Les runes se lisent de GAUCHE à droite, contrairement aux autres flux qui partent du bord
+    extérieur du joueur : elles sont adossées à la colonne ci-dessous, qui les compte.
+
+    Trois éléments dans cette colonne, à la largeur d'un porte-carte :
+
+    1. les runes COUCHÉES sur le total (414, 415.1.a) — pas le Rune Pool, qui est de l'Energy
+       et du Power (166.2) et vit dans `.rb-bd__res` ;
+    2. les runes RECYCLÉES depuis le début de la partie (416). Il vaut 0 tant qu'aucun effet
+       ne recycle — voir `Boardgame::$recycledRunes`, qui dit pourquoi le compter maintenant ;
+    3. le tri par domaine, un geste de LECTURE : il ne réordonne que l'affichage, jamais la
+       zone, dont l'ordre est celui du channel (430.1).
 #}
-<div class="rb-bd__slot rb-bd__slot--flex" data-gab="*">
+<div class="rb-bd__slot rb-bd__slot--flex rb-bd__slot--runes" data-gab="*">
     <span class="rb-bd__tag">Runes</span>
-    <div class="rb-bd__flow rb-bd__runes" data-flow data-runes="{{ side }}"></div>
-    <div class="rb-bd__pool" data-pool="{{ side }}">
-        <span class="rb-bd__pool-n">0/0</span>
-        <span class="rb-bd__pool-l">exhausted</span>
+
+    <div class="rb-runes__aside">
+        <span class="rb-runes__stat" data-runes-exhausted="{{ side }}">
+            <span class="rb-runes__n">0/0</span>
+            <span class="rb-runes__l">exhausted</span>
+        </span>
+        <span class="rb-runes__stat" data-runes-recycled="{{ side }}">
+            <span class="rb-runes__n">0</span>
+            <span class="rb-runes__l">recyclées</span>
+        </span>
+        {#
+            Un vrai `<button>` : il est atteignable au clavier et annonce son état. `aria-label`
+            est réécrit par le JS à chaque bascule — une flèche seule ne se lit pas à voix haute.
+        #}
+        <button type="button" class="rb-runes__sort" data-runes-sort="{{ side }}"
+                aria-label="Trier les runes par domaine">
+            <span class="rb-runes__l">domaine</span>
+            <span class="rb-runes__dir" data-dir>—</span>
+        </button>
     </div>
+
+    <div class="rb-bd__flow rb-bd__runes" data-flow data-runes="{{ side }}"></div>
 </div>

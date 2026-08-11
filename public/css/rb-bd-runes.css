@@ -1,0 +1,117 @@
+/* ============================================================================
+ * `.rb-runes__aside` — la colonne de lecture de la zone des runes : deux
+ * compteurs et le tri.
+ *
+ * Composant NEUF, comme `.rb-bd-hand` et `.rb-bd-turn` : le thème dessine bien
+ * un compteur pour cette case (`.rb-bd__pool`, une pastille absolue au bord
+ * extérieur) mais un seul, et rien qui offre une action. Trois éléments à la
+ * largeur d'un porte-carte ne se logent pas dans une pastille — d'où un fichier
+ * à part, chargé par la seule vue qui l'utilise, et surtout pas une ligne dans
+ * `theme-neon-rift.css`, qui se resynchronise et perdrait tout ce qu'on y
+ * écrirait.
+ *
+ * **La largeur est celle d'un porte-carte** (`--bd-card-w`), donc celle de la
+ * case Legend au-dessus : la colonne s'aligne sur la grille du plateau au lieu
+ * d'inventer une mesure à elle, et suit toute variation de `--bd-h` sans qu'on
+ * y revienne.
+ *
+ * Aucune couleur littérale : uniquement les tokens `--rb-*`.
+ * ========================================================================== */
+
+/* Les runes se lisent de GAUCHE à droite, dans les deux moitiés du plateau.
+   Le thème fait partir tout flux du bord EXTÉRIEUR du joueur (`flex-start` en
+   haut, `flex-end` en bas) : c'est juste pour la Base, qui n'a rien à sa
+   gauche, et faux ici, où les cartes se décolleraient de la colonne qui les
+   compte. Seul `justify-content` est redéfini — le reste du flux (chevauchement
+   au débordement, pas négatif) continue de suivre le thème. */
+.rb-bp--top .rb-bd__runes,
+.rb-bp--bottom .rb-bd__runes {
+    justify-content: flex-start;
+}
+
+/* Le thème réservait à droite (ou à gauche) la place de `.rb-bd__pool`, qui
+   était en `position: absolute`. La colonne est dans le FLUX et prend sa place
+   elle-même : ce rembourrage laisserait un trou au bord opposé. */
+.rb-bp--top .rb-bd__slot--runes .rb-bd__runes,
+.rb-bp--bottom .rb-bd__slot--runes .rb-bd__runes {
+    padding-inline: 0;
+}
+
+/* ---- La colonne ---------------------------------------------------------- */
+
+.rb-runes__aside {
+    /* `flex: 0 0 auto` et non `1 1` : la colonne ne se comprime pas quand la
+       ligne de runes déborde — c'est le flux qui répond au débordement, en
+       empilant ses cartes, et une colonne qui rétrécirait rendrait ses
+       compteurs illisibles au moment précis où ils comptent le plus. */
+    flex: 0 0 var(--bd-card-w);
+    width: var(--bd-card-w);
+    align-self: stretch;
+    z-index: 1;
+
+    display: grid;
+    grid-template-rows: repeat(3, 1fr);
+    gap: calc(var(--bd-h) * 2 / 900);
+}
+
+/* Un compteur et le bouton partagent la même boîte : ce sont trois lignes d'une
+   même colonne, et les distinguer par la forme ferait croire à trois natures. */
+.rb-runes__stat,
+.rb-runes__sort {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0;
+
+    padding: 0 calc(var(--bd-h) * 4 / 900);
+    background: var(--rb-void);
+    border: 1px solid var(--rb-line-strong);
+    clip-path: var(--rb-cut-path-sm);
+}
+
+.rb-runes__n {
+    font-family: var(--rb-font-mono);
+    font-size: calc(var(--bd-h) * 13 / 900);
+    line-height: 1.2;
+    color: var(--rb-text);
+}
+
+.rb-runes__l {
+    font-family: var(--rb-font-chrome);
+    font-size: calc(var(--bd-h) * 8 / 900);
+    letter-spacing: var(--rb-track-label);
+    text-transform: uppercase;
+    color: var(--rb-text-dim);
+}
+
+/* ---- Le tri -------------------------------------------------------------- */
+
+.rb-runes__sort {
+    cursor: pointer;
+    /* Le bouton natif apporte ses marges et son alignement de texte ; la boîte
+       ci-dessus décide de tout le reste. */
+    margin: 0;
+    text-align: center;
+}
+
+.rb-runes__sort:hover .rb-runes__l,
+.rb-runes__sort:focus-visible .rb-runes__l {
+    color: var(--rb-text);
+}
+
+.rb-runes__sort:focus-visible {
+    outline: 1px solid var(--rb-primary);
+    outline-offset: 1px;
+}
+
+/* La direction porte la couleur d'accent uniquement quand un tri est actif :
+   au repos elle affiche un tiret, qui doit rester du texte éteint. §17 —
+   la couleur ne dit jamais rien toute seule, c'est la flèche qui le dit. */
+.rb-runes__dir {
+    font-family: var(--rb-font-mono);
+    font-size: calc(var(--bd-h) * 12 / 900);
+    line-height: 1.1;
+    color: var(--rb-text-dim);
+}
+
+.rb-runes__sort.is-sorted .rb-runes__dir { color: var(--rb-primary); }

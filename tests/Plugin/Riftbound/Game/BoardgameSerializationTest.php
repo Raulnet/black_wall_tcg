@@ -79,6 +79,52 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
+     * Rule 416's tally — the one counter nothing increments yet.
+     *
+     * It is tested precisely BECAUSE it has no producer: a field only a serializer ever
+     * touches is the kind that gets dropped in a refactor without a single test going red,
+     * and the day `EffectExecutor` starts recycling runes it must find a working counter
+     * rather than one that silently stopped surviving the round trip.
+     */
+    public function testRoundTripKeepsTheRecycledRuneTally(): void
+    {
+        $game = $this->populatedGame();
+        self::assertSame(0, $game->recycledRunes(0), 'Nothing has recycled anything yet.');
+
+        $game->recordRecycledRunes(0, 2);
+        $game->recordRecycledRunes(0);
+
+        $rebuilt = $this->roundTrip($game);
+
+        self::assertSame(3, $rebuilt->recycledRunes(0), 'The tally accumulates and survives.');
+        self::assertSame(0, $rebuilt->recycledRunes(1), 'A seat that recycled nothing reads zero.');
+    }
+
+    /**
+     * A stored 1.3 payload has no tally, and zero is the truthful reading of that: nothing
+     * recycled a rune before the field existed.
+     */
+    public function testAStateWrittenBeforeTheTallyReadsZero(): void
+    {
+        $payload = json_decode(
+            json_encode($this->populatedGame(), JSON_THROW_ON_ERROR),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        unset($payload['recycledRunes']);
+
+        self::assertSame(0, Boardgame::fromArray($payload)->recycledRunes(0));
+    }
+
+    public function testARecycleCannotRunBackwards(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->populatedGame()->recordRecycledRunes(0, -1);
+    }
+
+    /**
      * The reason the RNG was reworked before any of this was written.
      *
      * A shuffle consumes an unobservable number of values from its engine, so the old

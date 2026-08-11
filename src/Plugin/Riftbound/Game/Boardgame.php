@@ -48,8 +48,12 @@ final class Boardgame implements \JsonSerializable
      * again, and the empty default reads correctly for the same kind of
      * reason: every stored 1.2 payload predates the turn engine, so it sits
      * at the Setup Process, where nobody has had a Channel Phase yet.
+     *
+     * 1.4 added `recycledRunes` - see the property. Additive, and zero is the
+     * truthful reading of a payload that predates it, since nothing recycled
+     * a rune before the tally existed and nothing does after it either.
      */
-    public const SCHEMA_VERSION = '1.3';
+    public const SCHEMA_VERSION = '1.4';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -114,6 +118,31 @@ final class Boardgame implements \JsonSerializable
      * @var list<int>
      */
     private array $channelledSeats = [];
+
+    /**
+     * How many runes each seat has Recycled (rule 416), by seat index.
+     *
+     * **It is a tally with no producer today, and that is why it is stored
+     * rather than derived.** Recycling is conservative — a rune goes back
+     * under the Rune Deck it came from — so no count of the zones can tell a
+     * board where a rune was recycled from one where it was never channeled.
+     * Only the event knows, and an event nobody records is an event nobody
+     * can count later.
+     *
+     * Nothing increments it yet, and the reason is written in `Recycle`:
+     * 416.5.a puts runes back "in the order of their owner's choosing", which
+     * is a player decision, so `Recycle::toRuneDeck()` is deliberately absent
+     * rather than guessed. The corpus does recycle runes — 164.2.b's
+     * `Recycle this: Add 1 Power` is on every rune in the game — but that is
+     * a card effect, and `EffectExecutor` is not written. **The counter
+     * therefore reads 0 for an entire game**, and says so honestly; what it
+     * gives is the place the count goes, so that the day 416.5.a has a
+     * decision layer, nothing has to be back-filled from a history that was
+     * never kept.
+     *
+     * @var array<int, int>
+     */
+    private array $recycledRunes = [];
 
     /**
      * @param list<Player> $players
@@ -411,6 +440,30 @@ final class Boardgame implements \JsonSerializable
         }
     }
 
+    /** Rule 416 — how many runes this seat has Recycled, all game. See the property. */
+    public function recycledRunes(int $seatIndex): int
+    {
+        return $this->recycledRunes[$seatIndex] ?? 0;
+    }
+
+    /**
+     * Records a Recycle of runes, without saying anything about where they went.
+     *
+     * It takes a count rather than the cards because 416.5.a's *order* is the part this engine
+     * cannot decide yet: the tally is true whatever the order turns out to be, so it can be
+     * written now and the decision later.
+     */
+    public function recordRecycledRunes(int $seatIndex, int $count = 1): void
+    {
+        $this->player($seatIndex);
+
+        if ($count < 0) {
+            throw new \InvalidArgumentException('A Recycle moves cards one way; it cannot be negative.');
+        }
+
+        $this->recycledRunes[$seatIndex] = $this->recycledRunes($seatIndex) + $count;
+    }
+
     public function isGameOver(): bool
     {
         return $this->gameOver;
@@ -537,6 +590,9 @@ final class Boardgame implements \JsonSerializable
             'winnerIndex' => $this->winnerIndex,
             'mulliganedSeats' => $this->mulliganedSeats,
             'channelledSeats' => $this->channelledSeats,
+            // Un objet et non une liste : la clef est un index de siège, et un siège qui n'a
+            // rien recyclé n'a pas de ligne plutôt qu'un zéro écrit.
+            'recycledRunes' => $this->recycledRunes,
             'rngSeed' => $this->rngSeed,
             'rngOperationCounts' => $this->rngOperationCounts,
         ];
@@ -575,6 +631,11 @@ final class Boardgame implements \JsonSerializable
         // predates the turn engine, so it sits at the Setup Process where no Channel Phase has
         // happened.
         $game->channelledSeats = array_values(array_map(intval(...), $data['channelledSeats'] ?? []));
+        // Absent d'un état 1.3, et zéro en est la lecture exacte : rien ne recyclait de rune
+        // avant que ce compteur existe, et rien ne le fait encore après (voir la propriété).
+        foreach ($data['recycledRunes'] ?? [] as $seatIndex => $count) {
+            $game->recycledRunes[(int) $seatIndex] = (int) $count;
+        }
         foreach (Zone::fromArray($data['chain'])->cards() as $card) {
             $game->chain->add($card);
         }

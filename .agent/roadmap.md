@@ -335,7 +335,12 @@ deux usages sont légitimes et demandent des droits différents.
       chère.
 - [ ] En attendant, ne pas construire d'écran qui lise `state` pour ce que `projection` sait dire —
       chaque lecture de plus rendra la correction plus coûteuse. `session-play.js` en dépend encore
-      pour le plateau, ce qui est le gros du travail à reprendre.
+      pour le plateau, ce qui est le gros du travail à reprendre. **La Base a fait le chemin
+      inverse le 2026-08-11** et montre à quoi il ressemble : la séparation runes / permanents
+      demandait de savoir ce qu'est une rune (une classification du corpus), donc elle ne pouvait
+      pas se faire dans le navigateur — la projection sert `runes` et `permanents`, et le module
+      ne lit plus `state` pour cette rangée. Les autres suivront pour la même raison ou pour
+      celle du masquage, pas pour deux raisons différentes.
 
 **Ce que ça ne remet pas en cause** : l'IA, elle, ne triche pas. Une politique lit une
 `MulliganView`, pas le plateau, et ce masquage-là est structurel (`MulliganView`).

@@ -6,20 +6,22 @@
  * résultat. C'est ce qui permet au moteur de le réutiliser pour un autre jeu — la seule
  * chose qu'il impose est la classe `.rb-bd-hand__card` sur ce qu'il positionne.
  *
- * Trois responsabilités, délibérément séparées :
+ * Deux responsabilités, délibérément séparées :
  *
  *   1. `fanPositions()` — le CALCUL. Fonction pure : des nombres entrent, des nombres
  *      sortent. Aucun DOM, donc vérifiable sans navigateur.
  *   2. `PlayerHand`     — le RENDU. Il applique les positions par variables CSS et laisse
  *      la feuille de style composer le `transform`.
- *   3. `bindHandToggle()` — l'INTERACTION clavier, qui n'a besoin d'aucune des deux.
+ *
+ * **L'interaction clavier n'est plus ici.** Espace ne range pas « les mains » mais tous les
+ * overlays qui recouvrent le plateau — les deux mains ET le bandeau du tour —, donc le geste
+ * appartient à la vue qui les connaît tous (`session-play.js`). Le garder ici aurait fait
+ * d'un composant de main le propriétaire d'une touche qui cache le composant du voisin.
  *
  * Le calcul lit ses réglages dans les variables CSS de la main (`--hand-*`). Il n'y a donc
  * qu'UNE source de vérité : changer `--hand-max-rotation` dans la feuille de style change
  * l'éventail, sans toucher au JavaScript.
  */
-
-import { bindKey } from './keys.js';
 
 /**
  * Les positions d'un éventail, une par carte.
@@ -174,17 +176,3 @@ export class PlayerHand {
     }
 }
 
-/**
- * L'INTERACTION. Espace bascule les deux mains — un appui les range, un autre les rend.
- * Pas de maintien : on veut regarder le plateau le temps qu'on veut, pas le temps d'un doigt.
- *
- * @param {HTMLElement[]} roots
- * @returns {() => void} le détachement
- */
-export function bindHandToggle(roots) {
-    return bindKey('Space', () => {
-        for (const root of roots) {
-            root.classList.toggle('is-hidden');
-        }
-    });
-}

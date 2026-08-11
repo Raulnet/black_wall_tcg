@@ -15,17 +15,21 @@
  * changer est exactement ce que cet écran doit éviter : `.rb-bd` est un cadre 16/9
  * et son ratio ne doit dépendre de rien d'autre que de lui.
  *
- * **En bas à GAUCHE**, parce que c'est le seul coin libre : les deux mains sont
- * centrées (`left: 50%` + `translateX(-50%)`) et le tiroir du journal s'ouvre à
- * droite. Son `z-index` passe sous celui des cartes survolées de la main (60) —
- * une carte qu'on inspecte doit rester au-dessus d'une ligne de texte.
+ * **En bas à DROITE**, et le coin a changé après usage. À gauche, il recouvrait
+ * la piste de score (§27.b), qui occupe toute la hauteur de la colonne gauche du
+ * plateau — donc un repère PERMANENT, qu'on lit pendant qu'on joue. À droite il
+ * ne croise que le tiroir du journal, qui est un geste : on l'ouvre, il couvre,
+ * on le referme. Recouvrir ce qu'on a demandé vaut mieux que recouvrir ce qui
+ * est toujours là. Son `z-index` passe sous celui des cartes survolées de la
+ * main (60) — une carte qu'on inspecte doit rester au-dessus d'une ligne de
+ * texte.
  *
  * Aucune couleur littérale : uniquement les tokens `--rb-*`.
  * ========================================================================== */
 
 .rb-bd-turn {
     position: fixed;
-    left: var(--rb-sp-4);
+    right: var(--rb-sp-4);
     bottom: var(--rb-sp-4);
     z-index: 30;
 
@@ -39,6 +43,30 @@
     /* Le même biseau que les autres surfaces du plateau : le thème le porte en
        token, donc le bandeau suit sa forme sans la redéfinir. */
     clip-path: var(--rb-cut-path-sm);
+
+    /* Les mêmes durée et courbe que la main : Espace les range ENSEMBLE, donc
+       deux vitesses se verraient comme un défaut. */
+    transition:
+        transform var(--rb-dur-base) var(--rb-ease),
+        opacity var(--rb-dur-base) var(--rb-ease);
+}
+
+/* ---- Masquage par la barre d'espace -------------------------------------
+ * Le même geste que les mains, et la même idée : le bandeau sort par SON bord
+ * plutôt que de s'effacer sur place, sinon on ne saurait pas où il est parti.
+ * Jamais `display: none` — il n'y aurait rien à animer, et l'attribut `hidden`
+ * du gabarit dit déjà « rien à afficher », qui est une autre question.
+ */
+.rb-bd-turn.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(115%);
+}
+
+/* Le système demande moins d'animation : on la supprime, on ne la ralentit pas.
+   Même arbitrage que `rb-bd-hand.css`. */
+@media (prefers-reduced-motion: reduce) {
+    .rb-bd-turn { transition-duration: 1ms; }
 }
 
 /* Le texte du bandeau ne doit pas tirer la ligne sur toute la largeur de l'écran :
