@@ -43,8 +43,13 @@ final class Boardgame implements \JsonSerializable
      * fromArray() defaults it to empty, so a stored 1.1 payload still reads:
      * a snapshot written before this existed is one where nobody had
      * mulliganed, which is exactly what the default says.
+     *
+     * 1.3 added `channelledSeats`, for rule 485.7's extra Rune. Additive
+     * again, and the empty default reads correctly for the same kind of
+     * reason: every stored 1.2 payload predates the turn engine, so it sits
+     * at the Setup Process, where nobody has had a Channel Phase yet.
      */
-    public const SCHEMA_VERSION = '1.2';
+    public const SCHEMA_VERSION = '1.3';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -89,6 +94,26 @@ final class Boardgame implements \JsonSerializable
      * @var list<int>
      */
     private array $mulliganedSeats = [];
+
+    /**
+     * Which seats have already had a Channel Phase, as seat indices.
+     *
+     * **It is stored for the same reason `mulliganedSeats` is, and against
+     * the same instinct.** Rule 485.7 gives the player going second an extra
+     * Rune "during their first Channel Phase of the game", so the engine has
+     * to know whether a seat has had one. That looks derivable — in a Duel
+     * with strictly alternating turns, a seat's first Channel Phase is turn 1
+     * or turn 2 — and the derivation is exactly what must not be written: it
+     * assumes nothing ever grants an extra turn, replays a phase, or changes
+     * turn order, and it would keep being right until the day it silently
+     * was not. A first-turn adjustment is a fact about what happened.
+     *
+     * The whole point of 485.7 is that it fires ONCE. A condition on
+     * `turnNumber` fires whenever the number happens to match.
+     *
+     * @var list<int>
+     */
+    private array $channelledSeats = [];
 
     /**
      * @param list<Player> $players
@@ -345,6 +370,47 @@ final class Boardgame implements \JsonSerializable
         $this->mulliganedSeats[] = $seatIndex;
     }
 
+    /**
+     * Rule 485.7 — how many Runes this seat channels in the Channel Phase it
+     * is about to have: the Mode's 2, plus the extra one if this is its first
+     * and it is not the First Player.
+     *
+     * Asked BEFORE `markChannelled()`, and the pairing is deliberate: a
+     * method that both answered and recorded would be impossible to call
+     * from a simulator that wants to know without acting.
+     */
+    public function runesToChannel(int $seatIndex, int $perTurn): int
+    {
+        if ($seatIndex === $this->firstPlayerIndex || $this->hasChannelled($seatIndex)) {
+            return $perTurn;
+        }
+
+        return $perTurn + $this->mode->extraRuneOnTheDraw();
+    }
+
+    public function hasChannelled(int $seatIndex): bool
+    {
+        return in_array($seatIndex, $this->channelledSeats, true);
+    }
+
+    /**
+     * Records that a seat has had a Channel Phase.
+     *
+     * Idempotent, unlike `markMulliganed()`, and the difference is the rule:
+     * 117 gives each player exactly one Mulligan, so asking twice is a
+     * caller that lost track. A Channel Phase happens every turn — only the
+     * FIRST one matters here — so marking it again is the normal case and
+     * refusing would make the engine throw on turn 3.
+     */
+    public function markChannelled(int $seatIndex): void
+    {
+        $this->player($seatIndex);
+
+        if (!$this->hasChannelled($seatIndex)) {
+            $this->channelledSeats[] = $seatIndex;
+        }
+    }
+
     public function isGameOver(): bool
     {
         return $this->gameOver;
@@ -470,6 +536,7 @@ final class Boardgame implements \JsonSerializable
             'gameOver' => $this->gameOver,
             'winnerIndex' => $this->winnerIndex,
             'mulliganedSeats' => $this->mulliganedSeats,
+            'channelledSeats' => $this->channelledSeats,
             'rngSeed' => $this->rngSeed,
             'rngOperationCounts' => $this->rngOperationCounts,
         ];
@@ -504,6 +571,10 @@ final class Boardgame implements \JsonSerializable
         // Absent from a 1.1 payload, and empty is the truthful reading of that:
         // nothing had performed a Mulligan when nothing recorded one.
         $game->mulliganedSeats = array_values(array_map(intval(...), $data['mulliganedSeats'] ?? []));
+        // Absent from a 1.2 payload, and empty is the truthful reading: every stored 1.2 state
+        // predates the turn engine, so it sits at the Setup Process where no Channel Phase has
+        // happened.
+        $game->channelledSeats = array_values(array_map(intval(...), $data['channelledSeats'] ?? []));
         foreach (Zone::fromArray($data['chain'])->cards() as $card) {
             $game->chain->add($card);
         }

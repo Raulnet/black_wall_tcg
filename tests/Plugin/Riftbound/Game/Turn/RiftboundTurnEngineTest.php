@@ -128,6 +128,46 @@ final class RiftboundTurnEngineTest extends TestCase
         self::assertSame(Phase::Draw, $game->currentPhase());
     }
 
+    /**
+     * Rule 485.7 — the seat going second channels an **extra** Rune in its first Channel Phase.
+     *
+     * The rule the analysis layer already modelled (`RiftboundAnalysisWindow`) and the turn engine
+     * did not: a measurement and a game answering the same question differently is precisely what
+     * the iso constraint forbids. Note what 485.7 does NOT say, and what 487.7/488.7/489.7 do: in
+     * those Modes the player going first skips their first draw. The Duel has no such clause, so
+     * both seats draw on turn 1.
+     */
+    public function test_the_seat_going_second_channels_an_extra_rune_once(): void
+    {
+        $game = $this->board();
+        $engine = $this->engine();
+
+        // Tour 1 : le premier joueur, deux runes.
+        $game->setPhase(Phase::Channel);
+        $first = $engine->perform($game, TurnTaskId::ChannelRunes);
+        self::assertCount(2, $first->detail['channeled'], 'rule 315.3.b');
+        self::assertFalse($first->detail['extra']);
+
+        // Tour 2 : le siège qui joue second, trois.
+        $game->advanceToNextTurn();
+        $game->setPhase(Phase::Channel);
+        $second = $engine->perform($game, TurnTaskId::ChannelRunes);
+        self::assertCount(3, $second->detail['channeled'], 'rule 485.7');
+        self::assertTrue($second->detail['extra']);
+
+        // Tour 3 : le premier joueur de nouveau, et toujours deux.
+        $game->advanceToNextTurn();
+        $game->setPhase(Phase::Channel);
+        self::assertCount(2, $engine->perform($game, TurnTaskId::ChannelRunes)->detail['channeled']);
+
+        // Tour 4 : le second n'y a plus droit — 485.7 dit « their FIRST Channel Phase ».
+        $game->advanceToNextTurn();
+        $game->setPhase(Phase::Channel);
+        $again = $engine->perform($game, TurnTaskId::ChannelRunes);
+        self::assertCount(2, $again->detail['channeled'], 'une seule fois par partie');
+        self::assertFalse($again->detail['extra']);
+    }
+
     /** Rule 430.3 — a short Rune Deck channels as many as possible, which is not an error. */
     public function test_a_rune_deck_of_one_channels_one(): void
     {

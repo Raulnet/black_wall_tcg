@@ -277,6 +277,46 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
       de se confondre dès qu'une chaîne existera. Lire la chaîne plutôt que le tour est le
       changement à faire, pas un cas particulier à ajouter.
 
+### Ce qu'une relecture externe du tour a ajouté
+
+Une guideline « tour et contrôleur » rédigée hors du dépôt (`.local/`, non suivi) a été relue
+contre le moteur le 2026-08-11. L'essentiel confirme ce qui est déjà écrit — un aller-retour = un
+pas, pas de mode « phase automatique », les exceptions de premier tour en drapeaux d'état — ou le
+redit sous d'autres noms, dont un vocabulaire d'événements que §12.12 interdit et un `TurnEngine`
+à collaborateurs de persistance qui casserait la fonction pure. **Quatre points sont du gain net**,
+et ils sont reportés ici parce qu'un fichier hors dépôt ne survit à rien.
+
+- [ ] **Le critère de découpe d'une tâche : l'état intermédiaire est-il un état légal ?** Si oui,
+      couper ; si non, une seule tâche — l'animation, elle, peut toujours décomposer visuellement.
+      Il tranche un désaccord réel : `ChannelRunes` channel les **deux** runes de la 315.3.b en une
+      tâche, alors que ce critère en ferait deux, chacune pouvant déclencher. Défendable tant que
+      rien ne déclenche, et la réponse détaillée porte déjà les deux cartes ; à trancher pour de
+      bon avec les déclenchements, pas avant, mais écrit plutôt que subi.
+- [ ] **Un code de refus en vocabulaire fermé, à côté du numéro de règle.** Un refus porte
+      aujourd'hui un message et un `rule` ; il ne porte pas d'identifiant stable, donc un test
+      s'accroche à une phrase et l'écran ne peut pas distinguer deux refus sans la lire. Même
+      raisonnement que partout ailleurs : un verdict se nomme. Le vocabulaire est à dériver des
+      refus qui existent (`TurnRuleViolationException`, `SessionActionRefusedException`), pas
+      inventé d'avance.
+- [ ] **Le test de scénario rejouable** : graine + decks + liste ordonnée d'intents → suite des
+      identifiants de pas et état final. C'est le test qui attrape une position sautée, et rien ne
+      le fait aujourd'hui — les tests du moteur sont unitaires, position par position.
+      `Boardgame::randomizerFor()` le rend écrivable maintenant : le déterminisme est par opération
+      nommée, donc un scénario ne dépend pas de combien de hasard une étape a consommé.
+- [ ] **La rétention des snapshots.** Un pas écrit un snapshot, un tour en compte une dizaine, et
+      une partie va au tour ~35 avant que les Burn Out ne concluent : ça se compte en centaines par
+      partie et rien ne les élague. Compromis par défaut à instruire : garder le journal
+      intégralement et n'élaguer que les snapshots intermédiaires, puisque le journal suffit à les
+      reconstruire — mais ça suppose une reconstruction qui n'existe pas, donc c'est une décision,
+      pas un réglage.
+
+**Une correction de règle à ne pas reperdre**, parce que la relecture s'est trompée dessus et que
+la question reviendra : en Duel, le seul ajustement de premier tour est la rune supplémentaire du
+joueur qui joue **second** (485.7). Le premier joueur **pioche** normalement — c'est 487.7, 488.7
+et 489.7, les autres Modes, qui suppriment cette pioche. Généraliser l'exception au 1v1 fausserait
+toutes les parties sans jamais rien faire planter, et `GameMode::extraRuneOnTheDraw()` existe
+précisément pour que l'ajustement reste une propriété du Mode.
+
 ### Le masquage s'arrête à `projection`, et `state` est servi à côté
 
 `GET /api/sessions/{id}/state` rend **deux** choses : `projection`, masquée par siège, et `state`,

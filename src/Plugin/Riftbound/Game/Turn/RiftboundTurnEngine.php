@@ -217,18 +217,41 @@ final readonly class RiftboundTurnEngine
         return match ($task) {
             TurnTaskId::AwakenReady => ['readied' => $this->readyAll->controlledBy($game, $turnPlayer)],
             TurnTaskId::BeginningHold => ['held' => $this->scoreHolds->forTurnPlayer($game)],
-            TurnTaskId::ChannelRunes => [
-                'channeled' => array_map(
-                    static fn (CardInstance $rune): string => $rune->cardId,
-                    // 315.3.b — two, and 430.3 lets it be fewer when the Rune Deck is short.
-                    $this->channel->fromRuneDeck($game->turnPlayer(), self::RUNES_PER_TURN),
-                ),
-            ],
+            TurnTaskId::ChannelRunes => $this->channelPhase($game, $turnPlayer),
             TurnTaskId::DrawCard => $this->turnDraw->forTurnPlayer($game),
             TurnTaskId::EndingExpiration => $this->expireTurn->apply($game),
             // 315.2.a.1 and 317.1.a: game effects take place, and there are none to take place.
             // The empty detail IS the report — see `TurnTaskId::hasProducer()`.
             TurnTaskId::BeginningEffects, TurnTaskId::EndingEffects => [],
         };
+    }
+
+    /**
+     * Rule 315.3.b, and rule 485.7 on top of it.
+     *
+     * **The extra Rune is a Mode adjustment, not a turn-engine special case** (483.7): the seat
+     * going second channels one more in its FIRST Channel Phase. `Boardgame` answers how many and
+     * records that the phase happened, so the "first" is a fact the state carries rather than a
+     * test on `turnNumber` — which would be right until something granted an extra turn.
+     *
+     * It is reported separately (`extra`) rather than only through the count: three runes and a
+     * short Rune Deck that yielded three are the same number and not the same event, and 430.3
+     * makes the second perfectly legal.
+     *
+     * @return array{channeled: list<string>, extra: bool}
+     */
+    private function channelPhase(Boardgame $game, int $seatIndex): array
+    {
+        $count = $game->runesToChannel($seatIndex, self::RUNES_PER_TURN);
+        $game->markChannelled($seatIndex);
+
+        return [
+            // 430.3 lets it be fewer than asked when the Rune Deck is short.
+            'channeled' => array_map(
+                static fn (CardInstance $rune): string => $rune->cardId,
+                $this->channel->fromRuneDeck($game->player($seatIndex), $count),
+            ),
+            'extra' => $count > self::RUNES_PER_TURN,
+        ];
     }
 }
