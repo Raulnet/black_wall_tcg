@@ -276,9 +276,9 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             'hand' => $isSelf ? $this->hands->describe($player->hand->cards()) : null,
             'legend' => $this->firstCardId($player->legendZone->cards()),
             'champion' => $this->firstCardId($player->championZone->cards()),
-            // Rule 416 — un compteur, pas une zone : voir `Boardgame::$recycledRunes`. Il vaut 0
-            // tant qu'aucun effet ne recycle, et il le vaut honnêtement.
-            'recycledRunes' => $board->recycledRunes($index),
+            // Rule 416 — un compte par domaine, pas une zone : voir `Boardgame::$recycledRunes`.
+            // Ils valent 0 tant qu'aucun effet ne recycle, et ils le valent honnêtement.
+            'recycledRunes' => $this->recycled($board, $player, $index),
             ...$this->base($player),
         ];
     }
@@ -324,6 +324,42 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         }
 
         return ['runes' => $runes, 'permanents' => $permanents];
+    }
+
+    /**
+     * Rule 416 — les runes recyclées, **un compte par domaine**.
+     *
+     * Les domaines montrés sont ceux du **Champion Legend** : 103.1.b.2 en fait l'identité de
+     * domaine du deck, et 103.3.a.1 y soumet chaque carte du Rune Deck. C'est donc la seule
+     * source correcte, et elle est PUBLIQUE — la légende est sur le plateau, face visible —
+     * là où lire les domaines du Rune Deck reviendrait à en lire le contenu, qui est de
+     * l'information secrète (108.5.d). Un deck en porte le plus souvent deux, jamais zéro.
+     *
+     * Les colonnes sont donc servies même à zéro : ce que le joueur lit, c'est « rien n'est
+     * encore reparti dans ce domaine-ci », pas une absence de compteur.
+     *
+     * Un domaine compté hors de l'identité est ajouté à la suite plutôt que caché. Il ne
+     * devrait pas exister (103.3.a.1), et c'est précisément pour ça qu'il doit se voir si
+     * jamais un effet en produit un.
+     *
+     * @return list<array{domain: string, count: int}>
+     */
+    private function recycled(Boardgame $board, Player $player, int $index): array
+    {
+        $tally = $board->recycledRunes($index);
+        $legend = $this->hands->describe($player->legendZone->cards())[0] ?? null;
+
+        $recycled = [];
+        foreach ($legend['domains'] ?? [] as $domain) {
+            $recycled[] = ['domain' => $domain, 'count' => $tally[$domain] ?? 0];
+            unset($tally[$domain]);
+        }
+
+        foreach ($tally as $domain => $count) {
+            $recycled[] = ['domain' => (string) $domain, 'count' => $count];
+        }
+
+        return $recycled;
     }
 
     /**

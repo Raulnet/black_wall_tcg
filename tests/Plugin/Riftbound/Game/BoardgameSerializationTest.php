@@ -86,42 +86,71 @@ final class BoardgameSerializationTest extends TestCase
      * and the day `EffectExecutor` starts recycling runes it must find a working counter
      * rather than one that silently stopped surviving the round trip.
      */
-    public function testRoundTripKeepsTheRecycledRuneTally(): void
+    public function testRoundTripKeepsTheRecycledRuneTallyPerDomain(): void
     {
         $game = $this->populatedGame();
-        self::assertSame(0, $game->recycledRunes(0), 'Nothing has recycled anything yet.');
+        self::assertSame([], $game->recycledRunes(0), 'Nothing has recycled anything yet.');
 
-        $game->recordRecycledRunes(0, 2);
-        $game->recordRecycledRunes(0);
+        // Rule 103.1.b.2 — a deck carries up to two domains, so the tally has to as well.
+        $game->recordRecycledRunes(0, 'order', 2);
+        $game->recordRecycledRunes(0, 'body');
+        $game->recordRecycledRunes(0, 'order');
 
         $rebuilt = $this->roundTrip($game);
 
-        self::assertSame(3, $rebuilt->recycledRunes(0), 'The tally accumulates and survives.');
-        self::assertSame(0, $rebuilt->recycledRunes(1), 'A seat that recycled nothing reads zero.');
+        self::assertSame(['order' => 3, 'body' => 1], $rebuilt->recycledRunes(0));
+        self::assertSame([], $rebuilt->recycledRunes(1), 'A seat that recycled nothing has no entry.');
     }
 
     /**
-     * A stored 1.3 payload has no tally, and zero is the truthful reading of that: nothing
+     * A stored 1.3 payload has no tally, and empty is the truthful reading of that: nothing
      * recycled a rune before the field existed.
      */
-    public function testAStateWrittenBeforeTheTallyReadsZero(): void
+    public function testAStateWrittenBeforeTheTallyReadsEmpty(): void
     {
-        $payload = json_decode(
-            json_encode($this->populatedGame(), JSON_THROW_ON_ERROR),
-            true,
-            512,
-            JSON_THROW_ON_ERROR,
-        );
+        $payload = $this->payloadOf($this->populatedGame());
         unset($payload['recycledRunes']);
 
-        self::assertSame(0, Boardgame::fromArray($payload)->recycledRunes(0));
+        self::assertSame([], Boardgame::fromArray($payload)->recycledRunes(0));
+    }
+
+    /**
+     * A 1.4 payload counted per seat and not per domain. It is dropped rather than migrated,
+     * and this test is what makes that a decision rather than a crash: no 1.4 state can carry
+     * a non-zero tally, the field having never had a producer.
+     */
+    public function testAStateFromBeforeTheDomainSplitIsDroppedAndNotMisread(): void
+    {
+        $payload = $this->payloadOf($this->populatedGame());
+        $payload['recycledRunes'] = [0 => 3];
+
+        self::assertSame([], Boardgame::fromArray($payload)->recycledRunes(0));
     }
 
     public function testARecycleCannotRunBackwards(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        $this->populatedGame()->recordRecycledRunes(0, -1);
+        $this->populatedGame()->recordRecycledRunes(0, 'order', -1);
+    }
+
+    /** 163.1.a nomme même l'absence de domaine (`colorless`) : une chaîne vide est un appelant perdu. */
+    public function testARecycledRuneCarriesItsDomain(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->populatedGame()->recordRecycledRunes(0, '');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payloadOf(Boardgame $game): array
+    {
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode(json_encode($game, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+
+        return $payload;
     }
 
     /**

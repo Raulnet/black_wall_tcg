@@ -728,6 +728,11 @@ function pile(side, kind, cards) {
     const slot = board.querySelector(`[data-pile="${kind}"][data-side="${side}"]`);
     slot.querySelectorAll('.rb-bd__face').forEach((face) => face.remove());
     slot.classList.toggle('is-empty', cards.length === 0);
+    // A6 du livrable `public/design/card-fx.html` : la profondeur dit qu'il y a une PILE, et le
+    // compteur au centre dit combien. Les deux fantômes ne comptent donc pas les cartes — c'est
+    // le livrable qui le pose, « au-delà, l'empilement ne se compte plus et le chiffre reste seul
+    // juge » — d'où le seuil à deux et pas un dégradé de profondeurs.
+    slot.classList.toggle('fx-pile', cards.length > 1);
     if (cards.length === 0) { return; }
 
     const face = document.createElement('div');
@@ -813,16 +818,32 @@ function layout(host) {
 const runeSort = {
     /* Deux états et non trois : un clic trie, un second inverse. L'ordre de channel n'est donc
        plus atteignable après le premier clic — c'est ce qui a été demandé, et il reste lisible
-       autrement (la dernière rune channelée est celle que le dernier pas a nommée). */
+       autrement (la dernière rune channelée est celle que le dernier pas a nommée).
+
+       CHEVRONS ET NON FLÈCHES HAUT/BAS, et ce n'est pas qu'une préférence de glyphe : la zone
+       des runes est une LIGNE, pas une colonne. Le chevron pointe donc du côté où les domaines
+       croissent — vers la droite en croissant, vers la gauche en décroissant — là où une flèche
+       verticale décrirait un tri de tableau qui n'existe pas ici. En ASCII plutôt qu'en `‹ ›`
+       typographiques : la police du plateau n'a pas à garantir un glyphe rare pour que le sens
+       du tri reste lisible. */
     none: { next: 'asc', glyph: '—', label: 'Trier les runes par domaine' },
-    asc: { next: 'desc', glyph: '↑', label: 'Runes triées par domaine, croissant — inverser' },
-    desc: { next: 'asc', glyph: '↓', label: 'Runes triées par domaine, décroissant — inverser' },
+    asc: { next: 'desc', glyph: '>', label: 'Runes triées par domaine, croissant — inverser' },
+    desc: { next: 'asc', glyph: '<', label: 'Runes triées par domaine, décroissant — inverser' },
 };
+
+/**
+ * Les domaines qui ont un tracé dans le sprite — la même liste que `card/_domains.html.twig`,
+ * et pour la même raison : `colorless` est « no domain » (163.1.a), aucune icône officielle
+ * n'existe, et lui en fabriquer une inventerait un septième domaine. Il tombe donc sur son
+ * initiale, qui porte seule l'information — ce que §17.2 admet puisqu'il n'y a aucune couleur
+ * à doubler.
+ */
+const SYMBOLISED = ['fury', 'calm', 'mind', 'body', 'order', 'chaos'];
 
 /** Ce qu'un côté du plateau sait de ses runes, entre deux repeints. */
 const runes = {
-    p1: { cards: [], recycled: 0, sort: 'none' },
-    p2: { cards: [], recycled: 0, sort: 'none' },
+    p1: { cards: [], recycled: [], sort: 'none' },
+    p2: { cards: [], recycled: [], sort: 'none' },
 };
 
 /** Le tri, branché une fois : les trois éléments sont dans le HTML servi, pas construits ici. */
@@ -838,7 +859,7 @@ function bindRuneSort() {
 
 function setRunes(side, view) {
     runes[side].cards = view?.runes ?? [];
-    runes[side].recycled = view?.recycledRunes ?? 0;
+    runes[side].recycled = view?.recycledRunes ?? [];
     renderRunes(side);
 }
 
@@ -851,7 +872,11 @@ function renderRunes(side) {
     // et du Power et s'affiche dans `.rb-bd__res`.
     const exhausted = cards.filter((card) => card.exhausted).length;
     stat(`[data-runes-exhausted="${side}"]`, `${exhausted}/${cards.length}`);
-    stat(`[data-runes-recycled="${side}"]`, String(recycled));
+
+    // 416 — un compte par domaine, servis par la projection dans l'ordre de l'identité de
+    // domaine (103.1.b.2). Le JS ne choisit ni les domaines ni leur ordre : il les dessine.
+    board.querySelector(`[data-runes-recycled="${side}"] [data-pair]`)
+        .replaceChildren(...recycled.map(tallyOfDomain));
 
     const button = board.querySelector(`[data-runes-sort="${side}"]`);
     button.classList.toggle('is-sorted', sort !== 'none');
@@ -882,6 +907,46 @@ function sorted(cards, sort) {
 function domainOf(card) {
     // `￿` trie après toute lettre : c'est la place d'une carte sans domaine connu.
     return card.domains?.[0] ?? '￿';
+}
+
+/*
+ * Un domaine et son compte : le symbole, puis le nombre.
+ *
+ * Le symbole vient du sprite que `base.html.twig` inline — `<use>` exige que le `<symbol>`
+ * soit dans le MÊME document, ce qui est déjà le cas pour la modale de carte. Aucun tracé
+ * n'est écrit ici.
+ *
+ * `aria-label` porte le nom du domaine sur l'ENSEMBLE, et le SVG reste `aria-hidden` : à la
+ * différence du badge de `card/_domains.html.twig`, aucun libellé écrit ne suit le symbole,
+ * donc rien ne nommerait le domaine à voix haute.
+ */
+function tallyOfDomain({ domain, count }) {
+    const node = document.createElement('span');
+    node.className = `rb-runes__dom rb-domain--${domain}`;
+    node.setAttribute('aria-label', `${domain} : ${count} recyclée(s)`);
+
+    node.append(SYMBOLISED.includes(domain) ? symbol(domain) : initial(domain), span('rb-runes__n', String(count)));
+
+    return node;
+}
+
+function symbol(domain) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'rb-sym rb-sym--sm');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+
+    const use = document.createElementNS(ns, 'use');
+    use.setAttribute('href', `#rb-domain-${domain}`);
+    svg.append(use);
+
+    return svg;
+}
+
+/** `colorless` et tout domaine sans tracé : son initiale, et pas une icône inventée. */
+function initial(domain) {
+    return span('rb-runes__initial', (domain[0] ?? '?').toUpperCase());
 }
 
 function stat(selector, value) {

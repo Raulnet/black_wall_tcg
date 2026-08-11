@@ -52,8 +52,15 @@ final class Boardgame implements \JsonSerializable
      * 1.4 added `recycledRunes` - see the property. Additive, and zero is the
      * truthful reading of a payload that predates it, since nothing recycled
      * a rune before the tally existed and nothing does after it either.
+     *
+     * 1.5 keyed that tally BY DOMAIN, one count per domain instead of one per
+     * seat: rule 103.1.b.2 lets a Champion Legend carry more than one, so a
+     * single number answered "how many runes" where the question is "how many
+     * of which". A shape change, hence a bump rather than a silent edit - and
+     * a stored 1.4 tally is dropped rather than migrated, because no 1.4
+     * payload can carry a non-zero one: the field never had a producer.
      */
-    public const SCHEMA_VERSION = '1.4';
+    public const SCHEMA_VERSION = '1.5';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -120,7 +127,19 @@ final class Boardgame implements \JsonSerializable
     private array $channelledSeats = [];
 
     /**
-     * How many runes each seat has Recycled (rule 416), by seat index.
+     * How many runes each seat has Recycled (rule 416), by seat index **and
+     * by domain**.
+     *
+     * **Two counts and not one, because a deck has up to two domains.** Rule
+     * 103.1.b.2 makes the deck's Domain Identity the domains of its Champion
+     * Legend, and 103.3.a.1 binds every card of the Rune Deck to it — so
+     * "three runes recycled" is an answer to a question nobody asks. Which
+     * domain went back is what changes what the seat can pay for next.
+     *
+     * The domain is a plain string, the corpus identifier (`order`, `body`).
+     * `CardInstance` carries no domain, so it comes from whoever performs the
+     * Recycle and knows the card — the same shape as everything else this
+     * class stores for a plugin that owns the vocabulary.
      *
      * **It is a tally with no producer today, and that is why it is stored
      * rather than derived.** Recycling is conservative — a rune goes back
@@ -140,7 +159,7 @@ final class Boardgame implements \JsonSerializable
      * decision layer, nothing has to be back-filled from a history that was
      * never kept.
      *
-     * @var array<int, int>
+     * @var array<int, array<string, int>>
      */
     private array $recycledRunes = [];
 
@@ -440,28 +459,44 @@ final class Boardgame implements \JsonSerializable
         }
     }
 
-    /** Rule 416 — how many runes this seat has Recycled, all game. See the property. */
-    public function recycledRunes(int $seatIndex): int
+    /**
+     * Rule 416 — how many runes this seat has Recycled, all game, by domain.
+     *
+     * A domain nobody has recycled has no entry rather than a zero: what belongs in the tally
+     * is what happened. Which domains are worth *showing* is a different question, and the one
+     * the Domain Identity answers (103.1.b.2) — so it is answered where the Legend is readable,
+     * not here.
+     *
+     * @return array<string, int>
+     */
+    public function recycledRunes(int $seatIndex): array
     {
-        return $this->recycledRunes[$seatIndex] ?? 0;
+        return $this->recycledRunes[$seatIndex] ?? [];
     }
 
     /**
-     * Records a Recycle of runes, without saying anything about where they went.
+     * Records a Recycle of runes of one domain, without saying anything about where they went.
      *
      * It takes a count rather than the cards because 416.5.a's *order* is the part this engine
      * cannot decide yet: the tally is true whatever the order turns out to be, so it can be
      * written now and the decision later.
      */
-    public function recordRecycledRunes(int $seatIndex, int $count = 1): void
+    public function recordRecycledRunes(int $seatIndex, string $domain, int $count = 1): void
     {
         $this->player($seatIndex);
 
         if ($count < 0) {
             throw new \InvalidArgumentException('A Recycle moves cards one way; it cannot be negative.');
         }
+        if ($domain === '') {
+            // 163.1.a's "no domain" is itself a domain identifier (`colorless`), so an empty
+            // string is a caller that lost the card, not a rune without a domain.
+            throw new \InvalidArgumentException('A recycled rune is recycled with its domain.');
+        }
 
-        $this->recycledRunes[$seatIndex] = $this->recycledRunes($seatIndex) + $count;
+        $tally = $this->recycledRunes($seatIndex);
+        $tally[$domain] = ($tally[$domain] ?? 0) + $count;
+        $this->recycledRunes[$seatIndex] = $tally;
     }
 
     public function isGameOver(): bool
@@ -631,10 +666,17 @@ final class Boardgame implements \JsonSerializable
         // predates the turn engine, so it sits at the Setup Process where no Channel Phase has
         // happened.
         $game->channelledSeats = array_values(array_map(intval(...), $data['channelledSeats'] ?? []));
-        // Absent d'un état 1.3, et zéro en est la lecture exacte : rien ne recyclait de rune
+        // Absent d'un état 1.3, et vide en est la lecture exacte : rien ne recyclait de rune
         // avant que ce compteur existe, et rien ne le fait encore après (voir la propriété).
-        foreach ($data['recycledRunes'] ?? [] as $seatIndex => $count) {
-            $game->recycledRunes[(int) $seatIndex] = (int) $count;
+        // Un état 1.4 portait un entier par siège au lieu d'un compte par domaine ; il est
+        // ignoré plutôt que réparti, parce qu'aucun 1.4 ne peut en porter un autre que zéro.
+        foreach ($data['recycledRunes'] ?? [] as $seatIndex => $byDomain) {
+            if (!is_array($byDomain)) {
+                continue;
+            }
+            foreach ($byDomain as $domain => $count) {
+                $game->recycledRunes[(int) $seatIndex][(string) $domain] = (int) $count;
+            }
         }
         foreach (Zone::fromArray($data['chain'])->cards() as $card) {
             $game->chain->add($card);

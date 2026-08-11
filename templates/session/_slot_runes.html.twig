@@ -34,8 +34,19 @@
             <span class="rb-runes__n">0/0</span>
             <span class="rb-runes__l">exhausted</span>
         </span>
+        {#
+            Un compte PAR DOMAINE, et non un total : 103.1.b.2 fait de l'identité de domaine
+            du deck celle de son Champion Legend, et 103.3.a.1 y soumet tout le Rune Deck —
+            un deck en porte le plus souvent deux, et « trois runes recyclées » répond alors
+            à une question que personne ne pose. C'est *lequel* qui change ce qu'on peut payer.
+
+            Le symbole vient du sprite inliné par `base.html.twig`, comme les badges de
+            `card/_domains.html.twig` : même tracé, même règle (§2.4 — le symbole porte
+            l'information, la couleur la renforce). Il est rempli par le JS, qui reçoit les
+            domaines dans la projection.
+        #}
         <span class="rb-runes__stat" data-runes-recycled="{{ side }}">
-            <span class="rb-runes__n">0</span>
+            <span class="rb-runes__pair" data-pair></span>
             <span class="rb-runes__l">recyclées</span>
         </span>
         {#

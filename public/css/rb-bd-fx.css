@@ -1,0 +1,77 @@
+/* ============================================================================
+ * Effets de carte du plateau — transcription du livrable `public/design/card-fx.html`.
+ *
+ * Le livrable décrit seize effets (A1→C6) ; ce fichier ne porte que ceux dont le
+ * plateau a l'usage aujourd'hui. Il vit à côté de `rb-bd-hand.css` et
+ * `rb-bd-turn.css` et pas dans `theme-neon-rift.css` : le thème se resynchronise
+ * et perdrait tout ce qu'on y écrirait. Le jour où la spec absorbe ces effets,
+ * ce fichier disparaît — il ne s'installe pas.
+ *
+ * **Une transcription, pas une réécriture.** Ce qui change par rapport au
+ * livrable est écrit à chaque fois, et rien d'autre ne change.
+ *
+ * Aucune couleur littérale : uniquement les tokens `--rb-*`.
+ * ========================================================================== */
+
+/* ---- A6 — Pile : la profondeur DIT le nombre ------------------------------
+ * « Deux fantômes derrière, pas plus — au-delà, l'empilement ne se compte plus
+ * et le chiffre reste seul juge » (card-fx.html). Les fantômes ne comptent donc
+ * pas les cartes : ils disent « c'est une pile », et le compteur au centre dit
+ * combien. C'est pourquoi deux d'entre eux apparaissent dès la deuxième carte.
+ *
+ * TROIS ÉCARTS AU LIVRABLE, chacun imposé par le plateau :
+ *
+ * 1. **Le porteur.** Dans la démo, `.fx-pile` est sur le `.stage`, un conteneur
+ *    qui n'écrête rien, et la carte est dessinée par-dessus. Sur le plateau, ce
+ *    rôle revient à la CASE (`.rb-bd__slot--card`), la seule boîte qui contienne
+ *    la carte sans être elle-même la carte.
+ * 2. **L'écrêtage.** Cette case porte un `clip-path` du thème, qui découperait
+ *    les fantômes puisqu'ils débordent d'elle. Il est retiré ICI SEULEMENT, pour
+ *    une case qui porte une pile — et la case ne perd rien de visible : quand
+ *    elle contient une carte, celle-ci la couvre entièrement et c'est le biseau
+ *    de la CARTE qu'on voit. Une case vide (pas de pile) garde le sien.
+ * 3. **L'échelle.** Le livrable décale de 4 px et 8 px sur une carte de 266 px ;
+ *    le plateau, lui, dérive tout de `--bd-h`. Des pixels fixes grossiraient à
+ *    vue d'œil sur un petit écran. Le second fantôme reste sous `--bd-gap`
+ *    (8/900), sinon la pile mordrait la case voisine.
+ * 4. **Le liseré**, `--rb-line-strong` au lieu de `--rb-line`. Le seul écart qui
+ *    ne soit pas imposé par une contrainte technique, donc celui qui doit
+ *    remonter à la spec : le fond du plateau est bien plus sombre que celui de
+ *    la démo, et un fantôme de `--rb-surface-2` cerné de `--rb-line` s'y perdait
+ *    — l'effet existait sans se voir. C'est le LISERÉ qui a été poussé et pas le
+ *    décalage, qui est déjà proportionnellement plus fort qu'au livrable : c'est
+ *    le contraste qui manquait, pas la profondeur.
+ *
+ * Le décalage NE se mire PAS chez l'adversaire, contrairement au flux des
+ * cartes : une profondeur est une direction de lumière, et une lumière qui
+ * changerait de côté au milieu du plateau se lirait comme deux scènes.
+ */
+.rb-bd__slot--card.fx-pile {
+    clip-path: none;
+}
+
+.rb-bd__slot--card.fx-pile::before,
+.rb-bd__slot--card.fx-pile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--rb-surface-2);
+    border: 1px solid var(--rb-line-strong);
+    /* Le biseau de la carte qu'ils imitent — `sm` et non le `md` du livrable,
+       qui est celui d'une carte de démonstration deux fois plus grande. */
+    clip-path: var(--rb-cut-path-sm);
+}
+
+.rb-bd__slot--card.fx-pile::before {
+    transform: translate(
+        calc(var(--bd-h) * 3 / 900),
+        calc(var(--bd-h) * 3 / 900));
+}
+
+.rb-bd__slot--card.fx-pile::after {
+    transform: translate(
+        calc(var(--bd-h) * 6 / 900),
+        calc(var(--bd-h) * 6 / 900));
+    opacity: .6;
+}

@@ -84,6 +84,41 @@
     color: var(--rb-text-dim);
 }
 
+/* ---- Les runes recyclées, un compte par domaine -------------------------- *
+ * Deux comptes dans la largeur d'un porte-carte : le nombre descend d'un cran
+ * par rapport aux autres compteurs, sinon les deux paires se touchent avant que
+ * la colonne ait fini de rétrécir avec `--bd-h`.
+ */
+.rb-runes__pair {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--bd-h) * 6 / 900);
+}
+
+/* La teinte vient de `.rb-domain--*` (thème) et atteint le tracé par
+   `currentColor` : le symbole porte l'information, la couleur la renforce
+   (§2.4). Le nombre, lui, reprend la couleur de texte — un chiffre teinté se
+   lirait comme un état. */
+.rb-runes__dom {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--bd-h) * 2 / 900);
+}
+
+.rb-runes__dom .rb-runes__n {
+    font-size: calc(var(--bd-h) * 11 / 900);
+    color: var(--rb-text);
+}
+
+/* Le repli des domaines sans tracé (`colorless`, 163.1.a) : une initiale, à la
+   taille du symbole qu'elle remplace. */
+.rb-runes__initial {
+    font-family: var(--rb-font-chrome);
+    font-size: calc(var(--bd-h) * 10 / 900);
+    line-height: 1;
+}
+
 /* ---- Le tri -------------------------------------------------------------- */
 
 .rb-runes__sort {

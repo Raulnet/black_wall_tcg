@@ -64,16 +64,46 @@ final class RiftboundSessionProjectionBaseTest extends KernelTestCase
         self::assertCount(1, $seat['permanents']);
     }
 
-    /** Rule 416 — le compteur existe, il vaut zéro, et il le dit. Voir `Boardgame::$recycledRunes`. */
-    public function test_the_recycled_tally_is_served_and_reads_zero(): void
+    /**
+     * Rule 416 — un compte par domaine, et les domaines sont ceux du Champion Legend.
+     *
+     * C'est la moitié du test qui compte : la projection ne lit PAS le Rune Deck pour savoir
+     * quels domaines montrer (108.5.d, son contenu est secret), elle lit la légende, qui est
+     * sur le plateau face visible et dont 103.1.b.2 fait l'identité de domaine du deck.
+     */
+    public function test_the_recycled_tally_follows_the_legend_domains(): void
     {
+        $legend = $this->twoDomainLegend();
+
         $board = Boardgame::newDuel('m-tally', 'Alice', 'Bo', rngSeed: 7);
+        $board->player(0)->legendZone->add($this->instance($legend->getOriginId(), 'l1'));
 
-        self::assertSame(0, $this->project($board)['seats'][0]['recycledRunes']);
+        $domains = array_column($this->project($board)['seats'][0]['recycledRunes'], 'domain');
+        self::assertCount(2, $domains, '103.1.b.2 — les deux domaines de la légende');
+        self::assertSame([0, 0], array_column($this->project($board)['seats'][0]['recycledRunes'], 'count'));
 
-        $board->recordRecycledRunes(0, 2);
+        $board->recordRecycledRunes(0, $domains[1], 3);
 
-        self::assertSame(2, $this->project($board)['seats'][0]['recycledRunes']);
+        self::assertSame(
+            [['domain' => $domains[0], 'count' => 0], ['domain' => $domains[1], 'count' => 3]],
+            $this->project($board)['seats'][0]['recycledRunes'],
+            'le compte va au domaine recyclé, et l’autre colonne reste à zéro',
+        );
+    }
+
+    /**
+     * Un domaine compté hors de l'identité se voit quand même. Il ne devrait pas exister
+     * (103.3.a.1), et c'est exactement pour ça qu'il ne doit pas être caché.
+     */
+    public function test_a_domain_outside_the_identity_is_still_shown(): void
+    {
+        $board = Boardgame::newDuel('m-outside', 'Alice', 'Bo', rngSeed: 7);
+        $board->recordRecycledRunes(0, 'colorless');
+
+        self::assertSame(
+            [['domain' => 'colorless', 'count' => 1]],
+            $this->project($board)['seats'][0]['recycledRunes'],
+        );
     }
 
     /**
@@ -128,6 +158,38 @@ final class RiftboundSessionProjectionBaseTest extends KernelTestCase
         }
 
         return [$rune, $other];
+    }
+
+    /**
+     * Une légende à DEUX domaines, comme le corpus en compte : c'est la forme que le compteur
+     * existe pour servir, et une légende mono-domaine ne prouverait qu'une colonne.
+     */
+    private function twoDomainLegend(): CardRiftbound
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        // L'identifiant seul, pas l'entité : Postgres impose que tout ce qui est projeté figure
+        // dans le `GROUP BY`, ce qu'un `select('c')` ne peut pas satisfaire.
+        $found = $entityManager->createQueryBuilder()
+            ->select('c.originId')->from(CardRiftbound::class, 'c')
+            ->innerJoin('c.classifications', 't')
+            ->innerJoin('c.domains', 'd')
+            ->where('t.originId = :type')
+            ->setParameter('type', 'legend')
+            ->groupBy('c.originId')->having('COUNT(d.id) = 2')
+            ->orderBy('c.originId', 'ASC')->setMaxResults(1)
+            ->getQuery()->getScalarResult();
+
+        if ($found === []) {
+            self::markTestSkipped('Aucune légende à deux domaines en base — `make db-test` d’abord.');
+        }
+
+        $legend = $entityManager->getRepository(CardRiftbound::class)
+            ->findOneBy(['originId' => $found[0]['originId']]);
+        \assert($legend instanceof CardRiftbound);
+
+        return $legend;
     }
 
     private function oneCard(EntityManagerInterface $entityManager, string $type): ?CardRiftbound
