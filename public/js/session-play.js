@@ -29,10 +29,28 @@
 
 import { PlayerHand, bindHandToggle } from './hand.js';
 import { bindKey } from './keys.js';
-import { renderMulligan } from './session-mulligan.js';
+import { closeMulligan, renderMulligan } from './session-mulligan.js';
+import { clear as clearTurn, renderResume, renderStep, renderTurnActions } from './session-turn.js';
 import { refreshJournal } from './session-journal.js';
 
 const CARD_IMAGE = '/images/game/riftbound/cards/';
+
+/*
+ * Le temps qu'un pas reste à l'écran avant qu'on demande le suivant.
+ *
+ * Il n'est PAS là pour imiter une machine qui réfléchit — rien ne réfléchit, `advance()` calcule
+ * dans la requête. Il est là parce que cinq états défilent entre l'Awaken Phase et la Main Phase
+ * (315.1 à 315.4) et qu'un plateau qui les traverse en trois cents millisecondes ne montre rien.
+ * C'est un réglage d'affichage, et le seul de ce fichier.
+ */
+const STEP_PAUSE = 700;
+
+/*
+ * La borne de la boucle de pas. Un tour en compte huit positions et s'arrête de lui-même à la
+ * 317.3 (`endsTurn`) ; cette borne existe pour que le jour où un pas cesse de faire avancer le
+ * tour, l'écran s'arrête au lieu de marteler le serveur.
+ */
+const MAX_STEPS = 20;
 
 const board = document.getElementById('board');
 
@@ -154,7 +172,7 @@ function handCard(card, revealed) {
 }
 
 if (board) {
-    load(board);
+    drive();
 }
 
 document.getElementById('journal')?.addEventListener('show.bs.offcanvas', () => journal(true));
@@ -182,32 +200,170 @@ async function load(board) {
         // sorte que refuser une décision laisse quelque chose de lisible derrière elle.
         awaiting(body.data, body.meta);
         journal();
+
+        return body.data;
     } catch (error) {
         box.textContent = error.message;
         box.hidden = false;
+
+        return null;
     }
+}
+
+/*
+ * LA BOUCLE DE PAS — ce fichier demande le rythme, le moteur donne le contenu.
+ *
+ * Cinq tâches se déroulent entre l'Awaken Phase et la Main Phase sans que personne ne décide rien
+ * (315.1 à 315.4), et le serveur n'en fait **qu'une par requête**. C'est délibéré, et c'est ce qui
+ * rend cette boucle possible : le navigateur voit chaque état, l'affiche, puis demande le suivant.
+ * Une réponse qui aurait enchaîné les cinq ne laisserait à animer que leur résultat.
+ *
+ * Trois choses qu'elle ne fait pas, et qu'il ne faut pas lui ajouter :
+ *
+ * 1. **Elle ne décide pas s'il reste un pas.** `projection.advance` le dit — « le moteur a une
+ *    tâche, ou le siège attendu répondra tout seul ». Le déduire de `awaiting.kind === 'none'`
+ *    serait faux : une partie finie n'attend personne non plus.
+ * 2. **Elle ne repeint pas depuis la réponse du pas.** `GET /state` reste le seul chemin par
+ *    lequel un état atteint l'écran. La réponse d'`advance` porte bien une projection ; s'en
+ *    servir donnerait deux sérialisations du même plateau, dont une seule serait éprouvée.
+ * 3. **Elle ne traverse pas la fin d'un tour.** `endsTurn` l'arrête (317.3), et reprendre est un
+ *    geste — sans quoi l'écran enchaînerait les tours indéfiniment, une partie sans combat ne se
+ *    terminant que par épuisement des decks.
+ */
+async function drive() {
+    for (let guard = 0; guard < MAX_STEPS; guard++) {
+        const data = await load(board);
+        if (!data?.projection?.advance) {
+            return;
+        }
+
+        const step = await advance(data.projection.seq);
+        if (step === null) {
+            // Refusé, ou plus rien à faire : `load` a déjà affiché la raison le cas échéant.
+            return;
+        }
+
+        renderStep(turnHost(), step);
+
+        if (step.endsTurn) {
+            await load(board);
+            renderResume(turnHost(), drive);
+
+            return;
+        }
+
+        await pause(STEP_PAUSE);
+    }
+}
+
+/*
+ * Un pas, demandé au moteur.
+ *
+ * `seq` vient de la projection qu'on a sous les yeux, jamais d'un compteur local : deux onglets
+ * ouverts sur la même partie recevraient sinon deux boucles qui la dérouleraient deux fois plus
+ * vite. Un numéro périmé reçoit un 409, et on s'arrête — l'écran est en retard, et le prochain
+ * `GET /state` le remettra d'aplomb.
+ */
+async function advance(seq) {
+    const host = turnHost();
+    const box = board.parentElement.querySelector('[data-board-error]');
+
+    try {
+        const response = await fetch(host.dataset.advanceUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ seq }),
+        });
+        const body = await response.json();
+
+        if (!response.ok || !body.success) {
+            throw new Error(body?.error?.message ?? 'La partie n’a pas pu avancer.');
+        }
+
+        return body.data.step;
+    } catch (error) {
+        box.textContent = error.message;
+        box.hidden = false;
+
+        return null;
+    }
+}
+
+/*
+ * Le bandeau du tour.
+ *
+ * `[data-turn-actions]` et non `[data-turn]` : ce dernier appartient DÉJÀ à l'indicateur de tour
+ * du thème (§29, le « T1 » du bandeau du haut). Les deux ont coexisté le temps d'une ouverture de
+ * page, et `querySelector` rendait le premier — donc un élément sans `data-advance-url`, donc un
+ * `fetch(undefined)`. Un attribut est un nom : deux composants n'en partagent pas un.
+ */
+function turnHost() {
+    return document.querySelector('[data-turn-actions]');
+}
+
+function pause(milliseconds) {
+    return new Promise((resolve) => { setTimeout(resolve, milliseconds); });
 }
 
 /*
  * Ce que la partie attend — le seul champ que cet écran consulte pour savoir quoi demander.
  *
- * L'erreur n'est PAS avalée : un `kind` que la modale ne sait pas rendre remonte jusqu'ici et
- * s'affiche. C'est la règle des vocabulaires fermés (§12.12) : un repli silencieux sur « plateau
- * en lecture seule » masquerait un blocage de partie au lieu de le signaler.
+ * **L'aiguillage est ici, et il est fermé.** Chaque `kind` du vocabulaire a une entrée ou n'en a
+ * pas ; un `kind` sans entrée lève, et l'erreur s'affiche. C'est la règle des vocabulaires fermés
+ * (§12.12) : un repli silencieux sur « plateau en lecture seule » masquerait un blocage de partie
+ * au lieu de le signaler. Le regrouper ici plutôt que dans chaque module évite qu'une valeur
+ * nouvelle trouve deux réponses différentes selon lequel a été appelé le premier.
+ *
+ * Trois entrées sur neuf, parce que trois valeurs ont un producteur. Les six autres supposent la
+ * pile et le combat, et le jour où l'une arrive, on doit le voir.
  */
+const AWAITING = {
+    // **Le bandeau du tour n'est PAS effacé ici.** Quand la partie n'attend personne, ce qu'il
+    // porte est le dernier pas accompli, et c'est `drive()` qui en est propriétaire : l'effacer à
+    // chaque `GET /state` le ferait clignoter une fois par pas, puisque la boucle recharge l'état
+    // entre deux. Il est repris par les deux autres entrées, qui ont quelque chose à mettre à sa
+    // place, et par le gestionnaire d'erreur, qui n'a plus rien de vrai à y laisser.
+    none: (hosts) => closeMulligan(hosts.mulligan),
+    mulligan: (hosts, data, meta, act) => {
+        clearTurn(hosts.turn);
+        renderMulligan(hosts.mulligan, data, meta, (actionId) => act(hosts.mulligan, data, actionId));
+    },
+    discretionary: (hosts, data, meta, act) => {
+        closeMulligan(hosts.mulligan);
+        renderTurnActions(hosts.turn, data, (actionId) => act(hosts.turn, data, actionId));
+    },
+};
+
 function awaiting(data, meta) {
-    const host = document.querySelector('[data-mulligan]');
-    if (!host) { return; }
+    const hosts = {
+        mulligan: document.querySelector('[data-mulligan]'),
+        turn: turnHost(),
+    };
+    if (!hosts.mulligan || !hosts.turn) { return; }
 
     const box = board.parentElement.querySelector('[data-board-error]');
+    const kind = data.projection?.awaiting?.kind ?? 'none';
 
     try {
-        renderMulligan(host, data, meta, (actionId) => act(host, data, actionId));
+        const render = AWAITING[kind];
+        if (!render) {
+            throw new Error(
+                `Le moteur attend « ${kind} », que cet écran ne sait pas rendre. `
+                + 'Un repli silencieux masquerait un blocage de partie.',
+            );
+        }
+
+        render(hosts, data, meta, act);
     } catch (error) {
-        host.hidden = true;
+        close(hosts);
         box.textContent = error.message;
         box.hidden = false;
     }
+}
+
+function close(hosts) {
+    closeMulligan(hosts.mulligan);
+    clearTurn(hosts.turn);
 }
 
 /*
@@ -260,7 +416,11 @@ async function act(host, data, actionId) {
         // qui n'existent plus.
     }
 
-    await load(board);
+    // `drive` et non `load` : une action humaine débloque en général ce que le moteur doit faire
+    // ensuite — le mulligan de la machine, ou les cinq tâches du tour suivant. Recharger sans
+    // enchaîner laisserait l'écran sur un état que rien ne ferait avancer, et obligerait le
+    // joueur à recharger la page pour que la partie reprenne.
+    await drive();
 }
 
 function render(data, meta) {

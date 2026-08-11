@@ -127,6 +127,24 @@
          data-action-url="{{ path('api_session_action', { id: session.id }) }}" hidden></div>
 
     {#
+        Le bandeau du tour : ce que la Main Phase attend du joueur (410.1), ou le pas que le
+        moteur vient d'accomplir.
+
+        Il est indispensable **parce que la partie avance toute seule**. Cinq tâches se
+        déroulent entre l'Awaken Phase et la Main Phase sans que personne ne touche à rien
+        (315.1 à 315.4) ; sans cette ligne, le plateau changerait cinq fois sans dire pourquoi,
+        et un tour deviendrait une animation qu'on ne peut pas vérifier. Chaque pas y cite sa
+        règle, comme chaque attente cite la sienne.
+
+        Deux routes et non une : l'action est ce que le **joueur** poste, l'avance est ce que le
+        **moteur** fait de lui-même. Les confondre reviendrait à laisser le navigateur décider
+        lequel des deux vient de se produire.
+    #}
+    <div class="rb-bd-turn" data-turn-actions
+         data-action-url="{{ path('api_session_action', { id: session.id }) }}"
+         data-advance-url="{{ path('api_session_advance', { id: session.id }) }}" hidden></div>
+
+    {#
         Le journal des décisions — le tiroir de mise au point.
 
         `offcanvas` de Bootstrap, thémé par `.rb-kpi-drawer` (§12.7) : c'est le même composant que
@@ -157,8 +175,9 @@
 
 {% block stylesheets %}
     {{ parent() }}
-    {# Composant hors thème, chargé par la seule vue qui en a l'usage. #}
+    {# Composants hors thème, chargés par la seule vue qui en a l'usage. #}
     <link href="/css/rb-bd-hand.css" rel="stylesheet">
+    <link href="/css/rb-bd-turn.css" rel="stylesheet">
 {% endblock %}
 
 {% block javascripts %}

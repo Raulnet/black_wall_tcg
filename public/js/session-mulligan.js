@@ -11,8 +11,11 @@
  *
  * 1. **Un `kind` inconnu est une erreur bruyante.** Pas de `default:` qui retombe sur un
  *    plateau en lecture seule : ça masquerait un blocage de partie au lieu de le signaler.
- *    Les neuf valeurs du vocabulaire sont fermées ; sept n'ont pas encore de producteur, et
- *    le jour où l'une arrive, on doit le voir.
+ *    Les neuf valeurs du vocabulaire sont fermées ; six n'ont pas encore de producteur, et
+ *    le jour où l'une arrive, on doit le voir. **L'aiguillage a déménagé dans
+ *    `session-play.js`** le jour où une deuxième attente a eu un producteur (la 410.1) : une
+ *    valeur nouvelle trouvait sinon deux réponses différentes selon le module appelé le
+ *    premier. Ce fichier ne rend plus que la sienne.
  *
  * 2. **Le front ne fabrique jamais un identifiant d'action.** La sélection de cartes est
  *    convertie en action en **cherchant** l'entrée correspondante dans `legalActions`. Si
@@ -86,11 +89,12 @@ export function renderMulligan(host, data, meta, submit) {
     }
 
     if (awaiting.kind !== 'mulligan') {
-        // Règle 1 : bruyant, jamais silencieux.
-        throw new Error(
-            `Le moteur attend « ${awaiting.kind} », que cet écran ne sait pas rendre. `
-            + 'Un repli silencieux masquerait un blocage de partie.',
-        );
+        // Ce module n'est appelé que pour la 117 : l'aiguillage sur `kind` — et le refus bruyant
+        // d'une valeur inconnue — vit dans `session-play.js`, une fois pour toutes les attentes.
+        // Le garde reste, parce qu'un module qui rend une décision doit pouvoir dire non à ce
+        // qui n'est pas la sienne, mais il referme au lieu de lever : ce n'est plus lui qui
+        // arbitre le vocabulaire.
+        return close(host);
     }
 
     if (awaiting.seat !== projection.viewerSeat) {
@@ -123,6 +127,17 @@ function paint(host, data, projection, seat, submit) {
 
     const first = host.querySelector('.rb-hand__card');
     first?.focus();
+}
+
+/**
+ * Referme la modale — exporté parce qu'une **autre** attente doit pouvoir la fermer.
+ *
+ * `openFor` est remis à zéro avec elle : c'est ce qui garantit qu'une décision suivante rouvre
+ * sur une sélection vide. Sans ça, un mulligan enchaîné garderait les positions cochées du
+ * précédent, qui désignent d'autres cartes.
+ */
+export function closeMulligan(host) {
+    close(host);
 }
 
 function close(host) {

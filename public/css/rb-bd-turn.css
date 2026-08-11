@@ -1,0 +1,60 @@
+/* ============================================================================
+ * `.rb-bd-turn` — le bandeau du tour : ce que la Main Phase attend, ou le pas que
+ * le moteur vient d'accomplir.
+ *
+ * Composant NEUF, comme `.rb-bd-hand` : `theme-neon-rift.css` dessine bien
+ * l'indicateur de tour (§29 — le numéro, la phase, la main) mais rien qui raconte
+ * un pas ni qui offre une action de phase, la structure du tour n'existant pas
+ * quand la spécification a été écrite. Il vit donc dans son propre fichier plutôt
+ * que dans `app.css`, réservé aux ajustements du thème, et surtout pas dans le
+ * thème lui-même, qui se resynchronise et perdrait tout ce qu'on y écrirait.
+ *
+ * **C'est un OVERLAY, et pas par élégance.** En flux, ce bandeau apparaîtrait et
+ * disparaîtrait cinq fois par tour — une fois par tâche de la 315 — et pousserait
+ * le plateau à chaque fois. Un plateau qui tressaute pendant qu'on le regarde
+ * changer est exactement ce que cet écran doit éviter : `.rb-bd` est un cadre 16/9
+ * et son ratio ne doit dépendre de rien d'autre que de lui.
+ *
+ * **En bas à GAUCHE**, parce que c'est le seul coin libre : les deux mains sont
+ * centrées (`left: 50%` + `translateX(-50%)`) et le tiroir du journal s'ouvre à
+ * droite. Son `z-index` passe sous celui des cartes survolées de la main (60) —
+ * une carte qu'on inspecte doit rester au-dessus d'une ligne de texte.
+ *
+ * Aucune couleur littérale : uniquement les tokens `--rb-*`.
+ * ========================================================================== */
+
+.rb-bd-turn {
+    position: fixed;
+    left: var(--rb-sp-4);
+    bottom: var(--rb-sp-4);
+    z-index: 30;
+
+    display: flex;
+    align-items: center;
+    gap: var(--rb-sp-3);
+
+    padding: var(--rb-sp-2) var(--rb-sp-4);
+    background: var(--rb-surface-2);
+    border: 1px solid var(--rb-line);
+    /* Le même biseau que les autres surfaces du plateau : le thème le porte en
+       token, donc le bandeau suit sa forme sans la redéfinir. */
+    clip-path: var(--rb-cut-path-sm);
+}
+
+/* Le texte du bandeau ne doit pas tirer la ligne sur toute la largeur de l'écran :
+   une narration de pas fait quelques mots, et un bandeau qui s'étire ferait croire
+   qu'il attend quelque chose de plus long. */
+.rb-bd-turn > p {
+    max-width: 32ch;
+}
+
+/* Sur un écran étroit, les deux mains occupent toute la largeur en bas : le
+   bandeau remonte au-dessus d'elles plutôt que de passer dessous, où il serait
+   illisible. La valeur suit la hauteur de carte de la main, exposée par
+   `rb-bd-hand.css` — pas un nombre choisi ici, qui se désaccorderait au premier
+   ajustement de l'éventail. */
+@media (max-width: 768px) {
+    .rb-bd-turn {
+        bottom: calc(var(--hand-card-height, 132px) + var(--rb-sp-4));
+    }
+}
