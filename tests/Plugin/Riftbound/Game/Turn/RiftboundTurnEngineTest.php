@@ -35,6 +35,25 @@ use PHPUnit\Framework\TestCase;
  */
 final class RiftboundTurnEngineTest extends TestCase
 {
+    /**
+     * Rule 305 ferme la Main Phase, et avec elle la possibilité de reprendre une rune.
+     *
+     * La borne est celle que le règlement fournit : la 317.2.d vide le Rune Pool à l'Expiration
+     * Step, donc le Power qu'un Recycle a produit n'existe plus après, et il n'y aurait plus rien
+     * à rendre. Voir `Boardgame::$floatingRunes` — le mot « flottante » n'est pas du règlement.
+     */
+    public function testPassingTheMainPhaseEndsWhatCanBeTakenBack(): void
+    {
+        $game = $this->board();
+        $game->setPhase(Phase::Main);
+        $game->markRuneFloating($game->turnPlayerIndex(), 'i-rune-0-0');
+
+        $this->engine()->pass($game, $game->turnPlayerIndex());
+
+        self::assertSame([], $game->floatingRunes(0));
+        self::assertSame([], $game->floatingRunes(1));
+    }
+
     /** Rule 118 — nothing of a turn exists until the Setup Process is finished. */
     public function test_a_board_that_still_owes_a_mulligan_has_no_task_and_awaits_nobody(): void
     {

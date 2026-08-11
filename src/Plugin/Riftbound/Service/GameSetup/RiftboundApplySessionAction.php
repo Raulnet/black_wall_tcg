@@ -12,9 +12,11 @@ use App\Core\Session\RecordedDecision;
 use App\Core\Session\Service\SessionDecisionRecorder;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
+use App\Plugin\Riftbound\Game\Action\RuneAbilities;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
+use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -55,6 +57,8 @@ final readonly class RiftboundApplySessionAction
         private RiftboundTurnEngine $engine,
         private SessionDecisionRecorder $decisions,
         private EntityManagerInterface $entityManager,
+        private RiftboundBaseView $baseView,
+        private RuneAbilities $runes,
     ) {
     }
 
@@ -178,7 +182,8 @@ final readonly class RiftboundApplySessionAction
             );
         }
 
-        $alternatives = $awaited === $bySeat ? $this->turnActions->forMainPhase() : [];
+        $base = $this->baseView->of($board, $awaited);
+        $alternatives = $awaited === $bySeat ? $this->turnActions->forMainPhase($base) : [];
 
         if ($awaited !== $bySeat) {
             $this->refuse(
@@ -194,8 +199,8 @@ final readonly class RiftboundApplySessionAction
         }
 
         try {
-            $this->turnActions->assertLegal($actionId);
-            $outcome = $this->engine->pass($board, $bySeat);
+            $this->turnActions->assertLegal($actionId, $base);
+            $outcome = $this->perform($board, $bySeat, $actionId, $base);
         } catch (SessionActionRefusedException|TurnRuleViolationException $e) {
             $this->refuse(
                 $session,
@@ -218,11 +223,97 @@ final readonly class RiftboundApplySessionAction
             rule: $outcome->rule,
             actionId: $outcome->actionId,
             alternatives: $alternatives,
-            detail: ['phase' => $outcome->phase->value, 'step' => $outcome->step?->value],
+            detail: array_merge(
+                ['phase' => $outcome->phase->value, 'step' => $outcome->step?->value],
+                $outcome->detail,
+            ),
         ));
         $this->writer->commit($session, $board);
 
         return $snapshot;
+    }
+
+    /**
+     * L'action discrétionnaire elle-même : la 305, ou l'une des deux capacités de la 164.2.
+     *
+     * **Le domaine est résolu ICI et pas dans le moteur**, et c'est la frontière que cette classe
+     * garde partout ailleurs : `RuneAbilities` est une fonction pure d'un plateau et ne connaît
+     * aucun corpus, donc le domaine du Power qu'un Recycle ajoute (164.2.b.1) lui est passé. La
+     * vue vient de le lire pour construire la liste des actions légales — c'est la même lecture,
+     * pas une seconde.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>} $base
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function perform(Boardgame $board, int $seat, string $actionId, array $base): TurnTaskOutcome
+    {
+        $rune = $this->turnActions::parse($actionId);
+
+        if ($rune === null) {
+            return $this->engine->pass($board, $seat);
+        }
+
+        $card = $this->runeFor($base, $rune['instanceId']);
+        $domain = $card === null ? null : $this->baseView->domainOf($card);
+
+        if ($card === null || $domain === null) {
+            // Une rune dont le corpus ne dit pas le domaine ne peut pas produire de Power
+            // (164.2.b.1). Refuser est la seule réponse honnête : en inventer un ferait payer un
+            // coût dans une couleur que la carte n'a pas.
+            throw new TurnRuleViolationException(
+                sprintf('Rule 164.2.b.1: no Domain is known for rune "%s".', $rune['instanceId']),
+                '164.2.b.1',
+            );
+        }
+
+        $outcome = match ($rune['verb']) {
+            'exhaust' => $this->runes->exhaust($board, $seat, $rune['instanceId']),
+            'ready' => $this->runes->readyBack($board, $seat, $rune['instanceId']),
+            'recycle' => $this->runes->recycle($board, $seat, $rune['instanceId'], $domain),
+            'takeback' => $this->runes->takeBack($board, $seat, $rune['instanceId'], $domain),
+            default => throw new TurnRuleViolationException(
+                sprintf('"%s" is not something a rune can do.', $rune['verb']),
+                '316.5.a',
+            ),
+        };
+
+        $player = $board->player($seat);
+
+        return new TurnTaskOutcome(
+            actionId: $actionId,
+            rule: $rune['verb'] === 'exhaust' || $rune['verb'] === 'ready' ? '164.2.a' : '164.2.b',
+            seatIndex: $seat,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            // Ce que le journal doit pouvoir raconter : quelle carte, et ce que le Rune Pool vaut
+            // après — 166.3 dit qu'Energy et Power n'ont pas de marqueur physique, donc l'écrire
+            // est la seule façon de relire une partie et de savoir ce qui était payable.
+            detail: [
+                'cardId' => $outcome->cardId,
+                'instanceId' => $outcome->instanceId,
+                'domain' => $domain,
+                'energy' => $player->energy(),
+                'power' => $player->powerPool(),
+                'floating' => $board->isFloatingRune($seat, $rune['instanceId']),
+            ],
+        );
+    }
+
+    /**
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>} $base
+     *
+     * @return array<string, mixed>|null
+     */
+    private function runeFor(array $base, string $instanceId): ?array
+    {
+        foreach ([...$base['runes'], ...$base['floating']] as $card) {
+            if (($card['instanceId'] ?? null) === $instanceId) {
+                return $card;
+            }
+        }
+
+        return null;
     }
 
     /**

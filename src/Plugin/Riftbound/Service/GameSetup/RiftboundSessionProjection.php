@@ -46,17 +46,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 {
     public const SLUG = 'riftbound';
 
-    /**
-     * La classification du corpus qui fait d'une carte une rune — l'identifiant que
-     * `card/_types.html.twig` rend déjà en pictogramme, et le seul endroit du projet où
-     * « c'est une rune » est écrit pour l'affichage du plateau.
-     */
-    private const RUNE_TYPE = 'rune';
-
     public function __construct(
         private RiftboundMulliganActions $mulliganActions,
         private RiftboundTurnActions $turnActions,
         private RiftboundHandView $hands,
+        private RiftboundBaseView $base,
         private RiftboundApplySessionAction $actions,
         private RiftboundAdvanceSession $steps,
         private RiftboundTurnEngine $engine,
@@ -209,7 +203,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         }
 
         return $this->engine->awaitedSeat($board) === $forSeat && $forSeat !== null
-            ? $this->turnActions->forMainPhase()
+            ? $this->turnActions->forMainPhase($this->base->of($board, $forSeat))
             : [];
     }
 
@@ -279,51 +273,13 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // Rule 416 — un compte par domaine, pas une zone : voir `Boardgame::$recycledRunes`.
             // Ils valent 0 tant qu'aucun effet ne recycle, et ils le valent honnêtement.
             'recycledRunes' => $this->recycled($board, $player, $index),
-            ...$this->base($player),
+            // La Base séparée, et les runes flottantes à côté d'elle — la séparation demande de
+            // savoir ce qu'est une rune, donc elle vit dans un service du plugin et jamais dans
+            // le navigateur, qui en ferait une seconde définition de la carte.
+            ...$this->base->of($board, $index),
+            'energy' => $player->energy(),
+            'powerPool' => $player->powerPool(),
         ];
-    }
-
-    /**
-     * La Base d'un joueur, séparée en runes et permanents.
-     *
-     * **La séparation est ici et pas dans le navigateur, parce qu'elle demande de savoir ce
-     * qu'est une rune** — une classification du corpus (`rune`), donc une connaissance de jeu.
-     * `.agent/routing.md` interdit qu'elle vive dans `src/Api/` ; elle n'a pas davantage sa place
-     * dans un `.js`, où elle serait une seconde définition de la carte, hors de portée des tests.
-     *
-     * **Ce n'est PAS une zone de plus** : 107.1.c dit que les permanents *et les runes* résident
-     * dans la Base, et `ZoneId::Runes` n'existe pas — le découpage est un choix d'affichage
-     * (ressources et permanents ne se lisent pas ensemble), pas une règle. Le snapshot, lui,
-     * continue de ne porter qu'une Base, et c'est ce qui doit rester vrai.
-     *
-     * L'ordre est celui du channel (430.1) : c'est celui de la zone, et le tri éventuel est un
-     * geste de lecture qui appartient à l'écran, pas une propriété de l'état.
-     *
-     * @return array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>}
-     */
-    private function base(Player $player): array
-    {
-        $instances = $player->base->cards();
-        $described = $this->hands->describe($instances);
-
-        $runes = [];
-        $permanents = [];
-        foreach ($described as $position => $card) {
-            // L'état épuisé vit sur l'instance et non sur la carte : 415.1.a parle de CETTE
-            // rune-ci, pas de la carte du corpus. Les deux listes sont dans le même ordre, ce
-            // que `describe()` garantit en décrivant position par position.
-            $card['exhausted'] = $instances[$position]->isExhausted();
-
-            if (in_array(self::RUNE_TYPE, $card['types'], true)) {
-                $runes[] = $card;
-
-                continue;
-            }
-
-            $permanents[] = $card;
-        }
-
-        return ['runes' => $runes, 'permanents' => $permanents];
     }
 
     /**

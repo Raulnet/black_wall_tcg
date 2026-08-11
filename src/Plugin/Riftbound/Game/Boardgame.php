@@ -59,8 +59,12 @@ final class Boardgame implements \JsonSerializable
      * of which". A shape change, hence a bump rather than a silent edit - and
      * a stored 1.4 tally is dropped rather than migrated, because no 1.4
      * payload can carry a non-zero one: the field never had a producer.
+     *
+     * 1.6 added `floatingRunes` - see the property. Additive, and empty is the
+     * truthful reading of a 1.5 payload: nothing could recycle a rune before
+     * the Main Phase offered the action.
      */
-    public const SCHEMA_VERSION = '1.5';
+    public const SCHEMA_VERSION = '1.6';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -162,6 +166,36 @@ final class Boardgame implements \JsonSerializable
      * @var array<int, array<string, int>>
      */
     private array $recycledRunes = [];
+
+    /**
+     * The runes each seat Recycled **this Main Phase without having exhausted
+     * them first**, by instance id.
+     *
+     * <a id="floating"></a>
+     * **"Floating" is a term of this project, not of the rulebook.** The word
+     * appears nowhere in the Core Rules, and it is said here so that nobody
+     * later mistakes it for one. It exists because the screen offers an UNDO
+     * and not a game action: a rune recycled by 164.2.b went to the bottom of
+     * its Rune Deck (416.1.b), and taking it back undoes a click - something
+     * the rules neither grant nor forbid, because they never had a click.
+     *
+     * Two consequences, and both are why this is stored rather than derived:
+     *
+     * - **the rune still counts.** It is off the board, so no zone knows it is
+     *   owed back and the Base can no longer answer "how many runes do I
+     *   have". This list is what makes that count whole again.
+     * - **only an UNUSED rune is in it.** A rune exhausted before being
+     *   recycled produced its Energy (164.2.a); taking it back would be taking
+     *   back what it gave. That recycle is final and never lands here.
+     *
+     * It empties at the END of the Main Phase, the boundary the rules
+     * themselves provide: 317.2.d empties the Rune Pool at the Expiration
+     * Step, so the Power the recycle produced is gone by then and there would
+     * be nothing left to hand back.
+     *
+     * @var array<int, list<string>>
+     */
+    private array $floatingRunes = [];
 
     /**
      * @param list<Player> $players
@@ -499,6 +533,74 @@ final class Boardgame implements \JsonSerializable
         $this->recycledRunes[$seatIndex] = $tally;
     }
 
+    /**
+     * The counterpart of `recordRecycledRunes()`, for a Recycle that was taken back.
+     *
+     * It exists rather than a negative count because the two are not the same statement: one
+     * says a rune went back to its deck, the other says the click that sent it there was undone.
+     * A tally that could be handed negatives would also accept a caller that lost track.
+     */
+    public function forgetRecycledRune(int $seatIndex, string $domain): void
+    {
+        $tally = $this->recycledRunes($seatIndex);
+        if (($tally[$domain] ?? 0) <= 0) {
+            return;
+        }
+
+        $tally[$domain] -= 1;
+        if ($tally[$domain] === 0) {
+            unset($tally[$domain]);
+        }
+
+        $this->recycledRunes[$seatIndex] = $tally;
+    }
+
+    /**
+     * The runes this seat can still take back — see the property.
+     *
+     * @return list<string>
+     */
+    public function floatingRunes(int $seatIndex): array
+    {
+        return $this->floatingRunes[$seatIndex] ?? [];
+    }
+
+    public function isFloatingRune(int $seatIndex, string $instanceId): bool
+    {
+        return in_array($instanceId, $this->floatingRunes($seatIndex), true);
+    }
+
+    /** A rune left the board owing its seat a way back. */
+    public function markRuneFloating(int $seatIndex, string $instanceId): void
+    {
+        $this->player($seatIndex);
+
+        if (!$this->isFloatingRune($seatIndex, $instanceId)) {
+            $this->floatingRunes[$seatIndex][] = $instanceId;
+        }
+    }
+
+    /** It came back, or the Main Phase ended and it will not. */
+    public function forgetFloatingRune(int $seatIndex, string $instanceId): void
+    {
+        $this->floatingRunes[$seatIndex] = array_values(array_filter(
+            $this->floatingRunes($seatIndex),
+            static fn (string $id): bool => $id !== $instanceId,
+        ));
+    }
+
+    /**
+     * The end of the Main Phase: nothing can be taken back any more.
+     *
+     * Every seat and not only the Turn Player — 316.5.b makes the Main Phase the Turn Player's,
+     * so nobody else has any, but a list cleared "for the seat whose phase it was" would quietly
+     * keep an opponent's entry alive the day a Mode of Play gives two seats one phase.
+     */
+    public function clearFloatingRunes(): void
+    {
+        $this->floatingRunes = [];
+    }
+
     public function isGameOver(): bool
     {
         return $this->gameOver;
@@ -628,6 +730,7 @@ final class Boardgame implements \JsonSerializable
             // Un objet et non une liste : la clef est un index de siège, et un siège qui n'a
             // rien recyclé n'a pas de ligne plutôt qu'un zéro écrit.
             'recycledRunes' => $this->recycledRunes,
+            'floatingRunes' => $this->floatingRunes,
             'rngSeed' => $this->rngSeed,
             'rngOperationCounts' => $this->rngOperationCounts,
         ];
@@ -670,6 +773,11 @@ final class Boardgame implements \JsonSerializable
         // avant que ce compteur existe, et rien ne le fait encore après (voir la propriété).
         // Un état 1.4 portait un entier par siège au lieu d'un compte par domaine ; il est
         // ignoré plutôt que réparti, parce qu'aucun 1.4 ne peut en porter un autre que zéro.
+        // Absent d'un état 1.5, et vide en est la lecture exacte : rien ne pouvait recycler une
+        // rune avant que la Main Phase n'offre l'action.
+        foreach ($data['floatingRunes'] ?? [] as $seatIndex => $instanceIds) {
+            $game->floatingRunes[(int) $seatIndex] = array_values(array_map(strval(...), $instanceIds));
+        }
         foreach ($data['recycledRunes'] ?? [] as $seatIndex => $byDomain) {
             if (!is_array($byDomain)) {
                 continue;

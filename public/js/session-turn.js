@@ -48,9 +48,16 @@ export function renderTurnActions(host, data, submit) {
         return clear(host);
     }
 
+    // **Une action portée par une carte se joue SUR la carte**, pas dans le bandeau. Le critère
+    // est `instanceId` et non une liste d'identifiants : le serveur le sert précisément pour dire
+    // « celle-ci désigne un objet du plateau », et une liste écrite ici redeviendrait une seconde
+    // connaissance des actions du jeu. Sans ce filtre, une Main Phase à cinq runes afficherait
+    // onze boutons pour ce que le plateau montre déjà.
+    const buttons = projection.legalActions.filter((action) => !action.instanceId);
+
     host.replaceChildren(
         line('Votre phase principale', awaiting.rule),
-        ...projection.legalActions.map((action) => button(action, submit)),
+        ...buttons.map((action) => button(action, submit)),
     );
     host.hidden = false;
 }

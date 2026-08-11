@@ -158,11 +158,19 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
 `kind` en passant. Côté moteur, trois valeurs ont un producteur :
 
 - [x] `mulligan` (117) et `none` — la tranche verticale de la règle 117
-- [x] `discretionary` (410.1) — la Main Phase attend le joueur actif, et **n'ouvre qu'une action** :
-      la 305, ne rien faire et finir la phase. Ce n'est pas une simplification de la 410.1, c'est ce
-      qu'elle vaut sur un moteur où jouer une carte suppose un coût (444), une pile (325) et un
-      exécuteur d'effets, dont aucun n'existe. La liste s'allongera par le bas, `pass` restant ce
-      qu'il est.
+- [x] `discretionary` (410.1) — la Main Phase attend le joueur actif, et sa liste **s'est allongée
+      par le bas** comme annoncé : la 305 (ne rien faire, finir la phase), plus les deux capacités
+      de la 164.2 que porte toute rune de base — l'épuiser pour 1 Energy (164.2.a), la recycler au
+      fond du Rune Deck pour 1 Power de son domaine (164.2.b, 416.1.b). Jouer une carte n'en est
+      toujours pas une : coût (444), pile (325) et exécuteur d'effets manquent.
+
+      **Pourquoi les runes ont pu passer les premières, et ce que ça ne prouve pas.** Une capacité
+      `[Add]` se résout dès qu'elle est finalisée et **ne laisse passer ni Priority ni Focus**
+      (429.2, 429.2.a, 400.2, 337.2) — le corpus le rappelle sur les cartes elles-mêmes
+      (`Seal of Discord` : « Abilities that add resources can't be reacted to »). C'est donc la
+      seule famille qu'un moteur sans chaîne joue **exactement** comme le règlement l'écrit, et
+      pas un aperçu de ce que les autres coûteront. 429.2.b marque la frontière : un **sort** qui
+      ajoute des ressources, lui, reste sur la chaîne.
 - [ ] `reaction` (309.1.a), `showdown` (308.1.a), `target` (756), `pay` (444),
       `order_triggers` (382), `choice` (750)
 
@@ -170,8 +178,8 @@ Les six supposent la pile, la priorité et le combat, c'est-à-dire `LayersResol
 `EffectExecutor` et `SearchEngine`, qui ne sont écrits nulle part (phase 2.3 et 3.3). Une valeur
 sans producteur **lève** plutôt que de figurer dans un `match` qui ne s'exécute jamais.
 
-- [ ] `legalActions` au-delà de la 117 et de la 305 — même dépendance : la liste n'a de sens qu'une
-      fois le moteur d'effets écrit.
+- [ ] `legalActions` au-delà de la 117, de la 305 et de la 164.2 — même dépendance : le reste de la
+      liste n'a de sens qu'une fois le moteur d'effets écrit.
 - [x] `events[]` dans la réponse d'action — **résolu en n'existant pas.** `POST /advance` fait un
       pas et un seul, et chaque pas écrit son propre snapshot : la suite des états d'une partie
       *est* le flux que l'écran anime et que le replay rejouera. Il n'y a donc pas de seconde
@@ -260,11 +268,12 @@ consomment un snapshot chacune, parce qu'un tour qui sauterait d'Awaken à Scori
 complet et que personne ne saurait plus où les déclenchements doivent aller.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Débloqué par `EffectExecutor`.
-- [ ] **316.3** — le Rune Pool de chaque joueur se vide à l'entrée en Main Phase. Ce n'est pas une
-      tâche aujourd'hui, et pas par oubli : rien ne remplit un Rune Pool — `Channel` pose des
-      *cartes* rune sur le plateau, les exhauster pour de l'Energy est une action discrétionnaire
-      qui n'existe pas — et la 317.2.d vide déjà tout à la fin du tour précédent. Débloqué par la
-      première source d'Energy.
+- [ ] **316.3** — le Rune Pool de chaque joueur se vide à l'entrée en Main Phase. **Ce qui la
+      débloquait est arrivé** : la 164.2.a remplit désormais un Rune Pool, donc l'argument
+      « personne ne peut rien y mettre » est tombé. Elle reste une tâche à écrire, et son effet
+      est aujourd'hui invisible — la 317.2.d vide déjà tout à la fin du tour précédent, et rien
+      ne peut ajouter de ressources entre les deux (315 n'ouvre aucune action). Elle deviendra
+      observable avec la première capacité activable **hors** de la Main Phase.
 - [ ] **317.2.b, 317.2.c, 317.2.f** — soigner les unités (aucun dégât n'est suivi sur un
       `CardInstance`), expirer les effets « ce tour » (aucun n'est créé), reboucler sur FEPR
       (aucun item ne résout). Trois quarts de l'Expiration Step, nommés dans `ExpireTurn`.

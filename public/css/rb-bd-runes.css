@@ -37,6 +37,30 @@
     padding-inline: 0;
 }
 
+/* ---- Une rune se manipule ------------------------------------------------
+ * 164.2 donne deux capacités à toute rune de base, et cet écran les joue au
+ * pointeur : clic gauche pour l'épuiser (164.2.a), clic droit pour la recycler
+ * (164.2.b). Le curseur doit donc dire qu'il y a quelque chose à faire —
+ * l'affordance est ici la seule chose qui distingue une rune d'une image.
+ *
+ * `cursor` et RIEN D'AUTRE au repos : le survol relève déjà les cartes ailleurs
+ * dans le thème, et la 309.1.a atténue un jour les cartes injouables
+ * (`[data-playable]`, `.agent/roadmap.md`). Poser une seconde mise en évidence
+ * ici entrerait en conflit avec elle le jour où elle arrive.
+ */
+.rb-bd__runes .rb-bd__face[data-instance-id] {
+    cursor: pointer;
+}
+
+/* Le deck de runes retient une rune flottante — c'est là qu'un clic droit la
+   reprend, donc il faut que ça se voie. Le liseré reprend celui de la piste de
+   score plutôt qu'une couleur à lui : « quelque chose t'attend ici » est déjà
+   dit ainsi ailleurs sur ce plateau. */
+.rb-bd__slot--card.has-floating {
+    border-color: var(--rb-primary);
+    cursor: context-menu;
+}
+
 /* ---- La colonne ---------------------------------------------------------- */
 
 .rb-runes__aside {

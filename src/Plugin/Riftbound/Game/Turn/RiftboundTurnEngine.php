@@ -187,6 +187,11 @@ final readonly class RiftboundTurnEngine
             $game->setPhase($next->phase, $next->step);
         }
 
+        // La Main Phase se termine : plus rien n'est repris. Voir `Boardgame::$floatingRunes` —
+        // c'est une annulation d'interface et non une règle, et sa borne est celle que le
+        // règlement fournit, la 317.2.d vidant le Rune Pool juste après.
+        $game->clearFloatingRunes();
+
         return new TurnTaskOutcome(
             actionId: self::PASS,
             rule: '305',

@@ -20,12 +20,16 @@ namespace App\Plugin\Riftbound\Game;
  * pour que la différence soit lisible dans le code plutôt que dans un commentaire : une valeur
  * sans producteur doit faire lever, pas figurer dans un `match` qui ne s'exécute jamais.
  *
- * **`Discretionary` est le troisième producteur, et il n'ouvre qu'une action.** La Main Phase
- * (316.5.a) attend le joueur actif, et la seule chose qu'il puisse y faire est la règle 305 :
- * ne rien faire, donc finir la phase. Ce n'est pas une simplification de la 410.1 — c'est ce
- * qu'elle vaut sur un moteur où aucune action discrétionnaire n'existe encore, et la liste
- * s'allongera d'elle-même quand jouer une carte en sera une. L'attente est réelle et le refus
- * inter-sièges aussi ; ce qui manque est le contenu, pas le cadre.
+ * **`Discretionary` est le troisième producteur, et sa liste s'allonge par le bas.** La Main
+ * Phase (316.5.a) attend le joueur actif ; elle lui offre la règle 305 — ne rien faire, donc
+ * finir la phase — et les **deux capacités de la 164.2** que porte toute rune de base :
+ * l'épuiser pour de l'Energy, la recycler pour du Power. Jouer une carte n'en est toujours pas
+ * une : il y faut un coût (444), une pile (325) et un exécuteur d'effets.
+ *
+ * Les capacités de rune ont pu arriver les premières pour une raison de règle et non de
+ * facilité : une capacité `[Add]` **se résout dès qu'elle est finalisée et ne laisse passer ni
+ * Priority ni Focus** (429.2, 429.2.a, 400.2, 337.2). Elle est donc la seule chose qu'un moteur
+ * sans chaîne joue exactement comme le règlement le demande — voir `RuneAbilities`.
  *
  * Chaque valeur cite sa règle, et c'est ce qui permet à l'écran d'afficher une puce `.rb-ruleref`
  * à côté de ce qu'il demande — donc de rendre vérifiable le fait que la demande est légitime.

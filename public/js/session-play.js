@@ -95,7 +95,17 @@ const hands = {
  * le CONTENU. `is-hidden` survit donc à un repeint, ce qui est voulu : un bandeau rangé ne
  * doit pas revenir tout seul au pas suivant.
  */
+/**
+ * Le dernier `GET /state` rendu — la source des identifiants d'action que les gestes rejouent.
+ *
+ * Déclaré AVANT les branchements ci-dessous et pas à côté de `render()` : un `let` reste dans sa
+ * zone morte jusqu'à son exécution, et un gestionnaire qui la lirait trop tôt lèverait plutôt que
+ * de valoir `null`.
+ */
+let latest = null;
+
 bindRuneSort();
+bindRuneGestures();
 
 bindKey('Space', () => {
     const overlays = [...Object.values(hands).map((hand) => hand.root), turnHost()];
@@ -454,6 +464,10 @@ async function act(host, data, actionId) {
 function render(data, meta) {
     const state = data.state;
 
+    // Le dernier état servi, gardé pour les gestes du plateau : un clic doit pouvoir chercher
+    // son action dans `legalActions` sans redemander l'état, et surtout sans en fabriquer une.
+    latest = data;
+
     header(data, meta);
 
     // Le nombre de champs de bataille est une donnée de la partie, pas une constante du
@@ -772,6 +786,9 @@ function flow(selector, cards) {
         // 415.1.a : ready, c'est « rotate the card 90 degrees opposite of Exhausting ».
         // Une carte épuisée est donc COUCHÉE, et son état se lit sans couleur.
         if (card.exhausted) { face.classList.add('rb-bd__rune--exhausted'); }
+        // L'instance et non la carte : deux runes du même domaine sont deux objets distincts, et
+        // c'est l'instance que les actions du serveur nomment.
+        if (card.instanceId) { face.dataset.instanceId = card.instanceId; }
         face.append(image(card.cardId));
         host.append(face);
     }
@@ -842,9 +859,90 @@ const SYMBOLISED = ['fury', 'calm', 'mind', 'body', 'order', 'chaos'];
 
 /** Ce qu'un côté du plateau sait de ses runes, entre deux repeints. */
 const runes = {
-    p1: { cards: [], recycled: [], sort: 'none' },
-    p2: { cards: [], recycled: [], sort: 'none' },
+    p1: { cards: [], recycled: [], floating: [], sort: 'none' },
+    p2: { cards: [], recycled: [], floating: [], sort: 'none' },
 };
+
+/*
+ * LES GESTES SUR UNE RUNE — la première interaction de jeu de cet écran.
+ *
+ * | Geste | Ce qu'il joue |
+ * |---|---|
+ * | clic gauche sur une rune | 164.2.a — l'épuiser, ou la redresser si c'est déjà fait |
+ * | clic droit sur une rune | 164.2.b — la recycler |
+ * | clic droit sur le deck de runes | reprendre la dernière rune flottante |
+ *
+ * **Le front ne décide d'aucune légalité, ici moins qu'ailleurs.** Un geste ne construit pas
+ * d'identifiant : il en CHERCHE un dans `legalActions`, que le serveur vient de servir. S'il n'y
+ * en a pas — pas notre tour, pas notre siège, rune déjà partie, Power déjà dépensé — il ne se
+ * passe rien. C'est ce qui fait que le plateau adverse n'est pas cliquable sans qu'une seule
+ * ligne ne parle de l'adversaire.
+ *
+ * **Un seul clic gauche pour deux actions**, et ce n'est pas le navigateur qui choisit : le
+ * serveur n'ouvre jamais `exhaust` et `ready` sur la même rune, puisqu'une rune est prête ou
+ * épuisée. Le geste cherche les deux et joue celui qui existe.
+ *
+ * `preventDefault()` sur le menu contextuel, mais **seulement quand un geste s'applique** :
+ * couper le clic droit partout sur la page prendrait à l'utilisateur son inspecteur et ses
+ * raccourcis pour rien.
+ */
+function bindRuneGestures() {
+    board.addEventListener('click', (event) => {
+        const rune = runeUnder(event);
+        if (rune) { playRune(['exhaust', 'ready'], rune); }
+    });
+
+    board.addEventListener('contextmenu', (event) => {
+        const rune = runeUnder(event);
+        if (rune) {
+            event.preventDefault();
+            playRune(['recycle'], rune);
+
+            return;
+        }
+
+        const deck = event.target.closest('[data-pile="rune-deck"]');
+        if (!deck) { return; }
+
+        // La DERNIÈRE recyclée, comme une annulation le fait : on défait le dernier geste, pas
+        // un geste choisi au hasard dans l'historique.
+        const takeback = legalRuneActions('takeback').at(-1);
+        if (takeback) {
+            event.preventDefault();
+            play(takeback.id);
+        }
+    });
+}
+
+/** L'instance de rune sous le pointeur, ou `null` — jamais une carte de la Base. */
+function runeUnder(event) {
+    const face = event.target.closest('[data-instance-id]');
+
+    return face?.closest('[data-runes]') ? face.dataset.instanceId : null;
+}
+
+function playRune(verbs, instanceId) {
+    for (const verb of verbs) {
+        const action = legalRuneActions(verb).find((candidate) => candidate.instanceId === instanceId);
+        if (action) {
+            play(action.id);
+
+            return;
+        }
+    }
+}
+
+/** Les actions de rune que le SERVEUR a listées pour ce verbe, dans son ordre. */
+function legalRuneActions(verb) {
+    const actions = latest?.projection?.legalActions ?? [];
+
+    return actions.filter((action) => action.id?.startsWith(`rune:${verb}:`));
+}
+
+function play(actionId) {
+    const host = turnHost();
+    if (host && latest) { act(host, latest, actionId); }
+}
 
 /** Le tri, branché une fois : les trois éléments sont dans le HTML servi, pas construits ici. */
 function bindRuneSort() {
@@ -860,18 +958,29 @@ function bindRuneSort() {
 function setRunes(side, view) {
     runes[side].cards = view?.runes ?? [];
     runes[side].recycled = view?.recycledRunes ?? [];
+    runes[side].floating = view?.floating ?? [];
     renderRunes(side);
 }
 
 function renderRunes(side) {
-    const { cards, recycled, sort } = runes[side];
+    const { cards, recycled, floating, sort } = runes[side];
 
     flow(`[data-runes="${side}"]`, sorted(cards, sort));
 
-    // 415.1.a — couchées sur le total. Ce n'est PAS le Rune Pool (166.2), qui est de l'Energy
-    // et du Power et s'affiche dans `.rb-bd__res`.
+    /* 415.1.a — couchées sur le total. Ce n'est PAS le Rune Pool (166.2), qui est de l'Energy et
+       du Power et s'affiche dans `.rb-bd__res`.
+
+       **Les flottantes comptent dans le total.** Elles ne sont plus sur le plateau — un Recycle
+       les a mises au fond du Rune Deck (416.1.b) — mais elles peuvent revenir, donc les décompter
+       ferait clignoter le total à chaque clic droit et laisserait croire qu'une rune est perdue
+       alors qu'elle est reprenable. Le mot n'est pas du règlement : voir `Boardgame`. */
     const exhausted = cards.filter((card) => card.exhausted).length;
-    stat(`[data-runes-exhausted="${side}"]`, `${exhausted}/${cards.length}`);
+    stat(`[data-runes-exhausted="${side}"]`, `${exhausted}/${cards.length + floating.length}`);
+
+    // Le deck de runes est l'endroit où l'on reprend une flottante : il doit se voir quand il y
+    // en a une, sinon le geste est un secret.
+    board.querySelector(`[data-pile="rune-deck"][data-side="${side}"]`)
+        ?.classList.toggle('has-floating', floating.length > 0);
 
     // 416 — un compte par domaine, servis par la projection dans l'ordre de l'identité de
     // domaine (103.1.b.2). Le JS ne choisit ni les domaines ni leur ordre : il les dessine.

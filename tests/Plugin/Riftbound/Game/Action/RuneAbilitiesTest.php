@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Game\Action;
+
+use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Action\RuneAbilities;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\ZoneId;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Rule 164.2 — les deux capacités de toute rune de base, et les deux annulations qui n'en sont
+ * pas.
+ *
+ * Ce que ces tests gardent, dans l'ordre où ça compte :
+ *
+ * 1. **ce que la règle produit** — 1 Energy en épuisant, 1 Power du bon domaine en recyclant ;
+ * 2. **où va la carte** — le fond du Rune Deck (416.1.b), pas la défausse ;
+ * 3. **ce qui est repris et ce qui ne l'est pas** — une rune utilisée avant d'être recyclée est
+ *    partie pour de bon, et c'est la seule chose que « flottante » veut dire.
+ */
+final class RuneAbilitiesTest extends TestCase
+{
+    private const RUNE = 'p0:rune:0';
+
+    public function testExhaustingARuneAddsOneEnergy(): void
+    {
+        $game = $this->gameWithARune();
+
+        (new RuneAbilities())->exhaust($game, 0, self::RUNE);
+
+        self::assertSame(1, $game->player(0)->energy(), 'rule 164.2.a');
+        self::assertTrue($game->player(0)->base->find(self::RUNE)?->isExhausted());
+    }
+
+    public function testARuneCannotBeExhaustedTwice(): void
+    {
+        $game = $this->gameWithARune();
+        $abilities = new RuneAbilities();
+        $abilities->exhaust($game, 0, self::RUNE);
+
+        $this->expectException(TurnRuleViolationException::class);
+
+        $abilities->exhaust($game, 0, self::RUNE);
+    }
+
+    /** L'annulation reprend l'Energy qu'elle avait produite — sinon elle en fabriquerait. */
+    public function testReadyingBackTakesTheEnergyOut(): void
+    {
+        $game = $this->gameWithARune();
+        $abilities = new RuneAbilities();
+        $abilities->exhaust($game, 0, self::RUNE);
+
+        $abilities->readyBack($game, 0, self::RUNE);
+
+        self::assertSame(0, $game->player(0)->energy());
+        self::assertFalse($game->player(0)->base->find(self::RUNE)?->isExhausted());
+    }
+
+    /**
+     * Le garde qui fait toute l'annulation : ce qui a été dépensé ne se défait pas.
+     *
+     * Rien ne dépense d'Energy dans ce moteur aujourd'hui — la dépense est simulée à la main
+     * ici, ce qui est exactement le point : le jour où jouer une carte en dépensera, ce test
+     * décrit déjà ce qui doit arriver.
+     */
+    public function testAnUndoIsRefusedOnceTheEnergyIsSpent(): void
+    {
+        $game = $this->gameWithARune();
+        $abilities = new RuneAbilities();
+        $abilities->exhaust($game, 0, self::RUNE);
+        $game->player(0)->spendEnergy(1);
+
+        $this->expectException(TurnRuleViolationException::class);
+
+        $abilities->readyBack($game, 0, self::RUNE);
+    }
+
+    public function testRecyclingPutsTheRuneAtTheBottomOfItsRuneDeckAndAddsPower(): void
+    {
+        $game = $this->gameWithARune();
+        $game->player(0)->runeDeck->add($this->rune('p0:other:0', ZoneId::RuneDeck));
+
+        (new RuneAbilities())->recycle($game, 0, self::RUNE, 'body');
+
+        $player = $game->player(0);
+        self::assertSame(0, $player->base->count(), 'elle quitte le plateau');
+        // 416.1 — le FOND, et le fond d'une zone ordonnée est la position 0.
+        self::assertSame(self::RUNE, $player->runeDeck->cards()[0]->instanceId);
+        self::assertSame(1, $player->powerAvailable('body'), 'rule 164.2.b.1');
+        self::assertSame(['body' => 1], $game->recycledRunes(0));
+    }
+
+    /** Une rune recyclée sans avoir servi flotte : elle compte encore, et elle peut revenir. */
+    public function testARuneRecycledUnusedFloatsAndComesBack(): void
+    {
+        $game = $this->gameWithARune();
+        $abilities = new RuneAbilities();
+
+        $abilities->recycle($game, 0, self::RUNE, 'body');
+        self::assertSame([self::RUNE], $game->floatingRunes(0));
+
+        $abilities->takeBack($game, 0, self::RUNE, 'body');
+
+        self::assertSame([], $game->floatingRunes(0));
+        self::assertSame(1, $game->player(0)->base->count(), 'elle est revenue sur le plateau');
+        self::assertFalse($game->player(0)->base->find(self::RUNE)?->isExhausted(), 'et prête');
+        self::assertSame(0, $game->player(0)->powerAvailable('body'), 'le Power est repris');
+        self::assertSame([], $game->recycledRunes(0), 'le compteur aussi');
+    }
+
+    /**
+     * **La règle qui distingue les deux recyclages.** Une rune épuisée a donné son Energy ; la
+     * recycler est définitif, et rien ne la reprend.
+     */
+    public function testARuneRecycledAfterUseIsGoneForGood(): void
+    {
+        $game = $this->gameWithARune();
+        $abilities = new RuneAbilities();
+
+        $abilities->exhaust($game, 0, self::RUNE);
+        $abilities->recycle($game, 0, self::RUNE, 'body');
+
+        self::assertSame([], $game->floatingRunes(0), 'elle ne flotte pas');
+        self::assertSame(1, $game->player(0)->energy(), 'et son Energy reste acquise');
+
+        $this->expectException(TurnRuleViolationException::class);
+
+        $abilities->takeBack($game, 0, self::RUNE, 'body');
+    }
+
+    public function testARuneNobodyControlsCannotBeUsed(): void
+    {
+        $this->expectException(TurnRuleViolationException::class);
+
+        (new RuneAbilities())->exhaust($this->gameWithARune(), 0, 'p0:nothing:0');
+    }
+
+    private function gameWithARune(): Boardgame
+    {
+        $game = Boardgame::newDuel('m-rune', 'Alice', 'Bo', rngSeed: 3);
+        $game->player(0)->base->add($this->rune(self::RUNE, ZoneId::Base));
+
+        return $game;
+    }
+
+    private function rune(string $instanceId, ZoneId $zone): CardInstance
+    {
+        return new CardInstance($instanceId, 'body-rune', 0, 0, $zone);
+    }
+}
