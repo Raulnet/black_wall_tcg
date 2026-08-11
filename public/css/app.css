@@ -501,6 +501,26 @@ body.is-chrome-hidden .rb-play-chrome {
 .rb-bd__rail { position: relative; }
 .rb-bd__tick { position: relative; }
 
+/* Troisième propriété manquante, et du même genre : le thème borne l'axe
+   HORIZONTAL des rangées d'un BoardPlayer (`min-width: 0` sur `.rb-bp`,
+   `.rb-bp__row`, `.rb-bd__slot`, `.rb-bd__flow`) et pas l'axe VERTICAL. Or
+   `.rb-bp { grid-template-rows: 1fr 1fr }` est un `minmax(auto, 1fr)` : la
+   taille minimale automatique d'une rangée est celle de son contenu, et le
+   contenu d'une case en flux est une <img> de carte à sa taille NATURELLE
+   (490 x 686). Les deux rangées ne se partagent donc plus la hauteur du
+   BoardPlayer dès qu'une carte entre en Base — mesuré : rangée à 690 px au
+   lieu de 132, cartes à 490 x 686, tout le plateau recouvert. La case vide ne
+   contribuant rien, le défaut n'apparaît qu'après le premier Channel.
+
+   `height: 100%` sur `.rb-bd__face--fill` n'y pouvait rien : contre une
+   hauteur indéfinie, le pourcentage retombe sur `auto` et c'est l'image qui
+   décide. Poser la borne rend la rangée définie, et les 100 % du thème
+   redeviennent ce qu'ils voulaient dire.
+
+   À corriger à la source, comme les deux lignes ci-dessus : c'est le pendant
+   vertical d'une borne que le thème pose déjà partout ailleurs. */
+.rb-bp__row { min-height: 0; }
+
 /* Le Rune Pool est déclaré `position: absolute` par le thème, sans top ni left :
    il laisse au template le soin de dire OÙ. §12.9 dit « au bord extérieur du
    BoardPlayer, comme le flux des cartes » — ce qui n'est pas le même bord chez
