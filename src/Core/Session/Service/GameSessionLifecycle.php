@@ -34,7 +34,7 @@ final readonly class GameSessionLifecycle
     /** Règle 118 — la partie commence. */
     public const BEGIN_PLAY = 'begin_play';
 
-    /** Règle 472 — la partie est gagnée. Aucun appelant encore : le moteur de tour n'existe pas. */
+    /** Règle 472 — la partie est gagnée. Le moteur de tour est son premier appelant. */
     public const CONCLUDE = 'conclude';
 
     public function __construct(
@@ -47,6 +47,16 @@ final readonly class GameSessionLifecycle
     public function canBeginPlay(GameSession $session): bool
     {
         return $this->workflow->can($session, self::BEGIN_PLAY);
+    }
+
+    /**
+     * Posée avant `conclude()` par un appelant qui vient d'écrire un état gagné, exactement comme
+     * `canBeginPlay()` l'est après la dernière décision du montage : la garde relit le snapshot
+     * depuis la base et peut donc répondre non là où l'appelant croyait oui.
+     */
+    public function canConclude(GameSession $session): bool
+    {
+        return $this->workflow->can($session, self::CONCLUDE);
     }
 
     /**

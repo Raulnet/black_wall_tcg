@@ -75,6 +75,11 @@ final class GameSessionJournalController extends AbstractController
             'decidedBy' => $decision->getDecidedBy(),
             'alternatives' => $decision->getAlternatives(),
             'detail' => $decision->getDetail(),
+            // Appliquée, ou refusée par une règle. Un refus est un fait de la partie : « le joueur
+            // a gardé sa main » et « il a tenté ce que la 117.1 interdit » se lisent tous les deux
+            // ici, et le second ne laissait aucune trace tant que seul un `422` le portait.
+            'outcome' => $decision->getOutcome()->value,
+            'refusedReason' => $decision->getRefusedReason(),
             'at' => $decision->getCreatedAt()->format(\DATE_ATOM),
         ];
     }

@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Contract\GameSessionPlayInterface;
 use App\Core\Game\Entity\Game;
+use App\Core\Session\AdvancedStep;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Plugin\Riftbound\Game\AwaitingKind;
@@ -13,6 +14,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganDecision;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 
 /**
  * Ce qu'un siège a le droit de voir d'une partie de Riftbound, et ce qu'il a le droit d'y faire.
@@ -23,14 +25,21 @@ use App\Plugin\Riftbound\Game\Phase;
  * pas non plus, et pour une raison plus forte que la discrétion : `Boardgame::deriveSeed()` est
  * publique et statique, donc un siège qui la tient rejoue tous les mélanges à venir.
  *
- * **`awaiting` est le seul champ que l'interface consulte** (`docs/getdesign.md` §12.12), et deux
- * valeurs seulement en sortent : `mulligan` tant qu'un siège doit la 117, `none` ensuite. Les sept
- * autres valeurs d'`AwaitingKind` supposent la pile et le combat, que personne n'a écrits — les
- * produire ici demanderait d'inventer ce qu'elles attendent.
+ * **`awaiting` est le seul champ que l'interface consulte** (`docs/getdesign.md` §12.12), et trois
+ * valeurs seulement en sortent : `mulligan` tant qu'un siège doit la 117, `discretionary` quand la
+ * Main Phase attend le joueur actif, `none` le reste du temps — y compris pendant qu'une tâche du
+ * tour est en attente du **moteur**, qui n'attend personne. Les six autres valeurs d'`AwaitingKind`
+ * supposent la pile et le combat, que personne n'a écrits.
  *
  * **`legalActions` n'est pas un format d'affichage**, c'est le contrat : le front rejoue une
- * action par son identifiant et ne calcule jamais la légalité. Aujourd'hui la liste ne porte que
- * les onze décisions de 117.1, ce qui est la vérité du moteur et non une simplification.
+ * action par son identifiant et ne calcule jamais la légalité. La liste porte les onze décisions
+ * de 117.1, ou la seule action de la 305, et sa brièveté est la vérité du moteur et non une
+ * simplification.
+ *
+ * **`none` est ambigu à dessein, et `advance` lève l'ambiguïté.** « Le moteur a une tâche à faire »
+ * et « la partie est finie » n'attendent ni l'un ni l'autre un joueur ; l'écran ne les distingue
+ * pas pour décider quoi afficher, il les distingue pour savoir s'il faut redemander un pas. C'est
+ * ce que dit le drapeau du même nom, et pas `awaiting` — l'attente parle des joueurs.
  */
 final readonly class RiftboundSessionProjection implements GameSessionPlayInterface
 {
@@ -38,8 +47,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
     public function __construct(
         private RiftboundMulliganActions $mulliganActions,
+        private RiftboundTurnActions $turnActions,
         private RiftboundHandView $hands,
         private RiftboundApplySessionAction $actions,
+        private RiftboundAdvanceSession $steps,
+        private RiftboundTurnEngine $engine,
     ) {
     }
 
@@ -54,8 +66,9 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
     public function project(GameSession $session, GameSnapshot $snapshot, ?int $forSeat = null): array
     {
         $board = Boardgame::fromArray($snapshot->getState());
-        $awaitingSeats = $board->seatsAwaitingMulligan();
-        $awaited = $awaitingSeats[0] ?? null;
+        // La 117 d'abord : tant qu'un siège la doit, le tour n'a pas commencé et le moteur ne rend
+        // ni tâche ni attente. Les deux questions ne se recouvrent donc jamais.
+        $mulliganSeat = $board->seatsAwaitingMulligan()[0] ?? null;
 
         return [
             'seq' => $snapshot->getSequence(),
@@ -77,8 +90,13 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 'phases' => array_map(static fn (Phase $phase): string => $phase->value, Phase::cases()),
             ],
             'state' => $this->turnState($board),
-            'awaiting' => $this->awaiting($awaited, $board),
-            'legalActions' => $this->legalActions($awaited, $forSeat, $board),
+            'awaiting' => $this->awaiting($board, $mulliganSeat),
+            'legalActions' => $this->legalActions($board, $mulliganSeat, $forSeat),
+            // **Ce champ ne parle pas des joueurs**, contrairement à `awaiting` : il dit s'il reste
+            // un pas que le moteur ferait tout seul, donc si l'écran doit redemander. Sans lui,
+            // `none` couvrirait aussi bien « le moteur a une tâche » que « la partie est finie »,
+            // et le navigateur devrait deviner laquelle en tentant.
+            'advance' => $this->advanceable($session, $board, $mulliganSeat),
             'seats' => array_map(
                 fn (int $index): array => $this->seat($board, $index, $forSeat),
                 array_keys($board->players()),
@@ -91,9 +109,9 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         return $this->actions->apply($session, $actionId, $bySeat);
     }
 
-    public function advance(GameSession $session): ?GameSnapshot
+    public function advance(GameSession $session): ?AdvancedStep
     {
-        return $this->actions->advance($session);
+        return $this->steps->advance($session);
     }
 
     /**
@@ -118,22 +136,46 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
     }
 
     /**
+     * Ce que la partie attend **d'un joueur** — et `none` dès que la réponse est « rien », y
+     * compris pendant qu'une tâche du tour attend le moteur.
+     *
      * @return array<string, mixed>
      */
-    private function awaiting(?int $awaitedSeat, Boardgame $board): array
+    private function awaiting(Boardgame $board, ?int $mulliganSeat): array
     {
-        if ($awaitedSeat === null || $board->isGameOver()) {
-            return ['kind' => AwaitingKind::None->value, 'seat' => null, 'rule' => null];
+        if ($board->isGameOver()) {
+            return $this->awaitsNobody();
+        }
+
+        if ($mulliganSeat !== null) {
+            return [
+                'kind' => AwaitingKind::Mulligan->value,
+                'seat' => $mulliganSeat,
+                'rule' => AwaitingKind::Mulligan->rule(),
+                // 117.1 — « up to two », donc zéro est une réponse et non une abstention.
+                'min' => 0,
+                'max' => MulliganDecision::MAX_SET_ASIDE,
+            ];
+        }
+
+        $awaited = $this->engine->awaitedSeat($board);
+        if ($awaited === null) {
+            return $this->awaitsNobody();
         }
 
         return [
-            'kind' => AwaitingKind::Mulligan->value,
-            'seat' => $awaitedSeat,
-            'rule' => AwaitingKind::Mulligan->rule(),
-            // 117.1 — « up to two », donc zéro est une réponse et non une abstention.
-            'min' => 0,
-            'max' => MulliganDecision::MAX_SET_ASIDE,
+            'kind' => AwaitingKind::Discretionary->value,
+            'seat' => $awaited,
+            'rule' => AwaitingKind::Discretionary->rule(),
         ];
+    }
+
+    /**
+     * @return array{kind: string, seat: null, rule: null}
+     */
+    private function awaitsNobody(): array
+    {
+        return ['kind' => AwaitingKind::None->value, 'seat' => null, 'rule' => null];
     }
 
     /**
@@ -143,15 +185,59 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * attendu : le front rejouant une action par son identifiant, lui envoyer les identifiants
      * d'autrui reviendrait à lui donner le moyen de décider à sa place.
      *
-     * @return list<array{id: string, type: string, setAside: list<int>}>
+     * Les deux listes n'ont pas la même forme (`setAside` pour la 117, `rule` pour la 305) et c'est
+     * volontaire : une action porte ce que son type demande, et le front lit `type` avant de lire
+     * le reste. Une forme commune imposerait des champs nuls dont personne ne saurait dire s'ils
+     * sont absents ou vides.
+     *
+     * @return list<array<string, mixed>>
      */
-    private function legalActions(?int $awaitedSeat, ?int $forSeat, Boardgame $board): array
+    private function legalActions(Boardgame $board, ?int $mulliganSeat, ?int $forSeat): array
     {
-        if ($awaitedSeat === null || $forSeat !== $awaitedSeat) {
-            return [];
+        if ($mulliganSeat !== null) {
+            return $forSeat === $mulliganSeat
+                ? $this->mulliganActions->forHandSize($board->player($mulliganSeat)->hand->count())
+                : [];
         }
 
-        return $this->mulliganActions->forHandSize($board->player($awaitedSeat)->hand->count());
+        return $this->engine->awaitedSeat($board) === $forSeat && $forSeat !== null
+            ? $this->turnActions->forMainPhase()
+            : [];
+    }
+
+    /**
+     * Reste-t-il un pas que `advance()` ferait tout seul ?
+     *
+     * **C'est la seule question de cette classe qui regarde la session et pas le plateau**, et elle
+     * n'a pas le choix : « une tâche est en attente » se lit dans le plateau, mais « le siège
+     * attendu répondra sans qu'on le lui demande » se lit dans `game_session_seats`. Une partie
+     * humain contre humain à sa Main Phase n'a aucun pas à demander, la même partie contre une
+     * machine en a un — même plateau, deux réponses.
+     */
+    private function advanceable(GameSession $session, Boardgame $board, ?int $mulliganSeat): bool
+    {
+        if ($board->isGameOver()) {
+            return false;
+        }
+
+        if ($mulliganSeat !== null) {
+            return $this->answersItself($session, $mulliganSeat);
+        }
+
+        if ($this->engine->outstanding($board) !== null) {
+            return true;
+        }
+
+        $awaited = $this->engine->awaitedSeat($board);
+
+        return $awaited !== null && $this->answersItself($session, $awaited);
+    }
+
+    private function answersItself(GameSession $session, int $seatIndex): bool
+    {
+        $seat = $session->getSeat($seatIndex);
+
+        return $seat !== null && !$seat->isHuman();
     }
 
     /**

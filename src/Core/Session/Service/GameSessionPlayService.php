@@ -6,6 +6,7 @@ namespace App\Core\Session\Service;
 
 use App\Core\Contract\GameSessionPlayInterface;
 use App\Core\Game\Entity\Game;
+use App\Core\Session\AdvancedStep;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Exception\UnsupportedGameSessionException;
@@ -54,11 +55,12 @@ final readonly class GameSessionPlayService
     }
 
     /**
-     * Fait décider les sièges qui n'attendent personne, et rend le dernier état écrit.
+     * Fait avancer la partie d'un pas — un seul, cf. `GameSessionPlayInterface::advance()`.
      *
      * @throws UnsupportedGameSessionException
+     * @throws \App\Core\Session\Exception\SessionActionRefusedException
      */
-    public function advance(GameSession $session): ?GameSnapshot
+    public function advance(GameSession $session): ?AdvancedStep
     {
         return $this->playFor($this->gameOf($session))->advance($session);
     }

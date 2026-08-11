@@ -13,12 +13,19 @@ namespace App\Plugin\Riftbound\Game;
  * avec. Un `kind` qu'il ne connaît pas est une erreur bruyante, jamais un repli sur « plateau en
  * lecture seule » — un défaut silencieux masquerait un blocage de partie au lieu de le signaler.
  *
- * **Les neuf valeurs sont complètes par conception, et deux seulement ont un producteur.** Les
- * énumérer toutes est ce qui empêche d'en inventer une dixième en passant ; les sept autres
- * supposent la pile, la priorité et le combat — `LayersResolver`, `EffectExecutor`, `SearchEngine`
- * ne sont écrits nulle part. `producers()` dit lesquelles le moteur sait réellement produire
- * aujourd'hui, pour que la différence soit lisible dans le code plutôt que dans un commentaire :
- * une valeur sans producteur doit faire lever, pas figurer dans un `match` qui ne s'exécute jamais.
+ * **Les neuf valeurs sont complètes par conception, et trois seulement ont un producteur.** Les
+ * énumérer toutes est ce qui empêche d'en inventer une dixième en passant ; les six autres
+ * supposent la pile et le combat — `LayersResolver`, `EffectExecutor`, `SearchEngine` ne sont
+ * écrits nulle part. `producers()` dit lesquelles le moteur sait réellement produire aujourd'hui,
+ * pour que la différence soit lisible dans le code plutôt que dans un commentaire : une valeur
+ * sans producteur doit faire lever, pas figurer dans un `match` qui ne s'exécute jamais.
+ *
+ * **`Discretionary` est le troisième producteur, et il n'ouvre qu'une action.** La Main Phase
+ * (316.5.a) attend le joueur actif, et la seule chose qu'il puisse y faire est la règle 305 :
+ * ne rien faire, donc finir la phase. Ce n'est pas une simplification de la 410.1 — c'est ce
+ * qu'elle vaut sur un moteur où aucune action discrétionnaire n'existe encore, et la liste
+ * s'allongera d'elle-même quand jouer une carte en sera une. L'attente est réelle et le refus
+ * inter-sièges aussi ; ce qui manque est le contenu, pas le cadre.
  *
  * Chaque valeur cite sa règle, et c'est ce qui permet à l'écran d'afficher une puce `.rb-ruleref`
  * à côté de ce qu'il demande — donc de rendre vérifiable le fait que la demande est légitime.
@@ -74,13 +81,13 @@ enum AwaitingKind: string
      * Les valeurs que le moteur sait produire aujourd'hui.
      *
      * Elle existe pour être **assertée** : un test vérifie que la projection ne rend rien d'autre,
-     * de sorte que le jour où une huitième valeur apparaît sans producteur, quelque chose le dit.
+     * de sorte que le jour où une quatrième valeur apparaît sans producteur, quelque chose le dit.
      *
      * @return list<self>
      */
     public static function producers(): array
     {
-        return [self::Mulligan, self::None];
+        return [self::Mulligan, self::Discretionary, self::None];
     }
 
     public function hasProducer(): bool

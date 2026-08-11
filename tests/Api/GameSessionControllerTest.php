@@ -242,6 +242,10 @@ final class GameSessionControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(201);
         self::assertSame(1, $body['data']['state']['firstPlayerIndex'], 'la graine 7 fait ouvrir le siège 1');
 
+        // La création monte la partie et s'arrête là ; c'est `advance` qui joue un pas, et un
+        // seul. Sans cet appel il n'y a rien au journal, ce qui est désormais la bonne réponse.
+        $this->advance($client, (int) $body['data']['sessionId'], 0);
+
         $client->request('GET', sprintf('/api/sessions/%d/journal', $body['data']['sessionId']));
         self::assertResponseIsSuccessful();
         $entries = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['data'];
@@ -259,13 +263,15 @@ final class GameSessionControllerTest extends WebTestCase
     }
 
     /**
-     * Et ce siège CPU **joue tout seul** : la 117 lui est demandée sans qu'on la lui demande.
+     * La création **monte** et rien de plus, et un siège CPU joue tout seul **au pas suivant**.
      *
-     * C'est la condition pour qu'une partie humain contre CPU atteigne le joueur. Sans elle,
-     * l'état s'arrête sur le mulligan de la machine, que le refus inter-sièges empêche l'humain
-     * de prendre à sa place — donc une partie qui ne repart jamais.
+     * Les deux moitiés comptent. La première dit que `201` rend l'état du montage et pas un état
+     * de partie : la réponse avançait autrefois d'un cran, si bien qu'elle ne décrivait ni l'un ni
+     * l'autre. La seconde est la condition pour qu'une partie humain contre CPU atteigne le
+     * joueur — sans elle, l'état s'arrête sur le mulligan de la machine, que le refus inter-sièges
+     * empêche l'humain de prendre à sa place, donc une partie qui ne repart jamais.
      */
-    public function test_a_cpu_seat_takes_its_own_mulligan_right_after_creation(): void
+    public function test_creation_stops_at_setup_and_a_cpu_seat_decides_on_the_next_step(): void
     {
         $client = $this->clientWithDecks();
 
@@ -275,22 +281,30 @@ final class GameSessionControllerTest extends WebTestCase
         ]]);
 
         self::assertResponseStatusCodeSame(201);
+        self::assertSame([], $body['data']['state']['mulliganedSeats'], 'la création ne décide rien');
+        self::assertSame(0, $body['meta']['snapshotSequence'], 'le montage, et lui seul');
+        self::assertSame('117', $body['meta']['setup']['stoppedBeforeRule'], 'le montage s\'arrête toujours à 116');
+
+        $step = $this->advance($client, (int) $body['data']['sessionId'], 0);
 
         // L'invariant est « la partie n'attend jamais une machine », pas « le CPU a joué » : 117
         // fait décider **dans l'ordre du tour** (115), tiré au hasard. Quand l'humain est premier,
-        // le CPU attend son tour et c'est correct. Un test qui figerait la graine vérifierait un
-        // tirage plutôt qu'une règle.
-        $state = $body['data']['state'];
-        $cpuFirst = $state['firstPlayerIndex'] === 1;
+        // le CPU attend son tour et il n'y a aucun pas à faire. Un test qui figerait la graine
+        // vérifierait un tirage plutôt qu'une règle.
+        $cpuFirst = $body['data']['state']['firstPlayerIndex'] === 1;
+        $projection = $step['data']['projection'];
 
-        self::assertNotContains(0, $state['mulliganedSeats'], 'personne ne décide pour le joueur');
-        self::assertSame(
-            $cpuFirst ? [1] : [],
-            $state['mulliganedSeats'],
-            $cpuFirst ? 'le CPU ouvre, donc il a déjà décidé' : 'le joueur ouvre, donc le CPU attend son tour',
-        );
-        self::assertSame($cpuFirst ? 1 : 0, $body['meta']['snapshotSequence'], 'une décision est un état de plus');
-        self::assertSame('117', $body['meta']['setup']['stoppedBeforeRule'], 'le montage, lui, s\'arrête toujours à 116');
+        self::assertFalse($projection['seats'][0]['hasMulliganed'], 'personne ne décide pour le joueur');
+        if ($cpuFirst) {
+            self::assertSame('mulligan', $step['data']['step']['kind'], 'le CPU ouvre, donc il décide');
+            self::assertSame(1, $step['data']['step']['seat']);
+            self::assertSame('mulligan', $projection['awaiting']['kind'], 'et c\'est au joueur ensuite');
+            self::assertSame(0, $projection['awaiting']['seat']);
+        } else {
+            self::assertNull($step['data']['step'], 'le joueur ouvre : il n\'y a aucun pas à faire seul');
+            self::assertSame(0, $projection['awaiting']['seat']);
+        }
+        self::assertFalse($projection['advance'], 'dans les deux cas, la partie attend le joueur');
     }
 
     /**
@@ -406,6 +420,32 @@ final class GameSessionControllerTest extends WebTestCase
         \assert($entityManager instanceof EntityManagerInterface);
 
         return $entityManager;
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     *
+     * @return array<string, mixed>
+     */
+    /**
+     * Un pas, demandé comme l'écran le demande — `POST /advance` avec le rang courant.
+     *
+     * @return array<string, mixed>
+     */
+    private function advance(KernelBrowser $client, int $sessionId, int $seq): array
+    {
+        $client->request(
+            'POST',
+            sprintf('/api/sessions/%d/advance', $sessionId),
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(['seq' => $seq], JSON_THROW_ON_ERROR),
+        );
+
+        self::assertResponseIsSuccessful();
+
+        return json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
     }
 
     /**

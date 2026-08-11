@@ -83,10 +83,11 @@ final class GameSessionActionController extends AbstractController
             return $this->refuse('UNSUPPORTED_GAME', $e->getMessage(), Response::HTTP_NOT_IMPLEMENTED);
         }
 
-        // Puis les sièges qui n'attendent personne — sinon le joueur devrait relancer une requête
-        // pour que la machine daigne répondre, et l'écran afficherait un tour qui n'est pas le sien.
-        $snapshot = $this->play->advance($session) ?? $snapshot;
-
+        // **Elle n'enchaîne pas sur ce qui vient après**, et l'appel à `advance()` qui était ici a
+        // disparu avec sa boucle : ce qui suit une action humaine — le mulligan de la machine, les
+        // tâches du tour — est demandé un pas à la fois par `POST /advance`. Le client rejoue cette
+        // boucle, ce qui lui permet de montrer chaque pas au lieu de leur résultat cumulé ;
+        // l'enchaîner ici rendrait une réponse qui a sauté trois états sans pouvoir les nommer.
         return $this->json([
             'success' => true,
             'data' => $this->play->project($session, $snapshot, $seat->getPosition()),

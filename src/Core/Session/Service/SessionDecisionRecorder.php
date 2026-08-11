@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Session\Service;
 
+use App\Core\Session\Entity\DecisionOutcome;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SessionDecision;
@@ -32,11 +33,50 @@ final readonly class SessionDecisionRecorder
         GameSnapshot $snapshot,
         RecordedDecision $decision,
     ): SessionDecision {
-        $row = (new SessionDecision())
-            ->setSession($session)
+        // Recopié du snapshot : le journal doit rester ordonné même si l'état disparaît.
+        $row = $this->row($session, $decision, $snapshot->getSequence())
             ->setSnapshot($snapshot)
-            // Recopié du snapshot : le journal doit rester ordonné même si l'état disparaît.
-            ->setSequence($snapshot->getSequence())
+            ->setOutcome(DecisionOutcome::Accepted)
+        ;
+
+        $this->entityManager->persist($row);
+
+        return $row;
+    }
+
+    /**
+     * Une décision qu'une règle a refusée — **consignée, pas jetée**.
+     *
+     * Deux méthodes et non un paramètre, parce que les deux cas ne portent pas la même chose : une
+     * décision appliquée est classée au rang qu'elle a produit, une refusée au rang **depuis
+     * lequel** elle a été tentée, puisqu'elle n'en a produit aucun. Un argument optionnel aurait
+     * laissé un appelant les confondre en silence.
+     *
+     * `$reason` est le message de la règle, mot pour mot. Le numéro vit déjà dans
+     * `RecordedDecision::$rule` ; ce qui lui manque pour servir est la phrase qui dit ce qui, dans
+     * cette tentative-là, ne convenait pas.
+     */
+    public function refuse(
+        GameSession $session,
+        int $sequence,
+        RecordedDecision $decision,
+        string $reason,
+    ): SessionDecision {
+        $row = $this->row($session, $decision, $sequence)
+            ->setOutcome(DecisionOutcome::Refused)
+            ->setRefusedReason($reason)
+        ;
+
+        $this->entityManager->persist($row);
+
+        return $row;
+    }
+
+    private function row(GameSession $session, RecordedDecision $decision, int $sequence): SessionDecision
+    {
+        return (new SessionDecision())
+            ->setSession($session)
+            ->setSequence($sequence)
             ->setSeatIndex($decision->seatIndex)
             ->setController($decision->controller)
             ->setKind($decision->kind)
@@ -46,9 +86,5 @@ final readonly class SessionDecisionRecorder
             ->setAlternatives($decision->alternatives)
             ->setDetail($decision->detail)
         ;
-
-        $this->entityManager->persist($row);
-
-        return $row;
     }
 }

@@ -4,20 +4,17 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
-use App\Core\Deck\Entity\Deck;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\RecordedDecision;
-use App\Core\Session\Service\GameSessionLifecycle;
 use App\Core\Session\Service\SessionDecisionRecorder;
-use App\Plugin\Riftbound\Game\Action\MulliganOutcome;
+use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
-use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
-use App\Repository\GameSnapshotRepository;
+use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -25,38 +22,38 @@ use Doctrine\ORM\EntityManagerInterface;
  * humain emprunte.
  *
  * <a id="iso"></a>
- * **Le même service que le simulateur, aux deux extrémités près.** Une vraie partie fait
- * `snapshot → Boardgame::fromArray() → PerformMulligan → Boardgame → snapshot` ; le simulateur
- * fait `Boardgame → PerformMulligan → Boardgame`, sans lire ni écrire. Le milieu est le **même
- * objet**, pas deux implémentations qui se ressemblent, et c'est la contrainte iso de
+ * **Le même moteur que le simulateur, aux deux extrémités près.** Une vraie partie fait
+ * `snapshot → Boardgame::fromArray() → règle → Boardgame → snapshot` ; le simulateur fait
+ * `Boardgame → règle → Boardgame`, sans lire ni écrire. Le milieu est le **même objet** —
+ * `PerformMulligan` pour la 117, `RiftboundTurnEngine` pour tout ce qui suit la 118 — et pas deux
+ * implémentations qui se ressemblent. C'est la contrainte iso de
  * `document/deck-analyse/limits.md#iso` : sans elle, une mesure et une partie répondraient
  * différemment à la même question et rien ne le dirait.
  *
- * **Une action écrit un snapshot, elle ne modifie pas le précédent.** L'histoire d'une partie est
- * la suite de ses états, donc une décision est un état de plus — c'est ce qui rend `?sequence=N`
- * capable de rendre un état antérieur, et c'est la condition du replay. Réécrire le snapshot
- * courant ferait de la partie un état mutable dont on ne pourrait rien rejouer.
+ * **Deux attentes ont un producteur, et cette classe les sert toutes les deux.** La 117 tant que
+ * le montage n'est pas fini, la 410.1 ensuite — dont la seule action est la 305. Rien d'autre :
+ * quand le moteur a une tâche imposée à faire (channeler, piocher), il n'attend personne, et une
+ * action postée là est refusée plutôt qu'acceptée sans effet. `RiftboundAdvanceSession` est ce qui
+ * fait avancer ces pas-là.
  *
- * **Le franchissement de la 118 est demandé, pas décidé ici.** Ce service constate qu'il n'y a
- * plus de siège en attente et appelle `GameSessionLifecycle::beginPlay()` ; la garde revérifie
- * derrière lui, en relisant le snapshot qui vient d'être écrit. Ce n'est pas une redondance :
- * c'est la différence entre « l'appelant croit que » et « la règle dit que », et c'est le seul
- * intérêt d'avoir déclaré la machine.
+ * <a id="refus"></a>
+ * **Un refus est consigné avant d'être levé.** C'est le changement de contrat le plus visible ici :
+ * une action illégale produisait un `422` et aucune trace, si bien que le journal d'une partie ne
+ * racontait que ce qui avait réussi. Il porte désormais la tentative, la règle qui l'a refusée et
+ * ce qui était ouvert à ce moment-là — un siège qui butte trois fois sur la même règle est un
+ * défaut d'interface, et il fallait pouvoir le lire. La ligne est écrite **et flushée** avant que
+ * l'exception ne parte : une exception qui remonte annule le reste, donc consigner après aurait
+ * consigné dans le vide.
  */
 final readonly class RiftboundApplySessionAction
 {
-    /** Rule 485 : un duel a deux sièges. La borne de `advance()`, pas une règle de plus. */
-    private const MAX_SEATS = 2;
-
     public function __construct(
-        private GameSnapshotRepository $snapshots,
+        private RiftboundSessionWriter $writer,
         private RiftboundMulliganActions $mulliganActions,
+        private RiftboundTurnActions $turnActions,
         private PerformMulligan $mulligan,
-        private GameSessionLifecycle $lifecycle,
+        private RiftboundTurnEngine $engine,
         private SessionDecisionRecorder $decisions,
-        private RiftboundSeatPolicyResolver $policies,
-        private MulliganViewFactory $views,
-        private RiftboundDeckCompositionBuilder $compositions,
         private EntityManagerInterface $entityManager,
     ) {
     }
@@ -66,228 +63,202 @@ final readonly class RiftboundApplySessionAction
      */
     public function apply(GameSession $session, string $actionId, int $bySeat): GameSnapshot
     {
-        $latest = $this->snapshots->findLatest($session);
+        $latest = $this->writer->latest($session);
         if ($latest === null) {
             throw new SessionActionRefusedException('This session has no state to act on.', '110');
         }
 
         $board = Boardgame::fromArray($latest->getState());
-        $seat = $board->seatsAwaitingMulligan()[0] ?? null;
 
-        if ($seat !== null && $seat !== $bySeat) {
-            // 117 fait décider chaque joueur pour lui-même, et « tenir un siège » n'est pas
-            // « tenir celui qu'on attend ». Sans ce refus, un joueur répondrait à la place de son
-            // adversaire — ce que rien d'autre n'empêche, `legalActions` ne vidant la liste que
-            // dans la projection, jamais dans le moteur.
-            throw new SessionActionRefusedException(
+        $mulliganSeat = $board->seatsAwaitingMulligan()[0] ?? null;
+        if ($mulliganSeat !== null) {
+            return $this->mulligan($session, $latest, $board, $mulliganSeat, $actionId, $bySeat);
+        }
+
+        return $this->discretionary($session, $latest, $board, $actionId, $bySeat);
+    }
+
+    /**
+     * Rule 117 — le Mulligan d'un siège, décidé par la personne qui l'occupe.
+     *
+     * **Le refus inter-sièges est ici et pas seulement dans la projection.** `legalActions` vide la
+     * liste pour qui n'est pas attendu, mais ce n'est qu'un affichage : sans ce contrôle, un joueur
+     * qui devine l'identifiant répondrait à la place de son adversaire.
+     */
+    private function mulligan(
+        GameSession $session,
+        GameSnapshot $latest,
+        Boardgame $board,
+        int $seat,
+        string $actionId,
+        int $bySeat,
+    ): GameSnapshot {
+        $handSize = $board->player($seat)->hand->count();
+        $alternatives = $seat === $bySeat ? $this->mulliganActions->forHandSize($handSize) : [];
+
+        if ($seat !== $bySeat) {
+            $this->refuse(
+                $session,
+                $latest,
+                $bySeat,
+                $actionId,
+                AwaitingKind::Mulligan,
+                $alternatives,
                 sprintf('Rule 117: seat %d is deciding, not seat %d.', $seat, $bySeat),
                 '117',
             );
         }
 
-        if ($seat === null) {
-            // La seule attente que ce moteur sache produire est la 117 ; tant que la pile et le
-            // combat n'existent pas, une partie commencée n'attend rien de personne. Le dire est
-            // plus honnête que d'accepter l'action et de ne rien en faire.
-            throw new SessionActionRefusedException(
-                'This game is waiting for nothing: rule 117 is done and no turn engine exists yet.',
-                '118',
+        try {
+            $decision = $this->mulliganActions->decisionFor($actionId, $handSize);
+        } catch (SessionActionRefusedException $e) {
+            $this->refuse(
+                $session,
+                $latest,
+                $bySeat,
+                $actionId,
+                AwaitingKind::Mulligan,
+                $alternatives,
+                $e->getMessage(),
+                $e->rule,
             );
         }
 
-        $handSize = $board->player($seat)->hand->count();
-        $decision = $this->mulliganActions->decisionFor($actionId, $handSize);
         $outcome = $this->mulligan->apply($board, $seat, $decision);
+        $snapshot = $this->writer->write($session, $board);
 
-        $snapshot = $this->write($session, $board);
         // `decidedBy` reste nul : personne n'a répondu pour ce siège, c'est le sens de la colonne.
-        $this->journal($session, $snapshot, $seat, SeatController::Human, $actionId, null, $handSize, $outcome);
-        $this->commit($session, $board);
-
-        return $snapshot;
-    }
-
-    /**
-     * Fait décider les sièges CPU tant que la partie en attend un — et s'arrête net devant un
-     * humain.
-     *
-     * **La boucle est bornée par le nombre de sièges, pas par une condition.** Chaque tour retire
-     * un siège de la file de 117 (`PerformMulligan` refuse un second Mulligan), donc elle se
-     * termine ; la borne explicite est là pour que le jour où une attente réapparaît sans se
-     * consommer, ce soit une erreur bruyante plutôt qu'une requête qui ne rend jamais la main.
-     *
-     * Chaque décision écrit son propre snapshot. Deux mulligans CPU font donc deux états, pas un
-     * état combiné : le replay doit pouvoir montrer chaque décision séparément, et un état qui en
-     * porterait deux ne dirait plus laquelle a produit quoi.
-     */
-    public function advance(GameSession $session): ?GameSnapshot
-    {
-        $written = null;
-
-        for ($guard = 0; $guard <= self::MAX_SEATS; $guard++) {
-            $latest = $this->snapshots->findLatest($session);
-            if ($latest === null) {
-                return $written;
-            }
-
-            $board = Boardgame::fromArray($latest->getState());
-            $seat = $board->seatsAwaitingMulligan()[0] ?? null;
-            if ($seat === null) {
-                $this->commit($session, $board);
-
-                return $written;
-            }
-
-            $seatRow = $session->getSeat($seat);
-            if ($seatRow === null || $seatRow->isHuman()) {
-                // La partie attend quelqu'un : c'est le résultat, pas un échec.
-                return $written;
-            }
-
-            $written = $this->decideFor($session, $board, $seat, $seatRow->getBehaviour(), $seatRow->getDeck());
-        }
-
-        throw new \LogicException('A CPU seat kept being awaited after every seat had decided.');
-    }
-
-    /**
-     * Une décision de siège CPU : résoudre sa politique, lui montrer ce qu'un joueur verrait, et
-     * appliquer ce qu'elle répond.
-     *
-     * **La politique lit une `MulliganView`, pas le plateau**, et c'est la même vue que le
-     * simulateur construit. Le masquage n'a donc pas deux définitions — celle-ci ne serait pas
-     * relue par les tests d'information, et l'IA finirait par voir l'ordre d'un deck sans que rien
-     * ne le dise (`MulliganView`).
-     */
-    private function decideFor(
-        GameSession $session,
-        Boardgame $board,
-        int $seat,
-        ?string $behaviour,
-        ?Deck $deck,
-    ): GameSnapshot {
-        if ($behaviour === null || $deck === null) {
-            // Un siège CPU sans comportement est refusé à la création, et un siège sans deck ne
-            // peut pas décrire sa propre main. Les deux laissent la partie en attente plutôt que
-            // de faire décider un défaut inventé — l'attente se voit, un défaut non.
-            throw new SessionActionRefusedException(
-                sprintf('Seat %d cannot decide: it has %s.', $seat, $behaviour === null ? 'no behaviour' : 'no deck'),
-                '117',
-            );
-        }
-
-        $policy = $this->policies->resolve(
-            $behaviour,
-            $deck,
-            $seat,
-            onThePlay: $seat === $board->firstPlayerIndex(),
-        );
-
-        $view = $this->views->build($board, $seat, $this->compositions->build($deck), $board->firstPlayerIndex());
-        $handSize = $board->player($seat)->hand->count();
-        $decision = $policy->decide($view);
-        $outcome = $this->mulligan->apply($board, $seat, $decision);
-
-        $snapshot = $this->write($session, $board);
-        // **`$policy->name()`, jamais `$behaviour`.** Le siège dit ce qu'on lui a demandé
-        // (`deck_plan`), ceci dit ce qui a décidé — donc `unplayable_first_turn` quand le plan
-        // manquait. C'est le seul endroit où le repli de `deck_plan` devient visible après coup.
-        $this->journal(
-            $session,
-            $snapshot,
-            $seat,
-            SeatController::Cpu,
-            // L'action, dans le vocabulaire du joueur — pas le nom de la politique, qui est déjà
-            // le champ suivant. Sans ça, une décision de machine et une décision d'humain ne
-            // seraient pas comparables dans le journal, ce qui est tout son intérêt.
-            $this->mulliganActions->idFor($decision->handIndices),
-            $policy->name(),
-            $handSize,
-            $outcome,
-        );
-        $this->commit($session, $board);
-
-        return $snapshot;
-    }
-
-    /**
-     * La décision, consignée à côté de l'état qu'elle a produit.
-     *
-     * **Les alternatives sont celles de la main d'avant**, calculées sur `$handSize` mesuré avant
-     * que 117 ne touche à quoi que ce soit. Après coup la main est revenue à quatre et la liste
-     * serait identique par coïncidence — jusqu'au jour où une décision changera la taille d'une
-     * main, où elle deviendrait fausse sans que rien ne le dise.
-     */
-    private function journal(
-        GameSession $session,
-        GameSnapshot $snapshot,
-        int $seat,
-        SeatController $controller,
-        string $actionId,
-        ?string $decidedBy,
-        int $handSize,
-        MulliganOutcome $outcome,
-    ): void {
+        // Les alternatives sont celles de la main d'**avant**, mesurée plus haut : après coup elle
+        // est revenue à quatre et la liste serait identique par coïncidence, jusqu'au jour où une
+        // décision changera la taille d'une main.
         $this->decisions->record($session, $snapshot, new RecordedDecision(
             seatIndex: $seat,
-            controller: $controller,
+            controller: SeatController::Human,
             kind: AwaitingKind::Mulligan->value,
             rule: (string) AwaitingKind::Mulligan->rule(),
             actionId: $actionId,
-            decidedBy: $decidedBy,
-            alternatives: $this->mulliganActions->forHandSize($handSize),
-            detail: [
-                'setAside' => $outcome->setAsideCardIds,
-                'drawn' => $outcome->drawnCardIds,
-            ],
+            alternatives: $alternatives,
+            detail: ['setAside' => $outcome->setAsideCardIds, 'drawn' => $outcome->drawnCardIds],
         ));
-    }
-
-    /**
-     * Écrit l'état et sa décision **ensemble**, puis seulement franchit la 118.
-     *
-     * **L'ordre est le sujet de cette méthode, pas une commodité.** La garde de `begin_play`
-     * répond en relisant le dernier snapshot *depuis la base* — c'est ce qui la rend utile plutôt
-     * que tautologique. L'interroger avant le `flush()` lui ferait donc lire l'état d'avant, où le
-     * siège doit encore son mulligan : la transition serait refusée, la partie resterait en
-     * `setup`, et rien n'aurait l'air cassé.
-     *
-     * `beginPlay()` fait son propre `flush()` ; celui-ci reste nécessaire et vient d'abord.
-     */
-    private function commit(GameSession $session, Boardgame $board): void
-    {
-        $this->entityManager->flush();
-
-        if ($board->seatsAwaitingMulligan() === [] && $this->lifecycle->canBeginPlay($session)) {
-            $this->lifecycle->beginPlay($session);
-        }
-    }
-
-    /**
-     * Le snapshot suivant, dont le numéro est lu en base et non compté sur la collection : un
-     * snapshot supprimé ne doit pas céder son numéro à un nouveau, et la contrainte d'unicité
-     * `(session_id, sequence)` transforme la course en erreur plutôt qu'en écrasement silencieux.
-     *
-     * **Il ne `flush()` pas**, et l'appelant le fait une fois, après avoir consigné la décision :
-     * un état écrit sans la décision qui l'a produit — ou l'inverse — serait un journal qui ment
-     * sur ce qui s'est passé.
-     */
-    private function write(GameSession $session, Boardgame $board): GameSnapshot
-    {
-        /** @var array<string, mixed> $state */
-        $state = json_decode(json_encode($board, \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
-
-        $snapshot = (new GameSnapshot())
-            ->setSequence($this->snapshots->nextSequenceFor($session))
-            ->setState($state)
-            ->setSchemaVersion(Boardgame::SCHEMA_VERSION)
-            ->setTurnNumber($board->turnNumber())
-            ->setPhase($board->currentPhase()->value)
-        ;
-        $session->addSnapshot($snapshot);
-
-        $this->entityManager->persist($snapshot);
+        $this->writer->commit($session, $board);
 
         return $snapshot;
+    }
+
+    /**
+     * Rule 410.1 — l'action discrétionnaire du joueur actif, qui n'en a qu'une : la 305.
+     *
+     * **Le moteur revérifie derrière l'énumération, et il vérifie autre chose.**
+     * `RiftboundTurnActions` répond « cet identifiant est-il dans la liste », `pass()` répond « le
+     * tour est-il à une position où la 305 s'applique, et pour ce siège ». La seconde question est
+     * celle qu'un client en retard d'un pas rate.
+     */
+    private function discretionary(
+        GameSession $session,
+        GameSnapshot $latest,
+        Boardgame $board,
+        string $actionId,
+        int $bySeat,
+    ): GameSnapshot {
+        $awaited = $this->engine->awaitedSeat($board);
+
+        if ($awaited === null) {
+            // Soit la partie est finie, soit une tâche imposée par les règles attend le moteur et
+            // pas un joueur. Le dire est plus honnête que d'accepter l'action et de n'en rien
+            // faire — et c'est `advance()` qu'il faut appeler dans le second cas.
+            $this->refuse(
+                $session,
+                $latest,
+                $bySeat,
+                $actionId,
+                AwaitingKind::None,
+                [],
+                'This game is waiting for nothing a seat can answer right now.',
+                '303',
+            );
+        }
+
+        $alternatives = $awaited === $bySeat ? $this->turnActions->forMainPhase() : [];
+
+        if ($awaited !== $bySeat) {
+            $this->refuse(
+                $session,
+                $latest,
+                $bySeat,
+                $actionId,
+                AwaitingKind::Discretionary,
+                $alternatives,
+                sprintf('Rule 316.5.b: the Main Phase belongs to seat %d, not seat %d.', $awaited, $bySeat),
+                '316.5.b',
+            );
+        }
+
+        try {
+            $this->turnActions->assertLegal($actionId);
+            $outcome = $this->engine->pass($board, $bySeat);
+        } catch (SessionActionRefusedException|TurnRuleViolationException $e) {
+            $this->refuse(
+                $session,
+                $latest,
+                $bySeat,
+                $actionId,
+                AwaitingKind::Discretionary,
+                $alternatives,
+                $e->getMessage(),
+                $e->rule,
+            );
+        }
+
+        $snapshot = $this->writer->write($session, $board);
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $bySeat,
+            controller: SeatController::Human,
+            kind: AwaitingKind::Discretionary->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            alternatives: $alternatives,
+            detail: ['phase' => $outcome->phase->value, 'step' => $outcome->step?->value],
+        ));
+        $this->writer->commit($session, $board);
+
+        return $snapshot;
+    }
+
+    /**
+     * Consigne la tentative, l'écrit vraiment, puis refuse.
+     *
+     * **Le `flush()` est la moitié de la méthode.** L'exception qui part d'ici traverse le
+     * contrôleur jusqu'à un `422`, et rien ne persistera derrière elle : une ligne laissée dans
+     * l'unité de travail serait perdue au premier `clear()`. Elle part donc en base tout de suite,
+     * ce qui est sans risque — aucun snapshot n'a été écrit, il n'y a pas d'état à moitié appliqué
+     * qu'un `flush()` pourrait figer.
+     *
+     * @param list<array<string,mixed>> $alternatives
+     *
+     * @throws SessionActionRefusedException
+     */
+    private function refuse(
+        GameSession $session,
+        GameSnapshot $latest,
+        int $bySeat,
+        string $actionId,
+        AwaitingKind $kind,
+        array $alternatives,
+        string $message,
+        string $rule,
+    ): never {
+        $this->decisions->refuse($session, $latest->getSequence(), new RecordedDecision(
+            seatIndex: $bySeat,
+            controller: SeatController::Human,
+            kind: $kind->value,
+            rule: $rule,
+            actionId: $actionId,
+            alternatives: $alternatives,
+        ), $message);
+
+        $this->entityManager->flush();
+
+        throw new SessionActionRefusedException($message, $rule);
     }
 }

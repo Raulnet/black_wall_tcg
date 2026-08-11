@@ -189,6 +189,67 @@ final class GameSessionActionControllerTest extends WebTestCase
         self::assertSame('117.1', $body['error']['rule']);
     }
 
+    /**
+     * **Et ce refus laisse une trace.** C'était le trou : une action illégale rendait un `422` et
+     * rien d'autre, si bien que le journal ne racontait que ce qui avait réussi. Un siège qui butte
+     * trois fois sur la même règle est un défaut d'interface, et il faut pouvoir le lire.
+     *
+     * La ligne n'a **pas** de snapshot — aucun état n'a été écrit — ce qui est la seule différence
+     * de forme entre une tentative et une décision.
+     */
+    public function test_a_refused_action_is_journalled_with_its_reason(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $seat = $this->awaitedSeat($client, $sessionId);
+        $client->loginUser($this->users[$seat]);
+
+        $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
+            'seq' => 0,
+            'actionId' => 'declared:0,1,2',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+
+        $client->request('GET', sprintf('/api/sessions/%d/journal', $sessionId));
+        self::assertResponseIsSuccessful();
+        $entries = json_decode((string) $client->getResponse()->getContent(), true)['data'];
+
+        self::assertCount(1, $entries, 'la tentative est une ligne');
+        self::assertSame('refused', $entries[0]['outcome']);
+        self::assertSame('117.1', $entries[0]['rule'], 'la règle qui a refusé');
+        self::assertSame('declared:0,1,2', $entries[0]['actionId'], 'ce qui a été tenté');
+        self::assertStringContainsString('not a legal action', (string) $entries[0]['refusedReason']);
+        self::assertCount(self::LEGAL_MULLIGANS, $entries[0]['alternatives'], 'et ce qui était ouvert');
+        self::assertSame(0, $entries[0]['sequence'], 'classée sur l’état depuis lequel elle a été tentée');
+        self::assertSame(0, $this->latestSequence($client, $sessionId), 'et rien n’a été écrit');
+    }
+
+    /**
+     * Un joueur qui répond à la place de l'autre est refusé **et** consigné.
+     *
+     * Le journal porte alors les alternatives vides : ce qui était ouvert lui était ouvert à lui,
+     * et rien ne l'était.
+     */
+    public function test_answering_for_the_other_seat_is_journalled_too(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $awaited = $this->awaitedSeat($client, $sessionId);
+
+        $client->loginUser($this->users[1 - $awaited]);
+        $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
+            'seq' => 0,
+            'actionId' => 'declared:none',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+
+        $client->request('GET', sprintf('/api/sessions/%d/journal', $sessionId));
+        $entries = json_decode((string) $client->getResponse()->getContent(), true)['data'];
+
+        self::assertCount(1, $entries);
+        self::assertSame('refused', $entries[0]['outcome']);
+        self::assertSame(1 - $awaited, $entries[0]['seat'], 'le siège qui a tenté, pas celui qu’on attendait');
+        self::assertSame([], $entries[0]['alternatives'], 'rien ne lui était ouvert');
+    }
+
     /** Un anonyme peut lire une partie — ce projet publie ses mesures — et ne peut pas la jouer. */
     public function test_an_anonymous_visitor_may_read_but_not_play(): void
     {

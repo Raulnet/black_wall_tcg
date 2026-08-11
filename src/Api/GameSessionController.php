@@ -6,13 +6,11 @@ namespace App\Api;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
-use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Exception\SessionSetupRefusedException;
 use App\Core\Session\Exception\UnsupportedGameSessionException;
 use App\Core\Session\SeatRequest;
 use App\Core\Session\SeedFactory;
-use App\Core\Session\Service\GameSessionPlayService;
 use App\Core\Session\Service\GameSessionService;
 use App\Core\Session\StartedSession;
 use App\Repository\DeckRepository;
@@ -63,7 +61,6 @@ final class GameSessionController extends AbstractController
     public function __construct(
         private readonly DeckRepository $decks,
         private readonly GameSessionService $sessions,
-        private readonly GameSessionPlayService $play,
         private readonly SeedFactory $seeds,
     ) {
     }
@@ -125,12 +122,13 @@ final class GameSessionController extends AbstractController
             return $this->error('SETUP_REFUSED', $e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY, ['rule' => $e->rule]);
         }
 
-        // Le montage s'arrête à la règle 116 quels que soient les sièges ; la 117 est une étape,
-        // et un siège CPU l'accomplit sans qu'on la lui demande. Sans cet appel, une partie humain
-        // contre CPU s'ouvrirait sur le mulligan de la machine et n'en repartirait jamais.
-        $advanced = $this->play->advance($started->session);
-
-        return $this->json($this->describe($started, $advanced), Response::HTTP_CREATED);
+        // **La création ne fait pas avancer la partie**, et l'appel qui était ici a disparu avec la
+        // boucle. Le montage s'arrête à la règle 116 quels que soient les sièges ; ce qui suit —
+        // la 117 d'un siège CPU, puis les tâches du tour — est demandé un pas à la fois par
+        // `POST /api/sessions/{id}/advance`, que l'écran appelle en boucle. Avancer ici rendrait un
+        // `201` dont l'état ne serait ni celui du montage ni celui de la partie, et surtout
+        // ferait de la création une seconde façon de jouer un pas.
+        return $this->json($this->describe($started), Response::HTTP_CREATED);
     }
 
     /**
@@ -300,13 +298,13 @@ final class GameSessionController extends AbstractController
      *
      * @return array<string, mixed>
      */
-    private function describe(StartedSession $started, ?GameSnapshot $advanced = null): array
+    private function describe(StartedSession $started): array
     {
-        // L'état rendu est le dernier écrit, pas celui du montage : les sièges CPU ont pu jouer
-        // leur 117 entre-temps, et renvoyer le snapshot 0 ferait mentir une réponse `201` sur ce
-        // que la partie contient déjà. `meta.setup` reste ce que le montage a produit — les deux
-        // ne disent pas la même chose et doivent rester distincts.
-        $snapshot = $advanced ?? $started->snapshot;
+        // L'état rendu est celui du montage, et il n'y en a pas d'autre : rien n'avance une partie
+        // dans cette requête. `meta.setup` reste ce que le plugin a tenu à dire de ce montage —
+        // les deux ne racontent pas la même chose et doivent rester distincts.
+        $snapshot = $started->snapshot;
+
         return [
             'success' => true,
             'data' => [

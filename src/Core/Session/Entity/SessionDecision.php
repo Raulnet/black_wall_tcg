@@ -28,6 +28,16 @@ use Doctrine\ORM\Mapping as ORM;
  * journal d'événements le jour où le moteur d'effets arrivera — c'est exactement ce que §12.12
  * interdit.
  *
+ * **Une décision refusée est une ligne comme une autre.** `outcome` la distingue, et la table la
+ * garde parce que « ce qui a été tenté » fait partie de ce qu'un journal de partie doit savoir
+ * dire : un siège qui butte trois fois sur la même règle est un défaut d'interface, et tant qu'un
+ * refus n'était qu'un `422` rien ne le racontait. Elle n'a pas de snapshot — aucun état n'a été
+ * écrit — et c'est la seule différence de forme entre les deux.
+ *
+ * **En revanche une tâche imposée par les règles n'y figure pas.** Channeler deux runes n'est pas
+ * une décision : personne n'a choisi, `alternatives` serait vide et `controller` mentirait. Ces
+ * pas-là s'écrivent en snapshots, dont la suite est déjà l'historique complet de la partie.
+ *
  * **Le Core stocke sans lire.** `kind`, `rule`, `actionId` et `decidedBy` sont des identifiants
  * **opaques** appartenant au plugin, même contrat que `GameSession::$mode` et
  * `GameSessionSeat::$behaviour` : `117` est un numéro de règle Riftbound, un autre jeu numérotera
@@ -52,17 +62,28 @@ class SessionDecision
     private ?GameSession $session = null;
 
     /**
-     * L'état que cette décision a produit.
+     * L'état que cette décision a produit, **s'il y en a un**.
      *
      * `SET NULL` et non `CASCADE` : le journal répond à « qu'a-t-on décidé », le snapshot à
      * « à quoi ça ressemblait ». Purger les seconds ne doit pas effacer les premiers, alors que
      * supprimer la partie efface bien les deux.
+     *
+     * La colonne était déjà nullable pour cette raison-là ; elle l'est désormais aussi parce
+     * qu'une décision **refusée** n'a produit aucun état. Les deux cas se distinguent par
+     * `outcome` et non par ce champ — un snapshot nul ne dit pas s'il n'a jamais existé ou s'il a
+     * été purgé.
      */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?GameSnapshot $snapshot = null;
 
-    /** Le rang du snapshot produit — l'ordre du journal, recopié pour lui survivre. */
+    /**
+     * Le rang du snapshot produit — l'ordre du journal, recopié pour lui survivre.
+     *
+     * Pour un refus, c'est le rang **depuis lequel** le siège a agi : rien n'a été écrit, et
+     * classer la tentative juste après l'état qu'elle regardait est la seule position qui la rende
+     * lisible à côté de ce qui a fini par se passer.
+     */
     #[ORM\Column]
     private int $sequence = 0;
 
@@ -124,6 +145,26 @@ class SessionDecision
      */
     #[ORM\Column(type: 'json')]
     private array $detail = [];
+
+    /**
+     * Appliquée, ou refusée par une règle.
+     *
+     * La deuxième colonne que le Core interprète, après `controller`, et légitimement : un refus
+     * n'a pas de snapshot à rattacher, ce qui est une conséquence dans le Core et pas une
+     * connaissance de jeu. `DecisionOutcome` dit pourquoi la table les garde toutes les deux.
+     */
+    #[ORM\Column(length: 16, enumType: DecisionOutcome::class)]
+    private DecisionOutcome $outcome = DecisionOutcome::Accepted;
+
+    /**
+     * Ce que la règle a répondu, mot pour mot — `null` pour une décision appliquée.
+     *
+     * Le message du plugin et non un code : `rule` porte déjà le numéro, et ce qui manque à un
+     * numéro pour être utile est la phrase qui dit *ce qui*, dans cette tentative-là, ne
+     * convenait pas. En `TEXT` parce qu'un refus cite volontiers l'action et l'attente.
+     */
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $refusedReason = null;
 
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
@@ -270,6 +311,30 @@ class SessionDecision
     public function setDetail(array $detail): static
     {
         $this->detail = $detail;
+
+        return $this;
+    }
+
+    public function getOutcome(): DecisionOutcome
+    {
+        return $this->outcome;
+    }
+
+    public function setOutcome(DecisionOutcome $outcome): static
+    {
+        $this->outcome = $outcome;
+
+        return $this;
+    }
+
+    public function getRefusedReason(): ?string
+    {
+        return $this->refusedReason;
+    }
+
+    public function setRefusedReason(?string $refusedReason): static
+    {
+        $this->refusedReason = $refusedReason;
 
         return $this;
     }

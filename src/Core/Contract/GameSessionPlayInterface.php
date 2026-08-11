@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Contract;
 
 use App\Core\Game\Entity\Game;
+use App\Core\Session\AdvancedStep;
 use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSnapshot;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -64,22 +65,39 @@ interface GameSessionPlayInterface
     public function apply(GameSession $session, string $actionId, int $bySeat): GameSnapshot;
 
     /**
-     * Laisse décider tout ce qui décide **sans qu'on le lui demande** — les sièges CPU — jusqu'à ce
-     * que la partie attende quelqu'un ou n'attende plus rien.
+     * Fait avancer la partie **d'un seul pas** — un pas étant tout ce qui se produit sans qu'on le
+     * demande à personne : une décision de siège CPU, ou une tâche que les règles imposent.
      *
      * Elle existe parce qu'un siège CPU n'a personne pour poster à sa place, et que le refus
      * inter-sièges d'`apply()` interdit — à raison — que l'humain le fasse. Sans elle, une partie
      * humain contre CPU s'arrête sur la première décision de la machine et n'en repart jamais.
+     *
+     * <a id="un-pas"></a>
+     * **Un pas, et pas « jusqu'à ce que ».** Elle bouclait, et le prix se voyait à l'écran : une
+     * réponse portait plusieurs choses déjà faites, dont on ne pouvait montrer que le résultat
+     * cumulé. Le client rappelle maintenant tant qu'un pas revient, ce qui lui donne le **rythme**
+     * sans lui donner la **décision** — la répartition de `docs/getdesign.md` §12.12 poussée
+     * jusqu'au bout. Et comme chaque pas écrit son propre snapshot, la suite des états est déjà le
+     * flux que le replay rejouera : pas d'`events[]` en parallèle, donc pas les deux structures
+     * que §12.12 interdit.
      *
      * **C'est une étape de la partie, pas une étape du montage**, et la distinction est celle que
      * `RiftboundGameSetup` défend : une session s'arrête toujours à la règle 116, quels que soient
      * ses sièges. Ce qui vient après est joué siège par siège sur un état relu, ce que cette
      * méthode fait — d'où sa place dans le contrat *jouer* et non dans le contrat *monter*.
      *
-     * Appelée après la création et après chaque action humaine, **jamais depuis un `GET`** : une
-     * lecture qui ferait avancer une partie rendrait deux ouvertures d'onglet différentes.
+     * Appelée après la création, après chaque action humaine, et par la route qui l'expose —
+     * **jamais depuis un `GET`** : une lecture qui ferait avancer une partie rendrait deux
+     * ouvertures d'onglet différentes.
      *
-     * @return GameSnapshot|null le dernier état écrit, ou `null` si personne n'avait à décider
+     * @return AdvancedStep|null le pas accompli, ou `null` quand il n'y en avait pas : la partie
+     *                           attend quelqu'un, ou elle est finie. `project()` dit laquelle
+     *
+     * @throws \App\Core\Session\Exception\SessionActionRefusedException un pas que le moteur ne
+     *                                                                  peut pas faire — un siège
+     *                                                                  CPU sans comportement, par
+     *                                                                  exemple. C'est un refus de
+     *                                                                  règle, pas une panne
      */
-    public function advance(GameSession $session): ?GameSnapshot;
+    public function advance(GameSession $session): ?AdvancedStep;
 }
