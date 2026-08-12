@@ -40,7 +40,25 @@ Chaque fichier suit la même grille :
 07 Décisions et orchestration    ─┐
 08 Historique, Replay, What-If    ├─ transversaux : avancent tranche par tranche
 09 Projections et Privacy        ─┘  au rythme de 02→06
+
+10 UX : contrat front                        (démarre maintenant — consolidation, zéro pixel)
+        │
+11 UX : plateau jouable V1, clic seul        (suit la task-03 : montrer suppose de pouvoir jouer)
+        │
+12 UX : Chain, Reactions, animation des pas  (suit 02-03)
+        │
+13 UX : Combat, Showdown, V1.5 (D&D, log)    (suit 06)
 ```
+
+Le volet UX (10-13) dérive de `.local/design/boardgame_ux.md` (hors dépôt, comme la
+guideline métier — les tasks recopient ce qui engage), validé le 2026-08-12 contre
+`docs/getdesign.md` §12.9/§12.12 et le thème. Quatre arbitrages y sont rendus et écrits
+dans les tasks : le `DecisionRequest` UX se réalise comme `awaiting` + `legalActions`
+(aucune structure nouvelle, mapping des types dans la task-10) ; la file d'animation
+consomme **les pas d'`advance`**, jamais un `events[]` (task-12) ; le Smart Pass est une
+recommandation moteur à valider (task-12 ⚖️) ; et chaque composant visuel absent du thème
+(Chain, emphase Combat, éventail de main…) se tranche **livraison design ou CSS custom**,
+jamais une édition du thème (tasks 11-13 ⚖️).
 
 02→06 est un ordre de dépendance réel, pas une préférence : la Chain sans carte à y poser
 ne se teste qu'en unitaire, un effet sans Cleanup laisse des morts sur le Board, un Combat
