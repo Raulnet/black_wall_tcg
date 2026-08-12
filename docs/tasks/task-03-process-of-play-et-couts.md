@@ -35,24 +35,29 @@ seul cas complet de bout en bout sans exécuteur d'effets.
 
 ### 1. Le processus, pas par pas
 
-Le Process of Play (353) est découpé selon le critère de la task-02 (chaque état
-intermédiaire légal = un pas) :
+Le Process of Play (353) est découpé selon le critère **tranché** de la task-02 — un pas
+se termine là où une fenêtre d'opportunité s'ouvre, jamais au milieu d'une tâche imposée :
 
 ```
 Command play:{instanceId}
-   ↓  la carte va sur la Chain → Pending, l'état devient Closed     (un pas)
-   ↓  choix : Location / modes / Targets / coûts optionnels          (un pas par choix REQUIS)
-   ↓  Total Cost calculé, paiement                                   (voir §3)
-   ↓  Pending → Finalized                                            (un pas)
-   ↓  fenêtre de Reactions (task-02 : Pass de chaque adversaire)
-   ↓  Resolve : la Unit entre sur le Board à sa Location
+   ↓  Chain → Pending → choix → paiement → Finalized                 (UN pas — rien ne peut
+   │                                                                  s'insérer avant la
+   │                                                                  finalisation)
+   ↓  fenêtre de Reactions (task-02 : chaque Pass = un pas)
+   ↓  Resolve : la Unit entre sur le Board à sa Location             (un pas)
    ↓  Cleanup (minimal tant que task-05 n'existe pas — voir Hors périmètre)
 ```
 
-Une carte n'est `Played` qu'au bout (§38). Un choix sans alternative réelle (une seule
-Location légale, aucun mode, aucune cible) **ne crée pas de pas** : pas de Decision Request
-à réponse unique obligatoire — même logique que « une tâche imposée n'est pas une
-décision ».
+L'exemple canonique du verdict est `Get Excited!` (ogn-008, task-04 pour sa résolution) :
+payer et finaliser est le premier pas, appliquer la règle de la carte le second, et la
+coupure est exactement la fenêtre où une Reaction peut annuler la résolution.
+
+Une exception au « UN pas » de la finalisation : un **choix REQUIS d'un siège humain**
+(Location, mode, cible, coût optionnel) insère son propre pas — le moteur s'arrête et
+demande, c'est une Decision Request, pas une fenêtre. Un choix sans alternative réelle
+(une seule Location légale, aucun mode, aucune cible) **ne crée pas de pas** : pas de
+Decision Request à réponse unique obligatoire — même logique que « une tâche imposée
+n'est pas une décision ». Une carte n'est `Played` qu'au bout (§38).
 
 ### 2. Ce que la première tranche joue
 

@@ -295,12 +295,15 @@ redit sous d'autres noms, dont un vocabulaire d'événements que §12.12 interdi
 à collaborateurs de persistance qui casserait la fonction pure. **Quatre points sont du gain net**,
 et ils sont reportés ici parce qu'un fichier hors dépôt ne survit à rien.
 
-- [ ] **Le critère de découpe d'une tâche : l'état intermédiaire est-il un état légal ?** Si oui,
-      couper ; si non, une seule tâche — l'animation, elle, peut toujours décomposer visuellement.
-      Il tranche un désaccord réel : `ChannelRunes` channel les **deux** runes de la 315.3.b en une
-      tâche, alors que ce critère en ferait deux, chacune pouvant déclencher. Défendable tant que
-      rien ne déclenche, et la réponse détaillée porte déjà les deux cartes ; à trancher pour de
-      bon avec les déclenchements, pas avant, mais écrit plutôt que subi.
+- [x] **Le critère de découpe d'une tâche — tranché (2026-08-12, `docs/tasks/task-02`), et pas
+      avec le critère proposé.** La relecture proposait « l'état intermédiaire est-il un état
+      légal ? », qui aurait coupé `ChannelRunes` en deux. Le critère retenu : **un pas se termine
+      là où une fenêtre d'opportunité s'ouvre**, jamais au milieu d'une tâche imposée — channeler
+      les deux runes de la 315.3.b reste UNE tâche, et jouer un sort se coupe entre payer/finaliser
+      et résoudre, précisément parce qu'une Reaction peut s'y insérer (`Get Excited!`, ogn-008, est
+      l'exemple canonique). L'animation, elle, peut toujours décomposer visuellement. Conséquence
+      assumée : un trigger « quand une rune est channelée » entrera en file après la tâche
+      complète, jamais entre les deux runes — à relire le jour où le corpus en présente un.
 - [ ] **Un code de refus en vocabulaire fermé, à côté du numéro de règle.** Un refus porte
       aujourd'hui un message et un `rule` ; il ne porte pas d'identifiant stable, donc un test
       s'accroche à une phrase et l'écran ne peut pas distinguer deux refus sans la lire. Même

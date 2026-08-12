@@ -82,13 +82,29 @@ c'est voulu : le cycle est testable avant les effets.
 À créer avec leurs sites (task-01) : au minimum `no_priority`, `chain_not_empty` (une
 Discretionary hors Reaction en Closed State), `not_a_reaction`.
 
+## La découpe des pas — TRANCHÉE (Raulnet, 2026-08-12)
+
+Le critère retenu : **un pas se termine là où une fenêtre d'opportunité s'ouvre — jamais
+au milieu d'une tâche imposée.** Il remplace le critère « l'état intermédiaire est-il un
+état légal ? » de la relecture externe, qui aurait coupé la Channel Phase en deux.
+
+- **Channel 2 runes reste UNE tâche et UN pas**, même en deux mouvements : aucune fenêtre
+  ne s'ouvre entre les deux runes. L'animation peut toujours décomposer visuellement.
+- **Sur la Chain, l'exemple canonique est `Get Excited!` (ogn-008)** : jouer la carte —
+  Chain, choix, paiement du coût, Finalized — est le premier pas ; la fenêtre de
+  Reactions s'ouvre ; appliquer sa règle (« Discard 1. Deal its Energy cost as
+  damage… ») est le second. La coupure est là parce qu'une Reaction peut s'insérer entre
+  les deux et annuler la résolution — c'est la fenêtre qui coupe, pas le nombre
+  d'opérations.
+- **Chaque Pass de Priority est un pas** : c'est une décision consignée, un humain doit
+  pouvoir y être attendu.
+- **Conséquence à ne pas subir** : un trigger qui écouterait « quand une rune est
+  channelée » entrera en file **après** la tâche complète (les deux runes), jamais entre
+  les deux. C'est le prix du verdict, écrit ici pour qu'il soit relu le jour où un tel
+  trigger apparaît dans le corpus — le rouvrir sera une conversation, pas un accident.
+
 ## Décisions ouvertes ⚖️
 
-- **La découpe des pas.** Finalize, chaque Pass, et Resolve sont-ils chacun UN pas
-  d'`advance` (donc un snapshot chacun) ? Le critère déjà noté en roadmap — « l'état
-  intermédiaire est-il un état légal ? » — dit oui pour Pass (un humain doit pouvoir y
-  répondre) et c'est la recommandation ; à confirmer avec Raulnet avant d'écrire
-  `RiftboundAdvanceSession` pour la Chain, parce que ça fixe le rythme que le front verra.
 - **`projection.chain`** : exposer la Chain dans la projection dès cette tâche (liste vide
   la plupart du temps) ou avec la task-03 ? Recommandation : avec la task-03, quand elle a
   un producteur — règle « pas de champ sans producteur ».

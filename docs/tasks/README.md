@@ -84,8 +84,12 @@ posées à Raulnet au moment indiqué, **pas toutes d'avance** :
    nommée est de réserver la lecture de `state` à `ROLE_ADMIN` — pas une des trois pistes
    de la roadmap. La discipline « un écran lit `projection`, jamais `state` » reste
    entière (task-09).
-3. **Découpe des tâches moteur** (task-02) — le critère « l'état intermédiaire est-il un
-   état légal ? » tranché pour de bon avec l'arrivée des déclenchements, pas avant.
+3. **Découpe des tâches moteur** — **tranchée (Raulnet, 2026-08-12)** : un pas se termine
+   là où une **fenêtre d'opportunité** s'ouvre, jamais au milieu d'une tâche imposée.
+   Channel 2 runes = UN pas malgré deux mouvements ; jouer `Get Excited!` (ogn-008) =
+   payer et finaliser (un pas), fenêtre de Reactions, résoudre (un pas) — parce qu'une
+   Reaction peut s'insérer entre les deux et annuler la résolution. Détail dans la
+   task-02.
 4. **`Cleanup` et l'enum `Phase`** (task-05) — la 318 est une mécanique, pas une position
    du tour ; la task-05 argumente pourquoi l'enum ne bouge pas.
 5. **Rétention des snapshots** (task-08) — des centaines par partie, rien n'élague.
