@@ -326,11 +326,15 @@ et ils sont reportés ici parce qu'un fichier hors dépôt ne survit à rien.
       compter ; et le **lexique** du chantier (Command / Game Action / Action / Reaction) est
       écrit une fois, sur `RefusalCode`, sans qu'aucune route ni aucun champ existant ne soit
       renommé.
-- [ ] **Le test de scénario rejouable** : graine + decks + liste ordonnée d'intents → suite des
-      identifiants de pas et état final. C'est le test qui attrape une position sautée, et rien ne
-      le fait aujourd'hui — les tests du moteur sont unitaires, position par position.
-      `Boardgame::randomizerFor()` le rend écrivable maintenant : le déterminisme est par opération
-      nommée, donc un scénario ne dépend pas de combien de hasard une étape a consommé.
+- [x] **Le test de scénario rejouable — écrit (`docs/tasks/task-08`, tranche 1)** : graine + decks
+      + liste ordonnée d'intents → suite des identifiants de pas et état final, sur le chemin
+      dry-run du simulateur (`tests/Plugin/Riftbound/Scenario/`). C'est le test qui attrape une
+      position sautée, ce qu'aucun test unitaire position par position ne voit — vérifié en
+      supprimant la Draw Phase de `TurnPosition::sequence()` : quatre scénarios sur cinq tombent.
+      `Boardgame::randomizerFor()` est ce qui l'a rendu écrivable : le déterminisme est par
+      opération nommée, donc un scénario ne dépend pas de combien de hasard une étape a consommé.
+      **C'est une famille, et elle se nourrit** : chaque tranche de 02→06 ajoute son scénario dans
+      le commit qui ajoute ses pas — une méthode statique et une ligne du provider, rien d'autre.
 - [x] **La rétention des snapshots — tranchée (2026-08-12, `docs/tasks/task-08`) : ne rien
       élaguer.** Le statu quo est la décision, pas une attente — R&D local, et les grosses
       volumétries (`mulligan:measure`) passent par le dry-run qui n'écrit rien en base. La

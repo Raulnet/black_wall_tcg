@@ -1,0 +1,241 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Scenario;
+
+use App\Plugin\Riftbound\Game\Action\BurnOut;
+use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\Draw;
+use App\Plugin\Riftbound\Game\Action\ExpireTurn;
+use App\Plugin\Riftbound\Game\Action\PerformMulligan;
+use App\Plugin\Riftbound\Game\Action\ReadyAll;
+use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Action\ScoreHolds;
+use App\Plugin\Riftbound\Game\Action\TurnDraw;
+use App\Plugin\Riftbound\Game\Battlefield;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
+use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
+use App\Plugin\Riftbound\Service\GameSetup\MulliganViewFactory;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
+
+/**
+ * Runs a `GameScenario` the way the simulator does — **`RiftboundGameSetup` and the turn engine,
+ * no database, no session, no snapshot**. It is the one-shot 110 → 117 path, continued past rule
+ * 118 by walking the turn.
+ *
+ * <a id="why-writable"></a>
+ * **Why this test is writable at all: `Boardgame::randomizerFor()`.** Randomness here is per
+ * *named operation* rather than one stream consumed in order, so a scenario never has to account
+ * for how much of it a step used. Shuffling one player's deck cannot shift the other's, a
+ * two-card Mulligan (416.5) cannot shift the Channel Phase that follows it, and adding a step to
+ * a future slice cannot re-deal the steps before it. Under a single stream, every scenario in
+ * this family would have to be rewritten each time the engine consumed one more random number,
+ * and the family would have been abandoned instead.
+ *
+ * **A run ends at the first question the scenario does not answer.** The engine performs every
+ * Outstanding Task by itself — nobody decides those (`docs/getdesign.md` §12.12) — and stops when
+ * `awaitedSeat()` names a seat for which no intent remains. A scenario's intent list is therefore
+ * its own boundary: one `pass` covers the first turn and the forced part of the second, because
+ * that is exactly how far the rules get without asking again.
+ */
+final class GameScenarioRunner
+{
+    /**
+     * A turn is eight positions and asks for one decision, so anything past this is a position
+     * that never advances rather than a long game. Failing loudly beats a test suite that hangs.
+     */
+    private const MAX_STEPS = 300;
+
+    private const MATCH_ID = 'm-scenario';
+
+    public function run(GameScenario $scenario): ScenarioRun
+    {
+        [$deckOne, $deckTwo] = ($scenario->decks)();
+
+        $game = $this->gameSetup()->setUp(
+            self::MATCH_ID,
+            $scenario->seed,
+            $deckOne,
+            $deckTwo,
+            mulliganPolicies: ($scenario->mulligans)(),
+        )->game;
+
+        return new ScenarioRun(
+            $this->walk($game, $scenario->intents),
+            self::factsOf($game),
+            json_encode($game, JSON_THROW_ON_ERROR),
+        );
+    }
+
+    /**
+     * @param list<array{seat: int, action: string}> $intents
+     *
+     * @return list<string>
+     */
+    private function walk(Boardgame $game, array $intents): array
+    {
+        $engine = $this->engine();
+        $steps = [];
+
+        while (true) {
+            if (count($steps) >= self::MAX_STEPS) {
+                throw new \RuntimeException(
+                    sprintf('A scenario took %d steps without ever waiting on a seat.', self::MAX_STEPS),
+                );
+            }
+
+            if ($game->isGameOver()) {
+                break;
+            }
+
+            // Read before the step runs: 317.3 hands the turn over inside the Expiration Step, so
+            // asking afterwards would file the last step of a turn under the next one.
+            $turn = $game->turnNumber();
+
+            $task = $engine->outstanding($game);
+            if ($task !== null) {
+                $steps[] = self::identify($turn, $engine->perform($game, $task));
+
+                continue;
+            }
+
+            $awaited = $engine->awaitedSeat($game);
+            if ($awaited === null) {
+                // Rule 118: nothing has begun. A scenario that named no Mulligan policy stops
+                // here, with no steps at all, and that is the correct report rather than an error.
+                break;
+            }
+
+            $intent = array_shift($intents);
+            if ($intent === null) {
+                break;
+            }
+
+            $steps[] = self::identify($turn, $this->decide($engine, $game, $intent));
+        }
+
+        return $steps;
+    }
+
+    /**
+     * The one decision a turn offers today (rule 305), and the seam every later slice hooks into:
+     * playing a card, paying a cost or answering a Reaction each add an arm here, and the `default`
+     * refuses loudly rather than letting a scenario declare an intent nothing carries out.
+     *
+     * @param array{seat: int, action: string} $intent
+     */
+    private function decide(RiftboundTurnEngine $engine, Boardgame $game, array $intent): TurnTaskOutcome
+    {
+        return match ($intent['action']) {
+            RiftboundTurnEngine::PASS => $engine->pass($game, $intent['seat']),
+            default => throw new \RuntimeException(sprintf(
+                'No scenario intent carries out "%s"; rule 305 is the only decision a turn offers today.',
+                $intent['action'],
+            )),
+        };
+    }
+
+    /**
+     * The identifier of one step: **the turn, the seat, the position, and what happened there**.
+     *
+     * The position is spelled out even though the task identifier already implies it, because a
+     * skipped position is exactly what this family exists to catch and `pass` is the one step whose
+     * identifier says nothing about where it was taken (`RiftboundTurnEngine::PASS` is deliberately
+     * not `main:pass` — 305 ends "the current phase or step", whichever it is).
+     */
+    private static function identify(int $turn, TurnTaskOutcome $outcome): string
+    {
+        $step = $outcome->step;
+
+        return sprintf(
+            'T%d s%d [%s%s] %s',
+            $turn,
+            $outcome->seatIndex,
+            $outcome->phase->value,
+            $step === null ? '' : '/'.$step->value,
+            $outcome->actionId,
+        );
+    }
+
+    /**
+     * The final state, as the facts a reader checks first — see `ScenarioRun` for why this exists
+     * next to the serialized payload rather than instead of it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function factsOf(Boardgame $game): array
+    {
+        return [
+            'turn' => $game->turnNumber(),
+            'turnPlayer' => $game->turnPlayerIndex(),
+            'firstPlayer' => $game->firstPlayerIndex(),
+            'phase' => $game->currentPhase()->value,
+            'step' => $game->currentStep()?->value,
+            'gameOver' => $game->isGameOver(),
+            'winner' => $game->winnerIndex(),
+            'battlefields' => array_map(
+                static fn (Battlefield $battlefield): array => [
+                    'card' => $battlefield->card->cardId,
+                    'controller' => $battlefield->controllerIndex(),
+                ],
+                $game->battlefields(),
+            ),
+            'seats' => [
+                0 => self::seatFactsOf($game, 0),
+                1 => self::seatFactsOf($game, 1),
+            ],
+        ];
+    }
+
+    /**
+     * Zone sizes rather than zone contents: what a turn does to a seat is move a known number of
+     * cards between known zones, and the order inside them is the payload's business.
+     *
+     * `mulliganed` and `channelled` are in here because they are the two facts of the state that
+     * no count can reveal — rule 117 answered by keeping moves nothing, and 485.7's extra Rune is
+     * granted once per game on a flag rather than on a turn number.
+     *
+     * @return array<string, mixed>
+     */
+    private static function seatFactsOf(Boardgame $game, int $seat): array
+    {
+        $player = $game->player($seat);
+
+        return [
+            'points' => $player->points(),
+            'hand' => $player->hand->count(),
+            'mainDeck' => $player->mainDeck->count(),
+            'runeDeck' => $player->runeDeck->count(),
+            'base' => $player->base->count(),
+            'trash' => $player->trash->count(),
+            'energy' => $player->energy(),
+            'power' => $player->powerPool(),
+            'mulliganed' => $game->hasMulliganed($seat),
+            'channelled' => $game->hasChannelled($seat),
+        ];
+    }
+
+    private function gameSetup(): RiftboundGameSetup
+    {
+        return new RiftboundGameSetup(
+            new RiftboundDeckCompositionBuilder(),
+            new MulliganViewFactory(),
+            new PerformMulligan(new Draw(), new Recycle()),
+            new Draw(),
+        );
+    }
+
+    private function engine(): RiftboundTurnEngine
+    {
+        return new RiftboundTurnEngine(
+            new ReadyAll(),
+            new ScoreHolds(),
+            new Channel(),
+            new TurnDraw(new Draw(), new BurnOut(new Recycle())),
+            new ExpireTurn(),
+        );
+    }
+}

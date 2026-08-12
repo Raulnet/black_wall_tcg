@@ -1,0 +1,418 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Scenario;
+
+use App\Core\Deck\Entity\Deck;
+use App\Core\Deck\Entity\DeckCard;
+use App\Core\Game\Entity\Domain;
+use App\Core\Game\Entity\Game;
+use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\DeclaredMulliganPolicy;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
+use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * **The replayable scenario test** — `seed + decks + an ordered list of intents` in, `the suite of
+ * step identifiers + the final state` out, over the dry-run path the simulator uses.
+ *
+ * `.agent/roadmap.md` asked for it in one line and named what it buys: *"c'est le test qui attrape
+ * une position sautée, et rien ne le fait aujourd'hui — les tests du moteur sont unitaires,
+ * position par position."* A unit test per position proves each position works and cannot prove
+ * the turn visits them; only a whole run compared against a hand-written list can.
+ *
+ * Two families of assertion, and they answer different questions:
+ *
+ * | | |
+ * |---|---|
+ * | **completeness** | the run took *these* steps, in *this* order — the hand-written list |
+ * | **determinism** | the same triplet run twice gave the same steps and the same state |
+ *
+ * The second is §76's Event/Command Replay reduced to the property that makes it true: if a game
+ * is a pure function of `seed + decks + decisions`, replaying it is re-running it, and no journal
+ * of random draws has to exist (README arbitrage, `Boardgame::randomizerFor()` —
+ * `GameScenarioRunner` says why that is what makes this test writable at all).
+ *
+ * **Adding a scenario is adding one static method and one line of the provider.** That is the
+ * design constraint, not a convenience: slices 02 to 06 each land their own scenario in the commit
+ * that lands their steps, and a family that cost a hundred-line test method per scenario would
+ * stop being fed by the second one.
+ *
+ * **The step lists are written by hand and the final states are not derived either.** Deriving an
+ * expected sequence from `TurnPosition::sequence()` — the very list the engine walks — would make
+ * this test agree with itself, which is the trap `RiftboundTurnEngineTest` names. The two
+ * Battlefield identifiers in each expectation are the one exception and they are *measured*: rule
+ * 485.5 selects at random, so nothing can hand-derive them, and their job here is the job of
+ * `resources/deck-baseline/` — to move visibly if the selection ever drifts.
+ */
+final class ReplayableScenarioTest extends TestCase
+{
+    /** Rule 116 — four cards, from a Main Deck of 39. */
+    private const MAIN_DECK_SIZE = 39;
+
+    /**
+     * Rules 315-317 for one whole turn, then 317.3 handing over and the next turn running as far
+     * as the rules can take it without asking anyone.
+     *
+     * A scenario ends at the first question it does not answer, so a single `pass` reaches the
+     * *second* turn's Main Phase — and that is the point: the handover, the change of Turn Player
+     * and 485.7's extra Rune for the seat going second are all inside the same run.
+     */
+    private static function aFullFirstTurn(): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [['seat' => 0, 'action' => RiftboundTurnEngine::PASS]],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+            ],
+            expectedFacts: self::facts(
+                turn: 2,
+                turnPlayer: 1,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 2, channelled: true),
+                    // Rule 485.7: three runes, once, for the seat going second.
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+            ),
+        );
+    }
+
+    /**
+     * Rule 306 twice — the Turn Player changes at the end of a turn, and changes back.
+     *
+     * It is the scenario that would catch a handover which alternated once and then stuck, and the
+     * one that holds 485.7 to "their **first** Channel Phase": seat 0 channels two again on turn 3.
+     */
+    private static function twoFullTurns(): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+            ],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+                'T2 s1 [main] pass',
+                'T2 s1 [ending/ending_step] ending:effects',
+                'T2 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(3, 0),
+            ],
+            expectedFacts: self::facts(
+                turn: 3,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    0 => self::seat(hand: 6, mainDeck: 33, runeDeck: 8, base: 4, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+            ),
+        );
+    }
+
+    /**
+     * Rule 115 — turn order comes out of the seed, not out of the seat index.
+     *
+     * Seed 7 gives the first turn to seat 1, so every step of turn 1 names seat 1 and the extra
+     * Rune of 485.7 goes to seat 0. Nothing else about the scenario changes, which is what makes
+     * it worth its place: a run that quietly assumed "seat 0 opens" passes every other scenario
+     * in this family.
+     */
+    private static function theSecondSeatLeadsOff(): GameScenario
+    {
+        return new GameScenario(
+            seed: 7,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [['seat' => 1, 'action' => RiftboundTurnEngine::PASS]],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 1),
+                'T1 s1 [main] pass',
+                'T1 s1 [ending/ending_step] ending:effects',
+                'T1 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 0),
+            ],
+            expectedFacts: self::facts(
+                turn: 2,
+                turnPlayer: 0,
+                firstPlayer: 1,
+                battlefields: ['field-0-0', 'field-1-0'],
+                seats: [
+                    0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 2, channelled: true),
+                ],
+            ),
+        );
+    }
+
+    /**
+     * Rule 117 into rule 416.5 — a two-card Mulligan consumes randomness of its own, and the turn
+     * that follows must not notice.
+     *
+     * The expectation is **the same final facts as `aFullFirstTurn`**, deliberately: 416.1 puts the
+     * set-aside cards back at the bottom of the Main Deck and 117.2 draws back up to four, so no
+     * count anywhere moves. What does move is the payload — the card order — which is exactly why
+     * `ScenarioRun` carries both and why the determinism assertion cannot rest on the facts alone.
+     */
+    private static function afterATwoCardMulligan(): GameScenario
+    {
+        $first = self::aFullFirstTurn();
+
+        return new GameScenario(
+            seed: $first->seed,
+            decks: self::decks(),
+            mulligans: static fn (): array => [
+                0 => new DeclaredMulliganPolicy([0, 1]),
+                1 => new KeepHandPolicy(),
+            ],
+            intents: $first->intents,
+            expectedSteps: $first->expectedSteps,
+            expectedFacts: $first->expectedFacts,
+        );
+    }
+
+    /**
+     * Rule 118 — nothing of a turn exists until the Setup Process is finished.
+     *
+     * No Mulligan policy means nobody was asked, setup stops at 116, and a scenario run over that
+     * board takes **no steps at all**. An empty expected list is a weak-looking assertion and a
+     * strong one: it is the only scenario that would fail if the engine ever readied a board that
+     * had not finished being dealt.
+     */
+    private static function nothingRunsBeforeRule118(): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: static fn (): array => [],
+            intents: [],
+            expectedSteps: [],
+            expectedFacts: self::facts(
+                turn: 1,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                phase: 'awaken',
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    0 => self::seat(mulliganed: false),
+                    1 => self::seat(mulliganed: false),
+                ],
+            ),
+        );
+    }
+
+    /**
+     * The family. A slice adds its scenario here and nowhere else.
+     *
+     * @return iterable<string, array{GameScenario}>
+     */
+    public static function scenarios(): iterable
+    {
+        yield 'a full first turn, both seats keeping' => [self::aFullFirstTurn()];
+        yield 'two full turns, and the Turn Player back where it started' => [self::twoFullTurns()];
+        yield 'the seed gives the first turn to seat 1' => [self::theSecondSeatLeadsOff()];
+        yield 'a two-card Mulligan changes the cards and not the turn' => [self::afterATwoCardMulligan()];
+        yield 'nothing runs before rule 118' => [self::nothingRunsBeforeRule118()];
+    }
+
+    /** Completeness: the run took these steps, in this order, and stopped in this state. */
+    #[DataProvider('scenarios')]
+    public function test_a_scenario_walks_the_steps_it_declares(GameScenario $scenario): void
+    {
+        $run = (new GameScenarioRunner())->run($scenario);
+
+        self::assertSame($scenario->expectedSteps, $run->steps);
+
+        foreach ($scenario->expectedFacts as $key => $expected) {
+            self::assertSame($expected, $run->facts[$key] ?? null, $key);
+        }
+    }
+
+    /**
+     * Determinism: the same triplet, run twice, from freshly built decks and policies.
+     *
+     * The digest is asserted first because it names the field that moved; the payload second
+     * because it is the only one of the two that can say nothing moved at all.
+     */
+    #[DataProvider('scenarios')]
+    public function test_a_scenario_replays_identically(GameScenario $scenario): void
+    {
+        $runner = new GameScenarioRunner();
+
+        $first = $runner->run($scenario);
+        $second = $runner->run($scenario);
+
+        self::assertSame($first->steps, $second->steps, 'the same decisions must produce the same steps');
+        self::assertSame($first->facts, $second->facts);
+        self::assertSame($first->payload, $second->payload, 'rule 115 to 317, byte for byte');
+    }
+
+    /**
+     * The five positions of a turn that nobody is asked about, before the Main Phase — rules
+     * 315.1.b, 315.2.a.1, 315.2.b.2, 315.3.b and 315.4.b, in that order.
+     *
+     * Written out once because every scenario walks them and none of them is what a scenario is
+     * about; the parts a scenario *is* about — its decisions, its handovers — stay literal in the
+     * scenario itself. This is a shorthand for a hand-written list, not a derivation: it names the
+     * five tasks rather than asking the engine which they are.
+     *
+     * @return list<string>
+     */
+    private static function forcedStepsOfATurn(int $turn, int $seat): array
+    {
+        return [
+            sprintf('T%d s%d [awaken] awaken:ready', $turn, $seat),
+            sprintf('T%d s%d [beginning/beginning_step] beginning:effects', $turn, $seat),
+            sprintf('T%d s%d [beginning/scoring_step] beginning:hold', $turn, $seat),
+            sprintf('T%d s%d [channel] channel:runes', $turn, $seat),
+            sprintf('T%d s%d [draw] draw:card', $turn, $seat),
+        ];
+    }
+
+    /**
+     * @param list<string>              $battlefields the selected Battlefield of seat 0, then of seat 1
+     * @param array<int, array<string, mixed>> $seats
+     *
+     * @return array<string, mixed>
+     */
+    private static function facts(
+        int $turn,
+        int $turnPlayer,
+        int $firstPlayer,
+        array $battlefields,
+        array $seats,
+        string $phase = 'main',
+        ?string $step = null,
+    ): array {
+        return [
+            'turn' => $turn,
+            'turnPlayer' => $turnPlayer,
+            'firstPlayer' => $firstPlayer,
+            'phase' => $phase,
+            'step' => $step,
+            'gameOver' => false,
+            'winner' => null,
+            // Rule 170.11.b: a Battlefield belongs to nobody until it is Held or Conquered, and
+            // 469.2 grants a Hold only over a Battlefield the Turn Player already Controls.
+            'battlefields' => array_map(
+                static fn (string $card): array => ['card' => $card, 'controller' => null],
+                $battlefields,
+            ),
+            'seats' => $seats,
+        ];
+    }
+
+    /**
+     * A seat as rule 116 leaves it, with only what the scenario's turns changed named.
+     *
+     * The defaults are the Setup Process's own result — four in hand, thirty-five in the Main
+     * Deck, twelve runes, nothing in play — so a scenario's expectation reads as *what this run
+     * did*, and a value nobody names is a value nobody expected to move.
+     *
+     * @return array<string, mixed>
+     */
+    private static function seat(
+        int $hand = 4,
+        int $mainDeck = self::MAIN_DECK_SIZE - 4,
+        int $runeDeck = 12,
+        int $base = 0,
+        int $trash = 0,
+        int $points = 0,
+        bool $mulliganed = true,
+        bool $channelled = false,
+    ): array {
+        return [
+            'points' => $points,
+            'hand' => $hand,
+            'mainDeck' => $mainDeck,
+            'runeDeck' => $runeDeck,
+            'base' => $base,
+            'trash' => $trash,
+            // Rule 317.2.d empties every Rune Pool at the end of a turn, and 316.3 again on the
+            // way into a Main Phase, so a run that stops at either finds them empty.
+            'energy' => 0,
+            'power' => [],
+            'mulliganed' => $mulliganed,
+            'channelled' => $channelled,
+        ];
+    }
+
+    /** @return \Closure(): array<int, KeepHandPolicy> */
+    private static function keepBoth(): \Closure
+    {
+        return static fn (): array => [0 => new KeepHandPolicy(), 1 => new KeepHandPolicy()];
+    }
+
+    /** @return \Closure(): array{Deck, Deck} */
+    private static function decks(): \Closure
+    {
+        return static fn (): array => [self::buildDeck(0), self::buildDeck(1)];
+    }
+
+    /**
+     * The shape every list in `Resources/Decks/*.txt` has: a Legend, a Chosen Champion, three
+     * Battlefields, twelve runes and a main deck — **the same fixture as
+     * `RiftboundGameSetupTest::buildDeck()`**, on purpose.
+     *
+     * It is copied rather than shared because this slice writes tests and does not restructure the
+     * ones that pass; extracting it would edit two green test classes to save thirty lines. Should
+     * a third caller want it, that is the moment it becomes a fixture of its own.
+     */
+    private static function buildDeck(int $suffix): Deck
+    {
+        $deck = (new Deck())
+            ->setName("Scenario deck {$suffix}")
+            ->setGame((new Game())->setSlug('riftbound'))
+        ;
+
+        self::add($deck, 'main', self::MAIN_DECK_SIZE, "main-{$suffix}");
+        self::add($deck, 'rune', 6, "rune-fury-{$suffix}", 'fury');
+        self::add($deck, 'rune', 6, "rune-calm-{$suffix}", 'calm');
+
+        for ($i = 0; $i < 3; $i++) {
+            self::add($deck, 'battlefield', 1, "field-{$suffix}-{$i}");
+        }
+
+        self::add($deck, 'legend', 1, "legend-{$suffix}");
+        self::add($deck, 'champion', 1, "champion-{$suffix}");
+
+        return $deck;
+    }
+
+    private static function add(
+        Deck $deck,
+        string $section,
+        int $quantity,
+        string $originId,
+        ?string $domain = null,
+    ): void {
+        $card = (new CardRiftbound())->setName($originId);
+        $card->setOriginId($originId);
+        if ($domain !== null) {
+            $card->addDomain((new Domain())->setOriginId($domain)->setName(ucfirst($domain)));
+        }
+
+        $deck->addDeckCard(
+            (new DeckCard())->setCard($card)->setQuantity($quantity)->setSection($section),
+        );
+    }
+}
