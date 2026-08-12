@@ -47,8 +47,12 @@ final class RefusalCodeTest extends TestCase
             'AddedResourcesSpent',    // 164.2.b
             'CardNotOnBoard',         // 107.1.c
         ],
+        'src/Plugin/Riftbound/Game/Chain/ChainProcess.php' => [
+            'NoPriority',             // 312.1
+        ],
         'src/Plugin/Riftbound/Game/Turn/RiftboundTurnEngine.php' => [
             'WrongTurnPosition',      // 303
+            'ChainNotEmpty',          // 305
             'NobodyIsAwaited',        // 305
             'NotYourSeat',            // 316.5.b
         ],

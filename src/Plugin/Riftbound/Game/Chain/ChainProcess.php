@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Chain;
+
+use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\RefusalCode;
+
+/**
+ * **FEPR** — Finalize, Execute, Pass, Resolve (règles 337-340), comme **fonction pure d'un
+ * `Boardgame`**, exactement au même titre que `RiftboundTurnEngine` (voir son docblock `#pure`).
+ *
+ * ```
+ * 334. Whenever a Player takes one or more actions that incur Tasks they should refer to the
+ *      process of HOT FEPR: Handle Outstanding Tasks; then Finalize, Execute, Pass, Resolve.
+ * ```
+ *
+ * <a id="pas"></a>
+ * **Un pas se termine là où une fenêtre d'opportunité s'ouvre** (arbitrage Raulnet du 2026-08-12,
+ * `docs/tasks/task-02`), et c'est ce critère et non le nombre d'opérations qui découpe cette
+ * classe en quatre méthodes :
+ *
+ * | Méthode | Ce que ça fait | Ouvre une fenêtre ? |
+ * |---|---|---|
+ * | `finalize()` | 337 — le plus ancien item Pending finit d'être joué | non : 337.1.a, finaliser ne passe pas Priority |
+ * | *Execute* | 338 — le joueur prioritaire joue une Reaction… | **oui**, et c'est pourquoi elle n'est pas une méthode d'ici |
+ * | `passPriority()` | 338.1.b / 339 — …ou passe | **oui** : chaque pass est un pas, et une décision |
+ * | `resolve()` | 340 — le plus récent item Finalized résout | fin de la fenêtre |
+ *
+ * **Il n'y a pas de méthode `execute()`, et c'est le hors-périmètre le plus important de cette
+ * tranche.** L'étape 2 offre deux choses (338.1) : jouer une carte ou une capacité légalement
+ * timée, ou passer Priority. La seconde est ici ; la première **est** le Process of Play (349),
+ * que la task-03 apporte avec le premier producteur de la Chain. Une `execute()` qui ne saurait
+ * que passer serait un nom qui ment sur la moitié de sa règle.
+ *
+ * <a id="hors-perimetre"></a>
+ * **Trois branches du règlement sont nommées ici sans être écrites**, parce qu'aucune n'a de
+ * producteur — écarter est permis, écarter en silence ne l'est pas (`.agent/roadmap.md`) :
+ *
+ * - **337.2** — un **Unit**, un **Gear** ou une capacité qui **Add** résout dès sa finalisation.
+ *   Les deux premiers supposent la catégorie de la carte jouée (task-03) ; la troisième
+ *   n'atteint jamais cette classe du tout, la 429.2 la faisant résoudre **hors** de la Chain
+ *   (`AddAbilities` docblock `#chain`) ;
+ * - **340.1** — « *execute its game effects in their entirety* » : `resolve()` retire l'item et
+ *   n'exécute rien, faute d'`EffectExecutor` (task-04). C'est le no-op assumé de la tranche ;
+ * - **340.2.a** — le Focus passe au joueur suivant si la résolution a lieu pendant un Showdown.
+ *   Il n'y a ni Showdown ni Focus dans ce moteur (313.5, `PriorityAndFocus` `#focus-sans-producteur`).
+ */
+final readonly class ChainProcess
+{
+    /**
+     * RFT-GAME-016 — passer Priority est une **Command**, donc une ligne de `session_decisions`,
+     * jamais une absence de réponse.
+     *
+     * L'identifiant est nommé ici et n'a pas encore de consignateur : rien ne peut poser d'item
+     * sur la Chain en partie réelle avant la task-03, donc le chemin session ne l'atteint pas. Il
+     * est distinct du `pass` de la 305 (`RiftboundTurnEngine::PASS`) parce que ce sont deux règles
+     * différentes — l'une finit une phase, l'autre rend la parole à l'adversaire.
+     */
+    public const PASS_PRIORITY = 'chain:pass_priority';
+
+    /**
+     * **Étape 1 : Finalize** (337).
+     *
+     * 337.1 fait finaliser au contrôleur du **plus ancien** item Pending les étapes de son jeu,
+     * dans l'ordre où ils ont été ajoutés (337.1.b). Rend l'item finalisé, ou `null` s'il n'y en
+     * avait aucun à finaliser — ce qui est la question de la 337.4 et non une erreur.
+     *
+     * **Finaliser ne passe pas Priority** (337.1.a) : le seul mouvement de droit ici est celui de
+     * la 337.4, quand il ne reste plus rien à finaliser et que le processus passe à l'étape 2.
+     */
+    public function finalize(Boardgame $game): ?ChainItem
+    {
+        $item = $game->chain()->oldestPending();
+
+        if ($item === null) {
+            return null;
+        }
+
+        // 329.3 — l'item n'est plus Pending.
+        $item->finalize();
+
+        // 337.3 — il en reste : on revient à l'étape 1, donc l'appelant rappelle. Priority ne
+        // bouge pas (337.1.a).
+        if ($game->chain()->oldestPending() !== null) {
+            return $item;
+        }
+
+        // 337.4 / 312.2.c — plus rien à finaliser : le contrôleur du prochain item sur la Chain
+        // gagne Priority, et l'étape 2 s'ouvre. `top()` est ce « prochain item » : c'est celui qui
+        // résoudra (340.1), donc celui dont le contrôleur a quelque chose à défendre.
+        $game->grantPriorityTo($game->topChainItem()?->controllerIndex);
+
+        return $item;
+    }
+
+    /**
+     * **Étape 2 → 3 : le joueur prioritaire passe** (338.1.b, 339).
+     *
+     * 339.1 : quand tous les joueurs ont passé **d'affilée sans rien ajouter à la Chain**, on
+     * résout. Sinon 339.2 rend Priority au joueur suivant dans l'ordre du tour et on retourne à
+     * l'étape 2 — l'adversaire reçoit son opportunité, ce qui est la fenêtre que la découpe des
+     * pas fait exister (`#pas`).
+     *
+     * **Quand tout le monde a passé, personne ne détient plus Priority.** C'est ce qui rend
+     * `RiftboundTurnEngine::awaitedSeat()` juste sans un cas de plus : la Chain n'attend plus un
+     * siège, elle attend le moteur, qui doit appeler `resolve()`.
+     *
+     * @throws TurnRuleViolationException si le siège n'a pas Priority (312.1)
+     */
+    public function passPriority(Boardgame $game, int $seatIndex): void
+    {
+        $this->assertExecuting($game);
+
+        if (!$game->mayTakeDiscretionaryActions($seatIndex)) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 312.1: Priority is the singular exclusive right to act, and seat %d does not hold it (%s does).',
+                $seatIndex,
+                $game->priorityIndex() === null ? 'nobody' : sprintf('seat %d', $game->priorityIndex()),
+            ), '312.1', RefusalCode::NoPriority);
+        }
+
+        $game->chain()->recordPass();
+
+        // 339.1 — tous ont passé : plus personne n'a Priority, l'étape 4 revient au moteur.
+        // 339.2 — sinon, au joueur suivant dans l'ordre du tour (deux sièges : l'adversaire).
+        $game->grantPriorityTo($this->readyToResolve($game) ? null : 1 - $seatIndex);
+    }
+
+    /**
+     * 339.1 — tous les joueurs ont-ils passé d'affilée sans rien ajouter à la Chain ?
+     *
+     * Compté sur le nombre de sièges plutôt que sur deux, pour la raison que `Boardgame` donne à
+     * garder ses joueurs en liste : la 483.1 autorise des Modes à 3 et 4 joueurs, et « tous ont
+     * passé » y veut dire trois ou quatre passes.
+     */
+    public function readyToResolve(Boardgame $game): bool
+    {
+        return !$game->chainIsEmpty()
+            && $game->chain()->oldestPending() === null
+            && $game->chain()->passesInSequence() >= count($game->players());
+    }
+
+    /**
+     * **Étape 4 : Resolve** (340).
+     *
+     * 340.1 fait résoudre le **plus récent** item Finalized — LIFO, à l'inverse de la
+     * finalisation. Exécuter ses effets de jeu est la task-04 : cette méthode retire l'item et
+     * s'arrête là, ce qui est le no-op annoncé (`#hors-perimetre`).
+     *
+     * Ce qu'elle fait quand même, parce que c'est de la structure et non de l'effet :
+     *
+     * - **340.2** — la Chain est vide : on repart en Open State, et plus personne ne porte
+     *   Priority (`Boardgame::popChainItem()` s'en charge, avec le pourquoi) ;
+     * - **340.4** — il reste des items et aucun Pending : le contrôleur du plus récent gagne
+     *   Priority et l'étape 2 rouvre ;
+     * - **340.3** — il reste des Pending : l'appelant retourne à `finalize()`.
+     */
+    public function resolve(Boardgame $game): ?ChainItem
+    {
+        $item = $game->popChainItem();
+
+        // 340.4 — un item de moins, et la parole revient au contrôleur du suivant. 340.3 (des
+        // Pending subsistent) ne touche pas à Priority : c'est l'étape 1 qui reprend.
+        if (!$game->chainIsEmpty() && $game->chain()->oldestPending() === null) {
+            $game->grantPriorityTo($game->topChainItem()?->controllerIndex);
+        }
+
+        return $item;
+    }
+
+    /**
+     * L'étape 2 est-elle bien celle où l'on se trouve ?
+     *
+     * **Une `LogicException` et non un refus de règle**, à la différence de tout ce qui refuse une
+     * action de joueur : aucun joueur ne peut arriver ici, puisque la liste des actions offertes
+     * est construite par le moteur et ne contient `PASS_PRIORITY` que sur une Chain finalisée.
+     * Ce qui peut arriver ici, c'est du code moteur qui a sauté une étape — et un refus poli le
+     * ferait remonter jusqu'au navigateur comme si un joueur avait mal cliqué.
+     */
+    private function assertExecuting(Boardgame $game): void
+    {
+        if ($game->chainIsEmpty()) {
+            throw new \LogicException(
+                'Rule 338: there is no Chain to pass Priority on. Ending a phase is rule 305.',
+            );
+        }
+
+        if ($game->chain()->oldestPending() !== null) {
+            throw new \LogicException(
+                'Rule 337.3: a Chain Item is still Pending, so the process is at step 1, not step 2.',
+            );
+        }
+    }
+}

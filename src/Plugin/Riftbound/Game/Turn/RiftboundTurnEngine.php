@@ -86,11 +86,23 @@ final readonly class RiftboundTurnEngine
     /**
      * The seat the turn is waiting on, or `null` when the engine is the one who has to move.
      *
-     * **316.5.b is why this is the Turn Player and not "whoever has Priority".** In a Neutral Open
-     * state only the Turn Player may play spells or activate abilities; 312.2.a grants Priority on
-     * exactly that condition. The two agree here, and will stop agreeing the moment a Chain exists
-     * — at which point this method reads the Chain and not the turn, which is the change to make
-     * rather than a special case to add.
+     * <a id="ordre"></a>
+     * **It reads `Chain → Priority → the turn's task`, in that order** — the change
+     * `.agent/roadmap.md` announced, and it is a change of *reading*, not a special case bolted
+     * on. This method used to return the Turn Player because 316.5.b and 312.2.a agree in a
+     * Neutral Open state, and the whole point of that note was that they stop agreeing the moment
+     * a Chain exists.
+     *
+     * | The board says | Who is awaited | Rule |
+     * |---|---|---|
+     * | a Chain exists | whoever holds Priority — the Turn Player has no say in it | 309.1, 312.2.c/d |
+     * | …and nobody holds it | nobody: every player has passed, the engine must resolve | 339.1, 340 |
+     * | no Chain, an Outstanding Task | nobody: no player decides a task | 303, §12.12 |
+     * | no Chain, the Main Phase | the Turn Player, and now *because* 312.2.a says so | 312.2.a, 316.5.b |
+     *
+     * The last row is the one that looks unchanged and is not: it goes through
+     * `Boardgame::priorityIndex()` now, so the seat is the one the rules grant Priority to rather
+     * than the one whose turn it happens to be.
      */
     public function awaitedSeat(Boardgame $game): ?int
     {
@@ -98,7 +110,18 @@ final readonly class RiftboundTurnEngine
             return null;
         }
 
-        return TurnPosition::of($game)->task() === null ? $game->turnPlayerIndex() : null;
+        // 309.1 — a Chain exists, so the turn is in a Closed State: the question is no longer
+        // whose phase it is. `null` here is 339.1's "everyone has passed", which awaits the
+        // engine and not a seat.
+        if (!$game->chainIsEmpty()) {
+            return $game->priorityIndex();
+        }
+
+        if (TurnPosition::of($game)->task() !== null) {
+            return null;
+        }
+
+        return $game->priorityIndex();
     }
 
     /**
@@ -161,10 +184,24 @@ final readonly class RiftboundTurnEngine
      * phase. The session layer refuses across seats for the same reason it does at rule 117, and
      * this refusal is the engine's own so the simulator gets it too.
      *
+     * **And a phase does not end while a Chain exists**, which is the first half of 305 and is
+     * checked before anything else. It cannot fire today — nothing puts an item on the Chain until
+     * task-03 — and it is written now because the day something does, the seat holding Priority
+     * would otherwise be able to end the phase from inside a Closed State. Passing Priority on a
+     * Chain is `ChainProcess::passPriority()` (338.1.b), a different rule and a different action.
+     *
      * @throws TurnRuleViolationException
      */
     public function pass(Boardgame $game, int $seatIndex): TurnTaskOutcome
     {
+        if (!$game->chainIsEmpty()) {
+            throw new TurnRuleViolationException(
+                'Rule 305: a phase ends only when there are no items on the Chain.',
+                '305',
+                RefusalCode::ChainNotEmpty,
+            );
+        }
+
         $awaited = $this->awaitedSeat($game);
 
         if ($awaited === null) {

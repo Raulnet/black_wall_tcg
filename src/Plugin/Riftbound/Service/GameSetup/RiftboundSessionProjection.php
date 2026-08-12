@@ -132,7 +132,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
     private function turnState(Boardgame $board): array
     {
         return [
-            'closed' => $board->chain->count() > 0,
+            'closed' => $board->turnState()->isClosed(),
             'showdown' => null,
         ];
     }

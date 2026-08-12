@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game;
 
+use App\Plugin\Riftbound\Game\Chain\Chain;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
@@ -63,8 +65,19 @@ final class Boardgame implements \JsonSerializable
      * 1.6 added `floatingRunes` - see the property. Additive, and empty is the
      * truthful reading of a 1.5 payload: nothing could recycle a rune before
      * the Main Phase offered the action.
+     *
+     * 1.7 turned `chain` from a bare `Zone` into a `Chain` (its Zone, its
+     * ordered Chain Items, and rule 339.1's pass count), and added
+     * `priority`. A shape change on `chain`, hence a bump rather than a
+     * silent edit — and a stored 1.6 chain is DROPPED rather than migrated,
+     * for the same reason the 1.4 rune tally was: the field never had a
+     * producer, so no 1.6 payload can carry a non-empty one. `priority` is
+     * additive, and `{priority: null, focus: null}` is the truthful reading
+     * of a payload written before either right existed: rule 312.2.a hands
+     * Priority to the Turn Player from the position itself, so nothing was
+     * lost by nobody recording it.
      */
-    public const SCHEMA_VERSION = '1.6';
+    public const SCHEMA_VERSION = '1.7';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -72,7 +85,29 @@ final class Boardgame implements \JsonSerializable
     /** @var list<Battlefield> shared Battlefield Zone (rule 172) - count dictated by $mode, 2 for rule 485's 1v1 Duel. */
     private array $battlefields;
 
-    public readonly Zone $chain;
+    /**
+     * Rules 327-331 — the one Chain, empty for as long as no card is being
+     * played.
+     *
+     * **Private where it used to be a public `Zone`**, and the change is the
+     * point of this slice: rule 330's Chain is not a pile of cards but an
+     * ordered list of Chain Items, each carrying a controller and a
+     * Pending/Finalized status that the FEPR process reads (337-340). Keeping
+     * the reference to itself is also what makes 330.1 unbreakable — see
+     * `Chain`'s own docblock `#unique`.
+     */
+    private Chain $chain;
+
+    /**
+     * Rules 312-313 — who may act, and who holds the Showdown's permission.
+     *
+     * **Extracted rather than two fields here**, because the four laws of rule
+     * 311 belong in mutators and this class is already far past the ten-method
+     * guideline of `.agent/conventions.md`. What is left below is delegation:
+     * the rules live in `PriorityAndFocus`, the board only says which state it
+     * is in when the answer depends on the board (312.2.a and 313.5 both do).
+     */
+    private PriorityAndFocus $priority;
 
     private int $turnNumber = 1;
 
@@ -227,7 +262,8 @@ final class Boardgame implements \JsonSerializable
         $this->battlefields = $battlefields;
         $this->firstPlayerIndex = $firstPlayerIndex;
         $this->turnPlayerIndex = $firstPlayerIndex;
-        $this->chain = new Zone(ZoneId::Chain, ordered: true);
+        $this->chain = new Chain();
+        $this->priority = new PriorityAndFocus();
     }
 
     /**
@@ -306,7 +342,9 @@ final class Boardgame implements \JsonSerializable
      */
     public function allZones(): array
     {
-        $zones = [$this->chain];
+        // Rule 328 makes the Chain a Non-Board Zone, so a card being played is findable there
+        // while it waits - the Chain Items beside it are not cards and have no business here.
+        $zones = [$this->chain->zone];
         foreach ($this->players as $player) {
             array_push($zones, ...$player->zones());
         }
@@ -377,6 +415,157 @@ final class Boardgame implements \JsonSerializable
     {
         $this->currentPhase = $phase;
         $this->currentStep = $step;
+    }
+
+    /**
+     * Rule 310 — which of the four states the turn is in, **derived and never
+     * stored**.
+     *
+     * One line, and it is the whole reason `TurnState` is not a field: 309.1
+     * says "if a Chain exists", so the Open/Closed axis IS the length of the
+     * Chain. A stored copy could contradict it; this cannot. 308's other axis
+     * answers Neutral for now because this engine has no Showdown and no
+     * Combat (task-06), which is a truthful answer rather than a default —
+     * see `TurnState::producers()`.
+     */
+    public function turnState(): TurnState
+    {
+        return $this->chain->isEmpty() ? TurnState::NeutralOpen : TurnState::NeutralClosed;
+    }
+
+    /** Rule 330 — the Chain exists only while an item is on it, so "empty" and "no Chain" are one question. */
+    public function chainIsEmpty(): bool
+    {
+        return $this->chain->isEmpty();
+    }
+
+    /** Rule 330.2 — onto the existing Chain, which is the only one there is (`Chain` docblock `#unique`). */
+    public function pushChainItem(ChainItem $item): void
+    {
+        $this->chain->push($item);
+    }
+
+    /** Rules 340.1/340.4 — the newest item: the one that resolves next, and whose controller gains Priority. */
+    public function topChainItem(): ?ChainItem
+    {
+        return $this->chain->top();
+    }
+
+    /**
+     * Rule 340.1 — the newest Finalized item leaves the Chain to resolve.
+     *
+     * **Emptying the Chain drops Priority with it** (340.2: "play proceeds in
+     * an Open State"). Nobody carries a Closed State's Priority out into an
+     * Open one — 312.2.a hands it back to the Turn Player from the position
+     * itself, so a stored holder surviving here could only be a stale one
+     * contradicting the state.
+     */
+    public function popChainItem(): ?ChainItem
+    {
+        $item = $this->chain->pop();
+
+        if ($this->chain->isEmpty()) {
+            $this->priority->grantPriorityTo(null);
+        }
+
+        return $item;
+    }
+
+    /**
+     * The Chain itself — for the FEPR process (337-340), which is the only
+     * thing that walks its items.
+     *
+     * It is exposed rather than mirrored method by method because `ChainProcess`
+     * asks questions no other caller has ("the oldest Pending item", "how many
+     * players have passed in sequence") and each would otherwise become a
+     * delegation on a class that has too many already.
+     */
+    public function chain(): Chain
+    {
+        return $this->chain;
+    }
+
+    /**
+     * Rule 312 — the seat holding Priority, or `null` when nobody does (312.1.b).
+     *
+     * **Stored when the Chain moves it, derived when the position grants it.**
+     * 312.2.c/d shuffle Priority around a Chain in a way nothing can
+     * recompute, so it has to be recorded; 312.2.a, on the other hand, grants
+     * it to the Turn Player *because of where the turn is* — "when the turn is
+     * in a Neutral Open State during their Main Phase" — which is a fact about
+     * the board and would be a duplicate if written down. The two cannot
+     * disagree, because the stored one is cleared the moment the Chain empties
+     * (`popChainItem()`).
+     */
+    public function priorityIndex(): ?int
+    {
+        $held = $this->priority->priorityIndex();
+        if ($held !== null) {
+            return $held;
+        }
+
+        return $this->turnState() === TurnState::NeutralOpen && $this->currentPhase === Phase::Main
+            ? $this->turnPlayerIndex
+            : null;
+    }
+
+    /** Rule 312.3 — Priority is created if nobody has it, otherwise taken; `null` takes it from everyone. */
+    public function grantPriorityTo(?int $seatIndex): void
+    {
+        if ($seatIndex !== null) {
+            $this->player($seatIndex);
+        }
+
+        $this->priority->grantPriorityTo($seatIndex);
+    }
+
+    /**
+     * Rule 313 — the seat holding Focus, and **313.5 enforced on the way out**.
+     *
+     * In a Neutral State no player has Focus, so this answers `null` there
+     * whatever was recorded. Today that is every state this engine can reach
+     * (there is no Showdown until task-06), which is why the honest reading of
+     * this method is: nobody ever has Focus yet.
+     */
+    public function focusIndex(): ?int
+    {
+        return $this->turnState()->isNeutral() ? null : $this->priority->focusIndex();
+    }
+
+    /**
+     * Rule 313.2 — a seat gains Focus, and Priority with it.
+     *
+     * **Refused in a Neutral State, which is every state this engine has**:
+     * 313.5 does not say Focus is cleared there, it says no player has it, so
+     * granting one would be writing a state the rules forbid. The refusal is a
+     * `LogicException` and not a `RefusalCode` on purpose — no player action
+     * can reach it, only engine code that got ahead of task-06.
+     */
+    public function grantFocus(int $seatIndex): void
+    {
+        $this->player($seatIndex);
+
+        if ($this->turnState()->isNeutral()) {
+            throw new \LogicException(sprintf(
+                'Rule 313.5: no player has Focus in a %s state.',
+                $this->turnState()->value,
+            ));
+        }
+
+        $this->priority->gainFocus($seatIndex);
+    }
+
+    /**
+     * Rule 313.4 / 312.1.a — may this seat take a Discretionary Action, as far
+     * as Priority and Focus are concerned?
+     *
+     * Focus alone never suffices (313.4), which is why this reads Priority and
+     * only Priority. Timing (309.1.a) and cost (444) are other refusals, in
+     * other places.
+     */
+    public function mayTakeDiscretionaryActions(int $seatIndex): bool
+    {
+        return $this->priorityIndex() === $seatIndex;
     }
 
     /**
@@ -718,6 +907,9 @@ final class Boardgame implements \JsonSerializable
             'players' => $this->players,
             'battlefields' => $this->battlefields,
             'chain' => $this->chain,
+            // 312/313 — the two rights, together in one object because 313.2 binds them and a
+            // reader that got one without the other could not tell a legal state from a broken one.
+            'priority' => $this->priority,
             'turnNumber' => $this->turnNumber,
             'turnPlayerIndex' => $this->turnPlayerIndex,
             'firstPlayerIndex' => $this->firstPlayerIndex,
@@ -786,9 +978,13 @@ final class Boardgame implements \JsonSerializable
                 $game->recycledRunes[(int) $seatIndex][(string) $domain] = (int) $count;
             }
         }
-        foreach (Zone::fromArray($data['chain'])->cards() as $card) {
-            $game->chain->add($card);
-        }
+        // A 1.6 `chain` was a bare Zone and carried nothing - see SCHEMA_VERSION, and
+        // `Chain::fromArray()`, which reads that shape as the empty Chain it necessarily was.
+        $game->chain = Chain::fromArray($data['chain'] ?? []);
+        // Absent from a 1.6 payload, and "nobody holds either right" is the truthful reading:
+        // 312.2.a grants Priority from the position, so a state written before this field is a
+        // state where nothing had to be recorded.
+        $game->priority = PriorityAndFocus::fromArray($data['priority'] ?? []);
 
         return $game;
     }

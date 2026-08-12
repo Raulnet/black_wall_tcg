@@ -7,6 +7,9 @@ namespace App\Tests\Plugin\Riftbound\Game;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\GameMode;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Player;
@@ -72,7 +75,7 @@ final class BoardgameSerializationTest extends TestCase
         self::assertSame(1, $rebuilt->turnPlayerIndex());
         self::assertSame(Phase::Ending, $rebuilt->currentPhase());
         self::assertSame(Step::Expiration, $rebuilt->currentStep());
-        self::assertSame(1, $rebuilt->chain->count());
+        self::assertCount(2, $rebuilt->chain()->items());
 
         $payload = json_decode(json_encode($rebuilt, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame(Boardgame::SCHEMA_VERSION, $payload['schemaVersion']);
@@ -296,7 +299,14 @@ final class BoardgameSerializationTest extends TestCase
             rngSeed: 1234,
             rngOperationCounts: ['turn_order' => 1, 'shuffle:main_deck:0' => 1],
         );
-        $game->chain->add(new CardInstance('i-spell', 'ogn-001-010', 1, 1, ZoneId::Chain));
+        // Rule 328 makes the Chain both things at once: the card physically waits in its Zone
+        // while the Chain Item beside it carries what the FEPR process reads (329, 337-340).
+        // Both halves are populated so a round trip that dropped either one fails here.
+        $game->chain()->zone->add(new CardInstance('i-spell', 'ogn-001-010', 1, 1, ZoneId::Chain));
+        $game->pushChainItem(new ChainItem('i-spell', 1, ChainItemKind::Spell, ChainItemStatus::Finalized));
+        $game->pushChainItem(new ChainItem('i-ability', 0, ChainItemKind::Ability));
+        $game->chain()->recordPass();
+        $game->grantPriorityTo(1);
 
         // Turn 7 with player 1 to play. `turnNumber` has no setter by design, so the only way
         // there is to play the turns. The resources are set afterwards out of order-independence

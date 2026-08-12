@@ -283,10 +283,35 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
       combat ; « une seule fois par battlefield par tour » est donc structurel — le Scoring Step
       passe une fois. Le jour où Conquer arrive, il faut un ensemble des battlefields déjà scorés
       ce tour **sur `Boardgame`**, et rien d'autre ne tombera en panne pour le signaler.
-- [ ] Priorité et chaîne (309-313, 325). C'est ce qui transformera `awaitedSeat()` : il rend le
-      joueur actif parce que 316.5.b et 312.2.a se confondent en Neutral Open, et les deux cesseront
-      de se confondre dès qu'une chaîne existera. Lire la chaîne plutôt que le tour est le
-      changement à faire, pas un cas particulier à ajouter.
+- [x] Priorité et chaîne (309-313, 325-331) — **le modèle d'état, et `awaitedSeat()` avec lui**.
+      Le changement annoncé ici est fait et il a bien été un changement de *lecture* :
+      `Chain → Priority → tâche du tour`, dans cet ordre, au lieu de « rend le joueur actif parce
+      que 316.5.b et 312.2.a se confondent en Neutral Open ». La Chain est une liste ordonnée de
+      `ChainItem` (statut Pending/Finalized, 329) sur `Boardgame`, unique par construction (330.1) ;
+      Open/Closed s'en **dérive** (`TurnState`, 310) et n'est jamais stocké ; Priority et Focus sont
+      deux droits distincts dont les quatre lois de la 311 vivent dans les mutateurs de
+      `PriorityAndFocus` (313.2 à 313.5), et le cycle FEPR (337-340) tourne sur `ChainProcess`.
+
+      **Ce que ça ne fait pas, et qui n'est pas un oubli** : rien ne pose d'item sur la Chain en
+      partie réelle. Le premier producteur est le Process of Play (349, task-03), et jusque-là la
+      Chain est vide dans toute partie — ce qui rend la tranche testable en unitaire seulement,
+      comme prévu.
+- [ ] Ce que la Chain attend de ses producteurs, nommé pendant l'écriture pour ne pas le
+      redécouvrir :
+      - **337.2** — un Unit, un Gear ou une capacité qui `[Add]` résout dès sa finalisation. Les
+        deux premiers supposent la catégorie de la carte jouée (task-03) ; la troisième n'atteint
+        jamais la Chain, la 429.2 la faisant résoudre à côté (`AddAbilities` docblock `#chain`).
+      - **338.1.a** — jouer une carte ou une capacité légalement timée depuis l'étape Execute. Il
+        n'y a donc pas de méthode `execute()` sur `ChainProcess` : elle ne saurait faire que la
+        moitié de sa règle. C'est aussi ce qui manque au code de refus `not_a_reaction` (309.1.a,
+        338.1.a.2) pour exister — un code sans site est refusé par `RefusalCodeTest`.
+      - **340.1** — exécuter les effets de l'item qui résout (`EffectExecutor`, task-04).
+      - **340.2.a** — le Focus passe au joueur suivant si la résolution a lieu pendant un Showdown
+        (task-06). Le Focus n'a aucun producteur tant que la 313.5 fait de tout état un Neutral
+        State.
+      - **`PASS_PRIORITY` dans `session_decisions`** — l'identifiant est nommé
+        (`ChainProcess::PASS_PRIORITY`, RFT-GAME-016) et le chemin session ne l'atteint pas encore,
+        faute d'item à poser sur la Chain.
 
 ### Ce qu'une relecture externe du tour a ajouté
 

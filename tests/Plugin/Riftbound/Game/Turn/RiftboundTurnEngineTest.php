@@ -16,6 +16,8 @@ use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -319,6 +321,60 @@ final class RiftboundTurnEngineTest extends TestCase
 
         self::assertSame(RefusalCode::NotYourSeat->value, $refusal->refusalCode);
         self::assertSame('316.5.b', $refusal->rule);
+    }
+
+    /**
+     * **The change the roadmap announced: `awaitedSeat()` reads the Chain before the turn.**
+     *
+     * 316.5.b and 312.2.a agree in a Neutral Open state, which is why this method could return the
+     * Turn Player and be right by coincidence. A Chain ends the coincidence — 309.1 puts the turn
+     * in a Closed State, where the Turn Player has no particular say and the seat that matters is
+     * the one holding Priority (312.2.c/d).
+     */
+    public function test_a_chain_makes_the_awaited_seat_the_one_with_priority(): void
+    {
+        $game = $this->board();
+        $game->setPhase(Phase::Main);
+        $engine = $this->engine();
+        self::assertSame(0, $engine->awaitedSeat($game), 'rule 316.5.b, avant toute Chain');
+
+        $game->pushChainItem(new ChainItem('i-spell', 0, ChainItemKind::Spell));
+        $game->grantPriorityTo(1);
+
+        self::assertSame(1, $engine->awaitedSeat($game), 'rules 309.1 / 312.2.d');
+        self::assertNull($engine->outstanding($game), 'la Chain n’est pas une tâche du tour');
+    }
+
+    /** 339.1 — tous ont passé : la Chain n'attend plus un siège mais le moteur, qui doit résoudre. */
+    public function test_a_chain_nobody_holds_priority_on_awaits_the_engine(): void
+    {
+        $game = $this->board();
+        $game->setPhase(Phase::Main);
+        $game->pushChainItem(new ChainItem('i-spell', 0, ChainItemKind::Spell));
+        $game->grantPriorityTo(null);
+
+        self::assertNull($this->engine()->awaitedSeat($game), 'rules 339.1 / 340');
+    }
+
+    /**
+     * Rule 305 — « *when there are no items on the Chain* » : la première moitié de la règle, qui
+     * n'avait rien à garder tant qu'aucune Chain n'existait.
+     *
+     * Le siège prioritaire est ici le Turn Player, donc le refus ne peut pas venir de la 316.5.b :
+     * ce que ce test isole, c'est qu'on ne ferme pas une phase par-dessus une fenêtre ouverte.
+     */
+    public function test_a_phase_cannot_end_while_a_chain_exists(): void
+    {
+        $game = $this->board();
+        $game->setPhase(Phase::Main);
+        $game->pushChainItem(new ChainItem('i-spell', 0, ChainItemKind::Spell));
+        $game->grantPriorityTo(0);
+
+        $refusal = $this->refusalOf(fn () => $this->engine()->pass($game, 0));
+
+        self::assertSame(RefusalCode::ChainNotEmpty->value, $refusal->refusalCode);
+        self::assertSame('305', $refusal->rule);
+        self::assertSame(Phase::Main, $game->currentPhase(), 'la phase n’a pas bougé');
     }
 
     /** Rule 303 — the phases of a turn are rigid, so a stale caller is refused rather than obeyed. */

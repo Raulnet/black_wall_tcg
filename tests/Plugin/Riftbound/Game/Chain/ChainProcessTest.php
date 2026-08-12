@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Game\Chain;
+
+use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Chain\ChainProcess;
+use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\TurnState;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * **Le cycle FEPR sur une Chain à un item** (337-340) — le tour complet que la tranche promet :
+ * finaliser, chaque siège reçoit son opportunité, un pass chacun, puis Resolve.
+ *
+ * Il se teste sur un `Boardgame` nu, sans session ni snapshot, parce que `ChainProcess` est une
+ * fonction pure du plateau comme `RiftboundTurnEngine` — c'est la contrainte iso qui rend une
+ * partie simulée et une partie réelle comparables.
+ *
+ * **Ce qu'aucun de ces tests ne prouve** : qu'une carte puisse arriver là. Rien ne pose d'item sur
+ * la Chain en partie réelle avant la task-03 ; les items sont donc montés à la main ici, ce qui
+ * est le seul producteur que cette tranche possède et qu'elle assume.
+ */
+final class ChainProcessTest extends TestCase
+{
+    /**
+     * Le cycle entier, pas à pas — et **chaque frontière de pas est une fenêtre d'opportunité**
+     * (arbitrage du 2026-08-12, `docs/tasks/task-02` « La découpe des pas »).
+     */
+    public function test_the_whole_cycle_on_a_one_item_chain(): void
+    {
+        $game = $this->gameWithAPendingSpellFrom(0);
+        $process = new ChainProcess();
+
+        // Étape 1 : Finalize (337.1). Personne n'avait Priority pendant qu'un item était Pending
+        // (337.1.a) ; une fois finalisé, la 337.4 la donne au contrôleur du prochain item.
+        self::assertNull($game->priorityIndex(), 'rule 337.1.a');
+        $finalized = $process->finalize($game);
+
+        self::assertSame('i-spell', $finalized?->instanceId);
+        self::assertFalse($finalized->isPending(), 'rule 329.3');
+        self::assertSame(0, $game->priorityIndex(), 'rule 337.4 / 312.2.c');
+        self::assertFalse($process->readyToResolve($game), 'personne n’a encore passé');
+
+        // Étape 2 → 3 : le contrôleur passe (338.1.b), l'adversaire reçoit son opportunité (339.2).
+        $process->passPriority($game, 0);
+        self::assertSame(1, $game->priorityIndex(), 'rule 339.2');
+        self::assertFalse($process->readyToResolve($game), 'un seul des deux a passé');
+
+        // L'adversaire passe à son tour : tous ont passé d'affilée (339.1).
+        $process->passPriority($game, 1);
+        self::assertTrue($process->readyToResolve($game), 'rule 339.1');
+        self::assertNull($game->priorityIndex(), 'plus personne n’attend : le moteur doit résoudre');
+
+        // Étape 4 : Resolve (340.1), puis 340.2 — la Chain est vide, on repart en Open State.
+        $resolved = $process->resolve($game);
+
+        self::assertSame('i-spell', $resolved?->instanceId);
+        self::assertTrue($game->chainIsEmpty());
+        self::assertSame(TurnState::NeutralOpen, $game->turnState(), 'rule 340.2');
+    }
+
+    /**
+     * 337.3 puis 337.4 — deux items Pending se finalisent dans l'ordre où ils ont été ajoutés
+     * (337.1.b), et **Priority ne bouge qu'à la fin** (337.1.a).
+     */
+    public function test_pending_items_are_finalized_oldest_first_without_passing_priority(): void
+    {
+        $game = $this->gameWithAPendingSpellFrom(0);
+        $game->pushChainItem(new ChainItem('i-reaction', 1, ChainItemKind::Spell));
+        $process = new ChainProcess();
+
+        self::assertSame('i-spell', $process->finalize($game)?->instanceId, 'rule 337.1.b');
+        self::assertNull($game->priorityIndex(), 'rule 337.1.a / 337.3 — il reste du Pending');
+
+        self::assertSame('i-reaction', $process->finalize($game)->instanceId);
+        // 337.4 : le « prochain item sur la Chain » est le plus récent, celui qui résoudra.
+        self::assertSame(1, $game->priorityIndex(), 'rule 337.4');
+
+        self::assertNull($process->finalize($game), 'plus rien à finaliser');
+    }
+
+    /**
+     * 340.4 — la Chain n'est pas vide après une résolution : le contrôleur du **nouveau** plus
+     * récent item gagne Priority, et l'étape 2 rouvre pour lui.
+     */
+    public function test_resolving_reopens_execute_for_the_next_item(): void
+    {
+        $game = $this->gameWithAPendingSpellFrom(0);
+        $game->pushChainItem(new ChainItem('i-reaction', 1, ChainItemKind::Spell));
+        $process = new ChainProcess();
+        $process->finalize($game);
+        $process->finalize($game);
+        $process->passPriority($game, 1);
+        $process->passPriority($game, 0);
+
+        $process->resolve($game);
+
+        self::assertFalse($game->chainIsEmpty(), 'rule 340.3/340.4 — il reste le premier sort');
+        self::assertSame(0, $game->priorityIndex(), 'rule 340.4');
+        self::assertSame(0, $game->chain()->passesInSequence(), 'les passes portaient sur l’item résolu');
+    }
+
+    /** 312.1 — passer Priority sans l'avoir est refusé, et le refus porte son code. */
+    public function test_a_seat_without_priority_cannot_pass_it(): void
+    {
+        $game = $this->gameWithAPendingSpellFrom(0);
+        $process = new ChainProcess();
+        $process->finalize($game);
+
+        try {
+            $process->passPriority($game, 1);
+            self::fail('rule 312.1 aurait dû refuser');
+        } catch (TurnRuleViolationException $e) {
+            self::assertSame(RefusalCode::NoPriority->value, $e->refusalCode);
+            self::assertSame('312.1', $e->rule);
+        }
+    }
+
+    /** 312.1.b — pendant qu'un item est Pending, personne n'a Priority, donc personne ne la passe. */
+    public function test_nobody_can_pass_while_an_item_is_still_pending(): void
+    {
+        $game = $this->gameWithAPendingSpellFrom(0);
+
+        $this->expectException(\LogicException::class);
+
+        (new ChainProcess())->passPriority($game, 0);
+    }
+
+    /**
+     * 338 — il n'y a pas de Priority à passer sans Chain, et **c'est une erreur de moteur, pas un
+     * refus de joueur** : finir une phase est la 305, une autre règle et une autre action.
+     */
+    public function test_passing_priority_without_a_chain_is_engine_misuse(): void
+    {
+        $game = Boardgame::newDuel('m-fepr', 'Alice', 'Bo', rngSeed: 340);
+        $game->setPhase(Phase::Main);
+
+        $this->expectException(\LogicException::class);
+
+        (new ChainProcess())->passPriority($game, $game->turnPlayerIndex());
+    }
+
+    /** Un plateau en Main Phase avec un sort Pending du siège demandé, prêt pour l'étape 1. */
+    private function gameWithAPendingSpellFrom(int $controllerIndex): Boardgame
+    {
+        $game = Boardgame::newDuel('m-fepr', 'Alice', 'Bo', rngSeed: 340, firstPlayerIndex: 0);
+        $game->setPhase(Phase::Main);
+        $game->pushChainItem(new ChainItem('i-spell', $controllerIndex, ChainItemKind::Spell));
+        // 337.1.a — finaliser ne passe pas Priority, et la 312.2.a ne s'applique plus : le tour
+        // est en Closed State dès que l'item est là.
+        $game->grantPriorityTo(null);
+
+        return $game;
+    }
+}

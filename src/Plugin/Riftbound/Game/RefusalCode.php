@@ -95,6 +95,30 @@ enum RefusalCode: string
     case CardNotOnBoard = 'card_not_on_board';
 
     /**
+     * 305 — une Chain existe, donc la phase ne peut pas se terminer.
+     *
+     * La 305 conditionne la fin d'une phase à « *when there are no items on the Chain* », et la
+     * 331.1.a/309.1.a disent la même chose pour tout le reste : en Closed State, par défaut, rien
+     * ne se joue hors Reaction. C'est le refus qui distingue « je ne fais rien de plus » de « je
+     * ferme une fenêtre que l'adversaire n'a pas encore eue ».
+     */
+    case ChainNotEmpty = 'chain_not_empty';
+
+    /**
+     * 312.1 — ce siège ne détient pas Priority, donc il ne peut pas la passer.
+     *
+     * « *The singular exclusive right to take Discretionary Actions* » : le refus couvre les deux
+     * façons de ne pas l'avoir — personne ne l'a (312.1.b, pendant qu'un item est en cours de
+     * finalisation) ou c'est l'adversaire qui l'a. Une seule question, donc un seul code ; le
+     * message dit lequel des deux.
+     *
+     * **Distinct de `NotYourSeat`**, qui répond d'une phase (316.5.b) ou d'un Mulligan (117) :
+     * Priority se déplace *pendant* une phase et revient à l'adversaire sur la Chain, si bien
+     * qu'un siège peut être refusé ici en étant parfaitement chez lui.
+     */
+    case NoPriority = 'no_priority';
+
+    /**
      * 303 / 305 — rien n'attend un joueur : une tâche imposée attend le moteur, ou la partie est
      * finie.
      *
