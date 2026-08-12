@@ -75,6 +75,11 @@ d'origine. Les Spells attendent la task-04 : leur résolution EST un effet.
   activer. Quand plusieurs combinaisons produisent le même paiement, c'est un choix du
   joueur → producteur d'`AwaitingKind::Pay` ; quand une seule existe, le moteur l'applique
   sans pas (règle du §1).
+- **Activer une capacité `[Add]` pendant un paiement n'ouvre aucune fenêtre** (429.2) —
+  même quand elle porte `[Reaction]`, keyword qui n'étend que son timing d'activation
+  (`Dragonsoul Sage`, unl-093-219). L'activation reste à l'intérieur du pas en cours :
+  payer `Get Excited!` en épuisant deux runes et un Seal est UN pas, quel que soit le
+  nombre de sources activées.
 - Un CPU paye via une politique nommée (task-07) ; première politique : la combinaison qui
   laisse le plus de runes prêtes.
 - Le Rune Pool se vide à l'entrée en Main Phase (167) — tâche du tour à écrire, avant le

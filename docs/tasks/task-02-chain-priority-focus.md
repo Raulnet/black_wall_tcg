@@ -102,6 +102,16 @@ au milieu d'une tâche imposée.** Il remplace le critère « l'état intermédi
   channelée » entrera en file **après** la tâche complète (les deux runes), jamais entre
   les deux. C'est le prix du verdict, écrit ici pour qu'il soit relu le jour où un tel
   trigger apparaît dans le corpus — le rouvrir sera une conversation, pas un accident.
+- **Aucun ajout de ressources n'ouvre jamais de fenêtre** (429.2, précisé par Raulnet le
+  2026-08-12) — et le piège à ne pas coder est la carte qui porte `[Reaction]` **sur** sa
+  capacité `[Add]` : `Dragonsoul Sage` (unl-093-219, « *Abilities that add resources
+  can't be reacted to* », le rappel est imprimé sur la carte). Le keyword dit **quand**
+  on peut l'activer — même en Closed State, typiquement pour payer une Reaction ; la
+  429.2 dit ce qui se passe **ensuite** : résolution immédiate, hors Chain, personne ne
+  peut y réagir, ni Priority ni Focus ne bougent. Les deux sont orthogonaux : implémenter
+  « keyword Reaction ⇒ passe par la Chain avec fenêtre » serait faux pour toute cette
+  famille (runes, Seals, Dragonsoul Sage). Un `[Add]` n'est donc **jamais** une frontière
+  de pas à lui seul, quel que soit son timing d'activation.
 
 ## Décisions ouvertes ⚖️
 
@@ -113,7 +123,8 @@ au milieu d'une tâche imposée.** Il remplace le critère « l'état intermédi
 
 - Unitaires : les quatre lois de la 311 (chacune son test) ; Open↔Closed suit exactement
   la Chain ; une seconde Chain est impossible ; `[Add]` ne crée pas de Chain et ne déplace
-  ni Priority ni Focus.
+  ni Priority ni Focus — **y compris quand la capacité porte le keyword `[Reaction]`**
+  (`Dragonsoul Sage`, unl-093-219 : activable en Closed State, résolue immédiatement).
 - `awaitedSeat()` : mêmes réponses qu'avant sur Chain vide (aucune régression sur les
   tests du moteur de tour), et le siège prioritaire quand la Chain porte un item.
 - Un pass est visible dans `session_decisions` avec son `kind` et son siège.
