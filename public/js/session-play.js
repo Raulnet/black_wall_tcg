@@ -15,6 +15,21 @@
  * a su interpréter. Tout ce qui demande de savoir ce qu'est une carte vient de `projection` ;
  * le reste vient encore de `state`, et doit finir par le quitter.
  *
+ * **DEUX CONTRATS TIENNENT TOUTE LA BOUCLE**, et ils sont écrits ailleurs pour qu'on puisse les
+ * lire sans traverser mille lignes de peinture de plateau :
+ *
+ *  - `session-command.js` — le **cycle d'une Command**. Tout ce qui part vers le moteur y passe :
+ *    envoi, garde du double envoi, et quatre réponses possibles (`accepted`, `refused`, `stale`,
+ *    `failed`). Ce fichier ne fait plus que réagir à laquelle est revenue.
+ *  - `session-ux.js` — l'**état de présentation**. Il traduit `awaiting.kind` en mode
+ *    d'interaction et ne juge aucune légalité. Il dit dans quoi l'écran est, jamais ce qui est
+ *    jouable — ça, c'est `legalActions`, et rien d'autre.
+ *
+ * Ce qui en découle et qu'il ne faut pas défaire : **un refus ne recharge pas l'état** (un `422`
+ * n'a rien écrit — on revient à la projection qu'on a déjà, avec la phrase du code), tandis qu'un
+ * **conflit le recharge en silence** (un `409` veut dire que la partie a bougé sans nous, ce qui
+ * n'est pas une faute du joueur et n'a donc pas à lui être annoncé).
+ *
  * CE QUE LE SNAPSHOT NE DIT PAS, et qui manque au plateau :
  *
  *  1. **Rune ou permanent — RÉSOLU, et pas dans ce fichier.** 107.1.c met les deux dans la
@@ -35,9 +50,11 @@
 
 import { PlayerHand } from './hand.js';
 import { bindKey } from './keys.js';
+import { CommandChannel, Outcome, phraseFor } from './session-command.js';
 import { closeMulligan, renderMulligan } from './session-mulligan.js';
 import { clear as clearTurn, renderResume, renderStep, renderTurnActions } from './session-turn.js';
 import { refreshJournal } from './session-journal.js';
+import { UxMachine, UxState } from './session-ux.js';
 
 const CARD_IMAGE = '/images/game/riftbound/cards/';
 
@@ -81,13 +98,39 @@ const hands = {
 };
 
 /**
- * Le dernier `GET /state` rendu — la source des identifiants d'action que les gestes rejouent.
+ * Le dernier `GET /state` rendu — **la dernière projection autoritaire**, au sens du cycle de
+ * Command : c'est elle qu'on ré-affiche quand une Command est refusée, et c'est d'elle que les
+ * gestes tirent les identifiants d'action qu'ils rejouent.
  *
- * Déclaré AVANT les branchements ci-dessous et pas à côté de `render()` : un `let` reste dans sa
+ * Son `meta` est gardé à côté, et pas par confort : `renderMulligan` s'en sert pour refuser de
+ * décider depuis un état antérieur (`seq !== latestSequence`). Re-présenter sans lui rouvrirait
+ * la modale sur une décision déjà prise.
+ *
+ * Déclarés AVANT les branchements ci-dessous et pas à côté de `render()` : un `let` reste dans sa
  * zone morte jusqu'à son exécution, et un gestionnaire qui la lirait trop tôt lèverait plutôt que
  * de valoir `null`.
  */
 let latest = null;
+let latestMeta = null;
+
+/**
+ * Le canal des Commands et l'état de présentation — un seul de chacun pour toute la page.
+ *
+ * Un canal par module aurait laissé le bandeau et la modale poster en même temps, ce qui est
+ * précisément ce que le garde du double envoi existe pour empêcher.
+ */
+const channel = new CommandChannel();
+const ux = new UxMachine();
+
+/**
+ * La boucle de pas tourne-t-elle déjà ?
+ *
+ * Distinct de `ux` à dessein : l'état UX dit ce que le JOUEUR peut faire, ce drapeau dit ce que
+ * l'ÉCRAN est en train de faire tout seul. Sans lui, un double-clic sur « Tour suivant »
+ * lancerait deux boucles qui dérouleraient la partie deux fois plus vite, chacune croyant animer
+ * ce qu'elle a demandé.
+ */
+let driving = false;
 
 bindRuneSort();
 bindBoardGestures();
@@ -219,9 +262,19 @@ document.getElementById('board-summary')?.addEventListener('change', (event) => 
     document.getElementById('board-state').classList.toggle('is-visible', event.target.checked);
 });
 
+/*
+ * `GET /state` — le seul chemin par lequel un état atteint l'écran.
+ *
+ * Ce n'est PAS une Command : rien n'est écrit, donc rien à garder contre un double envoi et aucun
+ * `seq` à faire vieillir. Elle emprunte tout de même la table de phrases du cycle, parce qu'un
+ * `NO_SNAPSHOT` est un code fermé comme les autres et que deux tables donneraient deux français
+ * pour un même refus.
+ *
+ * Un chargement réussi **efface la boîte** : le message qui y était décrivait un état qu'on vient
+ * de remplacer. C'est ce qui fait qu'une phrase de refus disparaît au coup suivant sans que
+ * personne n'ait à la ranger.
+ */
 async function load(board) {
-    const box = board.parentElement.querySelector('[data-board-error]');
-
     try {
         const response = await fetch(board.dataset.stateUrl, {
             headers: { Accept: 'application/json' },
@@ -229,10 +282,10 @@ async function load(board) {
         const body = await response.json();
 
         if (!response.ok || !body.success) {
-            throw new Error(body?.error?.message ?? 'This game has no readable state.');
+            throw new Error(phraseFor(body?.error));
         }
 
-        box.hidden = true;
+        notice(null);
         render(body.data, body.meta);
         // Après le plateau, jamais avant : la modale se pose par-dessus un état déjà rendu, de
         // sorte que refuser une décision laisse quelque chose de lisible derrière elle.
@@ -241,8 +294,8 @@ async function load(board) {
 
         return body.data;
     } catch (error) {
-        box.textContent = error.message;
-        box.hidden = false;
+        notice(error.message);
+        ux.to(UxState.Blocked);
 
         return null;
     }
@@ -269,18 +322,60 @@ async function load(board) {
  *    terminant que par épuisement des decks.
  */
 async function drive() {
+    if (driving) {
+        // Une boucle tourne déjà : la relancer déroulerait la partie deux fois de front. Le geste
+        // tombe sans message — il n'y a rien à annoncer, ce qu'il demandait est en cours.
+        return;
+    }
+
+    driving = true;
+
+    try {
+        await run();
+    } finally {
+        // Dans un `finally` : une boucle qui lèverait laisserait sinon l'écran définitivement
+        // incapable de redemander un pas, sans que rien ne dise pourquoi.
+        driving = false;
+    }
+}
+
+async function run() {
     for (let guard = 0; guard < MAX_STEPS; guard++) {
         const data = await load(board);
-        if (!data?.projection?.advance) {
+        if (ux.is(UxState.Blocked) || !data?.projection?.advance) {
+            // Bloqué : l'écran ne sait pas rendre ce qu'on lui sert, et continuer à demander des
+            // pas martèlerait le serveur en aggravant ce qu'il ne sait déjà pas montrer.
             return;
         }
 
-        const step = await advance(data.projection.seq);
-        if (step === null) {
-            // Refusé, ou plus rien à faire : `load` a déjà affiché la raison le cas échéant.
+        ux.to(UxState.WaitingServer);
+        const result = await advance(data.projection.seq);
+
+        if (result.outcome === Outcome.Stale) {
+            await resync();
+
             return;
         }
 
+        if (result.outcome !== Outcome.Accepted) {
+            // Un refus de règle (un siège CPU sans comportement, par exemple) ou une panne : la
+            // boucle s'arrête et le dit. `dropped` passe par ici aussi — une autre Command est en
+            // vol, et c'est elle qui rendra la main, donc rien à annoncer.
+            stop(result);
+
+            return;
+        }
+
+        const step = result.data.step;
+        if (!step) {
+            // `projection.advance` disait qu'il en restait un et le moteur n'avait rien à faire :
+            // l'écran était en retard d'un état. On s'arrête plutôt que de boucler à vide.
+            ux.restore();
+
+            return;
+        }
+
+        ux.to(UxState.Animating);
         renderStep(turnHost(), step);
 
         if (step.endsTurn) {
@@ -292,39 +387,53 @@ async function drive() {
 
         await pause(STEP_PAUSE);
     }
+
+    // La borne est atteinte : un tour en compte huit positions, donc on n'arrive ici que si un pas
+    // a cessé de faire avancer le tour. On rend l'écran au joueur plutôt que de le laisser figé sur
+    // `animating` — un plateau inerte sans raison serait un second défaut par-dessus le premier.
+    ux.restore();
 }
 
 /*
- * Un pas, demandé au moteur.
+ * Un pas, demandé au moteur — une Command, donc le canal et rien d'autre.
  *
  * `seq` vient de la projection qu'on a sous les yeux, jamais d'un compteur local : deux onglets
  * ouverts sur la même partie recevraient sinon deux boucles qui la dérouleraient deux fois plus
- * vite. Un numéro périmé reçoit un 409, et on s'arrête — l'écran est en retard, et le prochain
- * `GET /state` le remettra d'aplomb.
+ * vite. Un numéro périmé reçoit un `409`, que l'appelant traite en resynchronisant — l'écran est
+ * en retard, ce n'est pas une faute du joueur et ça n'a pas à lui être annoncé.
  */
-async function advance(seq) {
-    const host = turnHost();
-    const box = board.parentElement.querySelector('[data-board-error]');
+function advance(seq) {
+    return channel.send(turnHost().dataset.advanceUrl, { seq });
+}
 
-    try {
-        const response = await fetch(host.dataset.advanceUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ seq }),
-        });
-        const body = await response.json();
+/*
+ * La fin d'une boucle qui n'a pas abouti.
+ *
+ * `dropped` n'est pas une panne — une autre Command est en vol — donc il ne laisse ni message ni
+ * état bloqué : l'écran revient à ce que la projection disait et attend la réponse de l'autre.
+ */
+function stop(result) {
+    if (result.outcome === Outcome.Dropped) {
+        ux.restore();
 
-        if (!response.ok || !body.success) {
-            throw new Error(body?.error?.message ?? 'La partie n’a pas pu avancer.');
-        }
-
-        return body.data.step;
-    } catch (error) {
-        box.textContent = error.message;
-        box.hidden = false;
-
-        return null;
+        return;
     }
+
+    notice(result.message);
+    ux.to(UxState.Blocked);
+}
+
+/*
+ * `409` — la partie a bougé sans nous.
+ *
+ * **Silencieux, et c'est le point** : ce n'est pas un refus, c'est un écran en retard d'un état.
+ * L'annoncer ferait porter au joueur une concurrence qu'il n'a pas provoquée — un second onglet,
+ * ou le moteur qui a avancé pendant qu'il lisait. On relit, on re-présente, et on ne reprend pas
+ * la boucle : si quelqu'un d'autre déroule cette partie, deux boucles la dérouleraient à deux.
+ */
+async function resync() {
+    notice(null);
+    await load(board);
 }
 
 /*
@@ -361,14 +470,23 @@ const AWAITING = {
     // chaque `GET /state` le ferait clignoter une fois par pas, puisque la boucle recharge l'état
     // entre deux. Il est repris par les deux autres entrées, qui ont quelque chose à mettre à sa
     // place, et par le gestionnaire d'erreur, qui n'a plus rien de vrai à y laisser.
-    none: (hosts) => closeMulligan(hosts.mulligan),
-    mulligan: (hosts, data, meta, act) => {
-        clearTurn(hosts.turn);
-        renderMulligan(hosts.mulligan, data, meta, (actionId) => act(hosts.mulligan, data, actionId));
+    none: {
+        state: UxState.Idle,
+        render: (hosts) => closeMulligan(hosts.mulligan),
     },
-    discretionary: (hosts, data, meta, act) => {
-        closeMulligan(hosts.mulligan);
-        renderTurnActions(hosts.turn, data, (actionId) => act(hosts.turn, data, actionId));
+    mulligan: {
+        state: UxState.ChoosingMulligan,
+        render: (hosts, data, meta, act) => {
+            clearTurn(hosts.turn);
+            renderMulligan(hosts.mulligan, data, meta, (id) => act(hosts.mulligan, data, id));
+        },
+    },
+    discretionary: {
+        state: UxState.ChoosingAction,
+        render: (hosts, data, meta, act) => {
+            closeMulligan(hosts.mulligan);
+            renderTurnActions(hosts.turn, data, (id) => act(hosts.turn, data, id));
+        },
     },
 };
 
@@ -379,24 +497,39 @@ function awaiting(data, meta) {
     };
     if (!hosts.mulligan || !hosts.turn) { return; }
 
-    const box = board.parentElement.querySelector('[data-board-error]');
-    const kind = data.projection?.awaiting?.kind ?? 'none';
+    const projection = data.projection ?? null;
+    const kind = projection?.awaiting?.kind ?? 'none';
 
     try {
-        const render = AWAITING[kind];
-        if (!render) {
+        // `Object.hasOwn` : un `kind` qui s'appellerait `constructor` trouverait sinon une valeur
+        // héritée d'`Object.prototype` et passerait pour une entrée connue. Une table fermée doit
+        // l'être jusqu'au bout, sans quoi le refus bruyant se contourne par un nom bien choisi.
+        const entry = Object.hasOwn(AWAITING, kind) ? AWAITING[kind] : null;
+        if (!entry) {
             throw new Error(
                 `Le moteur attend « ${kind} », que cet écran ne sait pas rendre. `
                 + 'Un repli silencieux masquerait un blocage de partie.',
             );
         }
 
-        render(hosts, data, meta, act);
+        // **La traduction, et rien de plus** : une attente adressée à un AUTRE siège laisse
+        // l'écran au repos. Ce n'est pas une légalité qu'on calcule — le moteur a déjà vidé
+        // `legalActions` pour qui n'est pas attendu, et les deux modules de décision referment
+        // d'eux-mêmes. C'est le mode d'interaction qu'on en tire, pas la permission.
+        ux.rest(addressed(projection) ? entry.state : UxState.Idle);
+        entry.render(hosts, data, meta, act);
     } catch (error) {
         close(hosts);
-        box.textContent = error.message;
-        box.hidden = false;
+        notice(error.message);
+        ux.to(UxState.Blocked);
     }
+}
+
+/** L'attente nous est-elle adressée ? `viewerSeat` est servi par le serveur, jamais déduit. */
+function addressed(projection) {
+    const awaited = projection?.awaiting ?? null;
+
+    return awaited !== null && awaited.seat === projection.viewerSeat;
 }
 
 function close(hosts) {
@@ -420,45 +553,107 @@ function journal(force = false) {
 }
 
 /*
- * Rejouer une action légale, puis **recharger l'état**.
+ * LE CYCLE D'UNE COMMAND, côté écran — le seul endroit d'où une action de joueur part.
  *
- * La réponse porte bien la nouvelle projection, et on ne s'en sert pas pour peindre le plateau :
- * `GET /state` reste le seul chemin par lequel un état atteint l'écran. Deux chemins donneraient
- * deux sérialisations du même plateau, dont une seule serait éprouvée — et celle de la réponse
- * d'action ne porte même pas `state`.
+ * ```
+ * geste → Command envoyée → WAITING_SERVER (double envoi impossible)
+ *    → 2xx : appliquer la nouvelle projection, montrer ce qui suit
+ *    → 422 : revenir à la dernière projection autoritaire + la phrase du code
+ *    → 409 : re-fetch silencieux, puis re-présentation
+ * ```
  *
- * `seq` vient de la projection qu'on a sous les yeux, pas d'un compteur local : c'est ce qui rend
- * le double-clic inoffensif, un numéro périmé recevant un 409 du serveur.
+ * **TROIS GARDES POUR TROIS QUESTIONS**, et ce n'est pas une redondance :
+ *
+ *  1. `ux.accepts()` — l'écran attend-il le joueur ? Un clic pendant l'animation d'un pas ou
+ *     pendant qu'une Command est en vol ne fait rien, et **ne dit rien** : un rejet d'interaction
+ *     annulable ne mérite pas de dialogue (UX §22).
+ *  2. `CommandChannel` — une Command est-elle déjà partie ? C'est le garde dur, celui qui tient
+ *     même si l'écran se trompe, et il est dans le canal parce que la boucle de pas y passe aussi.
+ *  3. `seq` — l'état d'où part le geste est-il encore le dernier ? C'est le serveur qui répond,
+ *     par un `409`, et c'est le seul des trois qui sache dire non à deux onglets.
+ *
+ * Les boutons désactivés ne sont **aucun** de ces gardes : ils en sont la moitié visible.
+ *
+ * **Un refus ne recharge plus l'état**, contrairement à ce que faisait la version précédente. Un
+ * `422` n'a rien écrit : la projection qu'on a sous les yeux EST la dernière autoritaire, et la
+ * relire coûterait un aller-retour pour recevoir ce qu'on a déjà. Le rechargement était là pour le
+ * `409`, qui a désormais son propre chemin.
  */
 async function act(host, data, actionId) {
-    const box = board.parentElement.querySelector('[data-board-error]');
-    host.querySelectorAll('button').forEach((button) => { button.disabled = true; });
-
-    try {
-        const response = await fetch(host.dataset.actionUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ seq: data.projection.seq, actionId }),
-        });
-        const body = await response.json();
-
-        if (!response.ok || !body.success) {
-            throw new Error(body?.error?.message ?? 'Cette action a été refusée.');
-        }
-    } catch (error) {
-        box.textContent = error.message;
-        box.hidden = false;
-
-        // Le rechargement a lieu même après un refus : un 409 veut dire que la partie a avancé
-        // sans nous, donc que l'écran est en retard. Le laisser tel quel afficherait des actions
-        // qui n'existent plus.
+    if (!ux.accepts()) {
+        return;
     }
 
-    // `drive` et non `load` : une action humaine débloque en général ce que le moteur doit faire
-    // ensuite — le mulligan de la machine, ou les cinq tâches du tour suivant. Recharger sans
-    // enchaîner laisserait l'écran sur un état que rien ne ferait avancer, et obligerait le
-    // joueur à recharger la page pour que la partie reprenne.
-    await drive();
+    ux.to(UxState.WaitingServer);
+    freeze(host);
+
+    const result = await channel.send(host.dataset.actionUrl, {
+        seq: data.projection.seq,
+        actionId,
+    });
+
+    if (result.outcome === Outcome.Accepted) {
+        // `drive` et non `load` : une action humaine débloque en général ce que le moteur doit
+        // faire ensuite — le mulligan de la machine, ou les cinq tâches du tour suivant.
+        // Recharger sans enchaîner laisserait l'écran sur un état que rien ne ferait avancer, et
+        // obligerait le joueur à recharger la page pour que la partie reprenne.
+        await drive();
+
+        return;
+    }
+
+    if (result.outcome === Outcome.Stale) {
+        await resync();
+
+        return;
+    }
+
+    if (result.outcome === Outcome.Refused) {
+        // La phrase du code, jamais le message du serveur : celui-ci est un texte de règle en
+        // anglais, destiné au journal. Puis on redonne l'écran tel qu'il était — rien n'a bougé
+        // côté moteur, donc les mêmes actions sont toujours offertes.
+        notice(result.message);
+        ux.restore();
+        represent();
+
+        return;
+    }
+
+    stop(result);
+}
+
+/*
+ * Re-présenter depuis la dernière projection autoritaire, **sans aller-retour**.
+ *
+ * C'est ce qui rend un refus vivable : les boutons gelés par l'envoi reviennent, la modale se
+ * repeint avec la sélection telle que le joueur l'avait faite, et il peut corriger. Le plateau,
+ * lui, n'est pas repeint — il n'a pas changé, et le repeindre ferait clignoter soixante nœuds pour
+ * annoncer que rien ne s'est passé.
+ */
+function represent() {
+    if (latest) {
+        awaiting(latest, latestMeta);
+    }
+}
+
+/** La moitié visible de WAITING_SERVER : ce qui a été cliqué ne peut plus l'être. */
+function freeze(host) {
+    host.querySelectorAll('button').forEach((button) => { button.disabled = true; });
+}
+
+/*
+ * Le seul endroit qui écrit dans la boîte d'erreur.
+ *
+ * **Un refus de règle et un écran cassé la partagent aujourd'hui**, et c'est un compromis assumé
+ * plutôt qu'un oubli : les distinguer demanderait un second composant de retour visuel, donc un
+ * pixel, donc la task-11. Ce qui les sépare déjà, c'est la durée — une phrase de refus s'efface au
+ * premier chargement d'état réussi, un écran bloqué reste bloqué.
+ */
+function notice(message) {
+    const box = board.parentElement.querySelector('[data-board-error]');
+
+    box.textContent = message ?? '';
+    box.hidden = !message;
 }
 
 function render(data, meta) {
@@ -466,7 +661,10 @@ function render(data, meta) {
 
     // Le dernier état servi, gardé pour les gestes du plateau : un clic doit pouvoir chercher
     // son action dans `legalActions` sans redemander l'état, et surtout sans en fabriquer une.
+    // Son `meta` l'accompagne, parce que re-présenter après un refus en a besoin — c'est lui qui
+    // dit si l'état affiché est bien le dernier.
     latest = data;
+    latestMeta = meta;
 
     header(data, meta);
 
@@ -889,6 +1087,13 @@ const runes = {
  * `preventDefault()` sur le menu contextuel, mais **seulement quand un geste s'applique** :
  * couper le clic droit partout sur la page prendrait à l'utilisateur son inspecteur et ses
  * raccourcis pour rien.
+ *
+ * **Un geste de plateau n'a pas de bouton à désactiver**, et c'est pourquoi le garde du double
+ * envoi ne pouvait pas vivre dans l'interface : deux clics rapides sur la même rune sont deux
+ * Commands identiques, dont la seconde partirait avec un `seq` déjà consommé. Ils s'arrêtent en
+ * amont — `act()` refuse tant que l'écran n'attend pas le joueur, et le canal refuse tant qu'une
+ * Command est en vol. Dans les deux cas, **rien ne s'affiche** : un clic sans effet sur une carte
+ * n'est pas une erreur du joueur, et lui ouvrir un dialogue le serait (UX §22).
  */
 function bindBoardGestures() {
     board.addEventListener('click', (event) => {
