@@ -1068,6 +1068,7 @@ const runes = {
  * |---|---|
  * | clic gauche sur une carte | 429.2 — l'épuiser pour ce qu'elle ajoute, ou la redresser |
  * | clic droit sur une rune | 164.2.b — la recycler |
+ * | clic sur une icône de domaine recyclé | reprendre la flottante de CE domaine |
  * | clic droit sur le deck de runes | reprendre la dernière rune flottante |
  *
  * **Le front ne décide d'aucune légalité, ici moins qu'ailleurs.** Un geste ne construit pas
@@ -1097,6 +1098,13 @@ const runes = {
  */
 function bindBoardGestures() {
     board.addEventListener('click', (event) => {
+        const chip = event.target.closest('[data-takeback-domain]');
+        if (chip) {
+            takebackOfDomain(chip.dataset.takebackDomain, chip.dataset.side);
+
+            return;
+        }
+
         const card = cardUnder(event);
         if (card) { playOn(['exhaust', 'ready'], card); }
     });
@@ -1147,6 +1155,19 @@ function playOn(verbs, instanceId) {
     }
 }
 
+/*
+ * La reprise par l'icône de domaine : la flottante de CE domaine, pas la dernière en date.
+ * Le serveur nomme les instances ; l'icône ne connaît qu'un domaine — le pont est la liste
+ * des flottantes de la projection, qui porte les deux.
+ */
+function takebackOfDomain(domain, side) {
+    const rune = runes[side]?.floating.find((candidate) => candidate.domains?.[0] === domain);
+    if (!rune) { return; }
+
+    const action = legalRuneActions('takeback').find((candidate) => candidate.instanceId === rune.instanceId);
+    if (action) { play(action.id); }
+}
+
 /** Les actions de rune que le SERVEUR a listées pour ce verbe, dans son ordre. */
 function legalRuneActions(verb) {
     const actions = latest?.projection?.legalActions ?? [];
@@ -1193,14 +1214,23 @@ function renderRunes(side) {
     stat(`[data-runes-exhausted="${side}"]`, `${exhausted}/${cards.length + floating.length}`);
 
     // Le deck de runes est l'endroit où l'on reprend une flottante : il doit se voir quand il y
-    // en a une, sinon le geste est un secret.
-    board.querySelector(`[data-pile="rune-deck"][data-side="${side}"]`)
-        ?.classList.toggle('has-floating', floating.length > 0);
+    // en a une, sinon le geste est un secret. La classe allume le liseré (app.css) et le title
+    // nomme le geste — un clic droit ne se devine pas, il se lit au survol.
+    const runeDeck = board.querySelector(`[data-pile="rune-deck"][data-side="${side}"]`);
+    runeDeck?.classList.toggle('has-floating', floating.length > 0);
+    if (floating.length > 0) {
+        runeDeck?.setAttribute('title', 'Clic droit : reprendre la dernière rune recyclée');
+    } else {
+        runeDeck?.removeAttribute('title');
+    }
 
     // 416 — un compte par domaine, servis par la projection dans l'ordre de l'identité de
     // domaine (103.1.b.2). Le JS ne choisit ni les domaines ni leur ordre : il les dessine.
+    // Une icône dont une flottante porte le domaine devient le bouton de SA reprise — c'est
+    // le geste que les joueurs tentent en premier, avant le clic droit sur le deck.
+    const takebackable = new Set(floating.map((rune) => rune.domains?.[0]).filter(Boolean));
     board.querySelector(`[data-runes-recycled="${side}"] [data-pair]`)
-        .replaceChildren(...recycled.map(tallyOfDomain));
+        .replaceChildren(...recycled.map((pair) => tallyOfDomain(pair, side, takebackable.has(pair.domain))));
 
     const button = board.querySelector(`[data-runes-sort="${side}"]`);
     button.classList.toggle('is-sorted', sort !== 'none');
@@ -1244,10 +1274,21 @@ function domainOf(card) {
  * différence du badge de `card/_domains.html.twig`, aucun libellé écrit ne suit le symbole,
  * donc rien ne nommerait le domaine à voix haute.
  */
-function tallyOfDomain({ domain, count }) {
+function tallyOfDomain({ domain, count }, side, actionable) {
     const node = document.createElement('span');
     node.className = `rb-runes__dom rb-domain--${domain}`;
     node.setAttribute('aria-label', `${domain} : ${count} recyclée(s)`);
+
+    // Actionnable seulement tant qu'une flottante de ce domaine existe : après (Power dépensé,
+    // rune enfouie), l'icône redevient un pur compteur — cliquer dessus ne trouve aucune action
+    // légale et ne doit pas le laisser croire.
+    if (actionable) {
+        node.classList.add('is-takebackable');
+        node.dataset.takebackDomain = domain;
+        node.dataset.side = side;
+        node.setAttribute('role', 'button');
+        node.setAttribute('title', 'Reprendre la rune recyclée de ce domaine');
+    }
 
     node.append(SYMBOLISED.includes(domain) ? symbol(domain) : initial(domain), span('rb-runes__n', String(count)));
 

@@ -573,3 +573,43 @@ body.is-chrome-hidden .rb-play-chrome {
 
 .rb-bp--top.is-turn    { --rb-turn-tint: var(--rb-info); }
 .rb-bp--bottom.is-turn { --rb-turn-tint: var(--rb-accent); }
+
+/* ----------------------------------------------------------------------------
+ * Plateau — deux correctifs relevés en jouant (2026-08-13).
+ * -------------------------------------------------------------------------- */
+
+/* Une rune couchée gardait 100 % de hauteur dans la rangée flexible : le thème
+   pose `.rb-bd__slot--flex .rb-bd__face--fill { height: 100%; }` (deux
+   sélecteurs), qui bat `.rb-bd__rune--exhausted { height: var(--bd-card-w); }`
+   (une classe). Couchée mais haute comme la case, l'aspect 7/5 la rendait 1,4×
+   plus large que la hauteur de case — douze couchées débordaient toute rangée.
+   SEULE la hauteur est redéfinie, à la valeur que le thème lui-même donne à la
+   couchée : la superposition de `layout()` (bornée à 60 %) redevient suffisante
+   dès que la carte a sa vraie taille. */
+.rb-bd__slot--flex .rb-bd__face--fill.rb-bd__rune--exhausted {
+    height: var(--bd-card-w);
+}
+
+/* Le deck de runes porte `has-floating` quand une rune recyclée est reprenable
+   (clic droit) — la classe existait, aucun style ne la dessinait, donc le geste
+   d'annulation était un secret. Les crochets d'angle sont le « celui-ci » du
+   système (§5.3) et `--rb-primary` son accent d'action : même vocabulaire que la
+   priorité, parce que c'est la même chose — « c'est ici qu'on peut agir ». Pas de
+   halo permanent (§2.5) : l'état est transitoire, il s'éteint quand le Power est
+   dépensé ou la rune reprise. */
+[data-pile="rune-deck"].has-floating {
+    outline: 1px solid var(--rb-primary);
+    outline-offset: -1px;
+    cursor: pointer;
+}
+
+/* L'icône d'un domaine recyclé devient le bouton de la reprise tant qu'une
+   flottante de ce domaine existe — c'est le geste que les joueurs tentent en
+   premier, avant le clic droit sur le deck. Même accent que lui : l'action
+   possible se dit en --rb-primary, et l'icône redevient un pur compteur quand la
+   classe tombe (Power dépensé, rune enfouie). */
+.rb-runes__dom.is-takebackable {
+    outline: 1px solid var(--rb-primary);
+    outline-offset: -1px;
+    cursor: pointer;
+}
