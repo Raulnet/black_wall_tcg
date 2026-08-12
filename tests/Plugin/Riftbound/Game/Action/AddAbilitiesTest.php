@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
-use App\Plugin\Riftbound\Game\Action\RuneAbilities;
+use App\Plugin\Riftbound\Game\Action\AddAbilities;
+use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -22,7 +23,7 @@ use PHPUnit\Framework\TestCase;
  * 3. **ce qui est repris et ce qui ne l'est pas** — une rune utilisée avant d'être recyclée est
  *    partie pour de bon, et c'est la seule chose que « flottante » veut dire.
  */
-final class RuneAbilitiesTest extends TestCase
+final class AddAbilitiesTest extends TestCase
 {
     private const RUNE = 'p0:rune:0';
 
@@ -30,7 +31,7 @@ final class RuneAbilitiesTest extends TestCase
     {
         $game = $this->gameWithARune();
 
-        (new RuneAbilities())->exhaust($game, 0, self::RUNE);
+        (new AddAbilities())->exhaust($game, 0, self::RUNE, $this->runeEnergy());
 
         self::assertSame(1, $game->player(0)->energy(), 'rule 164.2.a');
         self::assertTrue($game->player(0)->base->find(self::RUNE)?->isExhausted());
@@ -39,22 +40,22 @@ final class RuneAbilitiesTest extends TestCase
     public function testARuneCannotBeExhaustedTwice(): void
     {
         $game = $this->gameWithARune();
-        $abilities = new RuneAbilities();
-        $abilities->exhaust($game, 0, self::RUNE);
+        $abilities = new AddAbilities();
+        $abilities->exhaust($game, 0, self::RUNE, $this->runeEnergy());
 
         $this->expectException(TurnRuleViolationException::class);
 
-        $abilities->exhaust($game, 0, self::RUNE);
+        $abilities->exhaust($game, 0, self::RUNE, $this->runeEnergy());
     }
 
     /** L'annulation reprend l'Energy qu'elle avait produite — sinon elle en fabriquerait. */
     public function testReadyingBackTakesTheEnergyOut(): void
     {
         $game = $this->gameWithARune();
-        $abilities = new RuneAbilities();
-        $abilities->exhaust($game, 0, self::RUNE);
+        $abilities = new AddAbilities();
+        $abilities->exhaust($game, 0, self::RUNE, $this->runeEnergy());
 
-        $abilities->readyBack($game, 0, self::RUNE);
+        $abilities->readyBack($game, 0, self::RUNE, $this->runeEnergy());
 
         self::assertSame(0, $game->player(0)->energy());
         self::assertFalse($game->player(0)->base->find(self::RUNE)?->isExhausted());
@@ -70,13 +71,13 @@ final class RuneAbilitiesTest extends TestCase
     public function testAnUndoIsRefusedOnceTheEnergyIsSpent(): void
     {
         $game = $this->gameWithARune();
-        $abilities = new RuneAbilities();
-        $abilities->exhaust($game, 0, self::RUNE);
+        $abilities = new AddAbilities();
+        $abilities->exhaust($game, 0, self::RUNE, $this->runeEnergy());
         $game->player(0)->spendEnergy(1);
 
         $this->expectException(TurnRuleViolationException::class);
 
-        $abilities->readyBack($game, 0, self::RUNE);
+        $abilities->readyBack($game, 0, self::RUNE, $this->runeEnergy());
     }
 
     public function testRecyclingPutsTheRuneAtTheBottomOfItsRuneDeckAndAddsPower(): void
@@ -84,7 +85,7 @@ final class RuneAbilitiesTest extends TestCase
         $game = $this->gameWithARune();
         $game->player(0)->runeDeck->add($this->rune('p0:other:0', ZoneId::RuneDeck));
 
-        (new RuneAbilities())->recycle($game, 0, self::RUNE, 'body');
+        (new AddAbilities())->recycle($game, 0, self::RUNE, 'body');
 
         $player = $game->player(0);
         self::assertSame(0, $player->base->count(), 'elle quitte le plateau');
@@ -98,7 +99,7 @@ final class RuneAbilitiesTest extends TestCase
     public function testARuneRecycledUnusedFloatsAndComesBack(): void
     {
         $game = $this->gameWithARune();
-        $abilities = new RuneAbilities();
+        $abilities = new AddAbilities();
 
         $abilities->recycle($game, 0, self::RUNE, 'body');
         self::assertSame([self::RUNE], $game->floatingRunes(0));
@@ -119,9 +120,9 @@ final class RuneAbilitiesTest extends TestCase
     public function testARuneRecycledAfterUseIsGoneForGood(): void
     {
         $game = $this->gameWithARune();
-        $abilities = new RuneAbilities();
+        $abilities = new AddAbilities();
 
-        $abilities->exhaust($game, 0, self::RUNE);
+        $abilities->exhaust($game, 0, self::RUNE, $this->runeEnergy());
         $abilities->recycle($game, 0, self::RUNE, 'body');
 
         self::assertSame([], $game->floatingRunes(0), 'elle ne flotte pas');
@@ -136,7 +137,13 @@ final class RuneAbilitiesTest extends TestCase
     {
         $this->expectException(TurnRuleViolationException::class);
 
-        (new RuneAbilities())->exhaust($this->gameWithARune(), 0, 'p0:nothing:0');
+        (new AddAbilities())->exhaust($this->gameWithARune(), 0, 'p0:nothing:0', $this->runeEnergy());
+    }
+
+    /** 164.2.a — ce qu'une rune de base ajoute, et que la règle lui donne sans l'imprimer. */
+    private function runeEnergy(): AddAbility
+    {
+        return AddAbility::ruleGrantedRuneEnergy();
     }
 
     private function gameWithARune(): Boardgame

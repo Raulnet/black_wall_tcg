@@ -80,6 +80,18 @@ const hands = {
     }),
 };
 
+/**
+ * Le dernier `GET /state` rendu — la source des identifiants d'action que les gestes rejouent.
+ *
+ * Déclaré AVANT les branchements ci-dessous et pas à côté de `render()` : un `let` reste dans sa
+ * zone morte jusqu'à son exécution, et un gestionnaire qui la lirait trop tôt lèverait plutôt que
+ * de valoir `null`.
+ */
+let latest = null;
+
+bindRuneSort();
+bindBoardGestures();
+
 /*
  * Espace range TOUT ce qui recouvre le plateau : les deux mains et le bandeau du tour.
  *
@@ -95,18 +107,6 @@ const hands = {
  * le CONTENU. `is-hidden` survit donc à un repeint, ce qui est voulu : un bandeau rangé ne
  * doit pas revenir tout seul au pas suivant.
  */
-/**
- * Le dernier `GET /state` rendu — la source des identifiants d'action que les gestes rejouent.
- *
- * Déclaré AVANT les branchements ci-dessous et pas à côté de `render()` : un `let` reste dans sa
- * zone morte jusqu'à son exécution, et un gestionnaire qui la lirait trop tôt lèverait plutôt que
- * de valoir `null`.
- */
-let latest = null;
-
-bindRuneSort();
-bindRuneGestures();
-
 bindKey('Space', () => {
     const overlays = [...Object.values(hands).map((hand) => hand.root), turnHost()];
     for (const overlay of overlays) {
@@ -864,11 +864,11 @@ const runes = {
 };
 
 /*
- * LES GESTES SUR UNE RUNE — la première interaction de jeu de cet écran.
+ * LES GESTES SUR UNE CARTE DU PLATEAU — la première interaction de jeu de cet écran.
  *
  * | Geste | Ce qu'il joue |
  * |---|---|
- * | clic gauche sur une rune | 164.2.a — l'épuiser, ou la redresser si c'est déjà fait |
+ * | clic gauche sur une carte | 429.2 — l'épuiser pour ce qu'elle ajoute, ou la redresser |
  * | clic droit sur une rune | 164.2.b — la recycler |
  * | clic droit sur le deck de runes | reprendre la dernière rune flottante |
  *
@@ -879,24 +879,28 @@ const runes = {
  * ligne ne parle de l'adversaire.
  *
  * **Un seul clic gauche pour deux actions**, et ce n'est pas le navigateur qui choisit : le
- * serveur n'ouvre jamais `exhaust` et `ready` sur la même rune, puisqu'une rune est prête ou
+ * serveur n'ouvre jamais `exhaust` et `ready` sur la même carte, puisqu'elle est prête ou
  * épuisée. Le geste cherche les deux et joue celui qui existe.
+ *
+ * **Ni la rune ni le clic droit ne sont un cas particulier de carte.** Le clic droit ne trouvera
+ * jamais de `recycle` sur un Gear, parce que le serveur n'en liste pas : 164.2.b est une capacité
+ * que la règle donne aux runes de base, et à rien d'autre.
  *
  * `preventDefault()` sur le menu contextuel, mais **seulement quand un geste s'applique** :
  * couper le clic droit partout sur la page prendrait à l'utilisateur son inspecteur et ses
  * raccourcis pour rien.
  */
-function bindRuneGestures() {
+function bindBoardGestures() {
     board.addEventListener('click', (event) => {
-        const rune = runeUnder(event);
-        if (rune) { playRune(['exhaust', 'ready'], rune); }
+        const card = cardUnder(event);
+        if (card) { playOn(['exhaust', 'ready'], card); }
     });
 
     board.addEventListener('contextmenu', (event) => {
-        const rune = runeUnder(event);
-        if (rune) {
+        const card = cardUnder(event);
+        if (card) {
             event.preventDefault();
-            playRune(['recycle'], rune);
+            playOn(['recycle'], card);
 
             return;
         }
@@ -914,14 +918,20 @@ function bindRuneGestures() {
     });
 }
 
-/** L'instance de rune sous le pointeur, ou `null` — jamais une carte de la Base. */
-function runeUnder(event) {
-    const face = event.target.closest('[data-instance-id]');
-
-    return face?.closest('[data-runes]') ? face.dataset.instanceId : null;
+/*
+ * L'instance de carte sous le pointeur, ou `null`.
+ *
+ * **Aucune zone n'est privilégiée**, et c'est la correction que les Seals imposent : un `Seal of
+ * Discord` est un **Gear**, il se pose dans la Base et pas dans la rangée des runes, et un
+ * gestionnaire qui n'aurait regardé que `[data-runes]` l'aurait rendu inerte. La légalité, elle,
+ * ne change pas de main : si le serveur n'a pas listé d'action pour cette instance, rien ne se
+ * passe — c'est ce qui garde le plateau adverse inerte sans qu'une ligne parle de l'adversaire.
+ */
+function cardUnder(event) {
+    return event.target.closest('[data-instance-id]')?.dataset.instanceId ?? null;
 }
 
-function playRune(verbs, instanceId) {
+function playOn(verbs, instanceId) {
     for (const verb of verbs) {
         const action = legalRuneActions(verb).find((candidate) => candidate.instanceId === instanceId);
         if (action) {
@@ -936,7 +946,7 @@ function playRune(verbs, instanceId) {
 function legalRuneActions(verb) {
     const actions = latest?.projection?.legalActions ?? [];
 
-    return actions.filter((action) => action.id?.startsWith(`rune:${verb}:`));
+    return actions.filter((action) => action.id?.startsWith(`add:${verb}:`));
 }
 
 function play(actionId) {

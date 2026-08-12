@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 
@@ -35,11 +36,12 @@ final readonly class RiftboundBaseView
 
     public function __construct(
         private RiftboundHandView $cards,
+        private RiftboundActivatedAdds $adds,
     ) {
     }
 
     /**
-     * @return array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>}
+     * @return array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}
      */
     public function of(Boardgame $board, int $seatIndex): array
     {
@@ -62,6 +64,10 @@ final readonly class RiftboundBaseView
             'runes' => $runes,
             'permanents' => $permanents,
             'floating' => $this->describe($this->floating($board, $seatIndex)),
+            // Tout ce qui, sur ce plateau, donne quelque chose quand on l'épuise — runes et
+            // permanents mélangés, parce que la 429.2 ne distingue pas les deux. C'est cette
+            // liste que les actions légales lisent, jamais `runes`.
+            'adds' => array_values(array_filter($onBoard, fn (array $card): bool => isset($card['adds']))),
         ];
     }
 
@@ -89,7 +95,7 @@ final readonly class RiftboundBaseView
      * Les instances flottantes, retrouvées dans le Rune Deck où le Recycle les a mises.
      *
      * Un identifiant que le deck ne porte plus est **ignoré silencieusement ici**, et c'est le
-     * seul endroit où ce silence est correct : la vue ne corrige pas l'état. `RuneAbilities`
+     * seul endroit où ce silence est correct : la vue ne corrige pas l'état. `AddAbilities`
      * refuse la reprise et nettoie la liste, ce qui est une décision de règle et lui appartient.
      *
      * @return list<CardInstance>
@@ -110,6 +116,27 @@ final readonly class RiftboundBaseView
     }
 
     /**
+     * Ce que cette carte ajoute quand on l'épuise, ou `null`.
+     *
+     * **Deux sources, et l'ordre compte.** Une rune tient sa capacité de la règle — 164.2.a la
+     * donne à toute rune de base sans l'imprimer, donc son artefact CardAst est vide et le
+     * chercher là ne rendrait jamais rien. Tout le reste tient la sienne de son texte, compilé
+     * en artefact (`RiftboundActivatedAdds`). Demander d'abord au corpus puis se replier sur la
+     * règle marcherait aujourd'hui et cesserait le jour où une rune imprimerait une capacité
+     * de plus.
+     *
+     * @param array<string, mixed> $card
+     */
+    private function addsOf(array $card): ?AddAbility
+    {
+        if ($this->isRune($card)) {
+            return AddAbility::ruleGrantedRuneEnergy();
+        }
+
+        return $this->adds->forCard((string) $card['cardId']);
+    }
+
+    /**
      * @param list<CardInstance> $instances
      *
      * @return list<array<string, mixed>>
@@ -124,6 +151,17 @@ final readonly class RiftboundBaseView
             // décrivant position par position.
             $described[$position]['exhausted'] = $instances[$position]->isExhausted();
             $described[$position]['instanceId'] = $instances[$position]->instanceId;
+
+            $adds = $this->addsOf($card);
+            if ($adds !== null) {
+                // Servi à l'écran autant qu'au moteur : une carte qui donne du Power Chaos doit
+                // pouvoir le dire avant qu'on clique dessus.
+                $described[$position]['adds'] = [
+                    'resource' => $adds->resource,
+                    'domain' => $adds->domain,
+                    'amount' => $adds->amount,
+                ];
+            }
         }
 
         return $described;

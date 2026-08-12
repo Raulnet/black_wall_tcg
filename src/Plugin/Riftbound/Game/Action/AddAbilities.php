@@ -10,15 +10,29 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * Rule 164.2 — the two abilities **every** Basic Rune has, and the undo of each.
+ * Rule 429 — the abilities that **Add** resources to a Rune Pool, and the undo of each.
  *
- * ```
- * 164.2.a. [E]: [Reaction] — Add [1].
- * 164.2.b. Recycle this: [Reaction] — Add [C].
- * ```
+ * **Two costs, one action.** What differs between the abilities this class performs is what they
+ * cost, never what they do — and the cost is what decides whether the gesture can be taken back:
  *
- * They are written together because they are one card's two abilities, and because the ORDER in
- * which they are used is what decides whether anything can be taken back.
+ * | Cost | Who has it | Rule |
+ * |---|---|---|
+ * | exhaust this | every Basic Rune, and every Gear whose text says so | 164.2.a, and the card's own text |
+ * | Recycle this | every Basic Rune, and nothing else here | 164.2.b |
+ *
+ * **It was called `AddAbilities` and the name was already wrong when it was written.** 429.2
+ * talks about `[Add]` abilities, not about runes: `Seal of Discord` is a **Gear** reading
+ * `[E]: [Reaction] — [Add] [Chaos]`, and 27 cards of the corpus carry that same shape. What is
+ * rune-specific is the *rule-granted* half — 164.2 gives its two abilities to every Basic Rune
+ * without printing them, which is why a rune's CardAst artifact is **empty** while a Seal's
+ * carries its ability in full.
+ *
+ * **A rune can give both.** Exhausting it pays 164.2.a's cost and adds Energy; Recycling it
+ * afterwards pays 164.2.b's own cost — the card itself — and adds Power. Nothing forbids the
+ * sequence, and a docblock claiming "Energy *or* Power" would be a claim the code disproves in
+ * two clicks. What the sequence costs is the undo: a rune that was exhausted first has already
+ * given something no undo can take back cleanly, so Recycling it is final (see `$floatingRunes`
+ * on `Boardgame`).
  *
  * **A rune can give both.** Exhausting it pays 164.2.a's cost and adds Energy; Recycling it
  * afterwards pays 164.2.b's own cost — the card itself — and adds Power. Nothing forbids the
@@ -74,60 +88,56 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * has one thing to catch, but the `rule` it cites is the ability being undone, never a rule
  * that would authorise the undo.
  */
-final class RuneAbilities
+final class AddAbilities
 {
-    /** 164.2.a — one Energy per rune exhausted, and Energy has no Domain (163.1.a). */
-    private const ENERGY_PER_RUNE = 1;
-
-    /** 164.2.b — one Power, of the Domain of the rune being Recycled (164.2.b.1). */
-    private const POWER_PER_RUNE = 1;
-
     /**
-     * Rule 164.2.a — exhaust a readied rune on the board, add 1 Energy to its controller's
-     * Rune Pool (166.1).
+     * Exhaust a readied card on the board and Add what its ability says (166.1).
+     *
+     * **What it adds is an argument, not a constant.** A Basic Rune adds 1 Energy because 164.2.a
+     * says so; `Seal of Discord` adds 1 Chaos Power because its text says so; `ogs-014-024` adds
+     * 2 Energy. The caller resolved the ability — from the rule for a rune, from the compiled
+     * corpus for anything else — and this layer performs it without knowing which.
      *
      * @throws TurnRuleViolationException
      */
-    public function exhaust(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    public function exhaust(Boardgame $game, int $seatIndex, string $instanceId, AddAbility $adds): CardInstance
     {
-        $rune = $this->runeOnBoard($game, $seatIndex, $instanceId);
+        $card = $this->onBoard($game, $seatIndex, $instanceId);
 
-        if ($rune->isExhausted()) {
+        if ($card->isExhausted()) {
             throw new TurnRuleViolationException(
-                'Rule 164.2.a: this rune is already exhausted, so its cost cannot be paid again.',
-                '164.2.a',
+                'Rule 415.1: this card is already exhausted, so an exhaust cost cannot be paid with it.',
+                '415.1',
             );
         }
 
-        $rune->setExhausted(true);
-        $player = $game->player($seatIndex);
-        $player->setEnergy($player->energy() + self::ENERGY_PER_RUNE);
+        $card->setExhausted(true);
+        $this->add($game, $seatIndex, $adds);
 
-        return $rune;
+        return $card;
     }
 
     /**
-     * The undo of 164.2.a — see the class docblock: this is not a rule.
+     * The undo of an exhaust — see the class docblock: this is not a rule.
      *
-     * The guard is the Energy itself. Spending is what makes a gesture irreversible, so the
-     * Energy this rune produced has to still be in the pool — and it is taken back out, which is
-     * also what stops an undo from minting Energy out of an exhausted rune nobody paid for.
+     * The guard is the resource itself. Spending is what makes a gesture irreversible, so what
+     * the card produced has to still be in the pool — and it is taken back out, which is also
+     * what stops an undo from minting resources out of a card nobody paid for.
      *
      * @throws TurnRuleViolationException
      */
-    public function readyBack(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    public function readyBack(Boardgame $game, int $seatIndex, string $instanceId, AddAbility $adds): CardInstance
     {
-        $rune = $this->runeOnBoard($game, $seatIndex, $instanceId);
+        $rune = $this->onBoard($game, $seatIndex, $instanceId);
 
         if (!$rune->isExhausted()) {
-            throw new TurnRuleViolationException('This rune is already readied.', '164.2.a');
+            throw new TurnRuleViolationException('This card is already readied.', '415.1');
         }
 
-        $player = $game->player($seatIndex);
-        if (!$player->spendEnergy(self::ENERGY_PER_RUNE)) {
+        if (!$this->takeBackResources($game, $seatIndex, $adds)) {
             throw new TurnRuleViolationException(
-                'Rule 164.2.a: the Energy this rune produced has been spent, so exhausting it cannot be undone.',
-                '164.2.a',
+                'Rule 429.1: what this card added has been spent, so exhausting it cannot be undone.',
+                '429.1',
             );
         }
 
@@ -153,7 +163,7 @@ final class RuneAbilities
      */
     public function recycle(Boardgame $game, int $seatIndex, string $instanceId, string $domain): CardInstance
     {
-        $rune = $this->runeOnBoard($game, $seatIndex, $instanceId);
+        $rune = $this->onBoard($game, $seatIndex, $instanceId);
         $player = $game->player($seatIndex);
         $wasUsed = $rune->isExhausted();
 
@@ -167,7 +177,7 @@ final class RuneAbilities
         // not depending on how it left, which is the kind of thing nothing would notice for weeks.
         $rune->setExhausted(false);
 
-        $player->addPower($domain, self::POWER_PER_RUNE);
+        $this->add($game, $seatIndex, AddAbility::recycledRunePower($domain));
         $game->recordRecycledRunes($seatIndex, $domain);
 
         if (!$wasUsed) {
@@ -209,7 +219,7 @@ final class RuneAbilities
             );
         }
 
-        if (!$player->spendPower($domain, self::POWER_PER_RUNE)) {
+        if (!$this->takeBackResources($game, $seatIndex, AddAbility::recycledRunePower($domain))) {
             throw new TurnRuleViolationException(
                 'Rule 164.2.b: the Power this rune produced has been spent, so recycling it cannot be undone.',
                 '164.2.b',
@@ -228,27 +238,51 @@ final class RuneAbilities
         return $rune;
     }
 
+    /** 429.1 — put the resources in, wherever they came from. */
+    private function add(Boardgame $game, int $seatIndex, AddAbility $adds): void
+    {
+        $player = $game->player($seatIndex);
+
+        if ($adds->isEnergy()) {
+            $player->setEnergy($player->energy() + $adds->amount);
+
+            return;
+        }
+
+        $player->addPower($adds->poolKey(), $adds->amount);
+    }
+
+    /** The same amount, back out — the whole of what makes an undo an undo. */
+    private function takeBackResources(Boardgame $game, int $seatIndex, AddAbility $adds): bool
+    {
+        $player = $game->player($seatIndex);
+
+        return $adds->isEnergy()
+            ? $player->spendEnergy($adds->amount)
+            : $player->spendPower($adds->poolKey(), $adds->amount);
+    }
+
     /**
-     * The rune this seat controls, on the board.
+     * The card this seat controls, on the board.
      *
      * It checks the ZONE and not the card: 107.1.c puts runes and permanents in the same Base,
      * and this layer cannot tell them apart. What it can guarantee is that the instance is
-     * where the ability says it is — the caller resolved the card and knows it is a rune, and
-     * the two checks together are the whole of it.
+     * where the ability says it is — the caller resolved the card and knows what its ability
+     * adds, and the two checks together are the whole of it.
      *
      * @throws TurnRuleViolationException
      */
-    private function runeOnBoard(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    private function onBoard(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
     {
-        $rune = $game->player($seatIndex)->base->find($instanceId);
+        $card = $game->player($seatIndex)->base->find($instanceId);
 
-        if ($rune === null) {
+        if ($card === null) {
             throw new TurnRuleViolationException(
-                sprintf('Rule 107.1.c: seat %d controls no rune "%s" on the board.', $seatIndex, $instanceId),
+                sprintf('Rule 107.1.c: seat %d controls no card "%s" on the board.', $seatIndex, $instanceId),
                 '107.1.c',
             );
         }
 
-        return $rune;
+        return $card;
     }
 }

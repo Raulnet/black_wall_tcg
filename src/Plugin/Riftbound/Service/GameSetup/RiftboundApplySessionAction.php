@@ -11,8 +11,9 @@ use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\RecordedDecision;
 use App\Core\Session\Service\SessionDecisionRecorder;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Action\AddAbilities;
+use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
-use App\Plugin\Riftbound\Game\Action\RuneAbilities;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
@@ -58,7 +59,7 @@ final readonly class RiftboundApplySessionAction
         private SessionDecisionRecorder $decisions,
         private EntityManagerInterface $entityManager,
         private RiftboundBaseView $baseView,
-        private RuneAbilities $runes,
+        private AddAbilities $abilities,
     ) {
     }
 
@@ -236,13 +237,11 @@ final readonly class RiftboundApplySessionAction
     /**
      * L'action discrétionnaire elle-même : la 305, ou l'une des deux capacités de la 164.2.
      *
-     * **Le domaine est résolu ICI et pas dans le moteur**, et c'est la frontière que cette classe
-     * garde partout ailleurs : `RuneAbilities` est une fonction pure d'un plateau et ne connaît
-     * aucun corpus, donc le domaine du Power qu'un Recycle ajoute (164.2.b.1) lui est passé. La
-     * vue vient de le lire pour construire la liste des actions légales — c'est la même lecture,
-     * pas une seconde.
+     * **Ce que la carte donne est résolu par la VUE, pas ici et pas dans le moteur.** La même
+     * lecture a construit la liste des actions légales quelques lignes plus haut ; la refaire
+     * autrement serait la seule façon sûre de la faire différemment.
      *
-     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>} $base
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
      * @throws TurnRuleViolationException
      */
@@ -254,26 +253,22 @@ final readonly class RiftboundApplySessionAction
             return $this->engine->pass($board, $seat);
         }
 
-        $card = $this->runeFor($base, $rune['instanceId']);
-        $domain = $card === null ? null : $this->baseView->domainOf($card);
+        $card = $this->cardFor($base, $rune['instanceId']);
 
-        if ($card === null || $domain === null) {
-            // Une rune dont le corpus ne dit pas le domaine ne peut pas produire de Power
-            // (164.2.b.1). Refuser est la seule réponse honnête : en inventer un ferait payer un
-            // coût dans une couleur que la carte n'a pas.
+        if ($card === null) {
             throw new TurnRuleViolationException(
-                sprintf('Rule 164.2.b.1: no Domain is known for rune "%s".', $rune['instanceId']),
-                '164.2.b.1',
+                sprintf('Rule 107.1.c: no card "%s" answers on this board.', $rune['instanceId']),
+                '107.1.c',
             );
         }
 
         $outcome = match ($rune['verb']) {
-            'exhaust' => $this->runes->exhaust($board, $seat, $rune['instanceId']),
-            'ready' => $this->runes->readyBack($board, $seat, $rune['instanceId']),
-            'recycle' => $this->runes->recycle($board, $seat, $rune['instanceId'], $domain),
-            'takeback' => $this->runes->takeBack($board, $seat, $rune['instanceId'], $domain),
+            'exhaust' => $this->abilities->exhaust($board, $seat, $rune['instanceId'], $this->adds($card)),
+            'ready' => $this->abilities->readyBack($board, $seat, $rune['instanceId'], $this->adds($card)),
+            'recycle' => $this->abilities->recycle($board, $seat, $rune['instanceId'], $this->domain($card)),
+            'takeback' => $this->abilities->takeBack($board, $seat, $rune['instanceId'], $this->domain($card)),
             default => throw new TurnRuleViolationException(
-                sprintf('"%s" is not something a rune can do.', $rune['verb']),
+                sprintf('"%s" is not something a card on the board can do.', $rune['verb']),
                 '316.5.a',
             ),
         };
@@ -282,7 +277,7 @@ final readonly class RiftboundApplySessionAction
 
         return new TurnTaskOutcome(
             actionId: $actionId,
-            rule: $rune['verb'] === 'exhaust' || $rune['verb'] === 'ready' ? '164.2.a' : '164.2.b',
+            rule: $rune['verb'] === 'exhaust' || $rune['verb'] === 'ready' ? '429.2' : '164.2.b',
             seatIndex: $seat,
             phase: $board->currentPhase(),
             step: $board->currentStep(),
@@ -292,7 +287,7 @@ final readonly class RiftboundApplySessionAction
             detail: [
                 'cardId' => $outcome->cardId,
                 'instanceId' => $outcome->instanceId,
-                'domain' => $domain,
+                'adds' => $card['adds'] ?? null,
                 'energy' => $player->energy(),
                 'power' => $player->powerPool(),
                 'floating' => $board->isFloatingRune($seat, $rune['instanceId']),
@@ -301,13 +296,70 @@ final readonly class RiftboundApplySessionAction
     }
 
     /**
-     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>} $base
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
      * @return array<string, mixed>|null
      */
-    private function runeFor(array $base, string $instanceId): ?array
+    /**
+     * Ce que la carte ajoute quand on l'épuise — la vue l'a déjà résolu, on ne le refait pas.
+     *
+     * Une carte sans capacité `[Add]` ne devrait jamais arriver ici : `assertLegal()` a vérifié
+     * que l'identifiant figurait dans une liste que la même vue a construite. Le refus existe
+     * pour le cas où les deux cesseraient d'être d'accord, et il vaut mieux qu'il soit bruyant.
+     *
+     * @param array<string, mixed> $card
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function adds(array $card): AddAbility
     {
-        foreach ([...$base['runes'], ...$base['floating']] as $card) {
+        $adds = is_array($card['adds'] ?? null) ? $card['adds'] : null;
+
+        if ($adds === null) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 429.2: card "%s" has no ability that adds resources.', $card['cardId'] ?? '?'),
+                '429.2',
+            );
+        }
+
+        return new AddAbility($adds['resource'], $adds['domain'], $adds['amount']);
+    }
+
+    /**
+     * Le domaine d'une rune qu'on recycle (164.2.b.1).
+     *
+     * **Résolu ICI et pas dans le moteur**, et c'est la frontière que cette classe garde partout
+     * ailleurs : `AddAbilities` est une fonction pure d'un plateau et ne connaît aucun corpus.
+     * Une rune dont le corpus ne dit pas le domaine ne peut pas produire de Power ; refuser est
+     * la seule réponse honnête, en inventer un ferait payer un coût dans une couleur que la carte
+     * n'a pas.
+     *
+     * @param array<string, mixed> $card
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function domain(array $card): string
+    {
+        $domain = $this->baseView->domainOf($card);
+
+        if ($domain === null) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 164.2.b.1: no Domain is known for rune "%s".', $card['cardId'] ?? '?'),
+                '164.2.b.1',
+            );
+        }
+
+        return $domain;
+    }
+
+    /**
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @return array<string, mixed>|null
+     */
+    private function cardFor(array $base, string $instanceId): ?array
+    {
+        foreach ([...$base['adds'], ...$base['runes'], ...$base['floating']] as $card) {
             if (($card['instanceId'] ?? null) === $instanceId) {
                 return $card;
             }

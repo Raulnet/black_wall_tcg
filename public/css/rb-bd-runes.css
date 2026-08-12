@@ -37,18 +37,21 @@
     padding-inline: 0;
 }
 
-/* ---- Une rune se manipule ------------------------------------------------
- * 164.2 donne deux capacités à toute rune de base, et cet écran les joue au
- * pointeur : clic gauche pour l'épuiser (164.2.a), clic droit pour la recycler
- * (164.2.b). Le curseur doit donc dire qu'il y a quelque chose à faire —
- * l'affordance est ici la seule chose qui distingue une rune d'une image.
+/* ---- Une carte du plateau se manipule ------------------------------------
+ * Cet écran joue les capacités `[Add]` au pointeur : clic gauche pour épuiser
+ * (429.2), clic droit pour recycler une rune (164.2.b). Le curseur doit donc
+ * dire qu'il y a quelque chose à faire — l'affordance est ici la seule chose
+ * qui distingue une carte jouable d'une image.
+ *
+ * **Les deux rangées et pas seulement les runes** : un `Seal of Discord` est un
+ * Gear, il se pose dans la Base, et sa capacité s'active exactement pareil.
  *
  * `cursor` et RIEN D'AUTRE au repos : le survol relève déjà les cartes ailleurs
  * dans le thème, et la 309.1.a atténue un jour les cartes injouables
  * (`[data-playable]`, `.agent/roadmap.md`). Poser une seconde mise en évidence
  * ici entrerait en conflit avec elle le jour où elle arrive.
  */
-.rb-bd__runes .rb-bd__face[data-instance-id] {
+.rb-bd__flow .rb-bd__face[data-instance-id] {
     cursor: pointer;
 }
 

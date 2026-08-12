@@ -29,7 +29,7 @@ namespace App\Plugin\Riftbound\Game;
  * Les capacités de rune ont pu arriver les premières pour une raison de règle et non de
  * facilité : une capacité `[Add]` **se résout dès qu'elle est finalisée et ne laisse passer ni
  * Priority ni Focus** (429.2, 429.2.a, 400.2, 337.2). Elle est donc la seule chose qu'un moteur
- * sans chaîne joue exactement comme le règlement le demande — voir `RuneAbilities`.
+ * sans chaîne joue exactement comme le règlement le demande — voir `AddAbilities`.
  *
  * Chaque valeur cite sa règle, et c'est ce qui permet à l'écran d'afficher une puce `.rb-ruleref`
  * à côté de ce qu'il demande — donc de rendre vérifiable le fait que la demande est légitime.

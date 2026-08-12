@@ -48,6 +48,35 @@ final class RiftboundSessionProjectionBaseTest extends KernelTestCase
     }
 
     /**
+     * **Un Seal sur le plateau offre sa capacité, et il n'est pas une rune.**
+     *
+     * C'est le test qui prouve que la 429.2 n'a pas été écrite pour les runes : `Seal of Discord`
+     * est un **Gear**, il se range donc dans `permanents`, et il figure quand même dans `adds`
+     * avec ce que son texte donne — 1 Power Chaos, lu dans le CardAst.
+     *
+     * **Rien ne peut encore poser un Seal sur un plateau en cours de partie** : jouer une carte
+     * suppose un coût (444), une pile (325) et un exécuteur d'effets. Ce test est donc le seul
+     * endroit où la capacité s'exerce aujourd'hui, et c'est exactement pour ça qu'il existe.
+     */
+    public function test_a_gear_offers_its_add_ability_without_being_a_rune(): void
+    {
+        $seal = $this->cardWithAPrintedAdd();
+
+        $board = Boardgame::newDuel('m-seal', 'Alice', 'Bo', rngSeed: 7);
+        $board->player(0)->base->add($this->instance($seal->getOriginId(), 's1'));
+
+        $seat = $this->project($board)['seats'][0];
+
+        self::assertSame([], $seat['runes'], 'un Gear n’est pas une rune');
+        self::assertCount(1, $seat['permanents']);
+        self::assertSame(
+            ['resource' => 'power', 'domain' => 'chaos', 'amount' => 1],
+            $seat['permanents'][0]['adds'],
+            'ce que son texte donne, lu dans le CardAst',
+        );
+    }
+
+    /**
      * Une carte que le corpus ne connaît pas n'est pas une rune : elle n'a aucune
      * classification, et la ranger dans les runes serait deviner. C'est le pendant du choix de
      * `RiftboundHandView`, qui décrit une carte inconnue plutôt que de refuser — l'écran reste
@@ -190,6 +219,33 @@ final class RiftboundSessionProjectionBaseTest extends KernelTestCase
         \assert($legend instanceof CardRiftbound);
 
         return $legend;
+    }
+
+    /**
+     * `Seal of Discord` — nommée plutôt que cherchée par sa forme.
+     *
+     * Une requête « une carte dont l'artefact porte une capacité `[Add]` » supposerait de lire
+     * 1 180 fichiers pour trouver un exemple, et le test ne dirait plus quelle carte il décrit.
+     * L'identifiant est stable : c'est celui du corpus.
+     */
+    private function cardWithAPrintedAdd(): CardRiftbound
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        $seal = $entityManager->getRepository(CardRiftbound::class)
+            ->findOneBy(['originId' => 'ogn-204-298']);
+
+        if (!$seal instanceof CardRiftbound) {
+            self::markTestSkipped('Corpus Riftbound absent de la base — `make db-test` d’abord.');
+        }
+
+        $dir = \dirname(__DIR__, 5) . '/src/Plugin/Riftbound/Resources/Knowledge/CardAst';
+        if (!is_file($dir . '/ogn-204-298.json')) {
+            self::markTestSkipped('Artefacts CardAst absents — `riftbound:ast:generate` d’abord.');
+        }
+
+        return $seal;
     }
 
     private function oneCard(EntityManagerInterface $entityManager, string $type): ?CardRiftbound

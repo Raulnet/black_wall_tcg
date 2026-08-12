@@ -12,27 +12,30 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * Les actions qu'une phase du tour ouvre à un siège — le pendant de `RiftboundMulliganActions`
  * pour la seule attente que le tour produise aujourd'hui, la 410.1.
  *
- * **La liste s'allonge par le bas, et elle vient de le faire.** La Main Phase (316.5) n'a aucune
- * structure définie : un joueur y prend autant d'actions discrétionnaires qu'il en est capable.
- * Jouer une carte n'en est toujours pas une — il y faut un coût à payer (444), une pile pour l'y
- * poser (325) et un exécuteur d'effets, dont aucun n'existe — mais les **deux capacités de la
- * 164.2** en sont : elles sont portées par une carte déjà sur le plateau, leur coût est la carte
- * elle-même, et ce qu'elles produisent va dans un Rune Pool que `Player` sait déjà tenir.
- *
- * Quatre familles, donc, et deux d'entre elles ne sont **pas des règles** :
+ * **La liste s'allonge par le bas, et elle vient de le faire deux fois.** La Main Phase (316.5)
+ * n'a aucune structure définie : un joueur y prend autant d'actions discrétionnaires qu'il en est
+ * capable. Jouer une carte n'en est toujours pas une — il y faut un coût à payer (444), une pile
+ * pour l'y poser (325) et un exécuteur d'effets, dont aucun n'existe — mais les capacités
+ * **`[Add]`** en sont : elles sont portées par une carte déjà sur le plateau, leur coût est la
+ * carte elle-même, et ce qu'elles produisent va dans un Rune Pool que `Player` sait déjà tenir.
  *
  * | Identifiant | Ce que c'est |
  * |---|---|
  * | `pass` | 305 — ne rien faire, et finir la phase |
- * | `rune:exhaust:{id}` | 164.2.a — épuiser une rune, ajouter 1 Energy |
- * | `rune:recycle:{id}` | 164.2.b — la recycler, ajouter 1 Power de son domaine |
- * | `rune:ready:{id}` | l'ANNULATION de la première |
- * | `rune:takeback:{id}` | l'ANNULATION de la seconde |
+ * | `add:exhaust:{id}` | 429.2 — épuiser une carte, ajouter ce que sa capacité dit |
+ * | `add:recycle:{id}` | 164.2.b — recycler une rune, ajouter 1 Power de son domaine |
+ * | `add:ready:{id}` | l'ANNULATION de la première |
+ * | `add:takeback:{id}` | l'ANNULATION de la seconde |
+ *
+ * **`exhaust` ne dit pas ce qu'il ajoute, et c'est voulu** : une rune donne 1 Energy par la règle
+ * (164.2.a), un `Seal of Discord` donne 1 Power Chaos par son texte, `ogs-014-024` donne 2 Energy.
+ * L'action nomme le geste, la carte porte le montant — sinon il y aurait une famille d'actions par
+ * ressource, et le navigateur finirait par les connaître.
  *
  * Les deux annulations sont énumérées ici parce que le front ne dérive aucune légalité : il
  * rejoue une action que le serveur a listée (`docs/getdesign.md` §12.12). Elles portent le numéro
  * de la capacité qu'elles défont, jamais un numéro qui les autoriserait — voir
- * `RuneAbilities`, qui explique pourquoi une annulation n'est pas une règle.
+ * `AddAbilities`, qui explique pourquoi une annulation n'est pas une règle.
  *
  * C'est pour ça que la classe énumère au lieu de rendre un booléen « le joueur peut passer » :
  * un booléen obligerait le navigateur à connaître le nom de l'action qu'il déclenche.
@@ -57,8 +60,17 @@ final readonly class RiftboundTurnActions
      */
     public const FORCED = 'only_legal_action';
 
-    /** Le préfixe des actions portées par une rune. Un identifiant, jamais une phrase. */
-    public const RUNE = 'rune';
+    /**
+     * Le préfixe des actions portées par une carte du plateau qui **ajoute des ressources**.
+     *
+     * `add` et non `rune` : la 429.2 parle des capacités `[Add]`, et un `Seal of Discord` est un
+     * **Gear** qui fait exactement la même chose. Le préfixe a porté `rune` le temps d'un commit,
+     * et c'était déjà un nom faux — voir `AddAbilities`.
+     */
+    public const ADD = 'add';
+
+    /** Une Base vide : le défaut de `forMainPhase()`, écrit une fois. */
+    public const NOTHING = ['runes' => [], 'floating' => [], 'adds' => []];
 
     /**
      * Ce que le siège attendu peut faire, dans l'ordre stable que le journal et l'écran lisent.
@@ -66,11 +78,11 @@ final readonly class RiftboundTurnActions
      * `pass` reste **en tête** : c'est la seule action qui existe indépendamment du plateau, et
      * un ordre qui dépendrait du nombre de runes rendrait deux journaux incomparables.
      *
-     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>} $base
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
      * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
      */
-    public function forMainPhase(array $base = ['runes' => [], 'floating' => []]): array
+    public function forMainPhase(array $base = self::NOTHING): array
     {
         $actions = [[
             'id' => RiftboundTurnEngine::PASS,
@@ -81,16 +93,22 @@ final readonly class RiftboundTurnActions
             'rule' => '305',
         ]];
 
+        // Tout ce qui donne quelque chose quand on l'épuise : une rune par la règle (164.2.a),
+        // un Gear par son texte. Une carte prête s'épuise, une carte épuisée ne se ré-épuise pas
+        // — elle se reprend. Les deux ne sont donc jamais offertes ensemble, ce qui est ce qui
+        // rend le clic gauche unique : l'écran n'a pas à choisir laquelle envoyer.
+        foreach ($base['adds'] as $card) {
+            $actions[] = $this->cardAction($card, $card['exhausted'] ? 'ready' : 'exhaust', '429.2');
+        }
+
+        // Le Recycle, lui, est bien propre aux runes : 164.2.b est une des deux capacités que la
+        // règle donne à toute rune de base, et aucune autre carte du plateau ne l'a.
         foreach ($base['runes'] as $rune) {
-            // Une rune prête s'épuise (164.2.a) ; une rune épuisée ne se ré-épuise pas, elle se
-            // reprend. Les deux ne sont donc jamais offertes ensemble, ce qui est aussi ce qui
-            // rend le clic gauche unique : l'écran n'a pas à choisir laquelle envoyer.
-            $actions[] = $this->runeAction($rune, $rune['exhausted'] ? 'ready' : 'exhaust', '164.2.a');
-            $actions[] = $this->runeAction($rune, 'recycle', '164.2.b');
+            $actions[] = $this->cardAction($rune, 'recycle', '164.2.b');
         }
 
         foreach ($base['floating'] as $rune) {
-            $actions[] = $this->runeAction($rune, 'takeback', '164.2.b');
+            $actions[] = $this->cardAction($rune, 'takeback', '164.2.b');
         }
 
         return $actions;
@@ -101,7 +119,7 @@ final readonly class RiftboundTurnActions
      *
      * @return array{id: string, type: string, rule: string, instanceId: string, cardId: string}
      */
-    private function runeAction(array $rune, string $verb, string $rule): array
+    private function cardAction(array $rune, string $verb, string $rule): array
     {
         return [
             'id' => self::actionId($verb, (string) $rune['instanceId']),
@@ -117,11 +135,11 @@ final readonly class RiftboundTurnActions
 
     public static function actionId(string $verb, string $instanceId): string
     {
-        return sprintf('%s:%s:%s', self::RUNE, $verb, $instanceId);
+        return sprintf('%s:%s:%s', self::ADD, $verb, $instanceId);
     }
 
     /**
-     * Le verbe et l'instance d'une action de rune, ou `null` si ce n'en est pas une.
+     * Le verbe et l'instance d'une action portée par une carte, ou `null` si ce n'en est pas une.
      *
      * `explode` **borné à trois**, et c'est la raison d'être de cette méthode : un identifiant
      * d'instance vaut `p0:rune-3:0`, il contient lui-même des deux-points, et une découpe non
@@ -133,7 +151,7 @@ final readonly class RiftboundTurnActions
     {
         $parts = explode(':', $actionId, 3);
 
-        if (count($parts) !== 3 || $parts[0] !== self::RUNE) {
+        if (count($parts) !== 3 || $parts[0] !== self::ADD) {
             return null;
         }
 
@@ -148,11 +166,11 @@ final readonly class RiftboundTurnActions
      * de la 305 qui finirait par diverger. Le moteur revérifie derrière, mais il vérifie autre
      * chose — que le tour est bien à cette position-là.
      *
-     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>} $base
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
      * @throws SessionActionRefusedException
      */
-    public function assertLegal(string $actionId, array $base = ['runes' => [], 'floating' => []]): void
+    public function assertLegal(string $actionId, array $base = self::NOTHING): void
     {
         foreach ($this->forMainPhase($base) as $action) {
             if ($action['id'] === $actionId) {
