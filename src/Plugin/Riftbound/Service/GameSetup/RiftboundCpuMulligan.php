@@ -8,6 +8,7 @@ use App\Core\Deck\Entity\Deck;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
 
 /**
@@ -49,6 +50,7 @@ final readonly class RiftboundCpuMulligan
             throw new SessionActionRefusedException(
                 sprintf('Seat %d cannot decide: it has %s.', $seat, $behaviour === null ? 'no behaviour' : 'no deck'),
                 '117',
+                RefusalCode::SeatCannotDecide->value,
             );
         }
 

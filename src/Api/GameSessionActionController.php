@@ -75,9 +75,15 @@ final class GameSessionActionController extends AbstractController
         try {
             $snapshot = $this->play->apply($session, $payload['actionId'], $seat->getPosition());
         } catch (SessionActionRefusedException $e) {
+            // **`code` est celui de la règle, pas un `ILLEGAL_ACTION` générique.** Un `422` vient
+            // toujours du moteur — il n'y a pas d'autre façon d'en produire un ici — donc la seule
+            // information que le code peut porter est *laquelle* des règles a refusé et pourquoi.
+            // C'est le vocabulaire fermé du plugin (`RefusalCode`), recopié sans être interprété,
+            // comme `rule` juste à côté. Les codes en MAJUSCULES de `refuse()` restent ceux du
+            // transport (authentification, payload, concurrence) : décidés par ce contrôleur.
             return $this->json([
                 'success' => false,
-                'error' => ['code' => 'ILLEGAL_ACTION', 'message' => $e->getMessage(), 'rule' => $e->rule],
+                'error' => ['code' => $e->refusalCode, 'message' => $e->getMessage(), 'rule' => $e->rule],
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (UnsupportedGameSessionException $e) {
             return $this->refuse('UNSUPPORTED_GAME', $e->getMessage(), Response::HTTP_NOT_IMPLEMENTED);

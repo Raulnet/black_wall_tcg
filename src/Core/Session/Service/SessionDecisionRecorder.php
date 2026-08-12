@@ -55,16 +55,23 @@ final readonly class SessionDecisionRecorder
      * `$reason` est le message de la règle, mot pour mot. Le numéro vit déjà dans
      * `RecordedDecision::$rule` ; ce qui lui manque pour servir est la phrase qui dit ce qui, dans
      * cette tentative-là, ne convenait pas.
+     *
+     * `$code` est cette même chose **nommée** — un identifiant du vocabulaire fermé du plugin,
+     * opaque ici comme tout le reste. Les deux et pas l'un des deux : la phrase se lit, le code se
+     * compte, et un numéro de règle ne suffit à aucun des deux usages puisque plusieurs refus le
+     * partagent. Il est requis, pour qu'un refus anonyme ne puisse pas être consigné.
      */
     public function refuse(
         GameSession $session,
         int $sequence,
         RecordedDecision $decision,
         string $reason,
+        string $code,
     ): SessionDecision {
         $row = $this->row($session, $decision, $sequence)
             ->setOutcome(DecisionOutcome::Refused)
             ->setRefusedReason($reason)
+            ->setRefusedCode($code)
         ;
 
         $this->entityManager->persist($row);

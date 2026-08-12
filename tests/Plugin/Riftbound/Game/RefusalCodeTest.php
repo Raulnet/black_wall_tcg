@@ -1,0 +1,297 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Game;
+
+use App\Plugin\Riftbound\Game\RefusalCode;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Le recensement des refus — **pas de site sans code, pas de code sans site**.
+ *
+ * Il lit les sources plutôt que d'exercer le moteur, et c'est délibéré : la question posée n'est
+ * pas « ce refus-là se comporte-t-il bien » (les tests du moteur s'en chargent, refus par refus)
+ * mais « en existe-t-il un que personne n'a nommé ». Aucun test de comportement ne peut y
+ * répondre, puisqu'un refus anonyme est justement celui qu'on a oublié d'écrire.
+ *
+ * **Les deux sens comptent autant l'un que l'autre.** Un site sans code rendrait un `422` qu'un
+ * écran ne saurait pas distinguer d'un autre ; un code qu'aucun site ne lève serait une promesse
+ * d'API que rien ne tient — la discipline « dérivé, jamais inventé d'avance » qui vaut pour
+ * `AwaitingKind::producers()`, pour les dictionnaires du pipeline CardAst et pour
+ * `resources/deck-baseline/`. Les codes des refus **futurs** naissent avec leur tranche
+ * (`docs/tasks/task-01`), donc ce test doit rougir quand une tranche ajoute un refus, et c'est ce
+ * qu'on lui demande.
+ *
+ * La table ci-dessous **est** le recensement : elle se lit comme la liste des endroits où ce
+ * projet dit non, et un `throw` ajouté ailleurs la fait échouer tant qu'il n'y figure pas.
+ */
+final class RefusalCodeTest extends TestCase
+{
+    /**
+     * Chaque site de refus, dans l'ordre du fichier, avec le code qu'il porte.
+     *
+     * `propagated` est un refus qui en relaie un autre sans le réécrire : le puits de
+     * `RiftboundApplySessionAction::refuse()` et les deux `catch` qui lui repassent `$e->refusalCode`.
+     * Traduire un code au moment où on le rattrape ferait dire à l'API autre chose qu'à la règle.
+     *
+     * @var array<string, list<string>>
+     */
+    private const SITES = [
+        'src/Plugin/Riftbound/Game/Action/AddAbilities.php' => [
+            'CardAlreadyExhausted',   // 415.1
+            'CardAlreadyReadied',     // 415.1
+            'AddedResourcesSpent',    // 429.1
+            'RuneNotFloating',        // 416.1
+            'RecycledRuneMoved',      // 416.1.b
+            'AddedResourcesSpent',    // 164.2.b
+            'CardNotOnBoard',         // 107.1.c
+        ],
+        'src/Plugin/Riftbound/Game/Turn/RiftboundTurnEngine.php' => [
+            'WrongTurnPosition',      // 303
+            'NobodyIsAwaited',        // 305
+            'NotYourSeat',            // 316.5.b
+        ],
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundApplySessionAction.php' => [
+            'SessionHasNoState',      // 110
+            'NotYourSeat',            // 117
+            'propagated',             // le refus de `decisionFor()`, relayé
+            'NobodyIsAwaited',        // 303
+            'NotYourSeat',            // 316.5.b
+            'propagated',             // le refus d'`assertLegal()`/`perform()`, relayé
+            'CardNotOnBoard',         // 107.1.c
+            'UnknownAbilityVerb',     // 316.5.a
+            'CardAddsNothing',        // 429.2
+            'RuneDomainUnknown',      // 164.2.b.1
+            'propagated',             // le puits : il refuse avec le code qu'on lui donne
+        ],
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundCpuMulligan.php' => [
+            'SeatCannotDecide',       // 117
+        ],
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundMulliganActions.php' => [
+            'ActionNotOffered',       // 117.1
+        ],
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php' => [
+            'ActionNotOffered',       // 316.5.a
+        ],
+    ];
+
+    /** Ce qui ouvre un refus de règle, où qu'il soit écrit. */
+    private const CONSTRUCTS = [
+        'new SessionActionRefusedException(',
+        'new TurnRuleViolationException(',
+    ];
+
+    /**
+     * Le puits d'un plugin, qui refuse pour ses appelants — recensé **chez les plugins seulement**.
+     *
+     * Les contrôleurs d'API ont une méthode du même nom qui rend une `JsonResponse` et ne lève
+     * rien : ses codes (`UNAUTHENTICATED`, `STALE_SEQUENCE`) sont ceux du **transport**, décidés
+     * par le contrôleur, et n'appartiennent pas à ce vocabulaire-ci. Un refus de règle vient
+     * toujours du moteur.
+     */
+    private const PLUGIN_CONSTRUCT = '$this->refuse(';
+
+    /**
+     * Aucun refus n'est anonyme, et le recensement dit où ils sont.
+     *
+     * L'échec le plus utile de ce test est celui qu'on ne cherchait pas : un `throw` ajouté dans
+     * un fichier que la table ne connaît pas.
+     */
+    public function test_every_refusal_site_carries_a_code(): void
+    {
+        $found = [];
+
+        foreach ($this->sources() as $relative => $source) {
+            $codes = $this->codesIn($source, str_starts_with($relative, 'src/Plugin/'));
+
+            if ($codes !== []) {
+                $found[$relative] = $codes;
+            }
+        }
+
+        self::assertSame(self::SITES, $found, 'le recensement des refus');
+    }
+
+    /**
+     * Chaque code recensé est bien une valeur de l'enum — et non une chaîne écrite à la main.
+     *
+     * Le compilateur le garantit déjà pour `TurnRuleViolationException`, qui prend l'enum ; il ne
+     * peut rien pour `SessionActionRefusedException`, qui vit dans le Core et ne prend qu'une
+     * chaîne opaque. C'est ce trou-là que ce test bouche.
+     */
+    public function test_every_recorded_code_is_a_case_of_the_enum(): void
+    {
+        $names = array_column(RefusalCode::cases(), 'name');
+
+        foreach (self::SITES as $file => $codes) {
+            foreach ($codes as $code) {
+                if ($code === 'propagated') {
+                    continue;
+                }
+
+                self::assertContains($code, $names, sprintf('%s cite un code inconnu', $file));
+            }
+        }
+    }
+
+    /**
+     * **Et l'inverse : aucun code n'attend un site.**
+     *
+     * C'est la moitié du vocabulaire fermé que rien d'autre ne surveille. Un code ajouté « pour
+     * la suite » est un refus que l'API annonce et que le moteur ne lève jamais ; les tranches
+     * 02→06 ajoutent les leurs au moment où elles créent le refus, dans le même commit.
+     */
+    public function test_no_code_exists_without_a_site(): void
+    {
+        $used = array_unique(array_merge(...array_values(self::SITES)));
+
+        foreach (RefusalCode::cases() as $case) {
+            self::assertContains($case->name, $used, sprintf(
+                'RefusalCode::%s n’est levé nulle part — un code sans site est une promesse vide',
+                $case->name,
+            ));
+        }
+    }
+
+    /** Les valeurs sont en snake_case, comme `AwaitingKind` : un vocabulaire fermé, une casse. */
+    public function test_the_values_are_snake_case(): void
+    {
+        foreach (RefusalCode::cases() as $case) {
+            self::assertMatchesRegularExpression('/^[a-z]+(_[a-z]+)*$/', $case->value);
+        }
+    }
+
+    /**
+     * Tout le code du plugin et de la session, lu une fois.
+     *
+     * Le balayage porte sur des dossiers et non sur la liste de `SITES`, sans quoi il ne pourrait
+     * jamais découvrir un site que la table ignore — c'est-à-dire précisément ce qu'il cherche.
+     *
+     * @return array<string, string>
+     */
+    private function sources(): array
+    {
+        $root = \dirname(__DIR__, 4);
+        $sources = [];
+
+        foreach (['/src/Plugin/Riftbound', '/src/Core/Session', '/src/Api'] as $directory) {
+            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . $directory));
+
+            foreach ($files as $file) {
+                if (!$file instanceof \SplFileInfo || $file->getExtension() !== 'php') {
+                    continue;
+                }
+
+                $sources[substr($file->getPathname(), strlen($root) + 1)] = (string) file_get_contents(
+                    $file->getPathname(),
+                );
+            }
+        }
+
+        ksort($sources);
+
+        return $sources;
+    }
+
+    /**
+     * Le code porté par chaque refus d'un fichier, dans l'ordre.
+     *
+     * Il lit l'argument et pas la ligne : un `sprintf()` sur trois lignes est courant ici, et
+     * chercher `RefusalCode::` à distance fixe rattacherait le code du refus suivant. Les chaînes
+     * sont retirées avant de compter les parenthèses, un message étant libre d'en contenir.
+     *
+     * @return list<string>
+     */
+    private function codesIn(string $source, bool $plugin): array
+    {
+        $codes = [];
+        $stripped = $this->code($source);
+        $constructs = self::CONSTRUCTS;
+
+        if ($plugin) {
+            $constructs[] = self::PLUGIN_CONSTRUCT;
+        }
+
+        foreach ($constructs as $construct) {
+            $offset = 0;
+
+            while (($at = strpos($stripped, $construct, $offset)) !== false) {
+                $open = $at + strlen($construct) - 1;
+                $arguments = $this->arguments($stripped, $open);
+                $offset = $at + strlen($construct);
+
+                $codes[$open] = preg_match('/RefusalCode::(\w+)/', $arguments, $match) === 1
+                    ? $match[1]
+                    : ($this->propagates($arguments) ? 'propagated' : 'ANONYMOUS');
+            }
+        }
+
+        ksort($codes);
+
+        return array_values($codes);
+    }
+
+    /** Un refus qui relaie celui d'un autre : le code lui arrive, il ne le choisit pas. */
+    private function propagates(string $arguments): bool
+    {
+        return preg_match('/\$(e->refusalCode|code)\b/', $arguments) === 1;
+    }
+
+    /** Ce qu'il y a entre la parenthèse ouvrante et celle qui lui répond. */
+    private function arguments(string $source, int $open): string
+    {
+        $depth = 0;
+
+        for ($at = $open; $at < strlen($source); $at++) {
+            $depth += match ($source[$at]) {
+                '(' => 1,
+                ')' => -1,
+                default => 0,
+            };
+
+            if ($depth === 0) {
+                return substr($source, $open, $at - $open);
+            }
+        }
+
+        return substr($source, $open);
+    }
+
+    /**
+     * Le code seul : commentaires et chaînes blanchis, à la longueur près.
+     *
+     * **Tokenisé et non regexé**, et il a fallu se tromper pour le voir : une expression
+     * régulière qui prend `'` pour une ouverture de chaîne avale tout un fichier dès le premier
+     * `l'appelant` d'un docblock français, et fait disparaître en silence la moitié des refus
+     * qu'on lui demandait de compter. `token_get_all()` sait, lui, ce qu'est une apostrophe dans
+     * un commentaire.
+     *
+     * Les blancs gardent la longueur d'origine pour que les positions restent celles du fichier —
+     * c'est ce qui permet de rendre les refus dans l'ordre où on les lit.
+     */
+    private function code(string $source): string
+    {
+        $blanked = '';
+
+        foreach (token_get_all($source) as $token) {
+            if (is_string($token)) {
+                $blanked .= $token;
+
+                continue;
+            }
+
+            $blanked .= in_array($token[0], [
+                \T_COMMENT,
+                \T_DOC_COMMENT,
+                \T_CONSTANT_ENCAPSED_STRING,
+                \T_ENCAPSED_AND_WHITESPACE,
+                \T_INLINE_HTML,
+            ], true)
+                ? preg_replace('/\S/', ' ', $token[1])
+                : $token[1];
+        }
+
+        return $blanked;
+    }
+}

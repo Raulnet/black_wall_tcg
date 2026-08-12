@@ -13,6 +13,7 @@ use App\Core\Session\Entity\SessionStatus;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Repository\GameRepository;
 use App\User\Entity\User;
@@ -185,7 +186,11 @@ final class GameSessionActionControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         $body = json_decode((string) $client->getResponse()->getContent(), true);
-        self::assertSame('ILLEGAL_ACTION', $body['error']['code']);
+        // **`code` est le refus nommé, pas un `ILLEGAL_ACTION` générique.** Un `422` ne peut venir
+        // que du moteur sur cette route, donc la seule chose utile que le code puisse porter est
+        // laquelle des règles a refusé — et c'est ce à quoi un test s'accroche désormais, jamais à
+        // la phrase, qui cite l'action et bouge avec elle (`RefusalCode`).
+        self::assertSame(RefusalCode::ActionNotOffered->value, $body['error']['code']);
         self::assertSame('117.1', $body['error']['rule']);
     }
 
@@ -217,7 +222,10 @@ final class GameSessionActionControllerTest extends WebTestCase
         self::assertSame('refused', $entries[0]['outcome']);
         self::assertSame('117.1', $entries[0]['rule'], 'la règle qui a refusé');
         self::assertSame('declared:0,1,2', $entries[0]['actionId'], 'ce qui a été tenté');
-        self::assertStringContainsString('not a legal action', (string) $entries[0]['refusedReason']);
+        self::assertSame(RefusalCode::ActionNotOffered->value, $entries[0]['refusedCode'], 'le refus nommé');
+        // La phrase reste consignée à côté du code, et le journal la rend : elle dit *ce qui*,
+        // dans cette tentative-là, ne convenait pas. Aucun test ne s'y accroche.
+        self::assertNotNull($entries[0]['refusedReason']);
         self::assertCount(self::LEGAL_MULLIGANS, $entries[0]['alternatives'], 'et ce qui était ouvert');
         self::assertSame(0, $entries[0]['sequence'], 'classée sur l’état depuis lequel elle a été tentée');
         self::assertSame(0, $this->latestSequence($client, $sessionId), 'et rien n’a été écrit');
@@ -310,7 +318,10 @@ final class GameSessionActionControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         $body = json_decode((string) $client->getResponse()->getContent(), true);
-        self::assertSame('ILLEGAL_ACTION', $body['error']['code']);
+        // Le même statut et la même route que le refus précédent, et pourtant deux refus
+        // différents : c'est exactement ce que le code sert à distinguer, et ce qu'un
+        // `ILLEGAL_ACTION` partagé par les deux ne pouvait pas dire.
+        self::assertSame(RefusalCode::NotYourSeat->value, $body['error']['code']);
         self::assertSame('117', $body['error']['rule']);
     }
 

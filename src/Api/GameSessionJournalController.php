@@ -80,6 +80,10 @@ final class GameSessionJournalController extends AbstractController
             // ici, et le second ne laissait aucune trace tant que seul un `422` le portait.
             'outcome' => $decision->getOutcome()->value,
             'refusedReason' => $decision->getRefusedReason(),
+            // Le même refus, nommé : la phrase se lit, le code se compte. C'est le vocabulaire
+            // fermé du plugin (`RefusalCode`), recopié tel quel — le traduire ici remettrait la
+            // règle du jeu dans `src/Api/`.
+            'refusedCode' => $decision->getRefusedCode(),
             'at' => $decision->getCreatedAt()->format(\DATE_ATOM),
         ];
     }

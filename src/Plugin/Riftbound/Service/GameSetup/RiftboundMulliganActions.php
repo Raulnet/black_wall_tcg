@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\DeclaredMulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganDecision;
+use App\Plugin\Riftbound\Game\RefusalCode;
 
 /**
  * Les actions que la règle 117 ouvre à un siège — **énumérées**, et non validées après coup.
@@ -81,6 +82,7 @@ final readonly class RiftboundMulliganActions
         throw new SessionActionRefusedException(
             sprintf('"%s" is not a legal action for this seat right now.', $actionId),
             '117.1',
+            RefusalCode::ActionNotOffered->value,
         );
     }
 

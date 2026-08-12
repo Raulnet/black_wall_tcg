@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game;
+
+/**
+ * Pourquoi une règle a refusé — **le nom du refus, à côté du numéro qui le fonde**.
+ *
+ * <a id="lexique"></a>
+ * ## Le lexique, écrit une fois
+ *
+ * Ce fichier porte aussi le vocabulaire que le moteur, l'API, les tests et les journaux
+ * emploient, parce qu'il est le premier vocabulaire **fermé** que le chantier « workflow de
+ * partie » ajoute et qu'il faut bien que les quatre termes vivent quelque part sous `Game/`.
+ * Quatre mots que rien n'autorise à confondre, et chacun a déjà été confondu au moins une fois :
+ *
+ * | Terme | Ce que c'est | Ce que ce n'est pas |
+ * |---|---|---|
+ * | **Command** | l'intention d'un joueur transmise au moteur — `{seq, actionId}` sur `POST /action`, ou un pas de Mulligan. Terme **logiciel**, aucun numéro de règle. | « une action », dans du code moteur neuf |
+ * | **Game Action** | la catégorie de la règle 408 : Discretionary (410.1) ou Limited. Terme **de règle**. | une notion HTTP |
+ * | **Action** | un **keyword** imprimé sur une carte (801, 806) : la permission de jouer pendant les Showdowns. | un usage logiciel générique |
+ * | **Reaction** | le keyword de la 813 : Action, plus le droit de jouer en Closed State. | « la réponse du serveur » |
+ *
+ * **Les routes et les champs existants ne sont pas renommés** — `/action`, `actionId`,
+ * `legalActions` restent. Le churn coûterait plus que l'ambiguïté qu'il corrige, et
+ * `legalActions` désigne bel et bien des Game Actions. Le lexique gouverne le code **neuf** :
+ * une classe, un test ou une ligne de journal écrits à partir de maintenant.
+ *
+ * <a id="codes"></a>
+ * ## Pourquoi un code en plus du message et du numéro
+ *
+ * Un refus portait jusqu'ici une phrase et un `rule`, et il manquait la troisième chose : un
+ * **identifiant stable**. La phrase bouge (elle cite l'action, le siège, la carte), donc un test
+ * qui s'y accroche casse au premier reformulage ; le numéro de règle, lui, ne discrimine pas —
+ * la 415.1 refuse aussi bien « déjà épuisée » que « déjà prête », et la 107.1.c est levée de deux
+ * endroits différents. Le code est ce qui manque pour qu'un écran distingue deux refus sans lire
+ * une phrase, et pour qu'un journal se compte par motif.
+ *
+ * **Dérivé, jamais inventé d'avance.** Les valeurs ci-dessous sont exactement les refus que le
+ * code lève **aujourd'hui** — même discipline que `AwaitingKind::producers()`, que les
+ * dictionnaires fermés du pipeline CardAst et que `resources/deck-baseline/` : un vocabulaire de
+ * ce projet est mesuré sur l'existant ou n'existe pas. Un code qu'aucun `throw` n'utilise serait
+ * une promesse d'API que rien ne tient, et `RefusalCodeTest` le refuse dans les deux sens : pas
+ * de site sans code, pas de code sans site. Chaque tranche suivante du chantier ajoute les siens
+ * **au moment où elle crée le refus**, dans le même commit.
+ *
+ * **Un code n'est pas un numéro de règle, et ne le remplace pas.** Le code dit *ce qui* n'allait
+ * pas, le `rule` dit *qui* l'a refusé — d'où deux cas qui partagent un code en citant deux règles
+ * (`AddedResourcesSpent` vaut pour la 429.1 et la 164.2.b, `NotYourSeat` pour la 117 et la
+ * 316.5.b). Fusionner les deux champs perdrait l'un ou l'autre.
+ *
+ * Le Core, lui, ne connaît pas cet enum : `SessionActionRefusedException::$code` est une chaîne
+ * **opaque**, exactement comme `$rule` — un second jeu nommera ses refus autrement, et un enum
+ * côté Core devrait énumérer le vocabulaire de tous les jeux (`.agent/database.md`).
+ */
+enum RefusalCode: string
+{
+    /**
+     * 117.1 / 316.5.a — l'identifiant posté ne figure pas dans l'énumération des actions ouvertes.
+     *
+     * Un seul code pour les deux sites, parce que c'est une seule question : l'appartenance à une
+     * liste que le moteur a construite. `RiftboundMulliganActions::decisionFor()` la pose pour la
+     * 117.1, `RiftboundTurnActions::assertLegal()` pour la Main Phase — et aucune des deux ne
+     * revalide la règle, ce qui en produirait une seconde implémentation.
+     */
+    case ActionNotOffered = 'action_not_offered';
+
+    /**
+     * 429.1 / 164.2.b — l'annulation est refusée : ce que la carte avait ajouté a été dépensé.
+     *
+     * La borne des deux annulations d'interface d'`AddAbilities` (voir son docblock `#undo`) :
+     * une ressource dépensée a produit des conséquences ailleurs, et reprendre le geste
+     * fabriquerait de la ressource. Le `rule` distingue l'Energy de la 429.1 du Power de la
+     * 164.2.b ; le motif est le même.
+     */
+    case AddedResourcesSpent = 'added_resources_spent';
+
+    /** 429.2 — la carte désignée ne porte aucune capacité `[Add]` à activer. */
+    case CardAddsNothing = 'card_adds_nothing';
+
+    /** 415.1 — la carte est déjà épuisée, donc un coût d'épuisement ne peut pas être payé avec. */
+    case CardAlreadyExhausted = 'card_already_exhausted';
+
+    /** 415.1 — la carte est déjà prête, donc il n'y a rien à remettre en place (415.1.b). */
+    case CardAlreadyReadied = 'card_already_readied';
+
+    /**
+     * 107.1.c — ce siège ne contrôle aucune carte de cet identifiant sur le plateau.
+     *
+     * Levé de deux endroits qui vérifient la même chose contre deux sources : `AddAbilities`
+     * contre le plateau, `RiftboundApplySessionAction` contre la vue qui a construit la liste
+     * d'actions. Le jour où les deux cessent d'être d'accord, c'est le même refus.
+     */
+    case CardNotOnBoard = 'card_not_on_board';
+
+    /**
+     * 303 / 305 — rien n'attend un joueur : une tâche imposée attend le moteur, ou la partie est
+     * finie.
+     *
+     * C'est le refus qui dit à un client en retard d'un pas d'appeler `POST /advance` plutôt que
+     * `POST /action`. L'accepter sans effet serait moins honnête que de le nommer.
+     */
+    case NobodyIsAwaited = 'nobody_is_awaited';
+
+    /**
+     * 117 / 316.5.b — le siège qui poste n'est pas celui qu'on attend.
+     *
+     * Le refus inter-sièges, et il vit dans le moteur et non dans la vue : `legalActions` vide
+     * bien la liste pour qui n'est pas attendu, mais un client n'a pas besoin de la lire pour
+     * poster un identifiant. Deux règles le fondent selon le moment — la 117 fait décider chaque
+     * joueur pour lui-même, la 316.5.b donne la Main Phase au seul Turn Player.
+     */
+    case NotYourSeat = 'not_your_seat';
+
+    /** 416.1.b — la rune n'est plus là où on l'avait recyclée : rien ne peut être repris. */
+    case RecycledRuneMoved = 'recycled_rune_moved';
+
+    /**
+     * 164.2.b.1 — le corpus ne dit pas le Domaine de cette rune, donc son Power n'a pas de couleur.
+     *
+     * Refuser est la seule réponse honnête : en inventer un ferait payer un coût dans une couleur
+     * que la carte n'a pas.
+     */
+    case RuneDomainUnknown = 'rune_domain_unknown';
+
+    /** 416.1 — seule une rune recyclée **inutilisée** dans cette Main Phase peut être reprise. */
+    case RuneNotFloating = 'rune_not_floating';
+
+    /**
+     * 117 — un siège CPU incapable de décider : ni comportement, ni deck.
+     *
+     * La partie reste en attente plutôt que de décider mal (`RiftboundCpuMulligan`) : une partie
+     * mesurée dont personne ne peut nommer la stratégie ne mesure rien.
+     */
+    case SeatCannotDecide = 'seat_cannot_decide';
+
+    /** 110 — la partie n'a aucun état sur lequel agir : son Setup Process n'a rien écrit. */
+    case SessionHasNoState = 'session_has_no_state';
+
+    /**
+     * 316.5.a — l'identifiant est bien formé mais son verbe n'est pas quelque chose qu'une carte
+     * sur le plateau sache faire.
+     *
+     * Le garde-fou entre l'énumération et l'exécution : il ne se déclenche que si les deux
+     * cessent d'être d'accord, et il vaut mieux qu'il soit bruyant.
+     */
+    case UnknownAbilityVerb = 'unknown_ability_verb';
+
+    /**
+     * 303 — le tour n'est pas à la position que la tâche demandée suppose.
+     *
+     * « Les phases d'un tour sont rigides » : l'appelant a lu un état, écrit un snapshot et il est
+     * revenu, et le plateau qu'il rend n'est peut-être plus celui qu'il regardait. C'est la
+     * différence entre une requête périmée et une Channel Phase jouée deux fois.
+     */
+    case WrongTurnPosition = 'wrong_turn_position';
+}

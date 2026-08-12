@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 use Doctrine\ORM\EntityManagerInterface;
@@ -70,7 +71,11 @@ final readonly class RiftboundApplySessionAction
     {
         $latest = $this->writer->latest($session);
         if ($latest === null) {
-            throw new SessionActionRefusedException('This session has no state to act on.', '110');
+            throw new SessionActionRefusedException(
+                'This session has no state to act on.',
+                '110',
+                RefusalCode::SessionHasNoState->value,
+            );
         }
 
         $board = Boardgame::fromArray($latest->getState());
@@ -111,6 +116,7 @@ final readonly class RiftboundApplySessionAction
                 $alternatives,
                 sprintf('Rule 117: seat %d is deciding, not seat %d.', $seat, $bySeat),
                 '117',
+                RefusalCode::NotYourSeat->value,
             );
         }
 
@@ -126,6 +132,7 @@ final readonly class RiftboundApplySessionAction
                 $alternatives,
                 $e->getMessage(),
                 $e->rule,
+                $e->refusalCode,
             );
         }
 
@@ -180,6 +187,7 @@ final readonly class RiftboundApplySessionAction
                 [],
                 'This game is waiting for nothing a seat can answer right now.',
                 '303',
+                RefusalCode::NobodyIsAwaited->value,
             );
         }
 
@@ -196,6 +204,7 @@ final readonly class RiftboundApplySessionAction
                 $alternatives,
                 sprintf('Rule 316.5.b: the Main Phase belongs to seat %d, not seat %d.', $awaited, $bySeat),
                 '316.5.b',
+                RefusalCode::NotYourSeat->value,
             );
         }
 
@@ -212,6 +221,7 @@ final readonly class RiftboundApplySessionAction
                 $alternatives,
                 $e->getMessage(),
                 $e->rule,
+                $e->refusalCode,
             );
         }
 
@@ -259,6 +269,7 @@ final readonly class RiftboundApplySessionAction
             throw new TurnRuleViolationException(
                 sprintf('Rule 107.1.c: no card "%s" answers on this board.', $rune['instanceId']),
                 '107.1.c',
+                RefusalCode::CardNotOnBoard,
             );
         }
 
@@ -270,6 +281,7 @@ final readonly class RiftboundApplySessionAction
             default => throw new TurnRuleViolationException(
                 sprintf('"%s" is not something a card on the board can do.', $rune['verb']),
                 '316.5.a',
+                RefusalCode::UnknownAbilityVerb,
             ),
         };
 
@@ -319,6 +331,7 @@ final readonly class RiftboundApplySessionAction
             throw new TurnRuleViolationException(
                 sprintf('Rule 429.2: card "%s" has no ability that adds resources.', $card['cardId'] ?? '?'),
                 '429.2',
+                RefusalCode::CardAddsNothing,
             );
         }
 
@@ -346,6 +359,7 @@ final readonly class RiftboundApplySessionAction
             throw new TurnRuleViolationException(
                 sprintf('Rule 164.2.b.1: no Domain is known for rune "%s".', $card['cardId'] ?? '?'),
                 '164.2.b.1',
+                RefusalCode::RuneDomainUnknown,
             );
         }
 
@@ -377,7 +391,13 @@ final readonly class RiftboundApplySessionAction
      * ce qui est sans risque — aucun snapshot n'a été écrit, il n'y a pas d'état à moitié appliqué
      * qu'un `flush()` pourrait figer.
      *
+     * **`$code` traverse sans être traduit.** Un refus qui remonte du moteur garde le sien : le
+     * réécrire en fonction de l'endroit où il a été rattrapé ferait dire à l'API autre chose qu'à
+     * la règle. Les refus que cette classe lève elle-même nomment le leur au
+     * point de refus, jamais dans ce puits — voir `RefusalCode`.
+     *
      * @param list<array<string,mixed>> $alternatives
+     * @param string                    $code          une valeur de `RefusalCode`, opaque au Core
      *
      * @throws SessionActionRefusedException
      */
@@ -390,6 +410,7 @@ final readonly class RiftboundApplySessionAction
         array $alternatives,
         string $message,
         string $rule,
+        string $code,
     ): never {
         $this->decisions->refuse($session, $latest->getSequence(), new RecordedDecision(
             seatIndex: $bySeat,
@@ -398,10 +419,10 @@ final readonly class RiftboundApplySessionAction
             rule: $rule,
             actionId: $actionId,
             alternatives: $alternatives,
-        ), $message);
+        ), $message, $code);
 
         $this->entityManager->flush();
 
-        throw new SessionActionRefusedException($message, $rule);
+        throw new SessionActionRefusedException($message, $rule, $code);
     }
 }

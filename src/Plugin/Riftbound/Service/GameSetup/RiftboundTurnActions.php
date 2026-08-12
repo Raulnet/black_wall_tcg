@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
+use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 
 /**
@@ -181,6 +182,7 @@ final readonly class RiftboundTurnActions
         throw new SessionActionRefusedException(
             sprintf('"%s" is not a legal action in a Main Phase.', $actionId),
             '316.5.a',
+            RefusalCode::ActionNotOffered->value,
         );
     }
 }

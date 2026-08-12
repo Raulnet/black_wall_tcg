@@ -166,6 +166,22 @@ class SessionDecision
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $refusedReason = null;
 
+    /**
+     * **Le nom** du refus, à côté de sa phrase — `null` pour une décision appliquée.
+     *
+     * La phrase dit ce qui, dans cette tentative-là, ne convenait pas ; elle cite l'action, le
+     * siège, la carte, et elle bouge. Le code ne bouge pas : c'est ce qui permet de compter les
+     * refus par motif — « ce siège a buté trois fois sur la même chose » — sans regrouper des
+     * chaînes de caractères, et de distinguer deux refus que la même règle fonde (`rule` vaut
+     * `415.1` aussi bien pour « déjà épuisée » que pour « déjà prête »).
+     *
+     * **Opaque comme `kind`, `rule` et `actionId`** : le vocabulaire fermé qui l'énumère
+     * appartient au plugin (`Plugin\Riftbound\Game\RefusalCode`), et le Core le recopie sans
+     * l'interpréter — un second jeu nommera ses refus autrement.
+     */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $refusedCode = null;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
@@ -335,6 +351,18 @@ class SessionDecision
     public function setRefusedReason(?string $refusedReason): static
     {
         $this->refusedReason = $refusedReason;
+
+        return $this;
+    }
+
+    public function getRefusedCode(): ?string
+    {
+        return $this->refusedCode;
+    }
+
+    public function setRefusedCode(?string $refusedCode): static
+    {
+        $this->refusedCode = $refusedCode;
 
         return $this;
     }

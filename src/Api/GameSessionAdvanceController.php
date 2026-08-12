@@ -80,10 +80,14 @@ final class GameSessionAdvanceController extends AbstractController
             $step = $this->play->advance($session);
         } catch (SessionActionRefusedException $e) {
             // Un pas que le moteur ne peut pas faire — un siège CPU sans comportement, par exemple.
-            // C'est un refus de règle et pas une panne : il porte son numéro comme partout ailleurs.
+            // C'est un refus de règle et pas une panne : il porte son numéro **et son nom**, comme
+            // partout ailleurs. `code` est le vocabulaire fermé du plugin (`RefusalCode`) et non un
+            // `CANNOT_ADVANCE` générique : un `422` ne peut venir que du moteur sur cette route, et
+            // dire seulement « ça n'a pas avancé » obligerait l'écran à lire la phrase pour savoir
+            // s'il doit attendre quelqu'un ou signaler un siège mal monté.
             return $this->json([
                 'success' => false,
-                'error' => ['code' => 'CANNOT_ADVANCE', 'message' => $e->getMessage(), 'rule' => $e->rule],
+                'error' => ['code' => $e->refusalCode, 'message' => $e->getMessage(), 'rule' => $e->rule],
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (UnsupportedGameSessionException $e) {
             return $this->refuse('UNSUPPORTED_GAME', $e->getMessage(), Response::HTTP_NOT_IMPLEMENTED);

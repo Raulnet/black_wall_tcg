@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -108,6 +109,7 @@ final class AddAbilities
             throw new TurnRuleViolationException(
                 'Rule 415.1: this card is already exhausted, so an exhaust cost cannot be paid with it.',
                 '415.1',
+                RefusalCode::CardAlreadyExhausted,
             );
         }
 
@@ -131,13 +133,18 @@ final class AddAbilities
         $rune = $this->onBoard($game, $seatIndex, $instanceId);
 
         if (!$rune->isExhausted()) {
-            throw new TurnRuleViolationException('This card is already readied.', '415.1');
+            throw new TurnRuleViolationException(
+                'This card is already readied.',
+                '415.1',
+                RefusalCode::CardAlreadyReadied,
+            );
         }
 
         if (!$this->takeBackResources($game, $seatIndex, $adds)) {
             throw new TurnRuleViolationException(
                 'Rule 429.1: what this card added has been spent, so exhausting it cannot be undone.',
                 '429.1',
+                RefusalCode::AddedResourcesSpent,
             );
         }
 
@@ -202,6 +209,7 @@ final class AddAbilities
             throw new TurnRuleViolationException(
                 'Rule 416.1: only a rune Recycled unused this Main Phase can be taken back.',
                 '416.1',
+                RefusalCode::RuneNotFloating,
             );
         }
 
@@ -216,6 +224,7 @@ final class AddAbilities
             throw new TurnRuleViolationException(
                 'This rune is no longer where it was Recycled to.',
                 '416.1.b',
+                RefusalCode::RecycledRuneMoved,
             );
         }
 
@@ -223,6 +232,7 @@ final class AddAbilities
             throw new TurnRuleViolationException(
                 'Rule 164.2.b: the Power this rune produced has been spent, so recycling it cannot be undone.',
                 '164.2.b',
+                RefusalCode::AddedResourcesSpent,
             );
         }
 
@@ -280,6 +290,7 @@ final class AddAbilities
             throw new TurnRuleViolationException(
                 sprintf('Rule 107.1.c: seat %d controls no card "%s" on the board.', $seatIndex, $instanceId),
                 '107.1.c',
+                RefusalCode::CardNotOnBoard,
             );
         }
 

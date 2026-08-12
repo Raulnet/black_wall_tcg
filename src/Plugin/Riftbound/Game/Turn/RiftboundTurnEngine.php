@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Action\ScoreHolds;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\RefusalCode;
 
 /**
  * The structure of a turn (rules 314-317), as a **pure function of a `Boardgame`** — rule 118 and
@@ -121,7 +122,7 @@ final readonly class RiftboundTurnEngine
                 $position->phase->value,
                 $expected === null ? 'a player to act' : sprintf('"%s"', $expected->value),
                 $task->value,
-            ), '303');
+            ), '303', RefusalCode::WrongTurnPosition);
         }
 
         // Read before the task runs: 317.3 changes the Turn Player, so asking afterwards would
@@ -170,6 +171,7 @@ final readonly class RiftboundTurnEngine
             throw new TurnRuleViolationException(
                 'Nothing is waiting on a player right now, so there is no phase to pass.',
                 '305',
+                RefusalCode::NobodyIsAwaited,
             );
         }
 
@@ -178,7 +180,7 @@ final readonly class RiftboundTurnEngine
                 'Rule 316.5.b: the Main Phase belongs to seat %d, not seat %d.',
                 $awaited,
                 $seatIndex,
-            ), '316.5.b');
+            ), '316.5.b', RefusalCode::NotYourSeat);
         }
 
         $position = TurnPosition::of($game);

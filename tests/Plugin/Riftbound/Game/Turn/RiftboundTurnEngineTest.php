@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Player;
+use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Step;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnPosition;
@@ -301,16 +302,23 @@ final class RiftboundTurnEngineTest extends TestCase
         self::assertSame(Step::Ending, $game->currentStep());
     }
 
-    /** Rule 316.5.b — an opponent may not end someone else's phase. */
+    /**
+     * Rule 316.5.b — an opponent may not end someone else's phase.
+     *
+     * **It asserts the code and not the sentence**, and the difference is not cosmetic: the
+     * message names the two seats, so it changes whenever the board does, and a test hanging off
+     * it fails for reasons that have nothing to do with 316.5.b. `RefusalCode` is what a refusal
+     * promises to keep — see its docblock for why a rule number cannot play that part.
+     */
     public function test_the_opponent_cannot_pass_the_turn_players_main_phase(): void
     {
         $game = $this->board();
         $game->setPhase(Phase::Main);
 
-        $this->expectException(TurnRuleViolationException::class);
-        $this->expectExceptionMessage('belongs to seat 0, not seat 1');
+        $refusal = $this->refusalOf(fn () => $this->engine()->pass($game, 1));
 
-        $this->engine()->pass($game, 1);
+        self::assertSame(RefusalCode::NotYourSeat->value, $refusal->refusalCode);
+        self::assertSame('316.5.b', $refusal->rule);
     }
 
     /** Rule 303 — the phases of a turn are rigid, so a stale caller is refused rather than obeyed. */
@@ -318,10 +326,36 @@ final class RiftboundTurnEngineTest extends TestCase
     {
         $game = $this->board();
 
-        $this->expectException(TurnRuleViolationException::class);
-        $this->expectExceptionMessage('expects "awaken:ready", not "draw:card"');
+        $refusal = $this->refusalOf(fn () => $this->engine()->perform($game, TurnTaskId::DrawCard));
 
-        $this->engine()->perform($game, TurnTaskId::DrawCard);
+        self::assertSame(RefusalCode::WrongTurnPosition->value, $refusal->refusalCode);
+        self::assertSame('303', $refusal->rule);
+    }
+
+    /** Rule 305 — nothing is waiting on a player outside a Main Phase, so there is nothing to pass. */
+    public function test_passing_outside_a_main_phase_is_refused(): void
+    {
+        $refusal = $this->refusalOf(fn () => $this->engine()->pass($this->board(), 0));
+
+        self::assertSame(RefusalCode::NobodyIsAwaited->value, $refusal->refusalCode);
+        self::assertSame('305', $refusal->rule);
+    }
+
+    /**
+     * Le refus lui-même, pour pouvoir le lire plutôt que seulement le constater.
+     *
+     * `expectException()` dit qu'un refus a eu lieu et ne dit pas lequel ; c'est le contraire de
+     * ce qu'on veut vérifier ici.
+     */
+    private function refusalOf(callable $act): TurnRuleViolationException
+    {
+        try {
+            $act();
+        } catch (TurnRuleViolationException $refusal) {
+            return $refusal;
+        }
+
+        self::fail('la règle aurait dû refuser');
     }
 
     /**
