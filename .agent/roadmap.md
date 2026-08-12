@@ -334,15 +334,19 @@ la main de l'adversaire et **l'ordre des deux decks**. Un joueur qui ouvre les o
 développement lit donc la partie entière, et le masque de `RiftboundSessionProjection` n'y change
 rien.
 
-Ce n'est pas un oubli d'implémentation, c'est une question qui n'a pas encore été tranchée : la
-route sert le snapshot brut **exprès**, parce que `?sequence=N` et le replay en ont besoin. Les
-deux usages sont légitimes et demandent des droits différents.
+Ce n'est pas un oubli d'implémentation : la route sert le snapshot brut **exprès**, parce que
+`?sequence=N` et le replay en ont besoin. Les deux usages sont légitimes et demandent des droits
+différents.
 
-- [ ] Décider qui a droit au snapshot brut. Trois pistes, aucune gratuite : réserver `state` au
-      replay d'une partie **terminée** ; le réserver à un compte qui ne tient aucun siège ; ou le
-      masquer aussi et donner au replay sa propre route. La troisième est la plus propre et la plus
-      chère.
-- [ ] En attendant, ne pas construire d'écran qui lise `state` pour ce que `projection` sait dire —
+- [x] **Tranché (2026-08-12, `docs/tasks/task-09`)** : `state` reste servi tel quel. R&D
+      mono-joueur — aucun adversaire humain à qui cacher quoi que ce soit, et le projet publie ses
+      mesures. Les trois pistes envisagées (partie terminée / compte sans siège / route replay
+      dédiée) sont écartées ; si un second joueur réel arrive un jour, la parade nommée est de
+      réserver la lecture de `state` à `ROLE_ADMIN` — une garde de sécurité, pas une
+      restructuration de route.
+- [ ] La discipline d'écriture, elle, reste entière : ne pas construire d'écran qui lise `state`
+      pour ce que `projection` sait dire — c'est ce qui garde la parade `ROLE_ADMIN` à trois
+      lignes le jour où on la pose. `session-play.js` en dépend encore
       chaque lecture de plus rendra la correction plus coûteuse. `session-play.js` en dépend encore
       pour le plateau, ce qui est le gros du travail à reprendre. **La Base a fait le chemin
       inverse le 2026-08-11** et montre à quoi il ressemble : la séparation runes / permanents

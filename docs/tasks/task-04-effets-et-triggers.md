@@ -1,7 +1,7 @@
 # Task 04 — Exécuteur d'effets et Triggered Abilities
 
-**Dépend de : 03. Débloque : 05 (morts, triggers de mort), 06 (combat). ⚖️ Une décision
-d'architecture AVANT toute ligne de code.**
+**Dépend de : 03. Débloque : 05 (morts, triggers de mort), 06 (combat). La décision
+d'architecture est tranchée — voir ci-dessous.**
 
 ## Objectif
 
@@ -20,9 +20,9 @@ sauté en silence.
 - `.agent/lua.md` (couche décrite, jamais implémentée) et `.agent/ai.md` (« l'optimiseur
   utilise des effets PHP pré-compilés, PAS les scripts Lua »).
 
-## ⚖️ LA décision : d'où viennent les effets exécutables
+## La décision : d'où viennent les effets exécutables — TRANCHÉE (Raulnet, 2026-08-12)
 
-Trois conceptions coexistent dans la documentation et **aucun code ne tranche encore** :
+Trois conceptions coexistaient dans la documentation :
 
 | Option | Pour | Contre |
 |---|---|---|
@@ -30,14 +30,15 @@ Trois conceptions coexistent dans la documentation et **aucun code ne tranche en
 | (b) **Lua** par carte (`.agent/lua.md`) | Extension sans toucher au PHP | Zéro script écrit, sandbox à construire, et l'optimiseur ne l'utilisera de toute façon pas |
 | (c) **PHP pré-compilé** par carte | Rapide, simple | Recopie à la main ce que le CardAst sait déjà — deux sources de vérité qui divergeront |
 
-**Recommandation à soumettre à Raulnet** : (a) avec le squelette de (c) — un
-`EffectExecutor` qui mappe chaque `effectId` du vocabulaire fermé (`draw`, `deal`, `heal`,
-`exhaust`, `ready`, `recycle`, `burn`, `kill`…) vers une opération PHP sur le `Boardgame`,
-et qui **lit l'arbre CardAst** de la carte pour savoir quoi appeler avec quels arguments.
-Le CardAst reste la source unique ; le PHP est le dictionnaire d'exécution, un handler par
+**La décision retenue** : (a) avec le squelette de (c) — un `EffectExecutor` qui mappe
+chaque `effectId` du vocabulaire fermé (`draw`, `deal`, `heal`, `exhaust`, `ready`,
+`recycle`, `burn`, `kill`…) vers une opération PHP sur le `Boardgame`, et qui **lit
+l'arbre CardAst** de la carte pour savoir quoi appeler avec quels arguments. **Le CardAst
+est la source unique** ; le PHP est le dictionnaire d'exécution, un handler par
 `effectId`, jamais un handler par carte. Lua reste ce que `.agent/lua.md` annonce : le
 mécanisme d'extension **futur** pour ce que le vocabulaire fermé n'exprime pas — rien à
-construire tant qu'aucune carte ne l'exige. Ne rien écrire avant que ce choix soit validé.
+construire tant qu'aucune carte ne l'exige. `RiftboundActivatedAdds` a déjà pris ce
+chemin pour `add_resource` et sert de précédent.
 
 ## Existant
 
@@ -94,7 +95,6 @@ couverture, corpus entier, à chaque palier.
 
 ## Décisions ouvertes ⚖️
 
-- La décision d'architecture ci-dessus, avant tout.
 - Le vocabulaire des événements internes : à dériver du recensement des triggers du corpus
   (les artefacts CardAst les portent) — montrer le recensement avant de figer l'enum.
 

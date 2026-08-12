@@ -75,10 +75,15 @@ Trois correspondances de vocabulaire, pour qu'Opus ne crée pas de doublon :
 Chaque tâche détaille les siennes ; celles-ci bloquent plus d'une tâche et doivent être
 posées à Raulnet au moment indiqué, **pas toutes d'avance** :
 
-1. **Source des effets exécutables** (task-04, à trancher avant d'écrire l'exécuteur) —
-   interpréter le CardAst, Lua, ou PHP par `effectId` ? La task-04 porte la recommandation.
-2. **Accès au snapshot brut** (task-09, à trancher avant tout nouvel écran) — les trois
-   pistes de `.agent/roadmap.md`, aucune gratuite.
+1. **Source des effets exécutables** — **tranchée (Raulnet, 2026-08-12)** : le CardAst
+   est la source unique, exécuté par un dictionnaire de handlers PHP — un par `effectId`
+   du vocabulaire fermé, jamais un par carte. Lua reste le mécanisme d'extension futur.
+   Détail dans la task-04.
+2. **Accès au snapshot brut** — **tranchée (Raulnet, 2026-08-12)** : `state` reste servi
+   tel quel — R&D mono-joueur, le projet publie ses mesures. Si le besoin naît, la parade
+   nommée est de réserver la lecture de `state` à `ROLE_ADMIN` — pas une des trois pistes
+   de la roadmap. La discipline « un écran lit `projection`, jamais `state` » reste
+   entière (task-09).
 3. **Découpe des tâches moteur** (task-02) — le critère « l'état intermédiaire est-il un
    état légal ? » tranché pour de bon avec l'arrivée des déclenchements, pas avant.
 4. **`Cleanup` et l'enum `Phase`** (task-05) — la 318 est une mécanique, pas une position
