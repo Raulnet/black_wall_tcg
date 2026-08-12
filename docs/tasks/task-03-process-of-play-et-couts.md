@@ -43,10 +43,17 @@ Command play:{instanceId}
    ↓  Chain → Pending → choix → paiement → Finalized                 (UN pas — rien ne peut
    │                                                                  s'insérer avant la
    │                                                                  finalisation)
-   ↓  fenêtre de Reactions (task-02 : chaque Pass = un pas)
+   ↓  [Spells seulement] fenêtre de Reactions (chaque Pass = un pas)
    ↓  Resolve : la Unit entre sur le Board à sa Location             (un pas)
    ↓  Cleanup (minimal tant que task-05 n'existe pas — voir Hors périmètre)
 ```
+
+**Amendement (2026-08-13, à la livraison — vérifié mot pour mot dans le règlement)** : une
+Unit, un Gear ou une capacité `[Add]` finalisée **résout immédiatement** (337.2, 359.2 — le
+Permanent quitte la Chain à la finalisation). La fenêtre de Reactions n'existe qu'avant la
+résolution d'un **Spell** (359.3, 359.3.c) — c'est pourquoi l'exemple canonique du critère
+de découpe, `Get Excited!`, est un sort. Jouer une Unit est donc UN pas de bout en bout, et
+`AwaitingKind::Reaction` gagne son producteur **en task-04 avec les Spells**, pas ici.
 
 L'exemple canonique du verdict est `Get Excited!` (ogn-008, task-04 pour sa résolution) :
 payer et finaliser est le premier pas, appliquer la règle de la carte le second, et la
@@ -106,9 +113,10 @@ permission), `illegal_location` — créés avec leurs sites.
   « jouer X » pour une Unit payable et ne la propose pas quand le pool ne suffit pas ;
   la séquence de pas produit ses snapshots ; la Unit finit sur le Board ; l'état repasse
   Open ; les runes consommées sont épuisées.
-- La fenêtre de Reactions s'ouvre (sièges adverses en `awaiting: reaction` s'ils sont
-  humains — même sans carte Reaction jouable, le Pass existe) — c'est ici que
-  `AwaitingKind::Reaction` gagne son producteur.
+- ~~La fenêtre de Reactions s'ouvre~~ **Corrigé à la livraison** : aucune fenêtre sur une
+  Unit (337.2) — deux tests assertent l'absence (`test_playing_a_unit_never_grants_priority_
+  to_anyone`, `test_the_opponent_is_never_asked_for_a_reaction`). Le producteur de
+  `reaction` et la politique `pass_always` passent à la task-04.
 - Un `[Add]` pendant le paiement reste hors Chain (test de non-régression sur 429.2 vs
   429.2.b).
 - `make test`, `make stan`, roadmap mise à jour (la ligne `legalActions` s'allonge).

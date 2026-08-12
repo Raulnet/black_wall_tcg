@@ -1,7 +1,9 @@
 # Task 12 — UX : la Chain, les Reactions, l'animation des pas
 
-**Volet UX. Dépend de : 10-11 côté front, 02-03 côté moteur (une Chain qui existe et une
-fenêtre de Reactions réelle). Suit le rythme des producteurs.**
+**Volet UX. Dépend de : 10-11 côté front, 02-04 côté moteur — la fenêtre de Reactions
+n'existe qu'avant la résolution d'un Spell (337.2/359.3.c, amendement task-03), donc son
+rendu attend le premier Spell jouable (task-04). La surimpression de Chain, elle, a un
+producteur dès la task-03 (jouer une Unit la traverse). Suit le rythme des producteurs.**
 
 ## Objectif
 

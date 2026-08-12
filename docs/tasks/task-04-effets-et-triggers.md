@@ -52,6 +52,15 @@ chemin pour `add_resource` et sert de précédent.
 
 ## Spécification
 
+### 0. La fenêtre de Reactions arrive ICI, avec les Spells (amendement 2026-08-13)
+
+La task-03 a établi, règlement en main, qu'une Unit finalisée résout immédiatement (337.2,
+359.2) : la fenêtre de Reactions n'existe qu'avant la résolution d'un **Spell** (359.3.c).
+C'est donc cette tâche — le premier Spell jouable — qui donne son producteur à
+`AwaitingKind::Reaction`, avec ses deux moitiés (contrat task-07) : le chemin humain
+(`awaiting: reaction`, le Pass dans `legalActions`, chaque Pass = un pas consigné) et la
+politique CPU `pass_always`. Le cycle FEPR de `ChainProcess` (task-02) l'attend.
+
 ### 1. Resolution atomique (§52, RFT-GAME-012)
 
 `EffectExecutor::resolve(ChainItem)` termine **tout** l'effet avant que quoi que ce soit
