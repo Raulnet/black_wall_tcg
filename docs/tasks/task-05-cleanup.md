@@ -30,30 +30,47 @@ transforme « les effets s'appliquent » en « le Board est cohérent ».
 
 ## Spécification
 
-### 1. La routine
+### 1. La routine — l'ordre est celui de la 323, pas un résumé
 
 `Cleanup::run(Boardgame)` (emplacement suggéré : `Game/Cleanup/`), fonction pure comme le
-moteur de tour, exécutée jusqu'au point fixe (§54) :
+moteur de tour, exécutée jusqu'au point fixe (322 : un événement pendant un Cleanup qui en
+qualifie un autre → un nouveau Cleanup immédiatement après, jusqu'à un Cleanup sans
+changement).
+
+Le contenu d'un Cleanup est la liste **ordonnée des 14 sous-étapes de la 323** — la
+routine suit cette numérotation telle quelle, chaque sous-étape étant une méthode nommée,
+y compris celles qui restent vides jusqu'à la task-06 (nommées, jamais absentes — un
+Cleanup qui sauterait de 323.1 à 323.5 aurait l'air complet) :
 
 ```
-répéter :
-    1. Victory Check          (§55 : Points >= Victory Score ET > chaque adversaire → conclude)
-    2. Lethal Damage          (dégâts >= Might → triggers de mort (Deathknell, 808) collectés,
-                               puis Kill → Trash)
-    3. constats de staging    (task-06 : Showdowns / Combats Staged — ici un point nommé vide)
-tant que l'état a changé
+323.1   Victory Check (Points >= Victory Score ET > chaque adversaire → conclude)
+323.2   désignations Attacker/Defender                     (vide jusqu'à task-06)
+323.3-5 board state : triggers de mort (Deathknell, 808) AVANT le Kill,
+        puis Lethal Damage → Kill → Trash (142.4)
+323.6   perte de contrôle des Battlefields sans Unit       (vide jusqu'à task-06)
+323.7   Recall des Gear/Runes/Permanents mal placés, cartes Hidden
+323.8-13 staging des Showdowns puis des Combats, statut Contested,
+        choix du Turn Player en Neutral Open               (vide jusqu'à task-06)
 ```
+
+Deux exclusions mutuelles à encoder dans la structure, pas en garde-fous épars :
+**pendant un Cleanup**, rien ne se finalise ni ne résout et Priority/Focus ne circulent
+pas (320 — de nouveaux Pending peuvent s'ajouter) ; **pendant une Resolution**, aucun
+Cleanup ne court — il devient Outstanding (321).
 
 Garde-fou : un compteur d'itérations avec un plafond large qui **lève** — une boucle infinie
 de Cleanup est un bug de règle à voir bruyamment, pas un gel silencieux de la partie.
 
-### 2. Les timings (§53)
+### 2. Les timings — la liste fermée de la 319
 
-L'appel est inséré à chaque timing que la 318 impose : transitions Open↔Closed et de
-Phase, ajout/finalisation/suppression d'un Chain Item, entrée/sortie du Board, changement
-de Status, Move. Concrètement : les sites existent déjà presque tous (moteur de tour,
-task-02/03) — cette tâche les recense par grep et y insère l'appel, avec un test par
-timing plutôt qu'une affirmation globale.
+L'appel est inséré aux huit timings que la 319 énumère : transitions Open↔Closed (319.1)
+et de Phase (319.2, sauf mention contraire), ajout d'un Pending (319.3), finalisation
+(319.4), retrait d'un Chain Item (319.5), entrée/sortie du Board (319.6), changement de
+Status (319.7), Move complété (319.8). Concrètement : les sites existent déjà presque
+tous (moteur de tour, task-02/03) — cette tâche les recense par grep et y insère l'appel,
+avec un test par timing plutôt qu'une affirmation globale. Un Cleanup dont aucune
+sous-étape ne constate rien est un no-op — imposé mais invisible, et ce n'est pas un pas
+d'`advance` (le critère de découpe : aucune fenêtre ne s'y ouvre, 320).
 
 ### 3. Ce que le Cleanup ne fait pas
 
@@ -64,16 +81,22 @@ un pas d'`advance` à lui seul quand il ne change rien ; quand il tue ou conclut
 partie du pas qui l'a provoqué (le critère de découpe de la task-02 : un Board avec une
 Unit morte dessus n'est pas un état légal).
 
+## La 318 et l'enum `Phase` — TRANCHÉE (Raulnet, 2026-08-12, sur relecture de la règle)
+
+**L'enum ne bouge pas.** La relecture de la 318-324 (faite le 2026-08-12) confirme que le
+Cleanup n'est pas une position du tour : c'est une Task rendue Outstanding après chaque
+Move, résolution ou transition (319), répétée au point fixe (322) — elle court à
+l'intérieur des phases, potentiellement des dizaines de fois par tour. Le septième
+emplacement de la maquette du thème est donc une **erreur de spec de design**, à remonter
+à la source (`docs/getdesign.md`) comme `.agent/frontend.md` le prescrit — jamais à
+absorber dans le moteur.
+
 ## Décisions ouvertes ⚖️
 
-- **La 318 et l'enum `Phase` — recommandation : ne pas toucher à l'enum.** Le Cleanup de
-  Riftbound est une mécanique transversale (il court à l'intérieur des phases), pas une
-  position du tour ; l'épreuve du thème qui montre « sept phases » affiche autre chose que
-  ce que la 314-317 structure. À trancher avec Raulnet **dans le moteur** comme la roadmap
-  l'exige — et si la réponse est un jour d'insérer une position, `TurnPosition::sequence()`
-  est dérivé précisément pour ça.
-- **La place exacte du Victory Check pendant une résolution** : la 472 en cours d'effet ou
-  seulement au Cleanup qui suit ? Lire la règle avant de coder, pas de mémoire.
+- **La place exacte du Victory Check pendant une résolution** : la 321 dit qu'aucun
+  Cleanup ne court pendant une Resolution — donc la 472 ne peut être constatée qu'au
+  Cleanup qui suit (323.1, première sous-étape). Vérifier à l'implémentation qu'aucune
+  autre règle ne crée d'exception ; lire, pas supposer.
 
 ## Critères d'acceptation
 

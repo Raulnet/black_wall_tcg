@@ -250,10 +250,12 @@ chose et se lirait comme un état.
 - [ ] **`[data-playable]` et l'atténuation des cartes injouables** (309.1.a, 308.1.a). Le sélecteur
       du thème atténue tout `.rb-bd__face` qui n'en porte pas : tant que rien ne le pose, activer
       `data-state` en `closed`/`showdown` griserait **tout le plateau**. Les deux vont ensemble.
-- [ ] **`Cleanup` (318) n'est pas un `case` de `Phase`.** L'épreuve en montre sept, l'enum en a
-      six, et l'écran rend l'enum. À trancher dans le moteur, pas dans l'affichage — et
-      `TurnPosition::sequence()` dérive les huit positions d'un tour de `Phase::cases()`, donc
-      l'ajouter change la structure du tour et non seulement le bandeau.
+- [x] **`Cleanup` (318) n'est pas un `case` de `Phase` — tranché (2026-08-12, sur relecture de la
+      règle ; `docs/tasks/task-05`).** La 318-324 relue le confirme : un Cleanup est une Task
+      rendue Outstanding après chaque Move, résolution ou transition (319), répétée au point fixe
+      (322) — elle court à l'intérieur des phases, pas entre elles. L'enum reste à six ; le
+      septième emplacement de l'épreuve est une erreur de la spec de design, à remonter à
+      `docs/getdesign.md` comme `.agent/frontend.md` le prescrit, pas à absorber dans le moteur.
 
 ### Structure du tour
 

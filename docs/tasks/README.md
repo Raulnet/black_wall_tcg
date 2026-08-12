@@ -90,8 +90,11 @@ posées à Raulnet au moment indiqué, **pas toutes d'avance** :
    payer et finaliser (un pas), fenêtre de Reactions, résoudre (un pas) — parce qu'une
    Reaction peut s'insérer entre les deux et annuler la résolution. Détail dans la
    task-02.
-4. **`Cleanup` et l'enum `Phase`** (task-05) — la 318 est une mécanique, pas une position
-   du tour ; la task-05 argumente pourquoi l'enum ne bouge pas.
+4. **`Cleanup` et l'enum `Phase`** — **tranchée (Raulnet, 2026-08-12, sur relecture de la
+   règle)** : la 318 fait du Cleanup une Outstanding Task déclenchée après chaque Move,
+   résolution ou transition (319), répétée au point fixe (322) — jamais une position du
+   tour. L'enum reste à six ; le septième emplacement de la maquette est une erreur à
+   remonter à la spec de design. Détail dans la task-05.
 5. **Rétention des snapshots** (task-08) — des centaines par partie, rien n'élague.
 
 ## Méthode de travail — non négociable
