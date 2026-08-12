@@ -287,6 +287,25 @@ final class RiftboundTurnEngineTest extends TestCase
     }
 
     /**
+     * Le compteur de Recycles est un fait du tour, pas de la partie (décision du 2026-08-13,
+     * `Boardgame::recycledRunes()`) : une fois le Power perdu (317.2.d), une rune recyclée est
+     * une carte du deck comme une autre, et un compteur qui la montrerait encore promettrait
+     * une reprise que la règle refuse.
+     */
+    public function test_the_expiration_step_clears_the_recycle_tally_of_every_seat(): void
+    {
+        $game = $this->board();
+        $game->recordRecycledRunes(0, 'order');
+        $game->recordRecycledRunes(1, 'fury', 2);
+        $game->setPhase(Phase::Ending, Step::Expiration);
+
+        $this->engine()->perform($game, TurnTaskId::EndingExpiration);
+
+        self::assertSame([], $game->recycledRunes(0));
+        self::assertSame([], $game->recycledRunes(1));
+    }
+
+    /**
      * Rules 316.2/316.3 puis 316.5.a — la Main Phase doit une tâche **avant** d'attendre quelqu'un.
      *
      * C'est la seule position du tour où les deux se suivent, et elle est donc la seule que

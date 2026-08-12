@@ -706,7 +706,16 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * Rule 416 — how many runes this seat has Recycled, all game, by domain.
+     * Rule 416 — how many runes this seat has Recycled **this turn**, by domain.
+     *
+     * **"This turn", not "all game" — redefined on 2026-08-13 (Raulnet), and the whole-game
+     * tally it replaces was measurably wrong twice over.** A recycled rune is a card back in
+     * its deck: once the turn ends, its floating Power is lost (317.2.d) and nothing about it
+     * can be taken back, so a counter that keeps showing it promises a recovery the rules
+     * refuse — which is exactly how the defect was found, clicking a stale icon. And once the
+     * deck cycles, a re-channelled rune stayed in the tally while no longer being at the
+     * bottom of anything. The tally expires with the rest of the turn's bookkeeping
+     * (`ExpireTurn`).
      *
      * A domain nobody has recycled has no entry rather than a zero: what belongs in the tally
      * is what happened. Which domains are worth *showing* is a different question, and the one
@@ -718,6 +727,17 @@ final class Boardgame implements \JsonSerializable
     public function recycledRunes(int $seatIndex): array
     {
         return $this->recycledRunes[$seatIndex] ?? [];
+    }
+
+    /**
+     * The turn is over: this turn's Recycles are plain deck cards now.
+     *
+     * Every seat, like `clearFloatingRunes()` and for the same reason — the tally is per-turn
+     * bookkeeping, not a property of whose turn it was.
+     */
+    public function clearRecycledRunes(): void
+    {
+        $this->recycledRunes = [];
     }
 
     /**

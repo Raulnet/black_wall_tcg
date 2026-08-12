@@ -48,6 +48,12 @@ final class ExpireTurn
             $cleared[] = $player->index;
         }
 
+        // The per-turn Recycle tally expires with the resources it explained: once the Power
+        // is lost (317.2.d above), a recycled rune is a plain deck card and a counter that
+        // kept showing it would promise a take-back the rules refuse. See
+        // `Boardgame::recycledRunes()` for the ruling.
+        $game->clearRecycledRunes();
+
         // 317.3 — "The next player with their Turn queued becomes the Turn Player." The phase
         // pointer goes back to Awaken with it, which is rule 315 starting over rather than a
         // convenience of the method.
