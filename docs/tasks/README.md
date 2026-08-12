@@ -95,7 +95,10 @@ posées à Raulnet au moment indiqué, **pas toutes d'avance** :
    résolution ou transition (319), répétée au point fixe (322) — jamais une position du
    tour. L'enum reste à six ; le septième emplacement de la maquette est une erreur à
    remonter à la spec de design. Détail dans la task-05.
-5. **Rétention des snapshots** (task-08) — des centaines par partie, rien n'élague.
+5. **Rétention des snapshots** — **tranchée (Raulnet, 2026-08-12)** : ne rien élaguer.
+   L'immuabilité (RFT-GAME-025) reste absolue ; la question ne se rouvrira que sur un
+   coût **mesuré** qui fait mal, et jamais avant la preuve de déterminisme (task-08,
+   tranche 1) qui rendrait une reconstruction possible. Détail dans la task-08.
 
 ## Méthode de travail — non négociable
 

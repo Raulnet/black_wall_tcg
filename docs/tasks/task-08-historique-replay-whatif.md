@@ -78,13 +78,18 @@ pas). Une fois tranché, les deux chemins HTTP cessent de jeter le retour.
 - Le What-If d'un siège humain devient une partie jouable comme une autre ; celui d'une
   mesure, une simulation — même service, c'est le point.
 
-### 5. La rétention ⚖️
+### 5. La rétention — TRANCHÉE (Raulnet, 2026-08-12) : ne rien élaguer
 
-Des centaines de snapshots par partie, rien n'élague. Le compromis par défaut de la
-roadmap (garder le journal, élaguer les intermédiaires) suppose une reconstruction qui
-n'existe pas — donc **décision à instruire avec Raulnet**, pas un réglage à poser en
-passant. La tranche 1 (déterminisme prouvé) est justement ce qui rendra la reconstruction
-crédible le jour venu. D'ici là : ne rien élaguer.
+Le statu quo est la décision, pas une attente : **aucun élagage**, l'immuabilité des
+snapshots (RFT-GAME-025) reste absolue, et aucune tâche de ce chantier n'écrit de purge.
+Le contexte le permet — R&D local, et les grosses volumétries (`mulligan:measure`)
+passent par le dry-run qui n'écrit rien en base.
+
+La question ne se rouvrira que sur **une mesure qui fait mal** (octets par partie, coût
+constaté) — jamais sur un seuil choisi, conformément au principe du projet — et jamais
+avant que la tranche 1 (déterminisme prouvé) ne rende une reconstruction crédible. Si ce
+jour vient, le compromis à instruire en premier reste celui de la roadmap : garder le
+journal, élaguer les intermédiaires d'une partie terminée, reconstruire à la demande.
 
 ## Critères d'acceptation
 

@@ -317,12 +317,13 @@ et ils sont reportés ici parce qu'un fichier hors dépôt ne survit à rien.
       le fait aujourd'hui — les tests du moteur sont unitaires, position par position.
       `Boardgame::randomizerFor()` le rend écrivable maintenant : le déterminisme est par opération
       nommée, donc un scénario ne dépend pas de combien de hasard une étape a consommé.
-- [ ] **La rétention des snapshots.** Un pas écrit un snapshot, un tour en compte une dizaine, et
-      une partie va au tour ~35 avant que les Burn Out ne concluent : ça se compte en centaines par
-      partie et rien ne les élague. Compromis par défaut à instruire : garder le journal
-      intégralement et n'élaguer que les snapshots intermédiaires, puisque le journal suffit à les
-      reconstruire — mais ça suppose une reconstruction qui n'existe pas, donc c'est une décision,
-      pas un réglage.
+- [x] **La rétention des snapshots — tranchée (2026-08-12, `docs/tasks/task-08`) : ne rien
+      élaguer.** Le statu quo est la décision, pas une attente — R&D local, et les grosses
+      volumétries (`mulligan:measure`) passent par le dry-run qui n'écrit rien en base. La
+      question ne se rouvrira que sur un coût **mesuré**, jamais sur un seuil choisi, et jamais
+      avant que le test de scénario rejouable ne prouve le déterminisme — le compromis à instruire
+      en premier ce jour-là reste : garder le journal, élaguer les intermédiaires d'une partie
+      terminée, reconstruire à la demande.
 
 **Une correction de règle à ne pas reperdre**, parce que la relecture s'est trompée dessus et que
 la question reviendra : en Duel, le seul ajustement de premier tour est la rune supplémentaire du
