@@ -16,10 +16,21 @@ use App\Plugin\Riftbound\Game\Step;
  * A `kind` the front does not know is a loud error there (`AwaitingKind`), and the same has to
  * hold for what the engine says it just did.
  *
- * **Seven cases for eight positions**, and the missing one is the point: the Main Phase (316) has
- * no Outstanding Task, it has a player. `at()` therefore returns `null` there rather than a
- * "do nothing" case, so that "nobody has to act" and "somebody has to decide" cannot be confused
- * by a caller matching on this enum.
+ * **Eight cases for eight positions, and one position that is both.** The Main Phase used to be
+ * the one position with no Outstanding Task; 316.2 says otherwise, and the correction is the
+ * subtlety of this enum:
+ *
+ * ```
+ * 316.2. The following Tasks become Outstanding in the specified order:
+ * 316.3. 1. Each player's Rune Pool empties. Any unspent Energy and Power are lost.
+ * 316.5. The Main Phase has no defined structure.
+ * ```
+ *
+ * So the Main Phase owes a Task *and then* waits on a player, at the same position of the turn.
+ * `at()` cannot tell those two moments apart — they differ by what has happened, not by where the
+ * turn is — which is why `MainRunePool` is the one case whose Outstandingness is a question for
+ * the **board** (`Boardgame::mainPhaseIsOpen()`) and why `advancesPosition()` exists: carrying it
+ * out does not move the turn on, it opens the phase it is already in.
  *
  * **Two cases do nothing today and are still cases.** 315.2.a.1 and 317.1.a say game effects take
  * place, and there is no `EffectExecutor` for them to take place in. Naming them costs a snapshot
@@ -44,6 +55,16 @@ enum TurnTaskId: string
     /** 315.4.b — the Turn Player draws 1, Burning Out if they cannot (431). */
     case DrawCard = 'draw:card';
 
+    /**
+     * 316.3 — every player's Rune Pool empties as the Main Phase opens (167).
+     *
+     * **Its effect became observable with 164.2 and not before.** Nothing could put a resource
+     * into a Rune Pool while the only two emptyings were 317.2.d and this one, so the task
+     * would have been an empty case like the two below. The Main Phase now offers two abilities
+     * that fill a pool, and this is the bound the rules put on floating Energy across a turn.
+     */
+    case MainRunePool = 'main:rune_pool';
+
     /** 317.1.a — at the end of the turn game effects take place. No producer. */
     case EndingEffects = 'ending:effects';
 
@@ -57,6 +78,7 @@ enum TurnTaskId: string
             self::BeginningEffects, self::BeginningHold => Phase::Beginning,
             self::ChannelRunes => Phase::Channel,
             self::DrawCard => Phase::Draw,
+            self::MainRunePool => Phase::Main,
             self::EndingEffects, self::EndingExpiration => Phase::Ending,
         };
     }
@@ -81,9 +103,23 @@ enum TurnTaskId: string
             self::BeginningHold => '315.2.b.2',
             self::ChannelRunes => '315.3.b',
             self::DrawCard => '315.4.b',
+            self::MainRunePool => '316.3',
             self::EndingEffects => '317.1.a',
             self::EndingExpiration => '317.2',
         };
+    }
+
+    /**
+     * Does carrying this out move the turn to its next position?
+     *
+     * `false` for `MainRunePool` alone, and it is 316.2 read literally: the Task becomes
+     * Outstanding *within* the Main Phase, so performing it opens that phase rather than
+     * leaving it. A turn that advanced here would skip the Main Phase entirely — the one
+     * position of a turn where a player has anything to say.
+     */
+    public function advancesPosition(): bool
+    {
+        return $this !== self::MainRunePool;
     }
 
     /**
@@ -102,8 +138,13 @@ enum TurnTaskId: string
     }
 
     /**
-     * The task Outstanding at a position of the turn, or `null` where the rules put a player
-     * instead — which today is the Main Phase alone (316.5.a, Discretionary Actions).
+     * The task the rules attach to a position of the turn, or `null` where they attach none.
+     *
+     * **This is a question about the turn's structure and not about the board**, which is why
+     * `MainRunePool` comes back from here even once it has been carried out. Whether it is still
+     * *Outstanding* is `RiftboundTurnEngine::outstanding()`'s answer, and it needs the board to
+     * give it (316.2 puts the Task inside the phase, not before it). Every other case is
+     * Outstanding exactly when the turn stands there.
      */
     public static function at(Phase $phase, ?Step $step): ?self
     {

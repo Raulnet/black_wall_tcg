@@ -28,23 +28,67 @@ namespace App\Plugin\Riftbound\Game\Chain;
  * qui elle ne bouge pas.
  *
  * <a id="choices"></a>
- * **`choices` n'est pas ici, et c'est délibéré.** La spec de la tranche le pose en task-03 : les
- * choix d'un item (location, modes, cibles, coûts optionnels) sont produits par les étapes du
- * Process of Play (349), que cette tranche n'écrit pas. Un champ que rien ne remplit est une
- * promesse vide — la règle que `RefusalCode` et `AwaitingKind::producers()` appliquent déjà.
+ * **`choices` est arrivé avec la task-03, quand le Process of Play a eu de quoi le remplir.** La
+ * 355 fait faire les choix d'un item à l'étape 2 de son jeu — Location d'une unité (355.2), modes
+ * (355.3), cibles (355.5), coûts additionnels optionnels (355.1.a) — et la 355.15 interdit d'en
+ * changer ensuite. Un seul y figure aujourd'hui, `location`, parce qu'un seul a un producteur :
+ * les autres supposent des cartes que cette tranche ne joue pas.
+ *
+ * **C'est un tableau opaque et non des champs nommés**, et c'est le même contrat que
+ * `GameSession::$mode` ou `DeckCard::$section` : les clefs sont un vocabulaire du Process of Play,
+ * hétérogène par nature (une Location est une zone, un mode est un rang, une cible est une
+ * instance). Les nommer un par un ferait grossir cette classe d'un champ nullable par forme de
+ * carte du corpus.
  */
 final class ChainItem implements \JsonSerializable
 {
     /**
      * @param string $instanceId la carte jouée, ou la **source** de la capacité activée — voir le docblock `#zone`
      * @param int $controllerIndex 337.1 : c'est lui qui doit finir de jouer l'item, et 337.4/340.4 lui rendent Priority
+     * @param array<string, mixed> $choices 355 — les choix faits à l'étape 2, immuables ensuite (355.15)
      */
     public function __construct(
         public readonly string $instanceId,
         public readonly int $controllerIndex,
         public readonly ChainItemKind $kind,
         private ChainItemStatus $status = ChainItemStatus::Pending,
+        private array $choices = [],
     ) {
+    }
+
+    /**
+     * 355 — les choix faits en jouant cet item.
+     *
+     * @return array<string, mixed>
+     */
+    public function choices(): array
+    {
+        return $this->choices;
+    }
+
+    public function choice(string $key): mixed
+    {
+        return $this->choices[$key] ?? null;
+    }
+
+    /**
+     * 355.15 — « *These choices cannot be changed after this step* ».
+     *
+     * Un choix déjà posé est donc refusé plutôt qu'écrasé : le seul appelant légitime est l'étape 2
+     * du Process of Play, une fois par item et par clef, et un second passage est du code moteur qui
+     * a perdu le fil — pas une action de joueur, d'où la `LogicException`.
+     */
+    public function choose(string $key, mixed $value): void
+    {
+        if (array_key_exists($key, $this->choices)) {
+            throw new \LogicException(sprintf(
+                'Rule 355.15: choice "%s" of chain item "%s" cannot be changed once made.',
+                $key,
+                $this->instanceId,
+            ));
+        }
+
+        $this->choices[$key] = $value;
     }
 
     public function status(): ChainItemStatus
@@ -78,7 +122,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string, controllerIndex: int, kind: string, status: string}
+     * @return array{instanceId: string, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>}
      */
     public function jsonSerialize(): array
     {
@@ -87,6 +131,9 @@ final class ChainItem implements \JsonSerializable
             'controllerIndex' => $this->controllerIndex,
             'kind' => $this->kind->value,
             'status' => $this->status->value,
+            // Un objet et non une liste : les clefs sont celles de la 355, et un item qui n'a fait
+            // aucun choix en porte zéro plutôt qu'un tableau de nulls.
+            'choices' => $this->choices,
         ];
     }
 
@@ -100,6 +147,9 @@ final class ChainItem implements \JsonSerializable
             controllerIndex: (int) $data['controllerIndex'],
             kind: ChainItemKind::from($data['kind']),
             status: ChainItemStatus::from($data['status']),
+            // Absent d'un état 1.7, et vide en est la lecture exacte : aucun item n'y a jamais été
+            // posé, la Chain n'ayant pas eu de producteur avant cette tranche.
+            choices: is_array($data['choices'] ?? null) ? $data['choices'] : [],
         );
     }
 }

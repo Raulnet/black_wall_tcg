@@ -80,7 +80,18 @@ final readonly class RiftboundTurnEngine
             return null;
         }
 
-        return TurnPosition::of($game)->task();
+        // 337.1 — an item is being played and its controller owes the rest of playing it. Nothing
+        // of the turn is Outstanding while a Chain Item is Pending (334.2, 336): the FEPR process
+        // has the floor, and it waits on a seat rather than on the engine.
+        if ($game->chain()->oldestPending() !== null) {
+            return null;
+        }
+
+        $task = TurnPosition::of($game)->task();
+
+        // 316.2/316.3 — the one task whose Outstandingness is a fact about the board rather than
+        // about the position: it opens the Main Phase from inside it. See `TurnTaskId::at()`.
+        return $task === TurnTaskId::MainRunePool && $game->mainPhaseIsOpen() ? null : $task;
     }
 
     /**
@@ -95,10 +106,18 @@ final readonly class RiftboundTurnEngine
      *
      * | The board says | Who is awaited | Rule |
      * |---|---|---|
-     * | a Chain exists | whoever holds Priority — the Turn Player has no say in it | 309.1, 312.2.c/d |
+     * | a Chain Item is **Pending** | its controller — a duty, not a right | 337.1 |
+     * | a Chain exists, all Finalized | whoever holds Priority — the Turn Player has no say in it | 309.1, 312.2.c/d |
      * | …and nobody holds it | nobody: every player has passed, the engine must resolve | 339.1, 340 |
      * | no Chain, an Outstanding Task | nobody: no player decides a task | 303, §12.12 |
      * | no Chain, the Main Phase | the Turn Player, and now *because* 312.2.a says so | 312.2.a, 316.5.b |
+     *
+     * <a id="devoir"></a>
+     * **The first row is a DUTY and not Priority**, and conflating the two is the mistake this
+     * ordering exists to prevent. 337.1 says the controller of the oldest Pending item *must*
+     * complete the steps of playing it; 312.1.b says nobody holds Priority while that happens. So
+     * `priorityIndex()` answers `null` there, correctly, and a reading that stopped at Priority
+     * would hand the board back to the engine in the middle of someone paying a cost.
      *
      * The last row is the one that looks unchanged and is not: it goes through
      * `Boardgame::priorityIndex()` now, so the seat is the one the rules grant Priority to rather
@@ -110,6 +129,12 @@ final readonly class RiftboundTurnEngine
             return null;
         }
 
+        // 337.1 — see `#devoir`: the controller owes the rest of playing this item.
+        $pending = $game->chain()->oldestPending();
+        if ($pending !== null) {
+            return $pending->controllerIndex;
+        }
+
         // 309.1 — a Chain exists, so the turn is in a Closed State: the question is no longer
         // whose phase it is. `null` here is 339.1's "everyone has passed", which awaits the
         // engine and not a seat.
@@ -117,7 +142,7 @@ final readonly class RiftboundTurnEngine
             return $game->priorityIndex();
         }
 
-        if (TurnPosition::of($game)->task() !== null) {
+        if ($this->outstanding($game) !== null) {
             return null;
         }
 
@@ -157,8 +182,9 @@ final readonly class RiftboundTurnEngine
         // `EndingExpiration` has already handed the turn over (317.3), which is why the last
         // position's `next()` is null rather than a ninth position: the wrap belongs to the rule,
         // not to the walk. A game that just ended keeps its pointer where it ended, so the state
-        // still says which task the winning point came out of.
-        if (!$game->isGameOver()) {
+        // still says which task the winning point came out of. 316.3 does not advance either, and
+        // for its own reason (`TurnTaskId::advancesPosition()`): it opens the phase it is in.
+        if (!$game->isGameOver() && $task->advancesPosition()) {
             $next = $position->next();
             if ($next !== null) {
                 $game->setPhase($next->phase, $next->step);
@@ -263,11 +289,37 @@ final readonly class RiftboundTurnEngine
             TurnTaskId::BeginningHold => ['held' => $this->scoreHolds->forTurnPlayer($game)],
             TurnTaskId::ChannelRunes => $this->channelPhase($game, $turnPlayer),
             TurnTaskId::DrawCard => $this->turnDraw->forTurnPlayer($game),
+            TurnTaskId::MainRunePool => $this->openMainPhase($game),
             TurnTaskId::EndingExpiration => $this->expireTurn->apply($game),
             // 315.2.a.1 and 317.1.a: game effects take place, and there are none to take place.
             // The empty detail IS the report — see `TurnTaskId::hasProducer()`.
             TurnTaskId::BeginningEffects, TurnTaskId::EndingEffects => [],
         };
+    }
+
+    /**
+     * Rule 316.3 — every player's Rune Pool empties, and the Main Phase is open.
+     *
+     * **It reports what it emptied and not merely that it ran**, because 166.3 says Energy and
+     * Power have no physical marker: the only way to reread a game and know what a player had to
+     * spend at the top of their phase is to have written it down when it was lost. Two empty pools
+     * is the ordinary answer and it is still the answer, not an absence of one.
+     *
+     * `Boardgame::openMainPhase()` does the work: the rule is about every player, and a task
+     * carried out here for "the Turn Player" would quietly become wrong in a Mode with teams.
+     *
+     * @return array{emptied: array<int, array{energy: int, power: array<string, int>}>}
+     */
+    private function openMainPhase(Boardgame $game): array
+    {
+        $emptied = [];
+        foreach ($game->players() as $player) {
+            $emptied[$player->index] = ['energy' => $player->energy(), 'power' => $player->powerPool()];
+        }
+
+        $game->openMainPhase();
+
+        return ['emptied' => $emptied];
     }
 
     /**

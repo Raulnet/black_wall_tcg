@@ -11,8 +11,6 @@ use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Core\Session\RecordedDecision;
 use App\Core\Session\Service\SessionDecisionRecorder;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
-use App\Plugin\Riftbound\Game\Action\AddAbilities;
-use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
@@ -34,11 +32,18 @@ use Doctrine\ORM\EntityManagerInterface;
  * `document/deck-analyse/limits.md#iso` : sans elle, une mesure et une partie répondraient
  * différemment à la même question et rien ne le dirait.
  *
- * **Deux attentes ont un producteur, et cette classe les sert toutes les deux.** La 117 tant que
- * le montage n'est pas fini, la 410.1 ensuite — dont la seule action est la 305. Rien d'autre :
- * quand le moteur a une tâche imposée à faire (channeler, piocher), il n'attend personne, et une
- * action postée là est refusée plutôt qu'acceptée sans effet. `RiftboundAdvanceSession` est ce qui
- * fait avancer ces pas-là.
+ * **Trois attentes ont un producteur, et cette classe les sert toutes les trois.** La 117 tant que
+ * le montage n'est pas fini ; la 410.1 ensuite — la 305, les deux capacités de la 164.2, et
+ * désormais la 353, jouer une carte ; et la **444** quand une carte en cours de jeu peut être payée
+ * de plusieurs façons. Rien d'autre : quand le moteur a une tâche imposée à faire (channeler,
+ * piocher), il n'attend personne, et une action postée là est refusée plutôt qu'acceptée sans effet.
+ * `RiftboundAdvanceSession` est ce qui fait avancer ces pas-là.
+ *
+ * <a id="delegue"></a>
+ * **Ce qu'elle ne fait pas elle-même : les règles.** Chaque famille d'action vit dans un service qui
+ * résout ce que le corpus dit et appelle le moteur pur — `RiftboundAddAbilityAction` pour la 429.2,
+ * `RiftboundPlayCardAction` pour la 353, `PerformMulligan` pour la 117. Ce qui reste ici est le
+ * chemin de session : lire l'état, refuser au bon siège, consigner, écrire un snapshot.
  *
  * <a id="refus"></a>
  * **Un refus est consigné avant d'être levé.** C'est le changement de contrat le plus visible ici :
@@ -54,13 +59,14 @@ final readonly class RiftboundApplySessionAction
     public function __construct(
         private RiftboundSessionWriter $writer,
         private RiftboundMulliganActions $mulliganActions,
-        private RiftboundTurnActions $turnActions,
+        private RiftboundMainPhaseView $mainPhase,
         private PerformMulligan $mulligan,
         private RiftboundTurnEngine $engine,
         private SessionDecisionRecorder $decisions,
         private EntityManagerInterface $entityManager,
-        private RiftboundBaseView $baseView,
-        private AddAbilities $abilities,
+        private RiftboundAddAbilityAction $addAbility,
+        private RiftboundPlayCardAction $playCard,
+        private RiftboundPaymentActions $paymentActions,
     ) {
     }
 
@@ -158,12 +164,20 @@ final readonly class RiftboundApplySessionAction
     }
 
     /**
-     * Rule 410.1 — l'action discrétionnaire du joueur actif, qui n'en a qu'une : la 305.
+     * Rules 410.1 et 444 — ce qu'un siège décide de son propre chef, ou parce qu'il doit finir de
+     * jouer une carte.
+     *
+     * **Deux attentes, un seul chemin**, et ce qui les sépare est une question au plateau : un
+     * **Pending Chain Item** veut dire qu'une carte est en cours de jeu et que son contrôleur doit
+     * la payer (337.1, 444) ; sinon la Main Phase est ouverte et la 410.1 s'applique. La ligne est
+     * exactement celle qu'`awaitedSeat()` lit dans le même ordre — un devoir avant un droit
+     * (`RiftboundTurnEngine` `#devoir`).
      *
      * **Le moteur revérifie derrière l'énumération, et il vérifie autre chose.**
-     * `RiftboundTurnActions` répond « cet identifiant est-il dans la liste », `pass()` répond « le
-     * tour est-il à une position où la 305 s'applique, et pour ce siège ». La seconde question est
-     * celle qu'un client en retard d'un pas rate.
+     * `RiftboundMainPhaseView` répond « cet identifiant est-il dans la liste », `pass()` répond « le
+     * tour est-il à une position où la 305 s'applique, et pour ce siège », `PlayCard` répond « ce
+     * paiement couvre-t-il ce coût » (358.2). La seconde question est celle qu'un client en retard
+     * d'un pas rate.
      */
     private function discretionary(
         GameSession $session,
@@ -191,8 +205,10 @@ final readonly class RiftboundApplySessionAction
             );
         }
 
-        $base = $this->baseView->of($board, $awaited);
-        $alternatives = $awaited === $bySeat ? $this->turnActions->forMainPhase($base) : [];
+        $offer = $this->mainPhase->of($board, $awaited);
+        $paying = $board->chain()->oldestPending() !== null;
+        $kind = $paying ? AwaitingKind::Pay : AwaitingKind::Discretionary;
+        $alternatives = $awaited === $bySeat ? $this->alternatives($board, $awaited, $offer, $paying) : [];
 
         if ($awaited !== $bySeat) {
             $this->refuse(
@@ -200,24 +216,27 @@ final readonly class RiftboundApplySessionAction
                 $latest,
                 $bySeat,
                 $actionId,
-                AwaitingKind::Discretionary,
+                $kind,
                 $alternatives,
-                sprintf('Rule 316.5.b: the Main Phase belongs to seat %d, not seat %d.', $awaited, $bySeat),
-                '316.5.b',
+                $paying
+                    ? sprintf('Rule 337.1: seat %d is finishing playing a card, not seat %d.', $awaited, $bySeat)
+                    : sprintf('Rule 316.5.b: the Main Phase belongs to seat %d, not seat %d.', $awaited, $bySeat),
+                $paying ? '337.1' : '316.5.b',
                 RefusalCode::NotYourSeat->value,
             );
         }
 
         try {
-            $this->turnActions->assertLegal($actionId, $base);
-            $outcome = $this->perform($board, $bySeat, $actionId, $base);
+            $outcome = $paying
+                ? $this->payment($board, $bySeat, $actionId, $offer)
+                : $this->mainPhaseAction($board, $bySeat, $actionId, $offer);
         } catch (SessionActionRefusedException|TurnRuleViolationException $e) {
             $this->refuse(
                 $session,
                 $latest,
                 $bySeat,
                 $actionId,
-                AwaitingKind::Discretionary,
+                $kind,
                 $alternatives,
                 $e->getMessage(),
                 $e->rule,
@@ -230,7 +249,7 @@ final readonly class RiftboundApplySessionAction
         $this->decisions->record($session, $snapshot, new RecordedDecision(
             seatIndex: $bySeat,
             controller: SeatController::Human,
-            kind: AwaitingKind::Discretionary->value,
+            kind: $kind->value,
             rule: $outcome->rule,
             actionId: $outcome->actionId,
             alternatives: $alternatives,
@@ -245,141 +264,71 @@ final readonly class RiftboundApplySessionAction
     }
 
     /**
-     * L'action discrétionnaire elle-même : la 305, ou l'une des deux capacités de la 164.2.
+     * Ce qui était ouvert au moment de la décision — le champ `alternatives` du journal.
      *
-     * **Ce que la carte donne est résolu par la VUE, pas ici et pas dans le moteur.** La même
-     * lecture a construit la liste des actions légales quelques lignes plus haut ; la refaire
-     * autrement serait la seule façon sûre de la faire différemment.
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
      *
-     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
-     *
-     * @throws TurnRuleViolationException
+     * @return list<array<string, mixed>>
      */
-    private function perform(Boardgame $board, int $seat, string $actionId, array $base): TurnTaskOutcome
+    private function alternatives(Boardgame $board, int $seat, array $offer, bool $paying): array
     {
-        $rune = $this->turnActions::parse($actionId);
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
 
-        if ($rune === null) {
-            return $this->engine->pass($board, $seat);
+        return $paying
+            ? $this->paymentActions->forOptions($this->playCard->pendingOptions($board, $seat, $base))
+            : $this->mainPhase->legalActions($offer);
+    }
+
+    /**
+     * L'action discrétionnaire elle-même : la 305, l'une des deux capacités de la 164.2, ou la 353.
+     *
+     * **L'ordre de lecture des identifiants n'est pas indifférent** : `play:` est testé avant
+     * `add:` parce que ce sont deux règles distinctes et que le préfixe le dit — jouer une carte de
+     * la main (353) n'est pas activer la capacité d'une carte du plateau (429.2). Ce qui n'est ni
+     * l'un ni l'autre est la 305, la seule action qui n'a pas de carte.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    private function mainPhaseAction(Boardgame $board, int $seat, string $actionId, array $offer): TurnTaskOutcome
+    {
+        $this->mainPhase->assertLegal($actionId, $offer);
+
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        $play = RiftboundTurnActions::parsePlay($actionId);
+        if ($play !== null) {
+            return $this->playCard->play($board, $seat, $play, $base);
         }
 
-        $card = $this->cardFor($base, $rune['instanceId']);
+        $add = RiftboundTurnActions::parse($actionId);
 
-        if ($card === null) {
-            throw new TurnRuleViolationException(
-                sprintf('Rule 107.1.c: no card "%s" answers on this board.', $rune['instanceId']),
-                '107.1.c',
-                RefusalCode::CardNotOnBoard,
-            );
-        }
+        return $add === null
+            ? $this->engine->pass($board, $seat)
+            : $this->addAbility->perform($board, $seat, $add['verb'], $add['instanceId'], $base);
+    }
 
-        $outcome = match ($rune['verb']) {
-            'exhaust' => $this->abilities->exhaust($board, $seat, $rune['instanceId'], $this->adds($card)),
-            'ready' => $this->abilities->readyBack($board, $seat, $rune['instanceId'], $this->adds($card)),
-            'recycle' => $this->abilities->recycle($board, $seat, $rune['instanceId'], $this->domain($card)),
-            'takeback' => $this->abilities->takeBack($board, $seat, $rune['instanceId'], $this->domain($card)),
-            default => throw new TurnRuleViolationException(
-                sprintf('"%s" is not something a card on the board can do.', $rune['verb']),
-                '316.5.a',
-                RefusalCode::UnknownAbilityVerb,
-            ),
-        };
+    /**
+     * Rule 444 — le siège dit comment il paie la carte qu'il est en train de jouer.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    private function payment(Boardgame $board, int $seat, string $actionId, array $offer): TurnTaskOutcome
+    {
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
 
-        $player = $board->player($seat);
-
-        return new TurnTaskOutcome(
-            actionId: $actionId,
-            rule: $rune['verb'] === 'exhaust' || $rune['verb'] === 'ready' ? '429.2' : '164.2.b',
-            seatIndex: $seat,
-            phase: $board->currentPhase(),
-            step: $board->currentStep(),
-            // Ce que le journal doit pouvoir raconter : quelle carte, et ce que le Rune Pool vaut
-            // après — 166.3 dit qu'Energy et Power n'ont pas de marqueur physique, donc l'écrire
-            // est la seule façon de relire une partie et de savoir ce qui était payable.
-            detail: [
-                'cardId' => $outcome->cardId,
-                'instanceId' => $outcome->instanceId,
-                'adds' => $card['adds'] ?? null,
-                'energy' => $player->energy(),
-                'power' => $player->powerPool(),
-                'floating' => $board->isFloatingRune($seat, $rune['instanceId']),
-            ],
+        $option = $this->paymentActions->optionFor(
+            $actionId,
+            $this->playCard->pendingOptions($board, $seat, $base),
         );
-    }
 
-    /**
-     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
-     *
-     * @return array<string, mixed>|null
-     */
-    /**
-     * Ce que la carte ajoute quand on l'épuise — la vue l'a déjà résolu, on ne le refait pas.
-     *
-     * Une carte sans capacité `[Add]` ne devrait jamais arriver ici : `assertLegal()` a vérifié
-     * que l'identifiant figurait dans une liste que la même vue a construite. Le refus existe
-     * pour le cas où les deux cesseraient d'être d'accord, et il vaut mieux qu'il soit bruyant.
-     *
-     * @param array<string, mixed> $card
-     *
-     * @throws TurnRuleViolationException
-     */
-    private function adds(array $card): AddAbility
-    {
-        $adds = is_array($card['adds'] ?? null) ? $card['adds'] : null;
-
-        if ($adds === null) {
-            throw new TurnRuleViolationException(
-                sprintf('Rule 429.2: card "%s" has no ability that adds resources.', $card['cardId'] ?? '?'),
-                '429.2',
-                RefusalCode::CardAddsNothing,
-            );
-        }
-
-        return new AddAbility($adds['resource'], $adds['domain'], $adds['amount']);
-    }
-
-    /**
-     * Le domaine d'une rune qu'on recycle (164.2.b.1).
-     *
-     * **Résolu ICI et pas dans le moteur**, et c'est la frontière que cette classe garde partout
-     * ailleurs : `AddAbilities` est une fonction pure d'un plateau et ne connaît aucun corpus.
-     * Une rune dont le corpus ne dit pas le domaine ne peut pas produire de Power ; refuser est
-     * la seule réponse honnête, en inventer un ferait payer un coût dans une couleur que la carte
-     * n'a pas.
-     *
-     * @param array<string, mixed> $card
-     *
-     * @throws TurnRuleViolationException
-     */
-    private function domain(array $card): string
-    {
-        $domain = $this->baseView->domainOf($card);
-
-        if ($domain === null) {
-            throw new TurnRuleViolationException(
-                sprintf('Rule 164.2.b.1: no Domain is known for rune "%s".', $card['cardId'] ?? '?'),
-                '164.2.b.1',
-                RefusalCode::RuneDomainUnknown,
-            );
-        }
-
-        return $domain;
-    }
-
-    /**
-     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
-     *
-     * @return array<string, mixed>|null
-     */
-    private function cardFor(array $base, string $instanceId): ?array
-    {
-        foreach ([...$base['adds'], ...$base['runes'], ...$base['floating']] as $card) {
-            if (($card['instanceId'] ?? null) === $instanceId) {
-                return $card;
-            }
-        }
-
-        return null;
+        return $this->playCard->pay($board, $seat, $option, $base);
     }
 
     /**

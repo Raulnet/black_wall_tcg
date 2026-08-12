@@ -43,13 +43,19 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class GameSessionAdvanceControllerTest extends WebTestCase
 {
-    /** Rules 315.1 à 315.4 : les tâches du début de tour, dans l'ordre, jusqu'à la Main Phase. */
+    /**
+     * Rules 315.1 à 316.3 : les tâches imposées d'un début de tour, dans l'ordre.
+     *
+     * La dernière est **dans** la Main Phase et non avant elle : 316.2 fait vider les Rune Pools
+     * une fois la phase commencée, et c'est ce qui ouvre la 316.5.a.
+     */
     private const START_OF_TURN = [
         'awaken:ready',
         'beginning:effects',
         'beginning:hold',
         'channel:runes',
         'draw:card',
+        'main:rune_pool',
     ];
 
     /** @var list<int> */
@@ -251,8 +257,12 @@ final class GameSessionAdvanceControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $body = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertSame([], $body['data'], 'cinq tâches, zéro décision');
-        self::assertSame(5, $this->latestSequence($client, $sessionId), 'et pourtant cinq états de plus');
+        self::assertSame([], $body['data'], 'six tâches, zéro décision');
+        self::assertSame(
+            count(self::START_OF_TURN),
+            $this->latestSequence($client, $sessionId),
+            'et pourtant un état de plus par tâche',
+        );
     }
 
     /** Deux boucles ouvertes sur deux onglets dérouleraient la partie deux fois plus vite. */
@@ -288,16 +298,20 @@ final class GameSessionAdvanceControllerTest extends WebTestCase
     }
 
     /**
-     * Les cinq tâches du début de tour, puis on s'arrête **sur la phase** et pas sur l'absence de
+     * Les six tâches du début de tour, puis on s'arrête **sur l'attente** et pas sur l'absence de
      * pas : un siège CPU passerait sa Main Phase dans la foulée, et la boucle traverserait la
      * position qu'on cherche à observer.
+     *
+     * Le critère est `awaiting` et non la phase, et il l'est depuis la 316.3 : entrer en Main Phase
+     * et y attendre quelqu'un sont deux moments, séparés par la tâche qui vide les Rune Pools.
      */
     private function runToMainPhase(KernelBrowser $client, int $sessionId): int
     {
         $seq = 0;
         for ($guard = 0; $guard < 10; $guard++) {
             $projection = $this->projection($client, $sessionId);
-            if ($projection['turn']['phase'] === Phase::Main->value) {
+            if ($projection['turn']['phase'] === Phase::Main->value
+                && $projection['awaiting']['kind'] === AwaitingKind::Discretionary->value) {
                 return $projection['seq'];
             }
 

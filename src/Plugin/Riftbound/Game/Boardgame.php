@@ -76,8 +76,14 @@ final class Boardgame implements \JsonSerializable
      * of a payload written before either right existed: rule 312.2.a hands
      * Priority to the Turn Player from the position itself, so nothing was
      * lost by nobody recording it.
+     *
+     * 1.8 added `choices` on every Chain Item (355, `ChainItem` docblock `#choices`) and
+     * `mainPhaseOpenedTurn` (316.3 — see the property). Both are additive, and both read
+     * truthfully as their default on a stored 1.7 payload: no item was ever on that Chain to
+     * have made a choice, and no Main Phase had a Rune Pool worth emptying before anything
+     * could put resources into one.
      */
-    public const SCHEMA_VERSION = '1.7';
+    public const SCHEMA_VERSION = '1.8';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -231,6 +237,23 @@ final class Boardgame implements \JsonSerializable
      * @var array<int, list<string>>
      */
     private array $floatingRunes = [];
+
+    /**
+     * The turn whose Main Phase has already had its opening Task carried out (316.3), or
+     * `null` while no Main Phase has been opened yet.
+     *
+     * **It is stored for the reason `channelledSeats` is, and against the same instinct.**
+     * 316.2 makes emptying every Rune Pool an *Outstanding Task* of entering the Main Phase,
+     * and an Outstanding Task has to be answerable by "has it been done?" — which cannot be
+     * derived here. The tempting derivation is "the pools are empty, so it has been done",
+     * and it is exactly wrong: 164.2 lets the Turn Player fill a pool a second later, and the
+     * task would become Outstanding again in the middle of the phase it had already opened.
+     *
+     * A turn number rather than a boolean, because nothing resets it: 306 hands the turn over
+     * and the number moves on, so the next Main Phase is a different number and opens again
+     * without anybody having to remember to clear a flag.
+     */
+    private ?int $mainPhaseOpenedTurn = null;
 
     /**
      * @param list<Player> $players
@@ -790,6 +813,36 @@ final class Boardgame implements \JsonSerializable
         $this->floatingRunes = [];
     }
 
+    /**
+     * Rule 316.3 — has this turn's Main Phase already emptied every Rune Pool?
+     *
+     * The question belongs to the board and not to the turn engine because it is a fact about
+     * what happened, not about where the turn is: both answers describe the very same position
+     * (Main Phase, no Step), and only one of them still owes a Task.
+     */
+    public function mainPhaseIsOpen(): bool
+    {
+        return $this->mainPhaseOpenedTurn === $this->turnNumber;
+    }
+
+    /**
+     * Rule 316.3 — every player's Rune Pool empties, and the phase is open for business.
+     *
+     * **Every player and not only the Turn Player**, which is what the rule says and what
+     * 317.2.d says one step earlier: a Rune Pool is emptied twice per turn, and neither
+     * emptying is a property of whose phase it is. Idempotent, like `markChannelled()` and
+     * unlike `markMulliganed()` — this happens once per turn rather than once per game, so a
+     * caller asking twice is the normal case of a stale request, not a lost thread.
+     */
+    public function openMainPhase(): void
+    {
+        foreach ($this->players as $player) {
+            $player->clearExpiringResources();
+        }
+
+        $this->mainPhaseOpenedTurn = $this->turnNumber;
+    }
+
     public function isGameOver(): bool
     {
         return $this->gameOver;
@@ -919,6 +972,8 @@ final class Boardgame implements \JsonSerializable
             'winnerIndex' => $this->winnerIndex,
             'mulliganedSeats' => $this->mulliganedSeats,
             'channelledSeats' => $this->channelledSeats,
+            // 316.3 — le tour dont la Main Phase a été ouverte, pas un booléen : voir la propriété.
+            'mainPhaseOpenedTurn' => $this->mainPhaseOpenedTurn,
             // Un objet et non une liste : la clef est un index de siège, et un siège qui n'a
             // rien recyclé n'a pas de ligne plutôt qu'un zéro écrit.
             'recycledRunes' => $this->recycledRunes,
@@ -961,6 +1016,11 @@ final class Boardgame implements \JsonSerializable
         // predates the turn engine, so it sits at the Setup Process where no Channel Phase has
         // happened.
         $game->channelledSeats = array_values(array_map(intval(...), $data['channelledSeats'] ?? []));
+        // Absent d'un état 1.7, et `null` en est la lecture exacte : la 316.3 n'était pas une tâche
+        // du moteur avant cette tranche, donc aucune Main Phase n'avait été « ouverte ».
+        $game->mainPhaseOpenedTurn = isset($data['mainPhaseOpenedTurn'])
+            ? (int) $data['mainPhaseOpenedTurn']
+            : null;
         // Absent d'un état 1.3, et vide en est la lecture exacte : rien ne recyclait de rune
         // avant que ce compteur existe, et rien ne le fait encore après (voir la propriété).
         // Un état 1.4 portait un entier par siège au lieu d'un compte par domaine ; il est

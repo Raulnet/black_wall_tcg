@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Scenario;
 
+use App\Plugin\Riftbound\Game\Action\AddAbilities;
+use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Draw;
@@ -15,6 +17,16 @@ use App\Plugin\Riftbound\Game\Action\ScoreHolds;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Chain\ChainProcess;
+use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\PaymentMode;
+use App\Plugin\Riftbound\Game\Play\PaymentSolver;
+use App\Plugin\Riftbound\Game\Play\PaymentSource;
+use App\Plugin\Riftbound\Game\Play\PlayCard;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
@@ -50,6 +62,9 @@ final class GameScenarioRunner
     private const MAX_STEPS = 300;
 
     private const MATCH_ID = 'm-scenario';
+
+    /** Rule 353 — the intent that plays a card, as a scenario spells it. */
+    private const PLAY = 'play';
 
     public function run(GameScenario $scenario): ScenarioRun
     {
@@ -121,21 +136,78 @@ final class GameScenarioRunner
     }
 
     /**
-     * The one decision a turn offers today (rule 305), and the seam every later slice hooks into:
-     * playing a card, paying a cost or answering a Reaction each add an arm here, and the `default`
-     * refuses loudly rather than letting a scenario declare an intent nothing carries out.
+     * The decisions a turn offers, and the seam every later slice hooks into: answering a Reaction
+     * or ordering triggers each add an arm here, and the `default` refuses loudly rather than
+     * letting a scenario declare an intent nothing carries out.
      *
-     * @param array{seat: int, action: string} $intent
+     * @param array{seat: int, action: string, energy?: int} $intent
      */
     private function decide(RiftboundTurnEngine $engine, Boardgame $game, array $intent): TurnTaskOutcome
     {
         return match ($intent['action']) {
             RiftboundTurnEngine::PASS => $engine->pass($game, $intent['seat']),
+            self::PLAY => $this->play($game, $intent),
             default => throw new \RuntimeException(sprintf(
-                'No scenario intent carries out "%s"; rule 305 is the only decision a turn offers today.',
+                'No scenario intent carries out "%s"; a turn offers rule 305 and rule 353.',
                 $intent['action'],
             )),
         };
+    }
+
+    /**
+     * Rule 353 — the seat plays the first card of its hand, for the Energy the scenario declares.
+     *
+     * <a id="cout-declare"></a>
+     * **The cost is declared and not looked up, and that is the price of running without a
+     * database.** A Total Cost comes from the corpus (`CardCost` `#source`), which this path has no
+     * access to on purpose — it is the simulator's path. What a scenario asserts is therefore the
+     * *process*: the card leaves the hand, the runes are spent, the unit enters the Board, and the
+     * Chain is empty again. The corpus reading itself is held up by the session tests, which have a
+     * database, and by `RiftboundPlayableCardsTest`.
+     *
+     * Only exhaust sources are built, and one line of the fixture is why: a `CardInstance` carries
+     * no Domain, so nothing here could say what colour a Recycle produces (164.2.b.1). A vanilla
+     * unit of the corpus costs pure Energy, so nothing is lost.
+     *
+     * @param array{seat: int, action: string, energy?: int} $intent
+     */
+    private function play(Boardgame $game, array $intent): TurnTaskOutcome
+    {
+        $seat = $intent['seat'];
+        $player = $game->player($seat);
+        $card = $player->hand->cards()[0] ?? throw new \RuntimeException('An empty hand has no card to play.');
+
+        $cost = new CardCost($intent['energy'] ?? 0, 0);
+        $sources = [];
+        foreach ($player->base->cards() as $rune) {
+            if (!$rune->isExhausted()) {
+                // 164.2.a — every Basic Rune adds 1 Energy when exhausted, without printing it.
+                $sources[] = new PaymentSource(
+                    $rune->instanceId,
+                    $rune->cardId,
+                    PaymentMode::Exhaust,
+                    AddAbility::ruleGrantedRuneEnergy(),
+                );
+            }
+        }
+
+        $options = (new PaymentSolver())->options($cost, $sources, $player->energy(), $player->powerPool());
+        if ($options === []) {
+            throw new \RuntimeException(sprintf('Rule 358.2: seat %d cannot pay %d Energy.', $seat, $cost->energy));
+        }
+
+        $play = new PlayCard(new AddAbilities(), new ChainProcess(), new Cleanup());
+        $play->begin($game, $seat, $card->instanceId, ChainItemKind::Permanent, PlayLocation::base());
+        $play->complete($game, $seat, $cost, $options[0]);
+
+        return new TurnTaskOutcome(
+            actionId: sprintf('%s:%s', self::PLAY, $card->instanceId),
+            // 359.2.c — what the step actually did: the Unit entered the Board exhausted.
+            rule: '359.2.c',
+            seatIndex: $seat,
+            phase: $game->currentPhase(),
+            step: $game->currentStep(),
+        );
     }
 
     /**
@@ -210,6 +282,12 @@ final class GameScenarioRunner
             'mainDeck' => $player->mainDeck->count(),
             'runeDeck' => $player->runeDeck->count(),
             'base' => $player->base->count(),
+            // 359.2.c — a Unit enters the Board **exhausted**, and 164.2.a exhausts what paid for
+            // it: a count of the Base alone cannot tell a played unit from a channelled rune.
+            'exhausted' => count(array_filter(
+                $player->base->cards(),
+                static fn (CardInstance $card): bool => $card->isExhausted(),
+            )),
             'trash' => $player->trash->count(),
             'energy' => $player->energy(),
             'power' => $player->powerPool(),

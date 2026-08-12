@@ -13,12 +13,11 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * Les actions qu'une phase du tour ouvre à un siège — le pendant de `RiftboundMulliganActions`
  * pour la seule attente que le tour produise aujourd'hui, la 410.1.
  *
- * **La liste s'allonge par le bas, et elle vient de le faire deux fois.** La Main Phase (316.5)
- * n'a aucune structure définie : un joueur y prend autant d'actions discrétionnaires qu'il en est
- * capable. Jouer une carte n'en est toujours pas une — il y faut un coût à payer (444), une pile
- * pour l'y poser (325) et un exécuteur d'effets, dont aucun n'existe — mais les capacités
- * **`[Add]`** en sont : elles sont portées par une carte déjà sur le plateau, leur coût est la
- * carte elle-même, et ce qu'elles produisent va dans un Rune Pool que `Player` sait déjà tenir.
+ * **La liste s'allonge par le bas, et elle vient de le faire une troisième fois.** La Main Phase
+ * (316.5) n'a aucune structure définie : un joueur y prend autant d'actions discrétionnaires qu'il
+ * en est capable. **Jouer une carte en est enfin une** — le coût (444) et la Chain (325) sont
+ * écrits, et le seul cas qui aille jusqu'au bout sans exécuteur d'effets est celui d'une unité
+ * sans capacité, dont la résolution est « elle entre sur le Board » (359.2.c).
  *
  * | Identifiant | Ce que c'est |
  * |---|---|
@@ -27,6 +26,14 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * | `add:recycle:{id}` | 164.2.b — recycler une rune, ajouter 1 Power de son domaine |
  * | `add:ready:{id}` | l'ANNULATION de la première |
  * | `add:takeback:{id}` | l'ANNULATION de la seconde |
+ * | `play:{id}` | 353 — jouer une carte de la main, du Process of Play jusqu'à sa résolution |
+ *
+ * **`play` ne dit ni le coût ni la Location, et c'est la même raison qu'`exhaust`** : l'action
+ * nomme le geste, la carte porte le reste. Le Total Cost vient du corpus (`CardCost` `#source`) et
+ * la Location est la seule qui soit valide (`PlayLocation` `#une-seule`) ; les mettre dans
+ * l'identifiant obligerait le navigateur à savoir ce que coûte une carte, donc à en tenir une
+ * seconde définition. Quand le paiement, lui, demande une décision, c'est une **attente séparée**
+ * (`AwaitingKind::Pay`) avec ses propres actions — voir `RiftboundPaymentActions`.
  *
  * **`exhaust` ne dit pas ce qu'il ajoute, et c'est voulu** : une rune donne 1 Energy par la règle
  * (164.2.a), un `Seal of Discord` donne 1 Power Chaos par son texte, `ogs-014-024` donne 2 Energy.
@@ -70,6 +77,16 @@ final readonly class RiftboundTurnActions
      */
     public const ADD = 'add';
 
+    /**
+     * Le préfixe de « jouer cette carte de ma main » (353).
+     *
+     * Distinct d'`ADD` parce que ce sont deux règles : la 429.2 active une capacité d'une carte
+     * **déjà sur le plateau** et ne touche jamais la Chain ; la 353 fait passer une carte de la
+     * main à la Chain puis au plateau. Les confondre sous un verbe commun aurait fait porter à
+     * l'écran la distinction que le serveur doit tenir.
+     */
+    public const PLAY = 'play';
+
     /** Une Base vide : le défaut de `forMainPhase()`, écrit une fois. */
     public const NOTHING = ['runes' => [], 'floating' => [], 'adds' => []];
 
@@ -80,10 +97,11 @@ final readonly class RiftboundTurnActions
      * un ordre qui dépendrait du nombre de runes rendrait deux journaux incomparables.
      *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     * @param list<RiftboundPlayableCard> $plays 353 — les cartes de la main dont un paiement existe
      *
      * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
      */
-    public function forMainPhase(array $base = self::NOTHING): array
+    public function forMainPhase(array $base = self::NOTHING, array $plays = []): array
     {
         $actions = [[
             'id' => RiftboundTurnEngine::PASS,
@@ -112,7 +130,37 @@ final readonly class RiftboundTurnActions
             $actions[] = $this->cardAction($rune, 'takeback', '164.2.b');
         }
 
+        // 353 — en dernier, et l'ordre est aussi délibéré que la place de `pass` : les actions
+        // portées par le plateau sont stables d'un tour à l'autre, la main ne l'est pas.
+        foreach ($plays as $play) {
+            $actions[] = [
+                'id' => self::playActionId($play->instanceId),
+                'type' => self::TYPE,
+                'rule' => '353',
+                'instanceId' => $play->instanceId,
+                'cardId' => $play->cardId,
+            ];
+        }
+
         return $actions;
+    }
+
+    public static function playActionId(string $instanceId): string
+    {
+        return sprintf('%s:%s', self::PLAY, $instanceId);
+    }
+
+    /**
+     * L'instance que « jouer » désigne, ou `null` si ce n'est pas une action de jeu de carte.
+     *
+     * Découpe **bornée à deux** pour la raison que `parse()` donne : un identifiant d'instance
+     * contient lui-même des deux-points (`p0:main-3:0`).
+     */
+    public static function parsePlay(string $actionId): ?string
+    {
+        $parts = explode(':', $actionId, 2);
+
+        return count($parts) === 2 && $parts[0] === self::PLAY ? $parts[1] : null;
     }
 
     /**
@@ -168,12 +216,13 @@ final readonly class RiftboundTurnActions
      * chose — que le tour est bien à cette position-là.
      *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     * @param list<RiftboundPlayableCard> $plays
      *
      * @throws SessionActionRefusedException
      */
-    public function assertLegal(string $actionId, array $base = self::NOTHING): void
+    public function assertLegal(string $actionId, array $base = self::NOTHING, array $plays = []): void
     {
-        foreach ($this->forMainPhase($base) as $action) {
+        foreach ($this->forMainPhase($base, $plays) as $action) {
             if ($action['id'] === $actionId) {
                 return;
             }

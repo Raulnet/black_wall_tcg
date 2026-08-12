@@ -12,6 +12,8 @@ use App\Core\Session\RecordedDecision;
 use App\Core\Session\Service\SessionDecisionRecorder;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
+use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
 
@@ -36,11 +38,22 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
  * |---|---|---|
  * | un siège CPU doit son Mulligan | 117 | oui — quelqu'un a choisi |
  * | une tâche est imposée au moteur | 315-317 | **non** — personne n'a choisi |
- * | un siège CPU passe sa Main Phase | 305 | oui, mais `decided_by = only_legal_action` |
+ * | un siège CPU doit payer une carte | 444 | oui, `decided_by` = la politique de paiement |
+ * | un siège CPU passe sa Main Phase | 305 | oui — voir `#passe` |
  *
  * La deuxième ligne est la seule décision de conception de cette classe : channeler deux runes
  * n'est pas une décision, `alternatives` y serait vide et `controller` mentirait. Ces pas-là
  * existent comme snapshots, et un snapshot est déjà un historique complet.
+ *
+ * <a id="ne-joue-pas"></a>
+ * **Un siège CPU ne joue aucune carte, et il faut le dire plutôt que de le laisser deviner.** La
+ * 353 est ouverte depuis cette tranche et la Main Phase d'une machine offre désormais plusieurs
+ * actions ; elle passe quand même. Choisir *quoi* jouer est une décision de profil d'IA, qui n'a
+ * ni `CardScorer` ni `HeuristicWeight` derrière elle (`.agent/ai.md`), et la trancher ici
+ * fabriquerait une stratégie que rien ne mesure — ce que ce dépôt refuse ailleurs. La politique de
+ * paiement existe donc **avant** ce qui la déclenchera, ce qui est le contrat des deux moitiés :
+ * une attente que le moteur sait produire pour un humain a un répondeur nommé pour une machine.
+ * Nommé dans `.agent/roadmap.md`, débloqué par la task-07.
  *
  * **Elle s'arrête net devant un humain, et ce n'est pas un échec** : c'est le résultat. `null` veut
  * dire « la partie attend quelqu'un, ou n'attend plus rien » — l'écran lit alors `awaiting` dans la
@@ -55,13 +68,22 @@ final readonly class RiftboundAdvanceSession
      */
     public const TASK_KIND = 'turn_task';
 
+    /**
+     * Ce qu'on inscrit dans `decided_by` quand un siège CPU passe une Main Phase qui lui offrait
+     * autre chose — voir `#passe`.
+     */
+    public const NEVER_PLAYS = 'never_plays_a_card';
+
     public function __construct(
         private RiftboundSessionWriter $writer,
         private RiftboundTurnEngine $engine,
         private RiftboundCpuMulligan $cpuMulligan,
         private RiftboundMulliganActions $mulliganActions,
-        private RiftboundTurnActions $turnActions,
+        private RiftboundMainPhaseView $mainPhase,
         private SessionDecisionRecorder $decisions,
+        private RiftboundPaymentActions $paymentActions,
+        private RiftboundPlayCardAction $playCard,
+        private PaymentPolicy $paymentPolicy = new MostRunesReadyPolicy(),
     ) {
     }
 
@@ -95,8 +117,64 @@ final readonly class RiftboundAdvanceSession
         }
 
         $seatRow = $this->cpuSeat($session, $awaited);
+        if ($seatRow === null) {
+            return null;
+        }
 
-        return $seatRow === null ? null : $this->pass($session, $board, $awaited);
+        // 444 avant 305 : un siège qui doit finir de payer une carte n'a pas le choix de passer —
+        // la 337.1 lui en fait un devoir, et la 305 exige justement que la Chain soit vide.
+        return $board->chain()->oldestPending() === null
+            ? $this->pass($session, $board, $awaited)
+            : $this->payCard($session, $board, $awaited);
+    }
+
+    /**
+     * Rule 444, prise par un siège CPU — **la moitié « répondeur » de l'attente `pay`**.
+     *
+     * Elle n'a pas de producteur en partie CPU aujourd'hui, puisqu'aucune machine ne joue de carte
+     * (`#ne-joue-pas`), et elle est écrite quand même : le contrat de la task-07 veut que toute
+     * attente offerte à un humain ait un répondeur nommé dans le même commit, sans quoi la première
+     * partie CPU qui l'atteindrait resterait bloquée.
+     */
+    private function payCard(GameSession $session, Boardgame $board, int $seat): AdvancedStep
+    {
+        $offer = $this->mainPhase->of($board, $seat);
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        $options = $this->playCard->pendingOptions($board, $seat, $base);
+        if ($options === []) {
+            // Un item Pending dont aucun paiement ne couvre le coût. Aucune règle de cette tranche
+            // ne mène là — rien ne touche au plateau entre la pose de l'item et son paiement — donc
+            // c'est du code moteur qui a perdu le fil, et un refus poli le ferait remonter au
+            // navigateur comme si un joueur avait mal cliqué.
+            throw new \LogicException('Rule 444: a Pending Chain Item has no way to be paid for.');
+        }
+
+        $outcome = $this->playCard->pay($board, $seat, $this->paymentPolicy->choose($options), $base);
+        $snapshot = $this->writer->write($session, $board);
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Pay->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $this->paymentPolicy->name(),
+            alternatives: $this->paymentActions->forOptions($options),
+            detail: $outcome->detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Pay->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $this->paymentPolicy->name(),
+            detail: $outcome->detail,
+        );
     }
 
     /**
@@ -171,9 +249,28 @@ final readonly class RiftboundAdvanceSession
         );
     }
 
-    /** Rule 305, prise par un siège CPU — une décision sans choix, et le journal le dit. */
+    /**
+     * Rule 305, prise par un siège CPU.
+     *
+     * <a id="passe"></a>
+     * **`decided_by` a cessé de mentir, et c'est cette tranche qui l'y obligeait.**
+     * `only_legal_action` disait quelque chose de vrai tant que passer était la seule chose qu'une
+     * Main Phase offrait : rien n'avait été décidé, donc nommer une stratégie aurait laissé croire
+     * le contraire. Depuis la 353, la même phase offre des cartes à jouer — la valeur serait un nom
+     * faux, et une mesure comparerait des stratégies là où elle n'en compare aucune. Elle n'est
+     * donc écrite que lorsqu'elle reste exacte : **une seule action ouverte**.
+     *
+     * L'autre cas porte le nom de ce qui a réellement répondu, qui est aujourd'hui « une machine
+     * qui ne joue jamais de carte » (`#ne-joue-pas`). C'est un aveu, pas une stratégie, et il
+     * disparaîtra du corpus des parties le jour où un profil d'IA remplira ce champ.
+     */
     private function pass(GameSession $session, Boardgame $board, int $seat): AdvancedStep
     {
+        $alternatives = $this->mainPhase->legalActions($this->mainPhase->of($board, $seat));
+        $decidedBy = count($alternatives) === 1
+            ? RiftboundTurnActions::FORCED
+            : self::NEVER_PLAYS;
+
         $outcome = $this->engine->pass($board, $seat);
         $snapshot = $this->writer->write($session, $board);
 
@@ -185,8 +282,8 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Discretionary->value,
             rule: $outcome->rule,
             actionId: $outcome->actionId,
-            decidedBy: RiftboundTurnActions::FORCED,
-            alternatives: $this->turnActions->forMainPhase(),
+            decidedBy: $decidedBy,
+            alternatives: $alternatives,
             detail: $detail,
         ));
         $this->writer->commit($session, $board);
@@ -197,7 +294,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Discretionary->value,
             rule: $outcome->rule,
             seatIndex: $seat,
-            decidedBy: RiftboundTurnActions::FORCED,
+            decidedBy: $decidedBy,
             detail: $detail,
         );
     }

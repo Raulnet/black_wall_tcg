@@ -191,6 +191,61 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
+     * **Rule 353 — la première carte jouée d'une partie de ce moteur.**
+     *
+     * Il faut trois tours pour y arriver et c'est le sujet : une unité vanilla du corpus coûte au
+     * moins 3 Energy, une rune en produit une (164.2.a), et un tour en channelle deux (315.3.b).
+     * Le scénario passe donc les deux premiers tours, et le troisième joue.
+     *
+     * Ce qu'il verrouille, et qu'aucun test unitaire ne peut dire : **jouer une unité est UN pas**.
+     * La 337.2 la fait résoudre dès sa finalisation, donc aucune fenêtre de Reaction ne s'ouvre et
+     * aucun pas ne se glisse entre le paiement et l'arrivée sur le plateau. Une liste de pas qui en
+     * porterait deux serait le signe qu'on a implémenté la fenêtre que le règlement n'ouvre pas.
+     *
+     * L'identifiant d'instance est **mesuré**, comme les deux Battlefields : le rang de la copie
+     * jouée sort du mélange de la 114, donc rien ne le dérive à la main, et son rôle est de bouger
+     * visiblement si le mélange dérive.
+     */
+    private static function aUnitPlayedOnTheThirdTurn(): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 0, 'action' => 'play', 'energy' => 3],
+            ],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+                'T2 s1 [main] pass',
+                'T2 s1 [ending/ending_step] ending:effects',
+                'T2 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(3, 0),
+                'T3 s0 [main] play:p0:main-0:7',
+            ],
+            expectedFacts: self::facts(
+                turn: 3,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // Une carte de moins en main, une de plus à la Base — et QUATRE cartes
+                    // épuisées : les trois runes qui ont payé (164.2.a) et l'unité elle-même,
+                    // qui entre épuisée (359.2.c).
+                    0 => self::seat(hand: 5, mainDeck: 33, runeDeck: 8, base: 5, exhausted: 4, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+            ),
+        );
+    }
+
+    /**
      * Rule 118 — nothing of a turn exists until the Setup Process is finished.
      *
      * No Mulligan policy means nobody was asked, setup stops at 116, and a scenario run over that
@@ -231,6 +286,7 @@ final class ReplayableScenarioTest extends TestCase
         yield 'two full turns, and the Turn Player back where it started' => [self::twoFullTurns()];
         yield 'the seed gives the first turn to seat 1' => [self::theSecondSeatLeadsOff()];
         yield 'a two-card Mulligan changes the cards and not the turn' => [self::afterATwoCardMulligan()];
+        yield 'a unit is played on the third turn' => [self::aUnitPlayedOnTheThirdTurn()];
         yield 'nothing runs before rule 118' => [self::nothingRunsBeforeRule118()];
     }
 
@@ -267,13 +323,14 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
-     * The five positions of a turn that nobody is asked about, before the Main Phase — rules
-     * 315.1.b, 315.2.a.1, 315.2.b.2, 315.3.b and 315.4.b, in that order.
+     * The six tasks of a turn that nobody is asked about, up to and including the one that opens
+     * the Main Phase — rules 315.1.b, 315.2.a.1, 315.2.b.2, 315.3.b, 315.4.b and 316.3, in that
+     * order.
      *
      * Written out once because every scenario walks them and none of them is what a scenario is
      * about; the parts a scenario *is* about — its decisions, its handovers — stay literal in the
      * scenario itself. This is a shorthand for a hand-written list, not a derivation: it names the
-     * five tasks rather than asking the engine which they are.
+     * six tasks rather than asking the engine which they are.
      *
      * @return list<string>
      */
@@ -285,6 +342,9 @@ final class ReplayableScenarioTest extends TestCase
             sprintf('T%d s%d [beginning/scoring_step] beginning:hold', $turn, $seat),
             sprintf('T%d s%d [channel] channel:runes', $turn, $seat),
             sprintf('T%d s%d [draw] draw:card', $turn, $seat),
+            // 316.2/316.3 — la Main Phase doit vider les Rune Pools avant d'attendre quiconque,
+            // ce qui en fait la sixième tâche imposée d'un tour et non la cinquième.
+            sprintf('T%d s%d [main] main:rune_pool', $turn, $seat),
         ];
     }
 
@@ -335,6 +395,7 @@ final class ReplayableScenarioTest extends TestCase
         int $mainDeck = self::MAIN_DECK_SIZE - 4,
         int $runeDeck = 12,
         int $base = 0,
+        int $exhausted = 0,
         int $trash = 0,
         int $points = 0,
         bool $mulliganed = true,
@@ -346,6 +407,7 @@ final class ReplayableScenarioTest extends TestCase
             'mainDeck' => $mainDeck,
             'runeDeck' => $runeDeck,
             'base' => $base,
+            'exhausted' => $exhausted,
             'trash' => $trash,
             // Rule 317.2.d empties every Rune Pool at the end of a turn, and 316.3 again on the
             // way into a Main Phase, so a run that stops at either finds them empty.

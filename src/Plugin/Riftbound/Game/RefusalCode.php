@@ -105,6 +105,25 @@ enum RefusalCode: string
     case ChainNotEmpty = 'chain_not_empty';
 
     /**
+     * 358.2 — le paiement proposé ne couvre pas le Total Cost de la carte.
+     *
+     * **Il double l'énumération plutôt que de la remplacer**, et c'est la même stance que partout
+     * ailleurs : `legalActions` n'offre « jouer X » que si un paiement existe (444, `PaymentSolver`
+     * `#payable`), et le moteur revérifie derrière — mais il vérifie autre chose. La liste répond
+     * « ce coût était payable au moment où je l'ai construite » ; ce refus répond « ce paiement-ci
+     * couvre ce coût-ci », ce qu'un client en retard d'un pas rate.
+     */
+    case CostNotPayable = 'cost_not_payable';
+
+    /**
+     * 355.2.a — cette Location n'est pas valide pour l'unité qu'on joue.
+     *
+     * Une Location valide est la Base du contrôleur ou un Battlefield qu'il contrôle ; rien n'en
+     * contrôle dans ce moteur, donc c'est le refus de toute Location autre que la Base.
+     */
+    case IllegalLocation = 'illegal_location';
+
+    /**
      * 312.1 — ce siège ne détient pas Priority, donc il ne peut pas la passer.
      *
      * « *The singular exclusive right to take Discretionary Actions* » : le refus couvre les deux
@@ -126,6 +145,27 @@ enum RefusalCode: string
      * `POST /action`. L'accepter sans effet serait moins honnête que de le nommer.
      */
     case NobodyIsAwaited = 'nobody_is_awaited';
+
+    /**
+     * 338.1.a.2 — une Chain existe, et cette carte n'a pas `[Reaction]` (813).
+     *
+     * **Distinct de `ChainNotEmpty`**, qui refuse de *terminer une phase* pendant qu'un item est en
+     * cours (305). Celui-ci refuse d'en *commencer un second* : la 331.1.a interdit par défaut de
+     * jouer quoi que ce soit en Closed State, et la 338.1.a.2 nomme la seule exception. Il est
+     * atteignable dès cette tranche parce que le plateau reste Closed pendant qu'un paiement attend
+     * sa réponse (444).
+     */
+    case NotAReaction = 'not_a_reaction';
+
+    /**
+     * 354 — la carte qu'on veut jouer n'est pas dans la main de ce siège.
+     *
+     * L'étape 1 du Process of Play la déplace « *from its current zone to the Chain* », et cette
+     * tranche ne joue que depuis la main. Une carte jouée depuis une autre zone — le Chosen
+     * Champion de la Champion Zone, une carte Hidden d'une Facedown Zone — est un chantier nommé,
+     * pas ce refus-ci.
+     */
+    case NotInHand = 'not_in_hand';
 
     /**
      * 117 / 316.5.b — le siège qui poste n'est pas celui qu'on attend.

@@ -39,10 +39,9 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  * **Trois branches du règlement sont nommées ici sans être écrites**, parce qu'aucune n'a de
  * producteur — écarter est permis, écarter en silence ne l'est pas (`.agent/roadmap.md`) :
  *
- * - **337.2** — un **Unit**, un **Gear** ou une capacité qui **Add** résout dès sa finalisation.
- *   Les deux premiers supposent la catégorie de la carte jouée (task-03) ; la troisième
- *   n'atteint jamais cette classe du tout, la 429.2 la faisant résoudre **hors** de la Chain
- *   (`AddAbilities` docblock `#chain`) ;
+ * - **337.2** — **écrite depuis la task-03** : voir `#immediat`. La troisième moitié de la règle,
+ *   la capacité qui **Add**, n'atteint toujours jamais cette classe — la 429.2 la fait résoudre
+ *   **hors** de la Chain (`AddAbilities` docblock `#chain`) ;
  * - **340.1** — « *execute its game effects in their entirety* » : `resolve()` retire l'item et
  *   n'exécute rien, faute d'`EffectExecutor` (task-04). C'est le no-op assumé de la tranche ;
  * - **340.2.a** — le Focus passe au joueur suivant si la résolution a lieu pendant un Showdown.
@@ -70,6 +69,20 @@ final readonly class ChainProcess
      *
      * **Finaliser ne passe pas Priority** (337.1.a) : le seul mouvement de droit ici est celui de
      * la 337.4, quand il ne reste plus rien à finaliser et que le processus passe à l'étape 2.
+     *
+     * <a id="immediat"></a>
+     * **337.2 court-circuite l'étape 2, et c'est ce qui prive une unité de fenêtre de Reaction.**
+     *
+     * ```
+     * 337.2. If, after finalizing the Chain Item, that item is a Unit, Gear, or an ability that
+     *        Adds resources, it resolves immediately—Move to Step 4: Resolve.
+     * ```
+     *
+     * Personne ne reçoit Priority dans ce cas : l'appelant enchaîne sur `resolve()`. La 359.2 le
+     * dit depuis l'autre bout — « *A Permanent leaves the Chain and becomes a Game Object* » — et
+     * c'est pour ça que jouer une unité est **un seul pas** alors que jouer un sort en fait trois :
+     * le critère de découpe est la fenêtre d'opportunité, et il n'y en a pas ici. Un sort, lui,
+     * « lingers on the chain » (359.3) et la 359.3.c ouvre la fenêtre.
      */
     public function finalize(Boardgame $game): ?ChainItem
     {
@@ -81,6 +94,11 @@ final readonly class ChainProcess
 
         // 329.3 — l'item n'est plus Pending.
         $item->finalize();
+
+        // 337.2 — voir `#immediat` : on saute à l'étape 4, donc pas de Priority à accorder.
+        if ($item->kind->resolvesOnFinalize()) {
+            return $item;
+        }
 
         // 337.3 — il en reste : on revient à l'étape 1, donc l'appelant rappelle. Priority ne
         // bouge pas (337.1.a).

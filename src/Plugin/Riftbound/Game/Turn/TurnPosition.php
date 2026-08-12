@@ -66,7 +66,13 @@ final readonly class TurnPosition
         return $this->phase === $other->phase && $this->step === $other->step;
     }
 
-    /** The task the rules make Outstanding here, or `null` in the Main Phase, which waits on a player. */
+    /**
+     * The task the rules attach to this position, or `null` where they attach none.
+     *
+     * **Not "what is Outstanding right now"** — the Main Phase answers 316.3 here whether or not
+     * it has already been carried out, because that is a fact about the board and a position knows
+     * none. `RiftboundTurnEngine::outstanding()` is the one that asks the board.
+     */
     public function task(): ?TurnTaskId
     {
         return TurnTaskId::at($this->phase, $this->step);

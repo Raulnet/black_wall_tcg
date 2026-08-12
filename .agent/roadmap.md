@@ -155,14 +155,16 @@ reprendre plutôt qu'avoir à la redécouvrir.
 ### Contrat d'état pour le front (`awaiting.kind`, §12.12)
 
 Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche d'inventer un dixième
-`kind` en passant. Côté moteur, trois valeurs ont un producteur :
+`kind` en passant. Côté moteur, quatre valeurs ont un producteur :
 
 - [x] `mulligan` (117) et `none` — la tranche verticale de la règle 117
 - [x] `discretionary` (410.1) — la Main Phase attend le joueur actif, et sa liste **s'est allongée
       par le bas** comme annoncé : la 305 (ne rien faire, finir la phase), plus les deux capacités
       de la 164.2 que porte toute rune de base — l'épuiser pour 1 Energy (164.2.a), la recycler au
-      fond du Rune Deck pour 1 Power de son domaine (164.2.b, 416.1.b). Jouer une carte n'en est
-      toujours pas une : coût (444), pile (325) et exécuteur d'effets manquent.
+      fond du Rune Deck pour 1 Power de son domaine (164.2.b, 416.1.b) — et depuis la task-03
+      **jouer une carte** (353) : le coût (444) et la Chain (325) sont écrits, et une unité sans
+      capacité va jusqu'au bout sans exécuteur d'effets, sa résolution étant « elle entre sur le
+      Board » (359.2.c).
 
       **Pourquoi les runes ont pu passer les premières, et ce que ça ne prouve pas.** Une capacité
       `[Add]` se résout dès qu'elle est finalisée et **ne laisse passer ni Priority ni Focus**
@@ -171,15 +173,64 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       seule famille qu'un moteur sans chaîne joue **exactement** comme le règlement l'écrit, et
       pas un aperçu de ce que les autres coûteront. 429.2.b marque la frontière : un **sort** qui
       ajoute des ressources, lui, reste sur la chaîne.
-- [ ] `reaction` (309.1.a), `showdown` (308.1.a), `target` (756), `pay` (444),
+- [x] `pay` (444) — **producteur écrit par la task-03.** Quand plusieurs façons de payer un Total
+      Cost existent, la carte reste un **Pending Chain Item**, l'état est Closed (354.1) et son
+      contrôleur doit dire comment il paie. C'est une Decision Request et **pas** une fenêtre :
+      personne d'autre ne peut agir, et le siège attendu l'est par un DEVOIR (337.1) et non par
+      Priority, que personne ne détient pendant une finalisation (312.1.b). Quand une seule façon
+      existe, le moteur l'applique **sans insérer de pas** — un choix à réponse unique obligatoire
+      n'est pas une décision.
+- [ ] `reaction` (309.1.a), `showdown` (308.1.a), `target` (756),
       `order_triggers` (382), `choice` (750)
 
-Les six supposent la pile, la priorité et le combat, c'est-à-dire `LayersResolver`,
+**`reaction` n'est pas en retard, il est sans objet dans cette tranche — et il faut le lire une
+fois pour ne pas le réimplémenter de travers.** La 337.2 fait résoudre un **Unit** ou un **Gear**
+*dès sa finalisation* : les étapes 2 (Execute) et 3 (Pass) de la FEPR sont sautées, personne ne
+reçoit Priority, et jouer une unité **est un seul pas**. La 359.2 le dit depuis l'autre bout — « *A
+Permanent leaves the Chain and becomes a Game Object* ». La fenêtre appartient aux **sorts**, qui
+`linger on the chain` (359.3) et à qui la 359.3.c donne des Reactions : elle arrive donc avec la
+task-04, en même temps que l'exécuteur d'effets, et pas avant. Conséquence pratique : **aucune
+politique CPU `pass_always` n'a été écrite**, parce qu'elle n'aurait rien eu à répondre.
+
+Les quatre restantes supposent les sorts, les cibles et le combat, c'est-à-dire `LayersResolver`,
 `EffectExecutor` et `SearchEngine`, qui ne sont écrits nulle part (phase 2.3 et 3.3). Une valeur
 sans producteur **lève** plutôt que de figurer dans un `match` qui ne s'exécute jamais.
 
-- [ ] `legalActions` au-delà de la 117, de la 305 et de la 164.2 — même dépendance : le reste de la
-      liste n'a de sens qu'une fois le moteur d'effets écrit.
+- [ ] `legalActions` au-delà de la 117, de la 305, de la 164.2 et de la **353** — le reste de la
+      liste n'a de sens qu'une fois le moteur d'effets écrit. Ce que la 353 offre aujourd'hui est
+      borné par ce qu'elle sait résoudre : **cinq unités du corpus**, celles dont l'artefact CardAst
+      ne porte aucune capacité (`Shipyard Skulker`, `Vanguard Sergeant`, `Playful Phantom`,
+      `Mega-Mech`, `Mountain Drake` — la liste est **mesurée** par
+      `RiftboundPlayableCardsTest` et doit bouger visiblement au prochain set). Écarté nommément :
+      - **trente-sept unités qui ne portent que des mots-clefs.** Plusieurs agissent à l'entrée —
+        `accelerate` est un coût additionnel optionnel (355.1.a), `shield`, `temporary`, `hidden`
+        et `ambush` changent ce qui arrive sur le plateau — et les trier demande la task-04 ;
+      - **les Spells** (351.2) : leur résolution EST un effet ;
+      - **le Chosen Champion depuis la Champion Zone** : même processus, autre zone d'origine. Rien
+        ne manque qu'une seconde zone d'origine dans `PlayCard::begin()` — c'est la tranche 2, non
+        écrite faute d'avoir été demandée, pas faute de savoir comment ;
+      - **les Deathknell et tout déclenchement d'arrivée** (382, 323.4) : débloqués par la task-04 ;
+      - **les 41 cartes bi-domaine à Power non nul** : le corpus normalisé ne dit pas si `power: 1`
+        avec deux domaines veut dire « l'un ou l'autre » ou « un de chaque ». `CardCost::
+        isRepresentable()` répond `false` et la carte n'est pas offerte plutôt que jouée sur une
+        supposition. Ce qui le débloque est une lecture du coût imprimé, pas un choix dans le code ;
+      - **le Power Universal** (163.2.b), qui paie n'importe quelle couleur : `PaymentSolver` l'écarte
+        de ses sources plutôt que de le mal filtrer. Aucune carte du corpus n'en produit aujourd'hui ;
+      - **les modificateurs de coût** (356.1 à 356.5 : remises, coûts additionnels) et les **coûts
+        non standard** (357.2). Tous viennent du texte d'une carte, donc du CardAst, donc de la
+        task-04 ;
+      - **359.2.a/359.2.b** — « les passives deviennent actives, le texte s'exécute de haut en bas ».
+        Vraies par vacuité tant que la tranche ne joue que des unités sans texte, fausses le jour où
+        la liste s'allonge.
+- [ ] **Un siège CPU ne joue aucune carte.** La 353 est ouverte, la Main Phase d'une machine offre
+      désormais plusieurs actions, et elle passe quand même : choisir *quoi* jouer est une décision
+      de profil d'IA, sans `CardScorer` ni `HeuristicWeight` derrière elle (`.agent/ai.md`), et la
+      trancher en passant fabriquerait une stratégie que rien ne mesure. Deux conséquences écrites
+      plutôt que subies : `decided_by` ne vaut plus `only_legal_action` que lorsque c'est **vrai**
+      (une seule action ouverte) et porte sinon `never_plays_a_card`, un aveu et non une stratégie ;
+      et la politique de paiement `most_runes_ready` existe **avant** ce qui la déclenchera, parce
+      que le contrat des deux moitiés (task-07) veut qu'une attente offerte à un humain ait un
+      répondeur nommé dans le même commit. Débloqué par la task-07.
 - [x] `events[]` dans la réponse d'action — **résolu en n'existant pas.** `POST /advance` fait un
       pas et un seul, et chaque pas écrit son propre snapshot : la suite des états d'une partie
       *est* le flux que l'écran anime et que le replay rejouera. Il n'y a donc pas de seconde
@@ -270,12 +321,19 @@ consomment un snapshot chacune, parce qu'un tour qui sauterait d'Awaken à Scori
 complet et que personne ne saurait plus où les déclenchements doivent aller.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Débloqué par `EffectExecutor`.
-- [ ] **316.3** — le Rune Pool de chaque joueur se vide à l'entrée en Main Phase. **Ce qui la
-      débloquait est arrivé** : la 164.2.a remplit désormais un Rune Pool, donc l'argument
-      « personne ne peut rien y mettre » est tombé. Elle reste une tâche à écrire, et son effet
-      est aujourd'hui invisible — la 317.2.d vide déjà tout à la fin du tour précédent, et rien
-      ne peut ajouter de ressources entre les deux (315 n'ouvre aucune action). Elle deviendra
-      observable avec la première capacité activable **hors** de la Main Phase.
+- [x] **316.3** — le Rune Pool de chaque joueur se vide à l'entrée en Main Phase. **Écrite par la
+      task-03** (`TurnTaskId::MainRunePool`), et elle a coûté une subtilité qu'il vaut mieux avoir
+      lue : 316.2 rend la tâche Outstanding **dans** la Main Phase, donc cette position du tour est
+      la seule à porter une tâche *et* à attendre un joueur ensuite. `TurnTaskId::at()` ne peut pas
+      les distinguer — c'est le même endroit et deux moments —, d'où `Boardgame::mainPhaseIsOpen()`
+      (un fait, pas une dérivation : la 164.2 peut remplir un pool une seconde plus tard) et
+      `TurnTaskId::advancesPosition()`, `false` pour elle seule. Son effet reste invisible tant que
+      rien ne peut ajouter de ressources entre la 317.2.d et elle ; elle deviendra observable avec
+      la première capacité activable **hors** de la Main Phase.
+- [ ] **316.4** — « at the start of Main Phase game effects take place », la seconde tâche que la
+      316.2 rend Outstanding. Écartée pour la raison des deux autres tâches vides du tour : il n'y a
+      pas d'`EffectExecutor` pour les accueillir. Elle rejoindra 315.2.a.1 et 317.1.a en même temps
+      qu'elles, et pas avant — l'ajouter seule coûterait un snapshot par tour pour rien.
 - [ ] **317.2.b, 317.2.c, 317.2.f** — soigner les unités (aucun dégât n'est suivi sur un
       `CardInstance`), expirer les effets « ce tour » (aucun n'est créé), reboucler sur FEPR
       (aucun item ne résout). Trois quarts de l'Expiration Step, nommés dans `ExpireTurn`.
@@ -292,26 +350,42 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
       deux droits distincts dont les quatre lois de la 311 vivent dans les mutateurs de
       `PriorityAndFocus` (313.2 à 313.5), et le cycle FEPR (337-340) tourne sur `ChainProcess`.
 
-      **Ce que ça ne fait pas, et qui n'est pas un oubli** : rien ne pose d'item sur la Chain en
-      partie réelle. Le premier producteur est le Process of Play (349, task-03), et jusque-là la
-      Chain est vide dans toute partie — ce qui rend la tranche testable en unitaire seulement,
-      comme prévu.
+      **La Chain a désormais un producteur** : le Process of Play (353, task-03) y pose la carte
+      qu'un siège joue. Elle reste vide la plupart du temps et ne porte un item que le temps d'un
+      pas — ou le temps d'un paiement, quand la 444 demande une décision, et c'est le seul moment
+      où un snapshot montre un état Closed. `projection.chain` la sert depuis cette tranche
+      (l'arbitrage de la task-02 renvoyait ce champ à son producteur) : items, statut, contrôleur,
+      choix, et la carte décrite — publique, parce que la 328 pose le carton face visible.
 - [ ] Ce que la Chain attend de ses producteurs, nommé pendant l'écriture pour ne pas le
       redécouvrir :
-      - **337.2** — un Unit, un Gear ou une capacité qui `[Add]` résout dès sa finalisation. Les
-        deux premiers supposent la catégorie de la carte jouée (task-03) ; la troisième n'atteint
-        jamais la Chain, la 429.2 la faisant résoudre à côté (`AddAbilities` docblock `#chain`).
+      - **337.2** — **écrite (task-03)** : un Unit ou un Gear résout dès sa finalisation, donc
+        `ChainProcess::finalize()` n'accorde Priority à personne dans ce cas et l'appelant enchaîne
+        sur `resolve()`. C'est ce qui prive une unité de fenêtre de Reaction. La troisième moitié de
+        la règle, la capacité qui `[Add]`, n'atteint toujours jamais la Chain — la 429.2 la fait
+        résoudre à côté (`AddAbilities` docblock `#chain`).
       - **338.1.a** — jouer une carte ou une capacité légalement timée depuis l'étape Execute. Il
-        n'y a donc pas de méthode `execute()` sur `ChainProcess` : elle ne saurait faire que la
-        moitié de sa règle. C'est aussi ce qui manque au code de refus `not_a_reaction` (309.1.a,
-        338.1.a.2) pour exister — un code sans site est refusé par `RefusalCodeTest`.
-      - **340.1** — exécuter les effets de l'item qui résout (`EffectExecutor`, task-04).
+        n'y a donc toujours pas de méthode `execute()` sur `ChainProcess` : elle ne saurait faire
+        que la moitié de sa règle, l'autre moitié étant le Process of Play lui-même. Le code de
+        refus `not_a_reaction` (338.1.a.2), lui, **a désormais son site** : `PlayCard::begin()`
+        refuse une seconde carte tant que l'état est Closed.
+      - **340.1** — exécuter les effets de l'item qui résout (`EffectExecutor`, task-04). La
+        task-03 y a ajouté la seule « résolution » qui ne soit pas un effet : la catégorie de Play
+        d'un permanent (359.2), qui le fait quitter la Chain pour le plateau.
       - **340.2.a** — le Focus passe au joueur suivant si la résolution a lieu pendant un Showdown
         (task-06). Le Focus n'a aucun producteur tant que la 313.5 fait de tout état un Neutral
         State.
       - **`PASS_PRIORITY` dans `session_decisions`** — l'identifiant est nommé
-        (`ChainProcess::PASS_PRIORITY`, RFT-GAME-016) et le chemin session ne l'atteint pas encore,
-        faute d'item à poser sur la Chain.
+        (`ChainProcess::PASS_PRIORITY`, RFT-GAME-016) et le chemin session ne l'atteint **toujours**
+        pas, pour une raison qui a changé : ce n'est plus faute d'item sur la Chain, c'est parce
+        qu'aucun item posé par cette tranche n'ouvre l'étape Execute (337.2). Il l'atteindra avec le
+        premier sort, donc avec la task-04.
+      - **318-324, le Cleanup** — la task-03 a posé le **point d'accroche, nommé et vide** :
+        `Game/Cleanup/Cleanup::becomesOutstanding()`, appelé aux six occasions que la 319 nomme et
+        que le Process of Play atteint (319.1, 319.3 à 319.7). Ce que la 323 demande n'est pas
+        écrit, et la 322 (répéter jusqu'au point fixe) non plus — un point fixe sur une fonction
+        vide serait une boucle qui ne tourne jamais, donc une preuve de rien. La 323.1 (victoire)
+        existe déjà ailleurs, dans `Boardgame::checkVictoryCondition()` : la task-05 la fera passer
+        par là plutôt que d'en écrire une seconde.
 
 ### Ce qu'une relecture externe du tour a ajouté
 

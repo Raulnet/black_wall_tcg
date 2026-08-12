@@ -47,8 +47,7 @@ final class RiftboundTurnEngineTest extends TestCase
      */
     public function testPassingTheMainPhaseEndsWhatCanBeTakenBack(): void
     {
-        $game = $this->board();
-        $game->setPhase(Phase::Main);
+        $game = $this->mainPhase($this->board());
         $game->markRuneFloating($game->turnPlayerIndex(), 'i-rune-0-0');
 
         $this->engine()->pass($game, $game->turnPlayerIndex());
@@ -106,6 +105,7 @@ final class RiftboundTurnEngineTest extends TestCase
             'beginning:hold',
             'channel:runes',
             'draw:card',
+            'main:rune_pool',
             'pass',
             'ending:effects',
             'ending:expiration',
@@ -286,14 +286,37 @@ final class RiftboundTurnEngineTest extends TestCase
         self::assertTrue($outcome->endsTurn, 'rule 317.3');
     }
 
-    /** Rule 316.5.a — the Main Phase waits on the Turn Player, and 305 is all it offers. */
-    public function test_the_main_phase_awaits_the_turn_player_and_offers_only_a_pass(): void
+    /**
+     * Rules 316.2/316.3 puis 316.5.a — la Main Phase doit une tâche **avant** d'attendre quelqu'un.
+     *
+     * C'est la seule position du tour où les deux se suivent, et elle est donc la seule que
+     * `TurnPosition` seule ne sait pas décrire : « il reste une tâche » et « on attend le joueur »
+     * y sont le même endroit et deux moments (`TurnTaskId::at()`).
+     */
+    public function test_the_main_phase_empties_the_rune_pools_before_it_waits_on_anyone(): void
     {
         $game = $this->board();
         $game->setPhase(Phase::Main);
+        $game->player(0)->setEnergy(3);
+        $game->player(1)->addPower('fury', 2);
         $engine = $this->engine();
 
-        self::assertNull($engine->outstanding($game), 'rule 316.5: no Outstanding Task');
+        self::assertSame(TurnTaskId::MainRunePool, $engine->outstanding($game), 'rule 316.3');
+        self::assertNull($engine->awaitedSeat($game), 'une tâche imposée n’attend personne');
+
+        $outcome = $engine->perform($game, TurnTaskId::MainRunePool);
+
+        self::assertSame('316.3', $outcome->rule);
+        self::assertSame(Phase::Main, $game->currentPhase(), 'la tâche ouvre la phase, elle ne la quitte pas');
+        self::assertSame(0, $game->player(0)->energy(), 'rule 167.1');
+        self::assertSame([], $game->player(1)->powerPool(), 'rule 167.1');
+        self::assertSame(
+            [0 => ['energy' => 3, 'power' => []], 1 => ['energy' => 0, 'power' => ['fury' => 2]]],
+            $outcome->detail['emptied'],
+            'ce qui a été perdu, puisque 166.3 dit qu’aucun marqueur ne le porte',
+        );
+
+        self::assertNull($engine->outstanding($game), 'rule 316.5: plus de tâche, la phase est ouverte');
         self::assertSame(0, $engine->awaitedSeat($game), 'rule 316.5.b');
 
         $outcome = $engine->pass($game, 0);
@@ -314,8 +337,7 @@ final class RiftboundTurnEngineTest extends TestCase
      */
     public function test_the_opponent_cannot_pass_the_turn_players_main_phase(): void
     {
-        $game = $this->board();
-        $game->setPhase(Phase::Main);
+        $game = $this->mainPhase($this->board());
 
         $refusal = $this->refusalOf(fn () => $this->engine()->pass($game, 1));
 
@@ -333,12 +355,15 @@ final class RiftboundTurnEngineTest extends TestCase
      */
     public function test_a_chain_makes_the_awaited_seat_the_one_with_priority(): void
     {
-        $game = $this->board();
-        $game->setPhase(Phase::Main);
+        $game = $this->mainPhase($this->board());
         $engine = $this->engine();
         self::assertSame(0, $engine->awaitedSeat($game), 'rule 316.5.b, avant toute Chain');
 
-        $game->pushChainItem(new ChainItem('i-spell', 0, ChainItemKind::Spell));
+        $item = new ChainItem('i-spell', 0, ChainItemKind::Spell);
+        // 337.4 — Priority ne se déplace qu'une fois qu'il ne reste rien à finaliser ; un item
+        // Pending fait attendre son contrôleur par DEVOIR et non par droit (337.1).
+        $item->finalize();
+        $game->pushChainItem($item);
         $game->grantPriorityTo(1);
 
         self::assertSame(1, $engine->awaitedSeat($game), 'rules 309.1 / 312.2.d');
@@ -348,9 +373,10 @@ final class RiftboundTurnEngineTest extends TestCase
     /** 339.1 — tous ont passé : la Chain n'attend plus un siège mais le moteur, qui doit résoudre. */
     public function test_a_chain_nobody_holds_priority_on_awaits_the_engine(): void
     {
-        $game = $this->board();
-        $game->setPhase(Phase::Main);
-        $game->pushChainItem(new ChainItem('i-spell', 0, ChainItemKind::Spell));
+        $game = $this->mainPhase($this->board());
+        $item = new ChainItem('i-spell', 0, ChainItemKind::Spell);
+        $item->finalize();
+        $game->pushChainItem($item);
         $game->grantPriorityTo(null);
 
         self::assertNull($this->engine()->awaitedSeat($game), 'rules 339.1 / 340');
@@ -426,13 +452,19 @@ final class RiftboundTurnEngineTest extends TestCase
 
         self::assertCount(8, $sequence);
 
-        $taskless = array_values(array_filter(
+        // 316.2/316.3 — la Main Phase porte elle aussi une tâche, et c'est la seule dont
+        // l'exécution ne fait pas avancer le tour : elle ouvre la phase où elle se trouve.
+        $staying = array_values(array_filter(
             $sequence,
-            static fn (TurnPosition $position): bool => $position->task() === null,
+            static fn (TurnPosition $position): bool => $position->task()?->advancesPosition() === false,
         ));
 
-        self::assertCount(1, $taskless);
-        self::assertSame(Phase::Main, $taskless[0]->phase, 'rule 316.5.a');
+        self::assertCount(1, $staying);
+        self::assertSame(Phase::Main, $staying[0]->phase, 'rule 316.5.a');
+        self::assertSame([], array_filter(
+            $sequence,
+            static fn (TurnPosition $position): bool => $position->task() === null,
+        ), 'toute position du tour porte désormais une tâche');
     }
 
     private function engine(): RiftboundTurnEngine
@@ -465,6 +497,20 @@ final class RiftboundTurnEngineTest extends TestCase
                 $game->markMulliganed($player->index);
             }
         }
+
+        return $game;
+    }
+
+    /**
+     * Le même plateau, à sa Main Phase **ouverte** : la 316.3 faite, donc la 316.5.a en vigueur.
+     *
+     * Il existe parce que la plupart de ces tests parlent de ce qu'un joueur peut faire dans sa
+     * Main Phase, et qu'y arriver demande désormais une tâche de plus.
+     */
+    private function mainPhase(Boardgame $game): Boardgame
+    {
+        $game->setPhase(Phase::Main);
+        $game->openMainPhase();
 
         return $game;
     }

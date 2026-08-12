@@ -50,23 +50,31 @@ final class RefusalCodeTest extends TestCase
         'src/Plugin/Riftbound/Game/Chain/ChainProcess.php' => [
             'NoPriority',             // 312.1
         ],
+        'src/Plugin/Riftbound/Game/Play/PlayCard.php' => [
+            'CostNotPayable',         // 358.2
+            'NotInHand',              // 354
+            'NotAReaction',           // 338.1.a.2
+            'IllegalLocation',        // 355.2.a
+        ],
         'src/Plugin/Riftbound/Game/Turn/RiftboundTurnEngine.php' => [
             'WrongTurnPosition',      // 303
             'ChainNotEmpty',          // 305
             'NobodyIsAwaited',        // 305
             'NotYourSeat',            // 316.5.b
         ],
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundAddAbilityAction.php' => [
+            'CardNotOnBoard',         // 107.1.c
+            'UnknownAbilityVerb',     // 316.5.a
+            'CardAddsNothing',        // 429.2
+            'RuneDomainUnknown',      // 164.2.b.1
+        ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundApplySessionAction.php' => [
             'SessionHasNoState',      // 110
             'NotYourSeat',            // 117
             'propagated',             // le refus de `decisionFor()`, relayé
             'NobodyIsAwaited',        // 303
-            'NotYourSeat',            // 316.5.b
-            'propagated',             // le refus d'`assertLegal()`/`perform()`, relayé
-            'CardNotOnBoard',         // 107.1.c
-            'UnknownAbilityVerb',     // 316.5.a
-            'CardAddsNothing',        // 429.2
-            'RuneDomainUnknown',      // 164.2.b.1
+            'NotYourSeat',            // 117 (337.1) ou 316.5.b, selon ce qu'on attend du siège
+            'propagated',             // le refus de l'action elle-même, relayé
             'propagated',             // le puits : il refuse avec le code qu'on lui donne
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundCpuMulligan.php' => [
@@ -74,6 +82,13 @@ final class RefusalCodeTest extends TestCase
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundMulliganActions.php' => [
             'ActionNotOffered',       // 117.1
+        ],
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundPaymentActions.php' => [
+            'ActionNotOffered',       // 444
+        ],
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php' => [
+            'CostNotPayable',         // 358.2
+            'NobodyIsAwaited',        // 337.1
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php' => [
             'ActionNotOffered',       // 316.5.a
