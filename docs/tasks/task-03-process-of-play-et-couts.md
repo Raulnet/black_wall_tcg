@@ -1,0 +1,111 @@
+# Task 03 — Process of Play et coûts
+
+**Dépend de : 02. Débloque : 04 (les sorts ont besoin d'effets), 06.**
+
+## Objectif
+
+Jouer une carte devient une Discretionary Action réelle : la carte quitte la Hand, devient
+Pending Chain Item, ses choix sont faits, son Total Cost calculé et payé, elle est
+finalisée, les Reactions ont leur fenêtre, elle résout. Première tranche : une **Unit sans
+capacité** jouée depuis la Main Phase, dont la résolution est « entre sur le Board » — le
+seul cas complet de bout en bout sans exécuteur d'effets.
+
+## Références
+
+- Guideline §31-32 (Discretionary Actions), §38 (Playing a Card), §40-41
+  (Pending/Finalized), §51 (Activated Abilities, même processus).
+- Règles : **353** (The Process of Play) et la section « Playing Cards » qui la porte,
+  444 (coûts), 429.2.b (un **sort** qui ajoute des ressources passe par la Chain — la
+  frontière avec `[Add]`), 167 (le Rune Pool se vide au début de la Main Phase, ce qui
+  autorise le flottement d'énergie à l'intérieur de la phase), 305 (finir la phase).
+- `.agent/roadmap.md` : « Jouer une carte n'est toujours pas une [action légale] : coût
+  (444), pile (325) et exécuteur d'effets manquent. » Cette tâche ferme les deux premiers.
+
+## Existant
+
+| Quoi | Verdict |
+|---|---|
+| `AddAbilities`/`AddAbility` + `RiftboundActivatedAdds` (+ runes : `floatingRunes`, `recycledRunes` sur `Boardgame`) | **Conserver.** C'est le système de production de ressources ; le paiement des coûts le consomme. Les commettre d'abord (voir README). |
+| `RiftboundTurnActions` / `legalActions` de la Main Phase (305 + 164.2) | **Mettre à jour** : la liste s'allonge par le bas — une entrée « jouer X » par carte de la Hand dont le Total Cost est payable. |
+| `AwaitingKind::Pay` (444), `Target` (756), `Choice` (750) — sans producteur | **Mettre à jour** : `Pay` gagne son producteur ici. `Target`/`Choice` seulement quand une carte du corpus l'exige (task-04) — pas d'avance. |
+| `CardInstance`, `ZoneId`, zones de `Player` | **Conserver** ; vérifier que le déplacement Hand → Chain → Board est une opération de zone existante ou l'ajouter. |
+| Tâche 316.3/167 « vider le Rune Pool à l'entrée en Main Phase » (roadmap, débloquée) | **À écrire ici** — le paiement rend enfin son effet observable. |
+
+## Spécification
+
+### 1. Le processus, pas par pas
+
+Le Process of Play (353) est découpé selon le critère de la task-02 (chaque état
+intermédiaire légal = un pas) :
+
+```
+Command play:{instanceId}
+   ↓  la carte va sur la Chain → Pending, l'état devient Closed     (un pas)
+   ↓  choix : Location / modes / Targets / coûts optionnels          (un pas par choix REQUIS)
+   ↓  Total Cost calculé, paiement                                   (voir §3)
+   ↓  Pending → Finalized                                            (un pas)
+   ↓  fenêtre de Reactions (task-02 : Pass de chaque adversaire)
+   ↓  Resolve : la Unit entre sur le Board à sa Location
+   ↓  Cleanup (minimal tant que task-05 n'existe pas — voir Hors périmètre)
+```
+
+Une carte n'est `Played` qu'au bout (§38). Un choix sans alternative réelle (une seule
+Location légale, aucun mode, aucune cible) **ne crée pas de pas** : pas de Decision Request
+à réponse unique obligatoire — même logique que « une tâche imposée n'est pas une
+décision ».
+
+### 2. Ce que la première tranche joue
+
+Les **Units sans texte de capacité** du corpus, et rien d'autre. Le CardAst dit lesquelles
+(artefacts sans ability, ou abilities que la tranche ignore explicitement — voir ⚖️).
+Le Chosen Champion depuis la Champion Zone est la tranche 2 : même processus, autre zone
+d'origine. Les Spells attendent la task-04 : leur résolution EST un effet.
+
+### 3. Les coûts (444)
+
+- Modèle : Energy (générique) + Power par domaine, produits par les capacités `[Add]` dans
+  le Rune Pool. Le Total Cost d'une carte vient de son entité/CardAst.
+- **Payable ≠ payé** : `legalActions` liste « jouer X » si un paiement existe (calcul de
+  faisabilité : runes prêtes + pool flottant) ; payer, c'est choisir **quelles** sources
+  activer. Quand plusieurs combinaisons produisent le même paiement, c'est un choix du
+  joueur → producteur d'`AwaitingKind::Pay` ; quand une seule existe, le moteur l'applique
+  sans pas (règle du §1).
+- Un CPU paye via une politique nommée (task-07) ; première politique : la combinaison qui
+  laisse le plus de runes prêtes.
+- Le Rune Pool se vide à l'entrée en Main Phase (167) — tâche du tour à écrire, avant le
+  premier paiement, pour que « flotter de l'Energy » ait la borne que la règle lui donne.
+
+### 4. Codes de refus de la tranche
+
+`cost_not_payable`, `not_in_hand`, `wrong_timing` (jouer hors de sa Main Phase sans
+permission), `illegal_location` — créés avec leurs sites.
+
+## Décisions ouvertes ⚖️
+
+- **Le périmètre exact de « Unit vanilla ».** Proposition : partir du corpus réel — lister
+  les Units dont le CardAst n'a que des keywords sans incidence à l'entrée sur le Board, et
+  montrer la liste à Raulnet. Ce qui est écarté (Deathknell, triggers d'arrivée…) est nommé
+  dans la roadmap avec « débloqué par task-04 » — écarter en silence est interdit.
+- **Où vit le Total Cost** : lecture directe de l'entité `CardRiftbound` ou passage par le
+  CardAst ? À trancher avec la décision d'architecture de la task-04 (même question :
+  qu'est-ce que le moteur lit du savoir compilé ?).
+
+## Critères d'acceptation
+
+- Scénario complet en test fonctionnel : partie montée, Main Phase, `legalActions` propose
+  « jouer X » pour une Unit payable et ne la propose pas quand le pool ne suffit pas ;
+  la séquence de pas produit ses snapshots ; la Unit finit sur le Board ; l'état repasse
+  Open ; les runes consommées sont épuisées.
+- La fenêtre de Reactions s'ouvre (sièges adverses en `awaiting: reaction` s'ils sont
+  humains — même sans carte Reaction jouable, le Pass existe) — c'est ici que
+  `AwaitingKind::Reaction` gagne son producteur.
+- Un `[Add]` pendant le paiement reste hors Chain (test de non-régression sur 429.2 vs
+  429.2.b).
+- `make test`, `make stan`, roadmap mise à jour (la ligne `legalActions` s'allonge).
+
+## Hors périmètre
+
+Les Spells et toute résolution d'effet (task-04) ; les Activated Abilities autres que
+`[Add]` (task-04, même processus que jouer une carte) ; le Cleanup complet (task-05 — ici
+seulement le point d'accroche : un appel nommé, vide, à l'endroit exact où la 353 le
+place) ; le Standard Move (task-06).
