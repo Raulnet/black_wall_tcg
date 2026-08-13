@@ -75,11 +75,19 @@
  *
  * L'atténuation est de l'INFORMATION, pas un effet : elle survit à
  * `prefers-reduced-motion`, comme celle du thème.
+ *
+ * **`:has([data-playable])` est la moitié qui manquait, trouvée en chargeant une
+ * partie dont AUCUNE carte de main n'était jouable** : sans marque positive dans
+ * la main, l'atténuation frappait les neuf cartes — la main entière semblait
+ * éteinte, c'est-à-dire cassée. C'est la contrainte de la roadmap (« la marque et
+ * l'état s'activent ENSEMBLE, sinon tout se grise ») à l'échelle de la main, et
+ * l'écrire dans le sélecteur la rend structurelle : une atténuation n'existe que
+ * s'il y a quelque chose à mettre en avant.
  */
-[data-ux="choosing_action"] .rb-bd-hand--interactive .rb-bd__face:not([data-playable]),
-[data-ux="card_selected"] .rb-bd-hand--interactive .rb-bd__face:not([data-playable]),
-[data-ux="choosing_payment"] .rb-bd-hand--interactive .rb-bd__face:not([data-playable]),
-[data-ux="reacting"] .rb-bd-hand--interactive .rb-bd__face:not([data-playable]) {
+[data-ux="choosing_action"] .rb-bd-hand--interactive:has([data-playable]) .rb-bd__face:not([data-playable]),
+[data-ux="card_selected"] .rb-bd-hand--interactive:has([data-playable]) .rb-bd__face:not([data-playable]),
+[data-ux="choosing_payment"] .rb-bd-hand--interactive:has([data-playable]) .rb-bd__face:not([data-playable]),
+[data-ux="reacting"] .rb-bd-hand--interactive:has([data-playable]) .rb-bd__face:not([data-playable]) {
     opacity: .55;
 }
 

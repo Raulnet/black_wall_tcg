@@ -132,12 +132,23 @@ function mainPhasePanel(view, on) {
  * §29 : « afficher uniquement les actions disponibles. Ne pas afficher une longue liste d'actions
  * impossibles. » La carte sélectionnée n'en a qu'une, plus deux gestes qui ne sont pas des actions
  * de jeu — consulter (§14, aucune Command) et annuler (RFT-UX-014).
+ *
+ * **`action` est `null` pour une carte injouable, et c'est un cas NORMAL, pas un raccourci
+ * défensif** : §14 fait de la consultation un droit de toute carte, donc `selectInHand()` accepte
+ * la sélection et `revalidateSelection()` la relit à chaque projection — les deux posent
+ * explicitement `action: null` quand `legalActions` n'offre rien pour cette instance. Le panneau
+ * rend alors les deux gestes qui restent vrais, Détails et Cancel, sans bouton `Play` — en
+ * afficher un qui promettrait un `422` serait pire que l'absence (§29). Trouvé en cliquant une
+ * carte injouable d'une vraie partie : le panneau lisait `action.rule` sans garde et l'écran
+ * tombait en `Blocked` sur une consultation parfaitement légitime.
  */
 function selectionPanel(view, on) {
     const { card, action } = view.selection;
-    const nodes = [cardLine(card, action.rule)];
+    const nodes = [cardLine(card, action?.rule ?? null)];
 
-    nodes.push(button(action, on.submit, 'btn-primary'));
+    if (action) {
+        nodes.push(button(action, on.submit, 'btn-primary'));
+    }
 
     if (card.cardId) {
         nodes.push(plainButton('Détails', 'btn-outline-light', () => on.details(card.cardId)));
