@@ -131,9 +131,14 @@ php bin/console riftbound:ast:generate --card-id ogn-XXX-298 --show-diagnostics
 #   the two cards read by hand (`Battering Ram`, `Shadowblade Lurker`) turned out to be
 #   **11**, the nine others found only by the site nobody had asked for. Fixed the same day
 #   (12 artifacts), leaving one card whose condition nothing can represent. report-gaps
-#   therefore sits at 2 SILENT_DISCARD sites and NOT at zero, on purpose: it is what a
-#   priced, named loss looks like, and the number must go DOWN, never up. Adding a site is
-#   how a loss stops being invisible — never delete one to get the report green.
+#   therefore sits at 3 SILENT_DISCARD sites and NOT at zero, on purpose: it is what a
+#   priced, named loss looks like, and the CARD counts must go DOWN, never up. Adding a
+#   site is how a loss stops being invisible — never delete one to get the report green.
+#   The third site (TriggerClauseParser::subjectRestriction, 93 cards, 2026-08-13) is the
+#   biggest ever priced, and it proved the warning above the hard way: the trigger-subject
+#   grammar found ~300 trigger restrictions being dropped with ALL THREE reports silent —
+#   the parser put the rest of the clause in `_unparsedContext`, and the assembler never
+#   wrote that field into the artifact report-unparsed reads.
 #   See document/deck-analyse/roadmap.md#etape-11-onze.
 #   report-gaps:       everything the pipeline skipped, dropped, collapsed or left
 #                      unresolved, WITH the cards. Half of it is read from the run journal

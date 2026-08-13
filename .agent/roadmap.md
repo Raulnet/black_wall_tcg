@@ -316,10 +316,25 @@ nœud ne représente pas — 171 « *When I …* », 147 « *When you play me* �
       file sur `Boardgame`, `ChainItem::sourceAbilityIndex`, branches de finalisation et de
       résolution d'une capacité. Écrites, correctes, et sans aucune entrée — donc du code mort.
       `docs/tasks/task-04` garde le plan pour les réécrire.
-- [ ] **Ce qui débloque** : `TriggerClauseParser` doit porter le **sujet** du déclenchement (« me »,
-      « this », « here », un filtre de carte). C'est un chantier du pipeline CardAst, avec sa
-      discipline — mesure corpus avant/après, les trois rapports, un site `AstDiscardJournal` pour
-      ce qui reste consommé sans être représenté.
+- [x] **Ce qui débloque — FAIT (2026-08-13, agent Opus supervisé, commit `8ae9a24`)** :
+      `TriggerNode.subject`, **requis**, schéma 2.150 — `object: self|filtered|any|unrecorded` +
+      `location: any|here|unrecorded`, le vocabulaire fondé sur la taxonomie de la 383.4 elle-même
+      (383.4.a.4 : « Abilities that trigger when ANOTHER object is played are not considered Play
+      Effects » — cette phrase EST l'axe `self`/reste). **530 des 623 déclenchements** du corpus
+      portent désormais leur restriction ou son absence explicite ; les 93 restants sont tarifés
+      dans `report-gaps` (site `TriggerClauseParser::subjectRestriction`, le plus cher jamais
+      instrumenté). Diff corpus purement additif, unresolved/unparsed à zéro, 1 139 tests verts.
+
+      **Découverte payée au passage, à ne pas reperdre** : le parseur posait bien le reste de la
+      clause dans `_unparsedContext`, mais `AstAssembler` ne recopiait jamais ce champ dans
+      l'artefact — `report-unparsed` lisait donc un champ structurellement vide et annonçait zéro
+      sur un corpus qui jetait ~300 restrictions. **D'autres nœuds peuvent avoir le même trou**
+      (un champ produit par un parseur que l'assembleur ne recopie pas), et rien ne le détecte
+      aujourd'hui.
+- [ ] **Reprendre la tranche 2 côté moteur** : le compilateur peut maintenant lire `subject` au
+      lieu de refuser en bloc (`trigger_subject_unknown`, 133 cartes), et la machinerie retirée
+      (détecteur, émission, file, `sourceAbilityIndex`) se réécrit depuis le plan gardé dans
+      `docs/tasks/task-04`. À lancer sur validation de Raulnet.
 - [ ] **382 / 383.3.d — l'ordre de plusieurs déclenchements simultanés**, à instruire le jour où ils
       partent. La 383.3.d.1 donne l'ordre **entre joueurs** (celui du tour, une dérivation) ; la
       383.3.d donne l'autre moitié au joueur — « *the player that controls the Abilities selects the
