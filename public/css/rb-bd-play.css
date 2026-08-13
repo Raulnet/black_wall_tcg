@@ -139,9 +139,9 @@
     border-color: var(--rb-info);
 }
 
-/* La liste elle-même. `list-style: none` et un compteur maison : le numéro est
-   la POSITION dans la pile, du dessus vers le fond, et le compteur natif d'un
-   `<ol reversed>` la donnerait à l'envers de ce qu'on affiche. */
+/* La liste elle-même. `<ol>` sans marqueur : l'ordre du Trash est une
+   information (359.3.d y empile les sorts résolus) et le balisage doit le dire,
+   mais un numéro affiché se lirait comme un rang de jeu qu'il n'est pas. */
 .rb-trash__list {
     list-style: none;
     margin: 0;

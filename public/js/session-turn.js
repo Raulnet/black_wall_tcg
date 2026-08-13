@@ -169,7 +169,7 @@ function paymentPanel(view, on) {
         line('Payer le coût', view.awaiting.rule),
         costLine(card),
         solutions(options, view.solution, on.chooseSolution),
-        total(options.length, view.solution),
+        totalLine(options.length, view.solution),
         chosen ? button(chosen, on.submit, 'btn-primary', 'Pay') : line('Aucune façon de payer offerte', null),
     ];
 }
@@ -261,7 +261,9 @@ function describeSpends(option) {
         .join(' · ');
 }
 
-function total(available, selected) {
+/* `totalLine` et non `total` : `count()`, plus bas, déclare une locale de ce nom, et deux
+   « total » dans un même module se relisent mal même quand les portées ne se croisent pas. */
+function totalLine(available, selected) {
     const node = document.createElement('p');
     node.className = 'rb-pay__total mb-0';
     node.append(

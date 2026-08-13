@@ -70,11 +70,12 @@ export function renderTrash(host, title, name, cards) {
         return;
     }
 
+    // Une liste ORDONNÉE : l'ordre du Trash est une information (359.3.d y empile les sorts
+    // résolus), et un `<ul>` dirait qu'il n'en a pas. Aucun numéro n'est affiché — ce qu'on lit
+    // est « du dessus vers le fond », pas un rang.
     const list = document.createElement('ol');
     list.className = 'rb-trash__list';
-    list.reversed = true;
-    // Compté ici plutôt que servi : c'est la longueur de la liste qu'on vient de recevoir, pas une
-    // seconde vérité. `trashCount` reste ce que la case du plateau affiche.
+
     for (const card of [...cards].reverse()) {
         list.append(entry(card));
     }
