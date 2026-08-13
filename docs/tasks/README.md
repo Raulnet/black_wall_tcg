@@ -65,6 +65,12 @@ ne se teste qu'en unitaire, un effet sans Cleanup laisse des morts sur le Board,
 suppose tout le reste. Les trois transversaux ont chacun une première tranche exécutable
 **dès maintenant**, indépendante de 02 (voir leurs fichiers).
 
+**La task-14 est hors série** : elle ne traduit pas la guideline workflow mais « Le cycle du
+plan » (`.agent/roadmap.md`, guideline corrigée le 2026-08-14) — le dériveur de playbook v1,
+borné au mulligan, avec sa confrontation `measure`/`oracle` dans la même task. Elle ne dépend
+d'aucune task 02→06 (le mulligan est décidé par les politiques existantes) et son successeur
+nommé est « Persister le `MulliganOutcome` » (roadmap), qui rend le temps 3 observable.
+
 ## Arbitrages déjà rendus — la guideline ne les rouvre pas
 
 La guideline a été écrite hors du dépôt. Sur cinq points elle décrit une solution que le
