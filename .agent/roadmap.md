@@ -193,7 +193,7 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       Past` portent le mot-clef — et ce qui manque n'est pas la règle mais l'**offre de paiement
       depuis un état Closed** : `RiftboundMainPhaseView` ne construit la sienne que pour la Main
       Phase. Débloqué par une vue de paiement indépendante de la phase, pas par une règle.
-- [ ] `showdown` (308.1.a), `target` (756), `order_triggers` (382), `choice` (750)
+- [ ] `showdown` (308.1.a), `target` (355.8), `order_triggers` (382), `choice` (355.3)
 
 **Pourquoi `reaction` est arrivée avec les sorts et pas avant — à lire une fois pour ne pas le
 réimplémenter de travers.** La 337.2 fait résoudre un **Unit** ou un **Gear** *dès sa finalisation* :
@@ -247,7 +247,7 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
         carte cachée gagne `[Reaction]` (811.6), et les restrictions de la 811.1.d quand elle est
         jouée *depuis* la face cachée — un permanent caché doit entrer à CE battlefield (811.1.d.1),
         et les cibles d'un sort caché s'y limitent (811.1.d.2). Ce qui le débloque : la
-        `FacedownZone` comme zone réellement peuplée, et le producteur de la 756. Ne pas l'oublier
+        `FacedownZone` comme zone réellement peuplée, et le producteur de la 355.8. Ne pas l'oublier
         est le point de cette entrée — aujourd'hui le moteur offre *moins* que la règle, ce qui est
         sûr ; l'oublier ferait offrir une carte cachée sans ses restrictions, ce qui serait faux ;
       - **trente-six unités qui ne portent que des mots-clefs** (une de moins qu'avant, `Pakaa Cub`
@@ -263,7 +263,7 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
         `move` 11, `return` 10), **`targeting_effect` 24**. Cette dernière ligne est celle au
         meilleur rapport travail/gain : les quatre handlers concernés (`deal_damage`, `ready`,
         `exhaust`, `heal`) sont **déjà écrits et testés**, et 24 cartes s'ouvrent d'un coup le jour
-        où la 756 a un producteur ;
+        où la 355.8 a un producteur ;
       - **le Chosen Champion depuis la Champion Zone** : même processus, autre zone d'origine. Rien
         ne manque qu'une seconde zone d'origine dans `PlayCard::begin()` — non écrite faute d'avoir
         été demandée, pas faute de savoir comment ;
@@ -410,7 +410,9 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
       depuis l'étude du deck — l'inventaire de chaînes de l'étape 12 nomme la chaîne, les KPI
       donnent les valeurs visées. Un guide de deck lu reste un intrant de contrôle : si la
       dérivation ne retrouve pas le plan que le guide décrit, c'est un écart à instruire, pas à
-      écraser.
+      écraser. **Cadré dans `docs/tasks/task-14-deriveur-de-playbook-v1.md`** (2026-08-14) :
+      v1 bornée au mulligan (seule section confrontable aujourd'hui), confrontation temps 2
+      dans la même task, quatre ⚖️ à trancher en écrivant.
 
       **Le mulligan est la première section à prévoir**, et elle se sépare en deux moitiés qui
       n'appartiennent pas à la même couche :
@@ -554,7 +556,7 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
       **La première a perdu son excuse et pas son travail** : `CardInstance::$damage` existe depuis
       la task-04 (417.1.b), avec son effacement de la 124.1 quand une carte franchit la frontière
       Board/Non-Board. Ce qui manque n'est donc plus le suivi mais le **Heal de fin de tour**, et
-      surtout ce qui le rend observable : rien n'inflige de dégâts en partie réelle tant que la 756
+      surtout ce qui le rend observable : rien n'inflige de dégâts en partie réelle tant que la 355.8
       n'a pas de producteur (`deal_damage` est écrit, testé, et inatteignable depuis un sort).
       Écrire la 317.2.b maintenant serait soigner ce que rien ne blesse.
 - [ ] **469.1 (Conquer) et la comptabilité de la 470.** Seul le Hold est implémenté, faute de

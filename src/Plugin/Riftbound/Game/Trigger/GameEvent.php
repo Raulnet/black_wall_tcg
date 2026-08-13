@@ -33,7 +33,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * endroit nommé du moteur : jouer une carte (`PlayCard::begin()`, 353) et tenir un battlefield
  * (`ScoreHolds`, 469.2). Les 32 autres attendent toutes quelque chose de nommé — `conquered`,
  * `combat_won` et `move_completed` attendent le combat (task-06), `permanent_killed` attend les
- * morts (task-05), `chosen` attend les cibles (756).
+ * morts (task-05), `chosen` attend les cibles (355.8).
  *
  * <a id="internes"></a>
  * **Ces événements sont internes, et le restent** : consommés dans le pas qui les produit, jamais

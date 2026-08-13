@@ -36,7 +36,7 @@ final readonly class EffectStep
      * @param int|null    $amount           le nombre que l'instruction porte, ou `null` quand
      *                                      l'effet n'en prend pas. Pour `Heal`, `null` veut dire
      *                                      « effacer tous les dégâts » (418.1)
-     * @param string|null $targetInstanceId l'objet visé (756), ou `null` si l'effet n'en vise
+     * @param string|null $targetInstanceId l'objet visé (355.8), ou `null` si l'effet n'en vise
      *                                      aucun. Toujours `null` pour ce qu'un sort compile
      *                                      aujourd'hui — voir `EffectExecutor` `#cibles`
      */

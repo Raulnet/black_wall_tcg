@@ -23,7 +23,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
  * **431.2.c says "Chooses an opponent", and this engine does not ask.** Rule 485's 1v1 Duel has
  * exactly one opponent, so the choice has one outcome and offering it would be inventing a
  * decision the table does not have. A Mode of Play with three or more players turns this into a
- * real `AwaitingKind::Choice` (750) and this method into something that returns rather than acts.
+ * real `AwaitingKind::Choice` (355.3) and this method into something that returns rather than acts.
  *
  * **431.3 is left to the caller, on purpose.** A player whose trash is also empty burns out again
  * on the next attempt, and 431.3.a describes that loop as the intended behaviour rather than an

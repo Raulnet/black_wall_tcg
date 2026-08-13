@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  * Ce que **l'exécution d'un effet** fait au plateau — règles 413 à 418, plus les deux règles qui
  * décident de ce qui n'arrive PAS (359.3.e.6 et 417.1.e).
  *
- * Quatre des six handlers sont **inatteignables depuis un sort du corpus** tant que la 756 n'a pas
+ * Quatre des six handlers sont **inatteignables depuis un sort du corpus** tant que la 355.8 n'a pas
  * de producteur (`EffectExecutor` `#cibles`), et ils sont testés quand même — c'est ici qu'ils
  * existent, et les tasks 05 et 06 construiront des `EffectStep` avec cible exactement comme ces
  * tests le font.

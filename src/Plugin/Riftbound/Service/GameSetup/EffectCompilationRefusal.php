@@ -66,7 +66,7 @@ enum EffectCompilationRefusal: string
     case UnsupportedEffect = 'unsupported_effect';
 
     /**
-     * Un effet dont ce moteur **a** le handler, mais qui vise une cible (756) — et la 756 n'a aucun
+     * Un effet dont ce moteur **a** le handler, mais qui vise une cible (355.8) — et la 355.8 n'a aucun
      * producteur (`AwaitingKind::Target`).
      *
      * **Distinct de `UnsupportedEffect` exprès** : les deux se corrigent par des travaux

@@ -48,7 +48,7 @@ enum AwaitingKind: string
     /** 308.1.a — Showdown Open : Action ou Reaction. */
     case Showdown = 'showdown';
 
-    /** 756 — un effet attend ses cibles. */
+    /** 355.8 — des choix valides doivent être faits pour toutes les cibles. */
     case Target = 'target';
 
     /** 444 — un coût composé doit être réglé. */
@@ -57,7 +57,7 @@ enum AwaitingKind: string
     /** 382 — plusieurs déclenchements simultanés doivent être ordonnés. */
     case OrderTriggers = 'order_triggers';
 
-    /** 750 — un choix modal dans un effet. */
+    /** 355.3 — un choix de mode dans une liste à puces. */
     case Choice = 'choice';
 
     /** Rien n'est attendu de personne ici : tour adverse, IA en calcul, ou partie finie. */
@@ -73,10 +73,10 @@ enum AwaitingKind: string
             self::Discretionary => '410.1',
             self::Reaction => '309.1.a',
             self::Showdown => '308.1.a',
-            self::Target => '756',
+            self::Target => '355.8',
             self::Pay => '444',
             self::OrderTriggers => '382',
-            self::Choice => '750',
+            self::Choice => '355.3',
             self::None => null,
         };
     }

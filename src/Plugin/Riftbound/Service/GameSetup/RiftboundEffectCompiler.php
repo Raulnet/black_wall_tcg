@@ -656,7 +656,7 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId);
         }
 
-        // 756 sans producteur : le handler existe, la cible ne peut pas être choisie.
+        // 355.8 sans producteur : le handler existe, la cible ne peut pas être choisie.
         if ($effect->needsTarget()) {
             throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId);
         }

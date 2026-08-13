@@ -38,7 +38,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * <a id="cibles"></a>
  * ## Quatre handlers écrits et inatteignables, exprès
  *
- * `Exhaust`, `Ready`, `DealDamage` et `Heal` visent une cible (756), et la 756 n'a **aucun
+ * `Exhaust`, `Ready`, `DealDamage` et `Heal` visent une cible (355.8), et la 355.8 n'a **aucun
  * producteur** dans cette tranche : `RiftboundEffectCompiler` refuse tout effet qui cible, donc
  * aucun sort du corpus n'atteint ces quatre branches aujourd'hui. `riftbound:effects:coverage` le
  * dit noir sur blanc plutôt que de le laisser deviner.

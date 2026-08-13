@@ -56,7 +56,7 @@ chemin pour `add_resource` et sert de précédent.
 | Artefacts CardAst (`Resources/Knowledge/CardAst/*.json`, non suivis — `riftbound:ast:generate` d'abord) | **Conserver** : l'entrée de l'exécuteur si (a) est retenu. L'exécuteur ne parse jamais du texte. |
 | `AbilityShapeClassifier` — classe déjà Static/Triggered/Activated/Replacement/SpellEffect | **Conserver** : la détection des Triggered (§50 : When/At/The first time) est un fait **compilé**, pas une regex runtime. |
 | Tâches nommées vides : `BeginningEffects`, `EndingEffects` (« game effects take place ») | **Mettre à jour** : les brancher sur l'exécuteur — c'est exactement ce qu'elles attendaient. |
-| `AwaitingKind::Target` (756), `Choice` (750), `OrderTriggers` (382) | **Mettre à jour** : gagnent leurs producteurs ici, chacun le jour où un effet du périmètre l'exige. |
+| `AwaitingKind::Target` (355.8), `Choice` (355.3), `OrderTriggers` (382) | **Mettre à jour** : gagnent leurs producteurs ici, chacun le jour où un effet du périmètre l'exige. |
 | Journal `AstDiscardJournal` / discipline SILENT_DISCARD du pipeline | **Conserver le principe, le transposer** : voir « couverture » ci-dessous. |
 
 ## Spécification
@@ -105,7 +105,7 @@ partiellement : la carte reste injouable et le rapport dit pourquoi.
    existantes (draw, channel, recycle, exhaust, ready) ;
 2. `deal`/`heal` — exigent le suivi des dégâts sur `CardInstance` (préalable posé ici,
    consommé par task-05 et 06) ;
-3. cibles à choisir (756) → producteur `target` ; modes (750) → `choice` ;
+3. cibles à choisir (355.8) → producteur `target` ; modes (750) → `choice` ;
 4. triggers (When/At), puis 382.
 
 Chaque palier élargit la liste des cartes jouables — mesurable par la commande de
@@ -153,7 +153,7 @@ débloque) ; toute exécution Lua.
 La liste jouable est de **neuf cartes** : six unités et trois sorts (`Progress Day`,
 `Premonition`, `Consult the Past`, qui piochent). `targeting_effect` est la ligne au meilleur
 rapport travail/gain — ses quatre handlers sont déjà écrits, et 24 cartes s'ouvrent d'un coup le
-jour où la 756 a un producteur.
+jour où la 355.8 a un producteur.
 
 ### Les critères d'acceptation
 
@@ -205,7 +205,7 @@ déclenchable : elle est le premier code qui *joue* réellement une carte.
   Phase ;
 - **la mécanique `[Hidden]`** (811.1.c Hide, 811.1.d les restrictions, 811.6) : écartée nommément
   en roadmap, avec ce qui la débloque ;
-- **le producteur de cibles** (756), qui vaut 24 cartes sans un handler de plus.
+- **le producteur de cibles** (355.8), qui vaut 24 cartes sans un handler de plus.
 
 ---
 

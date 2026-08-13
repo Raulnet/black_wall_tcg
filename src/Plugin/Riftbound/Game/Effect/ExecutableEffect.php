@@ -29,7 +29,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
  * dictionnaire, exactement comme `RefusalCodeTest` confronte l'enum aux sites de `throw` : deux
  * lectures qui doivent s'accorder, et un test qui rougit si elles cessent.
  *
- * La conséquence pratique est la liste des sorts jouables : la 756 (choisir une cible) n'a aucun
+ * La conséquence pratique est la liste des sorts jouables : la 355.8 (choisir une cible) n'a aucun
  * producteur dans cette tranche, donc **un effet qui cible n'est jamais compilé** depuis le corpus.
  * `Exhaust`, `Ready`, `DealDamage` et `Heal` sont donc écrits, testés, et **inatteignables par un
  * sort d'aujourd'hui** — ce que la commande de couverture dit noir sur blanc. Ils existent parce
@@ -71,7 +71,7 @@ enum ExecutableEffect: string
     }
 
     /**
-     * L'effet demande-t-il une **cible** au sens de la 756 ?
+     * L'effet demande-t-il une **cible** au sens de la 355.8 ?
      *
      * Voir `#cible` : la réponse fait autorité dans `EffectDictionary.json` et n'est recopiée ici
      * que parce que cette couche ne lit aucun corpus. Un `true` veut dire qu'aucun sort ne peut

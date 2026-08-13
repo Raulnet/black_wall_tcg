@@ -8,12 +8,39 @@
 > (`Core\Game\Context\CurrentGame`), le sélecteur de la navbar le fixe et les écrans
 > rattachés à un jeu l'appliquent par défaut. Le rail latéral §9.2, qui l'attendait, devient
 > faisable.
-> Dernière mise à jour : 2026-08-10 — resynchro partielle, en trois passes le même jour : la source
+> **Mise à jour du 2026-08-12 — quatre corrections et une section neuve**, portées depuis le relevé
+> `getdesignupdates20260812.md` fait en validant `boardgame_ux.md` contre le dépôt :
+> **(1)** §12.12 ne parle plus d'`events[]` ni de `SnapshotStore` — `POST /advance` fait un pas par
+> appel, chaque pas écrit son snapshot dans `game_snapshots`, et la suite des états *est* le flux ;
+> **(2)** l'inventaire des producteurs d'`awaiting.kind` sort du document, `AwaitingKind::producers()`
+> fait foi (le tableau kind → composant, lui, reste la référence) ;
+> **(3)** la bande de phases passe de sept à **six** — un Cleanup est une Outstanding Task
+> (318, 319, 322), pas une position du tour ; `turn-indicator.html` est corrigé ;
+> **(4)** le Rune Pool se vide **à l'entrée en Main Phase** (167, 316.3) et **en fin de tour**
+> (317.2.d), pas « à chaque Cleanup » — la 323 ne vide aucun pool.
+> S'y ajoutent **§12.13** et la **section 30 du thème** : les huit composants du plateau interactif
+> que la spec annonçait sans qu'aucune classe ne les porte (épreuve `board-kit.html`), et
+> l'arbitrage explicite entre ce document et `boardgame_ux.md` (encadré en tête de §12.9) — la
+> forme ici, le comportement là-bas, aucune fusion.
+>
+> **Complément du même jour, sur réception de l'enum `Phase`** : six cases confirmées
+> (`awaken · beginning · channel · draw · main · ending`), et la question du `step` est tranchée
+> — `Phase::steps()` ne nomme que **quatre pas sur deux phases**, donc le pas s'écrit en suffixe du
+> segment allumé plutôt qu'en seconde bande (§12.9).
+>
+> **Mise à jour du 2026-08-13, sur réception de l'enum `AwaitingKind`** : les neuf valeurs de §12.12
+> sont exactement celles du code, `producers()` en rend trois, et la question « `AwaitingKind` et
+> `DecisionRequest.type` sont-ils le même enum ? » est tranchée — **non**, ils coupent à deux
+> niveaux, table de correspondance en §12.12. Deux corrections en sortent : **`rule()` cite 756 et
+> 750 là où il faut 355.8 et 355.3** (les deux règles existent mais disent autre chose — c'est la
+> puce `.rb-ruleref` qui devient trompeuse), et l'état **Pending** de §12.13 gagne son ancrage,
+> `354.2`. Il reste **deux** écarts, tous deux suspendus à la classe de projection : `seq` contre
+> `gameVersion`, `awaiting` contre `decision`.
+>
+> Mise à jour du 2026-08-10 — resynchro partielle, en trois passes le même jour : la source
 > a apporté **§15.10bis** (effets de carte) + l'épreuve `card-fx.html`, puis **§12.11** (mise en
 > place) + `setup.html` + la **section 28 du thème**, puis **§12.12** (contrat d'état) +
-> `game-state.html`, puis l'**indicateur de tour** (§12.9) + `turn-indicator.html` + la
-> **section 29 du thème** — diff purement additif lui aussi, aucun retrait. Le thème a été
-> recopié intégralement — son
+> `game-state.html`. Le thème a été recopié intégralement — son
 > diff est purement additif, 128 lignes ajoutées, rien de retiré. Du **texte** de la source,
 > **rien d'autre que ces deux sections n'a été repris** : le reste de sa copie réintroduisait les
 > numéros de règle `r.173 / r.169 / r.160`, le main deck à `40/40`, le trou `194.2.b` refermé et
@@ -67,8 +94,7 @@
 > `/design/demo.html`, `/design/home.html`, `/design/deck.html`, `/design/rules.html`,
 > `/design/kpi.html`, `/design/form-kit.html`, `/design/nav-table-kit.html`,
 > `/design/score-rail.html` (la piste de score, §12.9), `/design/card-fx.html`
-> (les effets de carte, §15.10bis), `/design/game-state.html` (le contrat d'état, §12.12) et
-> `/design/turn-indicator.html` (tour · main · état, §12.9).
+> (les effets de carte, §15.10bis) et `/design/game-state.html` (le contrat d'état, §12.12).
 > `tools/design/contrast.py` est **absent du dépôt** : la table §3 est reprise telle
 > quelle, non revérifiée ici.
 
@@ -1424,6 +1450,29 @@ Spécification de référence : `document/boardgame.md`. Implémentation : `.rb-
 `theme-neon-rift.css`. Cette section ne redit pas la géométrie — elle pose ce que le plateau
 doit au reste du système.
 
+> **Lequel fait foi, de ce document ou de `boardgame_ux.md` ? Les deux, sur deux objets
+> différents — et aucun n'absorbe l'autre.**
+>
+> **`getdesign.md` fait foi sur la forme** : tokens, contraste, formes, vocabulaires fermés, quel
+> composant rend quel état. **`boardgame_ux.md` fait foi sur le comportement** : ce que le front a
+> le droit de savoir, quand il doit s'arrêter, ce qu'il ne doit jamais exposer, dans quel ordre les
+> choses arrivent. Ses règles `RFT-UX-001…015` sont **normatives et gagnent** dès qu'elles portent
+> sur une séquence d'interaction ; §12.9, §12.12 et §12.13 s'y conforment plutôt que de les redire.
+>
+> **Pourquoi pas de fusion.** `boardgame_ux.md` est un document de *conformité* — niveaux
+> REQUIS/RECOMMANDÉ/OPTIONNEL, phasage V1/V1.5/V2. C'est un autre genre : un phasage est daté par
+> nature, et l'absorber mettrait dans ce document une chose qui doit lui survivre. À l'inverse, y
+> déverser la palette et les chamfers ferait de la spec UX un second système de design, et un
+> système de design en double diverge — c'est le raisonnement de §12.13 sur le CSS de page, un cran
+> plus haut.
+>
+> **La couture est vérifiable, et c'est ce qui la rend tenable.** Une règle `RFT-UX-*` qui nomme
+> une couleur ou une forme est mal placée : elle relève d'ici. Une règle d'ici qui décrit une
+> séquence d'interaction est mal placée : elle relève de là-bas. Quand les deux décrivent le même
+> objet — la chaîne, le paiement, la main — **le comportement vient de `boardgame_ux.md`, le rendu
+> vient d'ici**, et §12.13 est écrit dans cet ordre. Une contradiction franche entre les deux n'est
+> pas à arbitrer au cas par cas : c'est un bug dans l'un des deux, à inscrire en §20.
+
 #### Le plateau sort du shell
 
 C'est le seul écran du produit qui **ne vit pas dans `.rb-shell`** (§8.2). Pas de rail latéral,
@@ -1557,6 +1606,61 @@ sur lequel aucune variante ne transige.
 Épreuve : **`turn-indicator.html`**. Composants : `.rb-turnbar`, `.rb-phase`,
 `.rb-bp.is-turn`, `.rb-bp.has-priority`, `.rb-bd__hand`, `.rb-turnbar__state`.
 
+> **La bande de phases en compte six, et un Cleanup n'en est pas une.** La première épreuve en
+> montrait sept ; la question est tranchée sur relecture de la 318 (2026-08-12, `docs/tasks/task-05`).
+> Un Cleanup est une **Outstanding Task** déclenchée après chaque Move, chaque résolution et chaque
+> transition (319.1, 319.2), répétée jusqu'au point fixe (322) : il peut s'en produire dix dans un
+> tour comme aucun, et il n'a pas de place dans l'ordre. Le dessiner en septième segment ferait lire
+> « après Ending vient Cleanup », ce que le règlement ne dit nulle part.
+>
+> **La bande rend l'enum, et l'enum ne bougera pas** : `Awaken · Beginning · Channel · Draw · Main ·
+> Ending`. Si un Cleanup doit se voir un jour — il n'est pas certain qu'il le doive — c'est un
+> indicateur transitoire du bandeau, jamais un segment de la bande. Même distinction qu'entre une
+> position et un événement, déjà tranchée pour la piste de score.
+>
+> **Vérifié sur l'enum le 2026-08-12** (`App\Plugin\Riftbound\Game\Phase`) : six cases,
+> `awaken · beginning · channel · draw · main · ending`, dans cet ordre. Le commentaire de l'enum
+> ajoute la raison pour laquelle on pouvait croire à sept ailleurs : **« Start of Turn » (315) est
+> un intitulé de regroupement, pas une phase** — ses quatre enfants sont les phases réelles.
+
+#### Le pas (`Step`) vit dans le segment, pas dans une seconde bande
+
+`Phase::steps()` rend **quatre pas nommés répartis sur deux phases** : Beginning → *Beginning Step*
+(315.2.a) et *Scoring Step* (315.2.b) ; Ending → *Ending Step* (317.1) et *Expiration Step* (317.2).
+Awaken (315.1), Channel (315.3) et Draw (315.4) n'ont qu'une Outstanding Task sans pas nommé, et
+Main « *has no defined structure* » (316.5). UX §10 exige pourtant le `step` dans la vue : il faut
+donc bien le rendre, mais pas n'importe où.
+
+**Deux raisons de le mettre dans le segment courant.** La première est arithmétique : une bande
+dédiée serait **vide quatre fois sur six** — exactement le défaut qui fait disparaître une bande
+d'état permanente (encadré ci-dessus). La seconde est logique : **un pas est un enfant de la phase,
+pas son frère.** Le sortir en second niveau referait, un cran plus bas, l'erreur du septième
+segment Cleanup. Il s'écrit donc en suffixe du segment allumé, en registre discret
+(`.rb-phase__step`, corps de texte, pas de capitales) : le pas *qualifie*, il n'annonce pas.
+
+**Et il mérite d'être rendu, parce que les quatre pas nommés sont exactement les moments où une
+quantité visible du plateau bouge.** Le Scoring Step est celui où le Turn Player marque
+(315.2.b → 467) : c'est là que la piste de score avance. L'Expiration Step est celui où le Rune
+Pool se vide (317.2.d) : c'est là que `.rb-bd__res` retombe à `0`. Un joueur qui ne voit pas venir
+ces deux pas voit deux compteurs changer sans cause apparente — c'est le même argument que « vidé,
+il affiche `0`, jamais `—` », déplacé d'un cran en amont.
+
+> **Les pas de Combat ne sont pas dans l'enum, et c'est cohérent.** 463 décrit bien des steps, mais
+> un Combat **survient** pendant la Main Phase à la suite d'une Discretionary Action (316.6, 316.7) :
+> il n'est pas une position du tour. Le plateau le rend par l'**emphase** de §12.13, pas par la
+> bande. Même frontière que pour le Cleanup — la bande rend ce qui a une place, le reste se dit
+> autrement. Le fait que l'enum `Step` ne les porte pas est une confirmation, pas un oubli.
+
+> **Redondance assumée, et à ne pas « corriger ».** Le premier pas de Beginning s'appelle *Beginning
+> Step*, ce qui affiche `BEGINNING · Beginning`. C'est laid et c'est juste : ce sont les noms du
+> règlement, et RFT-UX-015 impose le vocabulaire officiel. Le raccourcir en le masquant ferait
+> disparaître la distinction avec le Scoring Step, qui est précisément celle qui compte.
+
+> **Effet de bord à surveiller en situ.** La bande est calée à droite (`margin-left: auto`) : quand
+> le pas apparaît, le segment s'élargit et toute la bande glisse vers la gauche, deux fois par tour.
+> Non observable hors du chrome réel. Si ça gêne à l'usage, le remède tient en une ligne — ancrer
+> la bande à gauche d'un emplacement de largeur fixe — et non en supprimant le pas.
+
 **« À qui le tour » et « qui peut jouer » sont deux choses différentes**, et c'est le règlement
 qui les sépare : 312.2.d fait passer la priorité au joueur suivant dès qu'une chaîne existe —
 donc **l'adversaire peut avoir la main pendant votre tour**. Un indicateur unique qui dit « Tour
@@ -1630,9 +1734,17 @@ chose, et son libellé « exhausted » le dit bien. Il manque un afficheur de re
 `.rb-bd__res`, ancré au bord **extérieur** du BoardPlayer (comme le flux des cartes), deux
 valeurs en mono, Energy en `--rb-info` et Power en `--rb-primary`.
 
-**Vidé au Cleanup, il affiche `0`, jamais `—`.** Même distinction qu'entre `null` et « non
-calculée » pour `maxUses` (§12.7) : un tiret dirait « inconnu » là où la valeur est connue et
-vaut zéro.
+> **« À chaque Cleanup » est faux — le pool se vide à deux moments précis.** La 167 et la 316.3
+> le vident **à l'entrée en Main Phase** (« *at the start of each player's Main Phase* »), et la
+> 317.2.d le vide **en fin de tour**, à l'Expiration Step. La liste des tâches d'un Cleanup — règle
+> 323 — ne vide aucun pool. Comme un Cleanup se produit après chaque transition (319), rattacher la
+> remise à zéro au Cleanup ferait afficher `0` pendant toute la Channel Phase, c'est-à-dire
+> exactement pendant que le joueur constitue son pool.
+
+**Il affiche `0`, jamais `—`.** Même distinction qu'entre `null` et « non calculée » pour `maxUses`
+(§12.7) : un tiret dirait « inconnu » là où la valeur est connue et vaut zéro. Et il **remonte à
+zéro visiblement** aux deux moments ci-dessus : une ressource qui disparaît sans que rien ne le
+signale se lit comme une perte de données.
 
 #### Les zones sans case, et où elles vont
 
@@ -1642,7 +1754,7 @@ logement décidé, sinon l'omission se transforme en trou fonctionnel :
 | `ZoneId` | Pourquoi pas de case | Où elle va |
 |---|---|---|
 | `hand` | Privée (108.7, 128) | HUD du joueur, sous le plateau — jamais dans le cadre 16/9 partagé |
-| `chain` | Hors plateau (108.1), transitoire | **Surimpression** pendant la résolution, avec la pile visible et l'ordre de passage |
+| `chain` | Hors plateau (108.1), transitoire | **Surimpression** pendant la résolution, avec la pile visible et l'ordre de passage — spécifiée en **§12.13** (`.rb-chain`) |
 | `facedown_zone` | Sous-zone *par* Battlefield, occupation 1 (107.3.a) | Un emplacement **dans** la case, à prendre sur la bande d'unités |
 | `banishment` | Hors plateau (108.6), rarement consultée | **Tiroir** (`offcanvas`), comme le point de règle (§12.6) |
 
@@ -1659,6 +1771,15 @@ faveur de la place, et la maquette le mesure à l'écran plutôt que de l'affirm
 compare la géométrie réelle aux valeurs de la spec et marque les écarts. C'est l'équivalent, pour
 une mise en page, de `contrast.py` pour la palette (§3) — une vérification exécutable plutôt
 qu'une affirmation. Toute future maquette à géométrie contrainte devrait en porter une.
+
+> **Composant manquant relevé à l'usage : le Turn Player (rule 304).** §12.9 spécifie le plateau,
+> ses zones et la piste de score, et ne dit **rien** de qui prend le tour — ni `.rb-bd`, ni
+> `.rb-bp*`, ni les cases n'ont d'état « c'est à lui ». C'est pourtant la première question qu'on
+> pose en reprenant une partie. Le dépôt le rend en attendant, dans `app.css` : un liseré
+> `--rb-primary` sur le bord **extérieur** du BoardPlayer (le plateau étant symétrique par
+> rotation de 180°, c'est le même bord physique des deux côtés) et un libellé en toutes lettres
+> dans le bandeau — §17 interdisant que la couleur porte seule une information. À spécifier à la
+> source plutôt qu'à laisser s'installer.
 
 ### 12.10 Fiche d'édition et fiche de jeu
 
@@ -1925,11 +2046,37 @@ lien avec les composants du système est fixe :
 | `discretionary` | 410.1 | Neutral Open, priorité au joueur | Plateau actif : cartes jouables surlignées + « Passer » |
 | `reaction` | 309.1.a | Closed State | Bandeau de chaîne + fenêtre de réponse restreinte |
 | `showdown` | 308.1.a | Showdown Open, focus au joueur | Plateau restreint aux Action/Reaction |
-| `target` | 756 | Un effet attend ses cibles | `.fx-target` sur les candidats (§15.10bis, famille A) |
+| `target` | ~~756~~ **355.8** | Un effet attend ses cibles | `.fx-target` sur les candidats (§15.10bis, famille A) |
 | `pay` | 444 | Un coût composé doit être réglé | Modale de paiement, runes sélectionnables |
 | `order_triggers` | 382 | Plusieurs déclenchements simultanés | Liste réordonnable |
-| `choice` | 750 | Choix modal dans un effet | Modale à options |
+| `choice` | ~~750~~ **355.3** | Choix modal dans un effet | Modale à options |
 | `none` | — | Tour adverse, IA en calcul | Plateau en lecture seule + indicateur d'attente |
+
+> **Deux de ces numéros étaient faux, et c'est la puce `.rb-ruleref` qui en pâtissait.** Relu le
+> 2026-08-13, sur réception de l'enum. Les deux règles **existent** — ce n'est pas une citation
+> fantôme — mais elles ne fondent pas ce qu'on leur fait dire :
+>
+> - **756 est *Untargetability***. Elle dit quels objets **ne peuvent pas** être choisis (757 :
+>   « can't be chosen by [Category] spells and abilities »). C'est une contrainte sur l'ensemble des
+>   candidats, pas la règle qui ouvre une attente de cibles. Celle-là est **355.8** : « *In order to
+>   put a spell or ability on the chain, valid choices must be made for all targets* » — et 758
+>   renvoie elle-même à 355.6.
+> - **750 est *Making New Choices***. Elle porte sur le fait de **refaire** les choix d'un élément
+>   **déjà finalisé** (751 : « *for a finalized item on the chain* »). Un choix modal fait en jouant
+>   une carte est un **premier** choix, fait pendant la finalisation : **355.3**, « *For Spells and
+>   Abilities with a bulleted list of modes to choose from* ». 750 est la règle de l'exception, pas
+>   la règle du cas — 355.15 le dit dans ce sens : les choix « *cannot be changed after this step
+>   unless instructed to by a spell or ability. See rule 750* ».
+>
+> **Pourquoi ça compte plus qu'une coquille** : `rule()` alimente la puce `.rb-ruleref` affichée à
+> côté de la demande, et §12.6 en fait *le* moyen de vérifier que la demande est légitime. Une puce
+> « 756 » à côté de « choisissez une cible » envoie le joueur — ou le développeur — vers un
+> paragraphe sur l'intargetabilité. Le mécanisme conçu pour rendre la demande vérifiable la rend
+> invérifiable. **À corriger dans `AwaitingKind::rule()`**, pas seulement ici.
+>
+> **756 n'est pas à jeter, elle est à reloger** : c'est exactement la règle qui fonde « ce qui n'est
+> pas éligible n'a aucun style » de §12.13 (RFT-UX-005). Elle a sa place dans la spécification du
+> surlignage, pas dans l'ouverture de l'attente.
 
 **Un `kind` inconnu du front est une erreur bruyante, pas un repli silencieux.** Même principe que
 les vocabulaires fermés de §4.1 des guidelines : un `default:` qui retomberait sur « plateau en
@@ -1944,9 +2091,70 @@ demande est légitime.
 > `LayersResolver`, `EffectExecutor` et `SearchEngine` ne sont écrits nulle part. Le vocabulaire
 > reste fermé et complet **côté design**, parce que c'est ce qui empêche d'inventer un dixième
 > `kind` en passant ; côté moteur, une valeur qu'aucun code ne produit encore doit lever plutôt que
-> figurer dans un `match` qui ne s'exécute jamais. `mulligan` et `none` sont les deux qui ont un
-> producteur. Même remarque pour `legalActions` : la liste n'a de sens qu'une fois le moteur d'effets
-> écrit — avant, elle ne peut porter que les actions de la 117.
+> figurer dans un `match` qui ne s'exécute jamais. **Quels `kind` ont un producteur se lit dans
+> `AwaitingKind::producers()`, qui fait foi** — pas ici : la liste bouge au rythme du chantier
+> (`docs/tasks/task-02` → `task-06`), et une phrase d'état recopiée dans un document de design est
+> périmée le lendemain. Au relevé du 2026-08-12, `discretionary` en a un (305 + 164.2), en plus de
+> `mulligan` et `none`. Même remarque pour `legalActions` : la liste n'a de sens qu'une fois le moteur
+> d'effets écrit — avant, elle ne peut porter que les actions de la 117.
+>
+> **Le tableau `kind` → composant, lui, ne bouge pas** : il dit ce que l'interface doit montrer quand
+> le moteur demande, ce qui se décide avant que le moteur sache demander. C'est la référence ; seul
+> l'inventaire des producteurs vit dans le code.
+
+**Enum reçu le 2026-08-13 — le tableau ci-dessus est le bon.** `App\Plugin\Riftbound\Game\AwaitingKind`
+porte les **neuf** valeurs, avec les mêmes chaînes (`mulligan`, `discretionary`, `reaction`,
+`showdown`, `target`, `pay`, `order_triggers`, `choice`, `none`), une méthode `rule()` et
+`producers()` qui en rend **trois** — `Mulligan`, `Discretionary`, `None`. Rien à renommer ici : le
+document et le code disent la même chose, et `producers()` est bien ce qui fait foi sur l'état
+d'avancement.
+
+#### `AwaitingKind` (9) et `DecisionRequest.type` (13) ne sont pas le même enum
+
+C'était la question ouverte de §20, et la réponse est **non — et ils ne se contredisent pas non
+plus.** Ils **coupent à deux niveaux différents**, et la spec UX le montre elle-même : sa liste de
+`type` est donnée comme « *valeurs envisagées* », extensible, et quatre de ses treize entrées
+reparaissent dans son propre champ `actions` (§6 : `PLAY_CARD`, `STANDARD_MOVE`, `USE_ABILITY`,
+`END_TURN`).
+
+| `DecisionRequest.type` | `AwaitingKind` | Nature |
+|---|---|---|
+| `MULLIGAN` | `mulligan` | attente |
+| `DISCRETIONARY_ACTION` | `discretionary` | attente |
+| `REACTION` | `reaction` | attente |
+| `SHOWDOWN_ACTION` | `showdown` | attente |
+| `CHOOSE_TARGET` | `target` | attente |
+| `CHOOSE_PAYMENT` | `pay` | attente |
+| `CHOOSE_MODE`, `CHOOSE_OPTION` | `choice` | attente — **deux types, un composant** |
+| `CHOOSE_STAGED_COMBAT` | `choice` | attente, sauf preuve du contraire |
+| `PLAY_CARD`, `PASS_PRIORITY`, `END_TURN` | *(aucun)* | **actions**, pas attentes → `legalActions` |
+| `CHOOSE_LOCATION` | *(aucun)* | **choix de finalisation** (355.2) → voir ci-dessous |
+
+**Trois des treize sont des actions et n'ont pas à être des `kind`.** « Jouer une carte », « passer
+la priorité », « finir le tour » sont ce qu'on **peut faire** pendant une attente `discretionary`,
+pas des attentes distinctes : ils appartiennent à `legalActions`. Les mettre au niveau du `kind`
+obligerait le front à déduire le composant d'un nom d'action — c'est-à-dire à faire exactement ce
+que « le front affiche, le moteur décide » interdit deux paragraphes plus haut.
+
+**`CHOOSE_LOCATION` est le seul cas qui demande un arbitrage, et le règlement le cadre.** 355
+énumère les choix pertinents faits pendant la finalisation, et 752.1 les récapitule : **« *locations
+to be played to, modes, destinations, and targets* »**. Quatre choix, une seule fenêtre — 355.2 pour
+le lieu où entre une unité, 355.3 pour les modes, 355.4 pour la destination d'un Move, 355.6-355.8
+pour les cibles. Deux complétions restent cohérentes, et une seule garde la puce `.rb-ruleref`
+honnête :
+
+1. **Un dixième `kind`, `location` (355.2)** — cohérent avec le fait que `target` et `choice` sont
+   déjà deux `kind` distincts alors qu'ils sortent de la même fenêtre. Coût : ouvrir un vocabulaire
+   que l'enum ferme volontairement.
+2. **Un paramètre de l'action**, transporté comme les cibles le sont déjà
+   (`{ "actionId": "a7", "targets": {…} }`). Coût : le lieu n'a alors pas de puce de règle propre,
+   alors que 355.2 existe et le fonde.
+
+**Recommandation : (1), mais seulement quand un producteur existera.** Le rendu, lui, est déjà
+là — `.rb-bd__slot.fx-drop` de §12.13 marque les emplacements valides, et RFT-UX-004 exige que
+seuls ceux-là soient utilisables. Ce qui manque n'est pas le composant, c'est le nom de l'attente.
+Tant que rien ne la produit, l'inscrire dans l'enum reviendrait à ajouter une dixième valeur sans
+producteur — ce que le commentaire de l'enum refuse explicitement.
 
 #### Ce que le front n'a pas le droit de savoir
 
@@ -1959,17 +2167,147 @@ demande est légitime.
   distribuerait des cartes rendrait la mise en place non rejouable. Le workflow marque, le moteur
   agit.
 
-#### Le journal d'événements est la même structure que le replay
+#### Ce que le front anime est ce que le replay rejoue
 
-La réponse à une action renvoie `events[]` depuis `seq` — ce que le front anime — et c'est exactement
-ce que `SnapshotStore` persiste (§9 de `PROJECT_GUIDELINES.md`). Une seule structure, deux usages :
-si le journal suffit à rejouer une partie, il suffit à animer le plateau. L'inverse n'aurait aucune
-raison d'être vrai, et deux structures divergeraient au premier ajout d'effet.
+Le fond de ce bloc tient — **une seule structure pour animer et pour rejouer** — mais sa réalisation
+a changé, et la version qui parlait d'un journal d'événements est périmée.
+
+> **Il n'y a pas d'`events[]`, et `SnapshotStore` n'existe pas.** La source écrivait « la réponse à
+> une action renvoie `events[]` depuis `seq` », persisté par un `SnapshotStore`. La décision actée
+> depuis (roadmap, « résolu en n'existant pas ») dit l'inverse : **`POST /advance` fait UN pas par
+> appel**, chaque pas écrit son propre snapshot, et la table est `game_snapshots`. Un journal
+> d'événements parallèle aux snapshots aurait été la seconde structure que ce bloc existe pour
+> refuser.
+
+**La structure unique est la suite des pas, pas un journal.** Le front appelle `advance`, reçoit
+l'état d'après, et anime l'écart entre deux états consécutifs — écart *donné* par le pas, pas
+reconstitué. Le replay rejoue la même suite de snapshots dans le même ordre : il n'y a rien à
+synchroniser entre deux formats, parce qu'il n'y en a qu'un.
+
+Un pas par appel est aussi ce qui rend l'animation possible : un `advance` qui résoudrait toute une
+chaîne d'un coup ne laisserait au front qu'un état initial et un état final, et il faudrait bien
+inventer un journal pour raconter ce qui s'est passé entre les deux.
 
 **Conséquence de design** : les effets de carte de §15.10bis (famille A — état de jeu) sont déclenchés
-**par un événement du journal**, jamais par une déduction du front. Un flash de dégâts qui se joue
-parce que le front a comparé deux états est un flash qui manquera le jour où deux dégâts arrivent
-dans le même lot.
+**par le pas d'`advance`**, jamais par une déduction du front — ce point-là ne bouge pas. Un flash de
+dégâts qui se joue parce que le front a comparé deux états est un flash qui manquera le jour où deux
+dégâts arrivent dans le même pas.
+
+---
+
+### 12.13 Les huit composants du plateau interactif
+
+Épreuve : **`/design/board-kit.html`**. Implémentation : **section 30** de `theme-neon-rift.css`.
+
+Relevé du 2026-08-12, en écrivant `docs/tasks/task-11..13` : huit besoins que ce document
+**annonçait déjà** — la chaîne en surimpression (§12.9), le surlignage de cibles (§15.10bis), la
+modale de paiement et la liste réordonnable (§12.12), l'état contesté (§12.9) — et pour lesquels
+**aucune classe n'existait**. Un besoin annoncé sans vocabulaire est un besoin qui sera réinventé
+en CSS de page, différemment à chaque écran.
+
+**Pourquoi le thème plutôt que `public/css/`.** L'arbitrage se pose composant par composant, et il
+tombe du même côté pour les huit : chacun est un **vocabulaire**, pas une mise en page. Une chaîne,
+une cible, un paiement, un réordonnancement se ressemblent d'un écran à l'autre — et un vocabulaire
+dupliqué dans une feuille de page diverge au premier ajustement. Ce qui resterait légitimement en
+CSS de page, ce sont les **positions** (où la surimpression s'ancre dans *cette* mise en page), pas
+les signes.
+
+| Composant | Classes | Ce qui décide de sa forme |
+|---|---|---|
+| Surimpression de chaîne | `.rb-chain`, `.rb-chain-veil`, `.rb-chain__item/ord/name/by` | 108.1 (hors plateau), 340 (résout du sommet) |
+| Pending / Finalized | `.is-pending` / `.is-final`, `.rb-chain__state` | **354.2**, UX §38 — et la transition vient du moteur |
+| Emphase Combat/Showdown | `.rb-bd[data-emphasis]`, `.rb-bd__slot.is-focused`, `.rb-bd__emph` | UX §52-54 — jamais un écran séparé |
+| Surlignage (famille A) | `.fx-source`, `.fx-target`, `.fx-target.is-chosen`, `.fx-select`, `.rb-bd__slot.fx-drop` | UX §94, RFT-UX-004/005/013 |
+| Éventail de main | `.rb-hand`, `.rb-hand__card` (`--n`, `--i`), `.rb-hand--opponent` | UX §15-16 — et 108.7 pour l'adverse |
+| Modale de paiement | `.rb-pay__cost/runes/rune/total` | 444, UX §35 |
+| Liste réordonnable | `.rb-order`, `.rb-order__n/btns/btn/grip` | 382, RFT-UX-006 |
+| Case terminale contestée | `.rb-bd__goal.is-contested`, `.rb-bd__goal-scores` | **194.2 et 194.2.b** |
+
+#### Les six décisions qui ne se déduisent pas du besoin
+
+**1. La chaîne est une surimpression, pas une modale.** Le voile ne couvre que l'aire de jeu et
+reste léger : la chaîne se lit *pendant* qu'on regarde le plateau. Un plein écran de chaîne ferait
+exactement ce que UX §54 interdit au Combat — perdre le contexte au moment précis où il compte.
+Et **l'ordre de résolution s'écrit en toutes lettres** (« résout du haut ») : une flèche seule est
+ambiguë, elle se lit aussi bien « A puis B » que « B nourrit A ».
+
+**2. Pending réemploie le pointillé.** Le trait pointillé dit déjà « pas encore établi » ailleurs
+dans le thème (`.rb-bd__slot.is-empty`) : on réemploie le signe, on n'en invente pas un troisième.
+Le mot « En attente » l'accompagne — §17 refuse qu'une forme, comme une couleur, porte seule. Et
+**le front ne détermine jamais cette transition** (UX §38) : elle arrive par le pas d'`advance`
+(§12.12), l'animation ne fait que la rendre.
+
+> **L'état Pending a un numéro de règle, trouvé le 2026-08-13 :** `354.2` — « *This item becomes
+> **Pending**, awaiting the finalization process (steps 2 - 5)* ». La spec UX demandait de
+> distinguer Pending de Finalized sans dire d'où venait la distinction ; elle vient du règlement,
+> et « Pending » y est un terme défini, pas une commodité d'interface. Le composant peut donc
+> porter sa puce `.rb-ruleref` comme les autres.
+
+**3. Une seule teinte pour Showdown et Combat — c'est le mot qui les distingue.** `--rb-info` est
+déjà la couleur de la bande d'état pour Showdown (§12.9). En inventer une seconde pour le Combat
+obligerait à mémoriser laquelle dit quoi, alors que §17 exige de toute façon un libellé. Le
+libellé nomme aussi le champ concerné, comme UX §52 le demande.
+
+> **Piège trouvé à l'écriture, et il aurait cassé la lisibilité.** §12.9 atténue déjà les cartes
+> non jouables à `.42` en Closed State ; l'emphase atténue le reste du plateau à `.5`. Les deux
+> opacités se **multiplient** : `.21`, sous le seuil de lecture — et le joueur perd le contexte
+> global que UX §54 lui garantit. En emphase, l'atténuation de Closed State est neutralisée :
+> l'emphase est plus locale, donc elle gagne. C'est le genre de collision que seule une épreuve
+> montée révèle, comme la collision de noms `.rb-bd__state` de §12.9.
+
+**4. La famille A quitte la page d'épreuve pour le thème.** Les effets de famille A *portent* une
+information (§15.10bis) : les laisser dans `card-fx.html` revenait à les recopier à la main dans
+le projet, donc à les faire diverger. Les familles B et C, qui se coupent sans perte, restent
+optionnelles (§16). **Trois marques et pas une** — UX §94 demande les sources, les cibles *et* les
+emplacements : la source en `--rb-info` (elle explique, elle ne se clique pas), les candidats en
+`--rb-primary` (l'accent d'action). **Ce qui n'est pas éligible n'a aucun style** : pas de croix
+rouge — on ne décore pas ce qui n'est pas un choix (RFT-UX-004, RFT-UX-005).
+
+**5. L'éventail se resserre au lieu de s'élargir.** Deux variables seulement, `--n` et `--i` ;
+l'angle se calcule. C'est le principe de §12.9 (tout dérive de `--bd-h`) appliqué à la main —
+aucun angle n'est écrit carte par carte. Au-delà de neuf cartes l'angle par carte diminue : un
+éventail qui grandit avec la main finit hors cadre, même arbitrage que le chevauchement borné à
+60 % sur le plateau. Le relevé s'obtient aussi **au clavier** (`:focus-within`) : une main relevée
+seulement à la souris n'est jouable qu'à la souris.
+
+**6. Les boutons sont le chemin principal du réordonnancement, le glisser est l'option.**
+RFT-UX-006 exige une alternative au glisser-déposer ; la prendre comme défaut n'est pas une
+concession — un ordre de résolution se décide plus vite en montant une ligne d'un cran qu'en
+visant une position. Le numéro porte la typographie de `.rb-chain__ord`, parce que c'est dans la
+chaîne qu'on le relira.
+
+#### La case terminale contestée corrige une affirmation de §12.9
+
+§12.9 écrit que la case terminale « prend la couleur du premier qui l'atteint », au motif que le
+second ne l'atteindra jamais. **C'est faux, et 194.2 le dit :** la partie n'est gagnée que par un
+joueur qui a *strictement plus* de points que tout autre. 194.2.b ajoute qu'à égalité au-dessus du
+score de victoire, **la partie continue**. Une case qui prendrait toujours la couleur du premier
+décrirait un état qui n'existe pas.
+
+Le partage gauche/droite de `.is-contested` **réemploie exactement la convention des ticks** —
+`--rb-info` à gauche pour J2, `--rb-accent` à droite pour J1, comme les seize cases au-dessus et
+au-dessous. Aucun halo : rien n'est acquis, et §2.5 réserve le halo à l'état actif. Le mot passe de
+« FIN » à « ÉGALITÉ », parce que c'est le mot, pas la teinte, qui dit que ça continue.
+
+**Au-dessus du score de victoire, la piste devient aveugle.** Elle a seize crans ; 9-9 et 12-12 s'y
+dessinent identiquement. Les deux valeurs réelles s'écrivent alors en mono dans la case
+(`.rb-bd__goal-scores`) — même réflexe qu'en §12.7 : quand la représentation ne peut plus porter la
+donnée, on écrit la donnée.
+
+#### Deux bugs de thème trouvés en montant l'épreuve
+
+Les deux sont du même genre que ceux de §12.9 : des styles que les valeurs calculées déclarent
+corrects et que l'écran dément.
+
+- **`--rb-sp-5` n'existe pas.** L'échelle d'espacement va de 4 en 4 : 1, 2, 3, 4, 6, 8, 12, 16 —
+  il n'y a pas de 5. Deux règles de la section 28 (`.rb-setup__lead`, `.rb-steps`) l'utilisaient :
+  `margin: 0 0 var(--rb-sp-5)` avec une variable indéfinie et sans repli produit une déclaration
+  **invalide**, donc jetée en silence — la marge basse n'existait pas. Corrigé en `--rb-sp-6`.
+  À retenir : `var()` sans second argument échoue muettement, et un token hors échelle ne se voit
+  qu'à l'écran.
+- **Le pointillé de rune suggérée était invisible.** `[aria-pressed="true"]` passe la bordure en
+  `--rb-primary` ; un pointillé `--rb-primary` sur un fond `--rb-primary` ne se voit pas. La
+  suggestion se trace en `--rb-void`, la seule couleur qui se lit sur le jaune (§3).
 
 ---
 
@@ -2386,6 +2724,13 @@ C'est la seule zone où la couche FX (§16) est autorisée en usage courant.
 
 Catalogue : **`/design/card-fx.html`** — seize effets, HTML + CSS + une vingtaine de lignes de JS.
 
+> **La famille A est passée dans le thème le 2026-08-12** (section 30, §12.13) : `.fx-source`,
+> `.fx-target`, `.fx-target.is-chosen`, `.fx-select` et `.rb-bd__slot.fx-drop`. Elle porte de
+> l'information, donc elle ne pouvait pas rester dans une page d'épreuve — l'y laisser revenait à
+> la recopier à la main dans le projet, donc à la faire diverger. Les familles B et C restent
+> optionnelles et hors thème (§16), et c'est exactement la frontière que le tableau ci-dessous
+> trace.
+
 #### Trois familles, et la frontière compte plus que les effets
 
 | Famille | Rôle | Se coupe ? |
@@ -2643,7 +2988,7 @@ docs/getdesign.md              → ce document
 ```
 
 ```
-public/design/                  → les dix épreuves, ouvrables à /design/*.html
+public/design/                  → les treize épreuves, ouvrables à /design/*.html
 ├─ demo.html                    → kitchen-sink de validation visuelle (16 sections)
 ├─ home.html                    → écran d'accueil de référence (§8.4)
 ├─ deck.html                    → fiche de deck de référence (§12.3-12.4)
@@ -2656,7 +3001,9 @@ public/design/                  → les dix épreuves, ouvrables à /design/*.ht
 ├─ setup.html                   → mise en place de partie, rule 110 (§12.11)
 ├─ game-state.html              → contrat d'état pour le front (§12.12) — **une étude**,
 │                                 dont cinq projections sont fausses et corrigées en §12.12
-└─ turn-indicator.html          → tour · main · état, quatre situations (§12.9, thème §29)
+├─ turn-indicator.html          → tour / priorité / état, trois repères (§12.9) — **six phases**
+│                                 depuis le 2026-08-12, un Cleanup n'en est pas une (318, 319)
+└─ board-kit.html               → les huit composants du plateau interactif (§12.13)
 ```
 
 **Les épreuves sont versionnées — écart assumé avec la source, arbitré le 2026-08-09.** La
@@ -2733,7 +3080,11 @@ Marquées comme telles plutôt qu'implémentées comme réglées (principe §2.3
   état du jeu et non un cas de bord. Ce qui reste ouvert n'est plus « est-ce atteignable » mais
   **comment le dessiner** : il faut un troisième état, contesté, distinct de la victoire et
   distinct du repos, que ni `.is-won-p1` / `.is-won-p2` ni le mot « FIN » ne savent porter.
-  À traiter dans l'étape 13qui, sans éditer le thème.
+  ~~À traiter dans l'étape 13qui, sans éditer le thème.~~ — **fait le 2026-08-12** : le troisième
+  état existe, c'est `.rb-bd__goal.is-contested` (§12.13, section 30 du thème). Il réemploie le
+  partage gauche/droite des ticks, ne porte aucun halo, et dit « ÉGALITÉ » plutôt que « FIN ».
+  S'y ajoute `.rb-bd__goal-scores` pour les scores au-dessus de 8, que seize crans ne peuvent
+  plus distinguer.
 - **Choix du premier joueur** (§12.11) — 115 impose un tirage aléatoire, 115.1.a autorise un mode
   à le redéfinir, et le Duel (485.1-485.7) **ne le redéfinit pas** : il compense le second joueur
   par une Rune (485.7). La convention « le gagnant du tirage choisit » n'a donc aucun ancrage ici.
@@ -2758,8 +3109,55 @@ Marquées comme telles plutôt qu'implémentées comme réglées (principe §2.3
   bataille ?
 - **Logement du `facedown_zone`** (§12.9) — un emplacement par Battlefield, à prendre sur la
   hauteur des bandes d'unités, déjà contrainte. Non tranché.
-- **Surimpression de la Chain** (§12.9) — forme non décidée : pile flottante au centre, ou bande
-  latérale ? Elle doit montrer l'ordre de passage et la priorité, pas seulement le contenu.
+- ~~**Surimpression de la Chain**~~ (§12.9) — **tranché le 2026-08-12** (§12.13) : bande latérale
+  ancrée sur l'aire de jeu, voile léger sur le plateau seul, ordre de résolution écrit en toutes
+  lettres. Ce qui reste ouvert est plus étroit : **où l'ancrer quand la chaîne dépasse cinq
+  éléments** — la bande défilerait, or défiler cache de l'information publique (107.1.d), ce que
+  §10.5 refuse ailleurs. Piste : replier les éléments déjà résolus, jamais les éléments en attente.
+
+#### Vocabulaire à aligner avec `boardgame_ux.md` — relevé du 2026-08-12, mis à jour le 08-13
+
+Six points au relevé initial, **deux restent ouverts**. Aucun n'était un désaccord de design : ce
+sont deux documents qui ont nommé la même chose deux fois, et il fallait savoir lequel des deux noms
+le code porte réellement. Les enums reçus depuis ont tranché tout ce qu'ils pouvaient trancher.
+
+- ~~**`awaiting.kind` (9) contre `DecisionRequest.type` (13).**~~ — **tranché le 2026-08-13, sur
+  réception de l'enum** : ce ne sont **pas** le même enum, et ils ne se contredisent pas — ils
+  coupent à deux niveaux. Trois des treize (`PLAY_CARD`, `PASS_PRIORITY`, `END_TURN`) sont des
+  **actions** et vont dans `legalActions` ; deux (`CHOOSE_MODE`, `CHOOSE_OPTION`) tombent sur le
+  même `choice`. Table de correspondance complète en §12.12. **`AwaitingKind` fait foi** pour le
+  choix du composant.
+- **Le seul cas non couvert : `CHOOSE_LOCATION`** (355.2). Deux complétions cohérentes — un dixième
+  `kind` `location`, ou un paramètre de l'action à la manière des cibles. Recommandation et
+  arbitrage en §12.12 ; à trancher **quand un producteur existera**, pas avant, sous peine
+  d'ajouter une dixième valeur sans producteur.
+- **`AwaitingKind::rule()` cite deux règles qui ne fondent pas la demande** — `target` → 756
+  (*Untargetability*) au lieu de **355.8**, `choice` → 750 (*Making New Choices*, sur un élément
+  déjà finalisé) au lieu de **355.3**. Les deux règles existent, mais elles disent autre chose. À
+  corriger **dans le code**, pas seulement ici : `rule()` alimente la puce `.rb-ruleref` qui est
+  censée rendre la demande vérifiable. Détail et citations en §12.12.
+- **`seq` contre `gameVersion`.** §12.12 fait porter l'idempotence par `seq` (« un numéro périmé
+  renvoie 409 ») ; la spec UX nomme le même compteur `gameVersion` (§6, §80). Un seul des deux
+  noms est dans le code.
+- **`awaiting` contre `decision`.** La projection de §12.12 expose `awaiting` ; le `PlayerGameView`
+  de la spec UX expose `decision` (§10).
+- ~~**Le `step`, et si la bande de phases doit le montrer.**~~ — **tranché le 2026-08-12, sur
+  l'enum** (`Phase::steps()`). Quatre pas nommés sur deux phases seulement : une bande dédiée
+  serait vide quatre fois sur six. Le pas s'écrit **en suffixe du segment allumé**
+  (`.rb-phase__step`), parce qu'il est un enfant de la phase et non son frère. Détail et
+  contre-arguments en §12.9. Les pas de Combat (463) restent hors bande : un Combat survient
+  pendant Main (316.6), il n'a pas de place dans l'ordre — le plateau le rend par l'emphase
+  (§12.13).
+
+**Ce que les enums ont fermé, et ce qui reste ouvert.** `Phase` (2026-08-12) : six cases
+`awaken · beginning · channel · draw · main · ending`, plus `steps()` — les questions de phase et de
+pas sont closes, et l'enum a confirmé que « Start of Turn » (315) est un intitulé de regroupement et
+non une phase. `AwaitingKind` (2026-08-13) : neuf valeurs identiques à celles de §12.12, `rule()` et
+`producers()` — la question du découpage est close, et deux citations de règle sont à corriger dans
+le code. **Reste la classe de projection**, que je n'ai pas vue : `seq`/`gameVersion` et
+`awaiting`/`decision` en dépendent, et **c'est le dépôt qui doit trancher** — ce document ne renomme
+rien qu'il n'a pas vu.
+
 - **Cadence de publication d'Observable Plot** (§12.8) — 0.6.17 date de février 2025. Réévaluer
   au moment de l'intégration : si le projet reste sans publication, uPlot (canvas, 21 Ko) ou un
   rendu maison redeviennent les options par défaut.

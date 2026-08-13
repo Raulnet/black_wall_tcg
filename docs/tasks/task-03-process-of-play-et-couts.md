@@ -27,7 +27,7 @@ seul cas complet de bout en bout sans exécuteur d'effets.
 |---|---|
 | `AddAbilities`/`AddAbility` + `RiftboundActivatedAdds` (+ runes : `floatingRunes`, `recycledRunes` sur `Boardgame`) | **Conserver.** C'est le système de production de ressources ; le paiement des coûts le consomme. Les commettre d'abord (voir README). |
 | `RiftboundTurnActions` / `legalActions` de la Main Phase (305 + 164.2) | **Mettre à jour** : la liste s'allonge par le bas — une entrée « jouer X » par carte de la Hand dont le Total Cost est payable. |
-| `AwaitingKind::Pay` (444), `Target` (756), `Choice` (750) — sans producteur | **Mettre à jour** : `Pay` gagne son producteur ici. `Target`/`Choice` seulement quand une carte du corpus l'exige (task-04) — pas d'avance. |
+| `AwaitingKind::Pay` (444), `Target` (355.8), `Choice` (355.3) — sans producteur | **Mettre à jour** : `Pay` gagne son producteur ici. `Target`/`Choice` seulement quand une carte du corpus l'exige (task-04) — pas d'avance. |
 | `CardInstance`, `ZoneId`, zones de `Player` | **Conserver** ; vérifier que le déplacement Hand → Chain → Board est une opération de zone existante ou l'ajouter. |
 | Tâche 316.3/167 « vider le Rune Pool à l'entrée en Main Phase » (roadmap, débloquée) | **À écrire ici** — le paiement rend enfin son effet observable. |
 

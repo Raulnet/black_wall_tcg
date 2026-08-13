@@ -443,7 +443,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **756 sans producteur** — et le motif est distinct de « pas de handler » exprès : celui-ci se
+     * **355.8 sans producteur** — et le motif est distinct de « pas de handler » exprès : celui-ci se
      * ferme d'un coup pour les quatre effets à la fois, l'autre un handler à la fois.
      */
     public function test_an_effect_that_targets_is_refused_even_though_its_handler_exists(): void

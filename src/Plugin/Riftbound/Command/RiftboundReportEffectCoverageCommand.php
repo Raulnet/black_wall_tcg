@@ -34,7 +34,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *
  * ```bash
  * php bin/console riftbound:effects:coverage
- * php bin/console riftbound:effects:coverage --refusal=targeting_effect   # les 24 cartes que la 756 débloquerait
+ * php bin/console riftbound:effects:coverage --refusal=targeting_effect   # les 24 cartes que la 355.8 débloquerait
  * php bin/console riftbound:effects:coverage --format=json --output=var/effects-coverage.json
  * ```
  *
@@ -43,7 +43,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *
  * Le premier croise le **vocabulaire fermé des effets** (`EffectDictionary.json`, 41 entrées) avec
  * les handlers écrits (`ExecutableEffect`, six) : chaque `effectId` y est *exécutable*, *écrit mais
- * inatteignable* — le handler existe et la 756 n'a pas de producteur, donc aucun sort ne peut être
+ * inatteignable* — le handler existe et la 355.8 n'a pas de producteur, donc aucun sort ne peut être
  * compilé dessus — ou *sans handler*.
  *
  * Le second compte les **cartes**, par motif de refus. C'est celui qui dit quoi écrire ensuite :
@@ -190,7 +190,7 @@ final class RiftboundReportEffectCoverageCommand extends Command
      *
      * **Trois états et non deux.** « Écrit mais inatteignable » est ce qui distingue un handler
      * manquant d'un producteur manquant : `DealDamage` est écrit et testé, et aucun sort ne peut
-     * être compilé dessus tant que la 756 n'a pas de producteur. Les fondre ferait croire qu'il
+     * être compilé dessus tant que la 355.8 n'a pas de producteur. Les fondre ferait croire qu'il
      * reste vingt-quatre handlers à écrire là où il en reste zéro et un choix de cible à offrir.
      *
      * @return list<array{id: string, status: string, rule: string|null}>
@@ -206,7 +206,7 @@ final class RiftboundReportEffectCoverageCommand extends Command
                 'id' => $effectId,
                 'status' => match (true) {
                     $handler === null => 'sans handler',
-                    $handler->needsTarget() => 'écrit, inatteignable (756)',
+                    $handler->needsTarget() => 'écrit, inatteignable (355.8)',
                     default => 'exécutable',
                 },
                 'rule' => $handler?->rule(),
