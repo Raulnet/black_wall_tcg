@@ -11,24 +11,32 @@
  * en drapeaux locaux et en boutons désactivés, si bien que « une Command est en vol » et « la
  * partie n'attend personne » se ressemblaient à l'écran sans se ressembler du tout.
  *
- * SIX ÉTATS, ET PAS UN DE PLUS QUE CE QUE L'ÉCRAN SAIT PRODUIRE :
+ * NEUF ÉTATS, ET PAS UN DE PLUS QUE CE QUE L'ÉCRAN SAIT PRODUIRE :
  *
  * | État | Ce qu'il veut dire | Qui l'installe |
  * |---|---|---|
  * | `idle` | rien n'est attendu de ce siège — le plateau se lit, il ne se joue pas | `awaiting.kind` |
  * | `choosing_mulligan` | la 117 nous est adressée : la modale attend une sélection | `awaiting.kind` |
  * | `choosing_action` | la 410.1 nous est adressée : bandeau et plateau sont jouables | `awaiting.kind` |
+ * | `card_selected` | une carte de la main est désignée, rien n'est parti | le geste de sélection |
+ * | `choosing_payment` | la 444 nous est adressée : une façon de payer doit être dite | `awaiting.kind` |
+ * | `reacting` | la 359.3.c nous est adressée : la fenêtre de Reactions est ouverte | `awaiting.kind` |
  * | `waiting_server` | une Command est partie, sa réponse n'est pas là | le cycle de Command |
  * | `animating` | un pas est à l'écran, le suivant sera demandé après | la boucle de pas |
  * | `blocked` | l'écran ne sait pas rendre ce qu'on lui sert — il le dit et n'offre rien | le repli bruyant |
  *
- * **`card_selected` est nommé et volontairement absent.** La spécification UX le liste, et rien
- * ne le produirait aujourd'hui : aucune interaction de cet écran n'est en deux temps — un clic sur
- * une carte cherche son action et l'envoie, la sélection du Mulligan vit dans sa modale. L'écrire
- * d'avance donnerait un état qu'aucune transition n'atteint, c'est-à-dire la valeur sans
- * producteur que ce projet refuse partout ailleurs (`AwaitingKind::producers()`). Ce qui le
- * débloquera : la première décision qui désigne **puis** confirme — une cible (756), un coût
- * composé (444), ou le glisser-déposer de la task-11.
+ * **`card_selected` a enfin un producteur, et c'est la task-11 qui l'a apporté** — la task-10
+ * l'avait nommé absent en annonçant ce qui le débloquerait : « la première décision qui désigne
+ * **puis** confirme ». C'est le jeu d'une carte de la main (353) : le coût composé de la 444 peut
+ * ouvrir une seconde question, donc désigner ne peut plus valoir envoyer. Il est **de passage**
+ * (`to()`) et jamais de repos : `restore()` doit ramener à l'attente que la projection dit, pas à
+ * une sélection que le joueur n'a pas refaite.
+ *
+ * **Le clic sur une carte du PLATEAU reste en un temps**, et ce n'est pas une inconséquence :
+ * `exhaust` / `ready` / `recycle` n'ouvrent aucune seconde question — le moteur n'offre jamais les
+ * deux premières sur la même carte, et UX §96 refuse explicitement de demander une décision quand
+ * aucune décision réelle n'existe. Le SELECT→COMMIT de UX §95 est exigé « tant qu'un Choice reste
+ * incomplet », ce qui n'est le cas que pour la main.
  *
  * **Pas de table de transitions, et c'est délibéré.** Chaque changement d'état ici est commandé
  * soit par une réponse du serveur, soit par la boucle de pas ; une table qui les énumérerait
@@ -42,13 +50,22 @@ export const UxState = {
     Idle: 'idle',
     ChoosingMulligan: 'choosing_mulligan',
     ChoosingAction: 'choosing_action',
+    CardSelected: 'card_selected',
+    ChoosingPayment: 'choosing_payment',
+    Reacting: 'reacting',
     WaitingServer: 'waiting_server',
     Animating: 'animating',
     Blocked: 'blocked',
 };
 
-/** Les états dans lesquels un geste de jeu est recevable — les deux qui attendent le joueur. */
-const OPEN = [UxState.ChoosingMulligan, UxState.ChoosingAction];
+/** Les états dans lesquels un geste de jeu est recevable — ceux qui attendent le joueur. */
+const OPEN = [
+    UxState.ChoosingMulligan,
+    UxState.ChoosingAction,
+    UxState.CardSelected,
+    UxState.ChoosingPayment,
+    UxState.Reacting,
+];
 
 export class UxMachine {
     /**
@@ -107,11 +124,11 @@ export class UxMachine {
     /*
      * L'état, lisible depuis le DOM.
      *
-     * **Aucune feuille de style ne lit `data-ux` aujourd'hui, et c'est voulu** : cette tranche ne
-     * pose aucun pixel. L'attribut sert à deux choses — vérifier l'état à l'inspecteur pendant
-     * une partie, et donner aux composants de la task-11 le crochet qu'ils attendront. Poser dès
-     * maintenant `[data-playable]` et l'atténuation du thème griserait TOUT le plateau, puisque
-     * rien ne marque encore ce qui est jouable (`.agent/roadmap.md`, indicateur de tour).
+     * **Une feuille de style le lit désormais** (`rb-bd-play.css`), ce que la task-10 annonçait en
+     * posant l'attribut sans style : la main ne s'atténue que hors des états qui l'ouvrent, de
+     * sorte qu'un éventail toujours en relief ne promette pas un geste indisponible. Le crochet
+     * reste avant tout un aveu lisible à l'inspecteur — `data-ux` dit dans quoi l'écran est, jamais
+     * ce qui est jouable, qui est et reste `legalActions`.
      */
     reflect() {
         this.root.dataset.ux = this.state;

@@ -52,8 +52,16 @@ import { PlayerHand } from './hand.js';
 import { bindKey } from './keys.js';
 import { CommandChannel, Outcome, phraseFor } from './session-command.js';
 import { closeMulligan, renderMulligan } from './session-mulligan.js';
-import { clear as clearTurn, renderResume, renderStep, renderTurnActions } from './session-turn.js';
+import { clear as clearTurn, renderControl, renderResume, renderStep } from './session-turn.js';
 import { refreshJournal } from './session-journal.js';
+import {
+    playableInstances,
+    reflectPaymentSources,
+    reflectPlayable,
+    reflectSelection,
+    reflectTurnState,
+} from './session-highlight.js';
+import { bindTrash, renderTrash } from './session-trash.js';
 import { UxMachine, UxState } from './session-ux.js';
 
 const CARD_IMAGE = '/images/game/riftbound/cards/';
@@ -87,15 +95,40 @@ const board = document.getElementById('board');
  */
 const hands = {
     p1: new PlayerHand(document.querySelector('[data-hand="p1"]'), {
-        renderCard: (card) => handCard(card, true),
-        interactive: true,
+        renderCard: (card) => handCard(card),
     }),
     p2: new PlayerHand(document.querySelector('[data-hand="p2"]'), {
-        renderCard: (card) => handCard(card, false),
+        renderCard: (card) => handCard(card),
         inverted: true,
-        revealed: false,
     }),
 };
+
+/**
+ * LA SÉLECTION — une carte désignée, et rien d'envoyé.
+ *
+ * C'est le SELECT de UX §95, dont le COMMIT est le bouton `Play` de la zone d'action principale.
+ * Il vit ici plutôt que dans un module parce qu'il n'a de sens qu'entre deux choses que ce fichier
+ * possède déjà : la dernière projection autoritaire (d'où l'action se lit) et le cycle de Command
+ * (par où le commit part).
+ *
+ * **Elle ne survit à rien qu'elle n'ait le droit de survivre** : chaque projection la revalide
+ * contre `legalActions`, et une carte que le moteur n'offre plus cesse d'être sélectionnée. Sans
+ * cette revalidation, un `Play` resterait affiché sur une carte déjà jouée — le genre de promesse
+ * qu'un `422` viendrait démentir une seconde plus tard.
+ *
+ * `card` peut être là **sans** `action` : consulter une carte injouable est un droit (UX §14) et
+ * n'envoie aucune Command. La zone d'action n'offre alors que « Détails » et « Cancel ».
+ */
+let selection = null;
+
+/**
+ * 444 — le rang de la solution de paiement retenue.
+ *
+ * Il vaut 0 par défaut, ce qui **est** la pré-sélection que UX §35 demande : `PaymentSolver` rend
+ * ses solutions dans un ordre stable, et la première est sa proposition. Le joueur peut en choisir
+ * une autre, et c'est l'autre moitié de §35.
+ */
+let solution = 0;
 
 /**
  * Le dernier `GET /state` rendu — **la dernière projection autoritaire**, au sens du cycle de
@@ -134,6 +167,8 @@ let driving = false;
 
 bindRuneSort();
 bindBoardGestures();
+bindHandGestures();
+bindTrash(board, openTrash);
 
 /*
  * Espace range TOUT ce qui recouvre le plateau : les deux mains et le bandeau du tour.
@@ -235,13 +270,23 @@ document.querySelector('.rb-play-chrome')?.addEventListener('transitionend', (ev
 /**
  * Une carte de main. Face visible : l'illustration. Face cachée : le dos de deck principal
  * du thème — le MÊME que la pioche du plateau, parce que c'est le même dos physique.
+ *
+ * **Ce n'est plus la POSITION qui décide de ce qu'on voit, c'est la DONNÉE.** La main du bas était
+ * rendue face visible et celle du haut face cachée, ce qui était juste tant que les deux venaient
+ * du snapshot brut — et faux dès qu'un humain tient le siège 1 : il aurait vu sa propre main en
+ * dos et celle d'en face en clair. La projection ne décrit que la main de celui qui regarde
+ * (108.7, 128) ; une carte sans `cardId` est donc une carte qu'on n'a pas le droit de voir, et le
+ * dos est la conséquence du masquage plutôt qu'une décision de mise en page.
  */
-function handCard(card, revealed) {
+function handCard(card) {
     const node = document.createElement('div');
     const face = document.createElement('div');
 
-    if (revealed) {
+    if (card.cardId) {
         face.className = 'rb-bd__face rb-bd__face--img';
+        // L'instance : c'est elle que `legalActions` nomme, donc elle que le surlignage et le
+        // geste de sélection cherchent. Une carte en dos n'en porte pas — rien n'y est jouable.
+        face.dataset.instanceId = card.instanceId;
         face.append(image(card.cardId));
     } else {
         face.className = 'rb-bd__face rb-bd__face--down rb-bd__face--main-deck';
@@ -461,14 +506,20 @@ function pause(milliseconds) {
  * au lieu de le signaler. Le regrouper ici plutôt que dans chaque module évite qu'une valeur
  * nouvelle trouve deux réponses différentes selon lequel a été appelé le premier.
  *
- * Trois entrées sur neuf, parce que trois valeurs ont un producteur. Les six autres supposent la
- * pile et le combat, et le jour où l'une arrive, on doit le voir.
+ * **Cinq entrées sur neuf**, exactement les cinq que `AwaitingKind::producers()` rend depuis la
+ * task-04. Les quatre autres supposent les cibles, les modes et le combat, et le jour où l'une
+ * arrive, on doit le voir.
+ *
+ * `pay` et `reaction` sont neuves de la task-11, et leur absence n'était pas cosmétique : le moteur
+ * les produisait déjà, donc jouer un sort ou une carte à coût composé **bloquait l'écran** sur le
+ * refus bruyant de cette table. C'est le refus qui a fait son travail — il a nommé le manque au
+ * lieu de laisser un plateau inerte.
  */
 const AWAITING = {
     // **Le bandeau du tour n'est PAS effacé ici.** Quand la partie n'attend personne, ce qu'il
     // porte est le dernier pas accompli, et c'est `drive()` qui en est propriétaire : l'effacer à
     // chaque `GET /state` le ferait clignoter une fois par pas, puisque la boucle recharge l'état
-    // entre deux. Il est repris par les deux autres entrées, qui ont quelque chose à mettre à sa
+    // entre deux. Il est repris par les autres entrées, qui ont quelque chose à mettre à sa
     // place, et par le gestionnaire d'erreur, qui n'a plus rien de vrai à y laisser.
     none: {
         state: UxState.Idle,
@@ -483,12 +534,58 @@ const AWAITING = {
     },
     discretionary: {
         state: UxState.ChoosingAction,
-        render: (hosts, data, meta, act) => {
-            closeMulligan(hosts.mulligan);
-            renderTurnActions(hosts.turn, data, (id) => act(hosts.turn, data, id));
-        },
+        render: (hosts, data) => control(hosts, data, 'discretionary'),
+    },
+    // 444 — la carte est déjà sur la Chain (354.2) et son contrôleur doit dire comment il paie.
+    // Ce n'est PAS une fenêtre : personne d'autre ne peut agir, et c'est pour ça que la zone
+    // n'offre pas de `Cancel` (voir `session-turn.js` `#cancel`).
+    pay: {
+        state: UxState.ChoosingPayment,
+        render: (hosts, data) => control(hosts, data, 'pay'),
+    },
+    // 359.3.c — un sort attend, la fenêtre est ouverte. RFT-UX-008 : ça doit se voir tout de suite.
+    reaction: {
+        state: UxState.Reacting,
+        render: (hosts, data) => control(hosts, data, 'reaction'),
     },
 };
+
+/**
+ * La zone d'action principale, servie avec ce dont elle a besoin — et rien de plus.
+ *
+ * Elle reçoit `legalActions`, `awaiting` et `chain` tels que le serveur les a écrits, plus les deux
+ * états de présentation que ce fichier possède (la sélection et le rang de solution retenu). Elle
+ * ne reçoit ni `state`, ni les sièges, ni le plateau : une zone d'action qui lirait le plateau
+ * finirait par en déduire quelque chose.
+ */
+function control(hosts, data, kind) {
+    closeMulligan(hosts.mulligan);
+
+    const projection = data.projection;
+
+    // **La partie attend quelqu'un d'autre.** On ne décide pas à la place d'un autre siège, et une
+    // zone d'action qui afficherait « votre phase principale » pendant le tour d'en face serait un
+    // mensonge que rien d'autre ne démentirait. Le plateau, lui, reste lisible — c'est la
+    // différence entre ne pas pouvoir agir et ne pas pouvoir regarder.
+    if (projection.awaiting?.seat !== projection.viewerSeat) {
+        return clearTurn(hosts.turn);
+    }
+
+    renderControl(hosts.turn, {
+        kind,
+        awaiting: projection.awaiting,
+        legalActions: projection.legalActions ?? [],
+        chain: projection.chain ?? null,
+        selection,
+        solution,
+    }, {
+        submit: (actionId) => play(actionId),
+        // Annuler ne parle à personne : aucune Command n'était partie (RFT-UX-014).
+        cancel: () => { selection = null; represent(); },
+        details: (cardId) => openPreview(cardId),
+        chooseSolution: (index) => { solution = index; represent(); },
+    });
+}
 
 function awaiting(data, meta) {
     const hosts = {
@@ -499,6 +596,11 @@ function awaiting(data, meta) {
 
     const projection = data.projection ?? null;
     const kind = projection?.awaiting?.kind ?? 'none';
+
+    // AVANT le rendu, et pas après : la zone d'action lit `selection`, donc une sélection périmée
+    // s'afficherait un instant avec un bouton `Play` que le moteur n'offre plus.
+    revalidateSelection(projection);
+    highlight(projection);
 
     try {
         // `Object.hasOwn` : un `kind` qui s'appellerait `constructor` trouverait sinon une valeur
@@ -517,6 +619,12 @@ function awaiting(data, meta) {
         // `legalActions` pour qui n'est pas attendu, et les deux modules de décision referment
         // d'eux-mêmes. C'est le mode d'interaction qu'on en tire, pas la permission.
         ux.rest(addressed(projection) ? entry.state : UxState.Idle);
+        // De PASSAGE et jamais de repos : `restore()`, après un refus, doit ramener à ce que la
+        // projection dit — pas à une sélection que le joueur n'a pas refaite. Elle est réinstallée
+        // ici tant qu'elle tient, ce qui la fait survivre à un refus sans jamais lui survivre.
+        if (selection !== null) {
+            ux.to(UxState.CardSelected);
+        }
         entry.render(hosts, data, meta, act);
     } catch (error) {
         close(hosts);
@@ -530,6 +638,174 @@ function addressed(projection) {
     const awaited = projection?.awaiting ?? null;
 
     return awaited !== null && awaited.seat === projection.viewerSeat;
+}
+
+/*
+ * LE SURLIGNAGE — les trois marques de UX §94, posées d'un seul endroit.
+ *
+ * `[data-playable]` et `data-state` sont posés **ensemble**, ce qui est la contrainte que
+ * `.agent/roadmap.md` avait écrite avant qu'aucune des deux n'existe : le sélecteur du thème
+ * atténue tout `.rb-bd__face` sans la marque, donc l'état sans la marque grise le plateau entier.
+ * Les tenir dans une seule fonction rend l'exigence structurelle plutôt que verbale.
+ *
+ * Les deux mains sont dans la portée : une carte jouable de la main doit se distinguer autant
+ * qu'une rune du plateau, et c'est même le cas le plus utile (§15 : « les cartes jouables
+ * communiquées par le moteur doivent être distinguables »).
+ */
+function highlight(projection) {
+    const scopes = [board, hands.p1.root, hands.p2.root];
+    const actions = projection?.legalActions ?? [];
+
+    reflectTurnState(board, projection?.state ?? null);
+    reflectPlayable(scopes, playableInstances(actions));
+    reflectSelection(scopes, selection?.card?.instanceId ?? null);
+
+    // 444 — pendant un paiement, les runes que la solution retenue va dépenser s'expliquent. Hors
+    // paiement, l'appel efface les marques précédentes, ce qui est la moitié qu'on oublie.
+    const spends = projection?.awaiting?.kind === 'pay'
+        ? (actions[solution] ?? actions[0])?.spends ?? []
+        : [];
+    reflectPaymentSources(board, spends.map((spend) => spend.instanceId));
+}
+
+/**
+ * Une sélection ne survit qu'à ce qu'elle a le droit de survivre.
+ *
+ * Deux sorts possibles, et le second est celui qui compte : soit le moteur offre toujours l'action,
+ * et elle est **rafraîchie** depuis la nouvelle liste (l'identifiant est stable, l'entrée non) ;
+ * soit il ne l'offre plus, et la sélection tombe. Rien n'est deviné — c'est la liste du serveur qui
+ * tranche, comme partout ailleurs sur cet écran.
+ *
+ * Une carte sélectionnée **sans** action reste sélectionnée : c'est une consultation (UX §14), et
+ * rien dans `legalActions` ne la concerne.
+ */
+function revalidateSelection(projection) {
+    // 444 — le rang retenu appartient à UN paiement. Le garder d'une attente à la suivante
+    // ferait pré-sélectionner la troisième solution d'un coût qui n'en offre qu'une, et la
+    // proposition du moteur (§35) est toujours le rang 0.
+    if (projection?.awaiting?.kind !== 'pay') {
+        solution = 0;
+    }
+
+    if (selection === null) {
+        return;
+    }
+
+    const instanceId = selection.card?.instanceId;
+    const hand = projection?.seats?.find((seat) => Array.isArray(seat.hand))?.hand ?? [];
+
+    // Partie de la main — jouée, écartée, défaussée : il n'y a plus rien à sélectionner.
+    if (!hand.some((card) => card.instanceId === instanceId)) {
+        selection = null;
+
+        return;
+    }
+
+    // L'action est RE-CHERCHÉE et non conservée : l'identifiant est stable, l'entrée non, et une
+    // carte peut redevenir jouable (un Power ajouté entre-temps) comme cesser de l'être. La
+    // reprendre à chaque projection est ce qui empêche le bouton `Play` de promettre un `422`.
+    const action = (projection?.legalActions ?? [])
+        .find((candidate) => candidate.id?.startsWith('play:') && candidate.instanceId === instanceId);
+
+    selection = { ...selection, action: action ?? null };
+}
+
+/*
+ * LE GESTE SUR UNE CARTE DE LA MAIN — désigner, jamais envoyer.
+ *
+ * C'est la seule interaction de cet écran qui soit en deux temps, et la raison est une règle : le
+ * coût composé de la 444 peut ouvrir une seconde question, donc un clic qui enverrait
+ * immédiatement ferait commencer un geste que le joueur n'a pas fini de décider (UX §95). Le clic
+ * sur une carte du PLATEAU reste en un temps — `exhaust` / `ready` / `recycle` n'ouvrent aucune
+ * question, et UX §96 refuse de demander une décision qui n'existe pas.
+ *
+ * **Une carte injouable se sélectionne aussi.** §14 : consulter ne doit envoyer aucune Command, ne
+ * modifier aucun état, ne faire perdre aucune Priority. Une main dont seules les cartes jouables
+ * répondraient au clic ferait de la consultation un privilège.
+ */
+function bindHandGestures() {
+    for (const hand of Object.values(hands)) {
+        hand.root.addEventListener('click', (event) => {
+            const face = event.target.closest('[data-instance-id]');
+            if (face) {
+                selectInHand(face.dataset.instanceId);
+            }
+        });
+    }
+}
+
+function selectInHand(instanceId) {
+    const card = viewerHand().find((candidate) => candidate.instanceId === instanceId);
+    if (!card) {
+        return;
+    }
+
+    // Un second clic sur la même carte la désélectionne : c'est le geste qu'on tente, et il évite
+    // d'avoir à viser « Cancel » pour défaire ce qu'un clic a fait.
+    if (selection?.card?.instanceId === instanceId) {
+        selection = null;
+        represent();
+
+        return;
+    }
+
+    // Cherchée et jamais construite : le préfixe est celui que `RiftboundTurnActions` publie, et
+    // l'instance est servie À CÔTÉ de l'identifiant parce qu'un identifiant d'instance contient
+    // lui-même des deux-points.
+    const action = legalActions()
+        .find((candidate) => candidate.id?.startsWith('play:') && candidate.instanceId === instanceId);
+
+    selection = { card, action: action ?? null };
+    represent();
+}
+
+/** La main décrite pour le siège qui regarde — la seule que la projection décrive (108.7, 128). */
+function viewerHand() {
+    const seats = latest?.projection?.seats ?? [];
+
+    return seats.find((seat) => Array.isArray(seat.hand))?.hand ?? [];
+}
+
+function legalActions() {
+    return latest?.projection?.legalActions ?? [];
+}
+
+/**
+ * La fiche d'une carte — la MÊME modale que la fiche de deck, pas une seconde (§12.1).
+ *
+ * Aucune Command, aucun état changé : c'est l'exigence entière de UX §14. La touche `H` ouvre la
+ * même chose sur la carte survolée ; ce bouton-ci est son équivalent au clic, pour que consulter ne
+ * dépende pas d'un raccourci qu'il faut connaître.
+ */
+function openPreview(cardId) {
+    window.rbCardPreview?.open({
+        url: `/cards/origin/${encodeURIComponent(cardId)}/preview`,
+    });
+}
+
+/*
+ * LE TIROIR DU TRASH (108.2.d, UX §67).
+ *
+ * Le contenu vient de `projection.seats[].trash` — donc du serveur, qui a lu le corpus. Le nom
+ * d'une carte n'est pas quelque chose que le navigateur assemble (task-09).
+ */
+function openTrash(side) {
+    const drawer = document.getElementById('trash');
+    if (!drawer || !latest) {
+        return;
+    }
+
+    const index = side === 'p1' ? 0 : 1;
+    const seat = latest.projection?.seats?.find((candidate) => candidate.index === index);
+
+    renderTrash(
+        drawer.querySelector('[data-trash]'),
+        drawer.querySelector('[data-trash-title]'),
+        nameOf(latest, index),
+        seat?.trash ?? [],
+    );
+
+    window.bootstrap?.Offcanvas.getOrCreateInstance(drawer).show();
 }
 
 function close(hosts) {
@@ -672,7 +948,10 @@ function render(data, meta) {
     // gabarit : le thème masque le troisième sur `data-battlefields="2"`.
     board.dataset.battlefields = String(state.battlefields.length);
 
-    buildRail(state.victoryScore ?? 8, state.players);
+    // 194.3 — le seuil vient de la PROJECTION depuis la task-11. Il vit aussi dans le snapshot,
+    // et c'est justement pour ça : ce que la projection sait dire, l'écran ne le lit plus dans
+    // `state` (`.agent/roadmap.md`, « le masquage s'arrête à projection »).
+    buildRail(data.projection?.victoryScore ?? 8, state.players);
     buildBattlefields(state.battlefields);
 
     // Le siège 0 est celui qu'on tient : il descend en bas, l'adversaire monte. C'est
@@ -681,7 +960,7 @@ function render(data, meta) {
         seat(player.index === 0 ? 'p1' : 'p2', player, data);
     }
 
-    hand(state.players);
+    hand(data);
     summarise(data, meta);
 }
 
@@ -983,7 +1262,16 @@ function flow(selector, cards) {
         face.className = 'rb-bd__face rb-bd__face--fill rb-bd__face--img';
         // 415.1.a : ready, c'est « rotate the card 90 degrees opposite of Exhausting ».
         // Une carte épuisée est donc COUCHÉE, et son état se lit sans couleur.
-        if (card.exhausted) { face.classList.add('rb-bd__rune--exhausted'); }
+        //
+        // **Un second repère à côté de la rotation** (UX §30 : « ajouter également un indicateur
+        // visuel secondaire afin que l'état ne repose pas uniquement sur la rotation »). Une carte
+        // couchée dans une ligne qui en compte huit se distingue mal d'une carte simplement
+        // décalée, et le repère porte un MOT au survol plutôt qu'une teinte — §17.
+        if (card.exhausted) {
+            face.classList.add('rb-bd__rune--exhausted');
+            face.dataset.exhausted = '';
+            face.title = 'Exhausted (415.1.a)';
+        }
         // L'instance et non la carte : deux runes du même domaine sont deux objets distincts, et
         // c'est l'instance que les actions du serveur nomment.
         if (card.instanceId) { face.dataset.instanceId = card.instanceId; }
@@ -1329,19 +1617,42 @@ function resource(side, kind, value) {
 }
 
 /* ---- Main et résumé ------------------------------------------------------ */
-function hand(players) {
-    const mine = players.find((player) => player.index === 0);
-    const theirs = players.find((player) => player.index === 1);
+/**
+ * Les deux mains, servies par la PROJECTION et plus par le snapshot.
+ *
+ * C'est le changement de source que `.agent/roadmap.md` demande depuis la Base : le snapshot porte
+ * les deux mains en clair, la projection ne décrit que celle de celui qui regarde et sert un
+ * **compte** pour l'autre (108.7.c, 128 — le contenu est privé, le nombre est public). L'écran
+ * lisait le snapshot et s'en tirait par une convention de position, ce qui marchait tant que le
+ * siège humain était le 0 ; un humain assis en 1 aurait vu la main d'en face.
+ *
+ * L'interactivité suit la même donnée : la main qu'on peut manipuler est celle qui est décrite, pas
+ * celle qui est en bas. On ne manipule pas celle d'en face — et il n'y a rien à manipuler dans un
+ * éventail de dos.
+ */
+function hand(data) {
+    for (const [side, index] of [['p1', 0], ['p2', 1]]) {
+        const seat = data.projection?.seats?.find((candidate) => candidate.index === index);
+        const described = seat?.hand ?? null;
 
-    hands.p1.setCards(mine?.hand?.cards ?? []);
-    // Le contenu d'une main est privé, son COMPTE est public (108.7.c, 128) : l'éventail de dos
-    // le porte déjà, une carte par dos, et un compteur en toutes lettres le disait deux fois.
-    hands.p2.setCards(theirs?.hand?.cards ?? []);
+        hands[side].root.classList.toggle('rb-bd-hand--interactive', described !== null);
+        hands[side].setCards(described ?? backs(seat?.handCount ?? 0));
+    }
+}
+
+/**
+ * Un dos par carte — le COMPTE est public, l'identité non.
+ *
+ * Un objet vide et pas un `null` : `handCard()` lit `cardId` pour décider ce qu'il dessine, et une
+ * carte sans `cardId` est exactement ce qu'est une carte qu'on n'a pas le droit de voir.
+ */
+function backs(count) {
+    return Array.from({ length: count }, () => ({}));
 }
 
 function summarise(data, meta) {
     const state = data.state;
-    const victory = state.victoryScore ?? 8;
+    const victory = data.projection?.victoryScore ?? 8;
     const [p1, p2] = [pointsOf(state.players, 0), pointsOf(state.players, 1)];
     const diff = p1 - p2;
 

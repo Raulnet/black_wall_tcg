@@ -613,3 +613,30 @@ body.is-chrome-hidden .rb-play-chrome {
     outline-offset: -1px;
     cursor: pointer;
 }
+
+/* ----------------------------------------------------------------------------
+ * Collision de noms À L'INTÉRIEUR du thème — relevée le 2026-08-14, à remonter.
+ * -------------------------------------------------------------------------- */
+
+/* `.rb-hand` est déclaré DEUX FOIS dans `theme-neon-rift.css` : section 28 (la
+   main de quatre cartes du mulligan, §12.11 — flex, retour à la ligne, images de
+   120 px) et section 30.5 (l'éventail du plateau, §12.13 — `margin-inline: -18px`
+   et une rotation calculée depuis `--i` / `--n`). La seconde est plus bas dans le
+   fichier et gagne à spécificité égale : les quatre cartes du mulligan se
+   chevauchent donc de 18 px chacune, sur le seul écran où il faut les distinguer
+   pour en écarter une.
+
+   C'est le même genre de défaut que la collision `.rb-bd__state` que §12.9
+   raconte — des styles calculés qui se disent corrects et un écran qui dément —
+   et il se corrige à la SOURCE : deux composants sans rapport ne partagent pas un
+   nom. Le dépôt a déjà cédé ce nom une fois pour cette raison précise (la main du
+   plateau s'appelle `.rb-bd-hand` depuis le 2026-08-10), et il ne peut pas céder
+   deux fois : c'est au thème de nommer différemment l'un des deux.
+
+   En attendant, on ne redéfinit que la propriété qui casse, et **scopée à la
+   modale** — `.rb-setup` la contient, ce qui laisse la section 30.5 entière pour
+   qui voudra l'employer ailleurs. Cette règle doit disparaître à la resynchro qui
+   corrigera le nom, pas s'installer. */
+.rb-setup .rb-hand__card {
+    margin-inline: 0;
+}

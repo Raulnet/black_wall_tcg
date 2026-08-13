@@ -1,0 +1,219 @@
+/* ============================================================================
+ * LE PLATEAU JOUABLE — ce qui manque quand le moteur se met à offrir des actions.
+ *
+ * Chargé par la seule vue qui en a l'usage, après `rb-bd-turn.css` et
+ * `rb-bd-hand.css` : il complète les deux plutôt que de les réécrire. Il n'est
+ * PAS dans `theme-neon-rift.css`, qui se resynchronise et perdrait tout ce qu'on
+ * y écrirait, ni dans `app.css`, réservé aux surcharges du thème.
+ *
+ * CE QUE LE THÈME PORTE DÉJÀ, ET QU'ON NE REFAIT PAS. La resynchronisation du
+ * 2026-08-14 (§12.13, section 30) a livré la plupart du vocabulaire de la
+ * task-11, et chacun est consommé tel quel :
+ *
+ *   `.fx-select`     les crochets d'angle de la carte désignée
+ *   `.fx-source`     le liseré `--rb-info` des runes qu'un paiement dépensera
+ *   `.fx-target`     les candidats d'une cible (pas de producteur ici)
+ *   `.rb-pay__*`     le coût, les puces de paiement, le total
+ *   `.rb-hand__*`    l'éventail du thème (NON employé — voir `rb-bd-hand.css`)
+ *   `[data-state]`   l'atténuation hors Neutral Open
+ *
+ * CE QUI RESTE, ET POURQUOI. Quatre besoins que la spec nomme et qu'aucune
+ * classe du thème ne rend. Chacun est signalé pour remontée au design.
+ *
+ *   1. `[data-playable]` n'existe QUE sous sa forme négative. Le thème atténue
+ *      les faces qui ne le portent PAS (`:not([data-playable])`), et rien ne
+ *      marque celles qui le portent. Or en Neutral Open — l'état par défaut, donc
+ *      presque toute la partie — aucune atténuation ne se déclenche : le joueur
+ *      n'a alors AUCUN signe de ce qui est jouable, ce que UX §17 (REQUIS) et
+ *      RFT-UX-003 exigent. Il faut donc une marque positive.
+ *   2. L'atténuation du thème est ancrée sur `.rb-bd`. La main est un overlay
+ *      hors du cadre (`.rb-bd-hand`, `position: fixed`), donc hors de portée du
+ *      sélecteur — et c'est précisément la zone où « laquelle puis-je jouer ? »
+ *      se pose (UX §15).
+ *   3. L'indicateur secondaire d'Exhausted (UX §30, RECOMMANDÉ) : le thème
+ *      couche la carte et s'arrête là.
+ *   4. La liste du Trash (UX §67) : le tiroir est le composant du thème, son
+ *      contenu n'a pas de vocabulaire.
+ *
+ * Aucune couleur littérale : uniquement les tokens `--rb-*`.
+ * ========================================================================== */
+
+/* ---- 1. Ce qui est jouable ----------------------------------------------
+ * Un liseré bas en `--rb-primary`, l'accent d'ACTION du thème (§2.4) — le même
+ * accent que la priorité et que `.fx-target`, parce que c'est la même idée :
+ * « ici, quelque chose est possible ». En `box-shadow` interne et non en
+ * `border` : une bordure changerait la boîte, et toute la géométrie du plateau
+ * dérive de `--bd-h` au pixel près.
+ *
+ * Pas de halo : §2.5 le réserve à l'état actif, et « jouable » est une
+ * disponibilité, pas un état. Pas d'animation non plus — `.fx-target` clignote
+ * parce qu'il désigne le choix qu'on attend MAINTENANT ; une main de sept cartes
+ * jouables qui clignoterait serait illisible.
+ */
+.rb-bd__face[data-playable] {
+    cursor: pointer;
+    box-shadow: inset 0 -3px 0 0 var(--rb-primary);
+}
+
+/* Le curseur seul ne dit rien à qui n'a pas de souris : la marque ci-dessus est
+   visuelle, et le résumé accessible (`.rb-bd__state`) porte le texte. */
+.rb-bd__rune[data-playable] {
+    cursor: pointer;
+    box-shadow: inset 0 -3px 0 0 var(--rb-primary);
+}
+
+/* ---- 2. La main : atténuer ce qui n'est pas jouable ----------------------
+ * UX §18 : « une carte non jouable reste lisible mais visuellement moins active.
+ * Éviter de la masquer complètement. » `.55` et non le `.42` du plateau — une
+ * carte de main est plus petite et son illustration porte l'identification.
+ *
+ * **Seulement dans les états qui attendent le joueur**, et c'est délibéré : hors
+ * d'eux, « quelle carte puis-je jouer ? » n'est pas la question posée, et une
+ * main atténuée en permanence deviendrait invisible en trois tours — exactement
+ * l'argument de §12.9 contre une bande d'état permanente. C'est aussi la lecture
+ * de UX §92 (Progressive Disclosure) : on montre ce qui est pertinent au contexte.
+ *
+ * L'atténuation est de l'INFORMATION, pas un effet : elle survit à
+ * `prefers-reduced-motion`, comme celle du thème.
+ */
+[data-ux="choosing_action"] .rb-bd-hand--interactive .rb-bd__face:not([data-playable]),
+[data-ux="card_selected"] .rb-bd-hand--interactive .rb-bd__face:not([data-playable]),
+[data-ux="choosing_payment"] .rb-bd-hand--interactive .rb-bd__face:not([data-playable]),
+[data-ux="reacting"] .rb-bd-hand--interactive .rb-bd__face:not([data-playable]) {
+    opacity: .55;
+}
+
+/*
+ * PIÈGE, et c'est exactement celui que §12.13 a trouvé sur l'emphase de Combat :
+ * deux opacités se MULTIPLIENT. En état Closed le thème atténue toute face sans
+ * `[data-playable]` à `.42` — or pendant un paiement (444) les runes que la
+ * solution retenue va dépenser portent `.fx-source`, qui est censé les EXPLIQUER.
+ * Atténuées, elles expliquent d'autant moins qu'on les regarde.
+ *
+ * La règle locale gagne, même arbitrage que le thème : `.fx-source` est plus
+ * précis que « tout ce qui n'est pas jouable », donc il neutralise l'atténuation.
+ */
+.rb-bd[data-state] .rb-bd__face.fx-source,
+.rb-bd[data-state] .rb-bd__rune.fx-source {
+    opacity: 1;
+}
+
+/* ---- 3. Exhausted, second repère (UX §30) --------------------------------
+ * La rotation dit déjà l'état (415.1.a) et reste le repère principal. Celui-ci
+ * est le second que §30 recommande « afin que l'état ne repose pas uniquement
+ * sur la rotation » : dans une ligne de huit runes qui se chevauchent à 60 %,
+ * une carte couchée se distingue mal d'une carte simplement décalée.
+ *
+ * Un coin plein plutôt qu'un symbole : le porte-carte fait ~140/900 de la
+ * hauteur du plateau, donc aucun glyphe n'y serait lisible. Le MOT vit dans le
+ * `title` que le JS pose — §17 : ni la couleur ni la forme ne portent seules.
+ *
+ * `--rb-text-dim` et non `--rb-warning` : une carte épuisée est dépensée, pas
+ * fautive, et `--rb-warning` dit déjà « la main hors de son tour » sur ce même
+ * plateau (section 29 du thème).
+ */
+.rb-bd__face[data-exhausted]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    width: calc(var(--bd-h) * 14 / 900);
+    height: calc(var(--bd-h) * 14 / 900);
+    background: var(--rb-text-dim);
+    clip-path: polygon(100% 0, 100% 100%, 0 0);
+    pointer-events: none;
+}
+
+/* ---- 4. Le Trash consultable --------------------------------------------
+ * La case s'ouvre (108.2.d) : elle doit le dire. Le liseré n'apparaît qu'au
+ * survol et au focus — une case en permanence soulignée se lirait comme un état
+ * du jeu, ce qu'elle n'est pas.
+ */
+.rb-bd__slot[data-pile="trash"] {
+    cursor: pointer;
+}
+
+.rb-bd__slot[data-pile="trash"]:hover,
+.rb-bd__slot[data-pile="trash"]:focus-visible {
+    border-color: var(--rb-info);
+}
+
+/* La liste elle-même. `list-style: none` et un compteur maison : le numéro est
+   la POSITION dans la pile, du dessus vers le fond, et le compteur natif d'un
+   `<ol reversed>` la donnerait à l'envers de ce qu'on affiche. */
+.rb-trash__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.rb-trash__item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--rb-sp-3);
+    padding: var(--rb-sp-2) var(--rb-sp-3);
+    background: var(--rb-surface-2);
+    border: 1px solid var(--rb-line);
+    clip-path: var(--rb-cut-path-sm);
+}
+
+/* La carte du dessus est la première de la liste, et c'est celle que la case du
+   plateau montre : le liseré fait le lien entre les deux. */
+.rb-trash__item:first-child {
+    border-left: 3px solid var(--rb-info);
+}
+
+.rb-trash__name {
+    font-size: var(--rb-fs-sm);
+    color: var(--rb-text);
+}
+
+.rb-trash__id {
+    font-family: var(--rb-font-mono);
+    font-size: var(--rb-fs-label);
+    color: var(--rb-text-dim);
+}
+
+/* ---- La zone d'action principale porte parfois un panneau ----------------
+ * `.rb-bd-turn` est une ligne de boutons ; en paiement elle porte le coût, les
+ * solutions et le total. Elle doit donc pouvoir passer à la ligne, et se borner
+ * en largeur — un panneau qui traverserait l'écran recouvrirait le plateau au
+ * moment précis où on veut voir ses runes.
+ *
+ * Seules ces deux propriétés sont redéfinies : le reste (position, biseau,
+ * transition, repli sur Espace) continue de suivre `rb-bd-turn.css`.
+ */
+.rb-bd-turn {
+    flex-wrap: wrap;
+    max-width: min(420px, 92vw);
+}
+
+/* Le total sur sa propre ligne : le thème lui donne `justify-content:
+   space-between`, ce qui n'a de sens que sur toute la largeur du panneau. */
+.rb-bd-turn .rb-pay__total {
+    flex: 1 0 100%;
+}
+
+/* Les puces de paiement du thème font 46 px, dimensionnées pour une modale.
+   Dans un bandeau de plateau elles doivent tenir sur une ligne avec le coût et
+   le bouton : seule la taille change, l'état (`aria-pressed`, `.is-suggested`)
+   reste celui du thème. */
+.rb-bd-turn .rb-pay__rune {
+    width: 32px;
+    height: 32px;
+}
+
+.rb-bd-turn .rb-pay__cost {
+    gap: var(--rb-sp-1);
+    padding: var(--rb-sp-1) var(--rb-sp-2);
+    font-size: var(--rb-fs-sm);
+}
+
+.rb-bd-turn .rb-pay__runes {
+    padding: 0;
+}

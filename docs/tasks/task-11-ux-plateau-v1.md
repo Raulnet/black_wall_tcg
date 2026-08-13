@@ -4,6 +4,11 @@
 pour être montré). Le Drag & Drop n'est PAS ici (task-13) — le phasage V1 du document UX
 lui-même le dit : tout se joue au clic, le Drag est une addition V1.5.**
 
+> **État : livrée le 2026-08-14.** Ce qui a été rendu, ce qui a été écarté nommément et les
+> trois défauts trouvés en écrivant sont en fin de fichier, section « Ce que la tranche a
+> livré ». Le périmètre n'a pas bougé ; deux entrées de la spec ci-dessous se sont révélées
+> déjà satisfaites par la resynchronisation du thème du 2026-08-14 (§12.13, section 30).
+
 ## Objectif
 
 La V1 « REQUIS » du document UX (§101), moins ce qui suppose Chain/Combat (tasks 12-13) :
@@ -93,3 +98,84 @@ sert déjà.
 Drag & Drop, multi-sélection, raccourcis clavier, Game Log, file d'animation (tasks
 12-13) ; la Chain et les Reactions (task-12) ; Combat/Showdown (task-13) ; tout mode V2
 (replay UI, what-if UI, debug, spectator — le spectateur est la projection task-09).
+
+---
+
+## Ce que la tranche a livré (2026-08-14)
+
+### La décision ouverte ⚖️, tranchée composant par composant
+
+La resynchronisation du thème du **même jour** (a3e9a04, §12.13 + section 30) a rendu la
+question à moitié caduque : l'éventail de main, la modale de paiement, le surlignage de
+famille A, la surimpression de chaîne et la case terminale contestée **existent désormais
+dans le thème**. Aucun n'a été réinventé.
+
+| Composant | Verdict | Pourquoi |
+|---|---|---|
+| Éventail de main | **Le dépôt garde le sien** (`rb-bd-hand.css`) | `.rb-hand` du thème est pris DEUX FOIS (voir défaut 1) ; le dépôt a déjà cédé ce nom une fois pour cette raison le 2026-08-10, il ne peut pas céder deux fois |
+| Modale de paiement | **Thème** (`.rb-pay__*`), consommée telle quelle | Vocabulaire, pas mise en page — §12.13 le dit |
+| Surlignage source/cible/sélection | **Thème** (`.fx-source`, `.fx-select`) | Idem |
+| Fiche de détails *in-board* | **Écartée, remplacée** | La modale de carte du catalogue existe (§12.1) et §56 demande de réserver les modales à ce que le plateau ne peut pas faire — une fiche de plus aurait été un second composant pour la même question |
+| Marque positive de `[data-playable]` | **CSS custom** (`rb-bd-play.css`) | Le thème ne connaît que la forme NÉGATIVE (`:not([data-playable])`) : en Neutral Open, rien ne se déclenche et le joueur n'a aucun signe. **À remonter au design** |
+| Atténuation de la main | **CSS custom** | Le sélecteur du thème est ancré sur `.rb-bd` ; la main est un overlay hors du cadre |
+| Indicateur secondaire d'Exhausted (§30) | **CSS custom** | Le thème couche la carte et s'arrête là |
+| Liste du Trash | **CSS custom** | Le tiroir est du thème, son contenu n'a pas de vocabulaire |
+| Micro-animations de zone | **Écartées** | Elles appartiennent à la file d'animation (V1.5, task-12/13) ; une animation sans file se déclencherait à chaque repeint de pas |
+
+### Les arbitrages rendus en écrivant
+
+- **SELECT→COMMIT pour la main, un temps pour le plateau.** §95 exige la distinction « tant
+  qu'un Choice reste incomplet » : jouer une carte peut ouvrir la 444, `exhaust`/`ready`/
+  `recycle` n'ouvrent rien, et §96 refuse de demander une décision qui n'existe pas. Les
+  gestes de rune réglés en jouant (2026-08-13) sont donc conservés tels quels.
+- **`Cancel` avant le commit, jamais après**, et c'est le moteur qui le décide : la sélection
+  est préparatoire (aucune Command partie), le **paiement ne l'est pas** — la carte est déjà
+  sur la Chain (354.2), le `play:` a été accepté, et aucune action ne l'en retire. La zone
+  n'affiche donc pas de `Cancel` en paiement plutôt que d'offrir un bouton sans action
+  derrière lui. C'est §26 appliqué au moteur réel.
+- **Le joueur choisit une SOLUTION de paiement, jamais une rune.** `PaymentSolver` énumère des
+  paiements entiers et le front en rejoue un par son rang ; composer rune par rune obligerait
+  le navigateur à savoir ce qu'une rune produit. §35 est tenu sur ses deux exigences réelles —
+  la proposition du moteur (rang 0) est pré-sélectionnée, et elle est modifiable.
+- **`End Turn` pour la 305**, avec la puce `305` et une infobulle qui dit « passer : ne rien
+  faire, et finir la phase ». §57 demande ce libellé ; la Main Phase étant la seule position du
+  tour qui attende un joueur, le passer finit bien le tour. Le libellé ne remplace pas la règle,
+  il la présente.
+- **Termes de jeu en anglais, phrase en français** (RFT-UX-015) : `Play`, `Pay`,
+  `Pass Priority`, `End Turn`. « Passer » était exactement la terminologie générique que la
+  règle refuse.
+
+### Trois défauts trouvés en écrivant
+
+1. **`.rb-hand` est déclaré deux fois DANS le thème** — section 28 (les quatre cartes du
+   mulligan) et section 30.5 (l'éventail du plateau). La seconde gagne à spécificité égale et
+   applique `margin-inline: -18px` : les cartes du mulligan se chevauchent sur le seul écran où
+   il faut les distinguer pour en écarter une. Même genre que la collision `.rb-bd__state` de
+   §12.9. Neutralisé **scopé à `.rb-setup`** dans `app.css` ; **à corriger à la source**.
+2. **`AwaitingKind::Pay` et `Reaction` bloquaient l'écran.** Le moteur les produit depuis les
+   tasks 03 et 04 ; la table fermée du front ne les connaissait pas, donc jouer un sort ou une
+   carte à coût composé tombait sur le refus bruyant. Le refus a fait son travail — il a nommé
+   le manque au lieu de laisser un plateau inerte.
+3. **La main était lue dans le snapshot brut**, avec une convention de position (bas = siège 0)
+   qui n'est vraie que si l'humain est assis en 0. Un humain en siège 1 aurait vu sa main en dos
+   et celle d'en face en clair. Elle vient désormais de `projection.seats[].hand`, et c'est la
+   DONNÉE qui décide de ce qu'on voit, plus la position.
+
+### Ce que la task-12 trouvera prêt
+
+- La zone d'action principale sait déjà afficher `Pass Priority` quand `awaiting.kind` vaut
+  `reaction` : une partie avec sort n'est pas bloquée à l'écran, ce que la task-12 n'aura donc
+  pas à débloquer avant de poser sa surimpression.
+- `projection.chain` est consommé (le coût de l'item Pending), donc son format est éprouvé.
+- `[data-playable]` et `data-state` sont posés ensemble, et `.fx-source` échappe déjà à
+  l'atténuation de Closed State — le piège d'opacités multipliées de §12.13 est réglé une fois.
+
+### Écarté nommément
+
+- **`.rb-bd__waiting`** (« l'IA calcule ») : toujours sans producteur — `advance()` décide dans
+  la requête, aucun calcul asynchrone n'existe. Inchangé par cette tranche.
+- **Le Chosen Champion en action légale**, les cibles, l'ordre des déclenchements : sans
+  producteur côté moteur.
+- **La bande d'état `showdown`** : `state.showdown` vaut `null` (task-06). `closed` s'allume, lui.
+- **Le nom des runes d'une solution de paiement** : `spends` porte `cardId`, pas `name`. Le
+  plateau le dit mieux — les runes concernées portent `.fx-source` (§93, Direct Manipulation).

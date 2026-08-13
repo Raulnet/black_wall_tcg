@@ -498,18 +498,39 @@ Trois des cinq repères que la spec décrit sont rendus ; deux n'ont pas de prod
 chose et se lirait comme un état.
 
 - [x] Le tour (315+), la main (312, servie par `awaiting.seat`), la séquence de phases
-- [ ] **La bande d'état de 310.** `closed` est dérivable et **vaut enfin `true` par moments** : un
-      sort finalisé tient la Chain pendant toute la fenêtre de Reactions (task-04), là où la
-      task-03 ne la fermait que le temps d'un paiement. C'est donc le premier état Closed qu'un
-      joueur peut réellement observer, et la bande a de quoi s'allumer. `showdown` vaut toujours
-      `null` : ce moteur n'a **ni showdown ni combat**, pas une case, pas un champ (task-06).
+- [x] **La bande d'état de 310 — allumée par la task-11.** `closed` est dérivable et **vaut enfin
+      `true` par moments** : un sort finalisé tient la Chain pendant toute la fenêtre de Reactions
+      (task-04), là où la task-03 ne la fermait que le temps d'un paiement. C'est le premier état
+      Closed qu'un joueur peut réellement observer. Le plateau porte désormais `data-state` avec
+      les quatre valeurs de la règle (`neutral open` … `showdown closed`), ce qui est le
+      vocabulaire que les deux sélecteurs du thème lisent chacun par un bout. `showdown` vaut
+      toujours `null` : ce moteur n'a **ni showdown ni combat**, pas une case, pas un champ
+      (task-06) — les deux axes donnent donc `neutral`, ce qui est le rendu correct dans les deux
+      cas.
 - [ ] **`.rb-bd__waiting` — « l'IA calcule ».** Aucun moment de calcul asynchrone n'existe :
       `advance()` fait décider les sièges CPU **dans la requête**. Une barre indéterminée
       permanente affirmerait un calcul qui n'a pas lieu. Elle arrive avec une IA qui réfléchit
       assez longtemps pour qu'on l'attende — donc avec `SearchEngine`.
-- [ ] **`[data-playable]` et l'atténuation des cartes injouables** (309.1.a, 308.1.a). Le sélecteur
-      du thème atténue tout `.rb-bd__face` qui n'en porte pas : tant que rien ne le pose, activer
-      `data-state` en `closed`/`showdown` griserait **tout le plateau**. Les deux vont ensemble.
+- [x] **`[data-playable]` et l'atténuation des cartes injouables — livrés ENSEMBLE (task-11)**,
+      comme cette entrée l'exigeait. `session-highlight.js` est le seul endroit qui pose les deux,
+      ce qui rend la contrainte structurelle plutôt que verbale : la marque vient de
+      `legalActions[].instanceId` et de rien d'autre, et elle couvre le plateau **et les deux
+      mains**.
+
+      **Deux choses trouvées en la posant, qui ne se devinaient pas.** D'abord, le thème ne
+      connaît `[data-playable]` que sous sa forme **négative** : il atténue ce qui ne le porte
+      pas, et rien ne marque ce qui le porte. Or l'atténuation ne se déclenche qu'en Closed ou
+      en Showdown — donc en Neutral Open, c'est-à-dire presque toute la partie, le joueur n'avait
+      **aucun** signe de ce qui est jouable, ce que UX §17 et RFT-UX-003 exigent en REQUIS. La
+      marque positive est en CSS custom (`rb-bd-play.css`) et **doit remonter au design**.
+      Ensuite, l'atténuation du thème est ancrée sur `.rb-bd` : la main est un overlay hors du
+      cadre, donc hors de portée — et c'est justement la zone où « laquelle puis-je jouer ? » se
+      pose (UX §15).
+
+      **Le plateau entier atténué n'est pas le défaut que cette entrée craignait.** En fenêtre de
+      Reactions, le moteur n'ouvre que `chain:pass_priority`, qui ne désigne aucune carte : tout
+      s'atténue, et c'est l'information exacte de la 309.1.a. La crainte portait sur l'atténuation
+      **sans** la marque ; avec elle, « tout gris » veut dire quelque chose.
 - [x] **`Cleanup` (318) n'est pas un `case` de `Phase` — tranché (2026-08-12, sur relecture de la
       règle ; `docs/tasks/task-05`).** La 318-324 relue le confirme : un Cleanup est une Task
       rendue Outstanding après chaque Move, résolution ou transition (319), répétée au point fixe
@@ -692,14 +713,24 @@ différents.
       restructuration de route.
 - [ ] La discipline d'écriture, elle, reste entière : ne pas construire d'écran qui lise `state`
       pour ce que `projection` sait dire — c'est ce qui garde la parade `ROLE_ADMIN` à trois
-      lignes le jour où on la pose. `session-play.js` en dépend encore
-      chaque lecture de plus rendra la correction plus coûteuse. `session-play.js` en dépend encore
-      pour le plateau, ce qui est le gros du travail à reprendre. **La Base a fait le chemin
-      inverse le 2026-08-11** et montre à quoi il ressemble : la séparation runes / permanents
-      demandait de savoir ce qu'est une rune (une classification du corpus), donc elle ne pouvait
-      pas se faire dans le navigateur — la projection sert `runes` et `permanents`, et le module
-      ne lit plus `state` pour cette rangée. Les autres suivront pour la même raison ou pour
-      celle du masquage, pas pour deux raisons différentes.
+      lignes le jour où on la pose. **La Base a fait le chemin inverse le 2026-08-11** et montre à
+      quoi il ressemble : la séparation runes / permanents demandait de savoir ce qu'est une rune
+      (une classification du corpus), donc elle ne pouvait pas se faire dans le navigateur.
+
+      **La MAIN a suivi le 2026-08-14 (task-11), et pour la seconde raison — le masquage.** Le
+      snapshot porte les deux mains en clair et l'écran s'en tirait par une convention de
+      position : la main du bas était rendue face visible, celle du haut en dos. C'était juste
+      tant que le siège humain était le 0, et **faux dès qu'il est le 1** — le joueur aurait vu sa
+      propre main en dos et celle d'en face en clair. La projection ne décrit que la main de celui
+      qui regarde (108.7, 128) et sert un compte pour l'autre ; c'est donc la donnée qui décide de
+      ce qu'on voit, plus la position. `victoryScore` a suivi dans le même geste, pour la première
+      raison — mesuré : les lectures du snapshot brut passent de 14 à 11 dans `session-play.js`
+      (`state.victoryScore` 2 → 0, `state.players` 8 → 7).
+
+      **Ce qui reste à reprendre, nommé** : `state.players` (les piles et les points, que
+      `seats[]` sert déjà en partie), `state.battlefields`, `state.turnPlayerIndex` et
+      `state.firstPlayerIndex` — tous servis ou servables par `projection.turn`. Chaque lecture de
+      plus rendra la correction plus coûteuse.
 
 **Ce que ça ne remet pas en cause** : l'IA, elle, ne triche pas. Une politique lit une
 `MulliganView`, pas le plateau, et ce masquage-là est structurel (`MulliganView`).

@@ -168,8 +168,34 @@
         <div class="offcanvas-body" data-journal></div>
     </div>
 
+    {#
+        Le Trash, consultable — 108.2.d le rend public, UX §67 en fait une exigence.
+
+        Le MÊME composant que le journal (`offcanvas` + `.rb-kpi-drawer`, §12.7) et pas un second
+        tiroir qui lui ressemblerait. Vide à l'ouverture comme tout le reste de cet écran : son
+        contenu vient de `projection.seats[].trash`, donc du serveur qui a lu le corpus — un nom de
+        carte n'est pas quelque chose que le navigateur assemble (task-09).
+
+        Un seul tiroir pour les deux sièges : c'est la case cliquée qui dit lequel, et deux tiroirs
+        auraient donné deux composants pour une question qui n'a qu'une réponse à la fois.
+    #}
+    <div class="offcanvas offcanvas-end rb-kpi-drawer" tabindex="-1" id="trash"
+         aria-labelledby="trashLabel">
+        <div class="offcanvas-header">
+            <div class="rb-kpi-drawer__head">
+                <h5 class="offcanvas-title rb-label" id="trashLabel" data-trash-title>Trash</h5>
+                <p class="rb-label mb-0 text-body-secondary">
+                    Public (108.2.d) — la carte du dessus en premier.
+                </p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+        </div>
+        <div class="offcanvas-body" data-trash></div>
+    </div>
+
     {# La MÊME modale que la fiche de deck, pas une seconde : `H` sur la carte survolée
-       l'ouvre par `window.rbCardPreview.open()`. #}
+       l'ouvre par `window.rbCardPreview.open()`, et le bouton « Détails » de la zone
+       d'action principale par le même chemin (UX §14 — consulter n'envoie aucune Command). #}
     {{ include('card/_preview_modal.html.twig') }}
 {% endblock %}
 
@@ -180,6 +206,9 @@
     <link href="/css/rb-bd-turn.css" rel="stylesheet">
     <link href="/css/rb-bd-runes.css" rel="stylesheet">
     <link href="/css/rb-bd-fx.css" rel="stylesheet">
+    {# Le plateau JOUABLE : ce que le thème ne porte que sous sa forme négative (`[data-playable]`
+       n'a aucun style positif), plus les quelques positions de la task-11. Voir l'en-tête. #}
+    <link href="/css/rb-bd-play.css" rel="stylesheet">
 {% endblock %}
 
 {% block javascripts %}

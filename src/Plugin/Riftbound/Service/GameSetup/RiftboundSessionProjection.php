@@ -107,6 +107,13 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 // l'épreuve de design suppose. Servir l'enum plutôt que la maquette.
                 'phases' => array_map(static fn (Phase $phase): string => $phase->value, Phase::cases()),
             ],
+            // 194.3 — le seuil de victoire, servi ici parce que la piste de score en tire sa
+            // longueur. Il vit dans le snapshot depuis toujours, et le servir dans la projection
+            // est ce qui permet à l'écran de ne plus lire `state` pour une question à laquelle la
+            // projection sait répondre (`.agent/roadmap.md`, « le masquage s'arrête à projection »).
+            // Il est **altérable** (194.3.a) : l'écrire en dur dans le navigateur ferait mentir la
+            // piste d'un mode qui le change.
+            'victoryScore' => $board->victoryScore,
             'state' => $this->turnState($board),
             // 327-331 — la Chain, servie depuis qu'elle a un producteur (task-02 renvoyait ce
             // champ à la tranche qui pose enfin quelque chose dessus). Elle est publique : voir
@@ -336,12 +343,16 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             'runeDeckCount' => $player->runeDeck->count(),
             // 359.3.d — servi depuis que quelque chose y met une carte : un sort qui résout va au
             // Trash de son propriétaire, et sans ce compte il disparaîtrait de toutes les vues.
-            //
-            // **Un compte et non le contenu**, alors que la 108.2.d rend celui-ci public : c'est un
-            // rétrécissement volontaire, pas une lecture de la règle. Le contenu arrivera avec
-            // l'écran qui l'affiche — servir une liste que personne ne rend serait un champ dont
-            // rien ne vérifierait la forme.
             'trashCount' => $player->trash->count(),
+            // **Et son contenu, depuis la task-11** — l'écran annoncé par le rétrécissement de la
+            // task-04 existe : le tiroir de consultation du Trash (UX §67). La 108.2.d en fait de
+            // l'information **publique**, donc il sort pour les DEUX sièges et non pour le seul
+            // `$isSelf` : ce n'est pas un relâchement du masquage, c'est la règle — un joueur qui
+            // ne pourrait pas compter les sorts déjà résolus en face jouerait à un autre jeu.
+            //
+            // L'ordre est celui de la zone, et il compte : la dernière entrée est la carte du
+            // dessus, celle que la case du plateau montre déjà.
+            'trash' => $this->hands->describe($player->trash->cards()),
             'hasMulliganed' => $board->hasMulliganed($index),
             // Jamais l'ordre d'un deck, jamais la main d'en face.
             'hand' => $isSelf ? $this->hands->describe($player->hand->cards()) : null,

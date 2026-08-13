@@ -1,22 +1,46 @@
 /*
- * Le tour — ce que l'écran affiche entre deux pas, et le seul bouton qu'il offre.
+ * LA ZONE D'ACTION PRINCIPALE — un emplacement stable, une action à la fois.
  *
- * Ce module est le pendant de `session-mulligan.js` pour l'attente que la structure du tour
- * produit : la 410.1, quand la Main Phase attend le joueur actif. Il obéit aux mêmes règles, et
- * pour les mêmes raisons :
+ * UX §58 l'appelle le *Primary Game Action Control* et §41 en fixe la place : en bas à droite,
+ * toujours au même endroit, « pour éviter au Player de rechercher constamment l'action permettant
+ * de continuer ». Ce module est le seul propriétaire de cette zone (`.rb-bd-turn`), et il y rend
+ * **quatre choses selon ce que le moteur attend**, plus la narration du dernier pas quand la
+ * partie n'attend personne :
  *
- * 1. **Il ne fabrique aucun identifiant d'action.** Le bouton est construit à partir de
- *    `legalActions`, entrée par entrée. Écrire `pass` en dur marcherait aujourd'hui et ferait de
- *    ce fichier une seconde implémentation de la 305, qui divergerait le jour où la Main Phase
- *    ouvrira autre chose.
- * 2. **Il ne décide pas de la légalité.** Une liste vide veut dire qu'on n'a rien à jouer, pas
+ * | `awaiting.kind` | Ce que la zone porte | Règle |
+ * |---|---|---|
+ * | `discretionary`, rien de sélectionné | `End Turn` | 305 |
+ * | `discretionary`, une carte sélectionnée | `Play` + `Cancel` + le détail de la carte | 353 |
+ * | `pay` | le coût, les façons de le payer, `Pay` | 444 |
+ * | `reaction` | « vous pouvez réagir » + `Pass Priority` | 359.3.c / 338.1.b |
+ * | `none` | le dernier pas accompli, et sa règle | — |
+ *
+ * TROIS RÈGLES QUI N'ONT PAS BOUGÉ DEPUIS LA TASK-10, et qu'il ne faut pas défaire :
+ *
+ * 1. **Aucun identifiant d'action n'est fabriqué ici.** Chaque bouton est construit à partir d'une
+ *    entrée de `legalActions`. Écrire `pass` en dur marcherait aujourd'hui et ferait de ce fichier
+ *    une seconde implémentation de la 305.
+ * 2. **Aucune légalité n'est décidée ici.** Une liste vide veut dire qu'on n'a rien à jouer, pas
  *    qu'il faut chercher pourquoi.
- * 3. **Il ne rythme pas la partie non plus.** La boucle de pas vit dans `session-play.js`, qui est
- *    le seul endroit à connaître `GET /state` ; ici on rend ce qu'on a reçu.
+ * 3. **Le rythme ne vit pas ici.** La boucle de pas est dans `session-play.js`, seul à connaître
+ *    `GET /state`.
  *
- * Ce qu'il affiche quand personne n'attend rien : **le dernier pas accompli**, avec la règle qui
- * l'a rendu Outstanding. C'est ce qui rend un tour lisible — cinq snapshots défilent sans qu'un
- * joueur touche à rien, et sans cette ligne l'écran changerait tout seul sans dire pourquoi.
+ * <a id="libelles"></a>
+ * **Les libellés : les termes du jeu en anglais, la phrase qui les entoure en français.** C'est
+ * RFT-UX-015 lu à la lettre — « éviter de remplacer ces termes par une terminologie générique
+ * propre au moteur ». `Play`, `Pass Priority`, `Pay`, `End Turn` sont ce que le règlement et la
+ * spec UX écrivent (§57, §58, §42) ; « Passer » et « Jouer » seraient la terminologie générique
+ * que la règle refuse. La table reste **côté écran** et jamais dans le payload : un serveur qui
+ * enverrait le libellé déciderait de la langue de l'interface.
+ *
+ * <a id="cancel"></a>
+ * **Cancel existe avant le commit et pas après, et c'est le moteur qui le décide.** RFT-UX-014
+ * demande d'annuler « une interaction préparatoire » ; UX §26 ajoute qu'après acceptation, UNDO
+ * « n'est plus une interaction normale de jeu ». La sélection d'une carte est préparatoire —
+ * aucune Command n'est partie — donc elle s'annule. Le **paiement ne l'est pas** : la carte est
+ * déjà sur la Chain (354.2), le `play:` a été accepté, et le moteur n'offre aucune action pour
+ * l'en retirer. La zone n'affiche donc pas de `Cancel` en paiement, et ce n'est pas un oubli :
+ * afficher un bouton qui n'a pas d'action derrière lui serait promettre une annulation impossible.
  */
 
 /** Ce qu'un pas de tour raconte, en français, d'après ce que son `detail` porte. */
@@ -28,38 +52,227 @@ const NARRATION = {
     'draw:card': (detail) => count(detail.drawn, 'carte piochée', 'cartes piochées', 'rien à piocher'),
     'ending:effects': () => 'Aucun effet de fin de tour',
     'ending:expiration': () => 'Expiration, puis la main passe',
+    'chain:finalize_ability': () => 'Capacité déclenchée finalisée',
+    'chain:pass_priority': () => 'Priority passée',
+    'chain:resolve': () => 'Sort résolu',
+    'chain:resolve_ability': () => 'Capacité résolue',
     pass: () => 'Phase principale passée',
 };
 
-/**
- * Le bouton de la 305 — ou rien, quand la partie n'attend pas ce siège.
+/*
+ * Les libellés d'action — voir `#libelles`. Un identifiant absent de la table s'affiche tel quel,
+ * ce qui reste vrai et se remarque.
  *
- * @param {HTMLElement} host   le conteneur vide servi par le gabarit
- * @param {object}      data   le payload de `GET /state`
- * @param {function}    submit appelé avec l'identifiant d'action choisi
+ * `pass` porte « End Turn » et non « Pass » alors que la 305 dit bien *pass* : dans ce moteur, la
+ * Main Phase est la **seule** position du tour qui attende un joueur, donc la passer finit le tour
+ * — et c'est ce que UX §57 demande d'écrire. La puce de règle affiche `305` à côté, et l'infobulle
+ * dit les deux : le libellé ne remplace jamais la règle, il la présente.
  */
-export function renderTurnActions(host, data, submit) {
-    const projection = data.projection;
-    const awaiting = projection.awaiting;
+const LABELS = {
+    pass: 'End Turn',
+    'chain:pass_priority': 'Pass Priority',
+};
 
-    if (awaiting.seat !== projection.viewerSeat || projection.legalActions.length === 0) {
-        // La partie attend quelqu'un d'autre — ou nous, sans rien à lui offrir. Le plateau reste
-        // lisible dans les deux cas ; on ne décide pas à la place d'un autre siège.
+const TITLES = {
+    pass: '305 — passer : ne rien faire, et finir la phase. C’est la dernière décision du tour.',
+    'chain:pass_priority': '338.1.b — passer Priority. Quand tous ont passé d’affilée, la Chain résout (339.1).',
+};
+
+/**
+ * La zone d'action principale, rendue pour ce que le moteur attend.
+ *
+ * @param {HTMLElement} host    le conteneur servi par le gabarit (`[data-turn-actions]`)
+ * @param {object}      view    `{kind, awaiting, legalActions, chain, viewerSeat, selection, solution}`
+ * @param {object}      on      `{submit, cancel, details, chooseSolution}`
+ */
+export function renderControl(host, view, on) {
+    const rendered = BY_KIND[view.kind]?.(view, on);
+
+    if (!rendered) {
         return clear(host);
     }
 
-    // **Une action portée par une carte se joue SUR la carte**, pas dans le bandeau. Le critère
-    // est `instanceId` et non une liste d'identifiants : le serveur le sert précisément pour dire
-    // « celle-ci désigne un objet du plateau », et une liste écrite ici redeviendrait une seconde
-    // connaissance des actions du jeu. Sans ce filtre, une Main Phase à cinq runes afficherait
-    // onze boutons pour ce que le plateau montre déjà.
-    const buttons = projection.legalActions.filter((action) => !action.instanceId);
-
-    host.replaceChildren(
-        line('Votre phase principale', awaiting.rule),
-        ...buttons.map((action) => button(action, submit)),
-    );
+    host.replaceChildren(...rendered);
     host.hidden = false;
+}
+
+/**
+ * Un rendu par attente. La table est **fermée** comme celle de `session-play.js`, et pour la même
+ * raison : un `kind` sans entrée doit se voir, pas se replier sur un plateau muet. Ici le repli est
+ * doux — la zone s'efface — parce que l'aiguillage bruyant vit en amont, dans le seul module qui
+ * connaisse le vocabulaire complet.
+ */
+const BY_KIND = {
+    discretionary: (view, on) => (view.selection ? selectionPanel(view, on) : mainPhasePanel(view, on)),
+    pay: (view, on) => paymentPanel(view, on),
+    reaction: (view, on) => reactionPanel(view, on),
+};
+
+/**
+ * 305 — la Main Phase, sans rien de sélectionné.
+ *
+ * **Une action portée par une carte se joue SUR la carte**, pas ici. Le critère est `instanceId` et
+ * non une liste d'identifiants écrite dans ce fichier : le serveur le sert précisément pour dire
+ * « celle-ci désigne un objet du plateau ». Sans ce filtre, une Main Phase à cinq runes afficherait
+ * onze boutons pour ce que le plateau montre déjà.
+ */
+function mainPhasePanel(view, on) {
+    const free = view.legalActions.filter((action) => !action.instanceId);
+
+    return [
+        line('Votre phase principale', view.awaiting.rule),
+        ...free.map((action) => button(action, on.submit, 'btn-primary')),
+    ];
+}
+
+/**
+ * 353 — une carte de la main est désignée. Rien n'est parti : c'est le SELECT de UX §95, et le
+ * COMMIT est le bouton `Play`.
+ *
+ * §29 : « afficher uniquement les actions disponibles. Ne pas afficher une longue liste d'actions
+ * impossibles. » La carte sélectionnée n'en a qu'une, plus deux gestes qui ne sont pas des actions
+ * de jeu — consulter (§14, aucune Command) et annuler (RFT-UX-014).
+ */
+function selectionPanel(view, on) {
+    const { card, action } = view.selection;
+    const nodes = [cardLine(card, action.rule)];
+
+    nodes.push(button(action, on.submit, 'btn-primary'));
+
+    if (card.cardId) {
+        nodes.push(plainButton('Détails', 'btn-outline-light', () => on.details(card.cardId)));
+    }
+
+    nodes.push(plainButton('Cancel', 'btn-outline-secondary', () => on.cancel()));
+
+    return nodes;
+}
+
+/**
+ * 444 — le coût doit être payé, et plusieurs façons existent.
+ *
+ * **Le joueur choisit une SOLUTION, jamais une rune**, et c'est le contrat du moteur et non une
+ * simplification d'écran : `PaymentSolver` énumère des paiements entiers et le front en rejoue un
+ * par son rang (`RiftboundPaymentActions` `#rang`). Composer rune par rune obligerait le navigateur
+ * à savoir ce qu'une rune produit — la seconde définition de la carte que §12.12 interdit.
+ *
+ * UX §35 est respecté sur les deux points qui comptent : la **proposition du moteur est
+ * pré-sélectionnée** (le rang 0, celui que `PaymentSolver` rend en premier) et le joueur **peut la
+ * changer**. Le total se lit en permanence, sinon « il manque quoi ? » se calcule de tête.
+ */
+function paymentPanel(view, on) {
+    const options = view.legalActions;
+    const chosen = options[view.solution] ?? options[0];
+    const card = pendingCard(view);
+
+    return [
+        line('Payer le coût', view.awaiting.rule),
+        costLine(card),
+        solutions(options, view.solution, on.chooseSolution),
+        total(options.length, view.solution),
+        chosen ? button(chosen, on.submit, 'btn-primary', 'Pay') : line('Aucune façon de payer offerte', null),
+    ];
+}
+
+/**
+ * 359.3.c — un sort attend sur la Chain, et la fenêtre est ouverte.
+ *
+ * UX §39 : l'exécution automatique s'arrête et l'écran doit rendre immédiatement visible que le
+ * joueur **peut** réagir. RFT-UX-008 en fait une exigence. Ce que la fenêtre offre est aujourd'hui
+ * la seule des deux moitiés de la 338.1 que le moteur ouvre — passer Priority ; jouer une carte
+ * `[Reaction]` demande une offre de paiement hors Main Phase, nommée dans `.agent/roadmap.md`.
+ */
+function reactionPanel(view, on) {
+    return [
+        line('Fenêtre de Reactions — vous pouvez répondre', view.awaiting.rule),
+        ...view.legalActions.map((action) => button(action, on.submit, 'btn-warning')),
+    ];
+}
+
+/** L'item Pending de la Chain, celui dont on est en train de payer le coût (354.2). */
+function pendingCard(view) {
+    const items = view.chain?.items ?? [];
+
+    return items.find((item) => item.status === 'pending')?.card ?? null;
+}
+
+/*
+ * Le coût imprimé de la carte qu'on paie.
+ *
+ * Il vient de la carte décrite par `projection.chain`, et non d'un champ que la liste d'actions
+ * porterait : c'est la même source que le moteur lit pour construire le `CardCost` (l'entité de
+ * corpus), donc l'écran ne peut pas afficher un coût que le moteur ne facturerait pas.
+ */
+function costLine(card) {
+    const node = document.createElement('span');
+    node.className = 'rb-pay__cost';
+
+    if (!card) {
+        node.textContent = '—';
+
+        return node;
+    }
+
+    node.append(
+        span('rb-runes__l', 'energy'), span('', String(card.energy ?? 0)),
+        span('rb-runes__l', 'power'), span('', String(card.power ?? 0)),
+    );
+
+    return node;
+}
+
+/**
+ * Les solutions, chacune une puce sélectionnable.
+ *
+ * `.rb-pay__rune` du thème porte un bouton dont l'état se dit par `aria-pressed` — c'est le
+ * composant, employé pour l'unité que le moteur offre réellement. `.is-suggested` marque le rang 0,
+ * la proposition du moteur, et le thème la trace en pointillé (§12.13 : un pointillé `--rb-primary`
+ * sur fond `--rb-primary` serait invisible, d'où le `--rb-void` qu'il emploie).
+ */
+function solutions(options, selected, choose) {
+    const host = document.createElement('div');
+    host.className = 'rb-pay__runes';
+
+    options.forEach((option, index) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `rb-pay__rune${index === 0 ? ' is-suggested' : ''}`;
+        chip.setAttribute('aria-pressed', String(index === selected));
+        chip.setAttribute('aria-label', describeSpends(option));
+        chip.title = describeSpends(option);
+        chip.textContent = String(index + 1);
+        chip.addEventListener('click', () => choose(index));
+        host.append(chip);
+    });
+
+    return host;
+}
+
+/** Ce qu'une solution consomme, en toutes lettres : sans ça, un rang seul serait illisible. */
+function describeSpends(option) {
+    const spends = option.spends ?? [];
+
+    if (spends.length === 0) {
+        return 'Rien à dépenser — le pool suffit déjà';
+    }
+
+    return spends
+        .map((spend) => `${spend.mode === 'recycle' ? 'Recycle' : 'Exhaust'} ${spend.cardId}`)
+        .join(' · ');
+}
+
+function total(available, selected) {
+    const node = document.createElement('p');
+    node.className = 'rb-pay__total mb-0';
+    node.append(
+        span('', `solution ${selected + 1} / ${available}`),
+        // 358.2 : une solution offerte couvre le coût par construction — le moteur n'énumère que
+        // des paiements légaux. Le mot le dit plutôt que de laisser le joueur le supposer.
+        span('', 'coût couvert'),
+    );
+    node.classList.add('is-met');
+
+    return node;
 }
 
 /**
@@ -112,29 +325,51 @@ export function renderResume(host, onResume) {
     host.hidden = false;
 }
 
-function button(action, submit) {
+function button(action, submit, variant, override = null) {
     const element = document.createElement('button');
     element.type = 'button';
-    element.className = 'btn btn-primary btn-sm';
+    element.className = `btn ${variant} btn-sm`;
     // L'identifiant vient de `legalActions`, jamais d'ici — règle 1 du bandeau de ce fichier.
     element.dataset.actionId = action.id;
-    element.append(label(action), span('rb-ruleref', action.rule ?? ''));
+    if (TITLES[action.id]) {
+        element.title = TITLES[action.id];
+    }
+    element.append(override ?? label(action), span('rb-ruleref', action.rule ?? ''));
     element.addEventListener('click', () => submit(action.id));
 
     return element;
 }
 
-/*
- * Le libellé d'une action, par son identifiant.
- *
- * La table est ici et pas dans le payload : un libellé est de l'affichage, et le serveur qui
- * l'enverrait déciderait de la langue de l'écran. Un identifiant absent de la table s'affiche
- * tel quel — visible, et vrai.
- */
-const LABELS = { pass: 'Passer' };
+/** Un bouton qui n'envoie aucune Command : consulter (§14) et annuler (RFT-UX-014). */
+function plainButton(text, variant, onClick) {
+    const element = document.createElement('button');
+    element.type = 'button';
+    element.className = `btn ${variant} btn-sm`;
+    element.textContent = text;
+    element.addEventListener('click', onClick);
+
+    return element;
+}
 
 function label(action) {
     return document.createTextNode(LABELS[action.id] ?? action.id);
+}
+
+/**
+ * La carte sélectionnée, avec ce qu'il faut pour décider : son nom et son coût (UX §33 — « afficher
+ * son Cost pertinent »). Les deux viennent de la projection, qui les a lus dans le corpus.
+ */
+function cardLine(card, rule) {
+    const node = document.createElement('p');
+    node.className = 'rb-label mb-0';
+    node.append(card.name ?? card.cardId ?? '—');
+    node.append(' ', span('rb-runes__l', 'energy'), ' ', span('', String(card.energy ?? 0)));
+    node.append(' ', span('rb-runes__l', 'power'), ' ', span('', String(card.power ?? 0)));
+    if (rule) {
+        node.append(' ', span('rb-ruleref', rule));
+    }
+
+    return node;
 }
 
 function line(text, rule) {
