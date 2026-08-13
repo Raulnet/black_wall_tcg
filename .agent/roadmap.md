@@ -260,7 +260,8 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       - **le Chosen Champion depuis la Champion Zone** : même processus, autre zone d'origine. Rien
         ne manque qu'une seconde zone d'origine dans `PlayCard::begin()` — non écrite faute d'avoir
         été demandée, pas faute de savoir comment ;
-      - **les Deathknell et tout déclenchement d'arrivée** (382, 323.4) : task-04 tranche 2 ;
+      - **les Deathknell et tout déclenchement d'arrivée** (382, 323.4) : task-04 tranche 2,
+        **bloquée en amont** — voir « Les déclenchements sont bloqués par la grammaire » ci-dessous ;
       - **les 41 cartes bi-domaine à Power non nul** : le corpus normalisé ne dit pas si `power: 1`
         avec deux domaines veut dire « l'un ou l'autre » ou « un de chaque ». `CardCost::
         isRepresentable()` répond `false` et la carte n'est pas offerte plutôt que jouée sur une
@@ -293,6 +294,37 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       *est* le flux que l'écran anime et que le replay rejouera. Il n'y a donc pas de seconde
       structure à écrire, ce qui était exactement la crainte. Le client redemande un pas tant qu'il
       en revient un — il donne le rythme, jamais la décision.
+
+### Les déclenchements sont bloqués par la grammaire, pas par le moteur (task-04 tranche 2)
+
+**Le CardAst ne dit pas de QUOI un déclenchement parle**, et c'est ce qui arrête la tranche 2.
+`Cloud Drake` (« *when you play **me*** ») et `Yordle Explorer` (« *when you play a card **with
+Power cost 🌈🌈 or more*** ») produisent des nœuds `triggered` **identiques au byte près**, avec zéro
+diagnostic et `_unparsedContext` vide. Les croire ferait piocher le premier à chaque carte jouée au
+lieu d'une fois en entrant.
+
+Mesuré : **380 déclenchements sur les 520** dont `filters` est vide portent une restriction que le
+nœud ne représente pas — 171 « *When I …* », 147 « *When you play me* » (les Play Effects de la
+383.4.a), 44 « *here* », 13 « *When you play this* », 5 filtres de coût.
+
+- [x] **Le diagnostic est livré** (décision Raulnet, 2026-08-13) : `GameEvent` (les deux événements
+      dont le fait se produit déjà — 353 et 469.2), le contrôle de représentabilité dans
+      `RiftboundEffectCompiler`, et trois motifs que `riftbound:effects:coverage` compte —
+      `trigger_subject_unknown` **133**, `unemitted_event` **160**, `unsupported_trigger` **68**.
+      Les 361 refus opaques `unsupported_ability: triggered` sont devenus des refus nommés.
+- [x] **La machinerie a été retirée**, et c'est la même décision : détecteur, émission d'événements,
+      file sur `Boardgame`, `ChainItem::sourceAbilityIndex`, branches de finalisation et de
+      résolution d'une capacité. Écrites, correctes, et sans aucune entrée — donc du code mort.
+      `docs/tasks/task-04` garde le plan pour les réécrire.
+- [ ] **Ce qui débloque** : `TriggerClauseParser` doit porter le **sujet** du déclenchement (« me »,
+      « this », « here », un filtre de carte). C'est un chantier du pipeline CardAst, avec sa
+      discipline — mesure corpus avant/après, les trois rapports, un site `AstDiscardJournal` pour
+      ce qui reste consommé sans être représenté.
+- [ ] **382 / 383.3.d — l'ordre de plusieurs déclenchements simultanés**, à instruire le jour où ils
+      partent. La 383.3.d.1 donne l'ordre **entre joueurs** (celui du tour, une dérivation) ; la
+      383.3.d donne l'autre moitié au joueur — « *the player that controls the Abilities selects the
+      order* » —, ce qui demande un producteur pour `AwaitingKind::OrderTriggers`. Il ne devient
+      observable qu'à partir de deux capacités d'un **même** siège faisant des choses différentes.
 
 ### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
 

@@ -85,6 +85,66 @@ enum EffectCompilationRefusal: string
     case UnsupportedField = 'unsupported_field';
 
     /**
+     * La **condition** d'un déclenchement (383.2) est d'une forme que ce moteur n'évalue pas.
+     *
+     * Il n'en évalue qu'une : « cet événement est-il arrivé à ce siège ». Le détail nomme ce qui a
+     * bloqué — `condition` (la clause supplémentaire de la 383.2.a.1, « *if I'm at a battlefield* »),
+     * `filters` (une restriction sur ce qui a déclenché), `logic` (une combinaison d'événements),
+     * ou `role:...` pour une référence autre que `controller`.
+     *
+     * **Distinct de `UnemittedEvent` exprès** : ici la condition est trop riche, là l'événement
+     * n'arrive jamais. Deux travaux différents, deux compteurs.
+     */
+    case UnsupportedTrigger = 'unsupported_trigger';
+
+    /**
+     * Le déclenchement écoute un événement que ce moteur **n'émet pas** (`GameEvent`).
+     *
+     * C'est le refus le plus important de la tranche 2, parce que l'accepter serait le pire des
+     * comportements : la carte serait jouable, son texte promettrait quelque chose, et la capacité
+     * ne partirait **jamais** — sans une erreur, sans une trace. Un `conquered` n'arrivera pas tant
+     * que le combat n'existe pas (task-06), et la carte le dit plutôt que de le taire.
+     */
+    case UnemittedEvent = 'unemitted_event';
+
+    /**
+     * **Le déclenchement ne dit pas de QUOI il parle** — et c'est un défaut du pipeline hors ligne,
+     * pas une limite du moteur.
+     *
+     * <a id="sujet"></a>
+     * ## Le cas qui l'a fait écrire, vérifié mot pour mot
+     *
+     * `Cloud Drake` (ven-048-166) dit « *When you play **me**, draw 1* » et `Yordle Explorer`
+     * (sfd-100-221) dit « *When you play a card **with Power cost 🌈🌈 or more**, draw 1* ». Leurs
+     * nœuds `triggered` sont **identiques au byte près** — mêmes `events`, même `reference`,
+     * `filters: []` pour les deux — avec zéro diagnostic et un `_unparsedContext` vide.
+     *
+     * Un moteur qui les croirait ferait piocher `Cloud Drake` à **chaque** carte jouée par son
+     * contrôleur, pour toujours, au lieu d'une fois en entrant sur le plateau.
+     *
+     * ## Ce n'est pas un cas isolé
+     *
+     * Mesuré sur le corpus : **380 déclenchements sur les 520** dont `filters` est vide portent une
+     * restriction dans leur texte que le nœud ne représente pas — 171 « *When I …* »
+     * (auto-référence), 147 « *When you play me* » (une **Play Effect** de la 383.4.a), 44 « *here* »
+     * (localité), 13 « *When you play this* », 5 filtres de coût.
+     *
+     * ## Pourquoi le refus est total plutôt que sélectif
+     *
+     * L'artefact ne distingue pas « aucune restriction » de « une restriction que le parseur n'a pas
+     * enregistrée » : les deux s'écrivent `filters: []`. Trier depuis le **texte** de la carte est
+     * exactement ce que `PROJECT_GUIDELINES.md` interdit au runtime, et trier à l'estime serait pire
+     * que refuser. Tant que le nœud ne porte pas son sujet, aucune capacité déclenchée n'est
+     * exécutable — et le compteur de ce motif est la mesure de ce qu'une correction de grammaire
+     * débloquerait d'un coup.
+     *
+     * **Ce qui le débloque** : `TriggerClauseParser` doit représenter le sujet du déclenchement
+     * (« me », « this », « here », un filtre de carte) dans `trigger`. C'est un chantier du pipeline
+     * CardAst, pas du moteur de partie.
+     */
+    case TriggerSubjectUnknown = 'trigger_subject_unknown';
+
+    /**
      * Le parseur a construit le nœud en laissant une partie du texte dans `_unparsedContext`.
      *
      * Le rapport `report-unparsed` du pipeline hors ligne est à zéro sur tout le corpus, donc ce

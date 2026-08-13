@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 
 /**
@@ -70,6 +71,12 @@ final readonly class RiftboundEffectCompiler
     private const IGNORED_KEYWORDS = ['action', 'reaction', 'hidden'];
 
     /**
+     * 383 — le seul `reference.role` que ce moteur sache comparer : « l'événement est-il arrivé au
+     * contrôleur de la capacité ? ». C'est celui des 24 déclenchements exécutables du corpus.
+     */
+    public const CONTROLLER_ROLE = 'controller';
+
+    /**
      * Les champs d'un nœud `action` que `EffectStep` ne porte pas, et qui doivent donc être nuls
      * (`#tout-ou-rien`).
      *
@@ -124,6 +131,16 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            if ($kind === 'triggered') {
+                // 383.3 — la carte reste jouable si ce moteur sait faire partir sa capacité ET
+                // exécuter ce qu'elle fait. C'est ce qui débloque `Yordle Explorer` et `Cloud
+                // Drake` : leur texte n'est pas un effet de sort, il attend un événement.
+                $this->assertTriggerable($ability);
+                $this->fromTriggered($ability);
+
+                continue;
+            }
+
             if ($kind !== 'spell_effect') {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, $kind);
             }
@@ -133,6 +150,83 @@ final readonly class RiftboundEffectCompiler
 
         // Aucune instruction : la carte est exécutable et n'a rien à exécuter (`EffectCompilation`).
         return $steps === [] ? null : new CompiledEffect($steps);
+    }
+
+    /**
+     * **383.2.c — la condition d'un déclenchement doit pouvoir être évaluée**, et ce moteur n'en
+     * évalue qu'une forme : « cet événement est-il arrivé à ce siège ».
+     *
+     * Tout le reste est refusé nommément — la condition supplémentaire de la 383.2.a.1 (« *if I'm
+     * at a battlefield* »), les filtres sur ce qui a déclenché, la logique entre plusieurs
+     * événements, et un événement que ce moteur n'émet pas. Le dernier est le plus important à
+     * refuser : une capacité qui écoute `conquered` ne se déclencherait **jamais**, en silence, et
+     * la carte serait jouable en promettant un texte qui ne s'exécute pas.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertTriggerable(array $ability): void
+    {
+        $trigger = is_array($ability['trigger'] ?? null) ? $ability['trigger'] : [];
+
+        foreach (['filters' => 'filters', 'logic' => 'logic'] as $key => $label) {
+            if (($trigger[$key] ?? null) !== null && ($trigger[$key] ?? []) !== []) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, $label);
+            }
+        }
+
+        if (($ability['condition'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'condition');
+        }
+
+        if (($ability['permissiveKeywordIds'] ?? []) !== []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'permissive');
+        }
+
+        $events = is_array($trigger['events'] ?? null) ? $trigger['events'] : [];
+        if ($events === []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'no_event');
+        }
+
+        foreach ($events as $event) {
+            if (GameEvent::emitted((string) $event) === null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnemittedEvent, (string) $event);
+            }
+        }
+
+        $role = $trigger['reference']['role'] ?? null;
+        if ($role !== self::CONTROLLER_ROLE) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'role:' . (is_string($role) ? $role : 'none'),
+            );
+        }
+
+        // **Le dernier contrôle, et le seul que rien ne passe aujourd'hui.** L'artefact ne dit pas
+        // de QUOI le déclenchement parle : « when you play **me** » et « when you play a card **with
+        // Power cost 🌈🌈 or more** » compilent vers le même nœud. Voir
+        // `EffectCompilationRefusal::TriggerSubjectUnknown` `#sujet` pour la mesure et le chantier
+        // qui le débloque — c'est le pipeline CardAst, pas ce moteur.
+        throw new EffectNotCompilable(
+            EffectCompilationRefusal::TriggerSubjectUnknown,
+            implode('+', array_map(strval(...), $events)),
+        );
+    }
+
+    /**
+     * L'effet d'une capacité déclenchée — les mêmes règles que celui d'un sort (383.3 la place sur
+     * la Chain « *like an Activated Ability* », et la 340.1 l'exécute pareil).
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<EffectStep>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function fromTriggered(array $ability): array
+    {
+        return $this->flatten($ability['effect'] ?? null);
     }
 
     /**

@@ -206,3 +206,75 @@ déclenchable : elle est le premier code qui *joue* réellement une carte.
 - **la mécanique `[Hidden]`** (811.1.c Hide, 811.1.d les restrictions, 811.6) : écartée nommément
   en roadmap, avec ce qui la débloque ;
 - **le producteur de cibles** (756), qui vaut 24 cartes sans un handler de plus.
+
+---
+
+## La tranche 2 est bloquée en amont (2026-08-13)
+
+Le recensement des 34 événements a été **validé par Raulnet**, et la tranche a démarré dessus. Elle
+s'est arrêtée sur un défaut du **pipeline CardAst**, pas du moteur de partie.
+
+### Le cas, vérifié mot pour mot
+
+| Carte | Texte imprimé |
+|---|---|
+| `Cloud Drake` (ven-048-166) | « When you play **me**, draw 1. » |
+| `Yordle Explorer` (sfd-100-221) | « When you play a card **with Power cost 🌈🌈 or more**, draw 1. » |
+
+Leurs nœuds `triggered` sont **identiques au byte près** — mêmes `events`, même
+`reference: {role: controller}`, `filters: []` pour les deux — avec **zéro diagnostic** et un
+`_unparsedContext` vide. Un moteur qui les croit fait piocher `Cloud Drake` à *chaque* carte jouée
+par son contrôleur, au lieu d'une fois en entrant sur le plateau (383.4.a, une **Play Effect**).
+
+Le défaut a été trouvé par le test de bout en bout, pas par lecture : `Grove of the God-Willow`
+(« when you hold **here** ») partait **deux fois**, une par battlefield tenu, faute que le nœud
+porte sa localité.
+
+### L'ampleur, mesurée
+
+**380 déclenchements sur les 520** dont `filters` est vide portent dans leur texte une restriction
+que le nœud ne représente pas :
+
+| Forme perdue | Combien |
+|---|---|
+| « When **I** … » (auto-référence) | 171 |
+| « When you play **me** » (383.4.a) | 147 |
+| « **here** » (localité) | 44 |
+| « When you play **this** » | 13 |
+| « play a X **with / that costs** » | 5 |
+
+C'est exactement le piège que `docs/CARDAST.md` décrit — structurellement valide, sémantiquement
+faux — et il est **invisible aux trois rapports de santé**, puisque rien n'enregistre la perte.
+
+### Ce qui a été livré, et ce qui a été retiré
+
+**Livré : le diagnostic**, décision de Raulnet du 2026-08-13. `GameEvent` (le vocabulaire fermé des
+deux événements dont le fait se produit déjà), le contrôle de représentabilité d'un déclenchement
+dans `RiftboundEffectCompiler`, et trois motifs de refus que la couverture compte :
+
+```
+trigger_subject_unknown   133 cartes   card_played ×117, held ×16
+unemitted_event           160 cartes   conquered ×29, permanent_killed ×25, move_completed ×19
+unsupported_trigger        68 cartes   logic ×22, filters ×19, role:self ×10, role:none ×8
+```
+
+Les 361 refus opaques `unsupported_ability: triggered` sont devenus des refus **nommés**, chacun
+pointant vers un chantier distinct.
+
+**Retiré : toute la machinerie qui n'avait plus d'entrée** — le détecteur de déclenchements,
+l'émission d'événements et sa file sur `Boardgame`, `ChainItem::sourceAbilityIndex` (le schéma reste
+en 1.9), et les branches de finalisation et de résolution d'une capacité. Elles étaient écrites et
+correctes ; les garder aurait été du code que rien n'exécute, ce que ce dépôt refuse ailleurs
+(« une valeur sans producteur lève plutôt que de figurer dans un `match` qui ne s'exécute jamais »).
+Elles se réécrivent en une heure le jour où la grammaire suit — ce document dit comment.
+
+### Ce qui débloque la tranche 2
+
+**Un chantier de pipeline, pas de moteur** : `TriggerClauseParser` doit représenter le **sujet** du
+déclenchement dans `trigger` — « me » (383.4.a), « this », « here » (localité), et le filtre de
+carte des cinq derniers cas. Avec sa discipline habituelle : mesure sur tout le corpus avant/après,
+les trois rapports de santé, et un site `AstDiscardJournal` si une branche continue de consommer
+sans représenter.
+
+Le test `RiftboundEffectCompilerTest::test_a_trigger_is_refused_while_the_artifact_does_not_carry_its_subject`
+**rougira** ce jour-là, et c'est le signal convenu que la tranche 2 peut reprendre.

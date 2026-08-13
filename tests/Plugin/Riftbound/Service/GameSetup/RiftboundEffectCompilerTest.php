@@ -126,12 +126,80 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused('valued', EffectCompilationRefusal::UnsupportedKeyword, 'reaction:valued');
     }
 
-    /** 382 / §51 — un déclenchement et une capacité activée sont la tranche 2, pas celle-ci. */
+    /** §51 — une capacité **activée** reste hors périmètre : elle demande qu'un joueur l'active. */
     public function test_an_ability_kind_out_of_scope_is_refused_by_its_kind(): void
     {
-        $this->artifact('trig', [['kind' => 'triggered', 'trigger' => ['events' => ['card_played']]]]);
+        $this->artifact('act', [['kind' => 'activated', 'cost' => [], 'effect' => null]]);
 
-        $this->assertRefused('trig', EffectCompilationRefusal::UnsupportedAbility, 'triggered');
+        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated');
+    }
+
+    /**
+     * **Le blocage de la tranche 2, verrouillé par un test** — voir
+     * `EffectCompilationRefusal::TriggerSubjectUnknown` `#sujet`.
+     *
+     * Un déclenchement parfaitement formé, dont l'effet compile, est refusé quand même : l'artefact
+     * ne dit pas de QUOI il parle. `Cloud Drake` (« *when you play **me*** ») et `Yordle Explorer`
+     * (« *when you play a card **with Power cost 🌈🌈 or more*** ») produisent le même nœud, donc
+     * accepter celui-ci ferait piocher le premier à chaque carte jouée.
+     *
+     * **Ce test est là pour rougir le jour où la grammaire portera le sujet** : ce sera le signal
+     * que la tranche 2 peut reprendre.
+     */
+    public function test_a_trigger_is_refused_while_the_artifact_does_not_carry_its_subject(): void
+    {
+        $this->artifact('trig', [$this->triggered('card_played', $this->action('draw', 1))]);
+
+        $this->assertRefused('trig', EffectCompilationRefusal::TriggerSubjectUnknown, 'card_played');
+    }
+
+    /**
+     * **Le refus le plus important de la tranche 2** : un événement que ce moteur n'émet pas.
+     *
+     * L'accepter serait le pire des comportements — la carte jouable, son texte promis, et la
+     * capacité qui ne part **jamais**, sans erreur ni trace. `conquered` attend le combat (task-06).
+     */
+    public function test_a_trigger_on_an_event_this_engine_never_emits_is_refused(): void
+    {
+        $this->artifact('conq', [$this->triggered('conquered', $this->action('draw', 1))]);
+
+        $this->assertRefused('conq', EffectCompilationRefusal::UnemittedEvent, 'conquered');
+    }
+
+    /**
+     * 383.2.a.1 — la clause conditionnelle qui suit la condition en fait partie (« *if I'm at a
+     * battlefield* »), et ce moteur ne l'évalue pas.
+     */
+    public function test_a_trigger_with_an_extra_condition_is_refused(): void
+    {
+        $ability = $this->triggered('card_played', $this->action('draw', 1));
+        $ability['condition'] = ['kind' => 'existence'];
+
+        $this->artifact('cond2', [$ability]);
+
+        $this->assertRefused('cond2', EffectCompilationRefusal::UnsupportedTrigger, 'condition');
+    }
+
+    /** 383 — un `reference.role` que ce moteur ne sait pas comparer n'est pas deviné. */
+    public function test_a_trigger_referencing_something_other_than_the_controller_is_refused(): void
+    {
+        $ability = $this->triggered('card_played', $this->action('draw', 1));
+        $ability['trigger']['reference'] = ['role' => 'opponent'];
+
+        $this->artifact('opp', [$ability]);
+
+        $this->assertRefused('opp', EffectCompilationRefusal::UnsupportedTrigger, 'role:opponent');
+    }
+
+    /** Un filtre sur ce qui a déclenché est une restriction que rien n'appliquerait. */
+    public function test_a_trigger_with_filters_is_refused(): void
+    {
+        $ability = $this->triggered('card_played', $this->action('draw', 1));
+        $ability['trigger']['filters'] = [['cardTypeIds' => ['unit']]];
+
+        $this->artifact('filt', [$ability]);
+
+        $this->assertRefused('filt', EffectCompilationRefusal::UnsupportedTrigger, 'filters');
     }
 
     /** 41 entrées au dictionnaire, six handlers : la différence est ce motif. */
@@ -290,6 +358,29 @@ final class RiftboundEffectCompilerTest extends TestCase
             'permissiveKeywordIds' => [],
             'effect' => $effect,
             'additionalCost' => null,
+        ];
+    }
+
+    /**
+     * Un déclenchement de la forme que le corpus écrit — voir `RiftboundEffectCompiler`.
+     *
+     * @param array<string, mixed> $effect
+     *
+     * @return array<string, mixed>
+     */
+    private function triggered(string $event, array $effect): array
+    {
+        return [
+            'kind' => 'triggered',
+            'permissiveKeywordIds' => [],
+            'trigger' => [
+                'events' => [$event],
+                'logic' => null,
+                'reference' => ['role' => 'controller'],
+                'filters' => [],
+            ],
+            'condition' => null,
+            'effect' => $effect,
         ];
     }
 
