@@ -616,6 +616,27 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
         l'atomicité de §52/RFT-GAME-012, garantie par la structure de la boucle plutôt que par une
         vérification. Deux « résolutions » qui ne sont pas des effets l'encadrent : la catégorie de
         Play d'un permanent (359.2, task-03) et le passage au Trash d'un sort (359.3.d).
+      - **419.3 — la résolution suspendable, et `Death from Below` (unl-186-219) est le cas
+        canonique** (trouvé par Raulnet, 2026-08-14). La Signature de Pyke lit « *Kill a unit at a
+        battlefield. Then, if it had 3 [M] or less, you may play this from your trash for
+        [rainbow].* » — un choix optionnel **et** un paiement au milieu d'une résolution, ce que
+        l'atomicité de la 340.1 ci-dessus ne sait pas faire : les producteurs `pay`/`choice` prévus
+        sont tous pré-résolution, et `EffectExecutor` ne rend jamais la main. Le mécanisme de règle
+        est la 419.3 (« *Game effects may result in cards being played as part of their
+        resolution. This treats Play as a Limited Action. Treat all steps of Play as normal* ») :
+        le rejeu est un **nouveau** Chain item, donc une **seconde** fenêtre de Reactions
+        (359.3.c) — et pas borné à deux temps, la seconde résolution portant le même texte, la
+        boucle continue tant qu'un kill ≤ 3 might et un Power à payer existent. Trois dépendances
+        déjà nommées ailleurs (`kill` task-05, ciblage 355.8, une zone d'origine Trash dans
+        `PlayCard::begin()` — troisième cas, distinct du trigger actif au Trash d'Immortal Phoenix
+        383.2.c.1 et de la passive `[Flow]` 829) et deux subtilités à ne pas reperdre : le
+        « it **had** » n'est lisible que par le *look-back* de la 359.3.e.13 (l'unité est déjà au
+        Trash, son might vaudrait `null` par la 359.3.e.12 — c'est aussi ce qui fait qu'une
+        Reaction qui invalide la cible éteint le rejeu), et l'artefact CardAst — par ailleurs
+        complet, `sequence` → `conditional` → `optional` `play` `fromZone: trash` — encode le
+        :rb_rune_rainbow: en `alternateCost {power: 1, domain: null}`, où `null` ne distingue pas
+        « n'importe quel domaine » (Universal, 163.2.b) d'un domaine non dit. **À connaître avant
+        d'étendre `EffectExecutor`**, pas après : une résolution devra pouvoir suspendre.
       - **340.2.a** — le Focus passe au joueur suivant si la résolution a lieu pendant un Showdown
         (task-06). Le Focus n'a aucun producteur tant que la 313.5 fait de tout état un Neutral
         State.
