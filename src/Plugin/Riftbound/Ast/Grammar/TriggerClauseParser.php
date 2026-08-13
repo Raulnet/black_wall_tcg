@@ -67,6 +67,12 @@ final class TriggerClauseParser
         private readonly TriggerSubjectParser $subjectParser,
         private readonly TriggerVerbMap $verbMap,
         /**
+         * Reads `TriggerNode.subject` (schema 2.150) - what the event happened to, and
+         * where. Not optional: an absent subject is exactly the state this field exists to
+         * make impossible, so a parser built without one would emit the silent node again.
+         */
+        private readonly TriggerSubjectClassifier $subjectClassifier,
+        /**
          * Surfaced on the parse result (not on the emitted node) so `AstAssembler` can point
          * a bare "it" at the object the trigger just happened to, without taking a
          * seventeenth constructor dependency of its own.
@@ -201,10 +207,26 @@ final class TriggerClauseParser
             ];
         }
 
+        // The same span `_unparsedContext` carries, read for WHAT the event happened to
+        // and WHERE (schema 2.150). Both questions are answered from the leftover AND the
+        // clause subject, because an empty leftover does not mean an unrestricted trigger -
+        // see TriggerSubjectClassifier, which is where the corpus census lives.
+        $unparsedCanonical = $skipSpan !== null
+            ? [
+                ...array_slice($canonicalWords, $unparsedFrom, $skipSpan[0] - $unparsedFrom),
+                ...array_slice($canonicalWords, $skipSpan[1]),
+            ]
+            : array_slice($canonicalWords, $unparsedFrom);
+
         $triggerNode = [
             'events' => $eventIds,
             'logic' => count($eventIds) > 1 ? 'or' : null,
             'reference' => $subject['value'],
+            'subject' => $this->subjectClassifier->classify(
+                $subject,
+                $unparsedCanonical,
+                $unparsedWords,
+            ),
             'filters' => [],
             // Extra context words not yet consumed (e.g. "here", "with a spell")
             // are intentionally NOT discarded - surfaced for the next stage
@@ -276,6 +298,14 @@ final class TriggerClauseParser
             'events' => $eventIds,
             'logic' => count($eventIds) > 1 ? 'or' : null,
             'reference' => $subject['value'],
+            // Classified from the clause SUBJECT alone, with an empty leftover on purpose.
+            // This path has no comma to mark where the clause ends (the caller stripped all
+            // punctuation - see this method's docblock), so everything past the verb is
+            // handed on as the effect and there is no span that is known to be the verb's
+            // object. Reading the effect's opening words as one would invent a restriction
+            // rather than record it. Every corpus card reaching here is a granted ability
+            // whose subject already carries the answer ("SUBJECT has "When I conquer, ..."").
+            'subject' => $this->subjectClassifier->classify($subject, [], []),
             'filters' => [],
             '_unparsedContext' => [],
         ];
@@ -345,6 +375,7 @@ final class TriggerClauseParser
                 'events' => ['card_seen_while_looking'],
                 'logic' => null,
                 'reference' => ['role' => 'self'],
+                'subject' => TriggerSubject::self(),
                 'filters' => [],
                 '_unparsedContext' => [],
             ],
@@ -407,6 +438,7 @@ final class TriggerClauseParser
                 'events' => ['reveal'],
                 'logic' => null,
                 'reference' => ['role' => 'self'],
+                'subject' => TriggerSubject::self(),
                 'filters' => [],
                 '_unparsedContext' => [],
             ],
@@ -465,6 +497,7 @@ final class TriggerClauseParser
                 'events' => ['card_played'],
                 'logic' => null,
                 'reference' => ['role' => 'self'],
+                'subject' => TriggerSubject::self(),
                 'filters' => [],
                 '_unparsedContext' => [],
             ],
@@ -565,6 +598,7 @@ final class TriggerClauseParser
                 'events' => ['might_changed'],
                 'logic' => null,
                 'reference' => ['role' => 'self'],
+                'subject' => TriggerSubject::self(),
                 'filters' => [[
                     'kind' => 'comparison',
                     'operator' => 'greater_than_or_equal',
@@ -614,6 +648,7 @@ final class TriggerClauseParser
                 'events' => ['combat_ended'],
                 'logic' => null,
                 'reference' => ['role' => 'self'],
+                'subject' => TriggerSubject::self(),
                 'filters' => [],
                 '_unparsedContext' => [],
             ],
@@ -691,6 +726,7 @@ final class TriggerClauseParser
                 'events' => ['card_played', 'ability_activated'],
                 'logic' => 'or',
                 'reference' => ['role' => 'controller'],
+                'subject' => TriggerSubject::filteredByConditions(),
                 'filters' => [[
                     'kind' => 'matches_filter',
                     'of' => ['role' => 'event_param', 'eventParam' => 'card'],
@@ -748,6 +784,7 @@ final class TriggerClauseParser
                 'events' => ['combat_opened'],
                 'logic' => null,
                 'reference' => ['role' => 'self'],
+                'subject' => TriggerSubject::any(TriggerSubject::LOCATION_HERE),
                 'filters' => [],
                 '_unparsedContext' => [],
             ],
@@ -776,7 +813,8 @@ final class TriggerClauseParser
         }
 
         $matchedTokenIndex = $nonPunctIndexes[2];
-        if (($nonPunctWords[3] ?? null) === 'here') {
+        $isHere = ($nonPunctWords[3] ?? null) === 'here';
+        if ($isHere) {
             $matchedTokenIndex = $nonPunctIndexes[3];
         }
 
@@ -793,6 +831,13 @@ final class TriggerClauseParser
                 'events' => ['showdown_started'],
                 'logic' => null,
                 'reference' => ['role' => 'self'],
+                // A Showdown is an event, not a game object, so nothing restricts WHAT it
+                // happened to; "here" (359.3.f.1) is the whole restriction, and until now
+                // this method dropped it - its own docblock said so ("here" dropped without
+                // its own TriggerNode field).
+                'subject' => TriggerSubject::any($isHere
+                    ? TriggerSubject::LOCATION_HERE
+                    : TriggerSubject::LOCATION_ANY),
                 'filters' => [],
                 '_unparsedContext' => [],
             ],
@@ -894,6 +939,11 @@ final class TriggerClauseParser
             $pos = $continuePos;
         }
 
+        // Where the verb list actually stopped, kept before the block below moves $pos past
+        // the clause/effect comma: everything between the two is the trailing context, which
+        // is what TriggerNode.subject must be read from.
+        $verbEnd = $pos;
+
         if (!isset($commaTokenIndexAfterWord[$pos - 1])) {
             // No comma immediately after the last matched verb - there may
             // still be trailing context before the real separator ("is
@@ -922,6 +972,16 @@ final class TriggerClauseParser
                 'events' => $eventIds,
                 'logic' => count($eventIds) > 1 ? 'or' : null,
                 'reference' => $subject['value'],
+                // PASSIVE VOICE puts the event's object in the subject position - "When
+                // THIS is played, discarded, or killed" is the same Play Effect (383.4.a)
+                // as "When you play this", said the other way round. So the subject alone
+                // answers, and the trailing context this branch may have skipped over
+                // ("is returned TO A PLAYER'S HAND") is reported as an unread location.
+                'subject' => $this->subjectClassifier->classify(
+                    $subject,
+                    array_slice($canonicalWords, $verbEnd, max(0, $pos - 1 - $verbEnd)),
+                    array_slice($rawWords, $verbEnd, max(0, $pos - 1 - $verbEnd)),
+                ),
                 'filters' => [],
                 '_unparsedContext' => [],
             ],

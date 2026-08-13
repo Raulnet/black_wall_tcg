@@ -27,6 +27,7 @@ use App\Plugin\Riftbound\Ast\Grammar\StaticAbilityParser;
 use App\Plugin\Riftbound\Ast\Grammar\StatRefValueParser;
 use App\Plugin\Riftbound\Ast\Grammar\TargetPhraseParser;
 use App\Plugin\Riftbound\Ast\Grammar\TriggerClauseParser;
+use App\Plugin\Riftbound\Ast\Grammar\TriggerSubjectClassifier;
 use App\Plugin\Riftbound\Ast\Grammar\TriggerSubjectParser;
 use App\Plugin\Riftbound\Ast\Grammar\TriggerVerbMap;
 use App\Plugin\Riftbound\Ast\Lexing\EventParameterIndex;
@@ -80,9 +81,11 @@ final class AstAssemblerFactory
         );
         $triggerSubjectParser = new TriggerSubjectParser($targetPhraseParser);
         $triggerVerbMap = new TriggerVerbMap();
+        $triggerSubjectClassifier = new TriggerSubjectClassifier($targetPhraseParser, $discardJournal);
         $triggerParser = new TriggerClauseParser(
             $triggerSubjectParser,
             $triggerVerbMap,
+            $triggerSubjectClassifier,
             new EventParameterIndex($dictionariesDir . '/EventDictionary.json'),
         );
 

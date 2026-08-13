@@ -59,7 +59,7 @@ final class AstAssembler
     // pipeline actually checks generated output against the schema file.
     // Synced here to the schema file's version, bumped once more for the
     // ignoresCost field added alongside this fix.
-    private const SCHEMA_VERSION = '2.149';
+    private const SCHEMA_VERSION = '2.150';
 
     public function __construct(
         private readonly AbilitySegmenter $segmenter,
@@ -886,6 +886,7 @@ final class AstAssembler
                         'events' => $result['triggerNode']['events'],
                         'logic' => $result['triggerNode']['logic'],
                         'reference' => $triggerReference,
+                        'subject' => $result['triggerNode']['subject'],
                         'filters' => [],
                     ],
                     'condition' => null,
@@ -933,6 +934,7 @@ final class AstAssembler
                         'events' => $result['triggerNode']['events'],
                         'logic' => $result['triggerNode']['logic'],
                         'reference' => $triggerReference,
+                        'subject' => $result['triggerNode']['subject'],
                         'filters' => [],
                     ],
                     'condition' => null,
@@ -1141,6 +1143,7 @@ final class AstAssembler
                 'events' => $result['triggerNode']['events'],
                 'logic' => $result['triggerNode']['logic'],
                 'reference' => $triggerReference,
+                'subject' => $result['triggerNode']['subject'],
                 'filters' => array_values(array_filter([$eventParamFilter, $ordinalFilter])),
             ],
             'condition' => $condition,
@@ -1291,7 +1294,8 @@ final class AstAssembler
         return [
             'kind' => 'triggered',
             'permissiveKeywordIds' => [],
-            'trigger' => ['events' => ['card_played'], 'logic' => null, 'reference' => ['role' => 'self'], 'filters' => []],
+            'trigger' => ['events' => ['card_played'], 'logic' => null, 'reference' => ['role' => 'self'],
+                'subject' => TriggerSubject::self(), 'filters' => []],
             'condition' => null,
             'effect' => ['kind' => 'sequence', 'steps' => [$createToken, $move]],
         ];
@@ -1385,13 +1389,15 @@ final class AstAssembler
         return [
             'kind' => 'triggered',
             'permissiveKeywordIds' => [],
-            'trigger' => ['events' => ['card_played'], 'logic' => null, 'reference' => ['role' => 'controller'], 'filters' => []],
+            'trigger' => ['events' => ['card_played'], 'logic' => null, 'reference' => ['role' => 'controller'],
+                'subject' => TriggerSubject::self(), 'filters' => []],
             'condition' => null,
             'effect' => ['kind' => 'sequence', 'steps' => [$chooseOpponent, $revealAction, $chooseCard, $banishAction]],
             '_companionTriggered' => [
                 'kind' => 'triggered',
                 'permissiveKeywordIds' => [],
-                'trigger' => ['events' => ['held'], 'logic' => null, 'reference' => $opponentRef, 'filters' => []],
+                'trigger' => ['events' => ['held'], 'logic' => null, 'reference' => $opponentRef,
+                    'subject' => TriggerSubject::any(), 'filters' => []],
                 'condition' => null,
                 'effect' => $returnAction,
                 'linkedTo' => $cardRef,
@@ -1455,7 +1461,8 @@ final class AstAssembler
         return [
             'kind' => 'triggered',
             'permissiveKeywordIds' => [],
-            'trigger' => ['events' => ['card_played'], 'logic' => null, 'reference' => ['role' => 'self'], 'filters' => []],
+            'trigger' => ['events' => ['card_played'], 'logic' => null, 'reference' => ['role' => 'self'],
+                'subject' => TriggerSubject::self(), 'filters' => []],
             'condition' => null,
             'effect' => [
                 'kind' => 'sequence',
@@ -1552,6 +1559,7 @@ final class AstAssembler
             'kind' => 'replacement',
             'watchedEvent' => [
                 'events' => ['entered_board'],
+                'subject' => TriggerSubject::fromReference($reference),
                 'logic' => null,
                 'reference' => $reference,
                 'filters' => $filters,

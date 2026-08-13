@@ -201,6 +201,7 @@ final class FirstTimeTriggerParser
                 'events' => $eventIds,
                 'logic' => count($eventIds) > 1 ? 'or' : null,
                 'reference' => $subject['value'],
+                'subject' => $objectFilter !== null ? TriggerSubject::filteredByConditions() : TriggerSubject::fromReference($subject['value']),
                 'filters' => $objectFilter !== null ? [$objectFilter, $filter] : [$filter],
             ],
             'condition' => null,

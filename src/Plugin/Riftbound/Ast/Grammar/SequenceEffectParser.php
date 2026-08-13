@@ -2848,6 +2848,7 @@ final class SequenceEffectParser
                     // role PhaseTriggerParser assigns for the spelt-out "at the end of YOUR
                     // turn".
                     'reference' => ['role' => 'controller'],
+                    'subject' => TriggerSubject::any(),
                     'filters' => [],
                 ],
                 'condition' => null,

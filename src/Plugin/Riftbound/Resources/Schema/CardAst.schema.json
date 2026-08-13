@@ -15,7 +15,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.149"
+                "2.150"
             ]
         },
         "cardId": {
@@ -3711,6 +3711,7 @@
             "required": [
                 "events",
                 "logic",
+                "subject",
                 "filters"
             ],
             "properties": {
@@ -3747,12 +3748,58 @@
                     ],
                     "$comment": "Two distinct shapes, found necessary after validating trigger-clause parsing against the full 952-card corpus (91.5% of the 389 Triggered abilities matched a simple ReferenceNode subject; the remaining ~8% needed this TargetNode branch). A ReferenceNode covers a fixed player/self role, e.g. role='self' for 'When I move...', role='controller' for 'When you conquer...'. A TargetNode covers a FILTERED OBJECT subject instead, used constantly when the trigger concerns a kind of game object rather than a player action, e.g. 'When a friendly unit dies' (filter: controller='friendly', cardTypeIds=['unit']), 'When an enemy unit attacks a battlefield you control', 'When one or more enemy units die' (quantity), 'When another friendly unit dies' (filter.excludes: role='self', reusing SelectorFilterNode.excludes). Do not force every trigger subject into a ReferenceNode role; check whether the subject is qualified by an adjective/type filter first."
                 },
+                "subject": {
+                    "$ref": "#/$defs/TriggerSubjectNode",
+                    "$comment": "Added REQUIRED in schema 2.150. `reference` above is the trigger clause's GRAMMATICAL subject; this is what the event happened to, and where. The two are not the same question, and conflating them made 'When you play me' (Cloud Drake ven-048-166) and 'When you play a card with Power cost [R][R] or more' (Yordle Explorer sfd-100-221) emit trigger nodes identical to the byte - same events, same reference, empty filters - with zero diagnostics and an empty _unparsedContext. Required rather than optional (unlike useRestriction/replacesPrevious, which are emitted only when true) precisely because optionality is the defect: an absent field would once again make a silent artifact indistinguishable from an old one."
+                },
                 "filters": {
                     "type": "array",
                     "items": {
                         "$ref": "#/$defs/ConditionNode"
                     },
                     "$comment": "Additional constraints narrowing which occurrences of the event matter, e.g. 'when you kill a unit WITH A SPELL' constrains permanent_killed's attribution."
+                }
+            }
+        },
+        "TriggerSubjectNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "object",
+                "filter",
+                "location"
+            ],
+            "$comment": "WHAT a trigger is about, and WHERE - schema 2.150. The vocabulary is the rulebook's, not an invention: rule 383.4.a defines Play Effects as Triggered Abilities 'whose Condition includes THE PERMANENT THAT HAS THE PLAY EFFECT being played to the board' and 383.4.a.4 states the contrast outright - 'Abilities that trigger when ANOTHER object is played are not considered Play Effects.' That sentence is this node: 'self' versus everything else. 383.4.b (Targeting), 383.4.c (Conquer) and 383.4.d (Hold) repeat the split in their own words, and 383.4.g then has cards INSTRUCT a player to 'activate the conquer effects of units here', so naming a trigger's category is something the game asks for rather than an analysis convenience. The category itself is deliberately NOT stored: it is a function of `events` plus this node, and a derived fact kept beside the facts it derives from is how the two drift apart.",
+            "properties": {
+                "object": {
+                    "type": "string",
+                    "enum": [
+                        "self",
+                        "filtered",
+                        "any",
+                        "unrecorded"
+                    ],
+                    "$comment": "'self' - the event happened to the source of this ability (383.4.a's Play Effect and its siblings; also every 'When I attack/conquer/hold', where 383.4.c.2 and 383.4.d.2 separate a trigger carried by a Unit that was present from one merely referencing the player). 'filtered' - the event's object is restricted, and the restriction is in `filter`, or in the enclosing TriggerNode.filters when it cannot be a SelectorFilterNode at all (one corpus family: 'a unit, gear, or ACTIVATED ABILITY with Energy cost [E]7 or more', and rule 417.6.b.2.a says an ability is not a card). 'any' - the clause states no restriction, so any occurrence counts; this also covers events with no object of their own, such as a phase beginning. 'unrecorded' - the printed clause DOES restrict and this grammar does not represent it. That last value is the point of the field: requirement four of the change that introduced it was that an explicit absence of restriction be distinguishable from a restriction nobody recorded, which is exactly what 'any' versus 'unrecorded' says. Every 'unrecorded' is also priced in AstDiscardJournal under the site TriggerClauseParser::subjectRestriction, so report-gaps counts the remaining loss instead of the corpus looking finished. A fifth value 'none' - 'this event has no object at all' - was written and removed: deciding it needs EventParameterIndex, which is an optional collaborator, and a value that flips according to whether a dependency was injected is worse than one that is merely coarse."
+                },
+                "filter": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/TargetNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "The restriction, when `object` is 'filtered' and it is expressible as a TargetNode. Null in every other case, including the 'filtered' variant whose restriction lives in TriggerNode.filters."
+                },
+                "location": {
+                    "type": "string",
+                    "enum": [
+                        "any",
+                        "here",
+                        "unrecorded"
+                    ],
+                    "$comment": "'here' is rule 359.3.f.1's: 'here' is named there among the words by which 'information used by abilities is referenced FROM THE SOURCE of those abilities'. It is a separate question from `object`, and a load-bearing one - Grove of the God-Willow (ogn-280-298, 'When you hold here') fired once per battlefield held instead of once, because the node carried no locality at all. 'any' means no place was stated; 'unrecorded' means one was and this grammar does not represent it (a move destination, 'at a battlefield', 'from a location'), journaled at the same site as an unrecorded object."
                 }
             }
         },

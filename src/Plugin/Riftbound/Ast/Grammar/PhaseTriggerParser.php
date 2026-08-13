@@ -151,6 +151,7 @@ final class PhaseTriggerParser
                 'events' => [$eventId],
                 'logic' => null,
                 'reference' => $reference,
+                'subject' => TriggerSubject::any(),
                 'filters' => $filters,
             ],
             'condition' => null,

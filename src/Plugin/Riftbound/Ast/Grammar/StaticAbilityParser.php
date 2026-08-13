@@ -1028,6 +1028,7 @@ final class StaticAbilityParser
                 'events' => ['channel_phase_started'],
                 'logic' => null,
                 'reference' => ['role' => 'each_player'],
+                'subject' => TriggerSubject::any(),
                 'filters' => [],
             ],
             'replacement' => [

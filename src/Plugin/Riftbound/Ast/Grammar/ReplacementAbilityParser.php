@@ -194,6 +194,7 @@ final class ReplacementAbilityParser
                 'events' => ['entered_board'],
                 'logic' => null,
                 'reference' => $reference,
+                'subject' => TriggerSubject::fromReference($reference),
                 'filters' => $filters,
             ],
             'replacement' => [
@@ -503,7 +504,8 @@ final class ReplacementAbilityParser
 
         return [
             'kind' => 'replacement',
-            'watchedEvent' => ['events' => [$eventId], 'logic' => null, 'reference' => ['role' => 'controller'], 'filters' => []],
+            'watchedEvent' => ['events' => [$eventId], 'logic' => null, 'reference' => ['role' => 'controller'],
+                'subject' => TriggerSubject::any(), 'filters' => []],
             'replacement' => ['kind' => 'no_effect'],
             'useRestriction' => null,
         ];
@@ -554,23 +556,29 @@ final class ReplacementAbilityParser
             return null;
         }
 
+        // Hoisted so the watched event's SUBJECT is read off the very same node rather than
+        // written out a second time: "a card of yours that is not coming from your Main Deck"
+        // is what the event happens TO, and two copies of it would be two chances to drift.
+        $watchedCard = [
+            'bindingId' => null,
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => [
+                'cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly',
+                'namedConditions' => [], 'lacksNamedConditions' => ['is_coming_from_main_deck'],
+                'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [],
+            ],
+            'zone' => null,
+            'reference' => null,
+        ];
+
         return [
             'kind' => 'replacement',
             'watchedEvent' => [
                 'events' => ['entered_trash'],
                 'logic' => null,
-                'reference' => [
-                    'bindingId' => null,
-                    'determiner' => 'a',
-                    'quantity' => null,
-                    'filter' => [
-                        'cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly',
-                        'namedConditions' => [], 'lacksNamedConditions' => ['is_coming_from_main_deck'],
-                        'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [],
-                    ],
-                    'zone' => null,
-                    'reference' => null,
-                ],
+                'reference' => $watchedCard,
+                'subject' => TriggerSubject::fromReference($watchedCard),
                 'filters' => [],
             ],
             'replacement' => [
@@ -627,6 +635,7 @@ final class ReplacementAbilityParser
             'watchedEvent' => [
                 'events' => ['conquered', 'held'],
                 'logic' => 'or',
+                'subject' => TriggerSubject::any(),
                 'reference' => ['role' => 'any_player'],
                 'filters' => [],
             ],
@@ -682,6 +691,7 @@ final class ReplacementAbilityParser
             'watchedEvent' => [
                 'events' => ['unit_stunned', 'might_reduced', 'returned'],
                 'logic' => 'or',
+                'subject' => TriggerSubject::self(),
                 'reference' => ['role' => 'self'],
                 'filters' => [[
                     'kind' => 'matches_filter',
@@ -732,7 +742,8 @@ final class ReplacementAbilityParser
 
         return [
             'kind' => 'replacement',
-            'watchedEvent' => ['events' => ['reveal'], 'logic' => null, 'reference' => ['role' => 'controller'], 'filters' => []],
+            'watchedEvent' => ['events' => ['reveal'], 'logic' => null, 'reference' => ['role' => 'controller'],
+                'subject' => TriggerSubject::any(), 'filters' => []],
             'replacement' => ['kind' => 'sequence', 'steps' => [
                 $bareAction('predict', [
                     'bindingId' => $predictedBindingId, 'determiner' => 'exactly',
@@ -853,6 +864,7 @@ final class ReplacementAbilityParser
             'kind' => 'replacement',
             'watchedEvent' => [
                 'events' => ['card_played'],
+                'subject' => TriggerSubject::filteredByConditions(),
                 'logic' => null,
                 'reference' => $eventParamReference,
                 'filters' => [

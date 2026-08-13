@@ -222,6 +222,17 @@ perte a été réparée, jamais parce qu'on a cessé de la compter — et un sit
 l'on corrige à moitié (`InEffectConditionParser::existenceQualifier`) est ce qui empêche une
 réponse partielle de se lire comme une réponse complète.
 
+**Il en compte trois depuis le schéma 2.150**, et le troisième est le plus cher jamais tarifé :
+`TriggerClauseParser::subjectRestriction`, **93 cartes**. Il ne mesure pas une régression, il
+rend visible une perte qui existait depuis toujours et qu'aucun des trois rapports ne pouvait
+voir — le sujet d'un déclenchement. `TriggerClauseParser` laissait bien le reste de la clause
+dans `_unparsedContext`, mais `AstAssembler` reconstruisait le nœud émis à partir de quatre
+clefs et le champ n'atteignait jamais l'artefact : `report-unparsed` lisait donc zéro sur un
+corpus qui jetait une restriction sur 300 déclenchements. `TriggerNode.subject` en représente
+l'essentiel (`self`, `here`, `filtered`) et **avoue le reste** (`unrecorded`), ce site portant
+exactement ce que l'aveu recouvre. Le faire baisser demande de la grammaire, pas une
+suppression : les formes qui restent sont nommées dans `TriggerSubjectClassifier`.
+
 Cela ne change pas où se joue le progrès : la métrique qui bouge reste celle qu'aucun rapport ne
 produit — la justesse sémantique — et le seul instrument qui la mesure est
 `SemanticCompletenessTest`, qui affirme des **valeurs**.

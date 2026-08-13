@@ -1252,6 +1252,7 @@ final class EffectWrapperParser
                 'events' => $result['triggerNode']['events'],
                 'logic' => $result['triggerNode']['logic'],
                 'reference' => $result['triggerNode']['reference'],
+                'subject' => $result['triggerNode']['subject'],
                 'filters' => [[
                     'kind' => 'matches_filter',
                     'of' => ['role' => 'event_param', 'eventParam' => 'card'],
@@ -2566,6 +2567,7 @@ final class EffectWrapperParser
                 'events' => $result['triggerNode']['events'],
                 'logic' => $result['triggerNode']['logic'],
                 'reference' => $result['triggerNode']['reference'],
+                'subject' => $result['triggerNode']['subject'],
                 'filters' => [],
             ],
             'condition' => null,
