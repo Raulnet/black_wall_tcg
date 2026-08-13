@@ -377,12 +377,40 @@ nœud ne représente pas — 171 « *When I …* », 147 « *When you play me* �
 ### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
 
 Le mécanisme est écrit et **n'a aucune donnée** : `KeepsForPlanPolicy` garde les cartes du plan,
-`DeckPlaybookLoader` lit le plan, et **0 deck sur 34 déclare un `.playbook.json`**. Le défaut se
+`DeckPlaybookLoader` lit le plan, et **0 deck sur 34 porte un `.playbook.json`**. Le défaut se
 replie donc aujourd'hui sur `unplayable_first_turn`, sur tout le corpus.
 
-- [ ] Écrire un `Resources/Decks/{slug}.playbook.json` pour les decks du corpus dont on a lu le
-      guide. C'est de la **rédaction**, pas du code : un plan est déclaré, jamais dérivé
-      (`ChainCriteriaFactory` refuse explicitement de choisir une chaîne).
+**Le cycle du plan — guideline corrigée le 2026-08-14 (décision Raulnet, énoncée plusieurs fois
+avant d'être enfin écrite ici).** La formule qui vivait dans cette section — « un plan est
+déclaré, jamais dérivé » — contredisait la stratégie de validation du projet, et c'est la
+guideline qui cède, pas la stratégie. Le plan d'un deck est **dérivé de son étude** (KPI,
+inventaire de chaînes, synergies), puis **confronté** dans l'ordre des trois temps : à la
+simulation d'abord (`riftbound:mulligan:measure`, `riftbound:mulligan:oracle`), aux parties
+réelles ensuite (les snapshots) — et **tout écart corrige l'étude**, jamais les résultats. Une
+analyse doit être confrontable avant d'être juste ; un plan aussi.
+
+Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
+
+- **un plan dérivé est une hypothèse, pas un verdict.** Choisir « la meilleure chaîne » *sans
+  boucle de confrontation* reste interdit ; la choisir et la confronter est le projet lui-même.
+  La différence est vérifiable : une hypothèse cite les mesures qui la fondent et celles qui
+  l'ont validée, un verdict n'en cite aucune ;
+- **aucun seuil choisi**, inchangé : chaque valeur d'un playbook dérivé se trace à une mesure
+  (un KPI, une distribution de la baseline), jamais à un poids au goût — c'est ce qui rend un
+  écart *imputable* quand la confrontation le montre ;
+- **la provenance devient plus importante, pas moins** : un plan dérivé bouge quand l'étude
+  bouge, donc le snapshot doit dire quel plan — et quelle version de l'étude — a réellement
+  joué. Le contrat « le repli se lit dans la partie » (`.agent/database.md`) s'étend à la
+  version du plan ;
+- **`ChainCriteriaFactory` garde son contrat** : résoudre une chaîne nommée, jamais de repli
+  silencieux. Ce qui change est *qui nomme* — la dérivation en amont, plus une main humaine.
+  Son docblock cite l'ancienne doctrine et sera repris avec le dériveur.
+
+- [ ] Écrire le **dériveur de playbook** : produire `Resources/Decks/{slug}.playbook.json`
+      depuis l'étude du deck — l'inventaire de chaînes de l'étape 12 nomme la chaîne, les KPI
+      donnent les valeurs visées. Un guide de deck lu reste un intrant de contrôle : si la
+      dérivation ne retrouve pas le plan que le guide décrit, c'est un écart à instruire, pas à
+      écraser.
 
       **Le mulligan est la première section à prévoir**, et elle se sépare en deux moitiés qui
       n'appartiennent pas à la même couche :
@@ -402,6 +430,13 @@ replie donc aujourd'hui sur `unplayable_first_turn`, sur tout le corpus.
       **Aucun seuil n'est choisi**, ici comme partout : un seuil de ce projet est mesuré ou
       n'existe pas (`resources/deck-baseline/`). La valeur visée d'un plan est donc une cible
       lue dans les KPI du deck, et la tolérance du profil se règle contre l'oracle, pas au goût.
+- [ ] **La boucle de confrontation du plan**, temps 2 et 3 du cycle. En simulation, l'outillage
+      existe déjà pour le mulligan (`measure` chiffre la politique du plan, `oracle` son écart au
+      plafond) ; il manque son équivalent pour le reste du plan à mesure que le moteur sait jouer
+      plus de cartes. En parties réelles, le troisième temps lit les snapshots — ce qui fait de
+      « Persister le `MulliganOutcome` » (ci-dessous) une dépendance de ce cycle et plus un
+      confort : sans lui, l'écart entre le plan dérivé et ce qui a été joué n'est pas observable.
+      Un écart documenté **rouvre l'étude** ; on ne retouche jamais un résultat pour qu'il colle.
 - [ ] Construire les critères **autres que la chaîne** dans `RiftboundSeatPolicyResolver`. Un plan
       qui nomme un critère de combo se replie en silence aujourd'hui ; seul le critère de chaîne
       est câblé, parce que `DerivedChain` est le seul endroit qui produise le critère *et* la
@@ -419,6 +454,40 @@ replie donc aujourd'hui sur `unplayable_first_turn`, sur tout le corpus.
       (`RiftboundDeckListParser::deckSlugFromName()`), ce qui est exact sur les 34 listes actuelles
       — toutes en `_` — et cesserait de l'être au premier fichier nommé avec un tiret, en rendant
       « pas de playbook » : une réponse plausible et fausse.
+
+### Ce qu'une étude externe du playbook a ajouté
+
+Une étude commandée hors du dépôt (`.local/Playbook/playbook_etude.md`, non suivi) a été relue
+contre le projet le 2026-08-14 — et la première relecture s'est trompée sur le point principal,
+corrigée le jour même par Raulnet. **Son approche est la bonne : dériver le playbook depuis
+l'étude du deck, puis le confronter** — c'est « Le cycle du plan » ci-dessus, et la relecture
+avait tort de le refuser au nom d'une guideline elle-même fausse. Ce qui reste refusé est le
+*comment*, pas le principe : des poids d'évaluation choisis et figés dans le JSON du playbook
+(`.agent/ai.md` : jamais de score en dur — les poids vivent dans `HeuristicWeight` et se règlent
+contre un taux de victoire mesuré, c'est-à-dire par la même boucle de confrontation), les deux
+moitiés du mulligan fusionnées là où le tableau ci-dessus les sépare, des formules qui recouvrent
+des KPI existants sans fondement de règle, un modèle du jeu qui n'est pas Riftbound (mana unique,
+déplacement, éléments inexistants), un AST qui n'est pas le CardAst réel, et une « implémentation
+intégrale » dont les morceaux décisifs sont des stubs. **Deux idées sont du gain net**, reportées
+ici parce qu'un fichier hors dépôt ne survit à rien — toutes deux dans la couche `CardKnowledge`
+(phase 3, `docs/PROJECT_GUIDELINES.md`), qui est précisément l'étude dont le playbook se dérive :
+
+- [ ] **Le graphe de synergies par appariement événement → écouteur.** « Quelle carte émet ce
+      que celle-ci écoute » est devenu un **fait dérivable des artefacts** depuis la task-04
+      tranche 2 : `GameEvent` nomme ce qu'un geste émet, `TriggerNode.subject` (schéma 2.150) dit
+      ce qu'un déclenchement attend et où. C'est la version rule-grounded du
+      `Match(outputs, inputs)` de l'étude : une arête est une correspondance constatée, jamais un
+      score choisi — l'étude pondérait les siennes à `0.5`/`0.2`, précisément ce qu'un seuil non
+      mesuré n'a pas le droit d'être ici. Ce qui le débloque : rien côté données (les deux champs
+      existent) ; c'est le premier morceau de `CardKnowledge` qui soit devenu écrivable, et il ne
+      doit pas s'écrire avant que la couche existe.
+- [ ] **La détection de combos comme cycle orienté dans un graphe de causalité**, sous condition
+      de bilan de ressources ≥ 0 sur le cycle. C'est une formalisation correcte pour donner un
+      **producteur à `card_combos`**, table écrite et sans écrivain. Elle suppose le graphe
+      ci-dessus *et* un bilan entrées/sorties par carte que le CardAst ne type pas aujourd'hui —
+      c'est cette seconde moitié qui manque, pas l'algorithme de cycles. L'« implémentation »
+      de l'étude sur ce point est un stub qui retourne un exemple codé en dur : l'idée est
+      retenue, pas son code.
 
 ### Indicateur de tour (§12.9, section 29 du thème)
 

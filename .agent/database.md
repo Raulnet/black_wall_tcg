@@ -107,11 +107,14 @@ préférence de joueur, et la faire arbitrer avant d'avoir vu une carte n'appren
 Le refus n'a pas disparu pour autant, il a changé de responsable — la colonne porte toujours un
 identifiant nommé, jamais `NULL`, et un identifiant hors de la liste fermée reste refusé en `422`.
 
-Pour Riftbound ce défaut est `deck_plan` : **suivre le plan déclaré du deck**, pas un plan déduit
-de lui. La distinction est celle de `ChainCriteriaFactory` et il ne faut pas l'éroder — une chaîne
-est un fait dérivé, *laquelle un deck joue* est une déclaration, et choisir « la meilleure » serait
-un verdict. Aucun deck du corpus n'en déclare encore, donc `deck_plan` se replie aujourd'hui sur
-une politique nommée. **Le repli se lit dans la partie et non dans la colonne** : le snapshot porte
+Pour Riftbound ce défaut est `deck_plan` : **suivre le plan que l'étude du deck dérive** et que
+la confrontation valide (`.agent/roadmap.md`, « Le cycle du plan » — guideline corrigée le
+2026-08-14, elle disait l'inverse). Une chaîne est un fait dérivé ; *laquelle un deck joue* est
+une hypothèse dérivée de l'étude, confrontée à la simulation puis aux parties réelles, et l'écart
+corrige l'étude. Choisir « la meilleure » **sans cette boucle** serait un verdict — c'est la
+confrontation qui rend le choix mesurable, et `ChainCriteriaFactory` garde son contrat : résoudre
+une chaîne nommée, jamais de repli silencieux. Aucun deck du corpus n'a encore de playbook, donc
+`deck_plan` se replie aujourd'hui sur une politique nommée. **Le repli se lit dans la partie et non dans la colonne** : le snapshot porte
 le nom de la politique qui a réellement décidé, de sorte qu'une partie ne peut pas prétendre avoir
 suivi un plan qu'elle n'avait pas.
 
