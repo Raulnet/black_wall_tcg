@@ -193,6 +193,43 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
+     * **337.1 / 383.3** — une capacité déclenchée en attente se finalise, et c'est **le moteur** qui
+     * le fait.
+     *
+     * <a id="finalize-ability"></a>
+     * Elle n'a aucune étape de jeu à accomplir (`RiftboundTurnEngine` `#capacite`), donc personne
+     * n'est attendu ; la finaliser est une tâche imposée, sans ligne de journal, exactement comme
+     * résoudre. Ce qui vient après, en revanche, n'est pas la même chose que pour une unité : la
+     * **337.2 ne s'applique pas** — une capacité déclenchée n'est ni un Unit, ni un Gear, ni une
+     * capacité qui Add — donc elle *lingers*, la 337.4 accorde Priority, et la fenêtre de la
+     * 359.3.c s'ouvre. Une machine y répond `pass_always`, un humain y voit `chain:pass_priority`.
+     *
+     * Rend `null` quand il n'y a rien à finaliser : la question de la 337.4, pas une erreur.
+     */
+    public function pendingAbility(Boardgame $board): ?TurnTaskOutcome
+    {
+        $item = $board->chain()->oldestPending();
+
+        if ($item === null || $item->awaitsItsController()) {
+            return null;
+        }
+
+        $this->chain->finalize($board);
+
+        return new TurnTaskOutcome(
+            actionId: 'chain:finalize_ability',
+            rule: '337.1',
+            seatIndex: $item->controllerIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $item->instanceId,
+                'abilityIndex' => $item->sourceAbilityIndex,
+            ],
+        );
+    }
+
+    /**
      * **340 / 359.3.d** — l'item le plus récent résout, et ses effets s'exécutent.
      *
      * L'effet est **recompilé** depuis le corpus plutôt que relu d'un snapshot, pour la raison que
@@ -209,10 +246,21 @@ final readonly class RiftboundPlayCardAction
         $item = $board->topChainItem()
             ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
 
-        $card = $board->chain()->zone->find($item->instanceId)
-            ?? throw new \LogicException(sprintf('Rule 328: card "%s" is not on the Chain.', $item->instanceId));
+        $isAbility = $item->sourceAbilityIndex !== null;
 
-        $compilation = $this->effects->compile($card->cardId);
+        // 383.3 / `ChainItem` `#zone` — la **source** d'une capacité ne quitte pas sa zone : elle
+        // est sur le plateau, pas dans la zone de la Chain. La chercher là où un sort attend
+        // rendrait `null` sur toute capacité qui résout.
+        $card = ($isAbility ? $board->findCard($item->instanceId) : $board->chain()->zone->find($item->instanceId))
+            ?? throw new \LogicException(sprintf(
+                'Rule %s: the source of chain item "%s" is nowhere to be found.',
+                $isAbility ? '383.3' : '328',
+                $item->instanceId,
+            ));
+
+        $compilation = $isAbility
+            ? $this->effects->compileAbility($card->cardId, (int) $item->sourceAbilityIndex)
+            : $this->effects->compile($card->cardId);
 
         if (!$compilation->isExecutable) {
             throw new \LogicException(sprintf(
@@ -226,14 +274,19 @@ final readonly class RiftboundPlayCardAction
         $this->playCard->resolveTopItem($board, $compilation->effect);
 
         return new TurnTaskOutcome(
-            actionId: 'chain:resolve',
-            rule: '359.3.d',
+            // Deux identifiants et deux règles, parce que ce sont deux résolutions différentes :
+            // un sort exécute puis va au Trash (359.3.d), une capacité exécute et sa source ne
+            // bouge pas (383.3). Un journal qui les confondrait ferait chercher au Trash une carte
+            // qui est restée sur le plateau.
+            actionId: $isAbility ? 'chain:resolve_ability' : 'chain:resolve',
+            rule: $isAbility ? '383.3' : '359.3.d',
             seatIndex: $item->controllerIndex,
             phase: $board->currentPhase(),
             step: $board->currentStep(),
             detail: [
                 'cardId' => $card->cardId,
                 'instanceId' => $item->instanceId,
+                'abilityIndex' => $item->sourceAbilityIndex,
                 'steps' => $compilation->effect === null
                     ? []
                     : array_map(

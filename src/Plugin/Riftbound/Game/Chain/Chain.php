@@ -129,6 +129,37 @@ final class Chain implements \JsonSerializable
     }
 
     /**
+     * 337.2 — **cet** item quitte la Chain, où qu'il soit dans la liste.
+     *
+     * L'exception que la règle nomme, et la seule : « *If, after finalizing the Chain Item, **that
+     * item** is a Unit, Gear, or an ability that Adds resources, **it** resolves immediately* ».
+     * `pop()` reste le chemin de la 340.1 et de tout le reste ; celui-ci n'existe que parce qu'un
+     * déclenchement détecté pendant qu'une carte attend son paiement (444) se retrouve **au-dessus**
+     * d'elle — voir `PlayCard` `#337-2`.
+     *
+     * Comparé par identité et non par `instanceId` : la 383.3 pose une capacité dont l'`instanceId`
+     * est celui de sa **source**, donc deux items de la Chain peuvent parfaitement le partager.
+     */
+    public function remove(ChainItem $item): ?ChainItem
+    {
+        foreach ($this->items as $position => $candidate) {
+            if ($candidate !== $item) {
+                continue;
+            }
+
+            unset($this->items[$position]);
+            $this->items = array_values($this->items);
+            // Même raison que `pop()` : les passes de la 339.1 portaient sur l'item qui vient de
+            // partir, et l'étape 2 de l'item suivant doit repartir neuve.
+            $this->passesInSequence = 0;
+
+            return $item;
+        }
+
+        return null;
+    }
+
+    /**
      * 337.1 / 337.1.b — le plus **ancien** item encore Pending : celui que la FEPR finalise ensuite.
      *
      * `null` répond à la fois « la Chain est vide » et « tout est finalisé » (337.4), qui sont deux

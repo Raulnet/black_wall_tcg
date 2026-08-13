@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
@@ -77,6 +78,27 @@ final readonly class RiftboundEffectCompiler
     public const CONTROLLER_ROLE = 'controller';
 
     /**
+     * Le seul `determiner` qu'un sujet filtré puisse porter ici — les dix cas du corpus l'écrivent
+     * tous (`#filtre`). Un `each` ou un `the` dirait autre chose de la quantité.
+     */
+    private const SUPPORTED_DETERMINER = 'a';
+
+    /** 383 — le seul opérateur de comparaison que les filtres du corpus emploient (`#filtre`). */
+    private const SUPPORTED_OPERATOR = 'greater_than_or_equal';
+
+    /** Le rôle qu'un `stat_ref` doit viser pour parler de **ce qui a déclenché** et pas d'autre chose. */
+    private const FILTERED_OBJECT_ROLE = 'filtered_object';
+
+    /** Les statistiques comparables : deux coûts **imprimés**, donc lisibles dans le corpus seul. */
+    private const COMPARABLE_STATS = ['energy_cost', 'power_cost'];
+
+    /**
+     * Les champs d'un `SelectorFilterNode` que le sujet d'un déclenchement peut porter et que ce
+     * moteur **évalue** (`#filtre`). Tout autre champ non vide fait refuser la carte.
+     */
+    private const EVALUATED_FILTER_FIELDS = ['cardTypeIds', 'statComparisons'];
+
+    /**
      * Les champs d'un nœud `action` que `EffectStep` ne porte pas, et qui doivent donc être nuls
      * (`#tout-ou-rien`).
      *
@@ -110,6 +132,119 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * **383.3 / 340.1** — ce qu'**une** capacité de cette carte exécute quand elle résout.
+     *
+     * <a id="une-capacite"></a>
+     * ## Pourquoi ce n'est pas `compile()` avec un filtre
+     *
+     * `compile()` répond « que fait cette **carte** en résolvant », et la réponse **exclut** ses
+     * capacités déclenchées : elles ne s'exécutent pas quand la carte résout, elles s'exécutent
+     * quand leur condition est remplie (383.3), ce qui peut être vingt tours plus tard ou jamais.
+     * Les additionner ferait piocher `Cloud Drake` en entrant sur le plateau *et* en tant que
+     * capacité — deux fois, pour une seule ligne de texte.
+     *
+     * Cette méthode répond à l'autre question, celle que `ChainItem::$sourceAbilityIndex` pose au
+     * moment où l'item de la capacité résout.
+     *
+     * **Elle recompile plutôt que de mémoriser**, pour la raison que
+     * `RiftboundPlayCardAction::resolve()` donne déjà : c'est une fonction pure du `cardId`, donc
+     * la relire rend la même réponse et ne peut pas se désynchroniser d'un snapshot.
+     */
+    public function compileAbility(string $cardId, int $abilityIndex): EffectCompilation
+    {
+        $artifact = $this->ast->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : null;
+
+        if ($abilities === null) {
+            return EffectCompilation::refused(EffectCompilationRefusal::NoArtifact, $cardId);
+        }
+
+        $ability = $abilities[$abilityIndex] ?? null;
+        if (!is_array($ability) || ($ability['kind'] ?? null) !== 'triggered') {
+            return EffectCompilation::refused(
+                EffectCompilationRefusal::UnsupportedAbility,
+                sprintf('%s#%d', $cardId, $abilityIndex),
+            );
+        }
+
+        try {
+            $this->assertTriggerable($ability, $abilityIndex);
+            $steps = $this->flatten($ability['effect'] ?? null);
+        } catch (EffectNotCompilable $refusal) {
+            return EffectCompilation::refused($refusal->refusal, $refusal->detail);
+        }
+
+        return EffectCompilation::executable($steps === [] ? null : new CompiledEffect($steps));
+    }
+
+    /**
+     * **Ce que cette carte écoute** (§50, 383.3) — et rien qu'elle n'écoute qu'à moitié.
+     *
+     * <a id="ecoute"></a>
+     * ## Deux contrôles, l'un sur la capacité et l'autre sur la carte
+     *
+     * **La capacité** doit pouvoir partir (`assertTriggerable()`) *et* son effet doit compiler.
+     * Faire partir une capacité dont l'effet ne s'exécute pas produirait un item qui traverse la
+     * Chain sans rien faire — le pire des deux mondes, puisqu'il ouvrirait une fenêtre de Reactions
+     * pour rien. `Hallowed Tomb` est le cas réel : un `held` parfaitement lisible sur un effet
+     * `conditional` que rien ne sait évaluer.
+     *
+     * **La carte entière** doit compiler aussi, et c'est le contrôle qui mérite qu'on le justifie,
+     * parce qu'il refuse des capacités dont il n'y a rien à redire. C'est la discipline
+     * `#tout-ou-rien` appliquée à l'écoute : une carte à moitié comprise ne doit pas agir à moitié.
+     * `Mel, Newly Awakened` en est l'exemple — son « when you play me, draw 1 » est impeccable, et
+     * elle porte à côté une capacité activée et une **static** que ce moteur ne sait pas lire. Faire
+     * partir la première en ignorant la troisième serait affirmer que la static ne la modifie pas,
+     * ce que rien ici ne sait.
+     *
+     * **Aujourd'hui les deux contrôles rendent le même verdict sur toutes les cartes atteignables**,
+     * et c'est ce qui rend le choix peu coûteux : les six cartes que le contrôle de carte écarte en
+     * plus (`Lecturing Yordle`, `Mel` ×2, `Poro Snax`, `Scuttle Crab`) sont des unités et un gear
+     * qui ne sont pas jouables, donc rien ne peut les mettre en jeu. Le jour où l'une le devient,
+     * elle deviendra écoutante par le même geste.
+     *
+     * **C'est aussi ce qui rend le cas du battlefield correct.** Une carte jouable passe déjà par
+     * `compile()` avant d'être offerte (`RiftboundPlayableCards` `#jouable`) ; un battlefield ou une
+     * Legend n'est jamais joué depuis une main, donc **rien d'autre ne le filtrerait** —
+     * `Grove of the God-Willow` et `Lady of Luminosity` n'existent en partie que parce que le
+     * montage les a posées.
+     *
+     * Un artefact absent rend `[]` : même stance que partout, une carte dont on ignore ce qu'elle
+     * fait n'écoute rien plutôt que d'écouter tout.
+     *
+     * @return list<TriggerListener>
+     */
+    public function listeners(string $cardId): array
+    {
+        if (!$this->compile($cardId)->isExecutable) {
+            return [];
+        }
+
+        $artifact = $this->ast->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        $listeners = [];
+        foreach ($abilities as $index => $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'triggered') {
+                continue;
+            }
+
+            try {
+                $listener = $this->assertTriggerable($ability, (int) $index);
+                $this->flatten($ability['effect'] ?? null);
+            } catch (EffectNotCompilable) {
+                // Voir `#ecoute` : une capacité à moitié comprise n'écoute pas. Le refus est déjà
+                // nommé et compté ailleurs (`riftbound:effects:coverage`), inutile de le relever ici.
+                continue;
+            }
+
+            $listeners[] = $listener;
+        }
+
+        return $listeners;
+    }
+
+    /**
      * @param array<mixed> $abilities
      *
      * @throws EffectNotCompilable
@@ -118,7 +253,7 @@ final readonly class RiftboundEffectCompiler
     {
         $steps = [];
 
-        foreach ($abilities as $ability) {
+        foreach ($abilities as $index => $ability) {
             if (!is_array($ability)) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'malformed');
             }
@@ -135,8 +270,12 @@ final readonly class RiftboundEffectCompiler
                 // 383.3 — la carte reste jouable si ce moteur sait faire partir sa capacité ET
                 // exécuter ce qu'elle fait. C'est ce qui débloque `Yordle Explorer` et `Cloud
                 // Drake` : leur texte n'est pas un effet de sort, il attend un événement.
-                $this->assertTriggerable($ability);
-                $this->fromTriggered($ability);
+                //
+                // **Ses pas ne rejoignent PAS ceux de la carte**, et c'est tout l'objet de
+                // `compileAbility()` `#une-capacite` : une capacité déclenchée s'exécute quand sa
+                // condition est remplie, jamais quand sa carte résout.
+                $this->assertTriggerable($ability, (int) $index);
+                $this->flatten($ability['effect'] ?? null);
 
                 continue;
             }
@@ -153,8 +292,8 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **383.2.c — la condition d'un déclenchement doit pouvoir être évaluée**, et ce moteur n'en
-     * évalue qu'une forme : « cet événement est-il arrivé à ce siège ».
+     * **383.2.c — la condition d'un déclenchement doit pouvoir être évaluée**, et ce moteur en
+     * évalue exactement trois choses : l'événement, le siège, et le **sujet**.
      *
      * Tout le reste est refusé nommément — la condition supplémentaire de la 383.2.a.1 (« *if I'm
      * at a battlefield* »), les filtres sur ce qui a déclenché, la logique entre plusieurs
@@ -166,7 +305,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function assertTriggerable(array $ability): void
+    private function assertTriggerable(array $ability, int $abilityIndex): TriggerListener
     {
         $trigger = is_array($ability['trigger'] ?? null) ? $ability['trigger'] : [];
 
@@ -189,10 +328,13 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'no_event');
         }
 
+        $listened = [];
         foreach ($events as $event) {
-            if (GameEvent::emitted((string) $event) === null) {
+            $emitted = GameEvent::emitted((string) $event);
+            if ($emitted === null) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnemittedEvent, (string) $event);
             }
+            $listened[] = $emitted;
         }
 
         $role = $trigger['reference']['role'] ?? null;
@@ -203,30 +345,216 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        // **Le dernier contrôle, et le seul que rien ne passe aujourd'hui.** L'artefact ne dit pas
-        // de QUOI le déclenchement parle : « when you play **me** » et « when you play a card **with
-        // Power cost 🌈🌈 or more** » compilent vers le même nœud. Voir
-        // `EffectCompilationRefusal::TriggerSubjectUnknown` `#sujet` pour la mesure et le chantier
-        // qui le débloque — c'est le pipeline CardAst, pas ce moteur.
-        throw new EffectNotCompilable(
-            EffectCompilationRefusal::TriggerSubjectUnknown,
-            implode('+', array_map(strval(...), $events)),
+        return $this->subject($trigger['subject'] ?? null, $abilityIndex, $listened);
+    }
+
+    /**
+     * **De QUOI le déclenchement parle** — `TriggerNode.subject`, requis depuis le schéma CardAst
+     * 2.150.
+     *
+     * <a id="sujet"></a>
+     * ## Le champ qui a débloqué la tranche, et ce qu'il refuse encore
+     *
+     * Avant lui, « *when you play **me*** » (`Cloud Drake`) et « *when you play a card **with Power
+     * cost 🌈🌈 or more*** » (`Yordle Explorer`) produisaient le même nœud, si bien qu'aucune
+     * capacité déclenchée n'était exécutable sans deviner
+     * (`EffectCompilationRefusal::TriggerSubjectUnknown` `#sujet`). Quatre valeurs d'`object` et
+     * trois de `location` répondent maintenant, et deux d'entre elles restent un refus :
+     *
+     * | Ce que porte le sujet | Ici |
+     * |---|---|
+     * | `object: self`, `location: any` | accepté — la Play Effect de la 383.4.a |
+     * | `object: any`, `location: any` | accepté — aucune restriction, et l'artefact le dit |
+     * | `location: here` | accepté — la localité de la 359.3.f.1 |
+     * | `object: filtered` | accepté **si le filtre est évaluable**, voir `filter()` |
+     * | `unrecorded` (objet **ou** lieu) | refusé — la grammaire a consommé une restriction sans la représenter |
+     *
+     * **`unrecorded` est le seul refus qui ne soit pas une limite de ce moteur** : c'est un trou de
+     * grammaire, tarifé dans `report-gaps` (site `TriggerClauseParser::subjectRestriction`). Le
+     * distinguer d'`any` est toute la raison d'être du champ — sans lui, une restriction perdue et
+     * une absence de restriction s'écrivaient pareil, et les croire faisait piocher `Cloud Drake` à
+     * chaque carte jouée.
+     *
+     * @param list<GameEvent> $events
+     *
+     * @throws EffectNotCompilable
+     */
+    private function subject(mixed $subject, int $abilityIndex, array $events): TriggerListener
+    {
+        if (!is_array($subject)) {
+            // Un artefact d'avant le schéma 2.150. `null` et « aucune restriction » s'y écrivaient
+            // pareil, ce qui est précisément ce que le champ existe pour distinguer.
+            throw new EffectNotCompilable(EffectCompilationRefusal::TriggerSubjectUnknown, 'no_subject');
+        }
+
+        $rawObject = $subject['object'] ?? null;
+        $rawLocation = $subject['location'] ?? null;
+        $object = is_string($rawObject) ? $rawObject : TriggerSubject::OBJECT_UNRECORDED;
+        $location = is_string($rawLocation) ? $rawLocation : TriggerSubject::LOCATION_UNRECORDED;
+
+        if ($object === TriggerSubject::OBJECT_UNRECORDED || $location === TriggerSubject::LOCATION_UNRECORDED) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TriggerSubjectUnknown,
+                $object . '/' . $location,
+            );
+        }
+
+        if (!in_array($location, [TriggerSubject::LOCATION_ANY, TriggerSubject::LOCATION_HERE], true)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'location:' . $location);
+        }
+
+        if ($object === TriggerSubject::OBJECT_SELF || $object === TriggerSubject::OBJECT_ANY) {
+            return new TriggerListener($abilityIndex, $events, self::CONTROLLER_ROLE, $object, $location);
+        }
+
+        if ($object !== TriggerSubject::OBJECT_FILTERED) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'object:' . $object);
+        }
+
+        [$cardTypeIds, $statFloors] = $this->filter($subject['filter'] ?? null);
+
+        return new TriggerListener(
+            $abilityIndex,
+            $events,
+            self::CONTROLLER_ROLE,
+            $object,
+            $location,
+            $cardTypeIds,
+            $statFloors,
         );
     }
 
     /**
-     * L'effet d'une capacité déclenchée — les mêmes règles que celui d'un sort (383.3 la place sur
-     * la Chain « *like an Activated Ability* », et la 340.1 l'exécute pareil).
+     * Le filtre d'un `object: filtered`, **ou un refus nommé pour chaque champ non honoré**.
      *
-     * @param array<string, mixed> $ability
+     * <a id="filtre"></a>
+     * ## Deux champs évalués, et la discipline qui décide lesquels
      *
-     * @return list<EffectStep>
+     * C'est celle d'`UNREPRESENTED_FIELDS` (`#tout-ou-rien`) appliquée au sujet : **un champ non
+     * nul que ce moteur n'évalue pas fait refuser la carte**, jamais « on ignore ce qu'on ne sait
+     * pas lire ». Le recensement du corpus est ce qui a fixé la liste — sur les dix déclenchements
+     * `filtered` qui passent tous les autres contrôles, les champs employés sont `cardTypeIds` (9),
+     * `namedConditions` (5 : `is_mighty`, `is_token`), `statComparisons` (3) et `excludes` (2).
+     *
+     * Deux sont évalués, les deux autres refusés par leur nom :
+     *
+     * | Champ | Ici | Pourquoi |
+     * |---|---|---|
+     * | `cardTypeIds` | évalué | la classification du corpus, que le plateau porte déjà |
+     * | `statComparisons` | évalué pour `energy_cost`/`power_cost` en `>=` | un coût **imprimé**, donc une lecture du corpus et non du plateau |
+     * | `namedConditions` | refusé | `is_mighty` est un fait de plateau (142) que rien ne suit ici |
+     * | `excludes` | refusé | « une unité **autre que moi** » : lisible, et aucune des deux cartes concernées n'a d'effet exécutable de toute façon |
+     *
+     * `determiner` est contrôlé plutôt que supposé : les dix cas du corpus disent tous `a`, et un
+     * `each`/`the` dirait autre chose de la quantité.
+     *
+     * @return array{list<string>, array<string, int>}
      *
      * @throws EffectNotCompilable
      */
-    private function fromTriggered(array $ability): array
+    private function filter(mixed $filter): array
     {
-        return $this->flatten($ability['effect'] ?? null);
+        if (!is_array($filter)) {
+            // `TriggerSubject::filteredByConditions()` — la restriction vit dans `filters[]`, que
+            // le contrôle du dessus a déjà refusée. Écrit quand même : un `filtered` sans filtre
+            // qui arriverait ici serait un sujet qui promet une restriction et n'en porte aucune.
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'filter:none');
+        }
+
+        foreach (['bindingId', 'quantity', 'zone', 'reference'] as $field) {
+            if (($filter[$field] ?? null) !== null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'filter.' . $field);
+            }
+        }
+
+        if (($filter['determiner'] ?? null) !== self::SUPPORTED_DETERMINER) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'determiner:' . (is_string($filter['determiner'] ?? null) ? $filter['determiner'] : 'none'),
+            );
+        }
+
+        $inner = is_array($filter['filter'] ?? null) ? $filter['filter'] : [];
+
+        foreach ($inner as $field => $value) {
+            if (($value === null || $value === []) || in_array($field, self::EVALUATED_FILTER_FIELDS, true)) {
+                continue;
+            }
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filter.' . (is_string($field) ? $field : 'malformed'),
+            );
+        }
+
+        $types = is_array($inner['cardTypeIds'] ?? null) ? $inner['cardTypeIds'] : [];
+        $comparisons = is_array($inner['statComparisons'] ?? null) ? $inner['statComparisons'] : [];
+
+        return [array_values(array_map(strval(...), $types)), $this->statFloors($comparisons)];
+    }
+
+    /**
+     * `statComparisons` → `stat => minimum`, ou un refus nommé.
+     *
+     * Une seule forme est honorée, et c'est celle que les trois cas du corpus écrivent : le coût
+     * **imprimé** de l'objet, comparé à une constante par un `>=`. `Lady of Luminosity - Starter`
+     * dit « a spell with Energy cost 5 or more », `Yordle Explorer` « a card with Power cost 🌈🌈 or
+     * more » — la 383 les évalue sur ce qui a déclenché, d'où le `reference.role: filtered_object`
+     * qui est contrôlé et non supposé : un `stat_ref` portant sur autre chose parlerait d'une autre
+     * carte.
+     *
+     * **Deux comparaisons sur la même statistique sont refusées plutôt que fusionnées** : garder la
+     * plus contraignante serait une décision que rien n'autorise, et aucune carte n'en porte.
+     *
+     * @param array<mixed> $comparisons
+     *
+     * @return array<string, int>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function statFloors(array $comparisons): array
+    {
+        $floors = [];
+
+        foreach ($comparisons as $comparison) {
+            if (!is_array($comparison) || ($comparison['kind'] ?? null) !== 'comparison') {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'comparison:malformed');
+            }
+
+            $operator = $comparison['operator'] ?? null;
+            if ($operator !== self::SUPPORTED_OPERATOR) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedTrigger,
+                    'operator:' . (is_string($operator) ? $operator : 'none'),
+                );
+            }
+
+            $left = is_array($comparison['left'] ?? null) ? $comparison['left'] : [];
+            $stat = is_string($left['stat'] ?? null) ? $left['stat'] : 'none';
+
+            if (($left['kind'] ?? null) !== 'stat_ref' || !in_array($stat, self::COMPARABLE_STATS, true)) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'stat:' . $stat);
+            }
+
+            if (($left['aggregation'] ?? null) !== null
+                || ($left['of']['reference']['role'] ?? null) !== self::FILTERED_OBJECT_ROLE) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'stat_of:' . $stat);
+            }
+
+            $right = is_array($comparison['right'] ?? null) ? $comparison['right'] : [];
+            $threshold = $right['amount'] ?? null;
+            if (($right['kind'] ?? null) !== 'constant' || !is_int($threshold)) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'threshold:' . $stat);
+            }
+
+            if (array_key_exists($stat, $floors)) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'stat_twice:' . $stat);
+            }
+
+            $floors[$stat] = $threshold;
+        }
+
+        return $floors;
     }
 
     /**

@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
+use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 
 /**
  * Faire avancer une partie **d'un pas**, et rendre la main.
@@ -85,6 +86,7 @@ final readonly class RiftboundAdvanceSession
         private SessionDecisionRecorder $decisions,
         private RiftboundPaymentActions $paymentActions,
         private RiftboundPlayCardAction $playCard,
+        private RiftboundTriggerDetector $triggers,
         private PaymentPolicy $paymentPolicy = new MostRunesReadyPolicy(),
         private ReactionPolicy $reactionPolicy = new PassAlwaysPolicy(),
     ) {
@@ -106,6 +108,14 @@ final readonly class RiftboundAdvanceSession
             $seatRow = $this->cpuSeat($session, $mulliganSeat);
 
             return $seatRow === null ? null : $this->mulligan($session, $board, $mulliganSeat, $seatRow);
+        }
+
+        // 337.3 — **avant toute résolution** : « if there are still Pending Items, return to step
+        // 1 ». Une capacité déclenchée est Pending et n'attend personne (`#declenchements`), donc
+        // c'est ici que le moteur la finalise, et la fenêtre de la 359.3.c s'ouvre ensuite.
+        $finalized = $this->playCard->pendingAbility($board);
+        if ($finalized !== null) {
+            return $this->engineStep($session, $board, $finalized);
         }
 
         // 339.1/340 — tout le monde a passé : la Chain doit résoudre, et c'est le moteur qui le
@@ -151,7 +161,23 @@ final readonly class RiftboundAdvanceSession
      */
     private function resolveChain(GameSession $session, Boardgame $board): AdvancedStep
     {
-        $outcome = $this->playCard->resolve($board);
+        return $this->engineStep($session, $board, $this->playCard->resolve($board));
+    }
+
+    /**
+     * Un pas que le moteur fait seul sur la Chain — **aucune ligne de journal**, comme toute tâche
+     * imposée : personne n'a choisi de finaliser une capacité ni de résoudre.
+     *
+     * <a id="declenchements"></a>
+     * **La détection tourne ici aussi, et c'est ce qui rend les chaînes de déclenchements
+     * possibles** : une capacité qui résout peut produire un fait qu'une autre écoute. Aucune du
+     * corpus d'aujourd'hui ne le fait — `draw` n'émet rien — et l'appel est écrit quand même,
+     * parce qu'un pas qui n'en drainerait pas la file laisserait l'événement mourir en silence,
+     * ce qui est précisément le défaut que cette tranche existe pour rendre impossible.
+     */
+    private function engineStep(GameSession $session, Boardgame $board, TurnTaskOutcome $outcome): AdvancedStep
+    {
+        $triggered = $this->triggers->detect($board);
         $snapshot = $this->writer->write($session, $board);
         $this->writer->commit($session, $board);
 
@@ -165,6 +191,7 @@ final readonly class RiftboundAdvanceSession
                 'phase' => $outcome->phase->value,
                 'step' => $outcome->step?->value,
                 ...$outcome->detail,
+                ...($triggered === [] ? [] : ['triggered' => $triggered]),
             ],
         );
     }
@@ -234,6 +261,11 @@ final readonly class RiftboundAdvanceSession
         }
 
         $outcome = $this->playCard->pay($board, $seat, $this->paymentPolicy->choose($options), $base);
+        // Un drain qui ne trouve rien aujourd'hui, et qui est écrit quand même : `card_played` a
+        // été émis au pas précédent (celui du `play:`) et déjà lu là-bas. Il est ici parce qu'un
+        // pas qui ne draine pas la file laisse mourir en silence tout ce que son travail émettra —
+        // et payer un coût finira par en émettre (`PlayCard` `#337-2`).
+        $triggered = $this->triggers->detect($board);
         $snapshot = $this->writer->write($session, $board);
 
         $this->decisions->record($session, $snapshot, new RecordedDecision(
@@ -255,7 +287,7 @@ final readonly class RiftboundAdvanceSession
             rule: $outcome->rule,
             seatIndex: $seat,
             decidedBy: $this->paymentPolicy->name(),
-            detail: $outcome->detail,
+            detail: [...$outcome->detail, ...($triggered === [] ? [] : ['triggered' => $triggered])],
         );
     }
 
@@ -311,6 +343,11 @@ final readonly class RiftboundAdvanceSession
     private function task(GameSession $session, Boardgame $board, TurnTaskId $task): AdvancedStep
     {
         $outcome = $this->engine->perform($board, $task);
+        // **Après le travail de la tâche, avant son snapshot** (`RiftboundTriggerDetector`
+        // `#quand`). Le Scoring Step est celui qui compte : c'est là que la 469.2 émet ses `held`,
+        // et c'est le seul fait de ce moteur qui se produise tout seul, chaque tour, sans que
+        // personne joue quoi que ce soit.
+        $triggered = $this->triggers->detect($board);
         $snapshot = $this->writer->write($session, $board);
         $this->writer->commit($session, $board);
 
@@ -326,6 +363,8 @@ final readonly class RiftboundAdvanceSession
                 'phase' => $outcome->phase->value,
                 'step' => $outcome->step?->value,
                 ...$outcome->detail,
+                // Narration, jamais une action rejouable : personne n'a décidé ce départ (§50).
+                ...($triggered === [] ? [] : ['triggered' => $triggered]),
             ],
             endsTurn: $outcome->endsTurn,
         );

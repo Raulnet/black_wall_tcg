@@ -389,6 +389,33 @@ final class RiftboundTurnEngineTest extends TestCase
         self::assertNull($engine->outstanding($game), 'la Chain n’est pas une tâche du tour');
     }
 
+    /**
+     * **383.3 — une capacité déclenchée en attente n'attend personne** (`awaitedSeat()` `#capacite`).
+     *
+     * C'est la seule exception à la 337.1, et elle vient de ce que la règle demande vraiment : son
+     * contrôleur doit « *complete the steps of playing it* », et une capacité posée par la 383.3
+     * n'en a aucune — ni coût, ni choix. Rendre son contrôleur ferait attendre la partie sur une
+     * question que personne ne lui a posée, indéfiniment, sans qu'une ligne ne plante.
+     *
+     * Le contraste tient dans la même méthode : le même item, sans son rang de capacité, **est**
+     * une carte, et sa Pending-ité est bien un devoir (444).
+     */
+    public function test_a_pending_triggered_ability_awaits_the_engine_and_not_its_controller(): void
+    {
+        $game = $this->mainPhase($this->board());
+        $engine = $this->engine();
+
+        $game->pushChainItem(new ChainItem('i-drake', 1, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        self::assertNull($engine->awaitedSeat($game), 'rule 383.3 : rien à demander à son contrôleur');
+        self::assertNull($engine->outstanding($game), 'rule 336 : une Chain existe');
+
+        $card = $this->mainPhase($this->board());
+        $card->pushChainItem(new ChainItem('i-unit', 1, ChainItemKind::Permanent));
+
+        self::assertSame(1, $engine->awaitedSeat($card), 'rules 337.1 / 444 : une carte, elle, doit être payée');
+    }
+
     /** 339.1 — tous ont passé : la Chain n'attend plus un siège mais le moteur, qui doit résoudre. */
     public function test_a_chain_nobody_holds_priority_on_awaits_the_engine(): void
     {

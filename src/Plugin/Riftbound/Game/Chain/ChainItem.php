@@ -46,6 +46,7 @@ final class ChainItem implements \JsonSerializable
      * @param string $instanceId la carte jouée, ou la **source** de la capacité activée — voir le docblock `#zone`
      * @param int $controllerIndex 337.1 : c'est lui qui doit finir de jouer l'item, et 337.4/340.4 lui rendent Priority
      * @param array<string, mixed> $choices 355 — les choix faits à l'étape 2, immuables ensuite (355.15)
+     * @param int|null $sourceAbilityIndex **laquelle** des capacités de la source, ou `null` si l'item EST une carte — voir `#quelle-capacite`
      */
     public function __construct(
         public readonly string $instanceId,
@@ -53,7 +54,27 @@ final class ChainItem implements \JsonSerializable
         public readonly ChainItemKind $kind,
         private ChainItemStatus $status = ChainItemStatus::Pending,
         private array $choices = [],
+        public readonly ?int $sourceAbilityIndex = null,
     ) {
+    }
+
+    /**
+     * <a id="devoir"></a>
+     * **Cet item attend-il quelque chose de son contrôleur** (337.1), ou du moteur seul ?
+     *
+     * La 337.1 fait finir de jouer le plus ancien item Pending à son contrôleur — et « finir de le
+     * jouer » veut dire les étapes du Process of Play : payer (357), choisir (355). Une capacité
+     * **déclenchée** n'en a aucune : la 383.3 la pose sur la Chain toute faite, sans coût
+     * (383.3.b ne s'applique qu'à un coût écrit dans son texte, qu'aucune capacité de cette
+     * tranche ne porte) et sans « you may » (383.3.a, refusé à la compilation).
+     *
+     * Conséquence, et c'est ce qui la rend nécessaire : `RiftboundTurnEngine::awaitedSeat()` doit
+     * répondre « personne » sur un Pending de ce genre, sinon la partie attendrait indéfiniment un
+     * siège auquel elle n'a aucune question à poser.
+     */
+    public function awaitsItsController(): bool
+    {
+        return $this->sourceAbilityIndex === null;
     }
 
     /**
@@ -122,7 +143,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>}
+     * @return array{instanceId: string, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null}
      */
     public function jsonSerialize(): array
     {
@@ -134,6 +155,9 @@ final class ChainItem implements \JsonSerializable
             // Un objet et non une liste : les clefs sont celles de la 355, et un item qui n'a fait
             // aucun choix en porte zéro plutôt qu'un tableau de nulls.
             'choices' => $this->choices,
+            // Voir `#quelle-capacite` : `null` dit « cet item est une carte », ce qui est une
+            // information et non une absence.
+            'sourceAbilityIndex' => $this->sourceAbilityIndex,
         ];
     }
 
@@ -150,6 +174,10 @@ final class ChainItem implements \JsonSerializable
             // Absent d'un état 1.7, et vide en est la lecture exacte : aucun item n'y a jamais été
             // posé, la Chain n'ayant pas eu de producteur avant cette tranche.
             choices: is_array($data['choices'] ?? null) ? $data['choices'] : [],
+            // Absent d'un état 1.9, et `null` en est la lecture EXACTE et non un défaut : aucun
+            // 1.9 ne peut porter autre chose, une capacité déclenchée n'ayant aucun chemin vers la
+            // Chain avant cette tranche (`EffectCompilationRefusal::TriggerSubjectUnknown`).
+            sourceAbilityIndex: isset($data['sourceAbilityIndex']) ? (int) $data['sourceAbilityIndex'] : null,
         );
     }
 }

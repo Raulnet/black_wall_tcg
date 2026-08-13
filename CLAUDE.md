@@ -293,8 +293,11 @@ make kpi-coverage
 # celui-ci ce que le moteur perd en SORTANT — un artefact peut être parfait et le moteur ne rien
 # savoir en faire. Chaque carte passe par le compilateur que `RiftboundPlayableCards` interroge
 # avant d'offrir une carte, donc une carte comptée jouable ici est une carte que le moteur jouera.
-# Aujourd'hui : 9 cartes sur 1 180 (6 unités, 3 sorts), et 1 147 refus groupés par motif. Le
-# nombre doit DESCENDRE, et un motif ne se supprime jamais pour rendre le rapport vert.
+# Aujourd'hui : 11 cartes sur 1 180 (8 unités, 3 sorts), et 1 143 refus groupés par motif. Le
+# nombre de refus doit DESCENDRE, et un motif ne se supprime jamais pour rendre le rapport vert.
+# La couverture ne dit PAS tout ce que le moteur sait faire : depuis les Triggered Abilities,
+# quatre cartes ÉCOUTENT, dont deux (un battlefield, une Legend) ne sont jamais jouables — elles
+# arrivent en jeu par le montage. « Jouable » et « exécutable » ne sont plus le même compte.
 # `--refusal=targeting_effect` sort les 24 cartes qu'un producteur de cibles ouvrirait d'un coup,
 # sans un handler de plus — les quatre concernés sont déjà écrits.
 php bin/console riftbound:effects:coverage

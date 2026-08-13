@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
@@ -27,6 +28,7 @@ use App\Plugin\Riftbound\Game\Play\PaymentSource;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
@@ -208,6 +210,78 @@ final class PlayCardTest extends TestCase
     }
 
     /** Le paiement de `$count` runes que le solveur produit — le même code que la partie réelle. */
+    /**
+     * **419.1 — jouer une carte, c'est la poser sur la Chain**, et l'événement a lieu là.
+     *
+     * Il porte les trois choses que le détecteur compare : le fait, le siège, et **la carte**. Sans
+     * la troisième, « when you play me » et « when you play a card » seraient le même déclenchement.
+     */
+    public function test_playing_a_card_emits_what_it_played_and_for_whom(): void
+    {
+        $game = $this->board(runes: 3);
+
+        $this->playCard()->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+
+        $events = $game->drainEvents();
+        self::assertCount(1, $events);
+        self::assertSame(GameEvent::CardPlayed, $events[0]->event);
+        self::assertSame(0, $events[0]->seatIndex);
+        self::assertSame('p0:unit:0', $events[0]->sourceInstanceId, 'rule 383.4.a : à QUOI c’est arrivé');
+    }
+
+    /**
+     * **337.2 — « *that item* resolves immediately », et pas le plus récent.**
+     *
+     * <a id="au-dessus"></a>
+     * Le cas qui l'a rendu observable : la 444 arrête le pas entre `begin()` et `complete()` quand
+     * plusieurs paiements couvrent le coût, et un déclenchement détecté pendant cette pause se pose
+     * **au-dessus** de la carte qui attend encore. `resolve()` (340.1, LIFO) aurait alors retiré la
+     * capacité en croyant retirer l'unité — sans qu'une seule ligne ne plante, l'unité arrivant
+     * quand même sur le plateau et la capacité disparaissant en silence.
+     *
+     * Le test le prouve en construisant exactement cette Chain à la main.
+     */
+    public function test_a_unit_resolves_itself_even_with_a_triggered_ability_stacked_on_top(): void
+    {
+        $game = $this->board(runes: 3);
+        $play = $this->playCard();
+
+        $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+
+        // 383.3 — la capacité détectée pendant que la carte attend son paiement.
+        $ability = new ChainItem('p0:autre', 0, ChainItemKind::Ability, sourceAbilityIndex: 0);
+        $game->pushChainItem($ability);
+
+        $card = $play->complete($game, 0, new CardCost(3, 0), $this->payWith($game, 3));
+
+        self::assertNotNull($card);
+        self::assertSame(ZoneId::Base, $card->zone(), 'rule 359.2.c : l’unité est bien entrée');
+        self::assertSame(
+            [$ability],
+            $game->chain()->items(),
+            'rule 337.2 : c’est l’UNITÉ qui a quitté la Chain, pas la capacité posée au-dessus',
+        );
+    }
+
+    /**
+     * **383.3 / 400 — une capacité résout sans qu'aucune carte ne bouge.**
+     *
+     * `resolveTopItem()` rend `null` : sa source est restée là où elle était, et rien n'est parti
+     * au Trash. Un appelant qui attendrait une carte irait la chercher là où elle n'est pas.
+     */
+    public function test_resolving_a_triggered_ability_moves_no_card_at_all(): void
+    {
+        $game = $this->board(runes: 3);
+        $game->pushChainItem(new ChainItem('p0:unit:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 1));
+
+        $card = $this->playCard()->resolveTopItem($game, null);
+
+        self::assertNull($card, 'rule 383.3 : la source ne change pas de zone');
+        self::assertTrue($game->chainIsEmpty(), 'rule 340.1');
+        self::assertSame(0, $game->player(0)->trash->count(), 'rule 359.3.d ne s’applique pas à une capacité');
+        self::assertSame(1, $game->player(0)->hand->count(), 'la carte source n’a pas bougé non plus');
+    }
+
     private function payWith(Boardgame $game, int $count): PaymentOption
     {
         $sources = [];

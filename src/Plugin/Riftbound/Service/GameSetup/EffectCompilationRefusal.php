@@ -87,10 +87,13 @@ enum EffectCompilationRefusal: string
     /**
      * La **condition** d'un déclenchement (383.2) est d'une forme que ce moteur n'évalue pas.
      *
-     * Il n'en évalue qu'une : « cet événement est-il arrivé à ce siège ». Le détail nomme ce qui a
-     * bloqué — `condition` (la clause supplémentaire de la 383.2.a.1, « *if I'm at a battlefield* »),
-     * `filters` (une restriction sur ce qui a déclenché), `logic` (une combinaison d'événements),
-     * ou `role:...` pour une référence autre que `controller`.
+     * Il en évalue trois : l'événement, le siège, et le **sujet** (`RiftboundEffectCompiler`
+     * `#sujet`). Le détail nomme ce qui a bloqué — `condition` (la clause supplémentaire de la
+     * 383.2.a.1, « *if I'm at a battlefield* »), `filters` (une restriction portée par le nœud
+     * plutôt que par le sujet), `logic` (une combinaison d'événements), `role:...` pour une
+     * référence autre que `controller`, et depuis la tranche 2 les champs d'un sujet **filtré** que
+     * ce moteur n'évalue pas : `filter.namedConditions`, `filter.excludes`, `determiner:…`,
+     * `operator:…`, `stat:…`.
      *
      * **Distinct de `UnemittedEvent` exprès** : ici la condition est trop riche, là l'événement
      * n'arrive jamais. Deux travaux différents, deux compteurs.
@@ -116,31 +119,31 @@ enum EffectCompilationRefusal: string
      *
      * `Cloud Drake` (ven-048-166) dit « *When you play **me**, draw 1* » et `Yordle Explorer`
      * (sfd-100-221) dit « *When you play a card **with Power cost 🌈🌈 or more**, draw 1* ». Leurs
-     * nœuds `triggered` sont **identiques au byte près** — mêmes `events`, même `reference`,
+     * nœuds `triggered` étaient **identiques au byte près** — mêmes `events`, même `reference`,
      * `filters: []` pour les deux — avec zéro diagnostic et un `_unparsedContext` vide.
      *
-     * Un moteur qui les croirait ferait piocher `Cloud Drake` à **chaque** carte jouée par son
+     * Un moteur qui les croyait faisait piocher `Cloud Drake` à **chaque** carte jouée par son
      * contrôleur, pour toujours, au lieu d'une fois en entrant sur le plateau.
      *
-     * ## Ce n'est pas un cas isolé
+     * <a id="plus-total"></a>
+     * ## Le refus était total ; il ne l'est plus, et ce qu'il reste est le vrai trou
      *
-     * Mesuré sur le corpus : **380 déclenchements sur les 520** dont `filters` est vide portent une
-     * restriction dans leur texte que le nœud ne représente pas — 171 « *When I …* »
-     * (auto-référence), 147 « *When you play me* » (une **Play Effect** de la 383.4.a), 44 « *here* »
-     * (localité), 13 « *When you play this* », 5 filtres de coût.
+     * Le schéma CardAst 2.150 a ajouté `TriggerNode.subject`, **requis**, avec la distinction dont
+     * tout dépendait : `any` (« la clause ne restreint rien, et l'artefact l'affirme ») contre
+     * `unrecorded` (« la grammaire a consommé une restriction sans la représenter »). Les deux
+     * s'écrivaient `filters: []` avant, ce qui rendait le tri impossible autrement qu'à l'estime —
+     * exactement ce que `PROJECT_GUIDELINES.md` interdit au runtime.
      *
-     * ## Pourquoi le refus est total plutôt que sélectif
+     * **Ce motif ne compte donc plus que les artefacts qui l'avouent** : un `object: unrecorded`,
+     * un `location: unrecorded`, ou un artefact antérieur au champ (détail `no_subject`). Il est
+     * passé de **133 cartes à 26** par ce seul changement de grammaire, et les 26 restantes sont
+     * tarifées dans `report-gaps` (site `TriggerClauseParser::subjectRestriction`) : elles se
+     * ferment en écrivant du parseur, pas du moteur.
      *
-     * L'artefact ne distingue pas « aucune restriction » de « une restriction que le parseur n'a pas
-     * enregistrée » : les deux s'écrivent `filters: []`. Trier depuis le **texte** de la carte est
-     * exactement ce que `PROJECT_GUIDELINES.md` interdit au runtime, et trier à l'estime serait pire
-     * que refuser. Tant que le nœud ne porte pas son sujet, aucune capacité déclenchée n'est
-     * exécutable — et le compteur de ce motif est la mesure de ce qu'une correction de grammaire
-     * débloquerait d'un coup.
-     *
-     * **Ce qui le débloque** : `TriggerClauseParser` doit représenter le sujet du déclenchement
-     * (« me », « this », « here », un filtre de carte) dans `trigger`. C'est un chantier du pipeline
-     * CardAst, pas du moteur de partie.
+     * **Ce qui n'est PAS ce motif** : un sujet parfaitement lisible dont ce moteur ne sait pas
+     * évaluer une partie — un `namedConditions: is_mighty`, un `excludes` — est un
+     * `UnsupportedTrigger` nommé par son champ. La frontière est celle des deux compteurs : ici un
+     * trou de pipeline, là une limite de moteur.
      */
     case TriggerSubjectUnknown = 'trigger_subject_unknown';
 

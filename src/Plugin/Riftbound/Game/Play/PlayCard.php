@@ -16,6 +16,8 @@ use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -51,6 +53,23 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * couvrent le coût, c'est un choix du joueur (`AwaitingKind::Pay`), le plateau garde un **Pending
  * Chain Item** dans l'intervalle, et l'état est Closed — ce que la 354.1 dit mot pour mot. Une
  * seule option, ou aucune à choisir : les deux appels se suivent sans qu'un snapshot les sépare.
+ *
+ * <a id="337-2"></a>
+ * ## Deux moments qu'il ne faut pas confondre : jouer, et lire ce que ça a déclenché
+ *
+ * `begin()` **émet** `card_played` (419.1 : jouer une carte, c'est la poser sur la Chain). Rien ne
+ * **lit** cet événement ici : c'est la couche session qui draine la file à la fin du pas, une fois
+ * que `complete()` a fait entrer le permanent sur le plateau — ce que la 383.4.a.2 exige mot pour
+ * mot (« *These Triggered Abilities are put on the Chain as Pending Items **after** the Permanent
+ * these effects correspond to is finalized and enters the board* »).
+ *
+ * **Il reste un cas où les deux moments sont séparés par un snapshot** : quand la 444 demande au
+ * joueur *comment* il paie, le pas s'arrête entre `begin()` et `complete()`, et le déclenchement
+ * détecté à ce moment-là se pose **au-dessus** de la carte qui attend encore. La Chain porte alors
+ * `[carte Pending, capacité Pending]`, et c'est ce qui a rendu la 337.2 observable : elle dit
+ * « *that item* resolves immediately », pas « le plus récent ». `complete()` appelle donc
+ * `resolveImmediate()` et non `resolve()` — sans quoi une unité payée en deux temps ferait quitter
+ * la Chain à la **capacité** en croyant l'y faire quitter à elle-même, sans qu'une ligne ne plante.
  *
  * <a id="avant"></a>
  * ## La 358.5 dit « défaire », et ce moteur vérifie avant
@@ -118,6 +137,12 @@ final readonly class PlayCard
         $item->choose('location', $location->id());
         $game->pushChainItem($item);
 
+        // 419.1 — **jouer une carte, c'est la poser sur la Chain**, et l'événement a donc lieu ici
+        // et pas à la résolution : `Lecturing Yordle` dit « when you play a card », pas « when a
+        // card resolves », donc un sort contré aura bel et bien été joué. Ce que l'événement
+        // déclenche, lui, n'est pas lu avant la fin du pas — voir `#337-2`.
+        $game->emit(new EmittedEvent(GameEvent::CardPlayed, $seatIndex, $instanceId));
+
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::PendingItemAdded);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
 
@@ -168,7 +193,9 @@ final readonly class PlayCard
             return null;
         }
 
-        $this->chain->resolve($game);
+        // 337.2 — « *that item* resolves immediately » : celui qu'on vient de finaliser, et pas le
+        // plus récent. Voir `#337-2`.
+        $this->chain->resolveImmediate($game, $item);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
 
         $card = $this->enterTheBoard($game, $seatIndex, $item);
@@ -198,12 +225,21 @@ final readonly class PlayCard
      * La distinction est vide tant que rien ne change de contrôleur (189), et l'écrire juste coûte
      * un appel.
      *
-     * @param CompiledEffect|null $effect ce que la carte exécute, résolu par le corpus hors de cette
-     *                                    couche ; `null` quand elle n'a rien à exécuter
+     * <a id="capacite"></a>
+     * ## Une capacité résout **sans qu'aucune carte ne bouge**
      *
-     * @return CardInstance la carte, telle qu'elle est arrivée au Trash
+     * La 383.3 pose une Triggered Ability sur la Chain « *like an Activated Ability* », et la 400
+     * en fait un item de plein droit : sa **source** reste où elle est (`ChainItem` `#zone`). Rien
+     * ne part au Trash, rien n'entre sur le plateau — seuls ses effets s'exécutent (340.1). D'où le
+     * `null` rendu, qui n'est pas un échec mais l'absence de carte déplacée.
+     *
+     * @param CompiledEffect|null $effect ce que l'item exécute, résolu par le corpus hors de cette
+     *                                    couche ; `null` quand il n'a rien à exécuter
+     *
+     * @return CardInstance|null la carte telle qu'elle est arrivée au Trash, ou `null` quand l'item
+     *                           était une capacité et qu'aucune carte n'a changé de zone
      */
-    public function resolveTopItem(Boardgame $game, ?CompiledEffect $effect): CardInstance
+    public function resolveTopItem(Boardgame $game, ?CompiledEffect $effect): ?CardInstance
     {
         $item = $game->topChainItem()
             ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
@@ -217,7 +253,8 @@ final readonly class PlayCard
         $this->chain->resolve($game);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
 
-        $card = $this->toTrash($game, $item);
+        // 383.3 / 400 — voir `#capacite` : la source ne quitte pas sa zone.
+        $card = $item->kind === ChainItemKind::Ability ? null : $this->toTrash($game, $item);
 
         // 340.2 — la Chain est vide, on repart en Open State.
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);

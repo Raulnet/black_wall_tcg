@@ -279,12 +279,18 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             return $this->answersItself($session, $mulliganSeat);
         }
 
-        // 339.1/340 — tout le monde a passé, la Chain doit résoudre, et c'est le moteur qui le
-        // fait quels que soient les sièges. **Lu avant les tâches du tour**, comme dans
-        // `RiftboundAdvanceSession::advance()`, et pour la même raison (336) — mais surtout parce
-        // que ni `outstanding()` ni `awaitedSeat()` ne répondent ici : la première se tait tant que
-        // la Chain existe, la seconde parce que plus personne ne détient Priority. Sans cette
-        // ligne, une partie entre deux humains reste bloquée sur un sort que rien ne résout.
+        // 337.3/383.3 puis 339.1/340 — deux pas de Chain que le moteur fait seul, quels que soient
+        // les sièges : finaliser une capacité déclenchée (qui n'attend personne, `ChainItem`
+        // `#devoir`) et résoudre quand tout le monde a passé. **Lus avant les tâches du tour**,
+        // comme dans `RiftboundAdvanceSession::advance()`, et pour la même raison (336) — mais
+        // surtout parce que ni `outstanding()` ni `awaitedSeat()` ne répondent ici : la première se
+        // tait tant que la Chain existe, la seconde parce que personne ne détient Priority. Sans
+        // ces deux lignes, une partie entre deux humains reste bloquée sur un sort que rien ne
+        // résout, ou sur une capacité que rien ne finalise.
+        if ($board->chain()->oldestPending()?->awaitsItsController() === false) {
+            return true;
+        }
+
         if ($this->playCard->readyToResolve($board)) {
             return true;
         }

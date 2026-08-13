@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
  * Rule 469.2 (Hold) as rule 315.2.b.2 makes it outstanding: "The Turn Player Holds all
@@ -25,7 +27,10 @@ use App\Plugin\Riftbound\Game\Boardgame;
  * - **471.1.b's Final Point restrictions do not apply.** 471.1.a.1 is explicit: points gained
  *   from sources that are not Conquer are not beholden to them. A Hold therefore always gains its
  *   point, including the eighth.
- * - **471.2's Score abilities do not trigger.** There is no effects engine to trigger them into.
+ * - **471.2's Score abilities do not trigger**, and that is now the only one of the three still
+ *   true: the Hold itself DOES emit (`GameEvent::Held`, 469.2), so a "when you hold here" ability
+ *   fires. What 471.2 asks for is different — an ability that triggers on the SCORE — and no card
+ *   of the corpus listens for one this engine emits.
  *
  * **It scores nothing today, and that is correct rather than broken.** `RiftboundGameSetup`
  * places both Battlefields uncontrolled (rule 190.2.b), and only Combat establishes Control — so
@@ -53,6 +58,15 @@ final class ScoreHolds
 
             $game->player($turnPlayerIndex)->addPoints(self::POINTS_PER_SCORE);
             $held[] = $battlefield->card->cardId;
+
+            // 469.2 — **un événement par Battlefield tenu, et il dit LEQUEL**. C'est le champ sans
+            // lequel `Grove of the God-Willow` (« when you hold HERE ») partait deux fois, une par
+            // battlefield tenu : la localité de la 359.3.f.1 se compare à cet identifiant-là.
+            $game->emit(new EmittedEvent(
+                GameEvent::Held,
+                $turnPlayerIndex,
+                $battlefield->card->instanceId,
+            ));
         }
 
         if ($held !== []) {

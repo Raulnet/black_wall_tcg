@@ -43,7 +43,7 @@ use App\Plugin\Riftbound\Game\Play\PaymentSource;
  *
  * | Sorte | Combien | Lesquelles |
  * |---|---|---|
- * | Unités | **6** | `Shipyard Skulker`, `Vanguard Sergeant`, `Playful Phantom`, `Mega-Mech`, `Mountain Drake` (aucune capacité) et `Pakaa Cub` (`[Hidden]` seul) |
+ * | Unités | **8** | `Shipyard Skulker`, `Vanguard Sergeant`, `Playful Phantom`, `Mega-Mech`, `Mountain Drake` (aucune capacité), `Pakaa Cub` (`[Hidden]` seul), `Cloud Drake` et `Yordle Explorer` (une capacité **déclenchée**) |
  * | Sorts | **3** | `Progress Day` (« Draw 4 »), `Premonition` (« Draw 3 »), `Consult the Past` (« Draw 2 ») |
  *
  * `Pakaa Cub` est la carte que le changement de critère a fait entrer, et c'est une conséquence
@@ -52,6 +52,18 @@ use App\Plugin\Riftbound\Game\Play\PaymentSource;
  * restent dehors, parce que les leurs agissent bel et bien à l'entrée — `accelerate` est un coût
  * additionnel optionnel (355.1.a), `shield`, `temporary` et `ambush` changent ce qui arrive sur le
  * plateau.
+ *
+ * <a id="declenchees"></a>
+ * **`Cloud Drake` et `Yordle Explorer` sont ce que la tranche 2 a fait entrer, et leur `effect` est
+ * `null`.** Une capacité déclenchée ne s'exécute pas quand sa carte résout (383.3) : `compile()`
+ * répond donc « exécutable, rien à exécuter », exactement comme pour une unité vanilla, et ce que
+ * la capacité fait vit dans `RiftboundEffectCompiler::compileAbility()`. Les additionner ferait
+ * piocher deux fois pour une seule ligne de texte.
+ *
+ * **Une carte peut écouter sans jamais être ici**, et c'est le cas de deux autres :
+ * `Grove of the God-Willow` (un battlefield) et `Lady of Luminosity - Starter` (une Legend) ne se
+ * jouent pas depuis une main. Le garde qui les tient n'est donc pas cette classe mais
+ * `RiftboundEffectCompiler::listeners()` `#ecoute`.
  *
  * **Ces nombres sont mesurés, pas déclarés** : `riftbound:effects:coverage` les recalcule sur tout
  * le corpus, et `RiftboundPlayableCardsTest` les verrouille. Ils doivent bouger visiblement au

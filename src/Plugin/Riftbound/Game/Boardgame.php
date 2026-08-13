@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game;
 
 use App\Plugin\Riftbound\Game\Chain\Chain;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 
@@ -87,8 +88,17 @@ final class Boardgame implements \JsonSerializable
      * is the truthful reading of a stored 1.8 payload rather than a default standing in for an
      * unknown: nothing could deal damage before the Effect Executor existed, and rule 124.1 clears
      * marked damage the moment a card crosses into a Non-Board Zone anyway.
+     *
+     * 1.10 added `sourceAbilityIndex` on every Chain Item (383.3 — see `ChainItem`). Additive, and
+     * `null` is the EXACT reading of a stored 1.9 payload rather than a default: it means "this
+     * item is a card", and no 1.9 payload could carry anything else — a triggered ability had no
+     * way onto the Chain before this slice, the whole family being refused at compile time
+     * (`EffectCompilationRefusal::TriggerSubjectUnknown`).
+     *
+     * **What 1.10 deliberately does NOT add is the event queue.** `$events` below is transient by
+     * contract and absent from both `jsonSerialize()` and `fromArray()`; see the property.
      */
-    public const SCHEMA_VERSION = '1.9';
+    public const SCHEMA_VERSION = '1.10';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -108,6 +118,24 @@ final class Boardgame implements \JsonSerializable
      * `Chain`'s own docblock `#unique`.
      */
     private Chain $chain;
+
+    /**
+     * §50 / 383.2.c — what has just happened, waiting to be read by the trigger detector.
+     *
+     * <a id="transitoire"></a>
+     * **It is never serialized, and that is the whole design.** It appears in neither
+     * `jsonSerialize()` nor `fromArray()`, and `BoardgameSerializationTest` asserts the absence
+     * rather than trusting it: `docs/getdesign.md` §12.12 forbids writing an `events[]` beside the
+     * sequence of snapshots, which already IS a game's stream. An event here is how one step of
+     * the engine talks to itself, not a fact of the match.
+     *
+     * The consequence that makes it safe: `drainEvents()` reads AND empties, so nothing can be
+     * detected twice, and an event that outlived its step would be a bug the queue cannot express
+     * — a fresh `fromArray()` always starts empty.
+     *
+     * @var list<EmittedEvent>
+     */
+    private array $events = [];
 
     /**
      * Rules 312-313 — who may act, and who holds the Showdown's permission.
@@ -497,6 +525,61 @@ final class Boardgame implements \JsonSerializable
         }
 
         return $item;
+    }
+
+    /**
+     * Rule 337.2 — **that item** resolves immediately, and it is not necessarily the top one.
+     *
+     * 340.1's LIFO (`popChainItem()`) is the normal path and stays the normal path. This is the
+     * exception the rule names in so many words: "If, after finalizing the Chain Item, **that
+     * item** is a Unit, Gear, or an ability that Adds resources, **it** resolves immediately". A
+     * Triggered Ability detected while a card was still waiting to be paid for (444) sits ON TOP
+     * of that card, so resolving the top would resolve the wrong item — see `PlayCard` `#337-2`.
+     *
+     * Priority is dropped with the last item for the same reason `popChainItem()` drops it (340.2).
+     */
+    public function removeChainItem(ChainItem $item): ?ChainItem
+    {
+        $removed = $this->chain->remove($item);
+
+        if ($this->chain->isEmpty()) {
+            $this->priority->grantPriorityTo(null);
+        }
+
+        return $removed;
+    }
+
+    /**
+     * §50 — something just happened that a Triggered Ability could be listening for.
+     *
+     * The queue is transient: see `$events` `#transitoire` for why it is never serialized.
+     */
+    public function emit(EmittedEvent $event): void
+    {
+        $this->events[] = $event;
+    }
+
+    /**
+     * Everything emitted since the last drain, **and the queue is emptied by the reading**.
+     *
+     * Reading and emptying are one operation on purpose: two detectors, or one detector called
+     * twice, would otherwise fire the same ability twice, and nothing about the board would say so.
+     *
+     * @return list<EmittedEvent> in emission order — 383.3.d.1 orders the ABILITIES that answer,
+     *                            never the facts that provoked them
+     */
+    public function drainEvents(): array
+    {
+        $events = $this->events;
+        $this->events = [];
+
+        return $events;
+    }
+
+    /** Is anything waiting to be read? Asked by tests and by the serialization guard, not by the engine. */
+    public function hasPendingEvents(): bool
+    {
+        return $this->events !== [];
     }
 
     /**

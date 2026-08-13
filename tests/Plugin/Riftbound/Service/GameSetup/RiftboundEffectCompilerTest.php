@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
@@ -135,22 +136,253 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **Le blocage de la tranche 2, verrouillé par un test** — voir
-     * `EffectCompilationRefusal::TriggerSubjectUnknown` `#sujet`.
+     * **Le test sentinelle de la tranche, reformulé parce que son nom mentait désormais.**
      *
-     * Un déclenchement parfaitement formé, dont l'effet compile, est refusé quand même : l'artefact
-     * ne dit pas de QUOI il parle. `Cloud Drake` (« *when you play **me*** ») et `Yordle Explorer`
-     * (« *when you play a card **with Power cost 🌈🌈 or more*** ») produisent le même nœud, donc
-     * accepter celui-ci ferait piocher le premier à chaque carte jouée.
+     * Il s'appelait `..._while_the_artifact_does_not_carry_its_subject` et attendait un refus sur
+     * un déclenchement parfaitement formé : c'était le blocage de la tranche 2, et
+     * `docs/tasks/task-04` annonçait qu'il rougirait le jour où la grammaire porterait le sujet.
+     * Il a rougi le 2026-08-13 (schéma CardAst 2.150), et ce qu'il vérifie maintenant est ce qui
+     * reste vrai : **un artefact d'avant ce champ est refusé**, parce qu'on ne peut pas distinguer
+     * « aucune restriction » d'« une restriction que le parseur n'a pas enregistrée ».
      *
-     * **Ce test est là pour rougir le jour où la grammaire portera le sujet** : ce sera le signal
-     * que la tranche 2 peut reprendre.
+     * Le détail change avec lui — `no_subject` et non plus la liste des événements — et c'est le
+     * point : le motif ne dit plus « aucun déclenchement n'est lisible », il dit « celui-ci vient
+     * d'un artefact périmé ».
      */
-    public function test_a_trigger_is_refused_while_the_artifact_does_not_carry_its_subject(): void
+    public function test_a_trigger_from_an_artifact_older_than_the_subject_field_is_refused(): void
     {
         $this->artifact('trig', [$this->triggered('card_played', $this->action('draw', 1))]);
 
-        $this->assertRefused('trig', EffectCompilationRefusal::TriggerSubjectUnknown, 'card_played');
+        $this->assertRefused('trig', EffectCompilationRefusal::TriggerSubjectUnknown, 'no_subject');
+    }
+
+    /**
+     * **383.4.a — « when you play *me* » compile, et c'est ce qui débloque `Cloud Drake`.**
+     *
+     * L'assertion qui compte n'est pas qu'il compile mais **ce qu'il rend** : un `TriggerListener`
+     * qui exige la source (`requiresTheSource()`), sans quoi le détecteur le ferait partir à chaque
+     * carte jouée par son contrôleur — le défaut exact que le champ `subject` existe pour empêcher.
+     */
+    public function test_a_self_subject_yields_a_listener_that_requires_its_own_source(): void
+    {
+        $this->artifact('self', [$this->triggeredOn(
+            'card_played',
+            ['object' => 'self', 'filter' => null, 'location' => 'any'],
+            $this->action('draw', 1),
+        )]);
+
+        self::assertTrue($this->compiler()->compile('self')->isExecutable);
+
+        $listeners = $this->compiler()->listeners('self');
+        self::assertCount(1, $listeners);
+        self::assertSame(0, $listeners[0]->abilityIndex);
+        self::assertSame([GameEvent::CardPlayed], $listeners[0]->events);
+        self::assertTrue($listeners[0]->requiresTheSource(), 'rule 383.4.a');
+        self::assertFalse($listeners[0]->filtersTheObject());
+    }
+
+    /**
+     * **359.3.f.1 — « here » exige lui aussi que le fait soit arrivé à cette source.**
+     *
+     * C'est ce qui a corrigé `Grove of the God-Willow`, qui partait deux fois : une par battlefield
+     * tenu, faute que le nœud porte sa localité.
+     */
+    public function test_a_here_location_yields_a_listener_that_requires_its_own_source(): void
+    {
+        $this->artifact('here', [$this->triggeredOn(
+            'held',
+            ['object' => 'any', 'filter' => null, 'location' => 'here'],
+            $this->action('draw', 1),
+        )]);
+
+        $listeners = $this->compiler()->listeners('here');
+        self::assertCount(1, $listeners);
+        self::assertTrue($listeners[0]->requiresTheSource(), 'rule 359.3.f.1');
+    }
+
+    /** Aucune restriction, et l'artefact le dit explicitement : la capacité part sur tout. */
+    public function test_an_unrestricted_subject_yields_a_listener_that_requires_nothing(): void
+    {
+        $this->artifact('any', [$this->triggeredOn(
+            'held',
+            ['object' => 'any', 'filter' => null, 'location' => 'any'],
+            $this->action('draw', 1),
+        )]);
+
+        $listeners = $this->compiler()->listeners('any');
+        self::assertCount(1, $listeners);
+        self::assertFalse($listeners[0]->requiresTheSource());
+        self::assertFalse($listeners[0]->filtersTheObject());
+    }
+
+    /**
+     * **`unrecorded` est le refus qui n'est pas une limite de ce moteur** : la grammaire a consommé
+     * une restriction sans la représenter, et elle est tarifée dans `report-gaps`.
+     *
+     * Les deux axes le disent séparément, et le détail les nomme tous les deux : un objet perdu et
+     * un lieu perdu ne se corrigent pas au même endroit du parseur.
+     */
+    public function test_an_unrecorded_subject_is_refused_on_either_axis(): void
+    {
+        $this->artifact('unrecObj', [$this->triggeredOn(
+            'card_played',
+            ['object' => 'unrecorded', 'filter' => null, 'location' => 'unrecorded'],
+            $this->action('draw', 1),
+        )]);
+        $this->assertRefused('unrecObj', EffectCompilationRefusal::TriggerSubjectUnknown, 'unrecorded/unrecorded');
+
+        $this->artifact('unrecLoc', [$this->triggeredOn(
+            'card_played',
+            ['object' => 'any', 'filter' => null, 'location' => 'unrecorded'],
+            $this->action('draw', 1),
+        )]);
+        $this->assertRefused('unrecLoc', EffectCompilationRefusal::TriggerSubjectUnknown, 'any/unrecorded');
+    }
+
+    /**
+     * **Le filtre de `Lady of Luminosity - Starter`, évaluable et donc accepté** : « a spell with
+     * Energy cost 5 or more ».
+     *
+     * Deux champs, et ils reviennent dans le `TriggerListener` sous une forme que le détecteur peut
+     * comparer sans relire un artefact (`TriggerListener` `#pourquoi-typé`).
+     */
+    public function test_an_evaluable_filter_yields_its_types_and_its_floors(): void
+    {
+        $this->artifact('filtered', [$this->triggeredOn(
+            'card_played',
+            $this->filteredSubject(['spell'], ['energy_cost' => 5]),
+            $this->action('draw', 1),
+        )]);
+
+        $listeners = $this->compiler()->listeners('filtered');
+        self::assertCount(1, $listeners);
+        self::assertTrue($listeners[0]->filtersTheObject());
+        self::assertSame(['spell'], $listeners[0]->cardTypeIds);
+        self::assertSame(['energy_cost' => 5], $listeners[0]->statFloors);
+    }
+
+    /**
+     * **Un champ de filtre que ce moteur n'évalue pas fait refuser la carte, en le nommant.**
+     *
+     * C'est la discipline d'`UNREPRESENTED_FIELDS` appliquée au sujet (`#filtre`) : `is_mighty` est
+     * un fait de plateau (142) que rien ne suit ici, et l'ignorer ferait partir la capacité sur
+     * n'importe quelle unité. Trois cartes du corpus en portent un.
+     */
+    public function test_a_filter_field_this_engine_does_not_evaluate_refuses_the_card(): void
+    {
+        $subject = $this->filteredSubject(['unit'], []);
+        $subject['filter']['filter']['namedConditions'] = ['is_mighty'];
+
+        $this->artifact('mighty', [$this->triggeredOn('card_played', $subject, $this->action('draw', 1))]);
+
+        $this->assertRefused('mighty', EffectCompilationRefusal::UnsupportedTrigger, 'filter.namedConditions');
+    }
+
+    /** Un opérateur autre que `>=` dirait autre chose du seuil, et rien ne le devine. */
+    public function test_a_comparison_operator_out_of_scope_is_refused(): void
+    {
+        $subject = $this->filteredSubject(['spell'], ['energy_cost' => 5]);
+        $subject['filter']['filter']['statComparisons'][0]['operator'] = 'less_than';
+
+        $this->artifact('lt', [$this->triggeredOn('card_played', $subject, $this->action('draw', 1))]);
+
+        $this->assertRefused('lt', EffectCompilationRefusal::UnsupportedTrigger, 'operator:less_than');
+    }
+
+    /**
+     * Une statistique qui n'est pas un coût **imprimé** demanderait de lire le plateau, pas le
+     * corpus — `might` bouge en jeu (`#filtre`).
+     */
+    public function test_a_stat_this_engine_cannot_read_from_the_corpus_is_refused(): void
+    {
+        $subject = $this->filteredSubject(['unit'], ['might' => 3]);
+
+        $this->artifact('might', [$this->triggeredOn('card_played', $subject, $this->action('draw', 1))]);
+
+        $this->assertRefused('might', EffectCompilationRefusal::UnsupportedTrigger, 'stat:might');
+    }
+
+    /**
+     * **`listeners()` ne liste que ce qui est intégralement exécutable** — voir `#ecoute`.
+     *
+     * C'est le contrôle qui compte pour un **battlefield** : il n'est jamais joué depuis une main,
+     * donc rien d'autre ne le filtrerait. `Hallowed Tomb` est le cas réel — un déclenchement `held`
+     * parfaitement lisible, sur un effet `conditional` que rien ne sait évaluer.
+     */
+    public function test_a_listener_whose_effect_does_not_compile_is_not_listed(): void
+    {
+        $this->artifact('halfway', [$this->triggeredOn(
+            'held',
+            ['object' => 'any', 'filter' => null, 'location' => 'here'],
+            ['kind' => 'conditional', 'condition' => [], 'then' => null],
+        )]);
+
+        self::assertSame([], $this->compiler()->listeners('halfway'));
+        $this->assertRefused('halfway', EffectCompilationRefusal::UnsupportedNode, 'conditional');
+    }
+
+    /**
+     * **Une carte à moitié comprise n'écoute pas non plus** — le second contrôle de `#ecoute`.
+     *
+     * Le déclenchement est impeccable ; c'est sa **voisine** qui bloque. `Mel, Newly Awakened` est
+     * le cas réel : « when you play me, draw 1 » à côté d'une capacité activée et d'une **static**
+     * que ce moteur ne lit pas. Faire partir la première en ignorant la troisième reviendrait à
+     * affirmer que la static ne la modifie pas, ce que rien ici ne sait.
+     */
+    public function test_a_listener_on_a_card_whose_other_ability_is_not_understood_is_not_listed(): void
+    {
+        $trigger = $this->triggeredOn(
+            'card_played',
+            ['object' => 'self', 'filter' => null, 'location' => 'any'],
+            $this->action('draw', 1),
+        );
+
+        $this->artifact('alone', [$trigger]);
+        self::assertCount(1, $this->compiler()->listeners('alone'), 'seule, elle écoute');
+
+        $this->artifact('mel', [$trigger, ['kind' => 'static', 'effect' => null]]);
+        self::assertSame([], $this->compiler()->listeners('mel'), 'accompagnée d’une static, elle se tait');
+    }
+
+    /**
+     * **383.3 / `compileAbility()` `#une-capacite`** — les pas d'une capacité déclenchée ne sont
+     * PAS ceux de sa carte.
+     *
+     * `Cloud Drake` piocherait deux fois si on les additionnait : une en entrant sur le plateau,
+     * une en tant que capacité. `compile()` rend donc « exécutable, rien à exécuter », et
+     * `compileAbility()` rend le `draw`.
+     */
+    public function test_a_triggered_ability_compiles_apart_from_its_card(): void
+    {
+        $this->artifact('drake', [$this->triggeredOn(
+            'card_played',
+            ['object' => 'self', 'filter' => null, 'location' => 'any'],
+            $this->action('draw', 1),
+        )]);
+
+        $card = $this->compiler()->compile('drake');
+        self::assertTrue($card->isExecutable);
+        self::assertNull($card->effect, 'la carte n’exécute rien en résolvant');
+
+        $ability = $this->compiler()->compileAbility('drake', 0);
+        self::assertTrue($ability->isExecutable);
+        self::assertNotNull($ability->effect);
+        self::assertSame(
+            [ExecutableEffect::Draw],
+            array_map(static fn (object $s): ExecutableEffect => $s->effect, $ability->effect->steps),
+        );
+    }
+
+    /** Un rang qui ne désigne aucune capacité déclenchée est un refus nommé, jamais un effet vide. */
+    public function test_compiling_an_ability_that_is_not_a_trigger_is_refused(): void
+    {
+        $this->artifact('spell', [$this->spellEffect($this->action('draw', 1))]);
+
+        $compilation = $this->compiler()->compileAbility('spell', 0);
+
+        self::assertFalse($compilation->isExecutable);
+        self::assertSame(EffectCompilationRefusal::UnsupportedAbility, $compilation->refusal);
+        self::assertSame('spell#0', $compilation->detail);
     }
 
     /**
@@ -362,7 +594,11 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * Un déclenchement de la forme que le corpus écrit — voir `RiftboundEffectCompiler`.
+     * Un déclenchement **sans** `subject` — la forme d'un artefact antérieur au schéma 2.150.
+     *
+     * Elle reste la forme par défaut des tests qui éprouvent les autres contrôles (événement, rôle,
+     * filtres, condition), tous posés **avant** celui du sujet : ils continuent donc de mesurer ce
+     * qu'ils annoncent. Un déclenchement complet s'écrit avec `triggeredOn()`.
      *
      * @param array<string, mixed> $effect
      *
@@ -381,6 +617,73 @@ final class RiftboundEffectCompilerTest extends TestCase
             ],
             'condition' => null,
             'effect' => $effect,
+        ];
+    }
+
+    /**
+     * Un déclenchement de la forme que le corpus écrit **depuis le schéma 2.150** : avec son sujet.
+     *
+     * @param array<string, mixed> $subject
+     * @param array<string, mixed> $effect
+     *
+     * @return array<string, mixed>
+     */
+    private function triggeredOn(string $event, array $subject, array $effect): array
+    {
+        $ability = $this->triggered($event, $effect);
+        $ability['trigger']['subject'] = $subject;
+
+        return $ability;
+    }
+
+    /**
+     * Le sujet filtré tel que `TriggerSubject::filtered()` l'écrit — un `TargetNode` complet, parce
+     * que le compilateur contrôle aussi ce qui doit y être **nul**.
+     *
+     * @param list<string>       $cardTypeIds
+     * @param array<string, int> $statFloors  `stat => seuil`, comparés en `>=` sur le coût imprimé
+     *
+     * @return array<string, mixed>
+     */
+    private function filteredSubject(array $cardTypeIds, array $statFloors): array
+    {
+        $comparisons = [];
+        foreach ($statFloors as $stat => $floor) {
+            $comparisons[] = [
+                'kind' => 'comparison',
+                'operator' => 'greater_than_or_equal',
+                'left' => [
+                    'kind' => 'stat_ref',
+                    'stat' => $stat,
+                    'of' => ['determiner' => 'self', 'filter' => [], 'reference' => ['role' => 'filtered_object']],
+                    'aggregation' => null,
+                ],
+                'right' => ['kind' => 'constant', 'amount' => $floor],
+            ];
+        }
+
+        return [
+            'object' => 'filtered',
+            'filter' => [
+                'bindingId' => null,
+                'determiner' => 'a',
+                'quantity' => null,
+                'zone' => null,
+                'reference' => null,
+                'filter' => [
+                    'cardTypeIds' => $cardTypeIds,
+                    'tags' => [],
+                    'lacksTags' => [],
+                    'controller' => null,
+                    'namedConditions' => [],
+                    'lacksNamedConditions' => [],
+                    'hasKeywordIds' => [],
+                    'excludes' => null,
+                    'statComparisons' => $comparisons,
+                    'hasNamedTag' => null,
+                ],
+            ],
+            'location' => 'any',
         ];
     }
 

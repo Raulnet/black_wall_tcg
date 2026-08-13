@@ -14,6 +14,8 @@ use App\Plugin\Riftbound\Game\GameMode;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\Step;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
@@ -79,6 +81,78 @@ final class BoardgameSerializationTest extends TestCase
 
         $payload = json_decode(json_encode($rebuilt, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame(Boardgame::SCHEMA_VERSION, $payload['schemaVersion']);
+    }
+
+    /**
+     * **The event queue is NEVER serialized** — `docs/getdesign.md` §12.12, and `Boardgame`
+     * `#transitoire`.
+     *
+     * The rule it enforces is not about size: §12.12 forbids writing an `events[]` beside the
+     * sequence of snapshots, because that sequence already IS a game's stream, and two structures
+     * for one thing drift. This is the only guard, and it has to be asserted rather than trusted —
+     * a field that only a serializer touches is exactly the kind someone adds "for debugging".
+     *
+     * The round trip is the second half of the same claim: a Boardgame reread from a snapshot has
+     * an empty queue, so an event cannot outlive the step that emitted it.
+     */
+    public function testTheEventQueueNeverReachesASnapshot(): void
+    {
+        $game = $this->populatedGame();
+        $game->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'i-hand-0'));
+        $game->emit(new EmittedEvent(GameEvent::Held, 1, 'i-bf-0'));
+
+        self::assertTrue($game->hasPendingEvents());
+
+        $payload = $this->payloadOf($game);
+        $encoded = json_encode($payload, JSON_THROW_ON_ERROR);
+
+        self::assertArrayNotHasKey('events', $payload);
+        self::assertStringNotContainsString('card_played', (string) $encoded, 'no event id anywhere in the state');
+        self::assertStringNotContainsString('"held"', (string) $encoded);
+
+        self::assertFalse($this->roundTrip($game)->hasPendingEvents(), 'an event cannot outlive its step');
+        self::assertTrue($game->hasPendingEvents(), 'serializing is not draining');
+    }
+
+    /**
+     * 383.3 / schema 1.10 — a Chain Item says **which** ability of its source it is, and `null`
+     * says "this item is a card".
+     *
+     * `null` is a reading and not a default, which is why the round trip has to keep both: an item
+     * that lost its index would resolve the first ability of a card that has three.
+     */
+    public function testRoundTripKeepsWhichAbilityAChainItemIs(): void
+    {
+        $game = $this->populatedGame();
+        $game->pushChainItem(new ChainItem('i-legend', 1, ChainItemKind::Ability, sourceAbilityIndex: 2));
+
+        $items = $this->roundTrip($game)->chain()->items();
+
+        self::assertSame(2, $items[count($items) - 1]->sourceAbilityIndex);
+        self::assertFalse($items[count($items) - 1]->awaitsItsController(), 'rule 383.3');
+        self::assertNull($items[0]->sourceAbilityIndex, 'the items already there are cards');
+        self::assertTrue($items[0]->awaitsItsController(), 'rule 337.1');
+    }
+
+    /**
+     * A stored 1.9 payload carries no `sourceAbilityIndex`, and `null` is its EXACT reading: no
+     * triggered ability could reach the Chain before this slice, the whole family being refused at
+     * compile time.
+     */
+    public function testAChainItemWrittenBeforeTheAbilityIndexReadsAsACard(): void
+    {
+        $payload = $this->payloadOf($this->populatedGame());
+        foreach (array_keys($payload['chain']['items']) as $position) {
+            unset($payload['chain']['items'][$position]['sourceAbilityIndex']);
+        }
+
+        $rebuilt = Boardgame::fromArray($payload);
+
+        self::assertNotSame([], $rebuilt->chain()->items());
+        foreach ($rebuilt->chain()->items() as $item) {
+            self::assertNull($item->sourceAbilityIndex);
+            self::assertTrue($item->awaitsItsController());
+        }
     }
 
     /**

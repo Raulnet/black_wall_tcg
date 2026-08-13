@@ -8,19 +8,22 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * **Ce qui arrive dans une partie et qu'une capacité pourrait écouter** (§50, 382) — le vocabulaire
  * fermé des événements que les pas de ce moteur **produisent réellement**.
  *
- * <a id="pas-un-emetteur"></a>
- * ## Ce que cet enum est, et ce qu'il n'est pas
+ * <a id="deux-emetteurs"></a>
+ * ## Deux émetteurs, et deux lecteurs
  *
- * Il n'y a **aucun émetteur** dans ce moteur, et c'est délibéré : rien ne pourrait consommer un
- * événement, puisque aucune capacité déclenchée n'est exécutable (voir
- * `EffectCompilationRefusal::TriggerSubjectUnknown` `#sujet`). Un émetteur écrivant dans une file
- * que personne ne draine serait du code mort, et ce dépôt en refuse ailleurs.
+ * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
+ * ambition : `PlayCard::begin()` émet `card_played` (353/419.1) et `ScoreHolds` émet un `held` par
+ * battlefield tenu (469.2). Ils partent dans la file transitoire de `Boardgame` (`#transitoire`),
+ * que `RiftboundTriggerDetector` draine à la fin de chaque pas.
  *
- * Ce que cet enum sert **aujourd'hui** est une question et une seule, posée par
- * `RiftboundEffectCompiler` : « cette capacité écoute-t-elle quelque chose qui **peut arriver** dans
- * ce moteur ? ». Un `conquered` ne peut pas — il n'y a pas de combat — et la carte est refusée en le
- * disant (`UnemittedEvent`) plutôt qu'acceptée avec une capacité qui ne partirait jamais, en
- * silence. C'est le pire comportement possible, et c'est celui que ce vocabulaire empêche.
+ * L'autre lecteur pose une question différente, et à la compilation : `RiftboundEffectCompiler`
+ * demande « cette capacité écoute-t-elle quelque chose qui **peut arriver** ici ? ». Un `conquered`
+ * ne peut pas — il n'y a pas de combat — et la carte est refusée en le disant (`UnemittedEvent`)
+ * plutôt qu'acceptée avec une capacité qui ne partirait **jamais**, en silence. C'est le pire
+ * comportement possible, et c'est celui que ce vocabulaire empêche.
+ *
+ * **Ajouter un `case` sans son émetteur rendrait donc des cartes jouables et muettes** : le contrat
+ * de cet enum est qu'une valeur qui y figure est une valeur que quelque chose produit.
  *
  * <a id="deux"></a>
  * ## Pourquoi deux valeurs, et lesquelles
@@ -33,10 +36,12 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * morts (task-05), `chosen` attend les cibles (756).
  *
  * <a id="internes"></a>
- * **Le jour où un émetteur existera, ces événements resteront internes** : consommés dans le pas
- * qui les produit, jamais sérialisés, jamais exposés. `docs/getdesign.md` §12.12 interdit d'écrire
- * un `events[]` à côté de la suite des snapshots, qui *est* déjà le flux d'une partie — un
- * événement est le moyen qu'a le moteur de se parler à lui-même, pas un fait de la partie.
+ * **Ces événements sont internes, et le restent** : consommés dans le pas qui les produit, jamais
+ * sérialisés, jamais exposés. `docs/getdesign.md` §12.12 interdit d'écrire un `events[]` à côté de
+ * la suite des snapshots, qui *est* déjà le flux d'une partie — un événement est le moyen qu'a le
+ * moteur de se parler à lui-même, pas un fait de la partie. Ce qu'un pas laisse derrière lui, c'est
+ * l'item de Chain que le déclenchement a posé ; `BoardgameSerializationTest` vérifie que la file,
+ * elle, n'atteint aucun snapshot.
  */
 enum GameEvent: string
 {

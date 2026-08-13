@@ -190,6 +190,36 @@ final readonly class ChainProcess
     }
 
     /**
+     * **337.2 — « *that item* resolves immediately »**, et ce n'est pas forcément le plus récent.
+     *
+     * <a id="pas-le-top"></a>
+     * La 340.1 résout le plus récent item Finalized, et `resolve()` reste ce chemin-là. Celui-ci
+     * est l'exception que la règle nomme mot pour mot : après finalisation, **cet** item résout,
+     * qu'il y en ait ou non un plus récent au-dessus de lui.
+     *
+     * **Ce n'était indiscernable que tant que rien ne posait d'item pendant qu'une carte attendait
+     * son paiement.** Depuis la tranche 2, un déclenchement détecté à la fin du pas où une carte
+     * s'est arrêtée sur la 444 se retrouve **au-dessus** d'elle sur la Chain ; `resolve()` aurait
+     * alors retiré la capacité en croyant retirer l'unité qui vient d'entrer sur le plateau, sans
+     * qu'une seule ligne ne plante. Voir `PlayCard` `#337-2`.
+     *
+     * La 337.3 garde son sens : s'il reste des Pending, Priority ne bouge pas et l'appelant
+     * retourne à l'étape 1.
+     */
+    public function resolveImmediate(Boardgame $game, ChainItem $item): ?ChainItem
+    {
+        $removed = $game->removeChainItem($item);
+
+        // 340.4 — comme `resolve()` : la parole revient au contrôleur du suivant, sauf s'il reste
+        // quelque chose à finaliser (337.3).
+        if (!$game->chainIsEmpty() && $game->chain()->oldestPending() === null) {
+            $game->grantPriorityTo($game->topChainItem()?->controllerIndex);
+        }
+
+        return $removed;
+    }
+
+    /**
      * L'étape 2 est-elle bien celle où l'on se trouve ?
      *
      * **Une `LogicException` et non un refus de règle**, à la différence de tout ce qui refuse une

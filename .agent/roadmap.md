@@ -218,9 +218,16 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
 - [ ] `legalActions` au-delà de la 117, de la 305, de la 164.2 et de la **353** — le reste de la
       liste n'a de sens qu'une fois les cibles et les déclenchements écrits. Ce que la 353 offre
       aujourd'hui est borné par ce que le moteur sait **exécuter** (340.1, `RiftboundEffectCompiler`)
-      et non plus par « la carte n'a aucune capacité » : **neuf cartes sur 1 180**, six unités
+      et non plus par « la carte n'a aucune capacité » : **onze cartes sur 1 180**, huit unités
       (`Shipyard Skulker`, `Vanguard Sergeant`, `Playful Phantom`, `Mega-Mech`, `Mountain Drake`,
-      `Pakaa Cub`) et trois sorts (`Progress Day`, `Premonition`, `Consult the Past`, qui piochent).
+      `Pakaa Cub`, et depuis la tranche 2 `Cloud Drake` et `Yordle Explorer`, qui portent une
+      capacité **déclenchée**) et trois sorts (`Progress Day`, `Premonition`, `Consult the Past`,
+      qui piochent).
+
+      **Écouter n'est pas être jouable, et deux cartes le montrent** : `Grove of the God-Willow` (un
+      battlefield) et `Lady of Luminosity - Starter` (une Legend) font partir leur capacité sans
+      jamais passer par une main — le montage les a posées. Le garde qui les tient n'est donc pas
+      `RiftboundPlayableCards` mais `RiftboundEffectCompiler::listeners()`.
 
       **Le chiffre est mesuré deux fois et jamais déclaré** : `riftbound:effects:coverage`
       (`make effects-coverage`) le recalcule sur tout le corpus, et
@@ -260,8 +267,9 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       - **le Chosen Champion depuis la Champion Zone** : même processus, autre zone d'origine. Rien
         ne manque qu'une seconde zone d'origine dans `PlayCard::begin()` — non écrite faute d'avoir
         été demandée, pas faute de savoir comment ;
-      - **les Deathknell et tout déclenchement d'arrivée** (382, 323.4) : task-04 tranche 2,
-        **bloquée en amont** — voir « Les déclenchements sont bloqués par la grammaire » ci-dessous ;
+      - **les Deathknell** (808, 323.4) : ils écoutent `permanent_killed`, que ce moteur n'émet pas
+        faute de morts (task-05) — 26 cartes sous le motif `unemitted_event`. Les déclenchements
+        d'**arrivée**, eux, sont écrits (383.4.a) ;
       - **les 41 cartes bi-domaine à Power non nul** : le corpus normalisé ne dit pas si `power: 1`
         avec deux domaines veut dire « l'un ou l'autre » ou « un de chaque ». `CardCost::
         isRepresentable()` répond `false` et la carte n'est pas offerte plutôt que jouée sur une
@@ -295,9 +303,14 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       structure à écrire, ce qui était exactement la crainte. Le client redemande un pas tant qu'il
       en revient un — il donne le rythme, jamais la décision.
 
-### Les déclenchements sont bloqués par la grammaire, pas par le moteur (task-04 tranche 2)
+### Les déclenchements ont été bloqués par la grammaire, pas par le moteur (task-04 tranche 2)
 
-**Le CardAst ne dit pas de QUOI un déclenchement parle**, et c'est ce qui arrête la tranche 2.
+> **Refermé le 2026-08-13** : la grammaire a livré `TriggerNode.subject`, puis le moteur a repris.
+> Cette section garde le diagnostic parce qu'il est la meilleure illustration du piège que
+> `docs/CARDAST.md` décrit — structurellement valide, sémantiquement faux, invisible aux trois
+> rapports — et parce que les 26 cartes qui restent refusées le sont encore pour cette raison.
+
+**Le CardAst ne disait pas de QUOI un déclenchement parle**, et c'est ce qui a arrêté la tranche 2.
 `Cloud Drake` (« *when you play **me*** ») et `Yordle Explorer` (« *when you play a card **with
 Power cost 🌈🌈 or more*** ») produisent des nœuds `triggered` **identiques au byte près**, avec zéro
 diagnostic et `_unparsedContext` vide. Les croire ferait piocher le premier à chaque carte jouée au
@@ -331,15 +344,35 @@ nœud ne représente pas — 171 « *When I …* », 147 « *When you play me* �
       sur un corpus qui jetait ~300 restrictions. **D'autres nœuds peuvent avoir le même trou**
       (un champ produit par un parseur que l'assembleur ne recopie pas), et rien ne le détecte
       aujourd'hui.
-- [ ] **Reprendre la tranche 2 côté moteur** : le compilateur peut maintenant lire `subject` au
-      lieu de refuser en bloc (`trigger_subject_unknown`, 133 cartes), et la machinerie retirée
-      (détecteur, émission, file, `sourceAbilityIndex`) se réécrit depuis le plan gardé dans
-      `docs/tasks/task-04`. À lancer sur validation de Raulnet.
-- [ ] **382 / 383.3.d — l'ordre de plusieurs déclenchements simultanés**, à instruire le jour où ils
-      partent. La 383.3.d.1 donne l'ordre **entre joueurs** (celui du tour, une dérivation) ; la
+- [x] **La tranche 2 est reprise et livrée (2026-08-13).** Le compilateur lit `subject` au lieu de
+      refuser en bloc, et la machinerie retirée a été réécrite depuis le plan : `EmittedEvent`, la
+      file transitoire de `Boardgame` (jamais sérialisée, un test l'affirme), les deux émetteurs
+      (`PlayCard::begin()` pour la 353/419.1, `ScoreHolds` pour la 469.2), `RiftboundTriggerDetector`,
+      `ChainItem::$sourceAbilityIndex` (schéma **1.10**), et la FEPR d'une capacité —
+      finalisation par le moteur, fenêtre de Reactions, résolution sans qu'aucune carte ne bouge.
+
+      **Mesuré** : `trigger_subject_unknown` passe de **133 cartes à 26**, la liste jouable de
+      **9 à 11** (`Cloud Drake` et `Yordle Explorer` entrent), et **4 cartes écoutent** — les deux
+      précédentes plus `Grove of the God-Willow` (un battlefield) et `Lady of Luminosity - Starter`
+      (une Legend), qui ne sont pas jouables et n'ont pas à l'être.
+
+      **Un défaut trouvé au passage, et il valait la tranche** : la 337.2 dit « *that item* resolves
+      immediately », et `PlayCard::complete()` résolvait le plus récent. Les deux réponses
+      coïncidaient tant que rien ne posait d'item pendant qu'une carte attendait son paiement (444) ;
+      depuis les déclenchements, une unité payée en deux temps faisait quitter la Chain à la
+      **capacité** posée au-dessus d'elle, en silence. `ChainProcess::resolveImmediate()` corrige.
+- [ ] **383.3.d — l'ordre à l'intérieur d'un même siège**, le seul écart assumé de la tranche. La
+      383.3.d.1 donne l'ordre **entre joueurs** (celui du tour, une dérivation) et il est écrit ; la
       383.3.d donne l'autre moitié au joueur — « *the player that controls the Abilities selects the
-      order* » —, ce qui demande un producteur pour `AwaitingKind::OrderTriggers`. Il ne devient
-      observable qu'à partir de deux capacités d'un **même** siège faisant des choses différentes.
+      order* » —, ce qui demande un producteur pour `AwaitingKind::OrderTriggers`. Ce moteur ordonne
+      en attendant par la lecture des zones puis par le rang de la capacité, ce qui est déterministe
+      et arbitraire. Il ne devient observable qu'à partir de deux capacités d'un **même** siège
+      faisant des choses différentes, et les quatre écoutantes du corpus n'en offrent aucune paire.
+- [ ] **Les zones qui écoutent** : la Base, la Legend Zone et les battlefields. La Champion Zone et
+      le Trash sont dehors, et pas par oubli — la 383.2.c.1 fait dépendre l'écoute de la zone où la
+      capacité est **active**, et l'artefact ne dit pas laquelle. `Immortal Phoenix` (« *play me from
+      your trash* », citée par la règle elle-même) est ce qui le débloquera, en même temps qu'une
+      seconde zone d'origine dans `PlayCard::begin()`.
 
 ### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
 
@@ -425,12 +458,14 @@ vides, parce qu'il n'y a pas de moteur d'effets pour les accueillir ; elles rest
 consomment un snapshot chacune, parce qu'un tour qui sauterait d'Awaken à Scoring aurait l'air
 complet et que personne ne saurait plus où les déclenchements doivent aller.
 
-- [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». `EffectExecutor` existe désormais
-      (task-04) et ne suffit pas : ce qu'il exécute est un `CompiledEffect`, et rien ne **produit**
-      d'effet de jeu à ces deux moments — il faudrait des capacités déclenchées ou continues, donc
-      la task-04 tranche 2 (382) ou un `LayersResolver`. Les deux tâches restent nommées et vides,
-      pour la raison qui n'a pas bougé : un tour qui sauterait d'Awaken à Scoring aurait l'air
-      complet et personne ne saurait plus où les déclenchements doivent aller.
+- [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
+      vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
+      aucune du corpus n'écoute un événement de **ces deux moments-là**. Les quatre écoutantes
+      écoutent `card_played` et `held` ; `beginning_phase_started` et sa famille attendent leurs
+      émetteurs, et un effet **continu** attend un `LayersResolver`. Les deux positions consomment
+      quand même un snapshot chacune, pour la raison qui n'a pas bougé : un tour qui sauterait
+      d'Awaken à Scoring aurait l'air complet et personne ne saurait plus où les déclenchements
+      doivent aller — c'est désormais une place réellement occupée ailleurs (le Scoring Step émet).
 - [x] **316.3** — le Rune Pool de chaque joueur se vide à l'entrée en Main Phase. **Écrite par la
       task-03** (`TurnTaskId::MainRunePool`), et elle a coûté une subtilité qu'il vaut mieux avoir
       lue : 316.2 rend la tâche Outstanding **dans** la Main Phase, donc cette position du tour est

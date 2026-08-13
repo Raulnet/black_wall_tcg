@@ -113,11 +113,22 @@ final readonly class RiftboundTurnEngine
      *
      * | The board says | Who is awaited | Rule |
      * |---|---|---|
-     * | a Chain Item is **Pending** | its controller — a duty, not a right | 337.1 |
+     * | a **card** is Pending on the Chain | its controller — a duty, not a right | 337.1 |
+     * | a **Triggered Ability** is Pending | nobody: it has no steps of play — see `#capacite` | 383.3 |
      * | a Chain exists, all Finalized | whoever holds Priority — the Turn Player has no say in it | 309.1, 312.2.c/d |
      * | …and nobody holds it | nobody: every player has passed, the engine must resolve | 339.1, 340 |
      * | no Chain, an Outstanding Task | nobody: no player decides a task | 303, §12.12 |
      * | no Chain, the Main Phase | the Turn Player, and now *because* 312.2.a says so | 312.2.a, 316.5.b |
+     *
+     * <a id="capacite"></a>
+     * **The second row is the exception this slice added, and it is not a special case bolted on.**
+     * 337.1 makes the controller of the oldest Pending item "complete the steps of playing it" —
+     * and a Triggered Ability has none. 383.3 puts it on the Chain already made: no cost to pay
+     * (383.3.b's cost lives in the ability's own text, which the compiler refuses today), no choice
+     * to make (383.3.a's "you may", likewise refused). Asking its controller anything would hang
+     * the game on a question nobody has. `ChainItem::awaitsItsController()` carries the answer, so
+     * the day an ability DOES owe something — a "you may", a cost — it becomes a property of the
+     * item rather than a second branch here.
      *
      * <a id="devoir"></a>
      * **The first row is a DUTY and not Priority**, and conflating the two is the mistake this
@@ -139,7 +150,8 @@ final readonly class RiftboundTurnEngine
         // 337.1 — see `#devoir`: the controller owes the rest of playing this item.
         $pending = $game->chain()->oldestPending();
         if ($pending !== null) {
-            return $pending->controllerIndex;
+            // …unless the item has no steps of play to owe. See `#capacite`.
+            return $pending->awaitsItsController() ? $pending->controllerIndex : null;
         }
 
         // 309.1 — a Chain exists, so the turn is in a Closed State: the question is no longer

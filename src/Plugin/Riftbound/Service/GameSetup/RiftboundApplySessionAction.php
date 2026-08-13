@@ -68,6 +68,7 @@ final readonly class RiftboundApplySessionAction
         private RiftboundAddAbilityAction $addAbility,
         private RiftboundPlayCardAction $playCard,
         private RiftboundPaymentActions $paymentActions,
+        private RiftboundTriggerDetector $triggers,
     ) {
     }
 
@@ -263,6 +264,17 @@ final readonly class RiftboundApplySessionAction
             );
         }
 
+        // **Après l'action, avant le snapshot** (`RiftboundTriggerDetector` `#quand`). Ce qu'un
+        // siège vient de faire peut avoir déclenché quelque chose — jouer une carte, au premier
+        // chef — et la file d'événements ne survit pas à un snapshot.
+        //
+        // **Ce qui part n'est PAS une décision**, donc rien de plus n'entre au journal (§50) : la
+        // ligne ci-dessous consigne ce que le siège a choisi, et `detail.triggered` raconte ce qui
+        // s'en est suivi. Un déclenchement n'a ni `alternatives` ni `controller` — personne n'a
+        // choisi — et lui en fabriquer serait exactement ce que `.agent/database.md` refuse aux
+        // tâches imposées.
+        $triggered = $this->triggers->detect($board);
+
         $snapshot = $this->writer->write($session, $board);
 
         $this->decisions->record($session, $snapshot, new RecordedDecision(
@@ -275,6 +287,7 @@ final readonly class RiftboundApplySessionAction
             detail: array_merge(
                 ['phase' => $outcome->phase->value, 'step' => $outcome->step?->value],
                 $outcome->detail,
+                $triggered === [] ? [] : ['triggered' => $triggered],
             ),
         ));
         $this->writer->commit($session, $board);

@@ -58,7 +58,16 @@ enum ChainItemKind: string
     /** 351.1 / 337.2 — une carte jouée qui devient un Game Object dès sa finalisation. Voir `#permanent`. */
     case Permanent = 'permanent';
 
-    /** 398 / 400 — une capacité activée, qui devient un Finalized Chain Item « just like a Spell » (400.1). */
+    /**
+     * 398 / 400 — une capacité, qui devient un Finalized Chain Item « just like a Spell » (400.1).
+     *
+     * **Activée ou déclenchée, c'est le même `case`**, et c'est la 383.3 qui le dit : « *When a
+     * Condition is met, a Triggered Ability **behaves like an Activated Ability** and is placed on
+     * the Chain* ». Ce qui les distingue n'est pas ce qu'elles sont sur la Chain mais **comment
+     * elles y arrivent** — un joueur active, le moteur détecte (§50) — et cette différence-là se
+     * lit ailleurs : `ChainItem::awaitsItsController()`. Seule la seconde a un producteur
+     * aujourd'hui (`RiftboundTriggerDetector`).
+     */
     case Ability = 'ability';
 
     /** Le numéro de règle qui met cette sorte d'item sur la Chain. */

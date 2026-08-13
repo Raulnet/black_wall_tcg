@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
@@ -13,6 +14,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundBaseView;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCards;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -33,7 +35,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * question posée, et `riftbound:effects:coverage` publie la même mesure hors des tests.
  *
  * <a id="liste"></a>
- * ## Les neuf cartes que ce moteur sait jouer
+ * ## Les onze cartes que ce moteur sait jouer
  *
  * | Carte | Identifiant | Coût | Ce qu'elle exécute |
  * |---|---|---|---|
@@ -43,6 +45,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * | Playful Phantom | `ogn-049-298` | 5 Energy | — |
  * | Mega-Mech | `ogn-088-298` | 7 Energy | — |
  * | Mountain Drake | `ogn-142-298` | 9 Energy | — |
+ * | **Yordle Explorer** | `sfd-100-221` | 4 Energy | — en résolvant ; « when you play a card with Power cost 🌈🌈 or more, draw 1 » |
+ * | **Cloud Drake** | `ven-048-166` | 6 Energy | — en résolvant ; « when you play me, draw 1 » (383.4.a) |
  * | Consult the Past | `ogn-083-298` | 4 Energy | Draw 2 |
  * | Premonition | `sfd-087-221` | 2 Energy + 3 Power | Draw 3 |
  * | Progress Day | `ogn-114-298` | 6 Energy + 1 Power | Draw 4 |
@@ -50,6 +54,16 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * **Les deux sorts à Power sont ce que la task-03 n'avait pas** : ses cinq unités étaient toutes en
  * Energy pure, si bien que le paiement en Power (164.2.b, un Recycle) était écrit et éprouvé en
  * unitaire sans jamais être atteint par une partie réelle. `Premonition` demande 3 Power Mind.
+ *
+ * **Les deux unités en gras sont ce que la tranche 2 a fait entrer**, et leur colonne « exécute »
+ * est vide à dessein : une capacité déclenchée ne s'exécute pas quand sa carte résout (383.3), donc
+ * `RiftboundPlayableCard::$effect` est `null` pour elles deux. Ce qu'elles exécutent est dans
+ * `RiftboundEffectCompiler::compileAbility()`, et il part quand la condition est remplie.
+ *
+ * **Deux autres cartes du corpus écoutent sans être jouables**, et c'est le point de la tranche :
+ * `Grove of the God-Willow` (`ogn-280-298`, un battlefield) et `Lady of Luminosity - Starter`
+ * (`ogs-021-024`, une Legend) ne se jouent pas depuis une main, et leurs capacités partent quand
+ * même — c'est le montage qui les a posées.
  *
  * <a id="ecartes"></a>
  * ## Ce qui est écarté, et pourquoi
@@ -60,7 +74,12 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *   agissent à l'entrée : `accelerate` est un coût additionnel optionnel (355.1.a), `shield`,
  *   `temporary` et `ambush` changent ce qui arrive sur le plateau. `hidden` a quitté cette liste —
  *   la 811.3 dit qu'une carte qui le porte se joue normalement sans rien changer ;
- * - **230 sorts sur 233**, chacun sous un motif que `riftbound:effects:coverage` compte.
+ * - **230 sorts sur 233**, chacun sous un motif que `riftbound:effects:coverage` compte ;
+ * - **les déclenchements qui restent refusés**, et ils le sont sous trois motifs distincts :
+ *   `unemitted_event` (l'événement n'arrive pas dans ce moteur — `conquered` attend le combat),
+ *   `unsupported_trigger` (une logique, un filtre, un rôle, ou un champ de sujet non évalué) et
+ *   `trigger_subject_unknown` (la grammaire a consommé une restriction sans la représenter — un
+ *   trou de pipeline, tarifé dans `report-gaps`, pas une limite du moteur).
  */
 final class RiftboundPlayableCardsTest extends KernelTestCase
 {
@@ -89,7 +108,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-175-298',   // Shipyard Skulker
         'ogn-219-298',   // Vanguard Sergeant
         'sfd-087-221',   // Premonition — Draw 3
+        'sfd-100-221',   // Yordle Explorer — « when you play a card with Power cost 🌈🌈 or more, draw 1 »
+        'ven-048-166',   // Cloud Drake — « when you play me, draw 1 » (383.4.a)
     ];
+
+    /** `Cloud Drake` — la première Play Effect jouable du corpus (383.4.a). */
+    private const PLAY_EFFECT_UNIT = 'ven-048-166';
 
     /** `Legion Rearguard` — `[Accelerate]`, un coût additionnel optionnel de la 355.1.a. */
     private const KEYWORD_ONLY_UNIT = 'ogn-010-298';
@@ -181,25 +205,46 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
-     * **Le balayage du corpus entier** — voir `#balayage` pour ce qu'il corrige.
+     * **Le balayage du corpus entier** — voir `#balayage` pour ce qu'il corrige, et `#faux-balayage`
+     * pour le défaut qu'il portait encore.
      *
-     * Les 1 180 cartes passent en main d'un coup, et le plateau leur donne de quoi payer : la
-     * question n'est pas « ces cartes-là sont-elles offertes » mais « lesquelles le sont, sur tout
-     * le corpus ». Les runes sont **Mind** exprès — voir `boardHolding()` pour ce que ça change.
+     * Les cartes sont lues **dans la base**, toutes, et passent en main d'un coup ; le plateau leur
+     * donne de quoi payer. La question n'est pas « ces cartes-là sont-elles offertes » mais
+     * « lesquelles le sont, sur tout le corpus ». Les runes sont **Mind** exprès — voir
+     * `boardHolding()` pour ce que ça change.
      */
     public function test_the_corpus_yields_exactly_this_playable_list(): void
     {
         $this->skipWithoutArtifacts();
 
-        // Des runes Mind : les deux sorts à Power du corpus en demandent, et les six unités sont
-        // en Energy pure, qu'une rune de n'importe quelle couleur produit (164.2.a).
-        $board = $this->boardHolding(self::PLAYABLE, runes: 12, runeCardId: self::MIND_RUNE);
+        // Des runes Mind : les deux sorts à Power du corpus en demandent, et les unités sont en
+        // Energy pure, qu'une rune de n'importe quelle couleur produit (164.2.a).
+        $board = $this->boardHolding($this->wholeCorpus(), runes: 12, runeCardId: self::MIND_RUNE);
         $playable = $this->playables()->of($board, 0, $this->base($board));
 
         $found = array_map(static fn (object $card): string => $card->cardId, $playable);
         sort($found);
 
         self::assertSame(self::PLAYABLE, $found, 'la liste jouable du corpus a bougé — mesurez-la');
+    }
+
+    /**
+     * **383.4.a — `Cloud Drake` est jouable, et sa capacité ne s'exécute PAS en résolvant.**
+     *
+     * Le contrôle que la liste seule ne fait pas : elle dit qu'il est offert, pas *avec quoi*. Une
+     * Play Effect s'exécute quand sa condition est remplie (383.3), jamais quand la carte résout —
+     * les additionner ferait piocher deux fois pour une seule ligne de texte.
+     */
+    public function test_a_unit_with_a_play_effect_is_offered_with_nothing_to_execute(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::PLAY_EFFECT_UNIT], runes: 12, runeCardId: self::MIND_RUNE);
+        $playable = $this->playables()->of($board, 0, $this->base($board));
+
+        self::assertCount(1, $playable);
+        self::assertSame(ChainItemKind::Permanent, $playable[0]->kind);
+        self::assertNull($playable[0]->effect, 'rule 383.3 : sa capacité n’est pas un effet de résolution');
     }
 
     /**
@@ -215,6 +260,44 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         $board = $this->boardHolding(['ogn-142-298'], runes: 3);
 
         self::assertSame([], $this->playables()->of($board, 0, $this->base($board)), '9 Energy, trois runes');
+    }
+
+    /**
+     * Tous les identifiants du corpus, lus dans la base.
+     *
+     * <a id="faux-balayage"></a>
+     * **C'est ce qui manquait pour que le balayage en soit un.** Il tenait `self::PLAYABLE` en main
+     * — c'est-à-dire la réponse — donc il ne pouvait rendre qu'un sous-ensemble d'elle-même : il
+     * serait devenu rouge si une des neuf avait cessé d'être jouable, et serait resté **vert** si
+     * une dixième l'était devenue. C'est exactement le défaut que `#balayage` reproche au test de
+     * la task-03, reproduit une couche plus loin. Deux cartes sont effectivement entrées avec les
+     * déclenchements, et rien ne l'aurait dit.
+     *
+     * @return list<string>
+     */
+    private function wholeCorpus(): array
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        /** @var list<array{originId: string|null}> $rows */
+        $rows = $entityManager->createQueryBuilder()
+            ->select('c.originId')
+            ->from(CardRiftbound::class, 'c')
+            ->getQuery()
+            ->getArrayResult()
+        ;
+
+        $ids = [];
+        foreach ($rows as $row) {
+            if ($row['originId'] !== null) {
+                $ids[] = $row['originId'];
+            }
+        }
+
+        self::assertGreaterThan(1000, count($ids), 'un corpus tronqué mesurerait autre chose');
+
+        return $ids;
     }
 
     private function playables(): RiftboundPlayableCards

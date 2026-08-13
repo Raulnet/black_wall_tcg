@@ -3,10 +3,10 @@
 **Dépend de : 03. Débloque : 05 (morts, triggers de mort), 06 (combat). La décision
 d'architecture est tranchée — voir ci-dessous.**
 
-> **Tranche 1 livrée le 2026-08-13** — l'exécuteur, les paliers 1-2, les premiers Spells, la
-> fenêtre de Reactions et `riftbound:effects:coverage`. **La tranche 2 (les Triggered Abilities)
-> reste entière** ; ce fichier garde sa spécification telle quelle, et l'état de ce qui est fait
-> est en bas, section « Ce que la tranche 1 a livré ».
+> **Tranches 1 et 2 livrées le 2026-08-13** — l'exécuteur, les paliers 1-2, les premiers Spells, la
+> fenêtre de Reactions, `riftbound:effects:coverage`, puis les **Triggered Abilities** une fois la
+> grammaire du sujet mergée. Ce fichier garde sa spécification telle quelle, et l'état de ce qui est
+> fait est en bas — « Ce que la tranche 1 a livré », puis « La tranche 2 est livrée ».
 >
 > Deux décisions de Raulnet ont cadré la tranche : le périmètre s'arrête aux **3 sorts mesurés**
 > plutôt que d'embarquer le producteur de cibles, et **`[Hidden]` est ignoré** plutôt que de rendre
@@ -209,7 +209,82 @@ déclenchable : elle est le premier code qui *joue* réellement une carte.
 
 ---
 
-## La tranche 2 est bloquée en amont (2026-08-13)
+## La tranche 2 est livrée (2026-08-13)
+
+La grammaire a suivi (`TriggerNode.subject`, schéma 2.150, commit `8ae9a24`), et le signal convenu
+est arrivé : `RiftboundEffectCompilerTest::test_a_trigger_is_refused_while_the_artifact_does_not_carry_its_subject`
+a rougi. Le plan gardé plus bas a été réécrit tel quel, branché sur `subject`.
+
+### Les chiffres, mesurés
+
+Le compilateur réel, sur les 1 180 artefacts :
+
+```
+1180 cartes : 37 exécutables (3 avec un effet de résolution), 1143 refusées.
+
+  motif                     cartes   en tête
+  unsupported_ability         382    activated ×162, static ×131, additional_cost ×50
+  unsupported_keyword         224    accelerate ×39, deflect ×37, shield ×22
+  unemitted_event             161    conquered ×29, permanent_killed ×26, move_completed ×19
+  unsupported_node            154    choose ×38, modifier ×33, cost_gated ×18
+  unsupported_effect           91    return ×17, kill ×15, move ×11
+  unsupported_trigger          75    logic ×22, filters ×19, role:self ×10
+  targeting_effect             29    deal_damage ×23, ready ×5
+  trigger_subject_unknown      26    unrecorded/any ×25, any/unrecorded ×1
+  unsupported_field             1    channel.target ×1
+```
+
+**Le motif qui bouge est `trigger_subject_unknown` : 133 cartes → 26.** Il ne compte plus « aucun
+déclenchement n'est lisible » mais « celui-ci vient d'une clause dont la grammaire a jeté la
+restriction » — un trou de pipeline tarifé dans `report-gaps`, pas une limite du moteur.
+
+| Mesure | Avant | Après |
+|---|---|---|
+| cartes **jouables** | 9 | **11** (`Cloud Drake`, `Yordle Explorer` entrent) |
+| cartes qui **écoutent** | 0 | **4** |
+
+Les quatre écoutantes sont `Cloud Drake` (383.4.a, `object: self`), `Grove of the God-Willow`
+(`location: here`), `Lady of Luminosity - Starter` et `Yordle Explorer` (`object: filtered`). Deux
+d'entre elles ne sont **pas** jouables et n'ont pas à l'être : un battlefield et une Legend sont
+posés par le montage.
+
+### Les critères d'acceptation
+
+| Critère | État |
+|---|---|
+| Un trigger réel se déclenche par le moteur seul | ✅ `GameSessionTriggerTest` — le Hold de `Grove of the God-Willow`, sans qu'on demande rien à personne |
+| Atomicité mesurée | ✅ les déclenchements sont **collectés** pendant le pas et posés sur la Chain à la fin, jamais résolus en cours de route |
+| 382 / l'ordre entre joueurs | ✅ 383.3.d.1, dérivé de l'ordre du tour — l'autre moitié (383.3.d) est un écart nommé, voir plus bas |
+
+### Ce que la tranche a trouvé plutôt qu'introduit
+
+1. **La 337.2 dit « *that item* », et le code résolvait le plus récent.** Indiscernable jusqu'ici, et
+   plus du tout : quand la 444 arrête un pas entre `begin()` et `complete()`, un déclenchement
+   détecté à ce moment-là se pose **au-dessus** de la carte qui attend. `PlayCard::complete()`
+   retirait alors la capacité en croyant retirer l'unité, sans qu'une ligne ne plante.
+   `ChainProcess::resolveImmediate()` est la correction, et elle cite la règle mot pour mot.
+2. **`RiftboundPlayableCardsTest` mesurait toujours sa propre réponse.** Son balayage « du corpus
+   entier » mettait `self::PLAYABLE` en main : il serait devenu rouge si une des neuf avait cessé
+   d'être jouable, et **vert** si une dixième l'était devenue — ce qui est exactement arrivé, deux
+   fois. Il lit désormais les identifiants dans la base. C'est le même défaut que celui que la
+   tranche 1 reprochait à la task-03, reproduit une couche plus loin.
+
+### Les écarts assumés
+
+- **383.3.d — l'ordre à l'intérieur d'un même siège.** La règle en fait un choix du joueur ; ce
+  moteur ordonne par la lecture des zones puis par le rang de la capacité. Le producteur qui le
+  fermerait est `AwaitingKind::OrderTriggers`, et il n'est observable qu'à partir de deux capacités
+  d'un même siège faisant des choses différentes — aucune partie de cette tranche n'en produit.
+- **Une carte à moitié comprise n'écoute pas**, même si son déclenchement est impeccable
+  (`RiftboundEffectCompiler::listeners()` `#ecoute`). Six cartes sont écartées par ce seul contrôle,
+  et aucune n'est atteignable aujourd'hui — ce sont des unités et un gear qui ne sont pas jouables.
+- **Les zones qui écoutent** sont la Base, la Legend Zone et les battlefields. La Champion Zone et
+  le Trash sont dehors : la 383.2.c.1 fait dépendre l'écoute de la zone où la capacité est active, et
+  l'artefact ne dit pas encore laquelle.
+
+---
+
+## L'état d'avant, gardé pour le plan (2026-08-13)
 
 Le recensement des 34 événements a été **validé par Raulnet**, et la tranche a démarré dessus. Elle
 s'est arrêtée sur un défaut du **pipeline CardAst**, pas du moteur de partie.
@@ -268,7 +343,7 @@ correctes ; les garder aurait été du code que rien n'exécute, ce que ce dép�
 (« une valeur sans producteur lève plutôt que de figurer dans un `match` qui ne s'exécute jamais »).
 Elles se réécrivent en une heure le jour où la grammaire suit — ce document dit comment.
 
-### Ce qui débloque la tranche 2
+### Ce qui débloque la tranche 2 — **fait**
 
 **Un chantier de pipeline, pas de moteur** : `TriggerClauseParser` doit représenter le **sujet** du
 déclenchement dans `trigger` — « me » (383.4.a), « this », « here » (localité), et le filtre de
@@ -278,3 +353,7 @@ sans représenter.
 
 Le test `RiftboundEffectCompilerTest::test_a_trigger_is_refused_while_the_artifact_does_not_carry_its_subject`
 **rougira** ce jour-là, et c'est le signal convenu que la tranche 2 peut reprendre.
+
+> **Livré le 2026-08-13** (schéma 2.150, commit `8ae9a24`). Le test a rougi comme annoncé ; il porte
+> désormais le nom de ce qu'il vérifie encore — qu'un artefact **antérieur** au champ est refusé —
+> et la tranche 2 est écrite. Voir la section du haut.
