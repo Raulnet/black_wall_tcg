@@ -8,13 +8,14 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 
 /**
- * Rule 315.4.b — "The Turn Player draws 1", with the two sub-rules that make it more than a call
- * to `Draw`.
+ * Rule 413.4 — drawing **more cards than the Main Deck holds**: draw as many as possible (413.4.a),
+ * perform a Burn Out (413.4.b), then draw the rest (413.4.c).
  *
- * 315.4.b.1: an empty Main Deck means the Turn Player has been Burned Out. 315.4.b.2: "After
- * completing the Burn Out the Turn Player still Draws 1." So the draw is attempted, the Burn Out
- * repairs the deck, and the draw is attempted again — 431.2.a and 431.2.d seen from the phase
- * that triggered them.
+ * The class was written for rule 315.4.b and named after it, and that turned out to be the special
+ * case rather than the rule: 315.4.b.1 ("an empty Main Deck means the Turn Player has been Burned
+ * Out") and 315.4.b.2 ("after completing the Burn Out the Turn Player still Draws 1") restate
+ * 413.4.a-c for the Draw Phase. The sequence is the same either way — attempt, repair the deck,
+ * attempt again — which is 431.2.a and 431.2.d seen from whatever asked for the cards.
  *
  * **This class exists because `Draw` refuses to know about it.** `Draw::fromMainDeck()` draws what
  * it can and reports how many, and its docblock used to say rule 431.2 was unreachable — true
@@ -43,7 +44,23 @@ final class TurnDraw
      */
     public function forTurnPlayer(Boardgame $game, int $count = 1): array
     {
-        $player = $game->turnPlayer();
+        return $this->forSeat($game, $game->turnPlayerIndex(), $count);
+    }
+
+    /**
+     * The same sequence for **any** seat, which is what rule 413.4 actually says.
+     *
+     * 315.4.b.1/2 is a restatement of 413.4.a-c for the Draw Phase, not a rule of its own: "draw as
+     * many as possible, perform a Burn Out, draw the remaining cards needed". Every caller outside
+     * the Draw Phase therefore wants this method and not `forTurnPlayer()` — and the first of them
+     * arrived with the Effect Executor, because a `[Reaction]` spell is played on the *opponent's*
+     * turn (813.1.c.1), so the seat drawing is not the Turn Player.
+     *
+     * @return array{drawn: list<string>, burnOuts: list<array{recycled: int, pointTo: int}>}
+     */
+    public function forSeat(Boardgame $game, int $seatIndex, int $count = 1): array
+    {
+        $player = $game->player($seatIndex);
         $drawn = [];
         $burnOuts = [];
 

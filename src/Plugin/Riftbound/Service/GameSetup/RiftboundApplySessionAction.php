@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
@@ -206,11 +207,29 @@ final readonly class RiftboundApplySessionAction
         }
 
         $offer = $this->mainPhase->of($board, $awaited);
-        $paying = $board->chain()->oldestPending() !== null;
-        $kind = $paying ? AwaitingKind::Pay : AwaitingKind::Discretionary;
-        $alternatives = $awaited === $bySeat ? $this->alternatives($board, $awaited, $offer, $paying) : [];
+        $kind = $this->awaitedKind($board);
+        $alternatives = $awaited === $bySeat ? $this->alternatives($board, $awaited, $offer, $kind) : [];
 
         if ($awaited !== $bySeat) {
+            // Un seul code (`NotYourSeat`) et trois règles, ce que `RefusalCode` `#codes` prévoit
+            // explicitement : le code dit CE QUI n'allait pas, le `rule` dit QUI a refusé. Ici les
+            // trois refus sont bien distincts — un devoir de finir de payer (337.1), le droit
+            // exclusif d'agir qu'est Priority (312.1), et la phase du joueur actif (316.5.b).
+            [$message, $rule] = match ($kind) {
+                AwaitingKind::Pay => [
+                    sprintf('Rule 337.1: seat %d is finishing playing a card, not seat %d.', $awaited, $bySeat),
+                    '337.1',
+                ],
+                AwaitingKind::Reaction => [
+                    sprintf('Rule 312.1: seat %d holds Priority on this Chain, not seat %d.', $awaited, $bySeat),
+                    '312.1',
+                ],
+                default => [
+                    sprintf('Rule 316.5.b: the Main Phase belongs to seat %d, not seat %d.', $awaited, $bySeat),
+                    '316.5.b',
+                ],
+            };
+
             $this->refuse(
                 $session,
                 $latest,
@@ -218,18 +237,18 @@ final readonly class RiftboundApplySessionAction
                 $actionId,
                 $kind,
                 $alternatives,
-                $paying
-                    ? sprintf('Rule 337.1: seat %d is finishing playing a card, not seat %d.', $awaited, $bySeat)
-                    : sprintf('Rule 316.5.b: the Main Phase belongs to seat %d, not seat %d.', $awaited, $bySeat),
-                $paying ? '337.1' : '316.5.b',
+                $message,
+                $rule,
                 RefusalCode::NotYourSeat->value,
             );
         }
 
         try {
-            $outcome = $paying
-                ? $this->payment($board, $bySeat, $actionId, $offer)
-                : $this->mainPhaseAction($board, $bySeat, $actionId, $offer);
+            $outcome = match ($kind) {
+                AwaitingKind::Pay => $this->payment($board, $bySeat, $actionId, $offer),
+                AwaitingKind::Reaction => $this->reactionAction($board, $bySeat, $actionId),
+                default => $this->mainPhaseAction($board, $bySeat, $actionId, $offer),
+            };
         } catch (SessionActionRefusedException|TurnRuleViolationException $e) {
             $this->refuse(
                 $session,
@@ -264,20 +283,66 @@ final readonly class RiftboundApplySessionAction
     }
 
     /**
+     * **Ce qu'on attend de ce siège, lu sur l'état de la Chain** — et l'ordre de lecture est celui
+     * de `RiftboundTurnEngine::awaitedSeat()` `#ordre`, répété ici parce qu'il doit l'être :
+     * l'énumération, l'exécution et la projection répondent à la même question, et trois lectures
+     * qui divergeraient produiraient une action offerte que le serveur refuse.
+     *
+     * | La Chain | Attente | Règle |
+     * |---|---|---|
+     * | un item **Pending** | `pay` — un devoir, pas un droit | 337.1 / 444 |
+     * | non vide, tout Finalized | `reaction` — la fenêtre est ouverte | 359.3.c / 338.1 |
+     * | vide | `discretionary` — la Main Phase | 410.1 |
+     */
+    private function awaitedKind(Boardgame $board): AwaitingKind
+    {
+        return match (true) {
+            $board->chain()->oldestPending() !== null => AwaitingKind::Pay,
+            !$board->chainIsEmpty() => AwaitingKind::Reaction,
+            default => AwaitingKind::Discretionary,
+        };
+    }
+
+    /**
+     * **338.1.b** — le seul geste de la fenêtre de Reactions que ce moteur sache offrir.
+     *
+     * La 338.1 en offre deux ; jouer une carte `[Reaction]` demande de reconstruire une offre de
+     * paiement depuis un état Closed, ce que `RiftboundMainPhaseView` ne fait que pour la Main
+     * Phase. Écarté nommément dans `.agent/roadmap.md`, et le refus le dit plutôt que de laisser
+     * croire que l'identifiant était mal formé.
+     *
+     * @throws SessionActionRefusedException
+     */
+    private function reactionAction(Boardgame $board, int $seat, string $actionId): TurnTaskOutcome
+    {
+        if ($actionId !== ChainProcess::PASS_PRIORITY) {
+            throw new SessionActionRefusedException(
+                sprintf('"%s" is not a legal action while a Chain is resolving.', $actionId),
+                '338.1',
+                RefusalCode::ActionNotOffered->value,
+            );
+        }
+
+        return $this->playCard->passPriority($board, $seat);
+    }
+
+    /**
      * Ce qui était ouvert au moment de la décision — le champ `alternatives` du journal.
      *
      * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
      *
      * @return list<array<string, mixed>>
      */
-    private function alternatives(Boardgame $board, int $seat, array $offer, bool $paying): array
+    private function alternatives(Boardgame $board, int $seat, array $offer, AwaitingKind $kind): array
     {
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
 
-        return $paying
-            ? $this->paymentActions->forOptions($this->playCard->pendingOptions($board, $seat, $base))
-            : $this->mainPhase->legalActions($offer);
+        return match ($kind) {
+            AwaitingKind::Pay => $this->paymentActions->forOptions($this->playCard->pendingOptions($board, $seat, $base)),
+            AwaitingKind::Reaction => $this->playCard->reactionActions(),
+            default => $this->mainPhase->legalActions($offer),
+        };
     }
 
     /**
@@ -294,12 +359,22 @@ final readonly class RiftboundApplySessionAction
      */
     private function mainPhaseAction(Boardgame $board, int $seat, string $actionId, array $offer): TurnTaskOutcome
     {
+        $play = RiftboundTurnActions::parsePlay($actionId);
+
+        // 340.1 — **avant** le contrôle d'appartenance, et c'est tout l'intérêt. Une carte que ce
+        // moteur ne sait pas exécuter n'est pas dans la liste, donc `assertLegal()` la refuserait
+        // déjà — mais par `ActionNotOffered`, qui ne dit que « elle n'y était pas ». Le joueur qui
+        // clique une carte parfaitement payable mérite de savoir que c'est le MOTEUR qui ne suit
+        // pas, pas son Rune Pool. Voir `RefusalCode::EffectNotExecutable` `#tout-ou-rien`.
+        if ($play !== null) {
+            $this->playCard->assertExecutable($board, $seat, $play);
+        }
+
         $this->mainPhase->assertLegal($actionId, $offer);
 
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
 
-        $play = RiftboundTurnActions::parsePlay($actionId);
         if ($play !== null) {
             return $this->playCard->play($board, $seat, $play, $base);
         }

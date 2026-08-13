@@ -26,17 +26,24 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * pas non plus, et pour une raison plus forte que la discrétion : `Boardgame::deriveSeed()` est
  * publique et statique, donc un siège qui la tient rejoue tous les mélanges à venir.
  *
- * **`awaiting` est le seul champ que l'interface consulte** (`docs/getdesign.md` §12.12), et quatre
- * valeurs en sortent : `mulligan` tant qu'un siège doit la 117, `discretionary` quand la Main Phase
- * attend le joueur actif, **`pay`** quand une carte en cours de jeu peut être payée de plusieurs
- * façons (444), `none` le reste du temps — y compris pendant qu'une tâche du tour est en attente du
- * **moteur**, qui n'attend personne. Les cinq autres valeurs d'`AwaitingKind` supposent les sorts,
- * les cibles et le combat, que personne n'a écrits.
+ * **`awaiting` est le seul champ que l'interface consulte** (`docs/getdesign.md` §12.12), et cinq
+ * valeurs en sortent — c'est `AwaitingKind::producers()` qui en tient la liste, et un test les
+ * confronte :
  *
- * **`reaction` n'en fait toujours pas partie, et c'est une règle et non un retard.** La 337.2 fait
- * résoudre un **Unit** ou un **Gear** dès sa finalisation : jouer une unité n'ouvre aucune fenêtre
- * d'opportunité, exactement comme une capacité `[Add]` (429.2). La fenêtre appartient aux **sorts**,
- * qui `linger on the chain` (359.3) et à qui la 359.3.c donne des Reactions — donc à la task-04.
+ * | Valeur | Quand | Règle |
+ * |---|---|---|
+ * | `mulligan` | tant qu'un siège doit la 117 | 117 |
+ * | `pay` | une carte en cours de jeu peut être payée de plusieurs façons | 444 |
+ * | `reaction` | un sort attend sur la Chain, tout le monde n'a pas passé | 309.1.a / 359.3.c |
+ * | `discretionary` | pas de Chain, la Main Phase attend le joueur actif | 410.1 |
+ * | `none` | le reste — y compris pendant qu'une tâche attend le **moteur**, qui n'attend personne | — |
+ *
+ * **`reaction` est arrivée avec les sorts, et pas avant, parce que c'est une règle et non un
+ * calendrier.** La 337.2 fait résoudre un **Unit** ou un **Gear** dès sa finalisation : jouer une
+ * unité n'ouvre aucune fenêtre d'opportunité, exactement comme une capacité `[Add]` (429.2). La
+ * fenêtre appartient aux **sorts**, qui `linger on the chain` (359.3) et à qui la 359.3.c donne des
+ * Reactions. Les quatre valeurs restantes supposent les cibles, les modes et le combat, que
+ * personne n'a écrits.
  *
  * **`legalActions` n'est pas un format d'affichage**, c'est le contrat : le front rejoue une
  * action par son identifiant et ne calcule jamais la légalité. La liste porte les onze décisions
@@ -178,12 +185,20 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             return $this->awaitsNobody();
         }
 
-        // 337.1/444 — un item Pending veut dire qu'une carte est en cours de jeu et que son
-        // contrôleur doit dire comment il la paie. C'est un DEVOIR et pas Priority, ce qui est
-        // exactement pourquoi `awaitedSeat()` le lit en premier (`RiftboundTurnEngine` `#devoir`).
-        $kind = $board->chain()->oldestPending() === null
-            ? AwaitingKind::Discretionary
-            : AwaitingKind::Pay;
+        // Les trois attentes se distinguent par l'état de la Chain, et l'ordre de lecture est celui
+        // de `RiftboundTurnEngine::awaitedSeat()` `#ordre` — le même, sinon l'écran et le moteur
+        // finiraient par ne pas attendre la même chose du même siège :
+        //
+        // - un item **Pending** (337.1/444) : une carte est en cours de jeu et son contrôleur doit
+        //   dire comment il la paie. C'est un DEVOIR et pas Priority ;
+        // - une Chain non vide, tout Finalized (359.3.c) : la fenêtre de Reactions est ouverte et
+        //   le siège prioritaire peut répondre ou passer ;
+        // - pas de Chain (410.1) : Neutral Open, la Main Phase du joueur actif.
+        $kind = match (true) {
+            $board->chain()->oldestPending() !== null => AwaitingKind::Pay,
+            !$board->chainIsEmpty() => AwaitingKind::Reaction,
+            default => AwaitingKind::Discretionary,
+        };
 
         return [
             'kind' => $kind->value,
@@ -232,10 +247,17 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // le payer. Servir la liste de la Main Phase là serait offrir de jouer une seconde carte
         // en Closed State, ce que la 331.1.a interdit.
         $options = $this->playCard->pendingOptions($board, $forSeat, $offer['base']);
+        if ($options !== []) {
+            return $this->paymentActions->forOptions($options);
+        }
 
-        return $options === []
-            ? $this->mainPhase->legalActions($offer)
-            : $this->paymentActions->forOptions($options);
+        // 338.1 / 359.3.c — un sort attend sur la Chain : la fenêtre de Reactions est ouverte, et
+        // la Main Phase n'est pas ce qu'on offre. Même raison que ci-dessus, autre état de Chain.
+        if (!$board->chainIsEmpty()) {
+            return $this->playCard->reactionActions();
+        }
+
+        return $this->mainPhase->legalActions($offer);
     }
 
     /**
@@ -255,6 +277,16 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
         if ($mulliganSeat !== null) {
             return $this->answersItself($session, $mulliganSeat);
+        }
+
+        // 339.1/340 — tout le monde a passé, la Chain doit résoudre, et c'est le moteur qui le
+        // fait quels que soient les sièges. **Lu avant les tâches du tour**, comme dans
+        // `RiftboundAdvanceSession::advance()`, et pour la même raison (336) — mais surtout parce
+        // que ni `outstanding()` ni `awaitedSeat()` ne répondent ici : la première se tait tant que
+        // la Chain existe, la seconde parce que plus personne ne détient Priority. Sans cette
+        // ligne, une partie entre deux humains reste bloquée sur un sort que rien ne résout.
+        if ($this->playCard->readyToResolve($board)) {
+            return true;
         }
 
         if ($this->engine->outstanding($board) !== null) {
@@ -296,6 +328,14 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             'handCount' => $player->hand->count(),
             'mainDeckCount' => $player->mainDeck->count(),
             'runeDeckCount' => $player->runeDeck->count(),
+            // 359.3.d — servi depuis que quelque chose y met une carte : un sort qui résout va au
+            // Trash de son propriétaire, et sans ce compte il disparaîtrait de toutes les vues.
+            //
+            // **Un compte et non le contenu**, alors que la 108.2.d rend celui-ci public : c'est un
+            // rétrécissement volontaire, pas une lecture de la règle. Le contenu arrivera avec
+            // l'écran qui l'affiche — servir une liste que personne ne rend serait un champ dont
+            // rien ne vérifierait la forme.
+            'trashCount' => $player->trash->count(),
             'hasMulliganed' => $board->hasMulliganed($index),
             // Jamais l'ordre d'un deck, jamais la main d'en face.
             'hand' => $isSelf ? $this->hands->describe($player->hand->cards()) : null,

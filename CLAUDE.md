@@ -283,6 +283,19 @@ make keywords-discover
 php bin/console riftbound:kpi:coverage
 make kpi-coverage
 
+# Le MÊME garde, une couche plus bas : quelles cartes du corpus le moteur de partie sait
+# réellement JOUER. `ast-gaps` surveille ce que la grammaire perd en ENTRANT dans les artefacts,
+# celui-ci ce que le moteur perd en SORTANT — un artefact peut être parfait et le moteur ne rien
+# savoir en faire. Chaque carte passe par le compilateur que `RiftboundPlayableCards` interroge
+# avant d'offrir une carte, donc une carte comptée jouable ici est une carte que le moteur jouera.
+# Aujourd'hui : 9 cartes sur 1 180 (6 unités, 3 sorts), et 1 147 refus groupés par motif. Le
+# nombre doit DESCENDRE, et un motif ne se supprime jamais pour rendre le rapport vert.
+# `--refusal=targeting_effect` sort les 24 cartes qu'un producteur de cibles ouvrirait d'un coup,
+# sans un handler de plus — les quatre concernés sont déjà écrits.
+php bin/console riftbound:effects:coverage
+php bin/console riftbound:effects:coverage --refusal=targeting_effect
+make effects-coverage
+
 # Tests — always through `make`, which runs them INSIDE the php container.
 # The host PHP has no `pdo_pgsql`: `php bin/phpunit` from here reports
 # `596 tests, 19089 assertions, 38 errors` — every one of them a `could not find driver`

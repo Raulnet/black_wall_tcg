@@ -116,6 +116,26 @@ enum RefusalCode: string
     case CostNotPayable = 'cost_not_payable';
 
     /**
+     * 340.1 / 359.3.d — ce moteur ne sait pas exécuter tous les effets de cette carte, donc elle
+     * n'est pas jouable.
+     *
+     * <a id="tout-ou-rien"></a>
+     * **Refuser en amont plutôt que résoudre à moitié.** La 340.1 dit « *execute its game effects
+     * in their entirety* » et la 359.3.d « *from top to bottom of the rules text* » : une carte
+     * dont la moitié du texte s'exécute n'est pas une approximation acceptable, c'est un état de
+     * jeu faux que rien ne signale. Le refus est donc porté **avant** que la carte quitte la main —
+     * elle n'est pas offerte par `legalActions`, et le poster quand même donne ce code.
+     *
+     * C'est la contrepartie runtime de la discipline `SILENT_DISCARD` du pipeline CardAst : ce qui
+     * est perdu est nommé et compté (`riftbound:effects:coverage`), jamais absorbé en silence. La
+     * différence avec `UnknownAbilityVerb`, qui refuse un **verbe** que le vocabulaire ne connaît
+     * pas, est que celui-ci refuse un verbe parfaitement connu dont ce moteur n'a pas encore écrit
+     * le handler — ou une **structure** (une condition, un choix, une cible) qu'aucun `EffectStep`
+     * ne sait porter.
+     */
+    case EffectNotExecutable = 'effect_not_executable';
+
+    /**
      * 355.2.a — cette Location n'est pas valide pour l'unité qu'on joue.
      *
      * Une Location valide est la Base du contrôleur ou un Battlefield qu'il contrôle ; rien n'en

@@ -82,8 +82,13 @@ final class Boardgame implements \JsonSerializable
      * truthfully as their default on a stored 1.7 payload: no item was ever on that Chain to
      * have made a choice, and no Main Phase had a Rune Pool worth emptying before anything
      * could put resources into one.
+     *
+     * 1.9 added `damage` on every `CardInstance` (417.1.b — see the property). Additive, and `0`
+     * is the truthful reading of a stored 1.8 payload rather than a default standing in for an
+     * unknown: nothing could deal damage before the Effect Executor existed, and rule 124.1 clears
+     * marked damage the moment a card crosses into a Non-Board Zone anyway.
      */
-    public const SCHEMA_VERSION = '1.8';
+    public const SCHEMA_VERSION = '1.9';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

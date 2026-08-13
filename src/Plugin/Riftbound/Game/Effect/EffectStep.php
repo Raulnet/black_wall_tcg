@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Effect;
+
+/**
+ * **Une instruction exécutable** : la Game Action à effectuer, et les deux seules choses que ce
+ * moteur sait lui passer — un nombre et une cible.
+ *
+ * <a id="pauvre"></a>
+ * ## Volontairement pauvre, parce que c'est le compilateur qui refuse
+ *
+ * Un nœud `action` du CardAst porte douze champs (`fromZone`, `toZone`, `resource`, `domain`,
+ * `attribute`, `enterExhausted`, `ignoresCost`, `costReduction`…). Cette classe en porte deux. La
+ * différence n'est pas une perte : `RiftboundEffectCompiler` **refuse de compiler** tout nœud dont
+ * un champ non représentable est non nul, et la carte devient injouable
+ * (`RefusalCode::EffectNotExecutable`) au lieu de résoudre à moitié.
+ *
+ * C'est la discipline `SILENT_DISCARD` du pipeline CardAst transposée au runtime, et c'est le seul
+ * arrangement qui tienne : un pas qui accepterait un `enterExhausted` sans savoir quoi en faire
+ * channelerait des runes prêtes en prétendant avoir suivi la carte.
+ *
+ * <a id="coherence"></a>
+ * ## La cohérence est vérifiée à la construction, et bruyamment
+ *
+ * `amount` et `targetInstanceId` ne veulent pas dire la même chose selon l'effet — `Exhaust` n'a
+ * aucun paramètre (dictionnaire), `Draw` exige un nombre, `DealDamage` exige les deux. Un pas
+ * incohérent est du **code moteur qui s'est trompé**, jamais un joueur qui a mal cliqué : d'où une
+ * `LogicException` et non un `TurnRuleViolationException`, la distinction que ce dépôt tient
+ * partout (voir `ChainProcess::assertExecuting()`).
+ */
+final readonly class EffectStep
+{
+    /**
+     * @param int|null    $amount           le nombre que l'instruction porte, ou `null` quand
+     *                                      l'effet n'en prend pas. Pour `Heal`, `null` veut dire
+     *                                      « effacer tous les dégâts » (418.1)
+     * @param string|null $targetInstanceId l'objet visé (756), ou `null` si l'effet n'en vise
+     *                                      aucun. Toujours `null` pour ce qu'un sort compile
+     *                                      aujourd'hui — voir `EffectExecutor` `#cibles`
+     */
+    public function __construct(
+        public ExecutableEffect $effect,
+        public ?int $amount = null,
+        public ?string $targetInstanceId = null,
+    ) {
+        $this->assertCoherent();
+    }
+
+    /**
+     * Voir `#coherence`.
+     */
+    private function assertCoherent(): void
+    {
+        if ($this->effect->needsTarget() && $this->targetInstanceId === null) {
+            throw new \LogicException(sprintf(
+                'Rule %s: effect "%s" acts on a target and none was given.',
+                $this->effect->rule(),
+                $this->effect->value,
+            ));
+        }
+
+        if (!$this->effect->needsTarget() && $this->targetInstanceId !== null) {
+            throw new \LogicException(sprintf(
+                'Rule %s: effect "%s" takes no target, yet "%s" was given.',
+                $this->effect->rule(),
+                $this->effect->value,
+                $this->targetInstanceId,
+            ));
+        }
+
+        if ($this->effect->needsAmount() && $this->amount === null) {
+            throw new \LogicException(sprintf(
+                'Rule %s: effect "%s" needs an amount and none was given.',
+                $this->effect->rule(),
+                $this->effect->value,
+            ));
+        }
+
+        if ($this->amount !== null && !$this->effect->takesAmount()) {
+            throw new \LogicException(sprintf(
+                'Rule %s: effect "%s" takes no amount, yet %d was given.',
+                $this->effect->rule(),
+                $this->effect->value,
+                $this->amount,
+            ));
+        }
+
+        if ($this->amount !== null && $this->amount < 0) {
+            throw new \LogicException(sprintf(
+                'Rule %s: effect "%s" was given a negative amount (%d).',
+                $this->effect->rule(),
+                $this->effect->value,
+                $this->amount,
+            ));
+        }
+    }
+}

@@ -3,6 +3,15 @@
 **Dépend de : 03. Débloque : 05 (morts, triggers de mort), 06 (combat). La décision
 d'architecture est tranchée — voir ci-dessous.**
 
+> **Tranche 1 livrée le 2026-08-13** — l'exécuteur, les paliers 1-2, les premiers Spells, la
+> fenêtre de Reactions et `riftbound:effects:coverage`. **La tranche 2 (les Triggered Abilities)
+> reste entière** ; ce fichier garde sa spécification telle quelle, et l'état de ce qui est fait
+> est en bas, section « Ce que la tranche 1 a livré ».
+>
+> Deux décisions de Raulnet ont cadré la tranche : le périmètre s'arrête aux **3 sorts mesurés**
+> plutôt que d'embarquer le producteur de cibles, et **`[Hidden]` est ignoré** plutôt que de rendre
+> sa carte injouable (811.3), la mécanique partant en roadmap comme écart nommé.
+
 ## Objectif
 
 Un Chain Item qui résout produit ses effets ; une condition remplie déclenche les
@@ -123,3 +132,77 @@ Les morts et le Victory Check (task-05 — le suivi des dégâts est posé ici, 
 conséquences non) ; le combat (task-06) ; les Replacement Effects et Passive/Static
 continus (`LayersResolver` — les écarter nommément dans la roadmap avec ce qui les
 débloque) ; toute exécution Lua.
+
+---
+
+## Ce que la tranche 1 a livré (2026-08-13)
+
+### Les chiffres, mesurés par `make effects-coverage`
+
+```
+1180 cartes du corpus : 3 jouables avec effet, 30 exécutables sans effet, 1147 refusées.
+
+  motif                 cartes   en tête
+  targeting_effect      24       deal_damage ×21, ready ×3
+  unsupported_ability   740      triggered ×361, activated ×159, static ×131, additional_cost ×50
+  unsupported_effect    62       kill ×13, move ×11, return ×10, counter ×5
+  unsupported_keyword   224      accelerate ×39, deflect ×37, shield ×22, ambush ×21
+  unsupported_node      97       choose ×32, modifier ×24, cost_gated ×8, conditional ×6
+```
+
+La liste jouable est de **neuf cartes** : six unités et trois sorts (`Progress Day`,
+`Premonition`, `Consult the Past`, qui piochent). `targeting_effect` est la ligne au meilleur
+rapport travail/gain — ses quatre handlers sont déjà écrits, et 24 cartes s'ouvrent d'un coup le
+jour où la 756 a un producteur.
+
+### Les critères d'acceptation
+
+| Critère | État |
+|---|---|
+| Un Spell réel du corpus se joue de bout en bout | ✅ `GameSessionPlaySpellTest` — `Consult the Past`, sur le chemin HTTP, en trois pas |
+| Un Spell hors périmètre est refusé avec `effect_not_executable` | ✅ même fichier, `422` avec le code fermé |
+| La commande de couverture tourne sur tout le corpus, chiffre en roadmap | ✅ `riftbound:effects:coverage` + `make effects-coverage` |
+| Atomicité testée | ⚠️ **structurelle, pas mesurée** — `EffectExecutor::execute()` ne rend jamais la main, mais aucun trigger n'existe pour le prouver. Le test viendra avec la tranche 2 |
+| Un trigger réel se déclenche par le moteur seul | ❌ **tranche 2** |
+
+### La décision ouverte, refermée par le corpus
+
+Le vocabulaire des événements internes n'a **rien à inventer** : les artefacts CardAst portent
+déjà `trigger.events[]`, tiré d'un `EventDictionary.json` fermé de 48 entrées. Le recensement,
+à valider avec Raulnet avant d'écrire l'enum de la tranche 2 — 581 nœuds `triggered` sur
+550 cartes, **34 événements distincts** :
+
+```
+205 card_played · 72 conquered · 58 gains_attacker_designation · 53 held · 46 permanent_killed
+ 43 move_completed · 25 gains_defender_designation · 14 beginning_phase_started · 11 combat_won
+ 10 cleanup_started · 10 chosen · 10 became_empowered · 9 unit_readied · 6 unit_stunned
+  5 card_discarded · 5 recycle · 5 attach · 4 became_mighty · 4 main_phase_started
+  3 ability_activated · 3 might_changed · 2 unit_buffed · 2 showdown_started · 2 combat_ended
+  2 banish · 1 chacun : left_board, card_seen_while_looking, buff_spent, reveal, card_hidden,
+    draw, returned, burn, combat_opened
+```
+
+**`card_played` à 205 est le point d'entrée évident**, et c'est aussi celui que la tranche 1 rend
+déclenchable : elle est le premier code qui *joue* réellement une carte.
+
+### Trois défauts que la tranche a trouvés plutôt qu'introduits
+
+1. **`AwaitingKind::producers()` avait dérivé.** Son docblock annonçait un test qui n'existait pas,
+   et la task-03 y a ajouté un producteur (`pay`) sans l'y déclarer. `AwaitingKindProducerTest`
+   comble le trou, dans les deux sens.
+2. **`RiftboundPlayableCardsTest` ne mesurait pas ce qu'il annonçait.** « Exactement cinq unités »
+   était vérifié sur une main de cinq cartes choisies. Le balayage du corpus entier remplace la
+   coïncidence par une mesure.
+3. **`RiftboundTurnEngine::outstanding()` lisait « un item est Pending »** là où la 336 et la 310.2
+   disent « une Chain existe ». Indiscernable jusqu'ici ; avec un sort qui *lingers*, un
+   `[Reaction]` joué sur le tour adverse aurait laissé ce tour piocher en plein état Closed.
+
+### Ce qui reste, nommé
+
+- **la tranche 2** : les Triggered Abilities, la 382, et l'atomicité enfin mesurable ;
+- **jouer une `[Reaction]` dans la fenêtre** (338.1.a) : la règle est là, l'offre de paiement
+  depuis un état Closed ne l'est pas — `RiftboundMainPhaseView` ne la construit que pour la Main
+  Phase ;
+- **la mécanique `[Hidden]`** (811.1.c Hide, 811.1.d les restrictions, 811.6) : écartée nommément
+  en roadmap, avec ce qui la débloque ;
+- **le producteur de cibles** (756), qui vaut 24 cartes sans un handler de plus.

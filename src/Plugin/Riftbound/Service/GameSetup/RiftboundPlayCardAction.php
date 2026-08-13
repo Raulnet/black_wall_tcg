@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -42,6 +43,9 @@ final readonly class RiftboundPlayCardAction
         private RiftboundPlayableCards $playables,
         private RiftboundPaymentActions $paymentActions,
         private PlayCard $playCard,
+        private ChainProcess $chain,
+        private RiftboundEffectCompiler $effects,
+        private RiftboundTurnActions $actions,
     ) {
     }
 
@@ -104,6 +108,140 @@ final readonly class RiftboundPlayCardAction
             );
 
         return $this->finish($board, $seatIndex, $playable, $option);
+    }
+
+    /**
+     * **340.1** — ce moteur sait-il exécuter tout ce que cette carte fait ?
+     *
+     * Le refus que la carte mérite quand elle est en main, payable, et que c'est le **moteur** qui
+     * ne suit pas — voir `RefusalCode::EffectNotExecutable` `#tout-ou-rien` pour pourquoi c'est un
+     * refus en amont plutôt qu'une résolution partielle.
+     *
+     * **Muet quand la carte n'est pas en main** : ce n'est alors pas la question posée, et la 354 y
+     * répond mieux (`RefusalCode::NotInHand`). Une classe qui refuserait ici deux choses à la fois
+     * rendrait le premier code faux la moitié du temps.
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function assertExecutable(Boardgame $board, int $seatIndex, string $instanceId): void
+    {
+        $card = $board->player($seatIndex)->hand->find($instanceId);
+        if ($card === null) {
+            return;
+        }
+
+        $compilation = $this->effects->compile($card->cardId);
+        if ($compilation->isExecutable) {
+            return;
+        }
+
+        throw new TurnRuleViolationException(sprintf(
+            'Rule 340.1: this engine cannot execute all of "%s" (%s: %s), so it will not play it at all.',
+            $card->cardId,
+            (string) $compilation->refusal?->value,
+            (string) $compilation->detail,
+        ), '340.1', RefusalCode::EffectNotExecutable);
+    }
+
+    /**
+     * 339.1 — tous les joueurs ont-ils passé d'affilée, de sorte que la Chain doive résoudre ?
+     *
+     * Posée ici plutôt que sur `RiftboundTurnEngine` parce que c'est une question de la FEPR et non
+     * du tour : le moteur de tour ne rend d'ailleurs aucune tâche tant que la Chain existe (336).
+     */
+    public function readyToResolve(Boardgame $board): bool
+    {
+        return $this->chain->readyToResolve($board);
+    }
+
+    /**
+     * **338.1 / 359.3.c** — les actions ouvertes pendant la fenêtre de Reactions.
+     *
+     * Servie d'ici et pas depuis la projection ou l'orchestrateur, pour deux raisons qui vont
+     * ensemble : c'est cette classe qui possède les opérations de Chain (`passPriority()`,
+     * `resolve()`), et ses deux lecteurs frôlaient déjà les dix dépendances que
+     * `.agent/conventions.md` fixe — un onzième constructeur aurait payé en clarté ce qu'une
+     * délégation d'une ligne règle.
+     *
+     * @return non-empty-list<array{id: string, type: string, rule: string}>
+     */
+    public function reactionActions(): array
+    {
+        return $this->actions->forReactionWindow();
+    }
+
+    /**
+     * **338.1.b / 339** — le siège prioritaire passe dans la fenêtre de Reactions.
+     *
+     * Chaque passe est un pas et une décision consignée (`ChainProcess` `#pas`) : c'est ce qui rend
+     * la fenêtre observable dans un replay plutôt que d'être une accalmie que rien n'enregistre.
+     *
+     * @throws TurnRuleViolationException 312.1 — ce siège ne détient pas Priority
+     */
+    public function passPriority(Boardgame $board, int $seatIndex): TurnTaskOutcome
+    {
+        $this->chain->passPriority($board, $seatIndex);
+
+        return new TurnTaskOutcome(
+            actionId: ChainProcess::PASS_PRIORITY,
+            rule: '338.1.b',
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: ['chainSize' => count($board->chain()->items())],
+        );
+    }
+
+    /**
+     * **340 / 359.3.d** — l'item le plus récent résout, et ses effets s'exécutent.
+     *
+     * L'effet est **recompilé** depuis le corpus plutôt que relu d'un snapshot, pour la raison que
+     * `RiftboundPlayableCards::pending()` donne déjà des `PaymentOption` : c'est une fonction pure
+     * du `cardId`, donc la recalculer rend la même réponse et ne peut pas se désynchroniser d'un
+     * état stocké. Ce qu'un snapshot doit porter, c'est ce qu'aucun calcul ne retrouve.
+     *
+     * Une carte dont la compilation échoue **ici** est une contradiction et non un refus : la même
+     * compilation a autorisé à la jouer quelques pas plus tôt (`RiftboundPlayableCards` `#jouable`),
+     * donc c'est le corpus qui a bougé sous la partie — bruyant plutôt que poli.
+     */
+    public function resolve(Boardgame $board): TurnTaskOutcome
+    {
+        $item = $board->topChainItem()
+            ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
+
+        $card = $board->chain()->zone->find($item->instanceId)
+            ?? throw new \LogicException(sprintf('Rule 328: card "%s" is not on the Chain.', $item->instanceId));
+
+        $compilation = $this->effects->compile($card->cardId);
+
+        if (!$compilation->isExecutable) {
+            throw new \LogicException(sprintf(
+                'Rule 340.1: "%s" was played but its effects are not executable (%s: %s).',
+                $card->cardId,
+                (string) $compilation->refusal?->value,
+                (string) $compilation->detail,
+            ));
+        }
+
+        $this->playCard->resolveTopItem($board, $compilation->effect);
+
+        return new TurnTaskOutcome(
+            actionId: 'chain:resolve',
+            rule: '359.3.d',
+            seatIndex: $item->controllerIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'cardId' => $card->cardId,
+                'instanceId' => $item->instanceId,
+                'steps' => $compilation->effect === null
+                    ? []
+                    : array_map(
+                        static fn ($step): string => $step->effect->value,
+                        $compilation->effect->steps,
+                    ),
+            ],
+        );
     }
 
     /**

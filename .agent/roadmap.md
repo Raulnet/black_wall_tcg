@@ -180,36 +180,87 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       Priority, que personne ne détient pendant une finalisation (312.1.b). Quand une seule façon
       existe, le moteur l'applique **sans insérer de pas** — un choix à réponse unique obligatoire
       n'est pas une décision.
-- [ ] `reaction` (309.1.a), `showdown` (308.1.a), `target` (756),
-      `order_triggers` (382), `choice` (750)
+- [x] `reaction` (309.1.a) — **producteur écrit par la task-04, tranche 1.** Un **sort** finalisé
+      *lingers* sur la Chain (359.3) et la 359.3.c ouvre la fenêtre : chaque siège passe Priority à
+      son tour (338.1.b, 339.2), chaque passe est un pas et une décision consignée, et quand tous
+      ont passé la Chain résout (339.1, 340) — un pas de moteur, sans journal, puisque personne n'a
+      choisi. Les deux moitiés du contrat task-07 sont là : le chemin humain (`chain:pass_priority`
+      dans `legalActions`) et la politique CPU **`pass_always`**, dont le nom est un aveu et non une
+      stratégie (`PassAlwaysPolicy` `#aveu`).
 
-**`reaction` n'est pas en retard, il est sans objet dans cette tranche — et il faut le lire une
-fois pour ne pas le réimplémenter de travers.** La 337.2 fait résoudre un **Unit** ou un **Gear**
-*dès sa finalisation* : les étapes 2 (Execute) et 3 (Pass) de la FEPR sont sautées, personne ne
-reçoit Priority, et jouer une unité **est un seul pas**. La 359.2 le dit depuis l'autre bout — « *A
-Permanent leaves the Chain and becomes a Game Object* ». La fenêtre appartient aux **sorts**, qui
-`linger on the chain` (359.3) et à qui la 359.3.c donne des Reactions : elle arrive donc avec la
-task-04, en même temps que l'exécuteur d'effets, et pas avant. Conséquence pratique : **aucune
-politique CPU `pass_always` n'a été écrite**, parce qu'elle n'aurait rien eu à répondre.
+      **Ce que la fenêtre n'offre pas encore, et qui est le seul écart de cette valeur** : jouer une
+      carte `[Reaction]` dedans (338.1.a, 813.1.c.1). Le corpus en a — `Premonition` et `Consult the
+      Past` portent le mot-clef — et ce qui manque n'est pas la règle mais l'**offre de paiement
+      depuis un état Closed** : `RiftboundMainPhaseView` ne construit la sienne que pour la Main
+      Phase. Débloqué par une vue de paiement indépendante de la phase, pas par une règle.
+- [ ] `showdown` (308.1.a), `target` (756), `order_triggers` (382), `choice` (750)
 
-Les quatre restantes supposent les sorts, les cibles et le combat, c'est-à-dire `LayersResolver`,
-`EffectExecutor` et `SearchEngine`, qui ne sont écrits nulle part (phase 2.3 et 3.3). Une valeur
-sans producteur **lève** plutôt que de figurer dans un `match` qui ne s'exécute jamais.
+**Pourquoi `reaction` est arrivée avec les sorts et pas avant — à lire une fois pour ne pas le
+réimplémenter de travers.** La 337.2 fait résoudre un **Unit** ou un **Gear** *dès sa finalisation* :
+les étapes 2 (Execute) et 3 (Pass) de la FEPR sont sautées, personne ne reçoit Priority, et jouer
+une unité **est un seul pas**. La 359.2 le dit depuis l'autre bout — « *A Permanent leaves the Chain
+and becomes a Game Object* ». La fenêtre appartient aux **sorts**, et c'est pour ça qu'elle n'a pas
+pu naître une tranche plus tôt.
+
+**Un défaut que ce producteur a révélé, et qu'il faut ne pas reperdre** :
+`RiftboundTurnEngine::outstanding()` lisait « un item est **Pending** » là où la 336 et la 310.2
+disent « une **Chain existe** ». Les deux réponses coïncidaient tant qu'un permanent résolvait dans
+son propre pas ; avec un sort qui reste Finalized pendant la fenêtre, elles divergent, et un
+`[Reaction]` joué sur le tour adverse (813.1.c.1) aurait laissé ce tour piocher sa carte en plein
+état Closed — sans que rien ne plante.
+
+Les quatre restantes supposent les cibles, les modes et le combat, c'est-à-dire `LayersResolver` et
+`SearchEngine`, qui ne sont écrits nulle part (phase 2.3 et 3.3). Une valeur sans producteur
+**lève** plutôt que de figurer dans un `match` qui ne s'exécute jamais. `AwaitingKindProducerTest`
+vérifie les deux sens depuis la task-04 — le test que `producers()` annonçait sans qu'il existe, et
+dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une tranche.
 
 - [ ] `legalActions` au-delà de la 117, de la 305, de la 164.2 et de la **353** — le reste de la
-      liste n'a de sens qu'une fois le moteur d'effets écrit. Ce que la 353 offre aujourd'hui est
-      borné par ce qu'elle sait résoudre : **cinq unités du corpus**, celles dont l'artefact CardAst
-      ne porte aucune capacité (`Shipyard Skulker`, `Vanguard Sergeant`, `Playful Phantom`,
-      `Mega-Mech`, `Mountain Drake` — la liste est **mesurée** par
-      `RiftboundPlayableCardsTest` et doit bouger visiblement au prochain set). Écarté nommément :
-      - **trente-sept unités qui ne portent que des mots-clefs.** Plusieurs agissent à l'entrée —
-        `accelerate` est un coût additionnel optionnel (355.1.a), `shield`, `temporary`, `hidden`
-        et `ambush` changent ce qui arrive sur le plateau — et les trier demande la task-04 ;
-      - **les Spells** (351.2) : leur résolution EST un effet ;
+      liste n'a de sens qu'une fois les cibles et les déclenchements écrits. Ce que la 353 offre
+      aujourd'hui est borné par ce que le moteur sait **exécuter** (340.1, `RiftboundEffectCompiler`)
+      et non plus par « la carte n'a aucune capacité » : **neuf cartes sur 1 180**, six unités
+      (`Shipyard Skulker`, `Vanguard Sergeant`, `Playful Phantom`, `Mega-Mech`, `Mountain Drake`,
+      `Pakaa Cub`) et trois sorts (`Progress Day`, `Premonition`, `Consult the Past`, qui piochent).
+
+      **Le chiffre est mesuré deux fois et jamais déclaré** : `riftbound:effects:coverage`
+      (`make effects-coverage`) le recalcule sur tout le corpus, et
+      `RiftboundPlayableCardsTest::test_the_corpus_yields_exactly_this_playable_list` le verrouille.
+      Ce second test est neuf, et son absence était un défaut : la task-03 affirmait mesurer « cinq
+      unités » avec un test qui tenait une main de cinq cartes choisies — il prouvait qu'elles
+      étaient offertes, jamais qu'aucune sixième n'existait, et il est resté vert quand une sixième
+      est entrée.
+
+      Écarté nommément, avec ce que la couverture en compte :
+      - **`[Hidden]` n'est plus un motif d'exclusion, et c'est une décision (Raulnet, 2026-08-13).**
+        La 811.3 est explicite : « *Instead of being hidden, a card with Hidden may be played for
+        its cost as normal, at its normal timing with no restrictions on targeting.* » Le mot-clef
+        est donc **ignoré** et la carte reste jouable normalement — ce qui a fait entrer `Pakaa Cub`.
+        **Ce qui reste à écrire est la mécanique elle-même** : l'action discrétionnaire **Hide**
+        (811.1.c, payer pour cacher une carte face cachée à un battlefield contrôlé), le fait qu'une
+        carte cachée gagne `[Reaction]` (811.6), et les restrictions de la 811.1.d quand elle est
+        jouée *depuis* la face cachée — un permanent caché doit entrer à CE battlefield (811.1.d.1),
+        et les cibles d'un sort caché s'y limitent (811.1.d.2). Ce qui le débloque : la
+        `FacedownZone` comme zone réellement peuplée, et le producteur de la 756. Ne pas l'oublier
+        est le point de cette entrée — aujourd'hui le moteur offre *moins* que la règle, ce qui est
+        sûr ; l'oublier ferait offrir une carte cachée sans ses restrictions, ce qui serait faux ;
+      - **trente-six unités qui ne portent que des mots-clefs** (une de moins qu'avant, `Pakaa Cub`
+        étant partie). Les leurs agissent bel et bien à l'entrée — `accelerate` est un coût
+        additionnel optionnel (355.1.a), `shield`, `temporary` et `ambush` changent ce qui arrive
+        sur le plateau. Le critère est écrit et vérifié : un mot-clef **purement permissif**
+        (n'ajoute que des façons ou des moments de jouer, rien à la résolution) est ignoré, les
+        autres refusent la carte. `quick_draw` est le contre-exemple qui fixe le critère — la 819.1
+        en fait un mot-clef Permissive **et** un Triggered Ability keyword ;
+      - **230 sorts sur 233** (351.2), chacun sous un motif compté : `unsupported_ability` 740
+        cartes (dont `triggered` 361, `activated` 159, `static` 131), `unsupported_keyword` 224,
+        `unsupported_node` 97 (`choose` 32, `modifier` 24), `unsupported_effect` 62 (`kill` 13,
+        `move` 11, `return` 10), **`targeting_effect` 24**. Cette dernière ligne est celle au
+        meilleur rapport travail/gain : les quatre handlers concernés (`deal_damage`, `ready`,
+        `exhaust`, `heal`) sont **déjà écrits et testés**, et 24 cartes s'ouvrent d'un coup le jour
+        où la 756 a un producteur ;
       - **le Chosen Champion depuis la Champion Zone** : même processus, autre zone d'origine. Rien
-        ne manque qu'une seconde zone d'origine dans `PlayCard::begin()` — c'est la tranche 2, non
-        écrite faute d'avoir été demandée, pas faute de savoir comment ;
-      - **les Deathknell et tout déclenchement d'arrivée** (382, 323.4) : débloqués par la task-04 ;
+        ne manque qu'une seconde zone d'origine dans `PlayCard::begin()` — non écrite faute d'avoir
+        été demandée, pas faute de savoir comment ;
+      - **les Deathknell et tout déclenchement d'arrivée** (382, 323.4) : task-04 tranche 2 ;
       - **les 41 cartes bi-domaine à Power non nul** : le corpus normalisé ne dit pas si `power: 1`
         avec deux domaines veut dire « l'un ou l'autre » ou « un de chaque ». `CardCost::
         isRepresentable()` répond `false` et la carte n'est pas offerte plutôt que jouée sur une
@@ -217,11 +268,11 @@ sans producteur **lève** plutôt que de figurer dans un `match` qui ne s'exécu
       - **le Power Universal** (163.2.b), qui paie n'importe quelle couleur : `PaymentSolver` l'écarte
         de ses sources plutôt que de le mal filtrer. Aucune carte du corpus n'en produit aujourd'hui ;
       - **les modificateurs de coût** (356.1 à 356.5 : remises, coûts additionnels) et les **coûts
-        non standard** (357.2). Tous viennent du texte d'une carte, donc du CardAst, donc de la
-        task-04 ;
+        non standard** (357.2). Tous viennent du texte d'une carte, donc du CardAst : le compilateur
+        les refuse nommément (`additional_cost` 50 cartes, `alternate_play_cost` 15) ;
       - **359.2.a/359.2.b** — « les passives deviennent actives, le texte s'exécute de haut en bas ».
-        Vraies par vacuité tant que la tranche ne joue que des unités sans texte, fausses le jour où
-        la liste s'allonge.
+        Toujours vraies par vacuité côté **permanents** : les six unités jouables n'ont aucun texte
+        à exécuter. La 359.3.d, son équivalent pour les sorts, est écrite.
 - [ ] **Un siège CPU ne joue aucune carte.** La 353 est ouverte, la Main Phase d'une machine offre
       désormais plusieurs actions, et elle passe quand même : choisir *quoi* jouer est une décision
       de profil d'IA, sans `CardScorer` ni `HeuristicWeight` derrière elle (`.agent/ai.md`), et la
@@ -231,6 +282,12 @@ sans producteur **lève** plutôt que de figurer dans un `match` qui ne s'exécu
       et la politique de paiement `most_runes_ready` existe **avant** ce qui la déclenchera, parce
       que le contrat des deux moitiés (task-07) veut qu'une attente offerte à un humain ait un
       répondeur nommé dans le même commit. Débloqué par la task-07.
+
+      **`pass_always`, elle, est bel et bien atteinte** (task-04), et la différence mérite d'être
+      lue : une machine ne joue pas de carte, mais elle **répond** à celles qu'on lui joue. Un
+      humain qui lance un sort contre un siège CPU ouvre la fenêtre de la 359.3.c, et la machine y
+      passe Priority — un vrai pas, une vraie ligne de `session_decisions`. C'est la première
+      politique du chantier à être exercée par une partie réelle plutôt qu'écrite d'avance.
 - [x] `events[]` dans la réponse d'action — **résolu en n'existant pas.** `POST /advance` fait un
       pas et un seul, et chaque pas écrit son propre snapshot : la suite des états d'une partie
       *est* le flux que l'écran anime et que le replay rejouera. Il n'y a donc pas de seconde
@@ -290,10 +347,11 @@ Trois des cinq repères que la spec décrit sont rendus ; deux n'ont pas de prod
 chose et se lirait comme un état.
 
 - [x] Le tour (315+), la main (312, servie par `awaiting.seat`), la séquence de phases
-- [ ] **La bande d'état de 310.** `closed` est dérivable et vaut toujours `false` (la chaîne est
-      vide, rien ne l'empile) ; `showdown` vaut `null` parce que ce moteur n'a **ni showdown ni
-      combat** — pas une case, pas un champ. La bande se tait donc, ce qui est correct pour du
-      Neutral Open, et le restera jusqu'au moteur d'effets.
+- [ ] **La bande d'état de 310.** `closed` est dérivable et **vaut enfin `true` par moments** : un
+      sort finalisé tient la Chain pendant toute la fenêtre de Reactions (task-04), là où la
+      task-03 ne la fermait que le temps d'un paiement. C'est donc le premier état Closed qu'un
+      joueur peut réellement observer, et la bande a de quoi s'allumer. `showdown` vaut toujours
+      `null` : ce moteur n'a **ni showdown ni combat**, pas une case, pas un champ (task-06).
 - [ ] **`.rb-bd__waiting` — « l'IA calcule ».** Aucun moment de calcul asynchrone n'existe :
       `advance()` fait décider les sièges CPU **dans la requête**. Une barre indéterminée
       permanente affirmerait un calcul qui n'a pas lieu. Elle arrive avec une IA qui réfléchit
@@ -320,7 +378,12 @@ vides, parce qu'il n'y a pas de moteur d'effets pour les accueillir ; elles rest
 consomment un snapshot chacune, parce qu'un tour qui sauterait d'Awaken à Scoring aurait l'air
 complet et que personne ne saurait plus où les déclenchements doivent aller.
 
-- [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Débloqué par `EffectExecutor`.
+- [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». `EffectExecutor` existe désormais
+      (task-04) et ne suffit pas : ce qu'il exécute est un `CompiledEffect`, et rien ne **produit**
+      d'effet de jeu à ces deux moments — il faudrait des capacités déclenchées ou continues, donc
+      la task-04 tranche 2 (382) ou un `LayersResolver`. Les deux tâches restent nommées et vides,
+      pour la raison qui n'a pas bougé : un tour qui sauterait d'Awaken à Scoring aurait l'air
+      complet et personne ne saurait plus où les déclenchements doivent aller.
 - [x] **316.3** — le Rune Pool de chaque joueur se vide à l'entrée en Main Phase. **Écrite par la
       task-03** (`TurnTaskId::MainRunePool`), et elle a coûté une subtilité qu'il vaut mieux avoir
       lue : 316.2 rend la tâche Outstanding **dans** la Main Phase, donc cette position du tour est
@@ -334,9 +397,15 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
       316.2 rend Outstanding. Écartée pour la raison des deux autres tâches vides du tour : il n'y a
       pas d'`EffectExecutor` pour les accueillir. Elle rejoindra 315.2.a.1 et 317.1.a en même temps
       qu'elles, et pas avant — l'ajouter seule coûterait un snapshot par tour pour rien.
-- [ ] **317.2.b, 317.2.c, 317.2.f** — soigner les unités (aucun dégât n'est suivi sur un
-      `CardInstance`), expirer les effets « ce tour » (aucun n'est créé), reboucler sur FEPR
-      (aucun item ne résout). Trois quarts de l'Expiration Step, nommés dans `ExpireTurn`.
+- [ ] **317.2.b, 317.2.c, 317.2.f** — soigner les unités, expirer les effets « ce tour » (aucun
+      n'est créé), reboucler sur FEPR. Trois quarts de l'Expiration Step, nommés dans `ExpireTurn`.
+
+      **La première a perdu son excuse et pas son travail** : `CardInstance::$damage` existe depuis
+      la task-04 (417.1.b), avec son effacement de la 124.1 quand une carte franchit la frontière
+      Board/Non-Board. Ce qui manque n'est donc plus le suivi mais le **Heal de fin de tour**, et
+      surtout ce qui le rend observable : rien n'inflige de dégâts en partie réelle tant que la 756
+      n'a pas de producteur (`deal_damage` est écrit, testé, et inatteignable depuis un sort).
+      Écrire la 317.2.b maintenant serait soigner ce que rien ne blesse.
 - [ ] **469.1 (Conquer) et la comptabilité de la 470.** Seul le Hold est implémenté, faute de
       combat ; « une seule fois par battlefield par tour » est donc structurel — le Scoring Step
       passe une fois. Le jour où Conquer arrive, il faut un ensemble des battlefields déjà scorés
@@ -368,17 +437,18 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
         que la moitié de sa règle, l'autre moitié étant le Process of Play lui-même. Le code de
         refus `not_a_reaction` (338.1.a.2), lui, **a désormais son site** : `PlayCard::begin()`
         refuse une seconde carte tant que l'état est Closed.
-      - **340.1** — exécuter les effets de l'item qui résout (`EffectExecutor`, task-04). La
-        task-03 y a ajouté la seule « résolution » qui ne soit pas un effet : la catégorie de Play
-        d'un permanent (359.2), qui le fait quitter la Chain pour le plateau.
+      - **340.1** — **écrite (task-04)** : `EffectExecutor` exécute les effets de l'item qui
+        résout, « *in their entirety* », sans jamais rendre la main au moteur de pas — c'est
+        l'atomicité de §52/RFT-GAME-012, garantie par la structure de la boucle plutôt que par une
+        vérification. Deux « résolutions » qui ne sont pas des effets l'encadrent : la catégorie de
+        Play d'un permanent (359.2, task-03) et le passage au Trash d'un sort (359.3.d).
       - **340.2.a** — le Focus passe au joueur suivant si la résolution a lieu pendant un Showdown
         (task-06). Le Focus n'a aucun producteur tant que la 313.5 fait de tout état un Neutral
         State.
-      - **`PASS_PRIORITY` dans `session_decisions`** — l'identifiant est nommé
-        (`ChainProcess::PASS_PRIORITY`, RFT-GAME-016) et le chemin session ne l'atteint **toujours**
-        pas, pour une raison qui a changé : ce n'est plus faute d'item sur la Chain, c'est parce
-        qu'aucun item posé par cette tranche n'ouvre l'étape Execute (337.2). Il l'atteindra avec le
-        premier sort, donc avec la task-04.
+      - **`PASS_PRIORITY` dans `session_decisions`** — **atteint depuis la task-04**, exactement
+        comme annoncé : le premier sort jouable ouvre l'étape Execute (359.3.c), et chaque passe
+        s'y consigne — `decided_by` vaut `pass_always` pour un siège CPU, et rien pour un humain,
+        qui a choisi lui-même.
       - **318-324, le Cleanup** — la task-03 a posé le **point d'accroche, nommé et vide** :
         `Game/Cleanup/Cleanup::becomesOutstanding()`, appelé aux six occasions que la 319 nomme et
         que le Process of Play atteint (319.1, 319.3 à 319.7). Ce que la 323 demande n'est pas

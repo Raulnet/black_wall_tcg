@@ -84,14 +84,29 @@ enum AwaitingKind: string
     /**
      * Les valeurs que le moteur sait produire aujourd'hui.
      *
-     * Elle existe pour être **assertée** : un test vérifie que la projection ne rend rien d'autre,
-     * de sorte que le jour où une quatrième valeur apparaît sans producteur, quelque chose le dit.
+     * Elle existe pour être **assertée** : `AwaitingKindProducerTest` vérifie dans les deux sens
+     * que cette liste et ce que `RiftboundSessionProjection` rend s'accordent, exactement comme
+     * `RefusalCodeTest` confronte les codes aux sites de `throw`.
+     *
+     * **Ce test n'existait pas, et la liste avait dérivé** : la task-03 a donné un producteur à
+     * `Pay` (444, un coût composé) sans l'ajouter ici, et rien ne l'a dit pendant une tranche
+     * entière — le docblock annonçait une vérification que personne n'avait écrite. C'est
+     * précisément le défaut contre lequel la liste existe, et il aura fallu qu'une cinquième valeur
+     * arrive pour qu'on le voie.
+     *
+     * | Valeur | Producteur | Depuis |
+     * |---|---|---|
+     * | `Mulligan` (117) | la file de la 117 | task-02 |
+     * | `Discretionary` (410.1) | la Main Phase en Neutral Open | task-02 |
+     * | `Pay` (444) | un Pending Chain Item dont le coût a plusieurs paiements | task-03 |
+     * | `Reaction` (309.1.a) | un sort Finalized sur la Chain — la fenêtre de la 359.3.c | task-04 |
+     * | `None` | tout le reste | — |
      *
      * @return list<self>
      */
     public static function producers(): array
     {
-        return [self::Mulligan, self::Discretionary, self::None];
+        return [self::Mulligan, self::Discretionary, self::Pay, self::Reaction, self::None];
     }
 
     public function hasProducer(): bool

@@ -14,6 +14,8 @@ use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
+use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
+use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
 
@@ -84,6 +86,7 @@ final readonly class RiftboundAdvanceSession
         private RiftboundPaymentActions $paymentActions,
         private RiftboundPlayCardAction $playCard,
         private PaymentPolicy $paymentPolicy = new MostRunesReadyPolicy(),
+        private ReactionPolicy $reactionPolicy = new PassAlwaysPolicy(),
     ) {
     }
 
@@ -105,6 +108,14 @@ final readonly class RiftboundAdvanceSession
             return $seatRow === null ? null : $this->mulligan($session, $board, $mulliganSeat, $seatRow);
         }
 
+        // 339.1/340 — tout le monde a passé : la Chain doit résoudre, et c'est le moteur qui le
+        // fait. Lu avant les tâches du tour parce que la 336 donne le sol au processus FEPR tant
+        // que la Chain n'est pas vide — `RiftboundTurnEngine::outstanding()` n'en rend d'ailleurs
+        // aucune dans cet état.
+        if ($this->playCard->readyToResolve($board)) {
+            return $this->resolveChain($session, $board);
+        }
+
         $task = $this->engine->outstanding($board);
         if ($task !== null) {
             return $this->task($session, $board, $task);
@@ -121,11 +132,82 @@ final readonly class RiftboundAdvanceSession
             return null;
         }
 
-        // 444 avant 305 : un siège qui doit finir de payer une carte n'a pas le choix de passer —
-        // la 337.1 lui en fait un devoir, et la 305 exige justement que la Chain soit vide.
-        return $board->chain()->oldestPending() === null
-            ? $this->pass($session, $board, $awaited)
-            : $this->payCard($session, $board, $awaited);
+        // L'ordre est celui de l'état de la Chain, le même que celui de la projection :
+        // 444 (un item Pending, un devoir) avant 338.1 (la fenêtre) avant 305 (finir la phase, qui
+        // exige justement que la Chain soit vide).
+        return match (true) {
+            $board->chain()->oldestPending() !== null => $this->payCard($session, $board, $awaited),
+            !$board->chainIsEmpty() => $this->passReaction($session, $board, $awaited),
+            default => $this->pass($session, $board, $awaited),
+        };
+    }
+
+    /**
+     * **340 / 359.3.d** — la Chain résout, et le sort exécute enfin ses effets.
+     *
+     * **Aucune ligne de journal**, comme toute tâche imposée : personne n'a choisi de résoudre.
+     * 339.1 l'a rendu obligatoire au moment où le dernier joueur a passé, et cette passe-là, elle,
+     * est consignée.
+     */
+    private function resolveChain(GameSession $session, Boardgame $board): AdvancedStep
+    {
+        $outcome = $this->playCard->resolve($board);
+        $snapshot = $this->writer->write($session, $board);
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: self::TASK_KIND,
+            rule: $outcome->rule,
+            seatIndex: $outcome->seatIndex,
+            detail: [
+                'phase' => $outcome->phase->value,
+                'step' => $outcome->step?->value,
+                ...$outcome->detail,
+            ],
+        );
+    }
+
+    /**
+     * **338.1.b / 359.3.c** — un siège CPU dans la fenêtre de Reactions : il passe.
+     *
+     * La moitié « répondeur » de `AwaitingKind::Reaction`, écrite dans le commit qui ouvre la
+     * fenêtre — sans elle, la première partie où un humain joue un sort contre une machine resterait
+     * bloquée. `PassAlwaysPolicy` `#aveu` dit pourquoi son nom est un aveu et non une stratégie.
+     *
+     * **`alternatives` porte le seul geste que le moteur sait offrir ici**, et c'est exact plutôt
+     * que pauvre : jouer une carte `[Reaction]` en réponse demanderait qu'un profil d'IA choisisse
+     * laquelle (`#ne-joue-pas`), donc aucune machine n'a cette option ouverte.
+     */
+    private function passReaction(GameSession $session, Boardgame $board, int $seat): AdvancedStep
+    {
+        $outcome = $this->playCard->passPriority($board, $seat);
+        $snapshot = $this->writer->write($session, $board);
+
+        $detail = ['phase' => $outcome->phase->value, 'step' => $outcome->step?->value, ...$outcome->detail];
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Reaction->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $this->reactionPolicy->name(),
+            alternatives: $this->playCard->reactionActions(),
+            detail: $detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Reaction->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $this->reactionPolicy->name(),
+            detail: $detail,
+        );
     }
 
     /**

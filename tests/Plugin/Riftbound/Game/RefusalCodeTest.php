@@ -73,8 +73,9 @@ final class RefusalCodeTest extends TestCase
             'NotYourSeat',            // 117
             'propagated',             // le refus de `decisionFor()`, relayé
             'NobodyIsAwaited',        // 303
-            'NotYourSeat',            // 117 (337.1) ou 316.5.b, selon ce qu'on attend du siège
+            'NotYourSeat',            // 337.1, 312.1 ou 316.5.b, selon ce qu'on attend du siège
             'propagated',             // le refus de l'action elle-même, relayé
+            'ActionNotOffered',       // 338.1 — hors du Pass, la fenêtre de Reactions n'offre rien
             'propagated',             // le puits : il refuse avec le code qu'on lui donne
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundCpuMulligan.php' => [
@@ -89,6 +90,7 @@ final class RefusalCodeTest extends TestCase
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php' => [
             'CostNotPayable',         // 358.2
             'NobodyIsAwaited',        // 337.1
+            'EffectNotExecutable',    // 340.1
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php' => [
             'ActionNotOffered',       // 316.5.a

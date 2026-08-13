@@ -80,10 +80,17 @@ final readonly class RiftboundTurnEngine
             return null;
         }
 
-        // 337.1 — an item is being played and its controller owes the rest of playing it. Nothing
-        // of the turn is Outstanding while a Chain Item is Pending (334.2, 336): the FEPR process
-        // has the floor, and it waits on a seat rather than on the engine.
-        if ($game->chain()->oldestPending() !== null) {
+        // 336 — a Chain exists, so the FEPR process has the floor and nothing of the turn is
+        // Outstanding. 310.2 says the same thing from the other end: a Chain existing IS the Closed
+        // State, and 335 only lets the turn "proceed to the next substep, step, phase, or turn"
+        // once the Chain has emptied.
+        //
+        // **It used to read `oldestPending()` and that was the same answer for the wrong reason.**
+        // A Pending item is not the only way to hold a Chain: since spells, an item can sit
+        // Finalized while the Reactions window of 359.3.c is open. Reading emptiness rather than
+        // pendingness is what stops a `[Reaction]` spell played on the opponent's turn (813.1.c.1)
+        // from letting that turn draw its card in the middle of a Closed State.
+        if (!$game->chainIsEmpty()) {
             return null;
         }
 

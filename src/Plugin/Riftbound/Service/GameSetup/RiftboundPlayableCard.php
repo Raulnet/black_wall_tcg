@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -27,6 +28,10 @@ final readonly class RiftboundPlayableCard
     /**
      * @param array<string, mixed>          $card    la carte décrite, telle que `RiftboundHandView` la rend
      * @param non-empty-list<PaymentOption> $options 444/357 — les façons distinctes de payer ce coût
+     * @param CompiledEffect|null           $effect  ce que la carte exécutera en résolvant (340.1),
+     *                                               ou `null` quand elle n'a rien à exécuter — une
+     *                                               unité sans capacité, dont la « résolution » est
+     *                                               d'entrer sur le plateau (359.2.c)
      */
     public function __construct(
         public string $instanceId,
@@ -35,6 +40,7 @@ final readonly class RiftboundPlayableCard
         public CardCost $cost,
         public ChainItemKind $kind,
         public array $options,
+        public ?CompiledEffect $effect = null,
     ) {
     }
 

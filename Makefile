@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage keywords-discover
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all decks-import test db-test vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage keywords-discover
 
 GAME ?= riftbound
 # Rows listed by `make ast-report`; the aggregates above them are never truncated.
@@ -116,6 +116,16 @@ keywords-discover: ## Report the corpus' bracketed terms (ARGS=--write to append
 # reported here must have a line in document/deck-analyse/limits.md#mecaniques-ecartees.
 kpi-coverage: ## List the mechanics of the 3 closed vocabularies the KPI never surface
 	docker compose exec php php bin/console riftbound:kpi:coverage $(ARGS)
+
+## effects-coverage: Which corpus cards the game engine can actually PLAY, and why not the rest
+# The runtime counterpart of `ast-gaps`: those three reports watch what the grammar loses going
+# INTO the artifacts, this one watches what the engine loses coming OUT. An artifact can be
+# perfect and the engine still know nothing to do with it. Every card is compiled by the same
+# service `RiftboundPlayableCards` asks before offering a card, so a card counted playable here
+# is a card the engine will play. Refusals are grouped by reason and the number must go DOWN —
+# never delete a reason to make the report green. ARGS=--refusal=targeting_effect lists one group.
+effects-coverage: ## Measure which cards the engine can play, with every refusal named and counted
+	docker compose exec php php bin/console riftbound:effects:coverage $(ARGS)
 
 ## deck-baseline: Regenerate the corpus baseline — the distribution of every KPI field
 # Writes the tracked file `resources/deck-baseline/$(GAME).json`. Review its diff: a

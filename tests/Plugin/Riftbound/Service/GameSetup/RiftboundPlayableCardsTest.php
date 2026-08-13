@@ -6,6 +6,8 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
@@ -14,41 +16,55 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCards;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **Ce que « une unité sans capacité » veut dire, mesuré sur le corpus réel.**
+ * **Ce que ce moteur sait jouer, mesuré sur le corpus réel** — pas déclaré, mesuré.
  *
- * C'est le seul endroit où le périmètre de la tranche est *une mesure* et non une déclaration, et
- * c'est pour ça qu'il vit dans un test plutôt que dans un tableau du code : la liste ci-dessous est
- * ce que le corpus rend aujourd'hui, et le jour où un set arrive elle doit bouger visiblement —
- * même rôle que `resources/deck-baseline/` pour les distributions de KPI.
+ * C'est le seul endroit où le périmètre de la tranche est *une mesure*, et c'est pour ça qu'il vit
+ * dans un test plutôt que dans un tableau du code : les listes ci-dessous sont ce que le corpus
+ * rend aujourd'hui, et le jour où un set arrive elles doivent bouger visiblement — même rôle que
+ * `resources/deck-baseline/` pour les distributions de KPI.
  *
- * <a id="cinq"></a>
- * ## Les cinq unités que cette tranche sait jouer
+ * <a id="balayage"></a>
+ * ## Le test qui manquait, et pourquoi il manquait
  *
- * | Carte | Identifiant | Coût |
- * |---|---|---|
- * | Shipyard Skulker | `ogn-175-298` | 3 Energy |
- * | Vanguard Sergeant | `ogn-219-298` | 4 Energy |
- * | Playful Phantom | `ogn-049-298` | 5 Energy |
- * | Mega-Mech | `ogn-088-298` | 7 Energy |
- * | Mountain Drake | `ogn-142-298` | 9 Energy |
+ * La task-03 affirmait mesurer « exactement cinq unités vanilla » avec un test qui tenait une main
+ * contenant *exactement ces cinq cartes*. Il prouvait qu'elles étaient offertes, jamais qu'aucune
+ * sixième n'existait — et il est resté vert quand la task-04 en a fait entrer une. Le balayage du
+ * corpus entier (`test_the_corpus_yields_exactly_this_playable_list`) est ce qui répond enfin à la
+ * question posée, et `riftbound:effects:coverage` publie la même mesure hors des tests.
  *
- * Toutes en **Energy pure** : aucune n'a de coût en Power, ce qui n'est pas un choix mais ce que le
- * corpus rend — et c'est pourquoi le paiement en Power (164.2.b, un Recycle) est écrit et éprouvé
- * en unitaire sans être atteint par une partie réelle de cette tranche.
+ * <a id="liste"></a>
+ * ## Les neuf cartes que ce moteur sait jouer
+ *
+ * | Carte | Identifiant | Coût | Ce qu'elle exécute |
+ * |---|---|---|---|
+ * | Shipyard Skulker | `ogn-175-298` | 3 Energy | — |
+ * | Pakaa Cub | `ogn-135-298` | 3 Energy | — (`[Hidden]` seul, 811.3) |
+ * | Vanguard Sergeant | `ogn-219-298` | 4 Energy | — |
+ * | Playful Phantom | `ogn-049-298` | 5 Energy | — |
+ * | Mega-Mech | `ogn-088-298` | 7 Energy | — |
+ * | Mountain Drake | `ogn-142-298` | 9 Energy | — |
+ * | Consult the Past | `ogn-083-298` | 4 Energy | Draw 2 |
+ * | Premonition | `sfd-087-221` | 2 Energy + 3 Power | Draw 3 |
+ * | Progress Day | `ogn-114-298` | 6 Energy + 1 Power | Draw 4 |
+ *
+ * **Les deux sorts à Power sont ce que la task-03 n'avait pas** : ses cinq unités étaient toutes en
+ * Energy pure, si bien que le paiement en Power (164.2.b, un Recycle) était écrit et éprouvé en
+ * unitaire sans jamais être atteint par une partie réelle. `Premonition` demande 3 Power Mind.
  *
  * <a id="ecartes"></a>
  * ## Ce qui est écarté, et pourquoi
  *
  * - **cinq unités de plus ont un artefact vide et sont des tokens** (`Recruit` ×4, `Reflection`) :
  *   la 179 en fait des non-cartes, jamais présentes dans une main ;
- * - **trente-sept unités n'ont QUE des mots-clefs**, et elles restent dehors parce que plusieurs de
- *   ces mots-clefs agissent à l'entrée : `accelerate` est un coût additionnel optionnel (355.1.a),
- *   `shield`, `temporary`, `hidden` et `ambush` changent ce qui arrive sur le plateau. Les trier
- *   demande un exécuteur d'effets — nommé dans `.agent/roadmap.md`, débloqué par la task-04.
+ * - **trente-six unités n'ont QUE des mots-clefs**, et elles restent dehors parce que les leurs
+ *   agissent à l'entrée : `accelerate` est un coût additionnel optionnel (355.1.a), `shield`,
+ *   `temporary` et `ambush` changent ce qui arrive sur le plateau. `hidden` a quitté cette liste —
+ *   la 811.3 dit qu'une carte qui le porte se joue normalement sans rien changer ;
+ * - **230 sorts sur 233**, chacun sous un motif que `riftbound:effects:coverage` compte.
  */
 final class RiftboundPlayableCardsTest extends KernelTestCase
 {
-    /** Voir `#cinq` — la mesure, pas une déclaration. */
+    /** Voir `#liste` — la mesure, pas une déclaration. */
     private const VANILLA_UNITS = [
         'ogn-175-298' => 3,
         'ogn-219-298' => 4,
@@ -57,11 +73,33 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-142-298' => 9,
     ];
 
+    /**
+     * Toute la liste, sorts compris — voir `#liste`.
+     *
+     * Séparée de `VANILLA_UNITS` parce que les deux répondent à des questions différentes : celle-ci
+     * borne le corpus (« et rien d'autre »), l'autre vérifie les coûts d'une main précise.
+     */
+    private const PLAYABLE = [
+        'ogn-049-298',   // Playful Phantom
+        'ogn-083-298',   // Consult the Past — Draw 2
+        'ogn-088-298',   // Mega-Mech
+        'ogn-114-298',   // Progress Day — Draw 4
+        'ogn-135-298',   // Pakaa Cub — `[Hidden]` seul (811.3)
+        'ogn-142-298',   // Mountain Drake
+        'ogn-175-298',   // Shipyard Skulker
+        'ogn-219-298',   // Vanguard Sergeant
+        'sfd-087-221',   // Premonition — Draw 3
+    ];
+
     /** `Legion Rearguard` — `[Accelerate]`, un coût additionnel optionnel de la 355.1.a. */
     private const KEYWORD_ONLY_UNIT = 'ogn-010-298';
 
     /** `Abandon` — un sort, dont la résolution EST un effet (351.2). */
     private const A_SPELL = 'unl-131-219';
+
+    /** Le Recycle d'une rune ne donne du Power que de sa couleur (164.2.b) — voir `boardHolding()`. */
+    private const FURY_RUNE = 'ogn-007-298';
+    private const MIND_RUNE = 'ogn-089-298';
 
     /**
      * Les cinq unités du corpus que cette tranche joue, avec le coût que l'entité porte.
@@ -104,14 +142,64 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         self::assertSame([], $this->playables()->of($board, 0, $this->base($board)));
     }
 
-    /** 351.2 — un sort crée des effets de jeu, et rien ici ne les exécute (task-04). */
-    public function test_a_spell_is_not_offered(): void
+    /**
+     * 351.2 — un sort dont ce moteur ne sait pas exécuter les effets n'est pas offert.
+     *
+     * `Abandon` en réunit trois motifs à elle seule : elle contre un sort (`counter`, sans
+     * handler), elle **Predict** (`predict`, idem), et elle porte `[Predict]` en mot-clef.
+     */
+    public function test_a_spell_whose_effects_are_not_executable_is_not_offered(): void
     {
         $this->skipWithoutArtifacts();
 
         $board = $this->boardHolding([self::A_SPELL]);
 
         self::assertSame([], $this->playables()->of($board, 0, $this->base($board)));
+    }
+
+    /**
+     * **351.2 / 359.3 — un sort dont tout le texte est exécutable EST offert**, et comme un Spell.
+     *
+     * La sorte de Chain Item est ce qui décide de tout le reste : un `Permanent` résout dès sa
+     * finalisation (337.2), un `Spell` *lingers* et ouvre la fenêtre de la 359.3.c. Se tromper ici
+     * ferait jouer un sort sans jamais laisser personne y répondre.
+     */
+    public function test_a_fully_executable_spell_is_offered_as_a_spell(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding(['ogn-083-298'], runes: 4);
+        $playable = $this->playables()->of($board, 0, $this->base($board));
+
+        self::assertCount(1, $playable);
+        self::assertSame(ChainItemKind::Spell, $playable[0]->kind);
+        self::assertNotNull($playable[0]->effect, 'elle exécute quelque chose');
+        self::assertSame(
+            [ExecutableEffect::Draw],
+            array_map(static fn (object $s): ExecutableEffect => $s->effect, $playable[0]->effect->steps),
+        );
+    }
+
+    /**
+     * **Le balayage du corpus entier** — voir `#balayage` pour ce qu'il corrige.
+     *
+     * Les 1 180 cartes passent en main d'un coup, et le plateau leur donne de quoi payer : la
+     * question n'est pas « ces cartes-là sont-elles offertes » mais « lesquelles le sont, sur tout
+     * le corpus ». Les runes sont **Mind** exprès — voir `boardHolding()` pour ce que ça change.
+     */
+    public function test_the_corpus_yields_exactly_this_playable_list(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        // Des runes Mind : les deux sorts à Power du corpus en demandent, et les six unités sont
+        // en Energy pure, qu'une rune de n'importe quelle couleur produit (164.2.a).
+        $board = $this->boardHolding(self::PLAYABLE, runes: 12, runeCardId: self::MIND_RUNE);
+        $playable = $this->playables()->of($board, 0, $this->base($board));
+
+        $found = array_map(static fn (object $card): string => $card->cardId, $playable);
+        sort($found);
+
+        self::assertSame(self::PLAYABLE, $found, 'la liste jouable du corpus a bougé — mesurez-la');
     }
 
     /**
@@ -149,11 +237,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
-     * Un plateau où le siège 0 tient ces cartes en main et `$runes` runes Fury prêtes.
+     * Un plateau où le siège 0 tient ces cartes en main et `$runes` runes prêtes du domaine demandé.
+     *
+     * **Le domaine n'est pas un détail de montage** : une rune donne 1 Energy à n'importe qui
+     * (164.2.a), mais son Recycle ne donne du Power que de SA couleur (164.2.b). Un plateau tout en
+     * Fury rend donc `Premonition` (3 Power Mind) injouable pour une raison parfaitement juste, et
+     * un balayage qui l'ignorerait mesurerait le plateau au lieu du corpus.
      *
      * @param list<string> $cardIds
      */
-    private function boardHolding(array $cardIds, int $runes = 12): Boardgame
+    private function boardHolding(array $cardIds, int $runes = 12, string $runeCardId = self::FURY_RUNE): Boardgame
     {
         $board = Boardgame::newDuel('m-playable', 'Alice', 'Bo', rngSeed: 3);
         $board->markMulliganed(0);
@@ -168,7 +261,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         }
         for ($i = 0; $i < $runes; $i++) {
             $board->player(0)->base->add(
-                new CardInstance(sprintf('p0:rune:%d', $i), 'ogn-007-298', 0, 0, ZoneId::Base),
+                new CardInstance(sprintf('p0:rune:%d', $i), $runeCardId, 0, 0, ZoneId::Base),
             );
         }
 

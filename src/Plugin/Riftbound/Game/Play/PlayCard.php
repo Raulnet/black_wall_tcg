@@ -13,6 +13,8 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -31,22 +33,24 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | 3. déterminer le Total Cost | 356 | **l'appelant** : c'est du corpus (`CardCost` `#source`) |
  * | 4. payer | 357 | `complete()` |
  * | 5. vérifier la légalité | 358 | `begin()` et `complete()` — voir `#avant` |
- * | 6. finir de finaliser, puis la catégorie de Play | 359 | `complete()` |
+ * | 6. finir de finaliser, puis la catégorie de Play | 359 | `complete()`, puis `resolveTopItem()` pour un sort |
  *
  * <a id="un-pas"></a>
- * ## Deux méthodes, et pourtant un seul pas
+ * ## Combien de pas, et pourquoi ça dépend de la carte
  *
- * La coupure entre `begin()` et `complete()` **n'est pas une frontière de pas**. Le critère tranché
- * de la tranche est qu'un pas se termine là où une fenêtre d'opportunité s'ouvre, et il ne s'en
- * ouvre aucune ici : la 337.1.a dit que finaliser ne passe pas Priority, et la 337.2 fait résoudre
- * une unité *dès sa finalisation*, sautant l'étape 2 de la FEPR où un adversaire pourrait répondre.
- * Jouer une unité est donc **un pas**, et l'appelant enchaîne les deux méthodes.
+ * Le critère tranché de la tranche est qu'**un pas se termine là où une fenêtre d'opportunité
+ * s'ouvre**, et c'est la seule chose qui décide du découpage ici :
  *
- * Elles sont deux parce que la 444 peut demander une décision entre les deux : quand plusieurs
- * `PaymentOption` couvrent le coût, c'est un choix du joueur (`AwaitingKind::Pay`), le plateau
- * garde un **Pending Chain Item** dans l'intervalle, et l'état est Closed — ce que la 354.1 dit
- * mot pour mot. Une seule option, ou aucune à choisir : les deux appels se suivent sans qu'un
- * snapshot les sépare.
+ * | Ce qu'on joue | Les pas | Pourquoi |
+ * |---|---|---|
+ * | une **unité** | `begin()` + `complete()` = **un** | 337.1.a (finaliser ne passe pas Priority) et 337.2 (elle résout dès sa finalisation) : aucune fenêtre |
+ * | un **sort** | `begin()` + `complete()`, puis N passes, puis `resolveTopItem()` | 359.3 la fait *linger*, et 359.3.c donne aux autres joueurs l'occasion de réagir |
+ *
+ * `begin()` et `complete()` sont deux méthodes pour une autre raison, qui n'est pas une frontière
+ * de pas : la 444 peut demander une décision entre les deux. Quand plusieurs `PaymentOption`
+ * couvrent le coût, c'est un choix du joueur (`AwaitingKind::Pay`), le plateau garde un **Pending
+ * Chain Item** dans l'intervalle, et l'état est Closed — ce que la 354.1 dit mot pour mot. Une
+ * seule option, ou aucune à choisir : les deux appels se suivent sans qu'un snapshot les sépare.
  *
  * <a id="avant"></a>
  * ## La 358.5 dit « défaire », et ce moteur vérifie avant
@@ -79,6 +83,7 @@ final readonly class PlayCard
         private AddAbilities $adds,
         private ChainProcess $chain,
         private Cleanup $cleanup,
+        private EffectExecutor $effects,
     ) {
     }
 
@@ -120,14 +125,28 @@ final readonly class PlayCard
     }
 
     /**
-     * **Étapes 4, 5 et 6** (357, 358, 359), puis la 337.2 et la 340 — la carte est **Played**.
+     * **Étapes 4, 5 et 6** (357, 358, 359), puis la 337.2 pour un permanent — la carte est
+     * **Played**.
      *
-     * Rend l'instance telle qu'elle est arrivée sur le plateau : le journal a besoin de la carte,
-     * pas d'un booléen.
+     * <a id="deux-issues"></a>
+     * ## Deux issues, et c'est la 337.2 qui décide laquelle
+     *
+     * | La carte est | Ce qui se passe ici | Ce qui reste |
+     * |---|---|---|
+     * | un **permanent** (351.1) | 337.2 la fait résoudre dès sa finalisation : elle entre sur le plateau | rien — un seul pas |
+     * | un **sort** (351.2) | 359.3 : elle *lingers* sur la Chain, Finalized | la fenêtre de 359.3.c, puis `resolveTopItem()` |
+     *
+     * D'où le `null` : un sort n'est arrivé **nulle part**, il attend sur la Chain. C'est aussi ce
+     * qui fait que jouer un sort prend trois pas là où une unité en prend un — le critère de
+     * découpe étant la fenêtre d'opportunité, et un sort en ouvrant une.
+     *
+     * @return CardInstance|null l'instance telle qu'elle est arrivée sur le plateau — le journal a
+     *                           besoin de la carte, pas d'un booléen — ou `null` pour un sort, qui
+     *                           n'a encore rien résolu
      *
      * @throws TurnRuleViolationException 358.2 — le paiement ne couvre pas le coût
      */
-    public function complete(Boardgame $game, int $seatIndex, CardCost $cost, PaymentOption $payment): CardInstance
+    public function complete(Boardgame $game, int $seatIndex, CardCost $cost, PaymentOption $payment): ?CardInstance
     {
         $item = $game->chain()->oldestPending()
             ?? throw new \LogicException('Rule 337.1: there is no Pending Chain Item to finish playing.');
@@ -140,6 +159,15 @@ final readonly class PlayCard
         $this->chain->finalize($game);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemFinalized);
 
+        if (!$item->kind->resolvesOnFinalize()) {
+            // 359.3 / 359.3.c — le sort reste sur la Chain et l'étape 2 s'ouvre : `finalize()` a
+            // déjà accordé Priority (337.4). Le pas s'arrête ici, parce que c'est exactement là
+            // qu'une fenêtre d'opportunité s'ouvre.
+            $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
+
+            return null;
+        }
+
         $this->chain->resolve($game);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
 
@@ -148,6 +176,68 @@ final readonly class PlayCard
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
         // 340.2 — la Chain est vide, on repart en Open State.
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
+
+        return $card;
+    }
+
+    /**
+     * **340 / 359.3.d** — l'item le plus récent résout : ses effets s'exécutent, puis la carte va au
+     * **Trash de son propriétaire**.
+     *
+     * Le pas que la fenêtre de Reactions précède, et le premier endroit de ce moteur où quelque
+     * chose du texte d'une carte s'exécute réellement.
+     *
+     * <a id="ordre-resolution"></a>
+     * **L'exécution a lieu avant que l'item ne quitte la Chain**, et l'ordre est celui de la règle :
+     * la 340.1 fait de l'exécution *la* résolution (« *the item resolves: execute its game effects
+     * in their entirety* »), et la 359.3.d met la carte au Trash « *and then* ». Aujourd'hui les
+     * deux ordres seraient indiscernables — rien n'observe la Chain pendant une résolution — et ils
+     * cesseront de l'être avec le premier trigger qui écoute « quand un sort résout ».
+     *
+     * **Le propriétaire, pas le contrôleur** (359.3.d : « *the Trash of the **owning** player* »).
+     * La distinction est vide tant que rien ne change de contrôleur (189), et l'écrire juste coûte
+     * un appel.
+     *
+     * @param CompiledEffect|null $effect ce que la carte exécute, résolu par le corpus hors de cette
+     *                                    couche ; `null` quand elle n'a rien à exécuter
+     *
+     * @return CardInstance la carte, telle qu'elle est arrivée au Trash
+     */
+    public function resolveTopItem(Boardgame $game, ?CompiledEffect $effect): CardInstance
+    {
+        $item = $game->topChainItem()
+            ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
+
+        if ($effect !== null) {
+            // 340.1 — « in their entirety » : `EffectExecutor` ne rend jamais la main en route.
+            $this->effects->execute($game, $item->controllerIndex, $effect);
+            $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
+        }
+
+        $this->chain->resolve($game);
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
+
+        $card = $this->toTrash($game, $item);
+
+        // 340.2 — la Chain est vide, on repart en Open State.
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
+
+        return $card;
+    }
+
+    /**
+     * 359.3.d — « *place the card in the Trash of the owning player* ».
+     */
+    private function toTrash(Boardgame $game, ChainItem $item): CardInstance
+    {
+        $card = $game->chain()->zone->remove($item->instanceId)
+            ?? throw new \LogicException(sprintf(
+                'Rule 328: card "%s" is not on the Chain it was played to.',
+                $item->instanceId,
+            ));
+
+        $card->moveTo(ZoneId::Trash);
+        $game->player($card->ownerIndex())->trash->add($card);
 
         return $card;
     }

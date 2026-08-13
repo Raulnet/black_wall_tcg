@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentMode;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
@@ -196,7 +197,12 @@ final class GameScenarioRunner
             throw new \RuntimeException(sprintf('Rule 358.2: seat %d cannot pay %d Energy.', $seat, $cost->energy));
         }
 
-        $play = new PlayCard(new AddAbilities(), new ChainProcess(), new Cleanup());
+        $play = new PlayCard(
+            new AddAbilities(),
+            new ChainProcess(),
+            new Cleanup(),
+            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel()),
+        );
         $play->begin($game, $seat, $card->instanceId, ChainItemKind::Permanent, PlayLocation::base());
         $play->complete($game, $seat, $cost, $options[0]);
 

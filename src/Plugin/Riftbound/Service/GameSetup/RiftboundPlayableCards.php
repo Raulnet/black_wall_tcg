@@ -12,7 +12,6 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentMode;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\Play\PaymentSource;
-use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 
 /**
  * Ce que ce siège peut jouer de sa main, et avec quoi le payer — **la frontière entre le corpus et
@@ -23,36 +22,53 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
  * le coût dans l'entité `CardRiftbound` (`CardCost` `#source`), la nature de la carte dans sa
  * classification, et l'absence de capacité dans son artefact CardAst.
  *
- * <a id="vanilla"></a>
- * ## Ce que « une unité sans capacité » veut dire, mesuré sur le corpus
+ * <a id="jouable"></a>
+ * ## Ce qu'« une carte jouable » veut dire, mesuré sur le corpus
  *
  * Trois conditions, et la troisième est celle qui compte :
  *
- * 1. la carte est classée `unit` (140) et n'est pas un `token` — un token n'est jamais dans un
- *    deck (179), donc jamais en main, mais l'écrire coûte une ligne et évite d'avoir à s'en
- *    souvenir le jour où un effet en fabrique un ;
- * 2. son Total Cost est représentable (`CardCost` `#domaine`) ;
- * 3. **son artefact CardAst ne porte aucune capacité.** C'est la seule définition qui se mesure
- *   plutôt que se déclare, et elle est stricte exprès : `abilities: []`, pas « des capacités qui
- *   n'ont probablement pas d'incidence ».
+ * 1. la carte est classée `unit` (140) ou `spell` (351.2) et n'est pas un `token` — un token n'est
+ *    jamais dans un deck (179), donc jamais en main, mais l'écrire coûte une ligne ;
+ * 2. son Total Cost est représentable (`CardCost` `#domaine`) et payable ici et maintenant ;
+ * 3. **tout son texte est exécutable** (`RiftboundEffectCompiler`). La 340.1 demande d'exécuter les
+ *    effets « *in their entirety* » : une carte à moitié comprise n'est pas offerte, plutôt que
+ *    jouable et résolue à moitié.
  *
- * Sur le corpus d'aujourd'hui elle retient **cinq** cartes — `Shipyard Skulker` (ogn-175-298, 3
- * Energy), `Vanguard Sergeant` (ogn-219-298, 4), `Playful Phantom` (ogn-049-298, 5), `Mega-Mech`
- * (ogn-088-298, 7) et `Mountain Drake` (ogn-142-298, 9) — toutes en Energy pure, aucune avec du
- * Power. Trente-sept autres unités n'ont **que** des mots-clefs, et elles restent dehors parce que
- * plusieurs de ces mots-clefs agissent précisément à l'entrée : `accelerate` est un coût additionnel
- * optionnel (355.1.a), `shield`, `temporary`, `hidden` et `ambush` changent ce qui arrive sur le
- * plateau. Les trier demande un exécuteur d'effets ; c'est nommé dans `.agent/roadmap.md`.
+ * La troisième condition **remplace** la définition de la task-03, qui était « l'artefact ne porte
+ * aucune capacité » (`abilities: []`). C'était le seul critère mesurable tant qu'aucun effet ne
+ * s'exécutait ; maintenant qu'un compilateur sait dire *ce que* la carte fait, une carte sans
+ * capacité et une carte dont les capacités sont toutes compilées sont la même réponse.
+ *
+ * Sur le corpus d'aujourd'hui la liste retient :
+ *
+ * | Sorte | Combien | Lesquelles |
+ * |---|---|---|
+ * | Unités | **6** | `Shipyard Skulker`, `Vanguard Sergeant`, `Playful Phantom`, `Mega-Mech`, `Mountain Drake` (aucune capacité) et `Pakaa Cub` (`[Hidden]` seul) |
+ * | Sorts | **3** | `Progress Day` (« Draw 4 »), `Premonition` (« Draw 3 »), `Consult the Past` (« Draw 2 ») |
+ *
+ * `Pakaa Cub` est la carte que le changement de critère a fait entrer, et c'est une conséquence
+ * voulue : son seul texte est `[Hidden]`, que la 811.3 déclare sans effet sur le fait de la jouer
+ * normalement (`RiftboundEffectCompiler` `#permissifs`). Les trente-six autres unités à mots-clefs
+ * restent dehors, parce que les leurs agissent bel et bien à l'entrée — `accelerate` est un coût
+ * additionnel optionnel (355.1.a), `shield`, `temporary` et `ambush` changent ce qui arrive sur le
+ * plateau.
+ *
+ * **Ces nombres sont mesurés, pas déclarés** : `riftbound:effects:coverage` les recalcule sur tout
+ * le corpus, et `RiftboundPlayableCardsTest` les verrouille. Ils doivent bouger visiblement au
+ * prochain set.
  *
  * **Un artefact absent ne rend rien de jouable**, même stance que `RiftboundActivatedAdds` : les
  * artefacts sont gitignorés et une copie fraîche du dépôt n'en a aucun tant que
- * `riftbound:ast:generate` n'a pas tourné. Une carte dont on ne sait pas si elle a des capacités
- * n'est pas une carte sans capacité.
+ * `riftbound:ast:generate` n'a pas tourné (`EffectCompilationRefusal::NoArtifact`). Une carte dont
+ * on ne sait pas ce qu'elle fait n'est pas une carte qui ne fait rien.
  */
 final readonly class RiftboundPlayableCards
 {
     /** 140 — la classification du corpus qui fait d'une carte une unité. */
     public const UNIT_TYPE = 'unit';
+
+    /** 351.2 — la classification du corpus qui fait d'une carte un sort. */
+    public const SPELL_TYPE = 'spell';
 
     /** 179 — un token n'est pas une carte, et n'est jamais en main. */
     private const TOKEN_TYPE = 'token';
@@ -60,7 +76,7 @@ final readonly class RiftboundPlayableCards
     public function __construct(
         private RiftboundHandView $hands,
         private RiftboundBaseView $baseView,
-        private RiftboundCardAstReader $ast,
+        private RiftboundEffectCompiler $effects,
         private PaymentSolver $solver,
     ) {
     }
@@ -114,7 +130,15 @@ final readonly class RiftboundPlayableCards
 
         $playable = [];
         foreach ($this->hands->describe($cards) as $card) {
-            if (!$this->isVanillaUnit($card)) {
+            $kind = $this->kindOf($card);
+            if ($kind === null) {
+                continue;
+            }
+
+            // 340.1 — tout le texte doit être exécutable, sinon la carte n'est pas offerte du tout
+            // (`RefusalCode::EffectNotExecutable` `#tout-ou-rien`).
+            $compilation = $this->effects->compile((string) $card['cardId']);
+            if (!$compilation->isExecutable) {
                 continue;
             }
 
@@ -134,9 +158,9 @@ final readonly class RiftboundPlayableCards
                 cardId: (string) $card['cardId'],
                 card: $card,
                 cost: $cost,
-                // 351.1 — une unité est un permanent, donc elle résout dès sa finalisation (337.2).
-                kind: ChainItemKind::Permanent,
+                kind: $kind,
                 options: $options,
+                effect: $compilation->effect,
             );
         }
 
@@ -230,20 +254,32 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
-     * Voir `#vanilla` — la définition mesurée, pas déclarée.
+     * Quelle **sorte de Chain Item** cette carte deviendra (351), ou `null` si ce moteur ne sait pas
+     * la jouer du tout.
+     *
+     * La sorte est lue dans la classification du corpus, et pas dans l'artefact : c'est ce qui
+     * décide si la carte résout dès sa finalisation (337.2, un permanent) ou si elle *lingers* en
+     * ouvrant une fenêtre de Reactions (359.3, un sort). Les autres classifications — Battlefield,
+     * Rune, Legend — ne se jouent pas depuis la main et n'ont donc pas de sorte ici.
      *
      * @param array<string, mixed> $card
      */
-    private function isVanillaUnit(array $card): bool
+    private function kindOf(array $card): ?ChainItemKind
     {
         $types = $card['types'] ?? [];
 
-        if (!in_array(self::UNIT_TYPE, $types, true) || in_array(self::TOKEN_TYPE, $types, true)) {
-            return false;
+        // 179 — un token n'est jamais dans un deck, donc jamais en main. Écrit quand même, pour le
+        // jour où un effet en fabriquera un.
+        if (in_array(self::TOKEN_TYPE, $types, true)) {
+            return null;
         }
 
-        $artifact = $this->ast->read((string) $card['cardId']);
-
-        return $artifact !== null && ($artifact['abilities'] ?? null) === [];
+        return match (true) {
+            // 351.1 — une unité est un permanent : elle résout dès sa finalisation (337.2).
+            in_array(self::UNIT_TYPE, $types, true) => ChainItemKind::Permanent,
+            // 351.2 / 359.3 — un sort reste sur la Chain et sa résolution EST un effet.
+            in_array(self::SPELL_TYPE, $types, true) => ChainItemKind::Spell,
+            default => null,
+        };
     }
 }

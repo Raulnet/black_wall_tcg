@@ -1,0 +1,319 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * **Ce que le compilateur refuse**, sur des artefacts écrits à la main plutôt que sur le corpus.
+ *
+ * Le corpus est mesuré ailleurs (`riftbound:effects:coverage`, et le test de la liste jouable), et
+ * il ne peut pas répondre à la question posée ici : chaque motif de refus doit avoir un cas qui le
+ * produit, y compris ceux qu'aucune carte d'aujourd'hui ne déclenche. Un motif sans cas est un
+ * motif dont on ne sait pas s'il marche.
+ *
+ * Les artefacts sont écrits dans un répertoire temporaire au lieu d'être ajoutés aux fixtures :
+ * ceux-ci portent de vraies cartes, et une carte inventée s'y confondrait avec le corpus.
+ */
+final class RiftboundEffectCompilerTest extends TestCase
+{
+    private string $dir;
+
+    protected function setUp(): void
+    {
+        $this->dir = sys_get_temp_dir() . '/rb-effect-compiler-' . bin2hex(random_bytes(4));
+        mkdir($this->dir);
+    }
+
+    protected function tearDown(): void
+    {
+        foreach (glob($this->dir . '/*.json') ?: [] as $file) {
+            unlink($file);
+        }
+        rmdir($this->dir);
+    }
+
+    /** La forme même de `Progress Day` : un `spell_effect`, une `action`, un nombre constant. */
+    public function test_a_plain_draw_spell_compiles_to_one_step(): void
+    {
+        $this->artifact('plain', [$this->spellEffect($this->action('draw', 4))]);
+
+        $compilation = $this->compiler()->compile('plain');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertCount(1, $compilation->effect->steps);
+        self::assertSame(ExecutableEffect::Draw, $compilation->effect->steps[0]->effect);
+        self::assertSame(4, $compilation->effect->steps[0]->amount);
+    }
+
+    /** 359.3.d — un `sequence` s'aplatit dans l'ordre du texte, jamais en ensemble. */
+    public function test_a_sequence_flattens_in_order(): void
+    {
+        $this->artifact('seq', [$this->spellEffect([
+            'kind' => 'sequence',
+            'steps' => [$this->action('channel', 1), $this->action('draw', 2)],
+        ])]);
+
+        $compilation = $this->compiler()->compile('seq');
+
+        self::assertNotNull($compilation->effect);
+        self::assertSame(
+            [ExecutableEffect::Channel, ExecutableEffect::Draw],
+            array_map(static fn (object $s): ExecutableEffect => $s->effect, $compilation->effect->steps),
+        );
+    }
+
+    /**
+     * Une carte sans capacité est **exécutable et n'exécute rien** — les deux réponses que `null`
+     * seul ne saurait pas distinguer (`EffectCompilation`).
+     */
+    public function test_a_card_with_no_ability_is_executable_with_nothing_to_execute(): void
+    {
+        $this->artifact('vanilla', []);
+
+        $compilation = $this->compiler()->compile('vanilla');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNull($compilation->effect);
+    }
+
+    /**
+     * Les trois mots-clefs **purement permissifs** sont ignorés — voir `RiftboundEffectCompiler`
+     * `#permissifs`, et 811.3 pour le seul que le règlement n'appelle pas Permissive.
+     */
+    public function test_the_three_permissive_keywords_do_not_block_a_card(): void
+    {
+        foreach (['action', 'reaction', 'hidden'] as $keywordId) {
+            $this->artifact($keywordId, [
+                ['kind' => 'keyword', 'keywordId' => $keywordId, 'value' => null],
+                $this->spellEffect($this->action('draw', 1)),
+            ]);
+
+            self::assertTrue($this->compiler()->compile($keywordId)->isExecutable, $keywordId);
+        }
+    }
+
+    /**
+     * **`quick_draw` est le contre-exemple qui fixe le critère.** La 819.1 en fait un mot-clef
+     * Permissive *et* un Triggered Ability keyword : « marqué Permissive » aurait été le mauvais
+     * critère, « n'ajoute rien à la résolution » est le bon.
+     */
+    public function test_a_permissive_keyword_that_also_triggers_is_refused(): void
+    {
+        $this->artifact('qd', [
+            ['kind' => 'keyword', 'keywordId' => 'quick_draw', 'value' => null],
+            $this->spellEffect($this->action('draw', 1)),
+        ]);
+
+        $this->assertRefused('qd', EffectCompilationRefusal::UnsupportedKeyword, 'quick_draw');
+    }
+
+    /** Un mot-clef paramétré ne peut pas être « seulement une permission » : sa valeur dit quelque chose. */
+    public function test_a_valued_permissive_keyword_is_refused(): void
+    {
+        $this->artifact('valued', [
+            ['kind' => 'keyword', 'keywordId' => 'reaction', 'value' => 2],
+            $this->spellEffect($this->action('draw', 1)),
+        ]);
+
+        $this->assertRefused('valued', EffectCompilationRefusal::UnsupportedKeyword, 'reaction:valued');
+    }
+
+    /** 382 / §51 — un déclenchement et une capacité activée sont la tranche 2, pas celle-ci. */
+    public function test_an_ability_kind_out_of_scope_is_refused_by_its_kind(): void
+    {
+        $this->artifact('trig', [['kind' => 'triggered', 'trigger' => ['events' => ['card_played']]]]);
+
+        $this->assertRefused('trig', EffectCompilationRefusal::UnsupportedAbility, 'triggered');
+    }
+
+    /** 41 entrées au dictionnaire, six handlers : la différence est ce motif. */
+    public function test_an_effect_without_a_handler_is_refused_by_its_effect_id(): void
+    {
+        $this->artifact('kill', [$this->spellEffect($this->action('kill', 1))]);
+
+        $this->assertRefused('kill', EffectCompilationRefusal::UnsupportedEffect, 'kill');
+    }
+
+    /**
+     * **756 sans producteur** — et le motif est distinct de « pas de handler » exprès : celui-ci se
+     * ferme d'un coup pour les quatre effets à la fois, l'autre un handler à la fois.
+     */
+    public function test_an_effect_that_targets_is_refused_even_though_its_handler_exists(): void
+    {
+        $this->artifact('dmg', [$this->spellEffect($this->action('deal_damage', 3))]);
+
+        $this->assertRefused('dmg', EffectCompilationRefusal::TargetingEffect, 'deal_damage');
+    }
+
+    /**
+     * **Le garde-fou central** (`EffectStep` `#pauvre`) : `Mobilize` channelle « 1 rune
+     * **exhausted** », et sans ce refus le moteur channellerait une rune prête en prétendant avoir
+     * suivi la carte.
+     */
+    public function test_a_field_the_step_cannot_carry_refuses_the_card(): void
+    {
+        $this->artifact('mobilize', [$this->spellEffect(
+            array_merge($this->action('channel', 1), ['enterExhausted' => true]),
+        )]);
+
+        $this->assertRefused('mobilize', EffectCompilationRefusal::UnsupportedField, 'channel.enterExhausted');
+    }
+
+    /** Un filtre de cible sur un effet qui ne cible pas est une restriction que rien n'appliquerait. */
+    public function test_a_target_filter_on_a_non_targeting_effect_refuses_the_card(): void
+    {
+        $this->artifact('filtered', [$this->spellEffect(
+            array_merge($this->action('channel', 1), ['target' => ['determiner' => 'a']]),
+        )]);
+
+        $this->assertRefused('filtered', EffectCompilationRefusal::UnsupportedField, 'channel.target');
+    }
+
+    /**
+     * `Right of Conquest` — « draw 1 for each battlefield you control » : un nombre dérivé du
+     * plateau, que le pas ne porte pas.
+     */
+    public function test_an_amount_that_is_not_a_constant_refuses_the_card(): void
+    {
+        $this->artifact('derived', [$this->spellEffect([
+            'kind' => 'action',
+            'effectId' => 'draw',
+            'amount' => ['kind' => 'binary', 'op' => 'multiply'],
+        ])]);
+
+        $this->assertRefused('derived', EffectCompilationRefusal::UnsupportedNode, 'binary');
+    }
+
+    /** Toute la logique de carte — `conditional`, `shortfall`, `choose` — est hors périmètre. */
+    public function test_a_structural_node_out_of_scope_is_refused_by_its_kind(): void
+    {
+        $this->artifact('cond', [$this->spellEffect([
+            'kind' => 'conditional',
+            'then' => $this->action('draw', 1),
+        ])]);
+
+        $this->assertRefused('cond', EffectCompilationRefusal::UnsupportedNode, 'conditional');
+    }
+
+    /** 356/357 — un coût additionnel change ce qu'il faut payer, et rien ne sait le demander. */
+    public function test_an_additional_cost_refuses_the_card(): void
+    {
+        $ability = $this->spellEffect($this->action('draw', 1));
+        $ability['additionalCost'] = ['kind' => 'resource'];
+
+        $this->artifact('addcost', [$ability]);
+
+        $this->assertRefused('addcost', EffectCompilationRefusal::UnsupportedAbility, 'additional_cost');
+    }
+
+    /**
+     * Le champ s'appelle « permissive » et porte aussi `legion` (812.1), qui est **Dependent** :
+     * refuser tout ce qui n'est pas vide est le choix mesuré plutôt que de croire le nom.
+     */
+    public function test_a_permissive_keyword_id_on_the_effect_node_refuses_the_card(): void
+    {
+        $ability = $this->spellEffect($this->action('draw', 1));
+        $ability['permissiveKeywordIds'] = ['legion'];
+
+        $this->artifact('legion', [$ability]);
+
+        $this->assertRefused('legion', EffectCompilationRefusal::UnsupportedKeyword, 'legion');
+    }
+
+    /**
+     * `report-unparsed` est à zéro sur tout le corpus, donc ce motif ne devrait jamais apparaître —
+     * et c'est exactement pourquoi il est vérifié : s'il remonte, artefact et rapport ont divergé.
+     */
+    public function test_an_unparsed_context_refuses_the_card(): void
+    {
+        $this->artifact('unparsed', [$this->spellEffect(
+            array_merge($this->action('draw', 1), ['_unparsedContext' => ['unless you control a Poro']]),
+        )]);
+
+        $this->assertRefused('unparsed', EffectCompilationRefusal::UnparsedContext, 'draw');
+    }
+
+    /**
+     * Une carte dont on ignore ce qu'elle fait n'est pas une carte qui ne fait rien.
+     *
+     * Les artefacts sont gitignorés : une copie fraîche du dépôt n'en a aucun, et ce refus est ce
+     * qui empêche « rien de généré » de se lire comme « tout est jouable ».
+     */
+    public function test_a_missing_artifact_refuses_the_card(): void
+    {
+        $this->assertRefused('jamais-genere', EffectCompilationRefusal::NoArtifact, 'jamais-genere');
+    }
+
+    private function assertRefused(string $cardId, EffectCompilationRefusal $refusal, string $detail): void
+    {
+        $compilation = $this->compiler()->compile($cardId);
+
+        self::assertFalse($compilation->isExecutable, $cardId);
+        self::assertNull($compilation->effect);
+        self::assertSame($refusal, $compilation->refusal, $cardId);
+        self::assertSame($detail, $compilation->detail, $cardId);
+    }
+
+    private function compiler(): RiftboundEffectCompiler
+    {
+        return new RiftboundEffectCompiler(new RiftboundCardAstReader($this->dir));
+    }
+
+    /**
+     * @param list<array<string, mixed>> $abilities
+     */
+    private function artifact(string $cardId, array $abilities): void
+    {
+        file_put_contents(
+            $this->dir . '/' . $cardId . '.json',
+            (string) json_encode(['schemaVersion' => '2.149', 'cardId' => $cardId, 'abilities' => $abilities]),
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $effect
+     *
+     * @return array<string, mixed>
+     */
+    private function spellEffect(array $effect): array
+    {
+        return [
+            'kind' => 'spell_effect',
+            'permissiveKeywordIds' => [],
+            'effect' => $effect,
+            'additionalCost' => null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function action(string $effectId, ?int $amount): array
+    {
+        return [
+            'kind' => 'action',
+            'effectId' => $effectId,
+            'amount' => $amount === null ? null : ['kind' => 'constant', 'amount' => $amount],
+            'target' => null,
+            'source' => null,
+            'fromZone' => null,
+            'toZone' => null,
+            'resource' => null,
+            'domain' => null,
+            'attribute' => null,
+            'attributeB' => null,
+            'enterExhausted' => null,
+            'ignoresCost' => null,
+            'costReduction' => null,
+            '_unparsedContext' => [],
+        ];
+    }
+}

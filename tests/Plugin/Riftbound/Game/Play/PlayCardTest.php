@@ -7,11 +7,17 @@ namespace App\Tests\Plugin\Riftbound\Game\Play;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
+use App\Plugin\Riftbound\Game\Action\BurnOut;
+use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\Draw;
+use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentMode;
@@ -54,6 +60,7 @@ final class PlayCardTest extends TestCase
 
         $card = $play->complete($game, 0, new CardCost(3, 0), $this->payWith($game, 3));
 
+        self::assertNotNull($card, 'rule 337.2 : une unité a fini de résoudre dans ce même pas');
         self::assertTrue($game->chainIsEmpty(), 'rules 337.2 / 340.1');
         self::assertSame(TurnState::NeutralOpen, $game->turnState(), 'rule 340.2');
         self::assertSame(ZoneId::Base, $card->zone(), 'rule 359.2.c');
@@ -230,7 +237,12 @@ final class PlayCardTest extends TestCase
 
     private function playCard(): PlayCard
     {
-        return new PlayCard(new AddAbilities(), new ChainProcess(), new Cleanup());
+        return new PlayCard(
+            new AddAbilities(),
+            new ChainProcess(),
+            new Cleanup(),
+            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel()),
+        );
     }
 
     /** Un plateau à sa Main Phase ouverte, avec `$runes` runes prêtes et `$hand` unités en main. */

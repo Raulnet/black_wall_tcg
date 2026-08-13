@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
+use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 
@@ -143,6 +144,32 @@ final readonly class RiftboundTurnActions
         }
 
         return $actions;
+    }
+
+    /**
+     * **338.1 / 359.3.c** — ce que le siège prioritaire peut faire pendant la fenêtre de Reactions.
+     *
+     * La 338.1 en offre deux : jouer une carte ou une capacité légalement timée, ou passer
+     * Priority. **Seule la seconde est ici**, et l'absence de la première est mesurée plutôt que
+     * choisie — une carte n'est légalement timée en Closed State que si elle porte `[Reaction]`
+     * (813.1.c.1), et la liste des sorts jouables du corpus en contient bien
+     * (`Premonition`, `Consult the Past`). Elles ne sont pas offertes parce que la fenêtre demande
+     * de repayer un coût depuis un état Closed, ce que `RiftboundMainPhaseView` ne construit que
+     * pour la Main Phase — nommé dans `.agent/roadmap.md`, pas oublié.
+     *
+     * `chain:pass_priority` et non `pass` : ce sont deux règles différentes, ce que
+     * `ChainProcess::PASS_PRIORITY` dit depuis la task-02 — l'une finit une phase (305), l'autre
+     * rend la parole à l'adversaire (339).
+     *
+     * @return non-empty-list<array{id: string, type: string, rule: string}>
+     */
+    public function forReactionWindow(): array
+    {
+        return [[
+            'id' => ChainProcess::PASS_PRIORITY,
+            'type' => AwaitingKind::Reaction->value,
+            'rule' => '338.1.b',
+        ]];
     }
 
     public static function playActionId(string $instanceId): string
