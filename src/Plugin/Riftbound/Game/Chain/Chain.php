@@ -147,8 +147,9 @@ final class Chain implements \JsonSerializable
                 continue;
             }
 
-            unset($this->items[$position]);
-            $this->items = array_values($this->items);
+            // `array_splice` et non unset+array_values : il retire en préservant la forme `list<>`
+            // que la propriété promet, là où l'`unset` intermédiaire la casse le temps d'une ligne.
+            array_splice($this->items, $position, 1);
             // Même raison que `pop()` : les passes de la 339.1 portaient sur l'item qui vient de
             // partir, et l'étape 2 de l'item suivant doit repartir neuve.
             $this->passesInSequence = 0;
