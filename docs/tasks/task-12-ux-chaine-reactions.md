@@ -140,10 +140,16 @@ Ce que chaque point a coûté :
 
 ### Ce que la tranche 2 n'a PAS fait, nommé
 
-- **`/design/board-kit.html` n'existe pas** — ni dans le dépôt, ni dans le dossier de design hors
-  dépôt. §12.13 le désigne comme l'épreuve de référence des huit composants et la resynchronisation
-  du 2026-08-14 n'a livré que le **CSS** (section 30). La structure HTML a donc été **dérivée des
-  sélecteurs eux-mêmes** ; c'est ce qui a révélé le point suivant. **À remonter au design.**
+- ~~**`/design/board-kit.html` n'existe pas**~~ — **retrouvé par Raulnet le 2026-08-14 même**
+  (posé dans `.local/design/`, hors dépôt comme le reste du design) et confronté à la tranche le
+  soir même. Verdict : la structure HTML **dérivée des sélecteurs** par la tranche est celle du
+  kit — le conteneur non stylé de `__name`/`__by` y est, `.is-final.is-next` cumulés au sommet
+  aussi — et le kit tranche lui-même le point suivant : son CSS d'épreuve pose
+  `position: relative` sur `.rb-bd`, **la même ancre qu'`app.css`**. Une seule dérive de version :
+  le thème qu'il embarque a une révision de retard (le bloc `.rb-phase__step` manque), et il
+  reproduit le double `.rb-hand` (sections 28 vs 30.5) déjà relevé en task-11. **Reste à remonter
+  au design** : livrer l'épreuve dans la resynchro (elle n'était pas dans celle du 2026-08-14),
+  et les deux défauts qu'elle confirme.
 - **Le thème positionne `.rb-chain` sans déclarer de bloc conteneur.** `position: absolute` +
   `inset: 0` sur le voile, et aucune règle ne rend un ancêtre positionné : sur une page où rien ne
   l'est, la chaîne atterrit au coin du **viewport** et le voile couvre l'écran entier — exactement
