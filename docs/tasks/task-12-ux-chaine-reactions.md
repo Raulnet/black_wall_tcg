@@ -37,7 +37,8 @@ Conséquence heureuse : la visualisation des actions IA (§48, « jamais avant/a
 geste ») est **structurellement garantie** — un pas = un geste, il n'y a rien à dériver
 par diff d'états.
 
-### Smart Pass (§45-46) — recommandation à valider avec Raulnet
+### Smart Pass (§45-46) — tranché (Raulnet, 2026-08-14) : validé, ET la task débloque
+### d'abord l'offre de Reaction
 
 Quand une fenêtre de Reactions s'ouvre et qu'un siège humain n'a **aucune** réponse
 légale (pas une seule carte/capacité à permission Reaction jouable), le moteur ne crée
@@ -47,6 +48,26 @@ qu'UNE réponse existe, l'arrêt est total (RFT-UX-007/008). La fuite d'informat
 (« continuation instantanée = il n'a rien en main ») est **sans objet en solo contre un
 CPU** — à réexaminer le jour d'un PvP, noter au moment de l'implémentation. Le mode
 MANUAL (§46) est V2, écarté nommé.
+
+**La condition de la validation, posée en la rendant** : aujourd'hui l'offre de paiement
+depuis un état Closed n'existe pas (`RiftboundMainPhaseView` ne construit la sienne que
+pour la Main Phase — roadmap, écart nommé de `reaction`), donc un siège humain n'a
+JAMAIS d'autre réponse que PASS, et un Smart Pass seul ferait disparaître la fenêtre
+entière — celle que la session 20 a exercée. La task écrit donc **d'abord** la vue de
+paiement indépendante de la phase : jouer une carte `[Reaction]` dans la fenêtre
+(338.1.a, 813.1.c.1), ce qui rend `Premonition` et `Consult the Past` jouables depuis
+l'étape Execute. Le Smart Pass devient alors observable dans les deux sens — fenêtre
+quand une réponse existe, saut quand aucune — et le critère d'acceptation « il passe ou
+réagit » reste exerçable. C'est le seul point où cette task touche le moteur, et il
+amende le « Hors périmètre » ci-dessous.
+
+### La surimpression de Chain — tranchée par la livraison design du 2026-08-14
+
+La question « livraison design ou CSS custom » ne se pose plus : la resynchronisation du
+thème porte la **section 30** (`.rb-chain`, `.rb-chain-veil`, `.is-pending`/`.is-final`,
+`.rb-chain__state`, la modale `.rb-pay`), spécifiée en **§12.13** avec son épreuve
+`/design/board-kit.html`. Cette task **consomme** ces classes — aucune classe de chaîne
+en CSS custom, et le thème ne s'édite jamais (`.agent/frontend.md`).
 
 ## Spécification
 
@@ -82,12 +103,8 @@ l'atténuation de jouabilité, qui est de l'information (design §12.9).
 
 ## Décisions ouvertes ⚖️
 
-- Le **Smart Pass** ci-dessus : valider la recommandation (elle touche le moteur — c'est
-  la task-02/03 qui décide de créer ou non la Decision Request — cette tâche n'en fait
-  que le rendu).
-- La forme de la surimpression de Chain : **livraison design ou CSS custom** (même
-  arbitrage par composant que la task-11 ⚖️ — le thème n'a aujourd'hui aucune classe de
-  Chain, vérifié à l'étude).
+Aucune : les deux qui restaient sont rendues ci-dessus (Smart Pass le 2026-08-14 par
+Raulnet, la forme de la surimpression le même jour par la livraison design elle-même).
 
 ## Critères d'acceptation
 
@@ -96,12 +113,20 @@ l'atténuation de jouabilité, qui est de l'information (design §12.9).
   saut d'état.
 - Un `[Add]` (rune, Seal, Dragonsoul Sage) ne produit NI surimpression de Chain NI
   attente à l'écran — test de non-régression visuelle du 429.2.
-- Un siège humain sans réponse légale ne voit pas de fenêtre (si le Smart Pass est
-  validé) ; avec une seule réponse, il la voit toujours.
+- Un siège humain sans réponse légale ne voit pas de fenêtre (Smart Pass validé) ; avec
+  une seule réponse, il la voit toujours — et les deux branches sont exerçables, parce
+  que `Premonition`/`Consult the Past` sont jouables dans la fenêtre depuis cette task.
+- Une carte `[Reaction]` jouée dans la fenêtre suit la FEPR complète : paiement (444, la
+  modale si plusieurs solutions), finalisation, nouvelle fenêtre, résolution — et une
+  carte SANS `[Reaction]` reste refusée `not_a_reaction` (338.1.a.2), avec un test.
 - La bande d'état et l'atténuation s'activent ensemble, et un état Neutral Open n'affiche
   rien (le défaut silencieux du design).
 
 ## Hors périmètre
 
 Combat/Showdown (task-13) ; le Game Log (§69 — V1.5, avec la task-13) ; les vitesses
-d'animation (V2) ; toute modification du moteur (les producteurs viennent de 02-04).
+d'animation (V2) ; toute modification du moteur **sauf** les deux que l'arbitrage
+Smart Pass nomme — l'offre de Reaction depuis un état Closed et le saut de fenêtre à
+zéro réponse (les autres producteurs viennent de 02-04). Le mode MANUAL du §46 (V2) ;
+le ciblage (355.8) reste dehors, donc les deux Reactions jouables sont celles qui
+piochent — un sort `[Reaction]` à cibles attendra son producteur.
