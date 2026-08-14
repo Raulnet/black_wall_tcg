@@ -57,8 +57,22 @@ final class BurnOut
         }
         $this->recycle->toMainDeck($game, $player, $trashed, self::REASON);
 
-        // 431.2.c — and 431.3.c.1: "The player wins immediately, without needing to wait for a
-        // cleanup to occur." Hence the check here rather than at the end of the phase.
+        // 431.2.c — and 431.3.c.1, **the one rule that wins a game without a Cleanup**:
+        //
+        //   431.3.c.1. The player wins immediately, without needing to wait for a cleanup to occur.
+        //
+        // That is why this call survived the task-05 move that took the same call out of
+        // `ScoreHolds`: 472 and 194.2 make winning a cleanup check, and `Cleanup::victoryCheck()`
+        // (323.1) is now the seat of it — except here, where the rulebook writes the exception in
+        // so many words. It matters more than it looks: with no Combat, repeated Burn Out is the
+        // ONLY way a game of this engine ends (see the paragraph above), so this exception is the
+        // path every finished game actually takes.
+        //
+        // Written wider than 431.3.c on purpose: the rule exempts points gained *after the first*
+        // Burn Out of a sequence, and this asks on every one. The difference is a moment, never an
+        // outcome — a first Burn Out that crossed the Victory Score would be noticed by the very
+        // next Cleanup — and narrowing it would mean keeping a "how many Burn Outs in sequence"
+        // counter on the board that nothing else would ever read.
         $opponent = $game->opponentOf($playerIndex);
         $opponent->addPoints(1);
         $game->checkVictoryCondition();

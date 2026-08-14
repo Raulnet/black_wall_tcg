@@ -9,12 +9,13 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * fermé des événements que les pas de ce moteur **produisent réellement**.
  *
  * <a id="deux-emetteurs"></a>
- * ## Deux émetteurs, et deux lecteurs
+ * ## Trois émetteurs, et deux lecteurs
  *
  * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
- * ambition : `PlayCard::begin()` émet `card_played` (353/419.1) et `ScoreHolds` émet un `held` par
- * battlefield tenu (469.2). Ils partent dans la file transitoire de `Boardgame` (`#transitoire`),
- * que `RiftboundTriggerDetector` draine à la fin de chaque pas.
+ * ambition : `PlayCard::begin()` émet `card_played` (353/419.1), `ScoreHolds` émet un `held` par
+ * battlefield tenu (469.2), et le `Cleanup` émet un `permanent_killed` par unité qui meurt (323.4,
+ * 428). Ils partent dans la file transitoire de `Boardgame` (`#transitoire`), que
+ * `RiftboundTriggerDetector` draine à la fin de chaque pas.
  *
  * L'autre lecteur pose une question différente, et à la compilation : `RiftboundEffectCompiler`
  * demande « cette capacité écoute-t-elle quelque chose qui **peut arriver** ici ? ». Un `conquered`
@@ -26,14 +27,14 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * de cet enum est qu'une valeur qui y figure est une valeur que quelque chose produit.
  *
  * <a id="deux"></a>
- * ## Pourquoi deux valeurs, et lesquelles
+ * ## Pourquoi trois valeurs, et lesquelles
  *
  * `EventDictionary.json` en compte **48**, et les artefacts CardAst en emploient **34** sur 581
- * capacités déclenchées. Les deux ci-dessous sont celles dont le **fait** se produit déjà à un
- * endroit nommé du moteur : jouer une carte (`PlayCard::begin()`, 353) et tenir un battlefield
- * (`ScoreHolds`, 469.2). Les 32 autres attendent toutes quelque chose de nommé — `conquered`,
- * `combat_won` et `move_completed` attendent le combat (task-06), `permanent_killed` attend les
- * morts (task-05), `chosen` attend les cibles (355.8).
+ * capacités déclenchées. Les trois ci-dessous sont celles dont le **fait** se produit déjà à un
+ * endroit nommé du moteur : jouer une carte (`PlayCard::begin()`, 353), tenir un battlefield
+ * (`ScoreHolds`, 469.2), et mourir (`Cleanup`, 323.5). Les 31 autres attendent toutes quelque
+ * chose de nommé — `conquered`, `combat_won` et `move_completed` attendent le combat (task-06),
+ * `chosen` attend les cibles (355.8).
  *
  * <a id="internes"></a>
  * **Ces événements sont internes, et le restent** : consommés dans le pas qui les produit, jamais
@@ -66,13 +67,48 @@ enum GameEvent: string
      */
     case Held = 'held';
 
+    /**
+     * 428 / 323.5 — un **permanent est tué** et part au Trash.
+     *
+     * Le troisième émetteur du moteur, et le premier qui ne soit ni un geste de joueur ni une tâche
+     * du tour : c'est le **Cleanup** qui le produit (`Cleanup::deathTriggers()`), à sa sous-étape
+     * 323.4, et il le produit **avant** que la carte ne bouge — ce que la 808.1.d.2 exige mot pour
+     * mot (« *The trigger will be added to the chain as a Pending Item **before** the card … is
+     * moved to the trash* »).
+     *
+     * <a id="look-back"></a>
+     * **Le seul événement qui regarde en arrière.** Quand le détecteur le lit, à la fin du pas, la
+     * carte est déjà au Trash : elle n'est plus dans une zone qui écoute. La 808.1.d.3 prévoit
+     * exactement ça — « *Before the card is moved to the Trash, note its location, its attributes,
+     * and any other details related to the effect of its triggered ability to process the trigger
+     * after it has been Finalized* » — et c'est `looksBack()` qui porte la note.
+     */
+    case PermanentKilled = 'permanent_killed';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
         return match ($this) {
             self::CardPlayed => '353',
             self::Held => '469.2',
+            self::PermanentKilled => '428',
         };
+    }
+
+    /**
+     * L'objet auquel ce fait est arrivé peut-il avoir **quitté** sa zone d'écoute avant qu'on lise
+     * l'événement ? (808.1.d.3, `#look-back`)
+     *
+     * `true` pour la seule mort, et c'est une réponse étroite exprès. Le détecteur cherche des
+     * oreilles dans les zones durables (`RiftboundTriggerDetector` `#ou`) ; y ajouter en bloc les
+     * objets que les événements nomment ferait écouter un **sort** à son propre `card_played`
+     * depuis la Chain, ce que la 383.4.a réserve aux permanents entrés sur le Board. Une carte
+     * morte, elle, a une capacité qui était active sur le Board à l'instant du fait — c'est
+     * précisément ce que la règle demande de noter avant de la déplacer.
+     */
+    public function looksBack(): bool
+    {
+        return $this === self::PermanentKilled;
     }
 
     /**

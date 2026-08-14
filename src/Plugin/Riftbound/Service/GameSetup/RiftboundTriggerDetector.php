@@ -84,7 +84,7 @@ final readonly class RiftboundTriggerDetector
 
         $triggered = [];
 
-        foreach ($this->sources($board) as $source) {
+        foreach ($this->sources($board, $events) as $source) {
             foreach ($this->effects->listeners($source['cardId']) as $listener) {
                 foreach ($events as $event) {
                     if (!$this->matches($board, $source, $listener, $event)) {
@@ -127,9 +127,12 @@ final readonly class RiftboundTriggerDetector
             return false;
         }
 
-        // 383 — `reference.role: controller` : le fait doit être arrivé **au contrôleur** de cette
-        // capacité. C'est le seul rôle que le compilateur laisse passer.
-        if ($listener->role !== RiftboundEffectCompiler::CONTROLLER_ROLE
+        // 383 — le fait doit être arrivé **au contrôleur** de cette capacité. Deux rôles passent le
+        // compilateur (`RiftboundEffectCompiler` `#role-self`) et se comparent ici de la MÊME façon,
+        // ce qui est la condition à laquelle le second est accepté : `role: self` n'est admis
+        // qu'accolé à `object: self`, où « c'est arrivé à moi » implique « c'est arrivé à mon
+        // contrôleur », et c'est `requiresTheSource()` ci-dessous qui porte la moitié « à moi ».
+        if (!in_array($listener->role, RiftboundEffectCompiler::MATCHABLE_ROLES, true)
             || $source['controllerIndex'] !== $event->seatIndex) {
             return false;
         }
@@ -207,19 +210,31 @@ final readonly class RiftboundTriggerDetector
      * Voir `#ou` pour les zones retenues et `#ordre` pour ce que cet ordre doit à la règle et ce
      * qu'il lui prend.
      *
+     * @param list<EmittedEvent> $events
+     *
      * @return list<array{instanceId: string, cardId: string, controllerIndex: int}>
      */
-    private function sources(Boardgame $board): array
+    private function sources(Boardgame $board, array $events): array
     {
         $seats = count($board->players());
         $turnPlayer = $board->turnPlayerIndex();
 
+        $departed = $this->departed($board, $events);
         $sources = [];
         // 383.3.d.1 — « starting with the Turn Player and proceeding in Turn Order ». La distance
         // est dérivée plutôt que stockée : l'ordre du tour EST celui des index de siège.
         for ($distance = 0; $distance < $seats; $distance++) {
             $seat = ($turnPlayer + $distance) % $seats;
             $player = $board->player($seat);
+
+            // Les objets qui viennent de quitter leur zone d'écoute (`#look-back`) : dans l'ordre
+            // du tour comme tous les autres, et avant les survivants de ce siège parce qu'ils y
+            // étaient encore quand le fait s'est produit.
+            foreach ($departed as $source) {
+                if ($source['controllerIndex'] === $seat) {
+                    $sources[] = $source;
+                }
+            }
 
             foreach ([$player->base, $player->legendZone] as $zone) {
                 foreach ($zone->cards() as $card) {
@@ -238,6 +253,68 @@ final readonly class RiftboundTriggerDetector
         }
 
         return $sources;
+    }
+
+    /**
+     * **Les oreilles que le fait a emportées** (808.1.d.3) — les objets qu'un événement nomme et
+     * qui ne sont plus dans une zone d'écoute quand on le lit.
+     *
+     * <a id="look-back"></a>
+     * ## Pourquoi c'est nécessaire, et pourquoi c'est étroit
+     *
+     * Un Deathknell écoute la mort de **sa propre carte**. Quand ce détecteur tourne — après le
+     * travail d'un pas, avant son snapshot (`#quand`) — cette carte est déjà au Trash : la boucle
+     * de `sources()` ne la trouve plus, et la capacité ne partirait jamais. La règle a prévu
+     * exactement ce décalage :
+     *
+     * ```
+     * 808.1.d.3. Before the card is moved to the Trash, note its location, its attributes, and any
+     *            other details related to the effect of its triggered ability to process the
+     *            trigger after it has been Finalized.
+     * ```
+     *
+     * La note, ici, est l'événement lui-même : `Cleanup::deathTriggers()` l'émet **avant** le Kill
+     * (323.4 avant 323.5), et il porte l'`instanceId` de l'objet mort.
+     *
+     * **`GameEvent::looksBack()` est ce qui garde la porte étroite**, et ce n'est pas une précaution
+     * de style. Rattraper en bloc tous les objets nommés par un événement ferait écouter un **sort**
+     * à son propre `card_played` depuis la Chain, où la 383.4.a ne le met pas — cette règle ne parle
+     * que de permanents entrés sur le Board. Seule la mort regarde en arrière, parce que seule elle
+     * a une capacité qui était active sur le Board à l'instant du fait.
+     *
+     * **Ce n'est pas « le Trash écoute »**, et la distinction est celle que `.agent/roadmap.md`
+     * garde ouverte : une capacité **active depuis le Trash** (`Immortal Phoenix`, 383.2.c.1) est un
+     * autre chantier, qui demande de savoir *depuis quelle zone* une capacité écoute. Ici on ne
+     * rattrape qu'un objet dont l'événement dit qu'il vient d'en partir.
+     *
+     * @param list<EmittedEvent> $events
+     *
+     * @return list<array{instanceId: string, cardId: string, controllerIndex: int}>
+     */
+    private function departed(Boardgame $board, array $events): array
+    {
+        $departed = [];
+        $seen = [];
+
+        foreach ($events as $event) {
+            $instanceId = $event->sourceInstanceId;
+            if (!$event->event->looksBack() || $instanceId === null || isset($seen[$instanceId])) {
+                continue;
+            }
+
+            $card = $board->findCard($instanceId);
+            if ($card === null) {
+                continue;
+            }
+
+            $seen[$instanceId] = true;
+            // Le siège de l'événement et non le contrôleur courant de la carte : la 124 fait de
+            // l'objet au Trash un NOUVEL objet, dont le contrôleur ne veut plus rien dire. Ce que
+            // la 808.1.d.3 demande de noter est l'état d'avant, et l'événement le porte.
+            $departed[] = $this->source($card, $event->seatIndex);
+        }
+
+        return $departed;
     }
 
     /**

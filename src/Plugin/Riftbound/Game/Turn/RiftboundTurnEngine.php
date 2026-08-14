@@ -12,6 +12,9 @@ use App\Plugin\Riftbound\Game\Action\ScoreHolds;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
+use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\RefusalCode;
 
 /**
@@ -66,6 +69,7 @@ final readonly class RiftboundTurnEngine
         private Channel $channel,
         private TurnDraw $turnDraw,
         private ExpireTurn $expireTurn,
+        private Cleanup $cleanup,
     ) {
     }
 
@@ -195,6 +199,7 @@ final readonly class RiftboundTurnEngine
         // Read before the task runs: 317.3 changes the Turn Player, so asking afterwards would
         // credit the Expiration Step of one turn to the seat that is about to take the next.
         $seatIndex = $game->turnPlayerIndex();
+        $phaseBefore = $game->currentPhase();
 
         $detail = $this->carryOut($game, $task);
 
@@ -209,6 +214,11 @@ final readonly class RiftboundTurnEngine
                 $game->setPhase($next->phase, $next->step);
             }
         }
+
+        // 319.2 — see `#phase-et-pas-position`. It comes after the advance because the rule says
+        // "after the game transitions", and `EndingExpiration` is covered too: 317.3 has already
+        // moved the pointer back to Awaken, which is a Phase change like any other.
+        $this->cleanupIfPhaseChanged($game, $phaseBefore);
 
         return new TurnTaskOutcome(
             actionId: $task->value,
@@ -266,10 +276,15 @@ final readonly class RiftboundTurnEngine
         }
 
         $position = TurnPosition::of($game);
+        $phaseBefore = $game->currentPhase();
         $next = $position->next();
         if ($next !== null) {
             $game->setPhase($next->phase, $next->step);
         }
+
+        // 319.2 — la Main Phase se termine et l'Ending Phase commence : c'est une transition de
+        // Phase comme celles de `perform()`, et elle rend un Cleanup Outstanding de la même façon.
+        $this->cleanupIfPhaseChanged($game, $phaseBefore);
 
         // La Main Phase se termine : plus rien n'est repris. Voir `Boardgame::$floatingRunes` —
         // c'est une annulation d'interface et non une règle, et sa borne est celle que le
@@ -294,6 +309,27 @@ final readonly class RiftboundTurnEngine
     private function hasBegun(Boardgame $game): bool
     {
         return !$game->isGameOver() && $game->seatsAwaitingMulligan() === [];
+    }
+
+    /**
+     * Rule 319.2 — "After the game transitions between **Phases**, unless specified otherwise".
+     *
+     * <a id="phase-et-pas-position"></a>
+     * **The Phase, not the position**, read literally: a turn has eight positions and six Phases,
+     * and moving from the Beginning Step to the Scoring Step is not a transition between Phases.
+     * The consequence is visible and intended — the points of a Hold (315.2.b.2) are only noticed
+     * on entering the Channel Phase, one position later — and that is what the rule says.
+     *
+     * **This is where the Victory Check changed seats.** `ScoreHolds` used to call it itself, "where
+     * one thinks of it"; it no longer does, because this Cleanup does it for it and for everything
+     * that comes next. The one direct call left is `BurnOut`'s, and it cites the rule that allows it
+     * (431.3.c.1 — see `Cleanup::victoryCheck()` `#deux-exceptions`).
+     */
+    private function cleanupIfPhaseChanged(Boardgame $game, Phase $before): void
+    {
+        if ($game->currentPhase() !== $before) {
+            $this->cleanup->becomesOutstanding($game, CleanupTrigger::PhaseChanged);
+        }
     }
 
     /**

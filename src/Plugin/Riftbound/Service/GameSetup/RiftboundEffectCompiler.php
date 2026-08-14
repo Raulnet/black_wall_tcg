@@ -82,10 +82,33 @@ final readonly class RiftboundEffectCompiler
     private const IGNORED_KEYWORDS = ['action', self::REACTION_KEYWORD, 'hidden'];
 
     /**
-     * 383 — le seul `reference.role` que ce moteur sache comparer : « l'événement est-il arrivé au
-     * contrôleur de la capacité ? ». C'est celui des 24 déclenchements exécutables du corpus.
+     * 383 — « l'événement est-il arrivé au **contrôleur** de la capacité ? ». Le rôle de la grande
+     * majorité des déclenchements exécutables du corpus.
      */
     public const CONTROLLER_ROLE = 'controller';
+
+    /**
+     * 383 — « l'événement est-il arrivé à **moi** ? », le rôle qu'un Deathknell écrit.
+     *
+     * <a id="role-self"></a>
+     * **Accepté seulement accolé à `subject.object: self`**, et ce n'est pas une prudence de style :
+     * c'est la seule combinaison où `self` et `controller` disent la même chose, donc la seule que
+     * le détecteur puisse comparer sans une seconde façon de comparer. La 808.1.c le dit dans sa
+     * propre grammaire — « *It is functionally short for "**When I** die, [Effect]"* » —, et le
+     * `subject: self` que le schéma 2.150 pose à côté est la moitié qui rend la chose vérifiable :
+     * `TriggerListener::requiresTheSource()` exige alors que l'objet du fait soit CETTE source.
+     *
+     * Les deux autres formes du corpus restent refusées et comptées (`role:self`) : `self` avec un
+     * sujet `any/here` (3 capacités) demanderait de comparer une **localité** à un rôle, et `self`
+     * avec un sujet `unrecorded` (4) est un trou de grammaire avant d'être une limite de moteur.
+     */
+    public const SELF_ROLE = 'self';
+
+    /**
+     * Les rôles que le détecteur sait comparer — la liste que `RiftboundTriggerDetector::matches()`
+     * consulte, plutôt qu'une valeur en dur qui divergerait de celle-ci.
+     */
+    public const MATCHABLE_ROLES = [self::CONTROLLER_ROLE, self::SELF_ROLE];
 
     /**
      * Le seul `determiner` qu'un sujet filtré puisse porter ici — les dix cas du corpus l'écrivent
@@ -385,14 +408,14 @@ final readonly class RiftboundEffectCompiler
         }
 
         $role = $trigger['reference']['role'] ?? null;
-        if ($role !== self::CONTROLLER_ROLE) {
+        if (!in_array($role, self::MATCHABLE_ROLES, true)) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedTrigger,
                 'role:' . (is_string($role) ? $role : 'none'),
             );
         }
 
-        return $this->subject($trigger['subject'] ?? null, $abilityIndex, $listened);
+        return $this->subject($trigger['subject'] ?? null, $abilityIndex, $listened, (string) $role);
     }
 
     /**
@@ -426,7 +449,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function subject(mixed $subject, int $abilityIndex, array $events): TriggerListener
+    private function subject(mixed $subject, int $abilityIndex, array $events, string $role): TriggerListener
     {
         if (!is_array($subject)) {
             // Un artefact d'avant le schéma 2.150. `null` et « aucune restriction » s'y écrivaient
@@ -450,8 +473,14 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'location:' . $location);
         }
 
+        // `role: self` ne se compare qu'accolé à `object: self` — voir `#role-self`. Refusé ici et
+        // pas plus haut parce que c'est la PAIRE qui décide, et que le compte reste `role:self`.
+        if ($role === self::SELF_ROLE && $object !== TriggerSubject::OBJECT_SELF) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'role:self');
+        }
+
         if ($object === TriggerSubject::OBJECT_SELF || $object === TriggerSubject::OBJECT_ANY) {
-            return new TriggerListener($abilityIndex, $events, self::CONTROLLER_ROLE, $object, $location);
+            return new TriggerListener($abilityIndex, $events, $role, $object, $location);
         }
 
         if ($object !== TriggerSubject::OBJECT_FILTERED) {
@@ -463,7 +492,7 @@ final readonly class RiftboundEffectCompiler
         return new TriggerListener(
             $abilityIndex,
             $events,
-            self::CONTROLLER_ROLE,
+            $role,
             $object,
             $location,
             $cardTypeIds,

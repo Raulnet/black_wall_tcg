@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentMode;
@@ -298,7 +299,7 @@ final class GameScenarioRunner
         return new PlayCard(
             new AddAbilities(),
             $this->chain(),
-            new Cleanup(),
+            new Cleanup(new DeclaredMight()),
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel()),
         );
     }
@@ -406,12 +407,15 @@ final class GameScenarioRunner
 
     private function engine(): RiftboundTurnEngine
     {
+        $cleanup = new Cleanup(new DeclaredMight());
+
         return new RiftboundTurnEngine(
             new ReadyAll(),
             new ScoreHolds(),
             new Channel(),
             new TurnDraw(new Draw(), new BurnOut(new Recycle())),
-            new ExpireTurn(),
+            new ExpireTurn($cleanup),
+            $cleanup,
         );
     }
 }

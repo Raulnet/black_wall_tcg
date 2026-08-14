@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Cleanup;
+
+use App\Plugin\Riftbound\Game\CardInstance;
+
+/**
+ * **Combien de Might a cet objet** — la seule chose que la 142.4.b demande et que le plateau ne
+ * sait pas dire.
+ *
+ * ```
+ * 142.4.b. Lethal Damage for a Unit is a non-zero amount greater than or equal to that Unit's
+ *          Might.
+ * ```
+ *
+ * <a id="pourquoi-une-couture"></a>
+ * ## Pourquoi une interface, et pas un champ sur `CardInstance`
+ *
+ * Parce que la règle ne compare pas au Might **imprimé** mais au Might **courant**, et que
+ * l'exemple de la 142.4.b ne dit rien d'autre : « *A unit has 5 [M] and 3 damage marked on it.
+ * Frigid Touch is played targeting that unit. When it resolves, the unit's Might becomes 3, and it
+ * will have lethal damage marked on it.* » Un nombre rangé sur l'instance serait donc le nombre que
+ * la règle n'utilise pas, et `CardInstance` refuse déjà de porter des statistiques résolues par
+ * couches (473-480, `PROJECT_GUIDELINES` §7.3) pour cette raison exacte.
+ *
+ * **C'est donc l'emplacement du futur `LayersResolver`**, pas un contournement en attendant : le
+ * jour où il existe, il implémente cette interface et les modificateurs entrent par là sans qu'un
+ * seul appelant du Cleanup change.
+ *
+ * <a id="frontiere"></a>
+ * ## Ce que ça dit de la frontière `Game/` ↔ `Service/`
+ *
+ * L'interface vit ici, l'implémentation qui lit le corpus vit dehors — la dépendance pointe vers
+ * l'intérieur, comme `MulliganCriterion` ou `PaymentPolicy`. C'est la même frontière que `CardCost`
+ * `#source` (« que **coûte** cette carte » est une donnée imprimée que l'appelant résout), à une
+ * différence près qui justifie l'interface plutôt qu'un paramètre : un coût se résout **une fois**,
+ * au moment où un siège joue une carte, là où un Cleanup se produit à onze endroits du moteur et
+ * n'a jamais d'appelant qui sache quoi lui passer.
+ *
+ * <a id="null"></a>
+ * ## `null` veut dire « ce n'est pas une Unit », jamais « je ne sais pas »
+ *
+ * Une rune, un battlefield, un gear, une Legend n'ont pas de Might imprimé, et la 142.4.b ne parle
+ * que des **Units** : rien d'autre ne peut porter de Lethal Damage. Une carte que le corpus ne
+ * connaît pas rend donc `null` elle aussi, ce qui la met hors de portée du 323.5 — même stance que
+ * `RiftboundTriggerDetector` `#introuvable` : ne pas savoir décrire un objet n'autorise pas à agir
+ * dessus.
+ *
+ * @see DeclaredMight     pour les chemins qui n'ont pas de corpus (le simulateur, les scénarios)
+ * @see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedMight pour celui qui l'a
+ */
+interface UnitMight
+{
+    /**
+     * 142.4.b / 473-480 — le Might de cet objet, ou `null` si ce n'est pas une Unit (`#null`).
+     */
+    public function of(CardInstance $card): ?int;
+}

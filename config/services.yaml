@@ -40,6 +40,16 @@ services:
     App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy:
         alias: App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy
 
+    # Ce que le Cleanup compare aux dégâts marqués pour savoir si une unité meurt (142.4.b, 323.5).
+    # L'interface vit dans `Game/`, l'implémentation qui lit le corpus vit dans `Service/` : la
+    # dépendance pointe vers l'intérieur, et le moteur ne connaît jamais Doctrine.
+    # C'est l'emplacement du futur `LayersResolver` (473-480) — le Might de la 142.4.b est le Might
+    # COURANT, pas l'imprimé — donc c'est ici qu'on changera d'implémentation, et nulle part
+    # ailleurs. Un alias explicite plutôt qu'un autowiring : le jour où il y en a deux, le défaut ne
+    # doit pas basculer par effet de bord.
+    App\Plugin\Riftbound\Game\Cleanup\UnitMight:
+        alias: App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedMight
+
     # Les playbooks déclarés, écrits à la main à côté de la liste qu'ils décrivent. Le dossier est
     # celui des listes de decks, et il est normal qu'il soit clairsemé : un playbook est écrit par
     # qui a lu le deck, jamais généré. `document/deck-analyse/roadmap.md#etape-10-playbook`.

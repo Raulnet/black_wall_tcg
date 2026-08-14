@@ -40,7 +40,7 @@ final readonly class TriggerListener
     /**
      * @param int                 $abilityIndex le rang de la capacité dans `abilities[]` de l'artefact — ce que `ChainItem::$sourceAbilityIndex` porte
      * @param list<GameEvent>     $events       les événements écoutés (383.2.a) — jamais vide en pratique, un déclenchement qui n'en nomme aucun étant refusé à la compilation
-     * @param string              $role         `reference.role`, toujours `controller` aujourd'hui — le seul que ce moteur sache comparer
+     * @param string              $role         `reference.role` — `controller` (« c'est arrivé à toi ») ou `self` (« c'est arrivé à moi »), les deux que ce moteur sache comparer et qui se comparent pareil (`RiftboundEffectCompiler` `#role-self`)
      * @param string              $object       une constante `TriggerSubject::OBJECT_*`
      * @param string              $location     une constante `TriggerSubject::LOCATION_*`
      * @param list<string>        $cardTypeIds  les classifications acceptables de l'objet, `[]` si le sujet n'en restreint aucune

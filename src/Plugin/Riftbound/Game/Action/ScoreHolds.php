@@ -69,14 +69,16 @@ final class ScoreHolds
             ));
         }
 
-        if ($held !== []) {
-            // Rule 472 is a cleanup check, and 319.2 puts a Cleanup between every pair of phases —
-            // so asking here is asking at the first legal moment rather than early. Only after a
-            // Point actually moved: the method is cheap, but calling it on a turn where nothing
-            // scored would make the call site say "a win may have happened" where nothing did.
-            $game->checkVictoryCondition();
-        }
-
+        // **No Victory Check here any more, and that is the task-05 move**: 472 makes winning a
+        // *cleanup* check ("When a cleanup occurs and a player has accrued Points…"), and 194.2
+        // says it again from the other end. This class used to ask itself, which was asking early
+        // and in one place out of many. 319.2 now puts a real Cleanup right after this Phase ends,
+        // and `Cleanup::victoryCheck()` (323.1) is its first sub-step — so the answer is the same
+        // and it is given everywhere instead of here.
+        //
+        // Nothing regressed in doing so, and the reason is the paragraph above about Control:
+        // `$held` is always empty on any board this engine can produce, so the call that was
+        // removed had never fired. See `RiftboundTurnEngine` `#phase-et-pas-position`.
         return $held;
     }
 }

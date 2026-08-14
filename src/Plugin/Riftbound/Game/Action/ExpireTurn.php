@@ -5,64 +5,90 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Cleanup\SpecialCleanup;
 
 /**
- * Rule 317.2 — the Expiration Step, and with it rule 317.3's handover to the next Turn Player.
+ * Rule 317.2 — l'Expiration Step, et avec elle la passation de la 317.3 au Turn Player suivant.
  *
- * 317.2.a invokes an Ending Special Cleanup and 317.2.b-e insert four instructions into it. Only
- * one of them has anything to act on in this engine, and the other three are named here rather
- * than omitted, because a step that silently does a quarter of its job is indistinguishable from
- * one that works:
+ * <a id="special"></a>
+ * ## Ce n'est pas un traitement de fin de tour, c'est un **Special Cleanup**
  *
- * | 317.2 | What it asks | Here |
+ * ```
+ * 317.2.a. Invoke an Ending Special Cleanup.
+ * 317.2.b. Insert "3c. Heal all Units."
+ * 317.2.c. Insert "3d. All 'this turn' effects expire simultaneously."
+ * 317.2.d. Insert "3e. Each player's Rune Pool empties. Any unspent Energy and Power are lost."
+ * 317.2.e. The following Task becomes Outstanding:
+ * 317.2.f. 1. If any items underwent the FEPR process, return to the start of the Expiration Step
+ * ```
+ *
+ * Cette classe faisait le quart du travail à la main (317.2.d) et nommait les trois autres lignes
+ * en creux. Elle en fait maintenant zéro : elle **invoque** le Cleanup, qui exécute ses quatorze
+ * sous-étapes plus les trois insérées à la place que leur numérotation leur donne — 3c, 3d et 3e
+ * viennent après 3b (le Kill) et avant 4. Ce déplacement est tout l'intérêt de la task-05 : une fin
+ * de tour n'est pas une routine à part, c'est un Cleanup avec trois lignes en plus.
+ *
+ * **La numérotation change un comportement, pas seulement une organisation** : soigner (3c) après
+ * avoir tué (3b) fait qu'une unité à Lethal Damage meurt bel et bien à la fin du tour. L'ordre
+ * inverse — soigner d'abord — l'aurait sauvée, et c'est le genre d'erreur qu'aucun test de zone
+ * n'attrape.
+ *
+ * <a id="ce-qui-reste-vide"></a>
+ * ## Ce qui reste vide, et où c'est désormais nommé
+ *
+ * | 317.2 | Ce qu'elle demande | Où |
  * |---|---|---|
- * | b | Heal all Units | **nothing** — no damage is tracked on a `CardInstance`, so there is none |
- * | c | All "this turn" effects expire | **nothing** — no `EffectExecutor`, so none were created |
- * | d | Each player's Rune Pool empties | done, for **every** player |
- * | f | If any items underwent FEPR, restart the step | **nothing** — no Chain items resolve yet |
+ * | b | Heal all Units | **fait** — `Cleanup::healAllUnits()`, et rien ne blesse encore (355.8) |
+ * | c | les effets « ce tour » expirent | vide — rien n'en crée, `Cleanup::expireThisTurnEffects()` |
+ * | d | chaque Rune Pool se vide | **fait** — `Cleanup::emptyRunePools()`, pour **chaque** siège |
+ * | f | si des items ont fait FEPR, recommencer | vide — voir ci-dessous |
  *
- * **"Each player", not the Turn Player.** `Boardgame::advanceToNextTurn()` used to clear the Turn
- * Player's resources on its way out, which reads plausibly and is not what 317.2.d says: both
- * players lose their unspent Energy and Power at the end of every turn, not only the one whose
- * turn it was. Nothing could have caught it — nothing fills a Rune Pool yet (`Channel` puts rune
- * *cards* on the board; spending them for Energy is a Discretionary Action that does not exist) —
- * so the clearing moved here, where the rule that asks for it can be read next to it.
- *
- * That same emptiness is why **316.3 is not a task of its own**: "at the start of the Main Phase
- * each player's Rune Pool empties" cannot find anything to empty that this step did not already
- * take, on any board this engine can produce. It becomes a real task the day something generates
- * Energy — see `.agent/roadmap.md`.
+ * **La 317.2.f n'est pas le point fixe de la 322**, et les confondre serait une erreur : la 322
+ * répète le **Cleanup** tant qu'il constate quelque chose (c'est écrit, dans `Cleanup`), tandis que
+ * la 317.2.f répète l'**Expiration Step entière** si un Chain Item a traversé la FEPR. Elle suppose
+ * donc qu'un item puisse être posé pendant cette étape — un Deathknell de fin de tour, une capacité
+ * qui écoute la fin du tour — ce qu'aucune carte exécutable du corpus ne fait encore : les quatre
+ * écoutantes écoutent `card_played` et `held`. Ce qui la débloque est le premier déclenchement
+ * réellement posé ici, et le compte à surveiller est celui d'`riftbound:effects:coverage`.
  */
 final class ExpireTurn
 {
+    public function __construct(
+        private readonly Cleanup $cleanup,
+    ) {
+    }
+
     /**
-     * @return array{cleared: list<int>, nextTurnPlayer: int, turnNumber: int}
+     * @return array{cleared: list<int>, nextTurnPlayer: int, turnNumber: int, cleanup: array<string, mixed>}
      */
     public function apply(Boardgame $game): array
     {
-        $cleared = [];
-        foreach ($game->players() as $player) {
-            // 317.2.d — unconditionally, so the list says "every seat" rather than "every seat
-            // that happened to hold something".
-            $player->clearExpiringResources();
-            $cleared[] = $player->index;
-        }
+        // 317.2.a — et le Cleanup fait le reste, 3c/3d/3e comprises.
+        $report = $this->cleanup->invokeSpecial($game, SpecialCleanup::EndOfTurn);
 
-        // The per-turn Recycle tally expires with the resources it explained: once the Power
-        // is lost (317.2.d above), a recycled rune is a plain deck card and a counter that
-        // kept showing it would promise a take-back the rules refuse. See
-        // `Boardgame::recycledRunes()` for the ruling.
+        // Le compteur de Recycle par tour expire avec les ressources qu'il expliquait : une fois le
+        // Power perdu (3e ci-dessus), une rune recyclée est une carte de deck comme une autre et un
+        // compteur qui la montrerait encore promettrait une reprise que les règles refusent. Voir
+        // `Boardgame::recycledRunes()`.
         $game->clearRecycledRunes();
 
-        // 317.3 — "The next player with their Turn queued becomes the Turn Player." The phase
-        // pointer goes back to Awaken with it, which is rule 315 starting over rather than a
-        // convenience of the method.
-        $game->advanceToNextTurn();
+        // 323.1 a pu conclure la partie pendant ce Cleanup (472). Rendre la main au joueur suivant
+        // relancerait alors un tour après la fin — 196 : « When a player wins the game, the game
+        // ends. »
+        if (!$game->isGameOver()) {
+            // 317.3 — « The next player with their Turn queued becomes the Turn Player. » Le
+            // pointeur de phase repart à Awaken avec lui, ce qui est la règle 315 qui recommence et
+            // non une commodité de la méthode.
+            $game->advanceToNextTurn();
+        }
 
         return [
-            'cleared' => $cleared,
+            // 317.2.d, sous son nom d'origine : c'est le champ que les pas de partie portent déjà.
+            'cleared' => $report->poolsEmptied,
             'nextTurnPlayer' => $game->turnPlayerIndex(),
             'turnNumber' => $game->turnNumber(),
+            'cleanup' => $report->toArray(),
         ];
     }
 }

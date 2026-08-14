@@ -102,6 +102,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-049-298',   // Playful Phantom
         'ogn-083-298',   // Consult the Past — Draw 2
         'ogn-088-298',   // Mega-Mech
+        'ogn-096-298',   // Watchful Sentry — « [Deathknell] — Draw 1 » (808, task-05)
         'ogn-114-298',   // Progress Day — Draw 4
         'ogn-135-298',   // Pakaa Cub — `[Hidden]` seul (811.3)
         'ogn-142-298',   // Mountain Drake

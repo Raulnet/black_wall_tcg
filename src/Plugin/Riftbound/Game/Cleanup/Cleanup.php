@@ -5,56 +5,729 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Cleanup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Zone;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * Le Cleanup (règles 318-324) — **le point d'accroche, nommé et vide**, que la task-05 remplira.
+ * **Le Cleanup** (règles 318-324) — la routine centrale qui transforme « les effets se sont
+ * appliqués » en « le Board est cohérent ». Fonction pure d'un `Boardgame`, comme le moteur de tour
+ * (`RiftboundTurnEngine` `#pure`) : aucun dépôt, aucune session, aucun snapshot.
  *
- * <a id="vide"></a>
- * ## Pourquoi une méthode qui ne fait rien mérite d'exister
+ * <a id="pas-une-phase"></a>
+ * ## Ce n'est pas une position du tour, et c'est tranché
  *
- * Parce que la 319 dit **où** elle est appelée, et que c'est la seule partie de la règle que cette
- * tranche peut établir avec certitude. Le Process of Play (353) rend un Cleanup Outstanding six
- * fois quand on joue une unité — l'item est ajouté (319.3), l'état se ferme (319.1), l'item est
- * finalisé (319.4), il quitte la Chain (319.5), l'unité entre sur le plateau (319.6), des runes
- * changent de statut (319.7) — et ces six endroits sont **exactement** ce qu'on saurait le moins
- * bien retrouver plus tard, une fois la 323 écrite et le processus oublié.
+ * La 319 en fait une **Outstanding Task** rendue telle après chaque transition, chaque ajout à la
+ * Chain, chaque entrée sur le Board et chaque Move — donc plusieurs dizaines de fois par tour, à
+ * l'intérieur des phases. `Phase` reste à six cases (arbitrage Raulnet du 2026-08-12, sur relecture
+ * de la règle) ; le septième emplacement de la maquette du thème est une erreur de spec de design,
+ * à remonter à `docs/getdesign.md`.
  *
- * C'est le même arbitrage que les deux tâches vides du tour (`TurnTaskId::hasProducer()`) : ce que
- * ça coûte est un appel sans effet, ce que ça achète est une perte visible plutôt qu'un trou.
+ * <a id="les-quatorze"></a>
+ * ## Le contenu d'un Cleanup est la liste ORDONNÉE des quatorze sous-étapes de la 323
  *
- * <a id="ce-qui-manque"></a>
- * ## Ce que la 323 demande, et ce qui l'empêche
+ * `sequence()` les suit dans la numérotation du règlement, y compris celles qui n'ont encore rien à
+ * constater. **Une étape vide reste nommée** : un Cleanup qui sauterait de 323.1 à 323.5 aurait
+ * l'air complet, et le jour où le Combat arrive personne ne saurait plus où ses constats vont.
+ * C'est le même arbitrage que les deux tâches vides du tour (`TurnTaskId::hasProducer()`).
  *
- * | Étape | Ce qu'elle fait | Ce qui la débloque |
+ * | 323 | Étiquette du règlement | Ici |
  * |---|---|---|
- * | 323.1 | victoire à `Points >= Victory Score` | **écrite ailleurs** : `Boardgame::checkVictoryCondition()`, appelée par le Scoring Step. La task-05 la fera passer par ici plutôt que d'en écrire une seconde |
- * | 323.2 | désignations Attacker/Defender | le Combat (task-06) |
- * | 323.3/3a/3b | Lethal Damage, Deathknell, morts | les dégâts et l'exécuteur d'effets (task-04) |
- * | 323.4 | perte de contrôle d'un Battlefield inoccupé | les unités **à** un Battlefield (task-06) |
- * | 323.5 | rappel des permanents mal placés | idem |
- * | 323.6 à 323.10a | Showdown et Combat, Staged et Contested | task-06 |
+ * | 323.1 | 1. | **écrite** — le Victory Check (472), qui n'est plus vérifié « là où on y pense » |
+ * | 323.2 | 2. | vide — désignations Attacker/Defender (task-06) |
+ * | 323.3 | 3. | **écrite** — l'inventaire des Lethal Damage (142.4) que 3a et 3b consomment |
+ * | 323.4 | 3a. | **écrite** — les déclenchements de mort partent AVANT le Kill (808.1.d.2) |
+ * | 323.5 | 3b. | **écrite** — les Units à Lethal Damage vont au Trash de leur propriétaire |
+ * | 323.6 | 4. | vide — perte de contrôle d'un Battlefield inoccupé (task-06) |
+ * | 323.7 | 5. | **écrite pour ce qu'elle peut constater** — voir `recallMisplaced()` |
+ * | 323.8 → 323.14 | 6. à 10a. | vides — Showdown et Combat, Staged et Contested (task-06) |
  *
- * **La 322 non plus n'est pas ici** : « répéter jusqu'à ce qu'un Cleanup ne change plus rien » est
- * le point fixe que la task-05 doit écrire, et un point fixe sur une fonction vide serait une
- * boucle qui ne tourne jamais — donc une preuve de rien. La récursion arrive avec ce qui la nourrit.
+ * <a id="deux-exclusions"></a>
+ * ## Les deux exclusions mutuelles sont dans la STRUCTURE, pas en garde-fous épars
  *
- * **Une seule classe et pas une par déclencheur** : la 323 décrit *un* Cleanup, dont les étapes ne
- * dépendent pas de ce qui l'a rendu Outstanding. Le déclencheur ne sert qu'à dire d'où l'on vient
- * — ce qui compte pour un journal et pour la 324 (les Special Cleanups), pas pour le travail fait.
+ * ```
+ * 320.   While a Cleanup is occurring, Chain Items cannot be Finalized or Resolved.
+ * 320.1. New Pending Items can be added, but Finalized Items cannot be executed and Priority and
+ *        Focus are not passed or awarded.
+ * 321.   Similarly, while Chain Items are Resolving, a Cleanup cannot occur.
+ * 321.1. If an event occurs during the Resolution of a Chain Item that qualifies for a Cleanup,
+ *        that Cleanup will be made an Outstanding Task.
+ * ```
+ *
+ * - **320 tient parce que cette classe ne connaît pas `ChainProcess`.** Il n'y a pas d'appel à
+ *   finaliser, à résoudre ni à `grantPriorityTo()` à écrire de travers : la seule chose qu'un
+ *   Cleanup fasse à la Chain est d'y **poser** de quoi la nourrir, ce que la 320.1 autorise
+ *   explicitement — et il le fait par un **événement** plutôt que par un item, si bien que même la
+ *   pose est hors de portée (`deathTriggers()` `#par-evenement`) ;
+ * - **321 tient parce que `EffectExecutor` ne connaît pas cette classe.** Une résolution exécute
+ *   ses effets « *in their entirety* » (340.1, `EffectExecutor` `#atomique`) et c'est
+ *   `PlayCard::resolveTopItem()` qui rend le Cleanup Outstanding **après** — ce qui est la 321.1
+ *   mot pour mot ;
+ * - **et le ré-entrant est traité comme la 322 le demande** : un appelant qui rendrait un Cleanup
+ *   Outstanding pendant qu'un Cleanup court n'en démarre pas un second en pile, il fait faire un
+ *   tour de plus à la boucle (`#point-fixe`). 322.1 : « *These new Cleanups are themselves
+ *   Outstanding Tasks.* »
+ *
+ * <a id="point-fixe"></a>
+ * ## Le point fixe (322), et le plafond qui LÈVE
+ *
+ * « *repeating until a Cleanup occurs with no new change in the game's state* ». La boucle
+ * recommence tant que le rapport dit qu'elle a constaté quelque chose. Son plafond n'est **pas un
+ * seuil de jeu** — ce dépôt n'en choisit aucun — c'est un détecteur de défaut : un Cleanup qui ne
+ * converge pas est un bug de règle, et un bug de règle doit se voir bruyamment plutôt que geler la
+ * partie dans une boucle infinie.
+ *
+ * <a id="ne-decide-rien"></a>
+ * ## Il ne décide RIEN
+ *
+ * Quand un constat exige un choix — ordonner les Deathknell simultanés d'un même siège (382,
+ * 808.2.a), choisir le Battlefield où un Showdown commence (323.12) — le Cleanup pose la tâche et
+ * rend la main ; c'est l'orchestration (task-07) qui demandera. L'ordre **entre** sièges, lui, est
+ * une dérivation (383.3.d.1) et il est écrit, dans `RiftboundTriggerDetector` `#ordre`. L'ordre
+ * **intra**-siège reste déterministe et arbitraire : c'est l'écart nommé de `.agent/roadmap.md`, et
+ * il n'a toujours aucune paire de capacités du corpus pour le rendre observable.
  */
-final readonly class Cleanup
+final class Cleanup
 {
     /**
-     * 319 — un Cleanup devient Outstanding, et il est effectué immédiatement.
+     * Le plafond d'itérations de la 322 (`#point-fixe`).
      *
-     * Ne fait rien, exprès (`#vide`). Les paramètres sont là parce que l'appel est le livrable :
-     * un point d'accroche sans le plateau ni la raison serait à réécrire entièrement.
-     *
-     * **Idempotent par vacuité, et ça ne durera pas.** Appeler ce Cleanup six fois ou une fois est
-     * aujourd'hui indiscernable ; la 322 le rendra observable, et c'est pour ça que les six appels
-     * sont écrits à leur place plutôt que regroupés en un seul « à la fin ».
+     * Trente-deux et pas huit : il faut qu'aucun plateau **légal** ne l'atteigne, sans quoi le
+     * garde-fou deviendrait lui-même un bug. Chaque tour de boucle qui recommence a constaté
+     * quelque chose, et ce qu'un Cleanup constate est borné par le nombre d'objets du plateau —
+     * une partie de Duel n'en pose pas trente-deux d'un coup.
      */
-    public function becomesOutstanding(Boardgame $game, CleanupTrigger $trigger): void
+    public const MAX_ITERATIONS = 32;
+
+    /**
+     * 320 — un Cleanup court-il déjà ?
+     *
+     * La seule raison pour laquelle cette classe n'est pas `readonly` : c'est l'état qui distingue
+     * « un Cleanup devient Outstanding » de « un Cleanup de plus démarre maintenant », et c'est la
+     * 322.1 qui les sépare.
+     */
+    private bool $running = false;
+
+    public function __construct(
+        private readonly UnitMight $might,
+    ) {
+    }
+
+    /**
+     * 319 — un Cleanup devient Outstanding, et il est effectué immédiatement, jusqu'au point fixe.
+     *
+     * **Le déclencheur ne change pas ce qui est fait** (`CleanupTrigger` `#ce-qu-il-ne-dit-pas`) :
+     * il est là pour dire d'où l'on vient, ce que le rapport porte et qu'un journal peut lire.
+     */
+    public function becomesOutstanding(Boardgame $game, CleanupTrigger $trigger): CleanupReport
     {
+        return $this->perform($game, $trigger);
+    }
+
+    /**
+     * 324 — un **Special Cleanup** : les mêmes étapes, plus celles que la sous-section insère.
+     *
+     * @see SpecialCleanup pour où elles s'insèrent, et pourquoi la 324.2 ne les rejoue pas
+     */
+    public function invokeSpecial(Boardgame $game, SpecialCleanup $special): CleanupReport
+    {
+        return $this->perform($game, $special);
+    }
+
+    /**
+     * 322 / 322.1 — un Cleanup rendu Outstanding **pendant** un Cleanup est un tour de boucle de
+     * plus, jamais un second Cleanup imbriqué.
+     *
+     * Le rapport rendu dans ce cas porte `iterations: 0`, qui se lit comme ce qu'il est : cet appel
+     * n'a rien effectué lui-même, il a été absorbé par celui qui court.
+     */
+    private function perform(Boardgame $game, CleanupTrigger|SpecialCleanup $invokedBy): CleanupReport
+    {
+        if ($this->running) {
+            return new CleanupReport($invokedBy, iterations: 0);
+        }
+
+        $this->running = true;
+
+        try {
+            return $this->toFixedPoint($game, $invokedBy);
+        } finally {
+            $this->running = false;
+        }
+    }
+
+    /**
+     * La boucle de la 322, et le seul endroit d'où l'on sort avec un rapport.
+     *
+     * **La 324.2 est ici et nulle part ailleurs** : les étapes insérées d'un Special Cleanup ne
+     * tournent qu'au premier tour, les suivants étant des Cleanups ordinaires.
+     */
+    private function toFixedPoint(Boardgame $game, CleanupTrigger|SpecialCleanup $invokedBy): CleanupReport
+    {
+        $special = $invokedBy instanceof SpecialCleanup ? $invokedBy : null;
+        $concluded = false;
+        $killed = $deaths = $healed = $recalled = $pools = [];
+
+        for ($iteration = 1; ; $iteration++) {
+            if ($iteration > self::MAX_ITERATIONS) {
+                throw new \RuntimeException(sprintf(
+                    'Rule 322: a Cleanup invoked by "%s" never reached its fixed point in %d iterations.',
+                    $invokedBy->value,
+                    self::MAX_ITERATIONS,
+                ));
+            }
+
+            // 324.2 — les étapes insérées appartiennent au PREMIER tour seulement.
+            $pass = $this->sequence($game, $invokedBy, $iteration === 1 ? $special : null);
+
+            $concluded = $concluded || $pass->concluded;
+            $killed = [...$killed, ...$pass->killed];
+            $deaths = [...$deaths, ...$pass->deathTriggers];
+            $healed = [...$healed, ...$pass->healed];
+            $recalled = [...$recalled, ...$pass->recalled];
+            $pools = [...$pools, ...$pass->poolsEmptied];
+
+            // 196 — « When a player wins the game, the game ends. » Rien ne se constate après.
+            if ($pass->concluded || !$pass->changedAnything()) {
+                return new CleanupReport(
+                    $invokedBy,
+                    $iteration,
+                    $concluded,
+                    $killed,
+                    $deaths,
+                    $healed,
+                    $recalled,
+                    $pools,
+                );
+            }
+        }
+    }
+
+    /**
+     * **Un** Cleanup : les quatorze sous-étapes de la 323 dans l'ordre (`#les-quatorze`), plus les
+     * insertions d'un Special Cleanup à la place que sa numérotation leur donne.
+     *
+     * Les 3c/3d/3e de la 317.2 s'insèrent **entre 3b et 4**, et l'ordre compte : soigner après
+     * avoir tué (et non l'inverse) est ce qui fait qu'une unité à Lethal Damage meurt vraiment en
+     * fin de tour.
+     */
+    private function sequence(
+        Boardgame $game,
+        CleanupTrigger|SpecialCleanup $invokedBy,
+        ?SpecialCleanup $special,
+    ): CleanupReport {
+        // 323.1 — et 196 : si elle conclut, il n'y a plus rien à constater.
+        if ($this->victoryCheck($game)) {
+            return new CleanupReport($invokedBy, concluded: true);
+        }
+
+        $this->assignCombatDesignations($game);               // 323.2
+
+        $lethal = $this->outstandingBoardState($game);        // 323.3
+        $deaths = $this->deathTriggers($game, $lethal);       // 323.4 — 3a
+        $killed = $this->killLethallyDamaged($game, $lethal); // 323.5 — 3b
+
+        $healed = $pools = [];
+        if ($special === SpecialCleanup::EndOfTurn) {
+            $healed = $this->healAllUnits($game);             // 3c  — 317.2.b
+            $this->expireThisTurnEffects($game);              // 3d  — 317.2.c
+            $pools = $this->emptyRunePools($game);            // 3e  — 317.2.d
+        }
+
+        $this->loseUnoccupiedBattlefields($game);             // 323.6
+        $recalled = $this->recallMisplaced($game);            // 323.7
+        $this->stageShowdowns($game);                         // 323.8
+        $this->stageCombats($game);                           // 323.9
+        $this->unstageEmptiedCombats($game);                  // 323.10
+        $this->removeContested($game);                        // 323.11
+        $this->beginStagedShowdown($game);                    // 323.12
+        $this->beginStagedCombat($game);                      // 323.13
+        $this->showdownBecomesCombat($game);                  // 323.14
+
+        return new CleanupReport(
+            $invokedBy,
+            killed: $killed,
+            deathTriggers: $deaths,
+            healed: $healed,
+            recalled: $recalled,
+            poolsEmptied: $pools,
+        );
+    }
+
+    /**
+     * **323.1 / 472** — « *If a player has points greater than or equal to the Victory Score, and
+     * more points than any opponent, that player wins.* »
+     *
+     * <a id="siege"></a>
+     * **La conclusion n'a pas changé, son SIÈGE a changé.** Elle vivait dans `ScoreHolds` et dans
+     * `BurnOut`, appelée « là où on y pense » ; elle est ici, première sous-étape, appelée de
+     * partout. `Boardgame::checkVictoryCondition()` reste l'implémentation — la task-05 devait la
+     * faire *passer* par ici, pas en écrire une seconde.
+     *
+     * <a id="deux-exceptions"></a>
+     * **Deux règles gagnent la partie SANS Cleanup, et elles sont réelles** (lues, pas supposées) :
+     *
+     * ```
+     * 194.2.    A player wins the game if, in a cleanup, they have points greater than or equal to
+     *           the Victory Score and more points than any other player.
+     * 195.      A player also wins the game if an effect instructs them to do so, or if they are
+     *           the only player remaining in the game.
+     * 431.3.c.1 The player wins immediately, without needing to wait for a cleanup to occur.
+     * ```
+     *
+     * La 431.3.c.1 est celle qui compte ici, parce que c'est **le seul chemin par lequel une partie
+     * de ce moteur se termine** : sans Combat, aucun Battlefield ne change de mains, donc les
+     * points ont une source unique (431.2.c) et une fin de partie est toujours une suite de Burn
+     * Out. `BurnOut::forPlayer()` garde donc son appel direct, et il cite la règle qui l'y
+     * autorise. La 195 est déjà écrite ailleurs (`Boardgame::concede()`).
+     */
+    private function victoryCheck(Boardgame $game): bool
+    {
+        if ($game->isGameOver()) {
+            return false;
+        }
+
+        $game->checkVictoryCondition();
+
+        return $game->isGameOver();
+    }
+
+    /**
+     * **323.2** — assigner ou retirer les désignations **Attacker** et **Defender** si un Combat
+     * est en cours (323.2.a à 323.2.c).
+     *
+     * Vide : ce moteur n'a **ni Combat ni désignation** — pas une case, pas un champ (task-06).
+     */
+    private function assignCombatDesignations(Boardgame $game): void
+    {
+    }
+
+    /**
+     * **323.3** — « *Handle outstanding board state* », dont 3a et 3b sont les deux moitiés.
+     *
+     * L'inventaire est fait **une fois** et partagé par les deux, ce qui n'est pas une économie
+     * mais la règle : la 323.4 dit « *All Units that have Lethal Damage marked on them and that
+     * have Deathknell…* » et la 323.5 « *All Units that have Lethal Damage marked on them are
+     * killed* » — **le même ensemble**, constaté avant que l'un ou l'autre n'agisse. Le recalculer
+     * entre les deux ferait dépendre le Kill de ce que les déclenchements ont changé, ce que la
+     * 808.1.d.3 interdit précisément en demandant de *noter* l'état avant de bouger la carte.
+     *
+     * ```
+     * 142.4.a. Lethal Damage is the amount of marked Damage that will cause a unit to die in a
+     *          cleanup.
+     * 142.4.b. Lethal Damage for a Unit is a non-zero amount greater than or equal to that Unit's
+     *          Might.
+     * ```
+     *
+     * **Le « non-zero » n'est pas décoratif** : la 142.4.b le dit avec son propre exemple — « *A
+     * unit has 0 [M]. In order to have lethal damage marked on it, it must have at least 1 damage
+     * marked on it.* » Une unité à 0 Might et 0 dégât ne meurt donc pas d'exister.
+     *
+     * **Écarté nommément : la 142.4.c**, « *Some effects may alter this amount* » (la passive
+     * d'`Elder Dragon`). Ce sont des effets continus, donc un `LayersResolver`, qui n'existe pas —
+     * et c'est exactement ce que `UnitMight` `#pourquoi-une-couture` réserve.
+     *
+     * @return list<CardInstance>
+     */
+    private function outstandingBoardState(Boardgame $game): array
+    {
+        $lethal = [];
+
+        foreach ($this->onBoard($game) as $card) {
+            $might = $this->might->of($card);
+
+            if ($might !== null && $card->damage() >= 1 && $card->damage() >= $might) {
+                $lethal[] = $card;
+            }
+        }
+
+        return $lethal;
+    }
+
+    /**
+     * **323.4 (3a) / 808** — les capacités qui se déclenchent sur leur propre mort partent
+     * **avant** le Kill.
+     *
+     * ```
+     * 323.4.      All Units that have Lethal Damage marked on them and that have Deathknell or
+     *             other abilities that trigger on their own death will trigger such abilities now,
+     *             making note of their current location, attributes, and other information relevant
+     *             to add the trigger as a Pending Item.
+     * 808.1.d.2.  The trigger will be added to the chain as a Pending Item before the card with an
+     *             ability that triggers on its own death is moved to the trash.
+     * ```
+     *
+     * <a id="par-evenement"></a>
+     * **Il émet un événement, il ne pose pas d'item** — et ce n'est pas un contournement, c'est la
+     * seule répartition possible et elle sert deux règles à la fois :
+     *
+     * - **quelle carte a un Deathknell est une donnée du CORPUS**, que `Game/` ne lit jamais. Ce
+     *   qui sait répondre est `RiftboundEffectCompiler::listeners()`, donc `RiftboundTriggerDetector`,
+     *   qui vit dans `Service/` parce qu'il a besoin d'une base. Un Cleanup qui l'appellerait ferait
+     *   entrer un dépôt dans le moteur pur ;
+     * - **la 320.1 laisse ajouter des Pending Items pendant un Cleanup, pas les finaliser.** Émettre
+     *   plutôt que poser rend ça structurel : le détecteur pose l'item après le pas, la FEPR le
+     *   finalise au pas suivant, et rien de cette classe ne peut toucher à la Chain.
+     *
+     * **L'événement porte l'objet mort** (`sourceInstanceId`), ce qui est la note que la 808.1.d.3
+     * demande de prendre avant de déplacer la carte — et c'est ce que le détecteur relit
+     * (`RiftboundTriggerDetector` `#look-back`).
+     *
+     * **Écarté nommément : la 808.1.d.1**, le Deathknell retiré de la Chain quand la mort a été
+     * remplacée (un Zhonya's Hourglass). Rien ne remplace un Kill dans ce moteur — les Replacement
+     * Effects sont refusés à la compilation (`unsupported_ability: replacement`).
+     *
+     * @param list<CardInstance> $lethal
+     *
+     * @return list<string>
+     */
+    private function deathTriggers(Boardgame $game, array $lethal): array
+    {
+        $announced = [];
+
+        foreach ($lethal as $card) {
+            $game->emit(new EmittedEvent(
+                GameEvent::PermanentKilled,
+                $card->controllerIndex(),
+                $card->instanceId,
+            ));
+            $announced[] = $card->instanceId;
+        }
+
+        return $announced;
+    }
+
+    /**
+     * **323.5 (3b) / 142.4 / 428** — les Units à Lethal Damage sont **Killed** et placées dans le
+     * Trash de leur **propriétaire**.
+     *
+     * ```
+     * 428.2.   When a permanent is killed it is placed directly in the trash from its place of
+     *          origin.
+     * 428.2.a. It is only considered Killed if its origin was any zone on the board.
+     * 428.2.b. This is not a subset of Move.
+     * 428.4.   Killing can also be the result of resolving a Cleanup.
+     * ```
+     *
+     * **« Directement », donc aucun Move**, ce qui a une conséquence qu'il vaut mieux avoir lue :
+     * la 319.8 (« after a Move is completed ») ne s'applique pas ici. Ce qui rend le Cleanup suivant
+     * Outstanding est la 319.6 — des Game Objects ont quitté le Board — et le point fixe de la 322
+     * s'en charge sans qu'un appel soit à écrire.
+     *
+     * Le propriétaire et non le contrôleur : 428.2 dit « *the trash* » et la 127.1 en fait celui du
+     * propriétaire. La distinction est vide tant que rien ne change de contrôleur (189), et l'écrire
+     * juste coûte un appel — même arbitrage que `PlayCard::toTrash()`.
+     *
+     * `CardInstance::moveTo()` efface les dégâts au passage (124.1), ce qui est la règle et non un
+     * ménage : la carte au Trash est un **nouvel** objet.
+     *
+     * @param list<CardInstance> $lethal
+     *
+     * @return list<string>
+     */
+    private function killLethallyDamaged(Boardgame $game, array $lethal): array
+    {
+        $killed = [];
+
+        foreach ($lethal as $card) {
+            $zone = $this->zoneHolding($game, $card);
+            if ($zone === null) {
+                continue;
+            }
+
+            $zone->remove($card->instanceId);
+            $card->moveTo(ZoneId::Trash);
+            $game->player($card->ownerIndex())->trash->add($card);
+            $killed[] = $card->instanceId;
+        }
+
+        return $killed;
+    }
+
+    /**
+     * **3c / 317.2.b** — « *Heal all Units.* », inséré par l'Ending Special Cleanup.
+     *
+     * ```
+     * 418.1. Damage being cleared from Units is Healing.
+     * ```
+     *
+     * **Elle a perdu son excuse avec la task-04 et elle n'a pas encore de quoi se voir.**
+     * `CardInstance::$damage` existe (417.1.b), donc soigner est enfin *écrivable* ; ce qui manque
+     * est ce qui blesserait, puisque rien n'inflige de dégâts en partie réelle tant que la 355.8
+     * n'a pas de producteur. Elle est écrite maintenant parce qu'elle est la moitié qui **borne**
+     * les dégâts dans le temps : sans elle, la première carte qui en infligerait les accumulerait
+     * de tour en tour, et le défaut se lirait comme une unité qui meurt sans raison.
+     *
+     * **Après le Kill (3b) et pas avant**, ce que la numérotation du règlement impose : soigner
+     * d'abord ferait survivre à la fin du tour exactement les unités que la 323.5 vient de tuer.
+     *
+     * @return list<string>
+     */
+    private function healAllUnits(Boardgame $game): array
+    {
+        $healed = [];
+
+        foreach ($this->onBoard($game) as $card) {
+            if ($card->damage() === 0) {
+                continue;
+            }
+
+            $card->healDamage();
+            $healed[] = $card->instanceId;
+        }
+
+        return $healed;
+    }
+
+    /**
+     * **3d / 317.2.c** — « *All "this turn" effects expire simultaneously.* »
+     *
+     * Vide, et pour la raison qui n'a pas bougé : **rien n'en crée**. Un effet à durée suppose un
+     * `LayersResolver` (473-480) qui sache porter « jusqu'à la fin du tour », et le compilateur
+     * refuse aujourd'hui le nœud `this_turn` en le comptant (`unsupported_node`). Nommée plutôt
+     * qu'omise pour la raison de `#les-quatorze`.
+     */
+    private function expireThisTurnEffects(Boardgame $game): void
+    {
+    }
+
+    /**
+     * **3e / 317.2.d** — « *Each player's Rune Pool empties. Any unspent Energy and Power are
+     * lost.* »
+     *
+     * **Chaque joueur, pas le joueur du tour**, et c'est la seule chose que cette étape avait déjà
+     * corrigée avant de venir ici : les deux sièges perdent leur Energy et leur Power non dépensés
+     * à la fin de **chaque** tour, pas seulement celui dont c'était le tour.
+     *
+     * Elle rend la liste des sièges vidés plutôt qu'un compte, et pour la raison que la 166.3
+     * donne : Energy et Power n'ont aucun marqueur physique, donc la seule façon de relire une
+     * partie et de savoir ce qu'un joueur avait à dépenser est de l'avoir écrit au moment où il
+     * l'a perdu.
+     *
+     * @return list<int>
+     */
+    private function emptyRunePools(Boardgame $game): array
+    {
+        $emptied = [];
+
+        foreach ($game->players() as $player) {
+            $player->clearExpiringResources();
+            $emptied[] = $player->index;
+        }
+
+        return $emptied;
+    }
+
+    /**
+     * **323.6 (4)** — « *Players lose control of any controlled Battlefields without their Units
+     * occupying them if the turn is in an Open State and there is no Showdown or Combat ongoing
+     * there.* »
+     *
+     * Vide, et **pas faute d'un état** : `TurnState` sait dire l'Open State (310) et
+     * `Battlefield::setController()` sait retirer le contrôle. Ce qui manque est « *their Units
+     * occupying them* » — aucune zone de ce moteur ne porte les unités présentes **à** un
+     * Battlefield (task-06), donc la condition serait vraie pour tout le monde et cette étape
+     * retirerait le contrôle de tous les battlefields à chaque Cleanup. Une étape vide est ici
+     * strictement plus juste qu'une étape écrite.
+     */
+    private function loseUnoccupiedBattlefields(Boardgame $game): void
+    {
+    }
+
+    /**
+     * **323.7 (5)** — rappeler ce qui est mal placé, et retirer les cartes **Hidden** des
+     * Battlefields qu'un autre contrôle.
+     *
+     * ```
+     * 323.7. Recall all Unattached non-Unit Gear and non-Unit Runes at Battlefields, and all
+     *        Permanents and Runes in Bases other than their controller's. Remove all Hidden cards
+     *        from all Battlefields that are not controlled by the same player and place them in
+     *        their owner's Trash.
+     * ```
+     *
+     * **Trois constats, dont deux sont représentables ici** — et le partage tient à ce que le
+     * plateau porte, pas à ce que la règle demande :
+     *
+     * | Ce que la 323.7 demande | Ici |
+     * |---|---|
+     * | rappeler ce qui traîne **à un Battlefield** | rien ne s'y range (task-06) |
+     * | rappeler ce qui est dans la Base **d'un autre** | **écrit** — une carte de la Base du siège N que N ne contrôle pas |
+     * | retirer les Hidden d'un Battlefield qu'un autre contrôle | **écrit** — `Battlefield::facedownZone` existe |
+     *
+     * Les deux écrits ne constatent rien aujourd'hui — rien ne change de contrôleur (189) et rien
+     * ne peuple une `FacedownZone` (la mécanique Hide de la 811.1.c n'est pas écrite) — et c'est
+     * la différence avec la 323.6 ci-dessus : ici la condition est **fausse** faute de producteur,
+     * là elle serait **vraie** faute de donnée. La première se laisse écrire, la seconde non.
+     *
+     * « Rappeler » (`Recall`) n'est pas « détruire » : la carte retourne à la Base de son
+     * contrôleur, ce qui est un déplacement de Board à Board, donc sans effacement de dégâts
+     * (124.1). Les Hidden, eux, vont au Trash de leur **propriétaire**, ce que la règle dit.
+     *
+     * @return list<string>
+     */
+    private function recallMisplaced(Boardgame $game): array
+    {
+        $recalled = [];
+
+        foreach ($game->players() as $player) {
+            foreach ($player->base->cards() as $card) {
+                if ($card->controllerIndex() === $player->index) {
+                    continue;
+                }
+
+                $player->base->remove($card->instanceId);
+                $game->player($card->controllerIndex())->base->add($card);
+                $recalled[] = $card->instanceId;
+            }
+        }
+
+        foreach ($game->battlefields() as $battlefield) {
+            foreach ($battlefield->facedownZone->cards() as $card) {
+                if ($battlefield->controllerIndex() === $card->controllerIndex()) {
+                    continue;
+                }
+
+                $battlefield->facedownZone->remove($card->instanceId);
+                $card->moveTo(ZoneId::Trash);
+                $game->player($card->ownerIndex())->trash->add($card);
+                $recalled[] = $card->instanceId;
+            }
+        }
+
+        return $recalled;
+    }
+
+    /**
+     * **323.8 (6)** — « *Mark a Showdown as Staged at each Battlefield that Contested was applied
+     * to.* » (323.8.a : il le reste tant que le Battlefield est Contested et porte des unités du
+     * joueur qui a appliqué Contested.)
+     *
+     * Vide : il n'y a **ni Showdown ni Staged** dans ce moteur — pas une case, pas un champ
+     * (task-06). `Battlefield::isContested()` existe et rien ne l'applique.
+     */
+    private function stageShowdowns(Boardgame $game): void
+    {
+    }
+
+    /**
+     * **323.9 (7)** — « *Mark a Combat as Staged at each Battlefield that Contested was applied to
+     * that have Units present controlled by opposing players.* » (323.9.a pour sa persistance.)
+     *
+     * Vide, même blocage que 323.8, plus celui de la 323.6 : rien ne porte les unités présentes à
+     * un Battlefield.
+     */
+    private function stageCombats(Boardgame $game): void
+    {
+    }
+
+    /**
+     * **323.10 (7a)** — « *If Units of two opposing players are no longer present at a Battlefield
+     * that has a Combat Staged before it has opened, the Combat will cease being Staged.* »
+     *
+     * Vide : rien ne met un Combat en Staged (323.9), donc rien ne peut l'en retirer.
+     */
+    private function unstageEmptiedCombats(Boardgame $game): void
+    {
+    }
+
+    /**
+     * **323.11 (8)** — « *Remove Contested status from each Battlefield without Units controlled by
+     * the player who applied Contested to that Battlefield and without a Showdown or Combat ongoing
+     * there.* » (323.11.a : et un joueur dont les unités sont à un Battlefield non contesté qu'il
+     * ne contrôle pas le conteste à son tour.)
+     *
+     * Vide, et de la même famille que 323.6 : `Battlefield::isContested()` sait porter l'état, mais
+     * **qui** l'a appliqué n'est nulle part, et sans les unités présentes la condition serait vraie
+     * partout. Retirer Contested à chaque Cleanup serait pire que ne rien faire.
+     */
+    private function removeContested(Boardgame $game): void
+    {
+    }
+
+    /**
+     * **323.12 (9)** — en Neutral Open State, si des Showdowns sont Staged à des Battlefields sans
+     * Combat Staged, **le Turn Player en choisit un** et un Showdown y commence.
+     *
+     * Vide, et c'est la première des trois étapes qui **demanderaient une décision** : un Cleanup
+     * ne décide rien (`#ne-decide-rien`), donc celle-ci posera une Outstanding Task et rendra la
+     * main. `AwaitingKind::Showdown` (308.1.a) est le producteur qui manque (task-06).
+     *
+     * `TurnState::NeutralOpen` est déjà dérivable (310) : c'est la seule moitié de la condition que
+     * ce moteur sache évaluer aujourd'hui.
+     */
+    private function beginStagedShowdown(Boardgame $game): void
+    {
+    }
+
+    /**
+     * **323.13 (10)** — en Neutral Open State, si des Combats sont Staged, le Turn Player choisit
+     * un Battlefield et le Combat y commence.
+     *
+     * Vide, même blocage et même décision à demander que 323.12.
+     */
+    private function beginStagedCombat(Boardgame $game): void
+    {
+    }
+
+    /**
+     * **323.14 (10a)** — en Showdown Open State, un Combat Staged là où un Non-Combat Showdown est
+     * en cours fait de ce Showdown un **Combat Showdown**.
+     *
+     * Vide : `TurnState` n'a que ses deux états Neutral, la 313.5 faisant de tout état un Neutral
+     * State tant que le Focus n'a aucun producteur.
+     */
+    private function showdownBecomesCombat(Boardgame $game): void
+    {
+    }
+
+    /**
+     * Tous les Game Objects **sur le Board** (107), dans un ordre stable.
+     *
+     * La 106 est ce qui décide, pas une liste de zones écrite à la main : `ZoneId::isOnBoard()`
+     * porte déjà la lecture des règles 107 et 108, y compris ses deux pièges (la Champion Zone est
+     * hors Board, la Legend Zone dedans). Un battlefield lui-même n'est pas dans une zone — c'est
+     * `Battlefield::$card` — et il est ajouté à part.
+     *
+     * @return list<CardInstance>
+     */
+    private function onBoard(Boardgame $game): array
+    {
+        $cards = [];
+
+        foreach ($game->allZones() as $zone) {
+            if (!$zone->id->isOnBoard()) {
+                continue;
+            }
+
+            foreach ($zone->cards() as $card) {
+                $cards[] = $card;
+            }
+        }
+
+        foreach ($game->battlefields() as $battlefield) {
+            $cards[] = $battlefield->card;
+        }
+
+        return $cards;
+    }
+
+    /**
+     * La zone qui tient cette carte, pour l'en retirer — `null` si plus rien ne la tient.
+     *
+     * `null` n'est pas une erreur mais la 359.3.e.6 sous une autre forme : un objet qui a déjà
+     * quitté le plateau entre l'inventaire (323.3) et le Kill (323.5) n'est plus là pour être tué,
+     * et une instruction qu'on ne peut pas suivre est ignorée.
+     */
+    private function zoneHolding(Boardgame $game, CardInstance $card): ?Zone
+    {
+        foreach ($game->allZones() as $zone) {
+            if ($zone->contains($card->instanceId)) {
+                return $zone;
+            }
+        }
+
+        return null;
     }
 }

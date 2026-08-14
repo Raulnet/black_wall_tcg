@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -314,7 +315,7 @@ final class PlayCardTest extends TestCase
         return new PlayCard(
             new AddAbilities(),
             new ChainProcess(),
-            new Cleanup(),
+            new Cleanup(new DeclaredMight()),
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel()),
         );
     }
