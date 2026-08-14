@@ -17,10 +17,13 @@
  * pas la marque, donc poser l'état sans poser la marque grise le plateau entier. Ce module est le
  * seul endroit qui pose les deux, ce qui rend la contrainte structurelle plutôt que verbale.
  *
- * **Le plateau entier atténué n'est pas un défaut quand rien n'est jouable.** En fenêtre de
- * Reactions (309.1.a) le moteur n'ouvre que `chain:pass_priority`, qui ne désigne aucune carte :
- * tout s'atténue, et c'est l'information exacte — « seules les Reaction sont jouables, vous n'en
- * avez aucune ». La zone d'action principale porte le PASS, donc l'écran n'est jamais muet.
+ * **Le plateau entier atténué n'est pas un défaut quand rien n'est jouable**, et depuis la task-12
+ * ce n'est plus le cas par défaut : la fenêtre de Reactions offre les deux gestes de la 338.1, donc
+ * une carte `[Reaction]` payable arrive ici avec son `instanceId` comme n'importe quelle autre et se
+ * marque **sans un cas particulier** — ce module ne lit toujours que des identifiants. Quand la main
+ * n'en porte aucune, le moteur passe pour le joueur (le Smart Pass, §45-46) et la fenêtre ne
+ * s'affiche même pas ; le plateau tout gris ne reste donc que pour l'adversaire qui regarde, à qui
+ * il dit l'exacte vérité de la 309.1.a.
  *
  * **Aucune légalité n'est dérivée ici.** Ce module ne lit ni coût, ni zone, ni phase : il compare
  * des identifiants d'instance. Le jour où il se mettrait à décider qu'une carte est jouable, le

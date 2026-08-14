@@ -188,11 +188,73 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       dans `legalActions`) et la politique CPU **`pass_always`**, dont le nom est un aveu et non une
       stratégie (`PassAlwaysPolicy` `#aveu`).
 
-      **Ce que la fenêtre n'offre pas encore, et qui est le seul écart de cette valeur** : jouer une
-      carte `[Reaction]` dedans (338.1.a, 813.1.c.1). Le corpus en a — `Premonition` et `Consult the
-      Past` portent le mot-clef — et ce qui manque n'est pas la règle mais l'**offre de paiement
-      depuis un état Closed** : `RiftboundMainPhaseView` ne construit la sienne que pour la Main
-      Phase. Débloqué par une vue de paiement indépendante de la phase, pas par une règle.
+      **L'écart nommé de cette valeur est FERMÉ (task-12, tranche 1, 2026-08-14) : la 338.1 offre
+      enfin ses DEUX gestes.** Jouer une carte `[Reaction]` dans la fenêtre (338.1.a, 813.1.c.1) est
+      écrit, et `Premonition` comme `Consult the Past` sont jouables depuis l'étape Execute.
+
+      **Ce qui manquait n'était ni une règle ni une vue à écrire, mais une ligne à tracer ailleurs**,
+      et c'est la découverte de la tranche : `RiftboundMainPhaseView::of()` **n'avait jamais consulté
+      la phase**. Elle lit une Base et une main — ce qu'un siège tient, pas un moment du tour — et
+      seule sa traduction en actions dépendait de la Main Phase. La « vue de paiement indépendante de
+      la phase » que cette entrée réclamait existait donc déjà à moitié sous un nom faux. La classe
+      s'appelle `RiftboundSeatOffer` depuis, avec deux couples de méthodes au lieu d'un
+      (`legalActions`/`assertLegal` pour la 410.1, `reactionActions`/`assertLegalReaction` pour la
+      338.1) et **un seul énumérateur** : la fenêtre *filtre* l'offre par `[Reaction]` au lieu d'en
+      construire une seconde, ce qui rend structurellement impossible qu'une carte soit payable en
+      Main Phase et pas dans la fenêtre pour une autre raison que le mot-clef.
+
+      Trois conséquences écrites plutôt que subies :
+
+      - **`play:{id}` est le même identifiant dans les deux listes**, parce que c'est le même Process
+        of Play : la 338.1.a.4 dit « *following the steps of playing a card* ». Seule la **règle
+        citée** change (`338.1.a` au lieu de `353`), ce que la puce `.rb-ruleref` de l'écran affiche.
+        La 444 s'applique telle quelle — une Reaction payable de plusieurs façons pose la même
+        Decision Request qu'en Main Phase, sans une ligne de plus ;
+      - **`[Reaction]` est le premier mot-clef que le compilateur lise DEUX fois** :
+        `RiftboundEffectCompiler` l'**ignore** en compilant (813.3 : « *It is only Permission* ») et
+        le **demande** par `isReaction()`. Les deux lectures cohabitent précisément parce qu'une
+        permission ne se compile pas ; un test les tient ensemble pour qu'elles ne divergent pas ;
+      - **le refus `ActionNotOffered` de la fenêtre a changé de fichier** : il vit maintenant dans
+        `RiftboundTurnActions`, avec l'énumération qui le fonde, comme celui de la Main Phase. Un
+        site déplacé et non un site de plus — `RefusalCodeTest` le recense.
+
+      **Ce que la fenêtre n'offre toujours pas, nommé** : les **capacités activées** de la 338.1.a,
+      faute d'une carte du corpus dont l'artefact en porte une d'exécutable (`unsupported_ability:
+      activated`, 162 cartes) ; les exceptions de la 338.1.a.3, qu'aucun effet ne crée ; et la
+      seconde moitié de la 338.1.a.2 — « *one that **will have** Reaction when played under
+      appropriate circumstances* », c'est-à-dire la 811.6, une carte cachée qui gagne le mot-clef en
+      étant jouée depuis sa face cachée. Rien ne peuple la `FacedownZone`, donc ce cas ne peut pas se
+      produire ; le jour où il le pourra, il s'ajoutera dans `isReaction()` et non dans un second
+      lecteur.
+- [x] **Le Smart Pass** (UX §45-46, arbitrage Raulnet du 2026-08-14) — **écrit par la task-12, et il
+      ne pouvait pas l'être avant.** Quand la fenêtre s'ouvre sur un siège **humain** dont aucune
+      carte `[Reaction]` n'est payable, le moteur passe pour lui : des alternatives vides ne sont pas
+      une décision, donc **aucune ligne de `session_decisions`** — un pas avec son snapshot, comme
+      une tâche imposée (`.agent/database.md`). Dès qu'UNE réponse existe, l'arrêt est total.
+
+      **La condition de l'arbitrage était l'ordre des deux moitiés, et elle a été tenue** : sans
+      l'offre de Reaction ci-dessus, un siège humain n'aurait JAMAIS eu d'autre réponse que PASS et
+      le Smart Pass aurait fait disparaître la fenêtre entière — celle que la session 20 a exercée.
+      Les deux sont dans le même commit, et deux tests exercent les deux branches sur le même plateau
+      à une carte près.
+
+      Trois bornes, écrites parce que chacune est une façon de se tromper :
+
+      - **il ne lit pas « l'état est Closed » mais « la fenêtre est ouverte »** : un item **Pending**
+        ferme aussi l'état (354.1) et n'est pas une fenêtre — c'est un DEVOIR (337.1) que son
+        contrôleur doit à la 444, et personne n'y détient Priority (312.1.b). Passer là aurait passé
+        un droit que personne ne tenait ;
+      - **il ne juge aucune réponse.** « La carte est mauvaise donc on passe » serait une stratégie,
+        et une stratégie que rien ne mesure est ce que ce chantier refuse d'écrire en passant ;
+      - **il ne regarde pas le contrôleur du siège** — ça se lit dans `game_session_seats`, pas sur
+        un plateau. Un siège CPU garde son chemin (`PassAlwaysPolicy`) **et sa ligne de journal**,
+        dont `alternatives` porte désormais les Reactions qu'il a **déclinées** : le journal peut
+        enfin distinguer « il n'avait pas le choix » de « il a choisi de ne rien faire », ce qu'une
+        liste à un élément confondait.
+
+      **Écarté nommément** : le mode MANUAL du §46 (V2 — un joueur qui veut voir chaque fenêtre même
+      vide), et la fuite d'information du §47 (« continuation instantanée = il n'a rien en main »),
+      **sans objet en solo contre un CPU** et à rouvrir le jour d'un PvP, pas avant.
 - [ ] `showdown` (308.1.a), `target` (355.8), `order_triggers` (382), `choice` (355.3)
 
 **Pourquoi `reaction` est arrivée avec les sorts et pas avant — à lire une fois pour ne pas le
@@ -297,6 +359,14 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       humain qui lance un sort contre un siège CPU ouvre la fenêtre de la 359.3.c, et la machine y
       passe Priority — un vrai pas, une vraie ligne de `session_decisions`. C'est la première
       politique du chantier à être exercée par une partie réelle plutôt qu'écrite d'avance.
+
+      **Et depuis la task-12, cette ligne dit enfin quelque chose.** Tant que la fenêtre n'offrait
+      que le Pass, `alternatives` portait un seul élément et le journal ne pouvait pas distinguer
+      « il n'avait pas le choix » de « il a choisi de ne rien faire » — une limite du moteur se
+      lisait comme une absence d'option. La liste porte maintenant les cartes `[Reaction]` payables
+      que la machine a **déclinées**, ce qui rend l'aveu mesurable : c'est le premier endroit du
+      chantier où un comportement CPU est comparable à autre chose que lui-même. La décision
+      elle-même n'a pas bougé — choisir *laquelle* jouer reste un profil d'IA, sans `CardScorer`.
 - [x] `events[]` dans la réponse d'action — **résolu en n'existant pas.** `POST /advance` fait un
       pas et un seul, et chaque pas écrit son propre snapshot : la suite des états d'une partie
       *est* le flux que l'écran anime et que le replay rejouera. Il n'y a donc pas de seconde
@@ -527,10 +597,13 @@ chose et se lirait comme un état.
       cadre, donc hors de portée — et c'est justement la zone où « laquelle puis-je jouer ? » se
       pose (UX §15).
 
-      **Le plateau entier atténué n'est pas le défaut que cette entrée craignait.** En fenêtre de
-      Reactions, le moteur n'ouvre que `chain:pass_priority`, qui ne désigne aucune carte : tout
-      s'atténue, et c'est l'information exacte de la 309.1.a. La crainte portait sur l'atténuation
-      **sans** la marque ; avec elle, « tout gris » veut dire quelque chose.
+      **Le plateau entier atténué n'est pas le défaut que cette entrée craignait**, et la task-12 a
+      rendu le cas plus rare encore. La fenêtre de Reactions offre désormais les **deux** gestes de
+      la 338.1, donc une carte `[Reaction]` payable arrive avec son `instanceId` et se marque **sans
+      un cas particulier** dans `session-highlight.js` — la preuve que « ne comparer que des
+      identifiants » était la bonne discipline. Et quand la main n'en porte aucune, le Smart Pass
+      fait que la fenêtre ne s'affiche pas du tout. « Tout gris » ne subsiste donc que pour le siège
+      qui regarde sans détenir Priority, à qui c'est l'information exacte de la 309.1.a.
 - [x] **`Cleanup` (318) n'est pas un `case` de `Phase` — tranché (2026-08-12, sur relecture de la
       règle ; `docs/tasks/task-05`).** La 318-324 relue le confirme : un Cleanup est une Task
       rendue Outstanding après chaque Move, résolution ou transition (319), répétée au point fixe

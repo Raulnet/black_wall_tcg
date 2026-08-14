@@ -69,6 +69,32 @@ thème porte la **section 30** (`.rb-chain`, `.rb-chain-veil`, `.is-pending`/`.i
 `/design/board-kit.html`. Cette task **consomme** ces classes — aucune classe de chaîne
 en CSS custom, et le thème ne s'édite jamais (`.agent/frontend.md`).
 
+## Tranche 1 — le moteur — livrée (2026-08-14)
+
+Les deux seules touches moteur que l'arbitrage Smart Pass autorisait sont écrites, **dans cet
+ordre**, et rien d'UI n'a bougé. L'état complet est dans `.agent/roadmap.md` (entrées `reaction` et
+« Le Smart Pass ») ; ce qu'il faut retenir ici :
+
+- **l'offre de Reaction depuis un état Closed** (338.1.a, 813.1.c.1). `Premonition` et `Consult the
+  Past` sont jouables dans la fenêtre, par le **même** `play:{id}` et le même Process of Play que la
+  Main Phase (338.1.a.4). La 444 s'y applique telle quelle ;
+- **le Smart Pass** (§45-46) : un siège humain sans réponse légale ne voit pas de fenêtre, le moteur
+  passe pour lui — un pas, un snapshot, **aucune** ligne de `session_decisions` ;
+- **la condition posée en rendant l'arbitrage a été tenue** : les deux sont dans le même commit, et
+  les deux branches (fenêtre / saut) sont exercées sur le même plateau à une carte près.
+
+**La découverte de la tranche, qui change ce que l'UI a à faire** : `RiftboundMainPhaseView` ne
+consultait déjà pas la phase — l'offre est un fait, seule sa traduction en actions est un moment.
+Elle s'appelle `RiftboundSeatOffer`, et la fenêtre **filtre** son offre au lieu d'en construire une
+seconde. Conséquence pour §2 ci-dessous : les sources à permission Reaction se surlignent avec
+exactement la même mécanique `[data-playable]` que la task-11, sans cas particulier — elles portent
+un `instanceId` dans `legalActions` comme n'importe quelle carte jouable.
+
+**Ce que la tranche 1 n'a pas fait, nommé** : aucun pixel (tout §1-§4 reste à faire), les
+**capacités activées** de la 338.1.a (aucune du corpus n'est exécutable), la 811.6 (une carte cachée
+qui *gagnerait* `[Reaction]` — la `FacedownZone` n'est peuplée par rien), le mode MANUAL du §46 (V2)
+et la fuite d'information du §47 (sans objet en solo, à rouvrir en PvP).
+
 ## Spécification
 
 ### 1. La Chain à l'écran (§37-38)

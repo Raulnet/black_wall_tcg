@@ -189,9 +189,15 @@ function paymentPanel(view, on) {
  * 359.3.c — un sort attend sur la Chain, et la fenêtre est ouverte.
  *
  * UX §39 : l'exécution automatique s'arrête et l'écran doit rendre immédiatement visible que le
- * joueur **peut** réagir. RFT-UX-008 en fait une exigence. Ce que la fenêtre offre est aujourd'hui
- * la seule des deux moitiés de la 338.1 que le moteur ouvre — passer Priority ; jouer une carte
- * `[Reaction]` demande une offre de paiement hors Main Phase, nommée dans `.agent/roadmap.md`.
+ * joueur **peut** réagir. RFT-UX-008 en fait une exigence. **Les deux moitiés de la 338.1 sont
+ * ouvertes depuis la task-12** — passer Priority (338.1.b) et jouer une carte `[Reaction]`
+ * (338.1.a) — et le panneau les rend toutes les deux sans le savoir : il boucle sur `legalActions`,
+ * ce qui est la règle 1 de ce fichier.
+ *
+ * **Ce qui reste à faire ici, et qui est de la tranche UX** : un `play:{id}` n'a pas d'entrée dans
+ * `LABELS`, donc son bouton affiche l'identifiant brut. C'est « vrai et ça se remarque » comme la
+ * table le promet, et ce n'est pas présentable — la carte est déjà décrite par la projection, donc
+ * le libellé se prendra là (`cardLine()` le fait déjà pour le paiement).
  */
 function reactionPanel(view, on) {
     return [

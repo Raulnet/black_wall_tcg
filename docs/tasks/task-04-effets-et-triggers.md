@@ -200,9 +200,12 @@ déclenchable : elle est le premier code qui *joue* réellement une carte.
 ### Ce qui reste, nommé
 
 - **la tranche 2** : les Triggered Abilities, la 382, et l'atomicité enfin mesurable ;
-- **jouer une `[Reaction]` dans la fenêtre** (338.1.a) : la règle est là, l'offre de paiement
+- ~~**jouer une `[Reaction]` dans la fenêtre** (338.1.a) : la règle est là, l'offre de paiement
   depuis un état Closed ne l'est pas — `RiftboundMainPhaseView` ne la construit que pour la Main
-  Phase ;
+  Phase~~ — **livré par la task-12, tranche 1 (2026-08-14)**, et la vue n'était pas à écrire : elle
+  ne consultait déjà pas la phase, seulement son nom le prétendait. Elle s'appelle
+  `RiftboundSeatOffer` et la fenêtre *filtre* son offre par `[Reaction]`. Détail dans
+  `.agent/roadmap.md`, entrée `reaction` ;
 - **la mécanique `[Hidden]`** (811.1.c Hide, 811.1.d les restrictions, 811.6) : écartée nommément
   en roadmap, avec ce qui la débloque ;
 - **le producteur de cibles** (355.8), qui vaut 24 cartes sans un handler de plus.
