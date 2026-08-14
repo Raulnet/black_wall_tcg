@@ -28,18 +28,23 @@ final readonly class DeckPlaybook
     public array $entries;
 
     /**
-     * @param string            $deckName the list this plan belongs to
-     * @param DeckPlan          $plan     what this deck does to win — declared by whoever plays it
+     * @param string              $deckName the list this plan belongs to
+     * @param DeckPlan|null       $plan     what this deck does to win. **Null is the aveu**
+     *                                      {@see DeckPlan::UNDERIVED}: a derived playbook founds
+     *                                      no archetype, and null is what a reader cannot mistake
+     *                                      for one. It stays a distinct question from the entries
+     *                                      — those describe how the deck opens, and they are
+     *                                      derived even when the archetype is not
      * @param list<PlaybookEntry> $entries
      */
     public function __construct(
         public string $deckName,
-        public DeckPlan $plan,
+        public ?DeckPlan $plan,
         array $entries,
     ) {
         if ($entries === []) {
             throw new InvalidArgumentException(sprintf(
-                'Playbook of "%s" declares a plan and no entry, so it says nothing about any opening hand.',
+                'Playbook of "%s" has no entry, so it says nothing about any opening hand.',
                 $deckName,
             ));
         }

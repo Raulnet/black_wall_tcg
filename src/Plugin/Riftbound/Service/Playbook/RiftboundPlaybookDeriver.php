@@ -1,0 +1,244 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\Playbook;
+
+use App\Core\Deck\Entity\Deck;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\ChainDistanceCriterion;
+use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlan;
+use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
+
+/**
+ * Le playbook d'un deck, **dérivé de son étude** — la chaîne nommée depuis l'inventaire de
+ * l'[étape 12](roadmap.md#etape-12), la valeur visée de la main d'ouverture lue dans ses KPI.
+ *
+ * <a id="cycle"></a>
+ * **Un plan dérivé est une hypothèse, pas un verdict**, et la différence est vérifiable plutôt que
+ * promise : une hypothèse cite les mesures qui la fondent. C'est ce que le bloc `derivedFrom`
+ * porte, valeur par valeur — `.agent/roadmap.md` « Le cycle du plan ». Le plan se dérive ici, se
+ * confronte ensuite (`riftbound:mulligan:measure`, `riftbound:mulligan:oracle`, puis les
+ * snapshots), et **tout écart corrige l'étude**, jamais les résultats.
+ *
+ * <a id="aucun-seuil"></a>
+ * **Aucun seuil n'est choisi.** Chaque valeur du fichier se trace à une mesure ou à une propriété
+ * de règle, et le dériveur préfère refuser à trancher : quand un deck porte plusieurs chaînes,
+ * *laquelle* son plan joue n'est pas encore un fait mesuré, donc il lève
+ * ({@see ChainSelectionNotNamedException}) au lieu d'en préférer une.
+ *
+ * <a id="borne"></a>
+ * **Borne assumée de la v1 : le mulligan seulement.** Le moteur ne sait jouer que douze cartes et
+ * un siège CPU n'en joue aucune, donc toute section « quoi jouer au tour N » serait dérivable et
+ * **inconfrontable** — ce que la stratégie du projet interdit : une analyse doit être confrontable
+ * avant d'être juste.
+ */
+final readonly class RiftboundPlaybookDeriver
+{
+    /**
+     * Le format que `DeckPlaybookLoader` lit déjà, et **pas un second** : le dériveur remplit les
+     * champs existants (`archetype`, `entries[]`) et n'en ajoute qu'un, la provenance.
+     */
+    public const FORMAT_VERSION = 1;
+
+    public function __construct(
+        private RiftboundChainCandidates $candidates,
+        private RiftboundDeckListParser $decks,
+    ) {
+    }
+
+    /**
+     * Le playbook de ce deck, ou `null` quand il n'y a rien à dériver.
+     *
+     * `null` n'est pas un échec : un deck dont l'index ne tire aucune chaîne n'a pas de plan de
+     * chaîne, et la v1 ne dérive que celui-là. Un fichier écrit quand même déclarerait un plan
+     * vide, ce qui se lirait comme un plan.
+     *
+     * @throws ChainSelectionNotNamedException quand le deck porte plusieurs chaînes
+     *
+     * @return array<string, mixed>|null le payload JSON, prêt à écrire
+     */
+    public function derive(Deck $deck): ?array
+    {
+        $candidates = $this->planCandidatesOf($deck);
+        if ($candidates === []) {
+            return null;
+        }
+
+        $name = (string) $deck->getName();
+        if (\count($candidates) > 1) {
+            throw new ChainSelectionNotNamedException($name, $candidates);
+        }
+
+        $chain = $candidates[0];
+        $criterion = $this->criterionNameFor($chain);
+
+        return [
+            'formatVersion' => self::FORMAT_VERSION,
+            'deck' => $name,
+            // L'aveu, jamais une prétention : rien dans cette dérivation ne fonde un archétype, et
+            // en inventer un ferait passer un silence pour un résultat. Le loader traduit ce mot
+            // en une absence de plan, de sorte qu'aucun lecteur ne puisse le confondre avec un
+            // archétype réel.
+            'archetype' => DeckPlan::UNDERIVED,
+            'entries' => [[
+                'name' => $chain->key,
+                // Les deux axes restent ouverts, et le second est une MESURE : l'étape 10 a
+                // constaté que le critère de chaîne est aveugle au côté — il ignore les
+                // ressources, donc il rend le même nombre en premier et en second, là où le
+                // critère de jouabilité les sépare franchement. Une entrée par côté publierait
+                // deux fois le même plan.
+                'against' => null,
+                'onThePlay' => null,
+                'criterion' => $criterion,
+                'combos' => [],
+                'chains' => [$chain->key],
+            ]],
+            'derivedFrom' => $this->provenance($deck, $chain, $criterion),
+        ];
+    }
+
+    /**
+     * Les chaînes de ce deck qu'une **main** peut approcher — les seules dont un plan de mulligan
+     * puisse parler.
+     *
+     * Deux exclusions, et **aucune n'est un seuil** — toutes deux sont des impossibilités :
+     *
+     * - `out_of_hand` — une extrémité sans aucun exemplaire tirable. Le critère la chercherait en
+     *   main à chaque fois sans jamais l'y trouver, donc `KeepsForPlanPolicy` mulliganerait
+     *   **toutes** les mains jusqu'à la limite, après une carte qu'aucune pioche ne peut donner ;
+     * - `degenerate` — les deux bouts sont la même carte, ce que le silence du KPI 6 diagnostique.
+     *   Le critère mesurerait alors la présence d'une carte sous un nom qui promet une chaîne.
+     *
+     * Les deux sont écrites sur {@see ChainCandidate::unplannableReason()}, avec la mesure qui les
+     * a révélées.
+     *
+     * @return list<ChainCandidate>
+     */
+    public function planCandidatesOf(Deck $deck): array
+    {
+        return array_values(array_filter(
+            $this->candidates->of($deck),
+            static fn (ChainCandidate $candidate): bool => $candidate->isPlannable(),
+        ));
+    }
+
+    /**
+     * Le point de la courbe que le plan vise : **`d0`, parce qu'une chaîne se tient par ses deux
+     * bouts.**
+     *
+     * Ce n'est pas un seuil coupé dans une distribution mais la définition de « la chaîne
+     * tourne » : `ChainDistanceCriterion` compte les rôles manquants, et une chaîne à laquelle il
+     * manque un rôle ne peut pas être jouée du tout. La courbe entière reste publiable par la
+     * mesure — c'est elle qui refuse de la couper —, mais ce que le *plan* cherche est son point
+     * zéro.
+     *
+     * L'étape 10 l'a mesuré plutôt que supposé, et dans les deux sens : sur `Zed Lex 1`,
+     * `keeps_for:…:d0` domine faiblement `keeps_for:…:d1` (0,2733 contre 0,1491 sous le critère
+     * `d0`, à égalité sous `d1`), et **se tromper de point de la courbe coûte quatre fois plus
+     * cher que de ne pas jouer le plan du tout** ([`roadmap.md`](roadmap.md#etape-10-tableau)).
+     */
+    private function criterionNameFor(ChainCandidate $chain): string
+    {
+        return ChainDistanceCriterion::NAME . ':' . $chain->key . ':d0';
+    }
+
+    /**
+     * D'où vient chaque valeur du fichier — la provenance de la task-14, regroupée sous une forme
+     * que le snapshot pourra citer au temps 3.
+     *
+     * Trois choses y vivent : **quand** la dérivation a produit ce contenu, **sur quelle liste**
+     * (l'empreinte, pour qu'un deck modifié se voie), et **pour chaque valeur** la mesure qui la
+     * fonde. La troisième est l'exigence de traçabilité : un playbook dont une valeur ne cite rien
+     * est un verdict, et un test le vérifie sur la structure du fichier plutôt que sur un exemple.
+     *
+     * `derivedAt` est absent ici et posé à l'écriture : c'est la date du dernier **changement de
+     * contenu**, pas celle du dernier passage, sans quoi relancer le dériveur produirait un diff
+     * quotidien dans un fichier suivi dont le seul intérêt est de bouger quand l'étude bouge.
+     *
+     * @return array<string, mixed>
+     */
+    private function provenance(Deck $deck, ChainCandidate $chain, string $criterion): array
+    {
+        return [
+            // Posée ici pour sa PLACE, remplie par l'écrivain : elle date le contenu et non le
+            // passage, donc seul celui qui voit le fichier précédent peut la décider.
+            'derivedAt' => null,
+            'deriver' => 'riftbound:playbook:derive',
+            'list' => [
+                'slug' => $this->decks->deckSlugFromName((string) $deck->getName()),
+                'fingerprint' => $this->fingerprintOf($deck),
+            ],
+            'values' => [
+                'archetype' => [
+                    'measure' => 'none',
+                    'derivation' => 'Aveu : cette dérivation ne fonde aucun archétype. L\'axe réel '
+                        . 'viendra de l\'étude qui sait le fonder (DeckProfile / CardKnowledge).',
+                ],
+                'entries[0].name' => [
+                    'measure' => 'interaction-index:pairing-key',
+                    'derivation' => 'La clef que l\'index inversé de l\'étape 12 écrit pour cet '
+                        . 'appariement — le nom EST l\'identité de la chaîne, rien n\'est inventé.',
+                ],
+                'entries[0].chains[0]' => [
+                    'measure' => 'interaction-index:pairing',
+                    'derivation' => 'RiftboundDeckInteractions::derive — appariement par lookup, '
+                        . 'aucune carte comparée à une autre (étape 12).',
+                    'nature' => $chain->nature,
+                    'providers' => $chain->providers,
+                    'consumers' => $chain->consumers,
+                    'ceiling' => $chain->ceiling,
+                    'sole' => true,
+                ],
+                'entries[0].criterion' => [
+                    'measure' => 'kpi-6:combo-probability',
+                    'derivation' => 'ChainDistanceCriterion au point d0 : une chaîne se tient par '
+                        . 'ses deux bouts, et l\'étape 10 a mesuré que se tromper de point de la '
+                        . 'courbe coûte quatre fois plus cher que de ne pas jouer le plan '
+                        . '(roadmap.md#etape-10-tableau).',
+                    'criterion' => $criterion,
+                    'assemblyAtOpening' => $chain->assemblyAtOpening(),
+                    'bottleneckCopies' => $chain->bottleneckCopies(),
+                ],
+                'entries[0].combos' => [
+                    'measure' => 'none',
+                    'derivation' => 'La v1 dérive une chaîne, jamais une combo : le critère de '
+                        . 'combo a son propre KPI et son propre plan.',
+                ],
+                'entries[0].against' => [
+                    'measure' => 'none',
+                    'derivation' => 'Le plan adverse n\'est pas connaissable — son main deck reste '
+                        . 'privé, et lire son playbook serait regarder sa liste.',
+                ],
+                'entries[0].onThePlay' => [
+                    'measure' => 'roadmap:etape-10-trouve',
+                    'derivation' => 'Le critère de chaîne est aveugle au côté : il ignore les '
+                        . 'ressources, donc il rend le même nombre en premier et en second. Une '
+                        . 'entrée par côté publierait deux fois le même plan.',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * L'empreinte de la liste — ce qui a été analysé, pas ce qui a été mesuré.
+     *
+     * Toutes les sections y entrent, chacune avec ses quantités, triées pour que l'empreinte ne
+     * dépende pas de l'ordre de lecture de Doctrine. Un deck dont une seule copie bouge change
+     * d'empreinte, donc un playbook dérivé d'une liste qui n'existe plus est reconnaissable sans
+     * relancer quoi que ce soit.
+     */
+    private function fingerprintOf(Deck $deck): string
+    {
+        $lines = [];
+        foreach ($deck->getDeckCards() as $deckCard) {
+            $originId = $deckCard->getCard()?->getOriginId();
+            if ($originId !== null) {
+                $lines[] = $deckCard->getSection() . ':' . $originId . ':' . $deckCard->getQuantity();
+            }
+        }
+
+        sort($lines);
+
+        return 'sha256:' . hash('sha256', implode("\n", $lines));
+    }
+}

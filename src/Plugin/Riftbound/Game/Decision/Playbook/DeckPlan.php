@@ -26,6 +26,23 @@ use InvalidArgumentException;
  */
 final readonly class DeckPlan
 {
+    /**
+     * <a id="underived"></a>
+     * L'**aveu** qu'un playbook porte quand rien n'a fondé son archétype — et il n'est pas un
+     * cinquième plan.
+     *
+     * `DeckArchetype` reste fermé à quatre, et {@see fromValues()} refuse ce mot comme il refuse
+     * `midrange` : ce qu'il désigne est l'**absence** de plan dérivé, pas un plan de plus. Le
+     * loader le traduit donc en `null`, de sorte qu'aucun lecteur ne puisse le confondre avec un
+     * archétype réel — une prétention se compare, un aveu ne se compare à rien.
+     *
+     * Il est écrit plutôt que laissé absent parce que les deux ne disent pas la même chose : une
+     * clef manquante se lit « quelqu'un a oublié de la remplir », ce mot-ci se lit « la dérivation
+     * ne sait pas encore le fonder ». L'archétype réel viendra de l'étude qui saura le faire
+     * (`DeckProfile` / `CardKnowledge`), et ce jour-là ce mot disparaîtra des fichiers dérivés.
+     */
+    public const UNDERIVED = 'underived';
+
     /** @var list<DeckArchetype> normalised: sorted by case name, deduplicated */
     public array $archetypes;
 
@@ -64,9 +81,11 @@ final readonly class DeckPlan
                 if ($archetype === null) {
                     throw new InvalidArgumentException(sprintf(
                         'Unknown archetype "%s". The vocabulary is closed: %s. "midrange" is not one of them — '
-                        . 'declare the two archetypes it sits between instead.',
+                        . 'declare the two archetypes it sits between instead, and "%s" is not one either — '
+                        . 'it is the absence of a plan, which reads as no plan at all rather than as a fifth.',
                         $value,
                         implode(', ', array_column(DeckArchetype::cases(), 'value')),
+                        self::UNDERIVED,
                     ));
                 }
 

@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Deck\Entity\Deck;
+use App\Core\Deck\Entity\DeckCard;
 use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
 use App\Plugin\Riftbound\Ast\Index\ChainYield;
 use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
+use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
+use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepsForPlanPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
+use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlan;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions;
@@ -23,10 +27,12 @@ use PHPUnit\Framework\TestCase;
 /**
  * Ce qu'un siège CPU décide quand personne ne le lui a dit.
  *
- * **Le repli est le sujet, pas le cas de bord.** Aucun deck du corpus ne déclare de plan (0 sur
- * 34), donc `deck_plan` se comporte aujourd'hui comme `unplayable_first_turn` sur tout le corpus.
- * Un test qui n'éprouverait que la branche du plan éprouverait du code que rien n'exécute, et
- * laisserait le chemin réel sans garde.
+ * **Le repli reste le chemin majoritaire, et il a cessé d'être le seul.** Depuis que le dériveur
+ * existe (task-14), six decks du corpus sur trente-quatre portent un playbook — ceux qui ne
+ * portent **qu'une** chaîne, les vingt-six autres étant refusés tant que le critère qui nomme LA
+ * chaîne n'est pas mesuré. Les deux branches sont donc exercées ici, et il le faut : celle du
+ * repli parce qu'elle reste le chemin de la majorité du corpus, celle du plan parce qu'elle est
+ * enfin atteinte par de vraies données.
  *
  * Ce qui est gardé ici :
  *
@@ -35,8 +41,10 @@ use PHPUnit\Framework\TestCase;
  * - `deck_plan` **ne devine jamais un plan**. Sans playbook, sans deck, ou avec un plan dont ce
  *   résolveur ne sait pas construire le critère, il se replie. Choisir une chaîne à la place du
  *   deck serait un verdict, ce que `ChainCriteriaFactory` interdit explicitement ;
- * - et le repli **est visible**, parce que la politique rendue porte son propre nom : la trace de
- *   la partie dira `unplayable_first_turn`, jamais `keeps_for:…`.
+ * - **avec un plan lisible, il ne se replie plus** — et la différence se lit dans le nom de la
+ *   politique rendue, donc dans la partie : `keeps_for:{critère}` au lieu d'`unplayable_first_turn`.
+ *   C'est le critère d'acceptation de la task-14, et le premier moment où « le repli se lit dans la
+ *   partie » (`.agent/database.md`) montre un plan **suivi** plutôt qu'un plan absent.
  */
 final class RiftboundSeatPolicyResolverTest extends TestCase
 {
@@ -119,6 +127,42 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
         self::assertSame(UnplayableFirstTurnPolicy::NAME, $policy->name(), 'un plan illisible ne se devine pas');
     }
 
+    /**
+     * **Le critère d'acceptation de la task-14 : un plan dérivé joue, et la partie le dit.**
+     *
+     * Le deck porte une chaîne, le playbook la nomme au point `d0`, et le résolveur rend la
+     * politique du plan — dont le nom cite le critère. `RiftboundCpuMulligan` consigne
+     * `$policy->name()` dans `decidedBy`, donc c'est ce nom-là qui distingue après coup un plan
+     * suivi d'un repli, ce que la colonne `behaviour` (qui dit `deck_plan` dans les deux cas) ne
+     * peut pas faire.
+     */
+    public function test_a_deck_whose_plan_is_readable_no_longer_falls_back(): void
+    {
+        file_put_contents($this->playbookDir.'/a_deck.playbook.json', json_encode([
+            'archetype' => DeckPlan::UNDERIVED,
+            'entries' => [[
+                'name' => 'event:move',
+                'criterion' => 'chain_distance:event:move:d0',
+                'chains' => ['event:move'],
+            ]],
+        ], \JSON_THROW_ON_ERROR));
+
+        file_put_contents($this->playbookDir.'/index.json', json_encode([
+            'provides' => ['event:move' => ['p1']],
+            'requires' => ['event:move' => ['c1']],
+        ], \JSON_THROW_ON_ERROR));
+
+        $policy = $this->resolver($this->playbookDir.'/index.json')
+            ->resolve(RiftboundSeatPolicyResolver::DEFAULT, $this->deckWithChain(), 0, onThePlay: true);
+
+        self::assertSame(
+            KeepsForPlanPolicy::PREFIX.':chain_distance:event:move:d0',
+            $policy->name(),
+            'un plan lisible doit être suivi, et son nom doit le prouver dans la partie',
+        );
+        self::assertNotSame(UnplayableFirstTurnPolicy::NAME, $policy->name());
+    }
+
     /** Le slug se redérive du nom, et c'est le pont vers le fichier de playbook. */
     public function test_the_playbook_is_looked_up_under_the_decks_own_slug(): void
     {
@@ -133,14 +177,32 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
         return (new Deck())->setName($name);
     }
 
-    private function resolver(): RiftboundSeatPolicyResolver
+    /** Un deck dont les deux extrémités de la chaîne sont réellement en main deck. */
+    private function deckWithChain(): Deck
+    {
+        $deck = $this->deck('A Deck');
+        foreach (['p1', 'c1'] as $originId) {
+            $card = (new CardRiftbound())->setOriginId($originId);
+            $card->setName($originId);
+            $deck->addDeckCard(
+                (new DeckCard())->setCard($card)
+                    ->setSection(RiftboundDeckListParser::SECTIONS['maindeck'])
+                    ->setQuantity(3),
+            );
+        }
+
+        return $deck;
+    }
+
+    private function resolver(?string $indexPath = null): RiftboundSeatPolicyResolver
     {
         return new RiftboundSeatPolicyResolver(
             new DeckPlaybookLoader($this->playbookDir),
-            // Un index vide : ce test n'éprouve pas la dérivation des chaînes, il éprouve que
-            // le résolveur ne se rabat sur aucune quand le plan n'en nomme pas une qu'il sait lire.
+            // Un index vide par défaut : la plupart de ces cas n'éprouvent pas la dérivation des
+            // chaînes mais le fait que le résolveur ne se rabatte sur aucune. Le cas du plan
+            // lisible, lui, en passe un vrai.
             new ChainCriteriaFactory(new RiftboundDeckInteractions(
-                new InteractionIndex($this->playbookDir.'/absent-index.json'),
+                new InteractionIndex($indexPath ?? $this->playbookDir.'/absent-index.json'),
                 new ChainCeiling(new EffectEventMap(self::KNOWLEDGE.'/EffectEventMap.json')),
                 new ChainYield(),
                 new RiftboundCardAstReader($this->playbookDir),

@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\Playbook;
+
+/**
+ * Une chaîne qu'un deck porte, **avec ce qui permettrait de la comparer aux autres** — et rien
+ * qui les compare.
+ *
+ * <a id="candidat"></a>
+ * **Un candidat n'est pas un choix, et cette classe n'en fait aucun.** Elle transporte les
+ * colonnes mesurées d'une chaîne : la probabilité d'assemblage que le [KPI 6](kpi-combo.md#kpi-6)
+ * rend sur ses deux rôles, le nombre d'exemplaires de chaque extrémité, et le plafond que
+ * l'[étape 12](roadmap.md#etape-12) écrit. Aucune méthode ne les additionne, ne les pondère ni ne
+ * les classe : un score de synergie est le troisième interdit du dossier, et il naîtrait ici s'il
+ * devait naître quelque part.
+ *
+ * Le critère qui **nommera** la chaîne d'un playbook se tranche sur la comparaison chiffrée de ces
+ * colonnes sur tout le corpus, pas sur une intuition — c'est le protocole de la task-14, et ces
+ * colonnes en sont l'entrée. Tant qu'il n'est pas nommé, `RiftboundPlaybookDeriver` refuse
+ * bruyamment plutôt que d'en préférer une.
+ *
+ * **La probabilité est indexée par tour parce que le KPI l'est**, et la lire au tour 1 est une
+ * décision d'appelant : la main d'ouverture est la seule population que le mulligan interroge.
+ */
+final readonly class ChainCandidate
+{
+    /**
+     * @param string             $key             la clef que l'index inversé de l'étape 12 écrit
+     *                                            (`event:move_completed`) — l'identité de la chaîne
+     * @param string|null        $nature          l'une des cinq natures de §5.2, `null` si l'index
+     *                                            en publie une qu'aucune colonne ne réclame
+     * @param list<string>       $providers       les cartes qui fournissent, telles que
+     *                                            l'appariement les publie
+     * @param list<string>       $consumers       les cartes qui consomment, idem
+     * @param int|null           $ceiling         combien de fois l'événement peut survenir **au
+     *                                            plus** ; `null` hors des clefs d'événement, où un
+     *                                            plafond de déclenchements n'a pas de sens
+     * @param array<int, float>  $assemblyByTurn  KPI 6 posé sur les deux rôles : la probabilité de
+     *                                            tenir au moins une carte de **chaque** extrémité
+     *                                            au tour donné
+     * @param int                $providerCopies  exemplaires au main deck de l'extrémité fournisseur
+     * @param int                $consumerCopies  exemplaires au main deck de l'extrémité consommateur
+     * @param bool               $guaranteedRole  une extrémité au moins contient une carte qu'on ne
+     *                                            tire jamais — Chosen Champion ou Champion Legend.
+     *                                            Le KPI la tient pour toujours disponible, [ce qui
+     *                                            n'est pas la question du mulligan](#garanti)
+     */
+    public function __construct(
+        public string $key,
+        public ?string $nature,
+        public array $providers,
+        public array $consumers,
+        public ?int $ceiling,
+        public array $assemblyByTurn,
+        public int $providerCopies,
+        public int $consumerCopies,
+        public bool $guaranteedRole = false,
+    ) {
+    }
+
+    /**
+     * La probabilité d'assemblage **en main d'ouverture** — les quatre cartes que la 117 juge, et
+     * la population sur laquelle l'étape 10 a publié ses formes closes.
+     *
+     * `null` quand le KPI n'a rien publié, ce qui arrive quand une extrémité ne contient aucune
+     * carte **tirable** — une chaîne dont un bout est une rune ou un battlefield, que le main deck
+     * ne porte pas. Rendre 0,0 ferait lire « jamais assemblée » là où la réponse est « cette
+     * population ne répond pas à la question », et c'est la distinction qu'un `—` doit garder.
+     */
+    public function assemblyAtOpening(): ?float
+    {
+        return $this->assemblyByTurn[RiftboundChainCandidates::OPENING_HAND_TURN] ?? null;
+    }
+
+    /**
+     * L'extrémité la plus rare, **en exemplaires** — le goulot d'étranglement de la chaîne.
+     *
+     * Le minimum et non la somme : une chaîne se tient par ses deux bouts, donc douze exemplaires
+     * d'un côté et un de l'autre est une chaîne à un exemplaire. Additionner ferait paraître un
+     * deck à quatre copies d'une extrémité plus proche de son plan qu'un deck qui joue les deux,
+     * ce que l'étape 10 refuse déjà [en comptant des rôles et non des cartes](
+     * roadmap.md#etape-10-criteres).
+     */
+    public function bottleneckCopies(): int
+    {
+        return min($this->providerCopies, $this->consumerCopies);
+    }
+
+    /**
+     * <a id="garanti"></a>
+     * Cette chaîne peut-elle servir de **plan de mulligan** — c'est-à-dire une main peut-elle
+     * s'en approcher en piochant ?
+     *
+     * **C'est la découverte de la task-14, et elle sépare deux questions qu'un seul nombre
+     * confondait.** Le KPI 6 demande « ce deck peut-il assembler la chaîne ? » et compte comme
+     * toujours disponible ce qui n'est jamais tiré — le Chosen Champion en Champion Zone
+     * (108.3.d), le Champion Legend en Legend Zone. `ChainDistanceCriterion`, lui, ne regarde que
+     * la **main** : une extrémité qui n'entre jamais en main lui manque à chaque fois.
+     *
+     * Sur `Zed Lex 1`, la chaîne `zone:self:hand` a le Legend d'un bout et le Chosen Champion de
+     * l'autre : le KPI publie **1,0000** — « toujours assemblée », ce qui est vrai de sa question —
+     * pendant que le critère resterait à distance 2 pour l'éternité. Une politique de plan bâtie
+     * dessus mulliganerait **toutes** les mains jusqu'à la limite, en courant après des cartes
+     * qu'aucune pioche ne peut donner.
+     *
+     * Une extrémité est donc atteignable quand elle a au moins un exemplaire **tirable**, et une
+     * chaîne n'est un plan de mulligan que si ses deux bouts le sont. Ce n'est pas un seuil : zéro
+     * exemplaire est l'impossibilité elle-même, pas un choix de coupure.
+     */
+    public function isReachableByDrawing(): bool
+    {
+        return $this->providerCopies > 0 && $this->consumerCopies > 0;
+    }
+
+    /**
+     * Le KPI a-t-il su chiffrer l'assemblage de cette chaîne ?
+     *
+     * <a id="degenere"></a>
+     * **Son silence est une information, et il nomme le second cas dégénéré.** Le KPI rend ses
+     * groupes disjoints avant de les combiner ; quand une extrémité est **entièrement contenue**
+     * dans l'autre, la seconde devient vide et la combo tombe. Ce n'est pas un défaut du KPI mais
+     * son diagnostic : les deux bouts sont la même carte, donc il n'y a rien à réunir.
+     *
+     * `ChainDistanceCriterion` ne s'en apercevrait pas — il vérifie que deux rôles sont non vides,
+     * jamais qu'ils sont distincts —, et mesurerait « cette carte est-elle en main », ce que son
+     * propre docblock renvoie au KPI 3 : *« a chain needs two ends, otherwise it is a card »*. Sur
+     * `Ambessa Fox And Wolf`, `event:move_completed` est exactement ce cas : `unl-112-219` fournit
+     * l'événement **et** le consomme.
+     *
+     * Le test passe donc par la mesure plutôt que par un second calcul de recouvrement : pas de
+     * mesure, pas de valeur de plan.
+     */
+    public function hasMeasuredAssembly(): bool
+    {
+        return $this->assemblyAtOpening() !== null;
+    }
+
+    /**
+     * Pourquoi cette chaîne ne peut pas fonder un plan de mulligan, ou `null` quand elle le peut.
+     *
+     * Deux motifs et non un, parce qu'ils ne se corrigent pas de la même façon : `out_of_hand` est
+     * une chaîne dont un bout n'est jamais tirable, `degenerate` une chaîne dont les deux bouts
+     * sont la même carte. Les fondre sous « écartée » ferait disparaître la différence entre une
+     * chaîne réelle que la main ne peut pas atteindre et quelque chose qui n'est pas une chaîne.
+     */
+    public function unplannableReason(): ?string
+    {
+        if (!$this->isReachableByDrawing()) {
+            return 'out_of_hand';
+        }
+
+        return $this->hasMeasuredAssembly() ? null : 'degenerate';
+    }
+
+    /** Cette chaîne peut-elle fonder le plan de mulligan d'un playbook ? */
+    public function isPlannable(): bool
+    {
+        return $this->unplannableReason() === null;
+    }
+
+    /**
+     * La probabilité publiée répond-elle à la question du mulligan, ou à celle du KPI ?
+     *
+     * Les deux divergent dès qu'un rôle est garanti : le KPI retire ce rôle de son
+     * inclusion-exclusion (il est toujours satisfait), le critère continue de le chercher en main.
+     * Le chiffre reste juste — il n'est simplement pas la réponse à la question posée ici, et le
+     * taire le ferait lire comme si.
+     */
+    public function assemblyAnswersTheMulligan(): bool
+    {
+        return !$this->guaranteedRole;
+    }
+}

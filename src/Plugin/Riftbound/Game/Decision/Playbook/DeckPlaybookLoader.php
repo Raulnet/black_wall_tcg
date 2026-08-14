@@ -7,13 +7,21 @@ namespace App\Plugin\Riftbound\Game\Decision\Playbook;
 use InvalidArgumentException;
 
 /**
- * Reads `Resources/Decks/{slug}.playbook.json` — the plan written beside the list it describes.
+ * Reads `Resources/Decks/{slug}.playbook.json` — the plan **derived** beside the list it describes.
  *
- * **Why beside the list and not in one file per game.** A playbook is hand-written, one per deck,
- * and "which decks have one" should be a directory listing rather than a key search. It is also
- * the granularity of the thing it describes: a diff touches one deck. The corpus baseline lives in
- * a single per-game file for the opposite reason — it is *generated*, all at once, and its diff is
- * meaningful only as a whole.
+ * <a id="derive"></a>
+ * **A plan is derived from the deck's study, then confronted** — `.agent/roadmap.md` « Le cycle du
+ * plan ». `RiftboundPlaybookDeriver` writes these files from the step-12 chain inventory and the
+ * deck's KPI; this class only reads them. The doctrine this docblock used to carry — *a plan is
+ * declared, never derived* — contradicted the project's own validation strategy and was corrected
+ * on 2026-08-14: what it protected did not disappear, it changed guardian. A derived plan is a
+ * **hypothesis**, so it cites the measures that found it (`derivedFrom`), and a derivation without
+ * a confrontation loop would still be a verdict.
+ *
+ * **Why beside the list and not in one file per game.** One playbook per deck, so "which decks have
+ * one" is a directory listing rather than a key search. It is also the granularity of the thing it
+ * describes: a diff touches one deck. The corpus baseline lives in a single per-game file for the
+ * opposite reason — its diff is meaningful only as a whole.
  *
  * <a id="regle-information"></a>
  * **This class can load any deck's playbook, and that is exactly what makes the rule a rule.**
@@ -29,10 +37,9 @@ use InvalidArgumentException;
  * strategy no player could execute, which is the failure mode the mulligan oracle exists to
  * *measure* rather than to commit.
  *
- * A missing file is not an error: most decks have no playbook, and "this deck declares no plan" is
- * an answer a report should print rather than a crash. The corpus is the proof — the playbooks are
- * written by whoever read the guides, not generated, so the directory is expected to be sparse for
- * a long time.
+ * A missing file is not an error: "this deck has no plan" is an answer a report should print rather
+ * than a crash. The directory stays sparse on purpose — the deriver refuses to write a playbook for
+ * a deck whose plan it cannot found on a measure, and a refusal leaves no file behind.
  */
 final class DeckPlaybookLoader
 {
@@ -83,14 +90,7 @@ final class DeckPlaybookLoader
     /** @param array<string, mixed> $data */
     private function build(string $slug, array $data): DeckPlaybook
     {
-        $archetypes = $data['archetype'] ?? null;
-        if (!is_array($archetypes) || $archetypes === []) {
-            throw new InvalidArgumentException(sprintf(
-                'Playbook "%s" declares no archetype. A plan is declared, never derived — name one, '
-                . 'or two for a midrange.',
-                $slug,
-            ));
-        }
+        $plan = $this->planOf($slug, $data['archetype'] ?? null);
 
         $entries = [];
         foreach ($data['entries'] ?? [] as $index => $raw) {
@@ -120,9 +120,36 @@ final class DeckPlaybookLoader
 
         return new DeckPlaybook(
             deckName: (string) ($data['deck'] ?? $slug),
-            plan: DeckPlan::fromValues(array_values(array_map('strval', $archetypes))),
+            plan: $plan,
             entries: $entries,
         );
+    }
+
+    /**
+     * L'archétype du fichier, ou `null` quand il porte l'aveu.
+     *
+     * Trois réponses et non deux : un archétype nommé, l'**aveu** {@see DeckPlan::UNDERIVED} — que
+     * le dériveur écrit parce que rien dans sa dérivation ne fonde un archétype —, et le refus. Le
+     * refus reste, parce qu'un champ absent ne dit pas la même chose que l'aveu : il se lit
+     * « quelqu'un a oublié », là où l'aveu se lit « la dérivation ne sait pas encore ». Traduire
+     * l'aveu en `null` est ce qui empêche qu'il se compare à un archétype réel.
+     */
+    private function planOf(string $slug, mixed $archetype): ?DeckPlan
+    {
+        if ($archetype === DeckPlan::UNDERIVED) {
+            return null;
+        }
+
+        if (!is_array($archetype) || $archetype === []) {
+            throw new InvalidArgumentException(sprintf(
+                'Playbook "%s" says nothing about its archetype. Name one — or two for a midrange — '
+                . 'or write "%s", the aveu a derivation that founds none is allowed to make.',
+                $slug,
+                DeckPlan::UNDERIVED,
+            ));
+        }
+
+        return DeckPlan::fromValues(array_values(array_map('strval', $archetype)));
     }
 
     /**

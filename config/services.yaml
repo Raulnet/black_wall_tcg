@@ -50,10 +50,18 @@ services:
     App\Plugin\Riftbound\Game\Cleanup\UnitMight:
         alias: App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedMight
 
-    # Les playbooks déclarés, écrits à la main à côté de la liste qu'ils décrivent. Le dossier est
-    # celui des listes de decks, et il est normal qu'il soit clairsemé : un playbook est écrit par
-    # qui a lu le deck, jamais généré. `document/deck-analyse/roadmap.md#etape-10-playbook`.
+    # Les playbooks, DÉRIVÉS de l'étude du deck et posés à côté de la liste qu'ils décrivent
+    # (`.agent/roadmap.md` « Le cycle du plan »). Le dossier est celui des listes, et il est normal
+    # qu'il soit clairsemé : le dériveur refuse d'écrire un plan qu'aucune mesure ne fonde, et un
+    # refus ne laisse pas de fichier. `document/deck-analyse/roadmap.md#etape-10-playbook`.
+    # Le lecteur et l'écrivain reçoivent le MÊME dossier, et le partagent explicitement plutôt que
+    # par autowiring : deux chemins qui divergeraient feraient écrire un playbook là où personne ne
+    # le lit, sans qu'une seule ligne échoue.
     App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader:
+        arguments:
+            $decksDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Decks'
+
+    App\Plugin\Riftbound\Service\Playbook\RiftboundPlaybookWriter:
         arguments:
             $decksDir: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Decks'
 

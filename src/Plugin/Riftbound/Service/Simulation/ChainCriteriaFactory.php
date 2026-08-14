@@ -10,16 +10,20 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions;
 use InvalidArgumentException;
 
 /**
- * Le pont entre l'**inventaire dérivé** de l'étape 12 et le **critère déclaré** de l'étape 10.
+ * Le pont entre l'**inventaire dérivé** de l'étape 12 et le **critère nommé** de l'étape 10.
  *
  * Une chaîne est un fait sur deux cartes, et l'index le produit sans que personne l'écrive.
  * *Laquelle* un deck joue est un plan, et le playbook la nomme. Cette classe fait la jonction et
  * rien d'autre : elle ne choisit aucune chaîne, elle en résout une nommée.
  *
- * **Ne jamais lui faire choisir.** « La chaîne au plus haut plafond » serait commode et serait un
- * verdict — le premier interdit de l'étape 10, et la raison même pour laquelle un playbook est
- * déclaré. Une clef absente est donc une erreur bruyante qui liste ce que le deck porte
- * réellement, pas un repli silencieux sur une autre chaîne.
+ * **Ne jamais lui faire choisir, et c'est le contrat qui n'a pas bougé.** « La chaîne au plus haut
+ * plafond » serait commode et serait un verdict — le premier interdit de l'étape 10. Ce qui a
+ * changé le 2026-08-14 est **qui nomme** : un playbook est désormais dérivé de l'étude du deck
+ * (`RiftboundPlaybookDeriver`) puis confronté, là où ce docblock disait « la raison même pour
+ * laquelle un playbook est déclaré ». Le dériveur hérite du même interdit et le tient de la même
+ * façon — quand plusieurs chaînes existent et qu'aucune mesure ne dit laquelle, il **refuse**
+ * plutôt que d'en préférer une. Une clef absente reste donc une erreur bruyante qui liste ce que
+ * le deck porte réellement, jamais un repli silencieux.
  *
  * **Elle rend une courbe, pas un critère.** La distance se publie sur toutes ses valeurs (`d0`,
  * `d1`, …), parce que couper la courbe demanderait un seuil et que le dossier n'autorise que des

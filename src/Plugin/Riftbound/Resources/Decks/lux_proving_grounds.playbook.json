@@ -1,0 +1,67 @@
+{
+    "formatVersion": 1,
+    "deck": "Lux Proving Grounds",
+    "archetype": "underived",
+    "entries": [
+        {
+            "name": "resource:energy",
+            "against": null,
+            "onThePlay": null,
+            "criterion": "chain_distance:resource:energy:d0",
+            "combos": [],
+            "chains": [
+                "resource:energy"
+            ]
+        }
+    ],
+    "derivedFrom": {
+        "derivedAt": "2026-08-14",
+        "deriver": "riftbound:playbook:derive",
+        "list": {
+            "slug": "lux_proving_grounds",
+            "fingerprint": "sha256:6dab55afdd5c836cdc614f966ecf84208a9813a01dd4c4af384dea6c9fed098c"
+        },
+        "values": {
+            "archetype": {
+                "measure": "none",
+                "derivation": "Aveu : cette dérivation ne fonde aucun archétype. L'axe réel viendra de l'étude qui sait le fonder (DeckProfile / CardKnowledge)."
+            },
+            "entries[0].name": {
+                "measure": "interaction-index:pairing-key",
+                "derivation": "La clef que l'index inversé de l'étape 12 écrit pour cet appariement — le nom EST l'identité de la chaîne, rien n'est inventé."
+            },
+            "entries[0].chains[0]": {
+                "measure": "interaction-index:pairing",
+                "derivation": "RiftboundDeckInteractions::derive — appariement par lookup, aucune carte comparée à une autre (étape 12).",
+                "nature": "cost_enabling",
+                "providers": [
+                    "ven-sp6-006"
+                ],
+                "consumers": [
+                    "ogn-084-298"
+                ],
+                "ceiling": null,
+                "sole": true
+            },
+            "entries[0].criterion": {
+                "measure": "kpi-6:combo-probability",
+                "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
+                "criterion": "chain_distance:resource:energy:d0",
+                "assemblyAtOpening": 0.197031,
+                "bottleneckCopies": 1
+            },
+            "entries[0].combos": {
+                "measure": "none",
+                "derivation": "La v1 dérive une chaîne, jamais une combo : le critère de combo a son propre KPI et son propre plan."
+            },
+            "entries[0].against": {
+                "measure": "none",
+                "derivation": "Le plan adverse n'est pas connaissable — son main deck reste privé, et lire son playbook serait regarder sa liste."
+            },
+            "entries[0].onThePlay": {
+                "measure": "roadmap:etape-10-trouve",
+                "derivation": "Le critère de chaîne est aveugle au côté : il ignore les ressources, donc il rend le même nombre en premier et en second. Une entrée par côté publierait deux fois le même plan."
+            }
+        }
+    }
+}

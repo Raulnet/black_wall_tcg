@@ -5,7 +5,16 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Decision\Playbook;
 
 /**
- * The closed vocabulary of deck **plans** — what a deck does to win, declared and never derived.
+ * The closed vocabulary of deck **plans** — what a deck does to win.
+ *
+ * <a id="axe-declare"></a>
+ * **This axis is the one the derivation does not reach, and saying so is now a distinction rather
+ * than a doctrine.** Since 2026-08-14 a playbook is *derived* from the deck's study and then
+ * confronted (`.agent/roadmap.md` « Le cycle du plan ») — but that applies to the **chains**, which
+ * are facts about two cards the index produces. An archetype is not such a fact: nothing measured
+ * founds one today, so `RiftboundPlaybookDeriver` writes the aveu {@see DeckPlan::UNDERIVED}
+ * instead of guessing. The day an analysis can found it (`DeckProfile` / `CardKnowledge`), it will
+ * be derived like the rest; until then the honest states are "a human named it" and "nobody did".
  *
  * **`midrange` is deliberately absent, and that absence is the whole design.** It is not a fifth
  * plan beside these four: it is the word for a deck sitting *between* several of them, so it has
@@ -20,10 +29,11 @@ namespace App\Plugin\Riftbound\Game\Decision\Playbook;
  * plans. The Domains are already measured (`runeSplit`, `domainIds`); this axis is the other one,
  * and deriving either from the other would collapse two questions into one.
  *
- * **Declared, never classified.** Step 4 of the deck-analysis roadmap holds the rule this obeys —
- * an archetype is a prior, not a verdict — and a playbook is written by whoever plays the deck. No
- * code here maps a deck to a case: refuting a declared plan against a measurement is welcome,
- * inferring one from KPI is not, and the two are `roadmap.md#etape-10-refuter`.
+ * **Never classified.** Step 4 of the deck-analysis roadmap holds the rule this obeys — an
+ * archetype is a prior, not a verdict. No code here maps a deck to a case: refuting a named plan
+ * against a measurement is welcome, inferring one from KPI is not, and the two are
+ * `roadmap.md#etape-10-refuter`. That is why the derivation makes an aveu rather than a guess:
+ * guessing here would be the inference this paragraph forbids, wearing a derivation's clothes.
  */
 enum DeckArchetype: string
 {
