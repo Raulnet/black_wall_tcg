@@ -94,6 +94,24 @@
             <div class="rb-bd__bfs" data-battlefields-host></div>
             {{ include('session/_boardplayer.html.twig', { side: 'p1' }) }}
         </div>
+
+        {#
+            La Chain en surimpression (§12.13, section 30 du thème ; UX §37-38).
+
+            Elle vit DANS le cadre et non à côté : 108.1 la met hors du plateau, mais son voile ne
+            doit assombrir que l'aire de jeu — un voile de page ferait d'elle une modale, ce que
+            UX §54 refuse au moment précis où le contexte compte. Le thème la pose en
+            `position: absolute` sans déclarer de bloc conteneur ; c'est `app.css` qui l'ancre, et
+            §12.13 dit que les positions sont légitimement du CSS de page.
+
+            Les deux sont VIDES et masqués : leur contenu vient de `projection.chain`, donc du
+            serveur qui a lu le corpus — un nom de carte n'est pas quelque chose que le navigateur
+            assemble. `aria-hidden` sur le voile : c'est une teinte, il n'a rien à annoncer ; le
+            contenu de la chaîne, lui, est repris en toutes lettres par le résumé du plateau
+            (`.rb-bd__state`), seul point d'annonce de cet écran.
+        #}
+        <div class="rb-chain-veil" data-chain-veil aria-hidden="true" hidden></div>
+        <aside class="rb-chain" data-chain aria-label="Chain" hidden></aside>
     </div>
 
     {#
@@ -209,6 +227,9 @@
     {# Le plateau JOUABLE : ce que le thème ne porte que sous sa forme négative (`[data-playable]`
        n'a aucun style positif), plus les quelques positions de la task-11. Voir l'en-tête. #}
     <link href="/css/rb-bd-play.css" rel="stylesheet">
+    {# La Chain, la fenêtre de Reactions et l'animation des pas (task-12). Le vocabulaire de la
+       chaîne vient du THÈME (section 30) ; ce fichier ne porte que ce qu'il ne couvre pas. #}
+    <link href="/css/rb-bd-chain.css" rel="stylesheet">
 {% endblock %}
 
 {% block javascripts %}

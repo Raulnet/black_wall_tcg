@@ -50,6 +50,11 @@ const NARRATION = {
     'beginning:hold': (detail) => count(detail.held, 'battlefield tenu', 'battlefields tenus', 'aucun battlefield tenu'),
     'channel:runes': (detail) => count(detail.channeled, 'rune channelée', 'runes channelées', 'aucune rune à channeler'),
     'draw:card': (detail) => count(detail.drawn, 'carte piochée', 'cartes piochées', 'rien à piocher'),
+    // 316.3 — le Rune Pool de chaque joueur se vide à l'entrée en Main Phase. Elle MANQUAIT, et
+    // son absence se voyait une fois par tour : le pas est émis à chaque tour (`TurnTaskId::
+    // MainRunePool`), donc le bandeau affichait l'identifiant brut `main:rune_pool` au moment
+    // précis où la phase du joueur s'ouvre. « Vrai et ça se remarque » a fait son travail.
+    'main:rune_pool': () => 'Rune Pool vidé, la phase principale s’ouvre',
     'ending:effects': () => 'Aucun effet de fin de tour',
     'ending:expiration': () => 'Expiration, puis la main passe',
     'chain:finalize_ability': () => 'Capacité déclenchée finalisée',
@@ -79,10 +84,36 @@ const TITLES = {
 };
 
 /**
+ * `play:{id}` — le seul identifiant que les deux tables ci-dessus ne peuvent PAS porter.
+ *
+ * Il en existe un par instance de carte (`play:p0:ogn-083-298:0`), donc l'énumérer reviendrait à
+ * lister le corpus dans ce fichier. Le libellé se compose : le terme du jeu — `Play`, ce que la
+ * 353 et UX §57 écrivent — et **le nom que la projection sert**, jamais un nom que le navigateur
+ * assemblerait (task-09).
+ *
+ * **La carte n'est nommée que là où elle ne l'est pas déjà.** En Main Phase, le panneau de
+ * sélection affiche la carte au-dessus du bouton (`cardLine`) : le bouton dit `Play` tout court,
+ * parce que répéter le nom sur le seul bouton d'un panneau qui ne parle que d'elle serait du
+ * bruit. Dans la fenêtre de Reactions, plusieurs cartes peuvent être offertes côte à côte et rien
+ * ne les décrit : le bouton porte alors le nom, sans quoi deux Reactions seraient deux boutons
+ * identiques.
+ *
+ * **C'est le défaut que la tranche 1 avait nommé, et il était plus large qu'annoncé** : le bouton
+ * `Play` de la Main Phase l'avait déjà, la task-11 ayant construit le panneau de sélection sans
+ * `override`. Les deux se corrigent au même endroit parce que c'est le même identifiant — ce que
+ * la 338.1.a.4 dit du geste lui-même.
+ */
+function playLabel(action, hand) {
+    const card = (hand ?? []).find((candidate) => candidate.instanceId === action.instanceId);
+
+    return card ? `Play ${card.name}` : 'Play';
+}
+
+/**
  * La zone d'action principale, rendue pour ce que le moteur attend.
  *
  * @param {HTMLElement} host    le conteneur servi par le gabarit (`[data-turn-actions]`)
- * @param {object}      view    `{kind, awaiting, legalActions, chain, viewerSeat, selection, solution}`
+ * @param {object}      view    `{kind, awaiting, legalActions, chain, hand, selection, solution}`
  * @param {object}      on      `{submit, cancel, details, chooseSolution}`
  */
 export function renderControl(host, view, on) {
@@ -93,6 +124,9 @@ export function renderControl(host, view, on) {
     }
 
     host.replaceChildren(...rendered);
+    // Un panneau d'action n'est pas un pas : la famille du dernier pas ne doit pas lui prêter son
+    // mouvement, sinon un bouton `Play` entrerait par la droite parce qu'un sort venait d'y résoudre.
+    delete host.dataset.step;
     host.hidden = false;
 }
 
@@ -147,7 +181,9 @@ function selectionPanel(view, on) {
     const nodes = [cardLine(card, action?.rule ?? null)];
 
     if (action) {
-        nodes.push(button(action, on.submit, 'btn-primary'));
+        // `Play` tout court : la ligne au-dessus vient de nommer la carte et son coût. Sans cet
+        // override, le bouton affichait l'identifiant brut — voir `playLabel`.
+        nodes.push(button(action, on.submit, 'btn-primary', 'Play'));
     }
 
     if (card.cardId) {
@@ -194,15 +230,30 @@ function paymentPanel(view, on) {
  * (338.1.a) — et le panneau les rend toutes les deux sans le savoir : il boucle sur `legalActions`,
  * ce qui est la règle 1 de ce fichier.
  *
- * **Ce qui reste à faire ici, et qui est de la tranche UX** : un `play:{id}` n'a pas d'entrée dans
- * `LABELS`, donc son bouton affiche l'identifiant brut. C'est « vrai et ça se remarque » comme la
- * table le promet, et ce n'est pas présentable — la carte est déjà décrite par la projection, donc
- * le libellé se prendra là (`cardLine()` le fait déjà pour le paiement).
+ * **Ce que la task-12 y a ajouté**, et les trois points se tiennent :
+ *
+ * 1. **La ligne est impossible à rater** (§97, RFT-UX-008). Un `.rb-label` de plus dans un bandeau
+ *    qui en porte déjà ne disait rien de particulier — la ligne prend l'aplat `--rb-warning` de
+ *    `rb-bd-chain.css`, la MÊME teinte que la bande d'état affiche au même moment (« reaction
+ *    seulement », 309.1.a). Deux repères d'un même moment, une seule couleur.
+ * 2. **Chaque Reaction offerte porte le nom de sa carte** (`playLabel`) : elles arrivent côte à
+ *    côte et rien d'autre ne les décrit, là où le panneau de sélection nomme déjà la sienne.
+ * 3. **Le PASS reste en tête**, parce que le serveur le met en tête (`forReactionWindow`) : §41
+ *    veut que l'action qui permet de continuer soit toujours au même endroit, et cet ordre-là
+ *    n'est pas construit ici — la règle 1 de ce fichier vaut aussi pour l'ordre.
  */
 function reactionPanel(view, on) {
     return [
-        line('Fenêtre de Reactions — vous pouvez répondre', view.awaiting.rule),
-        ...view.legalActions.map((action) => button(action, on.submit, 'btn-warning')),
+        alertLine('Fenêtre de Reactions — vous pouvez répondre', view.awaiting.rule),
+        ...view.legalActions.map((action) => button(
+            action,
+            on.submit,
+            // `--rb-primary` est l'accent d'ACTION du thème, celui qui marque déjà les cartes
+            // jouables du plateau et de la main (`rb-bd-play.css`) : jouer une Reaction est ce
+            // que ces cartes-là promettaient. Le PASS garde la teinte de la fenêtre.
+            action.id.startsWith('play:') ? 'btn-primary' : 'btn-warning',
+            action.id.startsWith('play:') ? playLabel(action, view.hand) : null,
+        )),
     ];
 }
 
@@ -316,12 +367,33 @@ export function renderStep(host, step) {
         narrate ? narrate(step.detail ?? {}) : step.actionId,
         step.rule,
     ));
+    // UX §71 — la représentation courte du pas. Elle est portée par un attribut et jouée par le
+    // CSS : rien ici n'attend, donc l'animation ne retarde jamais la requête suivante. Le contenu
+    // vient d'être remplacé, donc l'élément est neuf et son animation repart d'elle-même — y
+    // compris entre deux pas de même famille, qu'un attribut inchangé n'aurait pas relancés.
+    host.dataset.step = familyOf(step.actionId);
     host.hidden = false;
+}
+
+/**
+ * La famille d'un pas — **le préfixe que le moteur écrit lui-même**, jamais une taxonomie inventée.
+ *
+ * `TurnTaskId` nomme ses valeurs `phase:tâche` (`draw:card`, `channel:runes`, `main:rune_pool`…) et
+ * les pas de chaîne portent `chain:` (`chain:resolve`, `chain:pass_priority`…). Découper sur le
+ * deux-points rend donc exactement le vocabulaire du moteur ; `pass` (305), qui n'en a pas, est sa
+ * propre famille. `rb-bd-chain.css` décide ce que chacune vaut à l'écran, et n'en distingue que
+ * trois : une direction par famille serait de la décoration, le MOT porte déjà (§17).
+ */
+function familyOf(actionId) {
+    return String(actionId ?? '').split(':')[0];
 }
 
 /** Rien à afficher : ni bouton, ni narration. */
 export function clear(host) {
     host.replaceChildren();
+    // La famille du dernier pas part avec lui : la laisser ferait animer le prochain panneau
+    // d'action — un bouton `Play` — comme s'il était le résultat d'un pas du moteur.
+    delete host.dataset.step;
     host.hidden = true;
 }
 
@@ -398,6 +470,20 @@ function line(text, rule) {
     if (rule) {
         paragraph.append(' ', span('rb-ruleref', rule));
     }
+
+    return paragraph;
+}
+
+/**
+ * La même ligne, mais qu'on ne peut pas manquer (§97).
+ *
+ * Une classe de plus et rien d'autre : le contenu, la puce de règle et la structure restent ceux
+ * de `line()`, pour qu'une ligne mise en avant reste la même chose qu'une ligne. `rb-bd-chain.css`
+ * porte l'emphase et dit pourquoi le thème ne l'avait pas.
+ */
+function alertLine(text, rule) {
+    const paragraph = line(text, rule);
+    paragraph.classList.add('rb-bd-turn__alert');
 
     return paragraph;
 }

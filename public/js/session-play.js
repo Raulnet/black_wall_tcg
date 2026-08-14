@@ -62,6 +62,7 @@ import {
     reflectTurnState,
 } from './session-highlight.js';
 import { bindTrash, renderTrash } from './session-trash.js';
+import { renderChain, summariseChain } from './session-chain.js';
 import { UxMachine, UxState } from './session-ux.js';
 
 const CARD_IMAGE = '/images/game/riftbound/cards/';
@@ -576,6 +577,11 @@ function control(hosts, data, kind) {
         awaiting: projection.awaiting,
         legalActions: projection.legalActions ?? [],
         chain: projection.chain ?? null,
+        // La main du siège qui regarde — la seule que la projection décrive (108.7, 128). Elle sert
+        // à NOMMER une carte qu'une action désigne, jamais à décider qu'elle est jouable : la
+        // fenêtre de Reactions offre plusieurs `play:{id}` côte à côte et un identifiant brut ne
+        // les distingue pas à l'œil. Le nom vient du corpus par le serveur (task-09).
+        hand: viewerHand(),
         selection,
         solution,
     }, {
@@ -953,6 +959,14 @@ function render(data, meta) {
     // `state` (`.agent/roadmap.md`, « le masquage s'arrête à projection »).
     buildRail(data.projection?.victoryScore ?? 8, state.players);
     buildBattlefields(state.battlefields);
+
+    // 327-331 — la Chain, quand elle existe (330). Elle vient ENTIÈREMENT de `projection.chain` :
+    // le statut Pending/Finalized est servi et jamais déduit (UX §38), et un `[Add]` n'y pose
+    // aucun item (429.2), donc la surimpression ne peut pas s'ouvrir sur un ajout de ressources.
+    renderChain(
+        { chain: board.querySelector('[data-chain]'), veil: board.querySelector('[data-chain-veil]') },
+        data.projection ?? null,
+    );
 
     // Le siège 0 est celui qu'on tient : il descend en bas, l'adversaire monte. C'est
     // l'ordre de lecture d'une table de jeu, et il fixe quelle moitié est `--bottom`.
@@ -1674,12 +1688,21 @@ function summarise(data, meta) {
         .map((battlefield) => battlefield.card.cardId)
         .join(', ');
 
+    // La Chain en toutes lettres — la surimpression n'annonce rien d'elle-même, et c'est délibéré :
+    // ce résumé est le SEUL point d'annonce du plateau (`aria-live="polite"`), et une pile qui se
+    // relirait à chaque pas par-dessus lui doublerait tout ce qu'il dit. La phrase vient du module
+    // de la chaîne pour que l'ordre et les mots n'aient qu'une définition.
+    const chainSentence = summariseChain(data.projection ?? null);
+
     document.getElementById('board-state').textContent = [
         `Tour ${data.turn}, phase ${data.phase ?? '—'}, snapshot ${data.sequence} sur ${meta.latestSequence}.`,
         `Au tour de ${nameOf(data, state.turnPlayerIndex)}.`,
         `Seuil de victoire ${victory} — ${standing}.`,
         seats,
         `Champs de bataille : ${fields}.`,
+        // Vide quand aucune Chain n'existe (330) : le résumé n'annonce alors rien plutôt que
+        // « Chain : aucune », qui ferait croire à un repère permanent.
+        ...(chainSentence === '' ? [] : [`${chainSentence}.`]),
         // La séparation runes / permanents n'y est plus : la projection la sert. Reste ce que
         // le modèle de jeu ne porte toujours pas, et le résumé ne doit annoncer que ce qui
         // manque VRAIMENT — une limite périmée est aussi trompeuse qu'une limite tue.

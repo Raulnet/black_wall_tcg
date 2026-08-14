@@ -501,6 +501,24 @@ body.is-chrome-hidden .rb-play-chrome {
 .rb-bd__rail { position: relative; }
 .rb-bd__tick { position: relative; }
 
+/* Même genre, troisième occurrence — et celle-ci, §12.13 la prévoit. La section
+   30.1 pose `.rb-chain` en `position: absolute` (top/right) et `.rb-chain-veil`
+   en `inset: 0`, sans qu'aucune règle du thème ne déclare de bloc conteneur : sur
+   une page où rien n'est positionné, les deux se résolvent contre le VIEWPORT —
+   la chaîne atterrit au coin de la fenêtre et le voile couvre l'écran entier,
+   c'est-à-dire exactement la modale que §12.13 refuse d'en faire (« le voile ne
+   couvre QUE l'aire de jeu », UX §54).
+
+   Contrairement aux deux lignes ci-dessus, celle-ci n'est PAS à corriger à la
+   source : §12.13 écrit que « ce qui resterait légitimement en CSS de page, ce
+   sont les positions — où la surimpression s'ancre dans CETTE mise en page ».
+   L'ancre est le cadre 16/9 et pas `.rb-bd__play` : le voile doit teinter l'aire
+   de jeu, dont la piste de score fait partie.
+
+   Sans effet sur l'existant : tout ce que le plateau positionne en absolu a déjà
+   un ancêtre positionné plus proche (`.rb-bd__slot`, `.rb-bp`). */
+.rb-bd { position: relative; }
+
 /* Troisième propriété manquante, et du même genre : le thème borne l'axe
    HORIZONTAL des rangées d'un BoardPlayer (`min-width: 0` sur `.rb-bp`,
    `.rb-bp__row`, `.rb-bd__slot`, `.rb-bd__flow`) et pas l'axe VERTICAL. Or

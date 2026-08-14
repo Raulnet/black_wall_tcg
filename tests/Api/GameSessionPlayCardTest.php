@@ -203,6 +203,87 @@ final class GameSessionPlayCardTest extends WebTestCase
     }
 
     /**
+     * **429.2 tout court** — épuiser une rune n'ouvre RIEN, et c'est ce que l'écran doit refléter.
+     *
+     * Le test au-dessus regarde un `[Add]` payé **au milieu** d'un jeu de carte, donc pendant qu'un
+     * item de la carte occupe déjà la Chain. Celui-ci regarde le geste **seul** : le joueur clique
+     * une rune de sa Base en pleine Main Phase, ce qui est l'usage courant de la 164.2.a.
+     *
+     * Il fixe le critère d'acceptation visuel de la task-12 — « un `[Add]` ne produit NI
+     * surimpression de Chain NI attente à l'écran » — et il le fixe **là où le front le lit**,
+     * c'est-à-dire dans la projection. La surimpression n'a pas d'autre source que
+     * `projection.chain` et la bande d'état pas d'autre source que `projection.state` : tant que
+     * les deux répondent « rien » et « Neutral Open », aucun pixel ne peut apparaître.
+     *
+     * Les trois assertions disent les trois moitiés de la 429.2 : la capacité résout hors Chain,
+     * personne ne reçoit Priority, et l'état ne se ferme pas (310.1).
+     */
+    public function test_an_add_ability_alone_opens_no_chain_and_asks_nothing(): void
+    {
+        [$client, $sessionId] = $this->game(runes: ['fury' => 2, 'calm' => 2], bothHuman: true);
+        $client->loginUser($this->human());
+
+        $seq = $this->projection($client, $sessionId)['seq'];
+        $this->act($client, $sessionId, $seq, 'add:exhaust:p0:'.self::FURY_RUNE.':0');
+
+        $projection = $this->projection($client, $sessionId);
+
+        self::assertSame([], $projection['chain']['items'], 'rule 429.2 : la capacité résout HORS Chain');
+        self::assertFalse(
+            $projection['state']['closed'],
+            'rule 310.1 : aucune Chain n’existe, donc le tour reste en Neutral Open et la bande se tait',
+        );
+        self::assertSame(
+            AwaitingKind::Discretionary->value,
+            $projection['awaiting']['kind'],
+            'rule 429.2.a : ni Priority ni Focus ne passent — la Main Phase n’a pas été interrompue',
+        );
+
+        // Et le siège d'en face n'a rien reçu non plus : c'est l'autre moitié de « aucune attente
+        // à l'écran », celle qu'un test sur le seul joueur actif ne verrait pas.
+        $client->loginUser($this->opponent());
+        self::assertSame(0, $this->projection($client, $sessionId)['awaiting']['seat']);
+    }
+
+    /**
+     * **354.2 / UX §38** — l'item Pending porte tout ce que la surimpression rend, et rien n'est déduit.
+     *
+     * La surimpression de la task-12 affiche par item : un ordinal (l'ordre de `items`, lu et non
+     * recalculé), le nom de la carte, son contrôleur, son statut et la règle qui l'a mis là. Ce
+     * test verrouille la **présence** de ces cinq champs, parce que le front n'a aucun moyen d'en
+     * reconstituer un seul : le nom vient du corpus (task-09) et le statut vient de la 329, que le
+     * navigateur n'a pas le droit de dériver — « le Front ne détermine jamais cette transition ».
+     *
+     * Le moment choisi est le seul où un item **Pending** est observable : la 444 demande comment
+     * payer, la carte reste sur la Chain et l'état est Closed (354.1). C'est aussi ce qui fait
+     * apparaître le pointillé de `.is-pending` à l'écran.
+     */
+    public function test_a_pending_chain_item_carries_what_the_overlay_renders(): void
+    {
+        [$client, $sessionId] = $this->game(runes: ['fury' => 2, 'calm' => 2]);
+        $client->loginUser($this->human());
+
+        $seq = $this->projection($client, $sessionId)['seq'];
+        $this->act($client, $sessionId, $seq, 'play:p0:'.self::VANILLA_UNIT.':0');
+
+        $projection = $this->projection($client, $sessionId);
+        self::assertCount(1, $projection['chain']['items']);
+
+        $item = $projection['chain']['items'][0];
+
+        self::assertSame('pending', $item['status'], 'rule 354.2 : l’item attend sa finalisation');
+        self::assertSame(0, $item['controller'], 'rule 337.4 : qui doit répondre');
+        self::assertNotSame('', (string) $item['rule'], 'la puce `.rb-ruleref` a de quoi citer');
+        self::assertSame(self::VANILLA_UNIT, $item['card']['cardId'], 'rule 328 : la Chain est face visible');
+        self::assertNotSame(
+            self::VANILLA_UNIT,
+            $item['card']['name'],
+            'le NOM vient du corpus, pas de l’identifiant : sans lui la surimpression lirait « ogn-175-298 »',
+        );
+        self::assertTrue($projection['state']['closed'], 'rule 354.1 : l’état se ferme, la bande sort du silence');
+    }
+
+    /**
      * Le siège adverse **n'est jamais appelé à réagir** — voir `#pas-de-reaction`.
      *
      * Il est humain dans ce test, précisément pour que l'absence soit lisible : un moteur qui

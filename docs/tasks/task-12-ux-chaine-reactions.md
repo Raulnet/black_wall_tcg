@@ -95,6 +95,78 @@ un `instanceId` dans `legalActions` comme n'importe quelle carte jouable.
 qui *gagnerait* `[Reaction]` — la `FacedownZone` n'est peuplée par rien), le mode MANUAL du §46 (V2)
 et la fuite d'information du §47 (sans objet en solo, à rouvrir en PvP).
 
+## Tranche 2 — le rendu — livrée (2026-08-14)
+
+Les quatre points de la spécification sont à l'écran, **sans une ligne de moteur** : la projection
+servait déjà tout (`chain`, `awaiting`, `legalActions`, `state`). Ce qui a été écrit est un module
+(`public/js/session-chain.js`), une feuille (`public/css/rb-bd-chain.css`), deux hôtes dans le
+gabarit, et trois retouches à `session-turn.js`.
+
+**La découverte de la tranche, et elle n'était pas dans le périmètre annoncé : le bouton `Play` de
+la Main Phase affichait son identifiant brut depuis la task-11.** La tranche 1 avait nommé le
+manque pour la seule fenêtre de Reactions (« un `play:{id}` n'a pas d'entrée dans `LABELS` »), or
+`selectionPanel()` construisait déjà son bouton sans `override` : un joueur qui sélectionnait une
+carte lisait `play:p0:ogn-175-298:0` là où le docblock du fichier promettait `Play`. Les deux se
+corrigent au même endroit parce que c'est **le même identifiant**, ce que la 338.1.a.4 dit du geste
+lui-même — et la correction se sépare en deux usages : `Play` tout court quand la carte est déjà
+nommée au-dessus (Main Phase), `Play {nom}` quand plusieurs Reactions arrivent côte à côte et que
+rien d'autre ne les distingue.
+
+**Un second défaut trouvé au passage, une fois par tour depuis la task-03** : `main:rune_pool`
+(316.3) n'avait pas d'entrée dans `NARRATION`, donc le bandeau affichait l'identifiant brut au
+moment précis où la phase du joueur s'ouvre. C'est le repli « vrai et ça se remarque » qui a fait
+son travail — il restait à le remarquer.
+
+Ce que chaque point a coûté :
+
+- **§1 — la surimpression.** `session-chain.js` ne lit que `projection.chain` : le statut est servi
+  (329), l'ordre est lu (`items` va du plus ancien au plus récent, la 340.1 résout du plus récent,
+  donc la pile s'affiche à l'envers et `.is-next` va au sommet). Aucune classe de chaîne n'est
+  inventée — la section 30 du thème les porte toutes. **Le 429.2 est structurel** : un `[Add]` ne
+  pose aucun item, donc le champ que ce module lit reste vide ; deux tests le prouvent **côté
+  serveur**, dont un neuf pour le geste seul (`test_an_add_ability_alone_opens_no_chain_and_asks_nothing`),
+  qui vérifie les trois moitiés de la règle — hors Chain, sans Priority, état non fermé ;
+- **§2 — la fenêtre.** Le bandeau prend l'aplat `--rb-warning`, la MÊME teinte que la bande d'état
+  affiche au même moment (« reaction seulement ») : deux repères d'un seul moment, une couleur.
+  Le surlignage des Reactions jouables n'a demandé **aucun** cas particulier, comme la tranche 1
+  l'annonçait ;
+- **§3 — la bande d'état.** Rien réécrit : `turnState()` et `reflectTurnState()` lisent déjà
+  `projection.state`, et `GameSessionPlaySpellTest` prouvait déjà `closed: true` pendant la fenêtre
+  et `false` après. Les deux tests neufs ajoutent les deux bouts manquants — Neutral Open après un
+  `[Add]`, Closed pendant un paiement ;
+- **§4 — les animations.** La boucle d'`advance` **est** la file : la zone d'action remplace son
+  contenu à chaque pas, donc l'élément est neuf et son animation repart seule, y compris entre deux
+  pas identiques. Rien n'attend en JS, donc aucun retard n'est infligé au moteur.
+
+### Ce que la tranche 2 n'a PAS fait, nommé
+
+- **`/design/board-kit.html` n'existe pas** — ni dans le dépôt, ni dans le dossier de design hors
+  dépôt. §12.13 le désigne comme l'épreuve de référence des huit composants et la resynchronisation
+  du 2026-08-14 n'a livré que le **CSS** (section 30). La structure HTML a donc été **dérivée des
+  sélecteurs eux-mêmes** ; c'est ce qui a révélé le point suivant. **À remonter au design.**
+- **Le thème positionne `.rb-chain` sans déclarer de bloc conteneur.** `position: absolute` +
+  `inset: 0` sur le voile, et aucune règle ne rend un ancêtre positionné : sur une page où rien ne
+  l'est, la chaîne atterrit au coin du **viewport** et le voile couvre l'écran entier — exactement
+  la modale que §12.13 refuse d'en faire. L'ancre `.rb-bd { position: relative }` est dans
+  `app.css`, et c'est le seul des trois cas de ce genre qui n'ait **pas** à être corrigé à la
+  source : §12.13 écrit que les positions sont légitimement du CSS de page.
+- **`.rb-chain__by` n'a pas de place propre dans la grille du thème.** `.rb-chain__item` est
+  `auto 1fr` et `.rb-chain__state` réclame `grid-column: 2` ; posés en enfants directs, `__name` et
+  `__by` envoient le second dans la colonne de 20 px de l'ordinal. Un conteneur non stylé les tient
+  ensemble. **À vérifier contre l'épreuve le jour où elle existe.**
+- **Aucune animation sur le PLATEAU**, seulement sur la zone d'action. Les pas nomment pourtant les
+  cartes qu'ils ont bougées (`detail.drawn`, `detail.channeled`, `detail.readied`) — ce n'est donc
+  pas une dérivation qui manque. Ce qui bloque est la **forme de la boucle** : `run()` charge l'état
+  *avant* de demander le pas, si bien que le plateau affiché pendant `renderStep` est celui d'avant
+  et que les cartes nommées n'y sont pas encore. Le débloquer demande de repeindre le plateau après
+  le pas plutôt qu'avant, ce qui est un changement de la boucle et pas un ajout d'animation.
+- **Trois mouvements pour treize identifiants de pas**, et c'est une décision plutôt qu'un
+  raccourci : treize directions ne se mémorisent pas, et §17 veut de toute façon que le mot porte —
+  il est là, avec son numéro de règle. Les trois disent la seule chose qu'une direction sache dire,
+  d'où la chose vient.
+- **`.rb-order` (382) et l'emphase Combat/Showdown** restent sans producteur — task-13.
+- **Le mode MANUAL du §46 et la fuite d'information du §47** restent écartés comme en tranche 1.
+
 ## Spécification
 
 ### 1. La Chain à l'écran (§37-38)

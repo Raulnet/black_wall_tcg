@@ -577,6 +577,13 @@ chose et se lirait comme un état.
       toujours `null` : ce moteur n'a **ni showdown ni combat**, pas une case, pas un champ
       (task-06) — les deux axes donnent donc `neutral`, ce qui est le rendu correct dans les deux
       cas.
+
+      **Vérifiée et non réécrite par la task-12** (tranche 2), ce qui était la bonne issue : les deux
+      lecteurs de `projection.state` — la bande du bandeau et le `data-state` du plateau — étaient
+      déjà justes. Ce qui manquait était la preuve aux DEUX bouts, et deux tests neufs la posent :
+      Neutral Open après un `[Add]` seul (la bande se tait, 310.1) et Closed pendant un paiement
+      (354.1). Le troisième bout, la fenêtre de Reactions, était déjà tenu par
+      `GameSessionPlaySpellTest`.
 - [ ] **`.rb-bd__waiting` — « l'IA calcule ».** Aucun moment de calcul asynchrone n'existe :
       `advance()` fait décider les sièges CPU **dans la requête**. Une barre indéterminée
       permanente affirmerait un calcul qui n'a pas lieu. Elle arrive avec une IA qui réfléchit
@@ -596,6 +603,19 @@ chose et se lirait comme un état.
       Ensuite, l'atténuation du thème est ancrée sur `.rb-bd` : la main est un overlay hors du
       cadre, donc hors de portée — et c'est justement la zone où « laquelle puis-je jouer ? » se
       pose (UX §15).
+
+      **Deux autres remontées au design, trouvées par la task-12 et rangées ici parce que c'est où
+      elles se relisent ensemble.** D'abord, **`/design/board-kit.html` n'existe pas** : §12.13 le
+      désigne comme l'épreuve de référence des HUIT composants du plateau interactif, et la
+      resynchronisation du 2026-08-14 n'a livré que la **section 30 du CSS**. La structure HTML de la
+      chaîne a donc dû être dérivée des sélecteurs eux-mêmes — ce qui marche, mais ne vérifie rien :
+      les tasks 12 et 13 consomment un vocabulaire dont personne n'a monté l'épreuve. Ensuite, et
+      c'est ce que cette dérivation a trouvé, **la section 30.1 positionne `.rb-chain` et
+      `.rb-chain-veil` en absolu sans qu'aucune règle ne déclare de bloc conteneur** : sans ancre,
+      les deux se résolvent contre le viewport et le voile couvre l'écran entier, c'est-à-dire
+      exactement la modale que §12.13 refuse d'en faire. Celle-là seule n'a **pas** à être corrigée à
+      la source — §12.13 écrit que les positions sont légitimement du CSS de page, et l'ancre vit
+      dans `app.css`.
 
       **Le plateau entier atténué n'est pas le défaut que cette entrée craignait**, et la task-12 a
       rendu le cas plus rare encore. La fenêtre de Reactions offre désormais les **deux** gestes de
@@ -668,10 +688,22 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
 
       **La Chain a désormais un producteur** : le Process of Play (353, task-03) y pose la carte
       qu'un siège joue. Elle reste vide la plupart du temps et ne porte un item que le temps d'un
-      pas — ou le temps d'un paiement, quand la 444 demande une décision, et c'est le seul moment
-      où un snapshot montre un état Closed. `projection.chain` la sert depuis cette tranche
-      (l'arbitrage de la task-02 renvoyait ce champ à son producteur) : items, statut, contrôleur,
-      choix, et la carte décrite — publique, parce que la 328 pose le carton face visible.
+      pas — ou le temps d'un paiement (444), ou toute la fenêtre de Reactions depuis la task-04.
+      `projection.chain` la sert depuis cette tranche (l'arbitrage de la task-02 renvoyait ce champ
+      à son producteur) : items, statut, contrôleur, choix, et la carte décrite — publique, parce
+      que la 328 pose le carton face visible.
+
+      **Et depuis la task-12 (tranche 2), un joueur la VOIT** : `public/js/session-chain.js` rend la
+      surimpression de §12.13 à partir de ce champ **et de rien d'autre**. Deux conséquences que la
+      forme garantit plutôt que la parole. Le statut Pending/Finalized est **servi**, jamais déduit —
+      UX §38 l'exige et le module n'a aucune autre source. Et un `[Add]` ne peut pas ouvrir la
+      surimpression (429.2) : il ne pose aucun item, donc le champ reste vide — c'est structurel, et
+      c'est pourquoi la garde est un **test côté serveur** et pas un `if` dans le navigateur, qui
+      aurait fait croire que le front sait ce qu'est un `[Add]`.
+
+      L'ordre est lu et jamais recalculé : `items` va du plus ancien au plus récent, la 340.1 résout
+      du plus récent, donc la pile s'affiche à l'envers et `.rb-chain__head` écrit « résout du
+      haut » — §12.13 refuse la flèche seule, qui se lit aussi bien « A puis B » que « B nourrit A ».
 - [ ] Ce que la Chain attend de ses producteurs, nommé pendant l'écriture pour ne pas le
       redécouvrir :
       - **337.2** — **écrite (task-03)** : un Unit ou un Gear résout dès sa finalisation, donc

@@ -1,0 +1,139 @@
+/* ============================================================================
+ * LA CHAIN, LA FENÊTRE DE REACTIONS, ET L'ANIMATION DES PAS — task-12.
+ *
+ * Chargé par la seule vue qui en a l'usage, après `rb-bd-turn.css`,
+ * `rb-bd-hand.css` et `rb-bd-play.css` : il les complète plutôt que de les
+ * réécrire. Il n'est PAS dans `theme-neon-rift.css`, qui se resynchronise et
+ * perdrait tout ce qu'on y écrirait, ni dans `app.css`, réservé aux surcharges
+ * du thème — l'ancre `.rb-bd { position: relative }`, elle, y est bien, parce
+ * que c'est une surcharge d'un sélecteur du thème.
+ *
+ * CE QUE LE THÈME PORTE DÉJÀ, ET QU'ON NE REFAIT PAS. La section 30 (§12.13) a
+ * livré tout le vocabulaire de la chaîne, et chacun est consommé tel quel :
+ *
+ *   `.rb-chain`               la surimpression, son fond et son biseau
+ *   `.rb-chain-veil`          le voile léger sur l'aire de jeu
+ *   `.rb-chain__head/order`   le titre et le « résout du haut »
+ *   `.rb-chain__item/ord`     la ligne et son ordinal, le trait qui les relie
+ *   `.rb-chain__name/by`      la carte et son contrôleur
+ *   `.is-next`                le sommet — les crochets du système (§5.3)
+ *   `.is-pending`/`.is-final` le pointillé de 354.2 et le trait plein de 329.3
+ *   `.rb-chain__state`        le MOT qui accompagne le trait (§17)
+ *   `@keyframes rb-chain-settle` l'entrée d'un item finalisé, `reduced-motion` compris
+ *
+ * CE QUI RESTE, ET POURQUOI. Deux besoins que la spec nomme et qu'aucune classe
+ * du thème ne rend. Chacun est signalé pour remontée au design.
+ *
+ *   1. **Le bandeau de la fenêtre de Reactions.** UX §39 et RFT-UX-008 exigent
+ *      que « vous pouvez réagir » soit impossible à rater (§97). La zone
+ *      d'action principale n'a qu'un `.rb-label` — le même que « Votre phase
+ *      principale », c'est-à-dire le contraire d'impossible à rater. Le thème
+ *      n'a pas d'emphase pour une ligne de ce bandeau.
+ *   2. **L'animation d'un pas.** §71 demande une représentation courte par type
+ *      de pas ; le thème anime des composants (`rb-chain-settle`), pas la
+ *      succession des états d'une partie, qui est une notion de cet écran.
+ *
+ * Aucune couleur littérale : uniquement les tokens `--rb-*`.
+ * ========================================================================== */
+
+/* ---- 1. « Vous pouvez réagir » ------------------------------------------
+ * `--rb-warning` et pas `--rb-info`, et le choix se lit ailleurs sur l'écran :
+ * la bande d'état du bandeau de tour affiche déjà « reaction seulement » en
+ * `--rb-warning` dès que l'état est Closed (`.rb-turnbar__state--closed`,
+ * section 29). Les deux repères parlent du MÊME moment — 309.1.a — et leur
+ * donner deux teintes obligerait à mémoriser laquelle dit quoi, ce que §12.13
+ * refuse déjà pour Combat et Showdown.
+ *
+ * Un aplat et non un liseré : §2.3 réserve les aplats aux cas où le texte est
+ * clair par-dessus, et c'est précisément ce qu'on veut ici — la ligne doit se
+ * détacher du bandeau, pas s'y ranger. Le MOT reste porteur (§17) : la couleur
+ * ne fait que le rendre impossible à manquer.
+ */
+.rb-bd-turn .rb-bd-turn__alert {
+    /* Sa propre ligne, pleine largeur : le bandeau borne les paragraphes à 32ch
+       (`rb-bd-turn.css`) pour qu'une narration de pas ne s'étire pas, et ce
+       plafond ferait tenir l'alerte à côté d'un bouton — c'est-à-dire tout ce
+       qu'elle ne doit pas être. `max-width: none` ne lève la borne que pour
+       elle ; le reste du bandeau continue de la suivre. */
+    flex: 1 0 100%;
+    max-width: none;
+    padding: var(--rb-sp-1) var(--rb-sp-2);
+    background: var(--rb-warning);
+    color: var(--rb-void);
+    clip-path: var(--rb-cut-path-sm);
+}
+
+/* La puce de règle du thème est `--rb-text-muted` : sur l'aplat d'avertissement
+   elle disparaît. Elle reprend la couleur du texte qui l'entoure, comme partout
+   ailleurs où une puce vit dans un aplat. */
+.rb-bd-turn .rb-bd-turn__alert .rb-ruleref {
+    color: var(--rb-void);
+}
+
+/* ---- 2. L'animation d'un pas (UX §71) ------------------------------------
+ * LA BOUCLE D'`advance` EST LA FILE D'ANIMATION. Il n'y a pas d'`events[]`
+ * (§12.12, arbitrage task-12) : chaque pas écrit son snapshot, et la suite des
+ * états EST le flux. Un pas = une unité d'animation, et rien ici n'attend :
+ * l'animation est purement CSS, donc elle ne retarde jamais la requête suivante
+ * (§71 — « jamais de retard infligé au moteur »).
+ *
+ * ELLE SE DÉCLENCHE SANS ÉTAT JS. La zone d'action principale remplace son
+ * contenu à chaque pas (`renderStep`), donc l'élément est NEUF à chaque fois et
+ * son animation repart d'elle-même — y compris entre deux pas identiques, ce
+ * qu'un `data-*` qui ne change pas n'aurait pas su faire.
+ *
+ * TROIS MOUVEMENTS POUR TREIZE IDENTIFIANTS, et c'est une décision. Le moteur
+ * émet `awaken:ready`, `beginning:effects`, `beginning:hold`, `channel:runes`,
+ * `draw:card`, `main:rune_pool`, `ending:effects`, `ending:expiration`, `pass`,
+ * `chain:pass_priority`, `chain:finalize_ability`, `chain:resolve` et
+ * `chain:resolve_ability`. Leur donner treize mouvements distincts serait de la
+ * décoration : le joueur ne mémorisera pas treize directions, et §17 veut de
+ * toute façon que le MOT porte — il est déjà là, avec son numéro de règle. Les
+ * trois mouvements disent la seule chose qu'une direction sait dire, D'OÙ la
+ * chose vient :
+ *
+ *   `--from-side`   de la droite — la Chain, dont la surimpression est à droite
+ *   `--from-below`  du bas — ce qui arrive au joueur (pioche, channel, pool)
+ *   (défaut)        sur place — une frontière de phase ne vient de nulle part
+ *
+ * 90 ms (`--rb-dur-fast`) et 6 px : le registre mécanique du thème. Au-delà, un
+ * tour de huit positions devient une attente.
+ */
+@keyframes rb-step-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes rb-step-in-side {
+    from { opacity: 0; transform: translateX(6px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes rb-step-in-below {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.rb-bd-turn[data-step] > * {
+    animation: rb-step-in var(--rb-dur-fast) var(--rb-ease) 1;
+}
+
+.rb-bd-turn[data-step="chain"] > * {
+    animation-name: rb-step-in-side;
+}
+
+.rb-bd-turn[data-step="draw"] > *,
+.rb-bd-turn[data-step="channel"] > *,
+.rb-bd-turn[data-step="main"] > * {
+    animation-name: rb-step-in-below;
+}
+
+/* Le pas reste lisible sans son mouvement : le texte et sa puce de règle portent
+   toute l'information, et la succession des états n'est pas moins vraie sans
+   transition. Contrairement à l'atténuation de jouabilité, qui est de
+   l'INFORMATION et survit à ce réglage (design §12.9, `rb-bd-play.css`). */
+@media (prefers-reduced-motion: reduce) {
+    .rb-bd-turn[data-step] > * {
+        animation: none;
+    }
+}
