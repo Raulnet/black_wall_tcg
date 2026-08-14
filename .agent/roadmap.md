@@ -280,16 +280,22 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
 - [ ] `legalActions` au-delà de la 117, de la 305, de la 164.2 et de la **353** — le reste de la
       liste n'a de sens qu'une fois les cibles et les déclenchements écrits. Ce que la 353 offre
       aujourd'hui est borné par ce que le moteur sait **exécuter** (340.1, `RiftboundEffectCompiler`)
-      et non plus par « la carte n'a aucune capacité » : **onze cartes sur 1 180**, huit unités
+      et non plus par « la carte n'a aucune capacité » : **douze cartes sur 1 180**, neuf unités
       (`Shipyard Skulker`, `Vanguard Sergeant`, `Playful Phantom`, `Mega-Mech`, `Mountain Drake`,
-      `Pakaa Cub`, et depuis la tranche 2 `Cloud Drake` et `Yordle Explorer`, qui portent une
-      capacité **déclenchée**) et trois sorts (`Progress Day`, `Premonition`, `Consult the Past`,
-      qui piochent).
+      `Pakaa Cub`, `Cloud Drake` et `Yordle Explorer` depuis la task-04 tranche 2, et
+      `Watchful Sentry` depuis la task-05) et trois sorts (`Progress Day`, `Premonition`,
+      `Consult the Past`, qui piochent).
 
       **Écouter n'est pas être jouable, et deux cartes le montrent** : `Grove of the God-Willow` (un
       battlefield) et `Lady of Luminosity - Starter` (une Legend) font partir leur capacité sans
       jamais passer par une main — le montage les a posées. Le garde qui les tient n'est donc pas
-      `RiftboundPlayableCards` mais `RiftboundEffectCompiler::listeners()`.
+      `RiftboundPlayableCards` mais `RiftboundEffectCompiler::listeners()`, qui compte **cinq**
+      cartes.
+
+      **Et `Watchful Sentry` est la première à être les deux à la fois, dans deux sens du mot
+      « jouer »** : elle se joue depuis la main (353) et sa capacité part quand elle **meurt**
+      (808) — donc, à la différence des huit autres unités, ce qu'elle exécute n'arrive jamais
+      pendant le pas qui la joue.
 
       **Le chiffre est mesuré deux fois et jamais déclaré** : `riftbound:effects:coverage`
       (`make effects-coverage`) le recalcule sur tout le corpus, et
@@ -329,9 +335,34 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       - **le Chosen Champion depuis la Champion Zone** : même processus, autre zone d'origine. Rien
         ne manque qu'une seconde zone d'origine dans `PlayCard::begin()` — non écrite faute d'avoir
         été demandée, pas faute de savoir comment ;
-      - **les Deathknell** (808, 323.4) : ils écoutent `permanent_killed`, que ce moteur n'émet pas
-        faute de morts (task-05) — 26 cartes sous le motif `unemitted_event`. Les déclenchements
-        d'**arrivée**, eux, sont écrits (383.4.a) ;
+      - **les Deathknell ne sont plus écartés — la task-05 leur a donné leur émetteur.** Le
+        `Cleanup` émet `permanent_killed` à sa sous-étape 323.4, **avant** le Kill de la 323.5, ce
+        que la 808.1.d.2 exige mot pour mot, et le détecteur retrouve la carte morte par le
+        *look-back* de la 808.1.d.3 (`GameEvent::looksBack()`). Les 26 cartes sont sorties d'
+        `unemitted_event` (161 → 135), une seule est devenue exécutable — `Watchful Sentry`
+        (ogn-096-298, « [Deathknell] — Draw 1 »), qui fait passer la liste jouable de **11 à 12** —
+        et les vingt-cinq autres se sont fait refuser **plus profond**, sous des motifs plus
+        précis : `unsupported_node` 154 → 171, `targeting_effect` 29 → 31, `trigger_subject_unknown`
+        26 → 30. Le nombre total de refus descend de 1143 à 1142.
+
+        **Ce que ça a coûté en plus, et qui appartenait à la task-04** : `reference.role: self`
+        était refusé en bloc (`role:self ×10` avant la tranche, ×26 après l'émetteur), et c'est la
+        grammaire même d'un Deathknell — la 808.1.c dit « *functionally short for "**When I** die,
+        [Effect]"* ». Il est désormais accepté **uniquement accolé à `subject.object: self`**, la
+        seule combinaison où « c'est arrivé à moi » et « c'est arrivé à mon contrôleur » disent la
+        même chose, donc la seule que le détecteur puisse comparer sans une seconde façon de
+        comparer. Les deux autres formes du corpus restent refusées et comptées : `self` avec
+        `any/here` (3 capacités) demanderait de comparer une **localité** à un rôle, `self` avec un
+        sujet `unrecorded` (4) est un trou de grammaire avant d'être une limite de moteur ;
+      - **le handler d'effet `kill` (428.1.a.1, 15 cartes) — pas écrit par la task-05, et c'est une
+        décision.** Le Kill *passif* de la 428.1.a.2 est écrit (c'est la 323.5, le Cleanup qui
+        emporte une unité à Lethal Damage) ; le Kill **actif**, celui qu'un texte de carte ordonne,
+        est un autre geste et il bute sur le même mur que les quatre handlers déjà écrits : les
+        quinze cartes disent toutes « *Kill a unit at a battlefield* », donc elles **ciblent**, et
+        la 355.8 n'a aucun producteur. Un handler écrit maintenant serait un cinquième handler
+        inatteignable, et il aurait en plus à rejouer la 428.1.a.1.b — le Deathknell posé sur la
+        Chain **avant** que la carte n'aille au Trash — dont la routine du Cleanup porte déjà la
+        seule implémentation. Ce qui le débloque : le producteur de la 355.8, et rien d'autre ;
       - **les 41 cartes bi-domaine à Power non nul** : le corpus normalisé ne dit pas si `power: 1`
         avec deux domaines veut dire « l'un ou l'autre » ou « un de chaque ». `CardCost::
         isRepresentable()` répond `false` et la carte n'est pas offerte plutôt que jouée sur une
@@ -437,12 +468,23 @@ nœud ne représente pas — 171 « *When I …* », 147 « *When you play me* �
       order* » —, ce qui demande un producteur pour `AwaitingKind::OrderTriggers`. Ce moteur ordonne
       en attendant par la lecture des zones puis par le rang de la capacité, ce qui est déterministe
       et arbitraire. Il ne devient observable qu'à partir de deux capacités d'un **même** siège
-      faisant des choses différentes, et les quatre écoutantes du corpus n'en offrent aucune paire.
+      faisant des choses différentes, et les **cinq** écoutantes du corpus n'en offrent aucune paire
+      — la 808.2.a en nomme pourtant le cas le plus proche (« *The controller will choose the order
+      to add these Triggers to the chain* » pour plusieurs Deathknell sur un même permanent), et
+      aucune carte du corpus n'en porte deux.
 - [ ] **Les zones qui écoutent** : la Base, la Legend Zone et les battlefields. La Champion Zone et
       le Trash sont dehors, et pas par oubli — la 383.2.c.1 fait dépendre l'écoute de la zone où la
       capacité est **active**, et l'artefact ne dit pas laquelle. `Immortal Phoenix` (« *play me from
       your trash* », citée par la règle elle-même) est ce qui le débloquera, en même temps qu'une
       seconde zone d'origine dans `PlayCard::begin()`.
+
+      **Le *look-back* de la task-05 n'est PAS une entorse à ça**, et la confusion serait facile à
+      faire : `GameEvent::looksBack()` rattrape l'objet qu'un événement **nomme** quand il vient de
+      quitter sa zone d'écoute (808.1.d.3, une carte morte déjà au Trash) — il ne fait pas du Trash
+      une zone qui écoute. La différence est celle entre « sa capacité était active sur le Board à
+      l'instant du fait » et « sa capacité est active depuis le Trash », qui est l'autre chantier.
+      La porte est étroite exprès : l'ouvrir à tous les événements ferait écouter un **sort** à son
+      propre `card_played` depuis la Chain, où la 383.4.a ne le met pas.
 
 ### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
 
@@ -645,9 +687,10 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
 
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
-      aucune du corpus n'écoute un événement de **ces deux moments-là**. Les quatre écoutantes
-      écoutent `card_played` et `held` ; `beginning_phase_started` et sa famille attendent leurs
-      émetteurs, et un effet **continu** attend un `LayersResolver`. Les deux positions consomment
+      aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes
+      écoutent `card_played`, `held` et `permanent_killed` ; `beginning_phase_started` et sa famille
+      attendent leurs émetteurs, et un effet **continu** attend un `LayersResolver`. Les deux
+      positions consomment
       quand même un snapshot chacune, pour la raison qui n'a pas bougé : un tour qui sauterait
       d'Awaken à Scoring aurait l'air complet et personne ne saurait plus où les déclenchements
       doivent aller — c'est désormais une place réellement occupée ailleurs (le Scoring Step émet).
@@ -664,15 +707,32 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
       316.2 rend Outstanding. Écartée pour la raison des deux autres tâches vides du tour : il n'y a
       pas d'`EffectExecutor` pour les accueillir. Elle rejoindra 315.2.a.1 et 317.1.a en même temps
       qu'elles, et pas avant — l'ajouter seule coûterait un snapshot par tour pour rien.
-- [ ] **317.2.b, 317.2.c, 317.2.f** — soigner les unités, expirer les effets « ce tour » (aucun
-      n'est créé), reboucler sur FEPR. Trois quarts de l'Expiration Step, nommés dans `ExpireTurn`.
+- [x] **317.2.b — le Heal de fin de tour, écrit par la task-05**, et il a changé de siège en même
+      temps que de statut : ce n'est pas une ligne d'`ExpireTurn` mais la **sous-étape 3c** que la
+      317.2.b insère dans l'Ending Special Cleanup (324), à sa place exacte — après 3b (le Kill) et
+      avant 4. La numérotation du règlement décide ici d'un comportement et pas d'une organisation :
+      soigner avant de tuer aurait sauvé précisément les unités que la 323.5 vient de condamner.
 
-      **La première a perdu son excuse et pas son travail** : `CardInstance::$damage` existe depuis
-      la task-04 (417.1.b), avec son effacement de la 124.1 quand une carte franchit la frontière
-      Board/Non-Board. Ce qui manque n'est donc plus le suivi mais le **Heal de fin de tour**, et
-      surtout ce qui le rend observable : rien n'inflige de dégâts en partie réelle tant que la 355.8
-      n'a pas de producteur (`deal_damage` est écrit, testé, et inatteignable depuis un sort).
-      Écrire la 317.2.b maintenant serait soigner ce que rien ne blesse.
+      **Elle reste invisible en partie réelle** — rien n'inflige de dégâts tant que la 355.8 n'a pas
+      de producteur — et elle est écrite quand même parce qu'elle est la moitié qui **borne** les
+      dégâts dans le temps : sans elle, la première carte qui en infligerait les accumulerait de
+      tour en tour, et le défaut se lirait comme une unité qui meurt sans raison. Le scénario
+      rejouable `a sub-lethal wound is healed at the end of the turn` la tient de bout en bout.
+- [ ] **317.2.c et 317.2.f** — expirer les effets « ce tour », reboucler sur FEPR. Les deux quarts
+      restants de l'Expiration Step, nommés dans `Cleanup::expireThisTurnEffects()` et dans le
+      docblock d'`ExpireTurn`.
+
+      **La 317.2.c attend un producteur** : un effet à durée suppose un `LayersResolver` (473-480)
+      qui sache porter « jusqu'à la fin du tour », et le compilateur refuse aujourd'hui le nœud
+      `this_turn` en le comptant (`unsupported_node`).
+
+      **La 317.2.f n'est PAS le point fixe de la 322**, et les confondre serait l'erreur à ne pas
+      faire : la 322 répète le **Cleanup** tant qu'il constate quelque chose (écrit), la 317.2.f
+      répète l'**Expiration Step entière** si un Chain Item a traversé la FEPR. Elle suppose donc
+      qu'un item puisse être posé pendant cette étape — un Deathknell de fin de tour, une capacité
+      qui écoute la fin du tour — ce qu'aucune carte exécutable du corpus ne fait : les cinq
+      écoutantes écoutent `card_played`, `held` et `permanent_killed`. Ce qui la débloque est le
+      premier déclenchement réellement posé là.
 - [ ] **469.1 (Conquer) et la comptabilité de la 470.** Seul le Hold est implémenté, faute de
       combat ; « une seule fois par battlefield par tour » est donc structurel — le Scoring Step
       passe une fois. Le jour où Conquer arrive, il faut un ensemble des battlefields déjà scorés
@@ -749,13 +809,67 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
         comme annoncé : le premier sort jouable ouvre l'étape Execute (359.3.c), et chaque passe
         s'y consigne — `decided_by` vaut `pass_always` pour un siège CPU, et rien pour un humain,
         qui a choisi lui-même.
-      - **318-324, le Cleanup** — la task-03 a posé le **point d'accroche, nommé et vide** :
-        `Game/Cleanup/Cleanup::becomesOutstanding()`, appelé aux six occasions que la 319 nomme et
-        que le Process of Play atteint (319.1, 319.3 à 319.7). Ce que la 323 demande n'est pas
-        écrit, et la 322 (répéter jusqu'au point fixe) non plus — un point fixe sur une fonction
-        vide serait une boucle qui ne tourne jamais, donc une preuve de rien. La 323.1 (victoire)
-        existe déjà ailleurs, dans `Boardgame::checkVictoryCondition()` : la task-05 la fera passer
-        par là plutôt que d'en écrire une seconde.
+      - **318-324, le Cleanup — écrit (task-05).** Le point d'accroche vide de la task-03 est
+        devenu la routine : les **quatorze** sous-étapes de la 323 dans l'ordre du règlement (dont
+        les vides, nommées), le point fixe de la 322 avec un plafond qui **lève**, les Special
+        Cleanups de la 324, et les deux exclusions mutuelles encodées dans la **structure** — la
+        320 parce que `Cleanup` ne connaît pas `ChainProcess` et n'atteint la Chain que par un
+        **événement**, la 321 parce que `EffectExecutor` ne connaît pas `Cleanup` (un test le
+        vérifie sur le fichier lui-même). La 323.1 est bien passée par là plutôt que d'être
+        réécrite : `Boardgame::checkVictoryCondition()` reste l'implémentation, `ScoreHolds` ne
+        l'appelle plus.
+
+        **Ce que la table de ce docblock disait de la 323 était FAUX**, et ça méritait le grep :
+        elle numérotait 323.4 = perte de contrôle d'un battlefield et 323.5 = rappel, là où le
+        règlement met 323.4 = les déclenchements de mort et 323.5 = le Kill — et compte quatorze
+        sous-étapes, pas dix.
+
+### Le ⚖️ de la task-05 a une réponse, et ce n'est pas celle qu'il supposait
+
+La question posée était : « la 321 interdit un Cleanup pendant une Resolution, donc la 472 ne se
+constate qu'au Cleanup suivant — vérifier qu'aucune autre règle ne crée d'exception ». **Il y en a
+deux, et elles sont réelles** (lues, pas supposées) :
+
+| Règle | Ce qu'elle dit | Où c'est écrit |
+|---|---|---|
+| 194.2 / 472 | on gagne « *in a cleanup* » | `Cleanup::victoryCheck()`, sous-étape 323.1 |
+| **431.3.c.1** | « *The player wins immediately, without needing to wait for a cleanup to occur.* » | `BurnOut::forPlayer()`, qui cite la règle |
+| 195 | un effet l'ordonne, ou il ne reste qu'un joueur | `Boardgame::concede()` — déjà écrit, aucun effet `win_game` n'a de handler |
+
+La 431.3.c.1 n'est pas un cas de bord : sans Combat, aucun battlefield ne change de mains, donc les
+points ont une source unique (431.2.c) et **toute** fin de partie de ce moteur est une suite de Burn
+Out. L'exception est donc le chemin de 100 % des parties terminées, et `GameConcludesThroughCleanupTest`
+la déroule en entier.
+
+### Ce que la task-06 hérite du Cleanup — nommé, dans l'ordre du règlement
+
+Neuf des quatorze sous-étapes de la 323 sont **écrites et vides**, chacune une méthode nommée de
+`Cleanup`. Elles ne sont pas des trous : la 320 ferme la Chain pendant un Cleanup et la 322 le
+répète, donc l'ordre est déjà juste — ce qui manque est ce qu'elles constateraient.
+
+| 323 | Ce qu'elle ferait | Ce qui la débloque |
+|---|---|---|
+| 323.2 | assigner/retirer les désignations Attacker et Defender | le Combat |
+| 323.6 | perdre le contrôle d'un battlefield qu'aucune Unit n'occupe | **les unités À un battlefield** |
+| 323.8 / 323.9 / 323.10 | marquer, tenir et retirer un Showdown ou un Combat **Staged** | idem, plus l'état Staged |
+| 323.11 | retirer Contested | `isContested()` existe ; **qui** l'a appliqué n'est nulle part |
+| 323.12 / 323.13 | le Turn Player **choisit** où un Showdown ou un Combat commence | un producteur pour `AwaitingKind::Showdown` |
+| 323.14 | un Showdown devient un Combat Showdown | l'état `Showdown Open`, que la 313.5 rend inatteignable |
+
+**Deux d'entre elles sont vides pour des raisons opposées, et la nuance décide de ce qu'on peut
+écrire** : la 323.7 (rappel) est écrite pour ce qu'elle peut constater parce que sa condition est
+**fausse** faute de producteur — rien ne change de contrôleur (189), rien ne peuple une
+`FacedownZone` — tandis que la 323.6 serait **vraie partout** faute de donnée, et retirerait le
+contrôle de tous les battlefields à chaque Cleanup. La première se laisse écrire, la seconde non.
+
+**Les 323.12 et 323.13 sont les premières sous-étapes qui DEMANDERONT quelque chose**, et le contrat
+tient : un Cleanup ne décide rien, il pose l'Outstanding Task et rend la main (task-07).
+
+Un écart assumé, écrit plutôt que subi : la 431.3.c exempte les points gagnés **après le premier**
+Burn Out d'une séquence, et `BurnOut` demande à **chaque** fois. La différence est un moment, jamais
+une issue — un premier Burn Out qui franchirait le seuil serait constaté par le Cleanup suivant — et
+la resserrer demanderait un compteur « combien de Burn Out d'affilée » sur le plateau que rien
+d'autre ne lirait.
 
 ### Ce qu'une relecture externe du tour a ajouté
 

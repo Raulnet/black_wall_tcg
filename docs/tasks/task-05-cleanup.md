@@ -3,6 +3,62 @@
 **Dépend de : 04 (les morts supposent les dégâts ; les Deathknell supposent les
 triggers). Débloque : 06.**
 
+> ## ✅ Livrée le 2026-08-15
+>
+> `Game/Cleanup/` porte la routine : `Cleanup::run()` (sous `becomesOutstanding()` et
+> `invokeSpecial()`), les **quatorze** sous-étapes de la 323 dans l'ordre du règlement,
+> le point fixe de la 322 avec un plafond qui **lève**, les Special Cleanups de la 324, et
+> `CleanupReport` pour la narration d'un pas. Détail et suites dans `.agent/roadmap.md`.
+>
+> ### Le ⚖️ a une réponse, et ce n'est pas celle que cette spec supposait
+>
+> **La 431.3.c.1 crée bel et bien une exception** : « *The player wins immediately, without
+> needing to wait for a cleanup to occur.* » Ce n'est pas un cas de bord — sans Combat, les
+> points ont une source unique (431.2.c) et **toute** fin de partie de ce moteur est une
+> suite de Burn Out, donc l'exception est le chemin de 100 % des parties terminées.
+> `BurnOut::forPlayer()` garde donc son appel direct en citant la règle ; `ScoreHolds` perd
+> le sien. La 195 est la seconde exception, déjà écrite (`Boardgame::concede()`).
+>
+> ### Trois choses trouvées en écrivant, qu'aucune relecture n'avait vues
+>
+> 1. **La table « Existant » et le docblock de `Cleanup` mal-numéraient la 323.** Ils
+>    donnaient 323.4 = perte de contrôle d'un battlefield et 323.5 = rappel ; le règlement
+>    met 323.4 = les déclenchements de mort et 323.5 = le Kill, et compte **quatorze**
+>    sous-étapes (323.1 à 323.14), pas dix. Le §1 ci-dessous garde sa liste d'origine — elle
+>    est le cadrage, pas la mesure.
+> 2. **La 317.2 n'insère pas des étapes « en plus », elle les insère À UNE PLACE.** 3c, 3d et
+>    3e viennent après 3b (le Kill) et avant 4. Soigner **après** avoir tué est ce qui fait
+>    qu'une unité à Lethal Damage meurt vraiment en fin de tour ; l'ordre inverse l'aurait
+>    sauvée, et aucun test de zone ne l'aurait vu.
+> 3. **Le Might ne peut pas être un champ du plateau**, et c'est la 142.4.b qui le dit avec
+>    son propre exemple (Frigid Touch réduit le Might, la mort suit) : la règle compare au
+>    Might **courant**, celui des couches 473-480. D'où `UnitMight`, une interface de `Game/`
+>    dont `RiftboundPrintedMight` est l'implémentation d'aujourd'hui et un `LayersResolver`
+>    celle de demain. Aucun snapshot ne change, aucune signature de `PlayCard` non plus.
+>
+> ### Mesuré
+>
+> | | avant | après |
+> |---|---|---|
+> | tests | 1199 | 1231 |
+> | cartes jouables (`RiftboundPlayableCardsTest`) | 11 | **12** (`Watchful Sentry`) |
+> | `effects:coverage` — refusées | 1143 | 1142 |
+> | `unemitted_event` | 161 | **135** |
+> | `unsupported_trigger` | 75 | 75 (les 26 cartes ont traversé et se sont fait refuser plus profond) |
+>
+> `permanent_killed` a gagné son émetteur — le Cleanup, sous-étape 323.4, **avant** le Kill
+> que la 808.1.d.2 exige. Il a fallu accepter `reference.role: self`, **uniquement** accolé à
+> `subject.object: self` (808.1.c : « *functionally short for "**When I** die"* »), sans quoi
+> l'émetteur n'aurait eu aucun auditeur.
+>
+> ### Hors périmètre, confirmé et nommé
+>
+> Le handler d'effet `kill` (428.1.a.1, 15 cartes) n'est **pas** écrit : les quinze disent
+> « *Kill a unit at a battlefield* », donc elles ciblent, et la 355.8 n'a aucun producteur —
+> ce serait un cinquième handler inatteignable. Les neuf sous-étapes de Combat/Showdown sont
+> nommées et vides, avec ce qui les débloque, dans `.agent/roadmap.md` (« Ce que la task-06
+> hérite du Cleanup »).
+
 ## Objectif
 
 Le Cleanup cesse d'être un traitement de fin de tour : il devient la routine centrale que
