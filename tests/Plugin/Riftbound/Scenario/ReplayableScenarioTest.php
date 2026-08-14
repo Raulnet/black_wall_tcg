@@ -9,6 +9,7 @@ use App\Core\Deck\Entity\DeckCard;
 use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\DeclaredMulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
@@ -246,6 +247,93 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
+     * **338.1.a / 359.3.c — a Reaction played inside the window, and the window that opens on top.**
+     *
+     * The scenario of the task-12 slice, and the only test in this repository that walks the whole
+     * FEPR loop twice over without a database. It is worth its length because no unit test can see
+     * what it sees: each of the two windows is *two* passes, and the pass counter of 339.1 has to
+     * restart when the Reaction lands — otherwise the first spell would resolve while nobody had
+     * answered the second.
+     *
+     * ```
+     * 338.1.a.7 Playing a Card or Activated Ability will create one or more Pending Items.
+     *           Return to Step 1: Finalize.
+     * 339.1     If all players have passed Priority in sequence WITHOUT ADDING ANY ITEMS to the
+     *           Chain, proceed to Step 4: Resolve.
+     * ```
+     *
+     * Three things the step list locks that nothing else does:
+     *
+     * | | |
+     * |---|---|
+     * | the counter restarts | five passes in total, not three — `Chain::push()` zeroes it |
+     * | resolution is LIFO | seat 1's Reaction resolves BEFORE seat 0's spell (340.1) |
+     * | the window reopens | 340.4 gives Priority back to the controller of the item underneath |
+     *
+     * **Seat 1 answers on seat 0's turn**, which is the point of `[Reaction]` (813.1.c.1) and the
+     * first time this engine does it: every other scenario in this family only ever asks the Turn
+     * Player. It is also why seat 1 can pay at all — its three runes were channelled on turn 2 and
+     * nothing has exhausted them since, the Awaken Phase readying only the Turn Player's cards.
+     */
+    private static function aReactionAnsweredInTheWindow(): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 0, 'action' => 'spell', 'energy' => 2],
+                ['seat' => 0, 'action' => ChainProcess::PASS_PRIORITY],
+                // 813.1.c.1 — on the opponent's turn, in a Closed State.
+                ['seat' => 1, 'action' => 'spell', 'energy' => 2],
+                ['seat' => 1, 'action' => ChainProcess::PASS_PRIORITY],
+                ['seat' => 0, 'action' => ChainProcess::PASS_PRIORITY],
+                ['seat' => 0, 'action' => ChainProcess::PASS_PRIORITY],
+                ['seat' => 1, 'action' => ChainProcess::PASS_PRIORITY],
+            ],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+                'T2 s1 [main] pass',
+                'T2 s1 [ending/ending_step] ending:effects',
+                'T2 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(3, 0),
+                // 359.3 — the spell lingers: this step arrives NOWHERE, unlike a unit's.
+                'T3 s0 [main] play:p0:main-0:7',
+                'T3 s0 [main] chain:pass_priority',
+                // 338.1.a — the second item, and 338.1.a.7 sends the process back to step 1.
+                'T3 s1 [main] play:p1:main-1:30',
+                'T3 s1 [main] chain:pass_priority',
+                'T3 s0 [main] chain:pass_priority',
+                // 340.1 — LIFO: the Reaction resolves first, and it is seat 1's.
+                'T3 s1 [main] chain:resolve',
+                // 340.4 — Priority goes back to the controller of the item underneath.
+                'T3 s0 [main] chain:pass_priority',
+                'T3 s1 [main] chain:pass_priority',
+                'T3 s0 [main] chain:resolve',
+            ],
+            expectedFacts: self::facts(
+                turn: 3,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // 359.3.d — the spell reached the Trash of its OWNER, and the Base did not
+                    // grow: a spell never becomes a Game Object, which is the whole difference
+                    // with `aUnitPlayedOnTheThirdTurn` right above.
+                    0 => self::seat(hand: 5, mainDeck: 33, runeDeck: 8, base: 4, exhausted: 2, trash: 1, channelled: true),
+                    1 => self::seat(hand: 4, mainDeck: 34, runeDeck: 9, base: 3, exhausted: 2, trash: 1, channelled: true),
+                ],
+            ),
+        );
+    }
+
+    /**
      * Rule 118 — nothing of a turn exists until the Setup Process is finished.
      *
      * No Mulligan policy means nobody was asked, setup stops at 116, and a scenario run over that
@@ -287,6 +375,7 @@ final class ReplayableScenarioTest extends TestCase
         yield 'the seed gives the first turn to seat 1' => [self::theSecondSeatLeadsOff()];
         yield 'a two-card Mulligan changes the cards and not the turn' => [self::afterATwoCardMulligan()];
         yield 'a unit is played on the third turn' => [self::aUnitPlayedOnTheThirdTurn()];
+        yield 'a reaction is answered inside the window' => [self::aReactionAnsweredInTheWindow()];
         yield 'nothing runs before rule 118' => [self::nothingRunsBeforeRule118()];
     }
 

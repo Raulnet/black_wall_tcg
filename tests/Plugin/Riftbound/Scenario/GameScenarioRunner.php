@@ -67,6 +67,15 @@ final class GameScenarioRunner
     /** Rule 353 — the intent that plays a card, as a scenario spells it. */
     private const PLAY = 'play';
 
+    /**
+     * Rule 351.2 — the same intent for a **Spell**, which is a different game entirely.
+     *
+     * 337.2 makes a Unit resolve on finalization; a Spell lingers (359.3) and 359.3.c opens the
+     * Reactions window. Two intents rather than one field on `play`, because what a scenario
+     * declares is what it is about, and "this one opens a window" is the whole subject here.
+     */
+    private const PLAY_SPELL = 'spell';
+
     public function run(GameScenario $scenario): ScenarioRun
     {
         [$deckOne, $deckTwo] = ($scenario->decks)();
@@ -111,6 +120,16 @@ final class GameScenarioRunner
             // asking afterwards would file the last step of a turn under the next one.
             $turn = $game->turnNumber();
 
+            // 339.1/340 — read BEFORE the turn's tasks, exactly as `RiftboundAdvanceSession` does
+            // and for the same reason (336): while a Chain exists the FEPR process holds the floor
+            // and `outstanding()` answers nothing. Without this the walk would stop dead at the end
+            // of a Reactions window, with everyone passed and nobody left to ask.
+            if ($this->chain()->readyToResolve($game)) {
+                $steps[] = self::identify($turn, $this->resolveChain($game));
+
+                continue;
+            }
+
             $task = $engine->outstanding($game);
             if ($task !== null) {
                 $steps[] = self::identify($turn, $engine->perform($game, $task));
@@ -137,9 +156,9 @@ final class GameScenarioRunner
     }
 
     /**
-     * The decisions a turn offers, and the seam every later slice hooks into: answering a Reaction
-     * or ordering triggers each add an arm here, and the `default` refuses loudly rather than
-     * letting a scenario declare an intent nothing carries out.
+     * The decisions a turn offers, and the seam every later slice hooks into: ordering triggers or
+     * choosing a target each add an arm here, and the `default` refuses loudly rather than letting
+     * a scenario declare an intent nothing carries out.
      *
      * @param array{seat: int, action: string, energy?: int} $intent
      */
@@ -147,12 +166,60 @@ final class GameScenarioRunner
     {
         return match ($intent['action']) {
             RiftboundTurnEngine::PASS => $engine->pass($game, $intent['seat']),
-            self::PLAY => $this->play($game, $intent),
+            self::PLAY => $this->play($game, $intent, ChainItemKind::Permanent),
+            self::PLAY_SPELL => $this->play($game, $intent, ChainItemKind::Spell),
+            // 338.1.b — the other half of the Reactions window, and the one that closes it.
+            ChainProcess::PASS_PRIORITY => $this->passPriority($game, $intent['seat']),
             default => throw new \RuntimeException(sprintf(
-                'No scenario intent carries out "%s"; a turn offers rule 305 and rule 353.',
+                'No scenario intent carries out "%s"; a turn offers rules 305, 353 and 338.1.',
                 $intent['action'],
             )),
         };
+    }
+
+    /**
+     * **338.1.b / 339** — the seat holding Priority passes, and the window moves on.
+     *
+     * It is a *decision* and lives here rather than beside `readyToResolve()` above: 339 makes
+     * passing a thing a player does, and a scenario that did not declare it would be a scenario
+     * whose Reactions window resolved itself.
+     */
+    private function passPriority(Boardgame $game, int $seat): TurnTaskOutcome
+    {
+        $this->chain()->passPriority($game, $seat);
+
+        return new TurnTaskOutcome(
+            actionId: ChainProcess::PASS_PRIORITY,
+            rule: '338.1.b',
+            seatIndex: $seat,
+            phase: $game->currentPhase(),
+            step: $game->currentStep(),
+        );
+    }
+
+    /**
+     * **340 / 359.3.d** — the newest Finalized item resolves, and nobody was asked.
+     *
+     * <a id="sans-effet"></a>
+     * **The effect is `null`, and that is `#cout-declare` again rather than a shortcut.** What a
+     * spell executes comes from its CardAst artifact, which this path deliberately cannot read. So
+     * a scenario asserts the *structure* of a resolution — the item leaves the Chain, the card
+     * reaches the Trash of its owner (359.3.d), the window below it reopens (340.4) — and the
+     * corpus reading is held up by `GameSessionPlaySpellTest`, which has a database.
+     */
+    private function resolveChain(Boardgame $game): TurnTaskOutcome
+    {
+        $item = $game->topChainItem() ?? throw new \RuntimeException('Rule 340.1: nothing to resolve.');
+
+        $this->playCard()->resolveTopItem($game, null);
+
+        return new TurnTaskOutcome(
+            actionId: 'chain:resolve',
+            rule: '359.3.d',
+            seatIndex: $item->controllerIndex,
+            phase: $game->currentPhase(),
+            step: $game->currentStep(),
+        );
     }
 
     /**
@@ -170,9 +237,20 @@ final class GameScenarioRunner
      * no Domain, so nothing here could say what colour a Recycle produces (164.2.b.1). A vanilla
      * unit of the corpus costs pure Energy, so nothing is lost.
      *
+     * <a id="kind"></a>
+     * **The kind is declared too, and it is the one thing a scenario cannot afford to get wrong.**
+     * 337.2 resolves a Permanent on finalization — one step, no window; 359.3 makes a Spell linger
+     * and 359.3.c opens the window. Reading it from the corpus is what the session path does
+     * (`RiftboundPlayableCards::kindOf()`); here the scenario says which game it is playing.
+     *
+     * **`isReaction` follows the kind and not the state of the board**, exactly as
+     * `RiftboundPlayCardAction::play()` does: a Spell played while a Chain exists is only legal
+     * because the card carries `[Reaction]` (338.1.a.2), and a scenario that derived the flag from
+     * "a Chain exists" would make `PlayCard::assertTiming()` unable to refuse anything.
+     *
      * @param array{seat: int, action: string, energy?: int} $intent
      */
-    private function play(Boardgame $game, array $intent): TurnTaskOutcome
+    private function play(Boardgame $game, array $intent, ChainItemKind $kind): TurnTaskOutcome
     {
         $seat = $intent['seat'];
         $player = $game->player($seat);
@@ -197,23 +275,37 @@ final class GameScenarioRunner
             throw new \RuntimeException(sprintf('Rule 358.2: seat %d cannot pay %d Energy.', $seat, $cost->energy));
         }
 
-        $play = new PlayCard(
-            new AddAbilities(),
-            new ChainProcess(),
-            new Cleanup(),
-            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel()),
-        );
-        $play->begin($game, $seat, $card->instanceId, ChainItemKind::Permanent, PlayLocation::base());
+        $isSpell = $kind === ChainItemKind::Spell;
+
+        $play = $this->playCard();
+        $play->begin($game, $seat, $card->instanceId, $kind, PlayLocation::base(), isReaction: $isSpell);
         $play->complete($game, $seat, $cost, $options[0]);
 
         return new TurnTaskOutcome(
             actionId: sprintf('%s:%s', self::PLAY, $card->instanceId),
-            // 359.2.c — what the step actually did: the Unit entered the Board exhausted.
-            rule: '359.2.c',
+            // Two rules and not one, because the step did two different things: 359.2.c put a Unit
+            // on the Board, while a Spell has arrived NOWHERE — it lingers, Finalized, and 359.3.c
+            // opens the window that the next step answers.
+            rule: $isSpell ? '359.3' : '359.2.c',
             seatIndex: $seat,
             phase: $game->currentPhase(),
             step: $game->currentStep(),
         );
+    }
+
+    private function playCard(): PlayCard
+    {
+        return new PlayCard(
+            new AddAbilities(),
+            $this->chain(),
+            new Cleanup(),
+            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel()),
+        );
+    }
+
+    private function chain(): ChainProcess
+    {
+        return new ChainProcess();
     }
 
     /**
