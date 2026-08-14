@@ -1,0 +1,182 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\GameSetup;
+
+use App\Core\Session\Exception\SessionActionRefusedException;
+use App\Plugin\Riftbound\Game\Boardgame;
+
+/**
+ * Ce qu'un siège a sous la main : sa Base, les cartes qu'il peut payer, et la liste d'actions que
+ * l'état de la Chain en tire.
+ *
+ * **Elle existe parce que la réponse a désormais deux moitiés et trois lecteurs.** Le plateau
+ * (429.2, 164.2) et la main (353) répondent chacun d'une partie de la 316.5.a, et la projection,
+ * le chemin humain et le journal veulent tous les trois exactement le même couple. `RiftboundBaseView`
+ * portait déjà cet argument pour la Base seule ; l'étendre était plus juste que de laisser chaque
+ * appelant assembler les deux à sa façon — deux assemblages divergent sur la question qu'un joueur
+ * remarque, une carte cliquable et refusée.
+ *
+ * Elle n'ajoute **aucune règle** : elle appelle les deux vues et l'énumérateur, dans cet ordre,
+ * une fois.
+ *
+ * <a id="hors-phase"></a>
+ * ## Pourquoi elle ne s'appelle plus `RiftboundMainPhaseView`
+ *
+ * Le nom était devenu faux, et il l'était déjà à moitié : **`of()` n'a jamais consulté la phase**.
+ * Elle lit une Base et une main, c'est-à-dire ce qu'un siège tient, ce qui ne dépend d'aucun moment
+ * du tour. Seule la traduction en actions en dépend, et c'est exactement la ligne que cette classe
+ * trace désormais :
+ *
+ * | Méthode | Quand | Règle |
+ * |---|---|---|
+ * | `of()` | toujours — l'offre est un fait, pas un moment | 316.5.a, 353 |
+ * | `legalActions()` / `assertLegal()` | Neutral Open, la Main Phase du joueur actif | 410.1, 316.5.b |
+ * | `reactionActions()` / `assertLegalReaction()` | Closed State, la fenêtre de la 359.3.c | 338.1, 813.1.c.1 |
+ *
+ * C'est **la vue de paiement indépendante de la phase** que `.agent/roadmap.md` nommait comme le
+ * seul obstacle à l'offre de Reaction : il ne manquait pas une règle, il manquait de séparer ces
+ * deux lignes. Le second couple filtre le premier au lieu d'énumérer de son côté, ce qui rend
+ * structurellement impossible qu'une carte soit payable en Main Phase et pas dans la fenêtre pour
+ * une raison autre que `[Reaction]`.
+ */
+final readonly class RiftboundSeatOffer
+{
+    public function __construct(
+        private RiftboundBaseView $baseView,
+        private RiftboundPlayableCards $playables,
+        private RiftboundTurnActions $actions,
+    ) {
+    }
+
+    /**
+     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>}
+     */
+    public function of(Boardgame $board, int $seatIndex): array
+    {
+        $base = $this->baseView->of($board, $seatIndex);
+
+        return ['base' => $base, 'plays' => $this->playables->of($board, $seatIndex, $base)];
+    }
+
+    /**
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     *
+     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
+     */
+    public function legalActions(array $offer): array
+    {
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        return $this->actions->forMainPhase($base, $offer['plays']);
+    }
+
+    /**
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     *
+     * @throws SessionActionRefusedException
+     */
+    public function assertLegal(string $actionId, array $offer): void
+    {
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        $this->actions->assertLegal($actionId, $base, $offer['plays']);
+    }
+
+    /**
+     * **813.1.c.1 / 309.1.a — ce que ce siège peut jouer alors que la Chain existe.**
+     *
+     * <a id="filtre"></a>
+     * Un **filtre** de `of()` et surtout pas une seconde énumération : la 813.3 dit que `[Reaction]`
+     * « *does not alter the function of any instruction… It is **only** Permission* », donc être
+     * jouable dans la fenêtre, c'est être jouable **et** porter le mot-clef. Rien de plus n'entre,
+     * rien d'autre ne sort — le coût se paie de la même façon (357, 444), depuis les mêmes sources
+     * (164.2), et une carte que la Main Phase refuserait n'a aucun chemin pour arriver ici.
+     *
+     * La 813.3.a le confirme depuis l'autre bout pour ce qui n'est pas offert : « *Playing **Units**
+     * with Reaction still has the inherent restrictions of playing Units without Reaction* ».
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     *
+     * @return list<RiftboundPlayableCard>
+     */
+    public function reactions(array $offer): array
+    {
+        return array_values(array_filter(
+            $offer['plays'],
+            static fn (RiftboundPlayableCard $play): bool => $play->isReaction,
+        ));
+    }
+
+    /**
+     * **338.1** — les deux gestes de l'étape Execute : jouer une Reaction, ou passer Priority.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     *
+     * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
+     */
+    public function reactionActions(array $offer): array
+    {
+        return $this->actions->forReactionWindow($this->reactions($offer));
+    }
+
+    /**
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     *
+     * @throws SessionActionRefusedException
+     */
+    public function assertLegalReaction(string $actionId, array $offer): void
+    {
+        $this->actions->assertLegalInReactionWindow($actionId, $this->reactions($offer));
+    }
+
+    /**
+     * **Le Smart Pass** (UX §45-46, arbitrage Raulnet du 2026-08-14) — la fenêtre s'ouvre-t-elle sur
+     * *rien* pour ce siège ?
+     *
+     * <a id="smart-pass"></a>
+     * ## Des alternatives vides ne sont pas une décision
+     *
+     * Quand la 359.3.c ouvre l'étape Execute pour un siège dont **aucune** carte ne porte
+     * `[Reaction]` payable, la seule chose que la 338.1 lui laisse est la 338.1.b : passer. Lui
+     * poser la question serait lui demander de choisir dans un ensemble à un élément — exactement ce
+     * que ce dépôt refuse déjà ailleurs (`PlayCard` `#un-pas` pour la 444 à solution unique,
+     * `RiftboundPlayableCard::location()` pour la 355.2). Le moteur passe donc **pour** lui : c'est
+     * un pas avec son snapshot, sans ligne de `session_decisions`, au même titre qu'une tâche
+     * imposée (`.agent/database.md` — « une tâche imposée par les règles n'y figure pas »).
+     *
+     * **Dès qu'UNE réponse existe, l'arrêt est total** : il n'y a pas de degré, pas de « la carte
+     * est mauvaise donc on passe ». Juger une réponse serait une stratégie, et une stratégie que
+     * rien ne mesure est ce que ce chantier refuse d'écrire en passant.
+     *
+     * <a id="pas-la-fenetre"></a>
+     * **Ce n'est pas « sauter la fenêtre »**, et la distinction se voit dans le journal : le pas
+     * existe, il est daté, il porte la 338.1.b, et le replay le rejoue. Ce qui disparaît est
+     * l'*attente*, pas l'*événement* — sans quoi la 339.1 ne pourrait plus compter les passes.
+     *
+     * <a id="hors-smart-pass"></a>
+     * ## Deux choses qu'il ne fait pas, nommées
+     *
+     * - **il ne regarde pas le contrôleur du siège.** « Humain ou machine » se lit dans
+     *   `game_session_seats` et pas sur un plateau ; l'appelant ajoute cette moitié. Un siège CPU a
+     *   déjà son répondeur nommé (`PassAlwaysPolicy`), et le laisser passer par là plutôt qu'ici est
+     *   ce qui garde sa ligne de journal ;
+     * - **il ne connaît pas la 444.** Un item Pending est un DEVOIR et non une fenêtre (337.1) : son
+     *   contrôleur doit répondre même si une seule façon de payer subsiste — et dans ce cas le
+     *   moteur ne pose déjà aucune question (`PlayCard` `#un-pas`). D'où la lecture de
+     *   `oldestPending()` ci-dessous, qui n'est pas une précaution mais la borne de la règle.
+     */
+    public function smartPasses(Boardgame $board, int $seatIndex): bool
+    {
+        // 309.1 puis 337.3 — la fenêtre de la 359.3.c, et elle seule : une Chain qui existe et dont
+        // plus rien n'attend d'être finalisé.
+        if ($board->chainIsEmpty() || $board->chain()->oldestPending() !== null) {
+            return false;
+        }
+
+        return $this->reactions($this->of($board, $seatIndex)) === [];
+    }
+}

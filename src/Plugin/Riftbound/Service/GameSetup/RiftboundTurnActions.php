@@ -11,8 +11,13 @@ use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 
 /**
- * Les actions qu'une phase du tour ouvre à un siège — le pendant de `RiftboundMulliganActions`
- * pour la seule attente que le tour produise aujourd'hui, la 410.1.
+ * Les actions qu'un tour ouvre à un siège — le pendant de `RiftboundMulliganActions` pour les
+ * **deux** attentes que le tour produit : la 410.1 (`forMainPhase()`) et la fenêtre de Reactions de
+ * la 359.3.c (`forReactionWindow()`, `#fenetre`).
+ *
+ * Deux énumérations et un seul vocabulaire d'identifiants : `play:{id}` désigne le même geste dans
+ * l'une et dans l'autre, parce que c'est le même Process of Play (338.1.a.4). Ce qui change est la
+ * **règle citée** et la liste des cartes, jamais la forme de l'action.
  *
  * **La liste s'allonge par le bas, et elle vient de le faire une troisième fois.** La Main Phase
  * (316.5) n'a aucune structure définie : un joueur y prend autant d'actions discrétionnaires qu'il
@@ -149,27 +154,89 @@ final readonly class RiftboundTurnActions
     /**
      * **338.1 / 359.3.c** — ce que le siège prioritaire peut faire pendant la fenêtre de Reactions.
      *
-     * La 338.1 en offre deux : jouer une carte ou une capacité légalement timée, ou passer
-     * Priority. **Seule la seconde est ici**, et l'absence de la première est mesurée plutôt que
-     * choisie — une carte n'est légalement timée en Closed State que si elle porte `[Reaction]`
-     * (813.1.c.1), et la liste des sorts jouables du corpus en contient bien
-     * (`Premonition`, `Consult the Past`). Elles ne sont pas offertes parce que la fenêtre demande
-     * de repayer un coût depuis un état Closed, ce que `RiftboundMainPhaseView` ne construit que
-     * pour la Main Phase — nommé dans `.agent/roadmap.md`, pas oublié.
+     * <a id="fenetre"></a>
+     * ## Les deux gestes de la 338.1, et l'ordre inverse de celui de la Main Phase
+     *
+     * ```
+     * 338.1.a. Play a Card or Activated Ability that is legally timed.
+     * 338.1.b. Pass Priority
+     * ```
+     *
+     * Les deux sont ici depuis la task-12. La première l'est **filtrée par la 813.1.c.1** — « *This
+     * can be played during Closed States on any player's turn* » — et le filtre vit une couche plus
+     * haut (`RiftboundSeatOffer` `#filtre`) parce que c'est une question de corpus. Ce qui reste
+     * dehors est nommé : les **capacités activées** de la 338.1.a, faute d'une carte du corpus dont
+     * l'artefact en porte une d'exécutable, et les exceptions de la 338.1.a.3, qu'aucun effet ne
+     * crée.
+     *
+     * **`pass` reste en tête, et ce n'est pas le même argument qu'en Main Phase.** Là-bas c'est la
+     * stabilité du journal ; ici c'est que passer est le seul geste **toujours** ouvert : la 339
+     * fait de la passe la sortie garantie de la fenêtre, et une liste dont la première entrée
+     * dépendrait de la main rendrait deux fenêtres incomparables.
      *
      * `chain:pass_priority` et non `pass` : ce sont deux règles différentes, ce que
      * `ChainProcess::PASS_PRIORITY` dit depuis la task-02 — l'une finit une phase (305), l'autre
      * rend la parole à l'adversaire (339).
      *
-     * @return non-empty-list<array{id: string, type: string, rule: string}>
+     * `play:{id}` et non un troisième préfixe : jouer une Reaction **est** le Process of Play
+     * (338.1.a.4 : « *following the steps of playing a card* »), pas un geste voisin. Un préfixe de
+     * plus aurait fait croire à l'écran, au journal et au moteur qu'il y a deux façons de jouer
+     * une carte.
+     *
+     * @param list<RiftboundPlayableCard> $reactions 813.1.c.1 — celles que l'état Closed autorise
+     *
+     * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
      */
-    public function forReactionWindow(): array
+    public function forReactionWindow(array $reactions = []): array
     {
-        return [[
+        $actions = [[
             'id' => ChainProcess::PASS_PRIORITY,
             'type' => AwaitingKind::Reaction->value,
             'rule' => '338.1.b',
         ]];
+
+        foreach ($reactions as $play) {
+            $actions[] = [
+                'id' => self::playActionId($play->instanceId),
+                'type' => AwaitingKind::Reaction->value,
+                // 338.1.a et non 353 : c'est le même Process of Play, offert par une autre règle.
+                // L'écran affiche ce numéro dans sa puce `.rb-ruleref`, et « 353 » y dirait que la
+                // Main Phase autorise ce clic, ce qui est faux en Closed State.
+                'rule' => '338.1.a',
+                'instanceId' => $play->instanceId,
+                'cardId' => $play->cardId,
+            ];
+        }
+
+        return $actions;
+    }
+
+    /**
+     * Vérifie qu'un identifiant figure dans l'énumération de la fenêtre — même stance
+     * qu'`assertLegal()` : appartenance, pas revalidation.
+     *
+     * Le refus cite la **338.1** et non la 316.5.a, parce que ce n'est pas la Main Phase qui
+     * refuse : la carte peut être parfaitement jouable et simplement ne pas porter `[Reaction]`,
+     * auquel cas c'est la 338.1.a.2 qui la refuse — et `PlayCard::assertTiming()` le redit avec le
+     * code `not_a_reaction` pour qui contournerait cette liste.
+     *
+     * @param list<RiftboundPlayableCard> $reactions
+     *
+     * @throws SessionActionRefusedException
+     */
+    public function assertLegalInReactionWindow(string $actionId, array $reactions = []): void
+    {
+        foreach ($this->forReactionWindow($reactions) as $action) {
+            if ($action['id'] === $actionId) {
+                return;
+            }
+        }
+
+        throw new SessionActionRefusedException(
+            sprintf('"%s" is not a legal action while a Chain is resolving.', $actionId),
+            '338.1',
+            RefusalCode::ActionNotOffered->value,
+        );
     }
 
     public static function playActionId(string $instanceId): string

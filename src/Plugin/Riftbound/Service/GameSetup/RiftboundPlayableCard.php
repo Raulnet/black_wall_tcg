@@ -32,6 +32,8 @@ final readonly class RiftboundPlayableCard
      *                                               ou `null` quand elle n'a rien à exécuter — une
      *                                               unité sans capacité, dont la « résolution » est
      *                                               d'entrer sur le plateau (359.2.c)
+     * @param bool $isReaction 813.1.c.1 — la carte porte `[Reaction]`, donc un état Closed
+     *                         l'autorise (`RiftboundEffectCompiler::isReaction()` `#reaction`)
      */
     public function __construct(
         public string $instanceId,
@@ -41,6 +43,7 @@ final readonly class RiftboundPlayableCard
         public ChainItemKind $kind,
         public array $options,
         public ?CompiledEffect $effect = null,
+        public bool $isReaction = false,
     ) {
     }
 

@@ -36,6 +36,21 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * peut agir, l'état est Closed et l'adversaire n'a pas Priority (312.1.b) — c'est une **Decision
  * Request** posée au joueur qui joue la carte, et la spec de la tranche la distingue explicitement
  * d'une fenêtre.
+ *
+ * <a id="reaction"></a>
+ * ## Le même `play()` dans la fenêtre de Reactions, et c'est le point
+ *
+ * Depuis la task-12, une carte `[Reaction]` jouée pendant un Closed State passe par **cette
+ * méthode-ci**, sans branche : la 338.1.a.4 le dit mot pour mot — « *The Card or Activated Ability
+ * will be added to the chain as a Pending Item, **following the steps of playing a card*** ». Le
+ * tableau ci-dessus vaut donc tel quel dans la fenêtre, paiement compris (444 y pose la même
+ * Decision Request), et la seule différence tient dans un booléen que la carte porte : `isReaction`,
+ * lu par `PlayCard::assertTiming()` pour la 338.1.a.2.
+ *
+ * Ce qui change en revanche est ce qui suit la finalisation : la 338.1.a.7 renvoie à l'étape 1, donc
+ * la 337.4 accorde Priority au contrôleur du **nouvel** item et une **seconde** fenêtre s'ouvre
+ * au-dessus de la première. Rien ici ne l'organise — c'est `ChainProcess::finalize()` qui le fait,
+ * et le compteur de passes de la 339.1 repart de zéro parce que `Chain::push()` le remet à zéro.
  */
 final readonly class RiftboundPlayCardAction
 {
@@ -45,7 +60,6 @@ final readonly class RiftboundPlayCardAction
         private PlayCard $playCard,
         private ChainProcess $chain,
         private RiftboundEffectCompiler $effects,
-        private RiftboundTurnActions $actions,
     ) {
     }
 
@@ -80,6 +94,11 @@ final readonly class RiftboundPlayCardAction
             $playable->instanceId,
             $playable->kind,
             $playable->location(),
+            // 338.1.a.2 / 813.1.c.1 — la permission de la carte, et jamais l'état du plateau. Lire
+            // « une Chain existe » ici rendrait TOUTE carte légalement timée en Closed State, ce
+            // qui est exactement le refus que `PlayCard::assertTiming()` doit pouvoir prononcer.
+            // En Neutral Open la valeur ne change rien : la 338.1.a.2 ne s'y applique pas.
+            $playable->isReaction,
         );
 
         if ($playable->needsAPaymentDecision()) {
@@ -152,22 +171,6 @@ final readonly class RiftboundPlayCardAction
     public function readyToResolve(Boardgame $board): bool
     {
         return $this->chain->readyToResolve($board);
-    }
-
-    /**
-     * **338.1 / 359.3.c** — les actions ouvertes pendant la fenêtre de Reactions.
-     *
-     * Servie d'ici et pas depuis la projection ou l'orchestrateur, pour deux raisons qui vont
-     * ensemble : c'est cette classe qui possède les opérations de Chain (`passPriority()`,
-     * `resolve()`), et ses deux lecteurs frôlaient déjà les dix dépendances que
-     * `.agent/conventions.md` fixe — un onzième constructeur aurait payé en clarté ce qu'une
-     * délégation d'une ligne règle.
-     *
-     * @return non-empty-list<array{id: string, type: string, rule: string}>
-     */
-    public function reactionActions(): array
-    {
-        return $this->actions->forReactionWindow();
     }
 
     /**

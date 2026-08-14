@@ -102,6 +102,67 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * **813.1.c.1 — la permission que la compilation ignore et que le timing lit.**
+     *
+     * Les deux lectures portent sur le même mot-clef et ne servent pas à la même chose : `compile()`
+     * l'ignore parce qu'il n'ajoute rien à la résolution (813.3), `isReaction()` le demande parce
+     * qu'il décide de *quand* la carte peut être jouée. Le test les tient ensemble, ce qui est le
+     * seul endroit où la cohabitation est vérifiable — les séparer laisserait un jour l'un des deux
+     * lire une autre chaîne.
+     */
+    public function test_the_reaction_keyword_is_ignored_by_compilation_and_read_by_timing(): void
+    {
+        $this->artifact('react', [
+            ['kind' => 'keyword', 'keywordId' => 'reaction', 'value' => null],
+            $this->spellEffect($this->action('draw', 1)),
+        ]);
+        // La même carte sans le mot-clef : le seul écart est la permission.
+        $this->artifact('plain-spell', [$this->spellEffect($this->action('draw', 1))]);
+
+        $compiler = $this->compiler();
+
+        self::assertTrue($compiler->isReaction('react'), '813.1.c.1');
+        self::assertFalse($compiler->isReaction('plain-spell'), 'aucun mot-clef, aucune permission');
+
+        // 813.3 — « It is only Permission » : la compilation rend exactement la même chose.
+        self::assertEquals(
+            $compiler->compile('plain-spell')->effect,
+            $compiler->compile('react')->effect,
+            '813.3 : la permission ne change rien à ce qui s’exécute',
+        );
+    }
+
+    /**
+     * **Un autre mot-clef permissif ne donne PAS la permission de la 813.**
+     *
+     * `[Action]` (806.1) est lui aussi ignoré par la compilation et autorise à jouer « *during
+     * showdowns on any player's turn* » — ce qui n'est pas un Closed State. Les confondre reviendrait
+     * à ouvrir la fenêtre de la 359.3.c à des cartes que la 338.1.a.2 refuse, et c'est exactement le
+     * genre de rapprochement que le tableau `#permissifs` existe pour empêcher.
+     */
+    public function test_another_permissive_keyword_does_not_grant_reaction(): void
+    {
+        $this->artifact('act', [
+            ['kind' => 'keyword', 'keywordId' => 'action', 'value' => null],
+            $this->spellEffect($this->action('draw', 1)),
+        ]);
+
+        self::assertTrue($this->compiler()->compile('act')->isExecutable, '806.1 : ignoré, donc jouable');
+        self::assertFalse($this->compiler()->isReaction('act'), '806.1 n’est pas 813.1.c.1');
+    }
+
+    /**
+     * Un artefact absent ne donne aucune permission — même stance que partout (`#reaction`).
+     *
+     * Le cas est réel et pas théorique : les artefacts sont gitignorés, donc une copie fraîche du
+     * dépôt n'en a aucun. Répondre `true` par défaut ferait jouer n'importe quoi en état Closed.
+     */
+    public function test_a_missing_artifact_grants_no_reaction(): void
+    {
+        self::assertFalse($this->compiler()->isReaction('nothing-on-disk'));
+    }
+
+    /**
      * **`quick_draw` est le contre-exemple qui fixe le critère.** La 819.1 en fait un mot-clef
      * Permissive *et* un Triggered Ability keyword : « marqué Permissive » aurait été le mauvais
      * critère, « n'ajoute rien à la résolution » est le bon.

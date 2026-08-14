@@ -66,10 +66,20 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 final readonly class RiftboundEffectCompiler
 {
     /**
+     * 813 — le mot-clef qui décide de ce qu'un état Closed autorise (`isReaction()`).
+     *
+     * Nommé plutôt que répété : il est à la fois **ignoré** par la compilation (813.3 : « *It is
+     * only Permission* », donc rien à exécuter) et **lu** par le Process of Play (813.1.c.1, donc
+     * tout ce qui décide du timing). Les deux lectures portent sur la même chaîne, et deux
+     * littéraux finiraient par diverger d'une lettre.
+     */
+    public const REACTION_KEYWORD = 'reaction';
+
+    /**
      * Voir `#permissifs`. Trois valeurs, chacune avec la règle qui la justifie, et le critère écrit
      * à côté pour qu'une quatrième ne s'ajoute pas par ressemblance.
      */
-    private const IGNORED_KEYWORDS = ['action', 'reaction', 'hidden'];
+    private const IGNORED_KEYWORDS = ['action', self::REACTION_KEYWORD, 'hidden'];
 
     /**
      * 383 — le seul `reference.role` que ce moteur sache comparer : « l'événement est-il arrivé au
@@ -175,6 +185,43 @@ final readonly class RiftboundEffectCompiler
         }
 
         return EffectCompilation::executable($steps === [] ? null : new CompiledEffect($steps));
+    }
+
+    /**
+     * **813.1.c.1 — cette carte peut-elle être jouée pendant un Closed State ?**
+     *
+     * <a id="reaction"></a>
+     * ## Le seul mot-clef que ce compilateur lise DEUX fois
+     *
+     * `[Reaction]` est ignoré par `compile()` parce qu'il n'ajoute rien à la résolution (813.3 :
+     * « *It is only Permission* », `#permissifs`) — et c'est **exactement** ce qui le rend lisible
+     * ici sans risque : une permission ne se compile pas, elle se demande. La 813.1.c.1 la donne
+     * mot pour mot : « *On Cards: "This can be played during Closed States on any player's turn."* »
+     *
+     * **Ce n'est pas la 338.1.a.2 entière, et l'écart est nommé.** La règle légitime aussi une carte
+     * « *that will have Reaction when played under appropriate circumstances* » — c'est la 811.6,
+     * une carte cachée qui gagne `[Reaction]` en étant jouée depuis sa face cachée. Rien ne peuple
+     * la `FacedownZone` (`.agent/roadmap.md`), donc ce cas ne peut pas se produire ; le jour où il
+     * le pourra, c'est ici qu'il s'ajoutera et non dans un second lecteur.
+     *
+     * **Un artefact absent répond `false`**, même stance que partout : une carte dont on ignore ce
+     * qu'elle porte n'obtient pas une permission par défaut. Offrir *moins* que la règle est sûr ;
+     * offrir une permission qu'on n'a pas lue serait faux.
+     */
+    public function isReaction(string $cardId): bool
+    {
+        $artifact = $this->ast->read($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (is_array($ability)
+                && ($ability['kind'] ?? null) === 'keyword'
+                && ($ability['keywordId'] ?? null) === self::REACTION_KEYWORD
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

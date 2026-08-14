@@ -173,6 +173,11 @@ final readonly class RiftboundPlayableCards
                 kind: $kind,
                 options: $options,
                 effect: $compilation->effect,
+                // 813.1.c.1 — porté par la carte offerte plutôt que redemandé au corpus par
+                // chaque lecteur : trois d'entre eux posent la question (l'énumération de la
+                // fenêtre, le Process of Play qui vérifie le timing, le journal), et c'est
+                // exactement le raisonnement qui fait déjà vivre `cost` et `options` ici.
+                isReaction: $this->effects->isReaction((string) $card['cardId']),
             );
         }
 

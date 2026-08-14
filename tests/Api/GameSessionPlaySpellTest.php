@@ -66,7 +66,19 @@ final class GameSessionPlaySpellTest extends WebTestCase
     /** `Abandon` — un sort que ce moteur ne sait PAS exécuter : il contre, et il Predict. */
     private const UNPLAYABLE_SPELL = 'unl-131-219';
 
+    /**
+     * `Progress Day` — 6 Energy + 1 Power Mind, « Draw 4 », et **aucun mot-clef**.
+     *
+     * C'est le troisième sort jouable du corpus, et le seul des trois qui ne porte pas
+     * `[Reaction]` : il est donc la contre-épreuve exacte de la 338.1.a.2 — jouable en Main Phase,
+     * refusé en état Closed, sans qu'aucune autre différence n'intervienne.
+     */
+    private const VANILLA_SPELL = 'ogn-114-298';
+
     private const FURY_RUNE = 'ogn-007-298';
+
+    /** `Progress Day` demande 1 Power **Mind** (163.2.a), qu'une rune Fury ne produit pas. */
+    private const MIND_RUNE = 'ogn-089-298';
 
     /** @var list<int> */
     private array $sessionIds = [];
@@ -100,7 +112,10 @@ final class GameSessionPlaySpellTest extends WebTestCase
         self::assertSame(
             [ChainProcess::PASS_PRIORITY],
             array_column($projection['legalActions'], 'id'),
-            'rule 338.1 : passer est le seul geste que ce moteur offre ici',
+            // 338.1 en offre deux depuis la task-12, et c'est bien la MAIN qui n'en offre qu'un ici :
+            // les quatre runes viennent de payer le sort, donc plus rien n'est payable. Les tests
+            // qui exercent l'autre geste montent le plateau pour ça (`board()` `#runes`).
+            'rule 338.1 : rien de payable, donc passer est tout ce qui reste',
         );
 
         // Pas 2 — 338.1.b puis 339.2 : chaque siège passe, l'un après l'autre.
@@ -209,6 +224,16 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * Pending » là où la règle dit « une Chain existe », et les deux réponses ne divergent qu'avec
      * un sort, qui reste Finalized sur la Chain pendant la fenêtre. Un tour qui avancerait là
      * franchirait une phase en plein état Closed sans que rien ne plante.
+     *
+     * <a id="smart-pass"></a>
+     * **Ce test asserait `advance === false`, et le Smart Pass l'a rendu faux sans rien casser.**
+     * Depuis la task-12, un pas RESTE au moteur ici — mais ce n'est pas une tâche du tour, c'est la
+     * passe que la 338.1.b fait à la place d'un siège qui n'a rien à répondre : les quatre runes de
+     * seat 0 sont épuisées par le sort qu'il vient de jouer, et sa seule carte en main
+     * (`Abandon`) n'est de toute façon pas exécutable. Le test vérifie donc ce qu'il a toujours
+     * voulu vérifier, et le vérifie **mieux** : le pas qui revient est la 338.1.b et non une tâche
+     * de tour, et la phase n'a pas bougé. Un moteur qui franchirait une phase en état Closed
+     * rendrait ici `ending:effects` au lieu de `chain:pass_priority`.
      */
     public function test_the_turn_takes_no_task_while_a_spell_waits_on_the_chain(): void
     {
@@ -217,9 +242,191 @@ final class GameSessionPlaySpellTest extends WebTestCase
         $this->act($client, $sessionId, 'play:p0:' . self::SPELL . ':0');
 
         $projection = $this->projection($client, $sessionId);
-
-        self::assertFalse($projection['advance'], 'rule 336 : le moteur n’a rien à faire, on attend un siège');
         self::assertSame('main', $projection['turn']['phase'], 'la phase n’a pas bougé');
+        self::assertTrue($projection['advance'], 'le Smart Pass, et pas une tâche de tour');
+
+        $step = $this->advance($client, $sessionId);
+
+        self::assertSame(ChainProcess::PASS_PRIORITY, $step['actionId'], 'rule 338.1.b, pas la 315-317');
+        self::assertSame('338.1.b', $step['rule']);
+        self::assertNull($step['decidedBy'], 'aucune stratégie n’a répondu : le moteur a passé');
+        self::assertSame(
+            'main',
+            $this->projection($client, $sessionId)['turn']['phase'],
+            'rule 336 : aucune phase n’est franchie en état Closed',
+        );
+    }
+
+    /**
+     * **§45-46 — le Smart Pass ne s'applique QUE si le siège n'a aucune réponse.**
+     *
+     * Le contre-épreuve du test précédent, et la moitié qui empêche le Smart Pass de dévorer la
+     * fenêtre : seat 0 garde ici une rune de plus qu'il ne lui en faut, donc `Consult the Past` (la
+     * seconde copie, `[Reaction]`) est payable pendant la fenêtre. Le moteur n'a alors **rien** à
+     * faire seul — l'arrêt est total dès qu'une réponse existe (RFT-UX-007/008).
+     */
+    public function test_a_seat_with_a_payable_reaction_still_gets_its_window(): void
+    {
+        [$client, $sessionId] = $this->game(runes: 8, spare: true);
+        $client->loginUser($this->users[0]);
+        $this->act($client, $sessionId, 'play:p0:' . self::SPELL . ':0');
+
+        $projection = $this->projection($client, $sessionId);
+
+        self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind']);
+        self::assertFalse($projection['advance'], 'une réponse existe : le moteur ne décide pas');
+        self::assertSame(
+            [ChainProcess::PASS_PRIORITY, 'play:p0:' . self::SPELL . ':1'],
+            array_column($projection['legalActions'], 'id'),
+            'rule 338.1 : passer, ou jouer la Reaction que la 813.1.c.1 autorise',
+        );
+    }
+
+    /**
+     * **338.1.a / 813.1.c.1 — une Reaction jouée dans la fenêtre, et la FEPR reprend au début.**
+     *
+     * C'est le comportement que la task-12 devait débloquer, et il tient en une phrase de la
+     * 338.1.a.7 : « *Playing a Card or Activated Ability will create one or more Pending Items.
+     * **Return to Step 1: Finalize.*** » La Chain porte donc deux items, une **seconde** fenêtre
+     * s'ouvre au-dessus de la première, et le compteur de passes de la 339.1 est reparti de zéro —
+     * sans quoi le premier sort résoudrait alors que personne n'a répondu à la Reaction.
+     *
+     * Les deux résolutions sont **LIFO** (340.1) : la Reaction résout avant le sort qu'elle a
+     * interrompu, ce que les comptes de main disent sans ambiguïté (2 puis 2 encore).
+     */
+    public function test_a_reaction_played_in_the_window_opens_a_second_one_and_resolves_first(): void
+    {
+        [$client, $sessionId] = $this->game(runes: 8, spare: true);
+        $client->loginUser($this->users[0]);
+
+        $this->act($client, $sessionId, 'play:p0:' . self::SPELL . ':0');
+        // 338.1.a — la seconde copie, jouée depuis un état Closed parce qu'elle porte `[Reaction]`.
+        $this->act($client, $sessionId, 'play:p0:' . self::SPELL . ':1');
+
+        $projection = $this->projection($client, $sessionId);
+        self::assertCount(2, $projection['chain']['items'], 'rule 338.1.a.4 : un item de plus');
+        self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind'], 'rule 338.1.a.7');
+        self::assertSame(0, $projection['awaiting']['seat'], 'rule 337.4 : le contrôleur du nouvel item');
+
+        // 339.1 — les deux sièges passent, et le compteur repart bien de zéro : deux passes de plus
+        // sont nécessaires, pas une.
+        $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
+        $client->loginUser($this->users[1]);
+        $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
+
+        // 340.1 — LIFO : la Reaction résout la première.
+        $step = $this->advance($client, $sessionId);
+        self::assertSame('359.3.d', $step['rule']);
+        self::assertSame(['draw'], $step['detail']['steps']);
+
+        $projection = $this->projection($client, $sessionId);
+        self::assertCount(1, $projection['chain']['items'], 'le premier sort attend toujours');
+        self::assertSame(0, $projection['awaiting']['seat'], 'rule 340.4 : au contrôleur du suivant');
+
+        $client->loginUser($this->users[0]);
+        $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
+        $client->loginUser($this->users[1]);
+        $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
+        $this->advance($client, $sessionId);
+
+        $client->loginUser($this->users[0]);
+        $projection = $this->projection($client, $sessionId);
+
+        self::assertSame([], $projection['chain']['items'], 'rule 340.2 : la Chain est vide');
+        self::assertSame(2, $this->seat($projection, 0)['trashCount'], 'rule 359.3.d : les deux au Trash');
+        // Trois cartes en main au départ, deux jouées, deux fois « Draw 2 ».
+        self::assertCount(5, $projection['seats'][0]['hand'], 'rule 413, deux fois');
+    }
+
+    /**
+     * **Les deux natures de passe dans la même partie, et le journal les distingue.**
+     *
+     * Le siège 0 (humain) joue son sort et n'a plus rien : le moteur passe **pour** lui, sans ligne
+     * de journal — des alternatives vides ne sont pas une décision. Le siège 1 (CPU) tient au
+     * contraire une Reaction parfaitement payable, et il passe quand même : là, c'est une décision,
+     * `pass_always` l'a prise, et `alternatives` porte ce qu'il a décliné.
+     *
+     * <a id="deux-moities"></a>
+     * **C'est la deuxième moitié qui compte pour la roadmap** : « une machine ne joue pas de carte,
+     * mais elle répond à celles qu'on lui joue ». Tant que la fenêtre n'offrait que le Pass, ce
+     * journal ne pouvait pas faire la différence entre « il n'avait pas le choix » et « il a choisi
+     * de ne rien faire ». Il le peut maintenant, et c'est ce qui rendra la première mesure de
+     * comportement CPU lisible.
+     */
+    public function test_the_engine_passes_for_a_human_with_nothing_and_the_cpu_declines_out_loud(): void
+    {
+        [$client, $sessionId] = $this->game(cpuOpponent: true);
+        $client->loginUser($this->users[0]);
+
+        $this->act($client, $sessionId, 'play:p0:' . self::SPELL . ':0');
+
+        // §45-46 — le Smart Pass : seat 0 a dépensé ses quatre runes, rien n'est payable.
+        $smart = $this->advance($client, $sessionId);
+        self::assertSame(ChainProcess::PASS_PRIORITY, $smart['actionId']);
+        self::assertNull($smart['decidedBy'], 'personne n’a décidé : le moteur a passé');
+
+        // 338.1.b — seat 1 tient Priority, et lui a le choix.
+        $cpu = $this->advance($client, $sessionId);
+        self::assertSame(ChainProcess::PASS_PRIORITY, $cpu['actionId']);
+        self::assertSame('pass_always', $cpu['decidedBy'], 'une politique nommée a répondu');
+
+        $client->request('GET', sprintf('/api/sessions/%d/journal', $sessionId));
+        self::assertResponseIsSuccessful();
+        $journal = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['data'];
+
+        // Deux lignes seulement : le jeu du sort, et la passe du CPU. Le Smart Pass n'en laisse
+        // aucune, exactement comme une tâche imposée (`.agent/database.md`).
+        self::assertSame(
+            ['play:p0:' . self::SPELL . ':0', ChainProcess::PASS_PRIORITY],
+            array_column($journal, 'actionId'),
+        );
+        self::assertSame(
+            [ChainProcess::PASS_PRIORITY, 'play:p1:' . self::SPELL . ':0'],
+            array_column($journal[1]['alternatives'], 'id'),
+            'rule 338.1 : ce que la machine a décliné, et non « il n’y avait que ça »',
+        );
+    }
+
+    /**
+     * **338.1.a.2 — une carte SANS `[Reaction]` reste refusée, et par son nom.**
+     *
+     * `Progress Day` est un sort du corpus que ce moteur sait parfaitement jouer et qui ne porte
+     * aucun mot-clef : en Main Phase il est offert, en Closed State il ne l'est plus. Le refus est
+     * `action_not_offered` parce que c'est la liste qui l'écarte en premier — et
+     * `PlayCard::assertTiming()` tient le second verrou (`not_a_reaction`) pour qui la contournerait.
+     */
+    public function test_a_card_without_reaction_cannot_be_played_in_the_window(): void
+    {
+        [$client, $sessionId] = $this->game(runes: 12, spare: true, vanillaSpell: true);
+        $client->loginUser($this->users[0]);
+
+        $projection = $this->projection($client, $sessionId);
+        self::assertContains(
+            'play:p0:' . self::VANILLA_SPELL . ':0',
+            array_column($projection['legalActions'], 'id'),
+            'rule 353 : elle est bien jouable en Main Phase',
+        );
+
+        $this->act($client, $sessionId, 'play:p0:' . self::SPELL . ':0');
+
+        $projection = $this->projection($client, $sessionId);
+        self::assertNotContains(
+            'play:p0:' . self::VANILLA_SPELL . ':0',
+            array_column($projection['legalActions'], 'id'),
+            'rule 309.1.a : sans `[Reaction]`, pas en état Closed',
+        );
+
+        $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
+            'seq' => $projection['seq'],
+            'actionId' => 'play:p0:' . self::VANILLA_SPELL . ':0',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        $error = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['error'];
+        self::assertSame('action_not_offered', $error['code']);
+        // `rule` et non le message : le code dit CE QUI n'allait pas, la règle dit QUI a refusé
+        // (`RefusalCode` `#codes`), et c'est la 338.1 — pas la 316.5.a de la Main Phase.
+        self::assertSame('338.1', $error['rule']);
     }
 
     protected function tearDown(): void
@@ -268,6 +475,25 @@ final class GameSessionPlaySpellTest extends WebTestCase
     }
 
     /**
+     * Un pas du moteur — `seq` compris, le garde de concurrence valant pour `/advance` comme pour
+     * `/action`.
+     *
+     * @return array<string, mixed>
+     */
+    private function advance(KernelBrowser $client, int $sessionId): array
+    {
+        $client->jsonRequest('POST', sprintf('/api/sessions/%d/advance', $sessionId), [
+            'seq' => $this->projection($client, $sessionId)['seq'],
+        ]);
+        self::assertResponseIsSuccessful();
+
+        $body = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertNotNull($body['data']['step'], 'un pas était annoncé');
+
+        return $body['data']['step'];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function projection(KernelBrowser $client, int $sessionId): array
@@ -280,10 +506,21 @@ final class GameSessionPlaySpellTest extends WebTestCase
     }
 
     /**
+     * @param int  $runes        combien de runes Fury la Base de seat 0 porte, prêtes
+     * @param bool $spare        une **seconde** copie de `Consult the Past` en main, la Reaction
+     *                           que la fenêtre offrira
+     * @param bool $vanillaSpell `Progress Day` en main, plus une rune Mind pour son Power
+     * @param bool $cpuOpponent  le siège 1 est tenu par une machine, qui répondra sans qu'on le lui
+     *                           demande — sinon les deux sièges sont humains (voir `#corpus`)
+     *
      * @return array{KernelBrowser, int}
      */
-    private function game(): array
-    {
+    private function game(
+        int $runes = 4,
+        bool $spare = false,
+        bool $vanillaSpell = false,
+        bool $cpuOpponent = false,
+    ): array {
         $client = static::createClient();
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         \assert($entityManager instanceof EntityManagerInterface);
@@ -302,7 +539,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
             $this->users[] = $user;
         }
 
-        $board = $this->board();
+        $board = $this->board($runes, $spare, $vanillaSpell, $cpuOpponent);
 
         $session = (new GameSession())
             ->setGame($this->riftbound())
@@ -312,7 +549,16 @@ final class GameSessionPlaySpellTest extends WebTestCase
         ;
 
         foreach ([0, 1] as $position) {
-            $seat = (new GameSessionSeat())->setPosition($position)->setController(SeatController::Human);
+            $seat = (new GameSessionSeat())->setPosition($position);
+            if ($position === 1 && $cpuOpponent) {
+                // `.agent/database.md` — un siège CPU nomme toujours la stratégie qui répondra.
+                $seat->setController(SeatController::Cpu)->setBehaviour('deck_plan');
+                $session->addSeat($seat);
+
+                continue;
+            }
+
+            $seat->setController(SeatController::Human);
             $user = $entityManager->find(User::class, $this->userIds[$position]);
             \assert($user instanceof User);
             $seat->setUser($user);
@@ -344,30 +590,64 @@ final class GameSessionPlaySpellTest extends WebTestCase
     }
 
     /**
-     * Un plateau à sa Main Phase ouverte : deux sorts en main, quatre runes Fury prêtes, et de quoi
+     * Un plateau à sa Main Phase ouverte : des sorts en main, des runes Fury prêtes, et de quoi
      * piocher.
      *
-     * **Quatre runes exactement**, parce que `Consult the Past` coûte 4 Energy : il n'y a alors
-     * qu'une façon de payer (les épuiser toutes), donc la 444 ne pose aucune question et le jeu du
-     * sort reste **un** pas. Ce fichier éprouve la fenêtre de la 359.3.c, pas la Decision Request
-     * du paiement, qui a ses propres tests.
+     * **Quatre runes par défaut, exactement**, parce que `Consult the Past` coûte 4 Energy : il n'y
+     * a alors qu'une façon de payer (les épuiser toutes), donc la 444 ne pose aucune question et le
+     * jeu du sort reste **un** pas. Ce fichier éprouve la fenêtre de la 359.3.c, pas la Decision
+     * Request du paiement, qui a ses propres tests.
+     *
+     * <a id="runes"></a>
+     * **Et c'est aussi ce qui rend le Smart Pass observable par défaut** : les quatre runes parties,
+     * plus rien n'est payable, la fenêtre s'ouvre sur rien et le moteur passe. Les tests qui veulent
+     * voir la fenêtre demandent donc explicitement de quoi la nourrir — une rune de plus et une
+     * seconde copie du sort. C'est le même plateau vu par ses deux bouts, et c'est ce qui prouve que
+     * le Smart Pass dépend de la **main** et pas de l'état de la Chain.
      */
-    private function board(): Boardgame
+    private function board(int $runes, bool $spare, bool $vanillaSpell, bool $cpuOpponent = false): Boardgame
     {
         $board = Boardgame::newDuel('m-spell-http', 'Seat zero', 'Seat one', rngSeed: 909);
 
-        foreach ([self::SPELL, self::UNPLAYABLE_SPELL] as $cardId) {
-            $board->player(0)->hand->add($this->instance(0, $cardId, ZoneId::Hand));
+        // Le rang de copie est **par carte** et non par position en main : `p0:{cardId}:{copie}`
+        // est l'identifiant que les tests citent, et l'indexer sur la main le ferait bouger dès
+        // qu'une carte s'ajoute avant.
+        $hand = [[self::SPELL, 0], [self::UNPLAYABLE_SPELL, 0]];
+        if ($spare) {
+            // La Reaction que la fenêtre offrira — même carte, seconde copie.
+            $hand[] = [self::SPELL, 1];
+        }
+        if ($vanillaSpell) {
+            $hand[] = [self::VANILLA_SPELL, 0];
         }
 
-        for ($i = 0; $i < 4; $i++) {
-            $board->player(0)->base->add($this->instance(0, self::FURY_RUNE, ZoneId::Base, $i));
+        foreach ($hand as [$cardId, $copy]) {
+            $board->player(0)->hand->add($this->instance(0, $cardId, ZoneId::Hand, $copy));
+        }
+
+        // **Une seule couleur de rune, et c'est ce qui garde le jeu du sort en UN pas.** Deux
+        // groupes de sources d'Energy donneraient plusieurs répartitions du même coût, donc
+        // plusieurs `PaymentOption`, donc la Decision Request de la 444 (`PaymentSolver`
+        // `#combien`) — et ces tests-ci mesurent la fenêtre, pas le paiement. `Progress Day`
+        // demande 1 Power **Mind** (164.2.b), donc son scénario passe tout le plateau en Mind.
+        $rune = $vanillaSpell ? self::MIND_RUNE : self::FURY_RUNE;
+        for ($i = 0; $i < $runes; $i++) {
+            $board->player(0)->base->add($this->instance(0, $rune, ZoneId::Base, $i));
         }
 
         // 413.1.a — piocher prend du dessus du Main Deck : sans cartes dedans, « Draw 2 » ferait
         // un Burn Out (413.4) et ce test mesurerait autre chose que ce qu'il annonce.
         for ($i = 0; $i < 6; $i++) {
             $board->player(0)->mainDeck->add($this->instance(0, self::SPELL, ZoneId::MainDeck, 10 + $i));
+        }
+
+        if ($cpuOpponent) {
+            // Le siège d'en face tient une Reaction PAYABLE — c'est tout l'objet du test qui le
+            // demande : une machine qui passe sans avoir le choix ne prouve rien.
+            $board->player(1)->hand->add($this->instance(1, self::SPELL, ZoneId::Hand));
+            for ($i = 0; $i < 4; $i++) {
+                $board->player(1)->base->add($this->instance(1, self::FURY_RUNE, ZoneId::Base, $i));
+            }
         }
 
         $board->markMulliganed(0);

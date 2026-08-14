@@ -60,7 +60,7 @@ final readonly class RiftboundApplySessionAction
     public function __construct(
         private RiftboundSessionWriter $writer,
         private RiftboundMulliganActions $mulliganActions,
-        private RiftboundMainPhaseView $mainPhase,
+        private RiftboundSeatOffer $seatOffer,
         private PerformMulligan $mulligan,
         private RiftboundTurnEngine $engine,
         private SessionDecisionRecorder $decisions,
@@ -176,7 +176,7 @@ final readonly class RiftboundApplySessionAction
      * (`RiftboundTurnEngine` `#devoir`).
      *
      * **Le moteur revérifie derrière l'énumération, et il vérifie autre chose.**
-     * `RiftboundMainPhaseView` répond « cet identifiant est-il dans la liste », `pass()` répond « le
+     * `RiftboundSeatOffer` répond « cet identifiant est-il dans la liste », `pass()` répond « le
      * tour est-il à une position où la 305 s'applique, et pour ce siège », `PlayCard` répond « ce
      * paiement couvre-t-il ce coût » (358.2). La seconde question est celle qu'un client en retard
      * d'un pas rate.
@@ -207,7 +207,7 @@ final readonly class RiftboundApplySessionAction
             );
         }
 
-        $offer = $this->mainPhase->of($board, $awaited);
+        $offer = $this->seatOffer->of($board, $awaited);
         $kind = $this->awaitedKind($board);
         $alternatives = $awaited === $bySeat ? $this->alternatives($board, $awaited, $offer, $kind) : [];
 
@@ -247,7 +247,7 @@ final readonly class RiftboundApplySessionAction
         try {
             $outcome = match ($kind) {
                 AwaitingKind::Pay => $this->payment($board, $bySeat, $actionId, $offer),
-                AwaitingKind::Reaction => $this->reactionAction($board, $bySeat, $actionId),
+                AwaitingKind::Reaction => $this->reactionAction($board, $bySeat, $actionId, $offer),
                 default => $this->mainPhaseAction($board, $bySeat, $actionId, $offer),
             };
         } catch (SessionActionRefusedException|TurnRuleViolationException $e) {
@@ -317,26 +317,58 @@ final readonly class RiftboundApplySessionAction
     }
 
     /**
-     * **338.1.b** — le seul geste de la fenêtre de Reactions que ce moteur sache offrir.
+     * **338.1** — les deux gestes de la fenêtre de Reactions, depuis la task-12.
      *
-     * La 338.1 en offre deux ; jouer une carte `[Reaction]` demande de reconstruire une offre de
-     * paiement depuis un état Closed, ce que `RiftboundMainPhaseView` ne fait que pour la Main
-     * Phase. Écarté nommément dans `.agent/roadmap.md`, et le refus le dit plutôt que de laisser
-     * croire que l'identifiant était mal formé.
+     * <a id="fenetre"></a>
+     * ## Le même Process of Play, et c'est la seule façon correcte de l'écrire
      *
-     * @throws SessionActionRefusedException
+     * 338.1.a.4 : « *The Card or Activated Ability will be added to the chain as a Pending Item,
+     * **following the steps of playing a card*** ». Jouer une Reaction n'est donc pas un chemin
+     * voisin de la 353 mais **le** chemin, appelé depuis un autre état — d'où `$this->playCard->
+     * play()` ici comme en Main Phase, avec l'offre filtrée par la 813.1.c.1
+     * (`RiftboundSeatOffer` `#filtre`).
+     *
+     * **Deux contrôles et pas un, comme en Main Phase, et ils ne disent pas la même chose.**
+     * `assertExecutable()` répond « ce moteur sait-il tout exécuter » (340.1) avant l'appartenance,
+     * pour la raison que `mainPhaseAction()` donne déjà : un `action_not_offered` sur une carte
+     * parfaitement payable laisserait croire au joueur que c'est son Rune Pool qui manque.
+     * `assertLegalReaction()` répond ensuite « était-elle offerte ici », et c'est là que
+     * `[Reaction]` tranche — avec `PlayCard::assertTiming()` derrière, qui refuse en
+     * `not_a_reaction` (338.1.a.2) quiconque contournerait la liste.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
      */
-    private function reactionAction(Boardgame $board, int $seat, string $actionId): TurnTaskOutcome
-    {
-        if ($actionId !== ChainProcess::PASS_PRIORITY) {
-            throw new SessionActionRefusedException(
-                sprintf('"%s" is not a legal action while a Chain is resolving.', $actionId),
-                '338.1',
-                RefusalCode::ActionNotOffered->value,
-            );
+    private function reactionAction(
+        Boardgame $board,
+        int $seat,
+        string $actionId,
+        array $offer,
+    ): TurnTaskOutcome {
+        if ($actionId === ChainProcess::PASS_PRIORITY) {
+            return $this->playCard->passPriority($board, $seat);
         }
 
-        return $this->playCard->passPriority($board, $seat);
+        $play = RiftboundTurnActions::parsePlay($actionId);
+        if ($play !== null) {
+            $this->playCard->assertExecutable($board, $seat, $play);
+        }
+
+        $this->seatOffer->assertLegalReaction($actionId, $offer);
+
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        // `assertLegalReaction()` n'a laissé passer que `pass` (traité plus haut) et un `play:`, donc
+        // `$play` ne peut plus être nul. Une `LogicException` plutôt qu'un refus : ce serait
+        // l'énumération et l'exécution qui auraient cessé d'être d'accord, pas un joueur en tort.
+        return $this->playCard->play(
+            $board,
+            $seat,
+            $play ?? throw new \LogicException('Rule 338.1: the reaction window offered an action nothing plays.'),
+            $base,
+        );
     }
 
     /**
@@ -353,8 +385,8 @@ final readonly class RiftboundApplySessionAction
 
         return match ($kind) {
             AwaitingKind::Pay => $this->paymentActions->forOptions($this->playCard->pendingOptions($board, $seat, $base)),
-            AwaitingKind::Reaction => $this->playCard->reactionActions(),
-            default => $this->mainPhase->legalActions($offer),
+            AwaitingKind::Reaction => $this->seatOffer->reactionActions($offer),
+            default => $this->seatOffer->legalActions($offer),
         };
     }
 
@@ -383,7 +415,7 @@ final readonly class RiftboundApplySessionAction
             $this->playCard->assertExecutable($board, $seat, $play);
         }
 
-        $this->mainPhase->assertLegal($actionId, $offer);
+        $this->seatOffer->assertLegal($actionId, $offer);
 
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];

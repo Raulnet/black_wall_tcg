@@ -61,7 +61,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
     public function __construct(
         private RiftboundMulliganActions $mulliganActions,
-        private RiftboundMainPhaseView $mainPhase,
+        private RiftboundSeatOffer $seatOffer,
         private RiftboundHandView $hands,
         private RiftboundBaseView $base,
         private RiftboundApplySessionAction $actions,
@@ -248,7 +248,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             return [];
         }
 
-        $offer = $this->mainPhase->of($board, $forSeat);
+        $offer = $this->seatOffer->of($board, $forSeat);
 
         // 444 — quand une carte attend son paiement, les seules actions ouvertes sont les façons de
         // le payer. Servir la liste de la Main Phase là serait offrir de jouer une seconde carte
@@ -260,11 +260,13 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
         // 338.1 / 359.3.c — un sort attend sur la Chain : la fenêtre de Reactions est ouverte, et
         // la Main Phase n'est pas ce qu'on offre. Même raison que ci-dessus, autre état de Chain.
+        // **Ce n'est plus « passer et rien d'autre » depuis la task-12** : la 338.1.a rouvre le
+        // Process of Play aux cartes que la 813.1.c.1 autorise, filtrées depuis la même offre.
         if (!$board->chainIsEmpty()) {
-            return $this->playCard->reactionActions();
+            return $this->seatOffer->reactionActions($offer);
         }
 
-        return $this->mainPhase->legalActions($offer);
+        return $this->seatOffer->legalActions($offer);
     }
 
     /**
@@ -307,8 +309,17 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         }
 
         $awaited = $this->engine->awaitedSeat($board);
+        if ($awaited === null) {
+            return false;
+        }
 
-        return $awaited !== null && $this->answersItself($session, $awaited);
+        // §45-46 — le Smart Pass : une fenêtre de Reactions ouverte sur un siège qui n'a aucune
+        // réponse légale est un pas du moteur et non une question. Il vaut pour un siège **humain**
+        // (une machine passe déjà par sa politique, avec sa ligne de journal), mais l'écrire sans
+        // condition de contrôleur est exact ici : un siège CPU rend déjà `true` par la ligne
+        // suivante, et `RiftboundSeatOffer` `#hors-smart-pass` dit pourquoi la moitié « qui tient le
+        // siège » n'appartient pas au plateau.
+        return $this->answersItself($session, $awaited) || $this->seatOffer->smartPasses($board, $awaited);
     }
 
     private function answersItself(GameSession $session, int $seatIndex): bool

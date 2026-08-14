@@ -75,7 +75,6 @@ final class RefusalCodeTest extends TestCase
             'NobodyIsAwaited',        // 303
             'NotYourSeat',            // 337.1, 312.1 ou 316.5.b, selon ce qu'on attend du siège
             'propagated',             // le refus de l'action elle-même, relayé
-            'ActionNotOffered',       // 338.1 — hors du Pass, la fenêtre de Reactions n'offre rien
             'propagated',             // le puits : il refuse avec le code qu'on lui donne
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundCpuMulligan.php' => [
@@ -93,7 +92,12 @@ final class RefusalCodeTest extends TestCase
             'EffectNotExecutable',    // 340.1
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php' => [
-            'ActionNotOffered',       // 316.5.a
+            'ActionNotOffered',       // 316.5.a — la Main Phase
+            // 338.1 — la fenêtre de Reactions. Le refus a QUITTÉ `RiftboundApplySessionAction` avec
+            // la task-12 : tant que la fenêtre n'offrait que le Pass, une comparaison de chaînes y
+            // suffisait ; maintenant qu'elle énumère, l'appartenance se demande là où elle est
+            // construite, comme celle de la Main Phase. Un site déplacé, pas un site de plus.
+            'ActionNotOffered',
         ],
     ];
 
