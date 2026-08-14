@@ -9,10 +9,13 @@ use App\Core\Deck\Entity\DeckCard;
 use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\DeclaredMulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
+use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -53,6 +56,9 @@ final class ReplayableScenarioTest extends TestCase
 {
     /** Rule 116 — four cards, from a Main Deck of 39. */
     private const MAIN_DECK_SIZE = 39;
+
+    /** L'unité blessée des deux scénarios du Cleanup — un `cardId` d'aucun deck, voir `wound()`. */
+    private const WOUNDED = 'a-wounded-unit';
 
     /**
      * Rules 315-317 for one whole turn, then 317.3 handing over and the next turn running as far
@@ -364,6 +370,107 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
+     * **319.2 into 323.5 — le Cleanup tue au premier changement de Phase, à l'intérieur d'un vrai
+     * tour.**
+     *
+     * Le scénario de la task-05, et il porte ce qu'aucun test unitaire du Cleanup ne peut porter :
+     * que la routine est **insérée** dans la marche du tour. `CleanupTest` prouve que la 323 tue ;
+     * celui-ci prouve qu'elle court, et qu'elle court tôt — l'unité meurt en sortant de l'Awaken
+     * Phase, pas à la fin du tour.
+     *
+     * **Aucun pas de plus, et c'est le second point.** Un Cleanup qui constate quelque chose fait
+     * partie du pas qui l'a provoqué : la liste des pas est **exactement** celle d'`aFullFirstTurn`.
+     * Un Cleanup qui apparaîtrait ici comme un pas serait la fenêtre d'opportunité que la 320 dit
+     * qu'il n'ouvre pas (`docs/tasks/task-02`, le critère de découpe).
+     *
+     * L'unité est **posée** plutôt que jouée (`GameScenario::$board`) : rien n'inflige de dégâts en
+     * partie réelle tant que la 355.8 n'a pas de producteur, donc un plateau à Lethal Damage n'est
+     * atteignable d'aucune façon que ce chemin puisse suivre.
+     */
+    private static function aLethallyDamagedUnitDiesAtTheFirstCleanup(): GameScenario
+    {
+        $first = self::aFullFirstTurn();
+
+        return new GameScenario(
+            seed: $first->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: $first->intents,
+            expectedSteps: $first->expectedSteps,
+            expectedFacts: self::facts(
+                turn: 2,
+                turnPlayer: 1,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // La Base est celle d'`aFullFirstTurn` — deux runes channelées — et le Trash
+                    // porte l'unité que le Cleanup y a mise (428.2).
+                    0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 2, trash: 1, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+            ),
+            might: [self::WOUNDED => 1],
+            board: static function (Boardgame $game): void {
+                self::wound($game, damage: 1);
+            },
+        );
+    }
+
+    /**
+     * **142.4.b et 317.2.b — ce qui n'est pas mortel survit au tour, et en sort soigné.**
+     *
+     * Le pendant du scénario ci-dessus, et il tient les deux moitiés que le premier ne peut pas
+     * tenir seul : des dégâts **en dessous** du Might ne tuent pas (l'unité est toujours à la Base),
+     * et l'Ending Special Cleanup les efface (317.2.b, la sous-étape 3c) — ce que le fait `damage`
+     * est le seul à pouvoir dire, un compte de zone ne distinguant pas « soigné » de « jamais
+     * blessé ».
+     *
+     * C'est aussi le seul endroit du dépôt où la 3c est observable de bout en bout : `CleanupTest`
+     * l'appelle directement, ici elle arrive parce qu'un tour s'est terminé.
+     */
+    private static function asubLethalWoundIsHealedAtTheEndOfTheTurn(): GameScenario
+    {
+        $first = self::aFullFirstTurn();
+
+        return new GameScenario(
+            seed: $first->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: $first->intents,
+            expectedSteps: $first->expectedSteps,
+            expectedFacts: self::facts(
+                turn: 2,
+                turnPlayer: 1,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // Trois cartes à la Base : les deux runes et l'unité, toujours vivante — et
+                    // `damage: 0`, qui est le soin de la 3c et non l'absence de blessure.
+                    0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 3, damage: 0, channelled: true),
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
+                ],
+            ),
+            might: [self::WOUNDED => 3],
+            board: static function (Boardgame $game): void {
+                self::wound($game, damage: 2);
+            },
+        );
+    }
+
+    /**
+     * Une unité blessée à la Base du siège 0, que rien de ce moteur ne sait produire.
+     *
+     * Son `cardId` n'est d'aucun deck : ce qu'un scénario du Cleanup éprouve est la 323, pas la
+     * résolution du corpus, et une carte inventée rend le Might déclaré lisible à côté d'elle.
+     */
+    private static function wound(Boardgame $game, int $damage): void
+    {
+        $card = new CardInstance('p0:wounded:0', self::WOUNDED, 0, 0, ZoneId::Base);
+        $card->markDamage($damage);
+        $game->player(0)->base->add($card);
+    }
+
+    /**
      * The family. A slice adds its scenario here and nowhere else.
      *
      * @return iterable<string, array{GameScenario}>
@@ -376,6 +483,12 @@ final class ReplayableScenarioTest extends TestCase
         yield 'a two-card Mulligan changes the cards and not the turn' => [self::afterATwoCardMulligan()];
         yield 'a unit is played on the third turn' => [self::aUnitPlayedOnTheThirdTurn()];
         yield 'a reaction is answered inside the window' => [self::aReactionAnsweredInTheWindow()];
+        yield 'a lethally damaged unit dies at the first cleanup' => [
+            self::aLethallyDamagedUnitDiesAtTheFirstCleanup(),
+        ];
+        yield 'a sub-lethal wound is healed at the end of the turn' => [
+            self::asubLethalWoundIsHealedAtTheEndOfTheTurn(),
+        ];
         yield 'nothing runs before rule 118' => [self::nothingRunsBeforeRule118()];
     }
 
@@ -489,6 +602,7 @@ final class ReplayableScenarioTest extends TestCase
         int $points = 0,
         bool $mulliganed = true,
         bool $channelled = false,
+        int $damage = 0,
     ): array {
         return [
             'points' => $points,
@@ -498,6 +612,10 @@ final class ReplayableScenarioTest extends TestCase
             'base' => $base,
             'exhausted' => $exhausted,
             'trash' => $trash,
+            // 417.1.b — les dégâts marqués sur la Base, sommés. Zéro partout sauf quand un
+            // scénario en pose (`GameScenario::$board`) : rien n'en inflige en partie réelle tant
+            // que la 355.8 n'a pas de producteur.
+            'damage' => $damage,
             // Rule 317.2.d empties every Rune Pool at the end of a turn, and 316.3 again on the
             // way into a Main Phase, so a run that stops at either finds them empty.
             'energy' => 0,

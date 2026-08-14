@@ -77,9 +77,19 @@ final class GameScenarioRunner
      */
     private const PLAY_SPELL = 'spell';
 
+    /**
+     * Le Might que le scénario déclare (142.4.b) — la seule chose que ce chemin lise du corpus et
+     * ne puisse pas lire, exactement comme un Total Cost (`#cout-declare`).
+     *
+     * Réassigné par `run()` et lu par les deux fabriques, parce que le Cleanup du moteur de tour et
+     * celui du Process of Play doivent parler du même plateau.
+     */
+    private DeclaredMight $might;
+
     public function run(GameScenario $scenario): ScenarioRun
     {
         [$deckOne, $deckTwo] = ($scenario->decks)();
+        $this->might = new DeclaredMight($scenario->might);
 
         $game = $this->gameSetup()->setUp(
             self::MATCH_ID,
@@ -88,6 +98,12 @@ final class GameScenarioRunner
             $deckTwo,
             mulliganPolicies: ($scenario->mulligans)(),
         )->game;
+
+        // Ce que le moteur ne sait pas encore produire, posé une fois avant la marche — voir
+        // `GameScenario::$board`. Jamais un pas, jamais une décision.
+        if ($scenario->board !== null) {
+            ($scenario->board)($game);
+        }
 
         return new ScenarioRun(
             $this->walk($game, $scenario->intents),
@@ -299,7 +315,7 @@ final class GameScenarioRunner
         return new PlayCard(
             new AddAbilities(),
             $this->chain(),
-            new Cleanup(new DeclaredMight()),
+            $this->cleanup(),
             new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel()),
         );
     }
@@ -307,6 +323,12 @@ final class GameScenarioRunner
     private function chain(): ChainProcess
     {
         return new ChainProcess();
+    }
+
+    /** Le Cleanup (318-324), avec le Might que le scénario a déclaré. */
+    private function cleanup(): Cleanup
+    {
+        return new Cleanup($this->might);
     }
 
     /**
@@ -388,6 +410,13 @@ final class GameScenarioRunner
                 static fn (CardInstance $card): bool => $card->isExhausted(),
             )),
             'trash' => $player->trash->count(),
+            // 417.1.b — les dégâts marqués sur la Base. Le Cleanup les lit (142.4.b) et
+            // l'Ending Special Cleanup les efface (317.2.b), donc c'est le seul fait par lequel
+            // un scénario puisse voir la différence entre « soigné » et « jamais blessé ».
+            'damage' => array_sum(array_map(
+                static fn (CardInstance $card): int => $card->damage(),
+                $player->base->cards(),
+            )),
             'energy' => $player->energy(),
             'power' => $player->powerPool(),
             'mulliganed' => $game->hasMulliganed($seat),
@@ -407,7 +436,7 @@ final class GameScenarioRunner
 
     private function engine(): RiftboundTurnEngine
     {
-        $cleanup = new Cleanup(new DeclaredMight());
+        $cleanup = $this->cleanup();
 
         return new RiftboundTurnEngine(
             new ReadyAll(),

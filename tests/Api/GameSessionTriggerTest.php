@@ -75,6 +75,9 @@ final class GameSessionTriggerTest extends WebTestCase
     /** `Consult the Past` — un sort à 4 Energy : **sous** le seuil. */
     private const SMALL_SPELL = 'ogn-083-298';
 
+    /** `Watchful Sentry` — unité 1 Might, « [Deathknell] — Draw 1 » (808.1.c : « When I die »). */
+    private const SENTRY = 'ogn-096-298';
+
     private const MIND_RUNE = 'ogn-089-298';
 
     /** @var list<int> */
@@ -209,6 +212,57 @@ final class GameSessionTriggerTest extends WebTestCase
         foreach ($again as $step) {
             self::assertArrayNotHasKey('triggered', $step['detail'], 'le Drake sur le plateau ne repart pas');
         }
+    }
+
+    /**
+     * **808 / 323.4 — un Deathknell part de la carte qui vient de mourir, et il pioche.**
+     *
+     * Le témoin de bout en bout de la task-05, et le seul endroit du dépôt où les trois couches se
+     * tiennent ensemble sur un **vrai artefact** : le Cleanup constate la mort (323.5), l'annonce
+     * avant de déplacer la carte (808.1.d.2), et le détecteur retrouve une source qui n'est déjà
+     * plus dans une zone qui écoute (808.1.d.3, `RiftboundTriggerDetector` `#look-back`).
+     *
+     * **Sans le look-back, ce test échouerait en silence** — pas en plantant : la capacité ne
+     * partirait simplement jamais, ce qui est le pire comportement possible et celui que le
+     * vocabulaire fermé de `GameEvent` existe pour empêcher.
+     *
+     * Personne ne joue rien. Le pas est la tâche de l'Awaken Phase (315.1.b), la transition de Phase
+     * qui suit rend un Cleanup Outstanding (319.2), et tout le reste en découle.
+     */
+    public function test_a_deathknell_fires_from_the_card_that_just_died(): void
+    {
+        [$client, $sessionId] = $this->game($this->dyingSentryBoard(), humanSeats: [0]);
+        $client->loginUser($this->users[0]);
+
+        $steps = $this->drive($client, $sessionId);
+
+        // Le pas de l'Awaken Phase porte la mort ET le départ : un Cleanup qui constate quelque
+        // chose fait partie du pas qui l'a provoqué, il n'en est jamais un à lui seul (320).
+        $ready = $this->stepNamed($steps, 'awaken:ready');
+        self::assertSame(
+            [self::SENTRY],
+            array_column($ready['detail']['triggered'] ?? [], 'cardId'),
+            'rule 808.1.d.2 : le Deathknell est parti de la carte morte',
+        );
+
+        self::assertContains('chain:resolve_ability', array_column($steps, 'actionId'), 'rule 383.3');
+        $resolve = $this->stepNamed($steps, 'chain:resolve_ability');
+        self::assertSame(self::SENTRY, $resolve['detail']['cardId']);
+        self::assertSame(['draw'], $resolve['detail']['steps'], '808.1.b.1 : l’effet du Deathknell');
+
+        $after = $this->projection($client, $sessionId);
+        // 428.2 — la carte est au Trash de son propriétaire, et la main a gagné la carte piochée.
+        self::assertSame(
+            [self::SENTRY],
+            array_column($this->seat($after, 0)['trash'], 'cardId'),
+            'rule 428.2',
+        );
+        self::assertCount(1, $after['seats'][0]['hand'], 'rule 413 : « Draw 1 »');
+        self::assertSame(
+            [],
+            $this->seat($after, 0)['base']['permanents'] ?? [],
+            'l’unité a quitté le Board',
+        );
     }
 
     /**
@@ -468,6 +522,30 @@ final class GameSessionTriggerTest extends WebTestCase
         $this->runes($board, 12);
         $board->setPhase(Phase::Main);
         $board->openMainPhase();
+
+        return $board;
+    }
+
+    /**
+     * `Watchful Sentry` sur le plateau, à Lethal Damage, et le tour posé au début de l'Awaken Phase.
+     *
+     * **Les dégâts sont posés à la main, et il n'y a pas d'autre façon** : rien n'en inflige en
+     * partie réelle tant que la 355.8 n'a pas de producteur (`deal_damage` est écrit, testé, et
+     * inatteignable depuis un sort). Ce que ce plateau met en place est l'état *après* une blessure,
+     * pas la blessure — et c'est bien le Cleanup qui est éprouvé, pas ce qui l'a provoqué.
+     *
+     * La position du tour compte : la tâche de l'Awaken Phase (315.1.b) fait passer à la Beginning
+     * Phase, donc **une transition de Phase** (319.2), donc un Cleanup — sans qu'aucune carte ne
+     * soit jouée et sans qu'on demande quoi que ce soit à personne.
+     */
+    private function dyingSentryBoard(): Boardgame
+    {
+        $board = $this->board();
+        $sentry = $this->instance(0, self::SENTRY, ZoneId::Base);
+        // 142.4.b — 1 dégât sur 1 Might : Lethal.
+        $sentry->markDamage(1);
+        $board->player(0)->base->add($sentry);
+        $board->setPhase(Phase::Awaken);
 
         return $board;
     }

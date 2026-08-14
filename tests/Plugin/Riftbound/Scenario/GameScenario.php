@@ -44,6 +44,27 @@ final readonly class GameScenario
      *                                                              keys `GameScenarioRunner` produces.
      *                                                              Partial on purpose: a scenario locks
      *                                                              what it is about
+     * @param array<string, int>                     $might         `cardId => Might`, what the corpus prints
+     *                                                              (142.4.b). Declared here for the same
+     *                                                              reason a Total Cost is declared at the
+     *                                                              call site — this path has no database
+     *                                                              (`GameScenarioRunner` `#cout-declare`).
+     *                                                              Empty means no unit of this board can
+     *                                                              reach Lethal Damage, which is what every
+     *                                                              scenario that is not about the Cleanup
+     *                                                              wants
+     * @param \Closure(\App\Plugin\Riftbound\Game\Boardgame): void|null $board a state the ENGINE cannot yet
+     *                                                              produce, applied once after setup and
+     *                                                              before the walk. Marked damage is the
+     *                                                              case that made it exist: nothing in a
+     *                                                              real game deals any until 355.8 has a
+     *                                                              producer, so a scenario about the
+     *                                                              Cleanup has to put it there itself.
+     *                                                              **It is not a decision** — it never
+     *                                                              appears in `intents`, never takes a
+     *                                                              step, and a scenario that used it to
+     *                                                              skip a rule would be a scenario that
+     *                                                              proves nothing
      */
     public function __construct(
         public int $seed,
@@ -52,6 +73,8 @@ final readonly class GameScenario
         public array $intents,
         public array $expectedSteps,
         public array $expectedFacts = [],
+        public array $might = [],
+        public ?\Closure $board = null,
     ) {
     }
 }
