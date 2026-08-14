@@ -82,7 +82,7 @@ final readonly class RiftboundAdvanceSession
         private RiftboundTurnEngine $engine,
         private RiftboundCpuMulligan $cpuMulligan,
         private RiftboundMulliganActions $mulliganActions,
-        private RiftboundMainPhaseView $mainPhase,
+        private RiftboundSeatOffer $seatOffer,
         private SessionDecisionRecorder $decisions,
         private RiftboundPaymentActions $paymentActions,
         private RiftboundPlayCardAction $playCard,
@@ -139,7 +139,12 @@ final readonly class RiftboundAdvanceSession
 
         $seatRow = $this->cpuSeat($session, $awaited);
         if ($seatRow === null) {
-            return null;
+            // §45-46 — le **Smart Pass**, la seule chose qu'un siège humain laisse faire au moteur.
+            // La condition entière vit dans `RiftboundSeatOffer` `#smart-pass` ; ici il ne reste que
+            // la moitié qui regarde la session, exactement comme `advanceable()`.
+            return $this->seatOffer->smartPasses($board, $awaited)
+                ? $this->smartPass($session, $board, $awaited)
+                : null;
         }
 
         // L'ordre est celui de l'état de la Chain, le même que celui de la projection :
@@ -197,18 +202,47 @@ final readonly class RiftboundAdvanceSession
     }
 
     /**
+     * **§45-46 / 338.1.b — le Smart Pass : le moteur passe pour un humain qui n'a rien à répondre.**
+     *
+     * <a id="smart-pass"></a>
+     * **Aucune ligne de journal**, et c'est le contrat qui l'impose plutôt qu'une économie :
+     * `alternatives` porterait un seul élément et `controller` dirait « Human » d'un geste que le
+     * joueur n'a pas fait. `.agent/database.md` tranche exactement ce cas — « une tâche imposée par
+     * les règles n'y figure pas » — donc le pas s'écrit comme une tâche : un snapshot, pas une
+     * décision. C'est aussi ce qui garde la table lisible : y compter des passes que personne n'a
+     * choisies fausserait toute mesure d'un comportement de siège.
+     *
+     * **Il passe par `engineStep()` et non par `passReaction()`**, alors que les deux appellent la
+     * même règle. La différence n'est pas technique : `passReaction()` consigne une **décision** de
+     * machine, celle-ci n'en consigne aucune, et confondre les deux ferait apparaître un
+     * `decided_by` sur un siège humain.
+     *
+     * La fuite d'information du §47 — « il a continué tout de suite, donc il n'avait rien » — est
+     * **sans objet ici** : ce moteur ne connaît que le solo contre un CPU, qui ne lit pas les
+     * délais. Elle se rouvrira avec un PvP, et pas avant (`.agent/roadmap.md`).
+     */
+    private function smartPass(GameSession $session, Boardgame $board, int $seat): AdvancedStep
+    {
+        return $this->engineStep($session, $board, $this->playCard->passPriority($board, $seat));
+    }
+
+    /**
      * **338.1.b / 359.3.c** — un siège CPU dans la fenêtre de Reactions : il passe.
      *
      * La moitié « répondeur » de `AwaitingKind::Reaction`, écrite dans le commit qui ouvre la
      * fenêtre — sans elle, la première partie où un humain joue un sort contre une machine resterait
      * bloquée. `PassAlwaysPolicy` `#aveu` dit pourquoi son nom est un aveu et non une stratégie.
      *
-     * **`alternatives` porte le seul geste que le moteur sait offrir ici**, et c'est exact plutôt
-     * que pauvre : jouer une carte `[Reaction]` en réponse demanderait qu'un profil d'IA choisisse
-     * laquelle (`#ne-joue-pas`), donc aucune machine n'a cette option ouverte.
+     * **`alternatives` porte désormais ce que la fenêtre offrait vraiment**, cartes `[Reaction]`
+     * comprises (338.1.a) — et la machine passe quand même. C'est le même aveu que la Main Phase
+     * (`#ne-joue-pas`) : choisir *quelle* réponse jouer est une décision de profil d'IA, sans
+     * `CardScorer` derrière elle. La différence avec l'état d'avant est que le journal peut enfin le
+     * dire — « il pouvait répondre et n'a pas répondu » se lit, là où une liste à un élément faisait
+     * passer une limite du moteur pour une absence d'option.
      */
     private function passReaction(GameSession $session, Boardgame $board, int $seat): AdvancedStep
     {
+        $alternatives = $this->seatOffer->reactionActions($this->seatOffer->of($board, $seat));
         $outcome = $this->playCard->passPriority($board, $seat);
         $snapshot = $this->writer->write($session, $board);
 
@@ -221,7 +255,7 @@ final readonly class RiftboundAdvanceSession
             rule: $outcome->rule,
             actionId: $outcome->actionId,
             decidedBy: $this->reactionPolicy->name(),
-            alternatives: $this->playCard->reactionActions(),
+            alternatives: $alternatives,
             detail: $detail,
         ));
         $this->writer->commit($session, $board);
@@ -247,7 +281,7 @@ final readonly class RiftboundAdvanceSession
      */
     private function payCard(GameSession $session, Boardgame $board, int $seat): AdvancedStep
     {
-        $offer = $this->mainPhase->of($board, $seat);
+        $offer = $this->seatOffer->of($board, $seat);
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
 
@@ -387,7 +421,7 @@ final readonly class RiftboundAdvanceSession
      */
     private function pass(GameSession $session, Boardgame $board, int $seat): AdvancedStep
     {
-        $alternatives = $this->mainPhase->legalActions($this->mainPhase->of($board, $seat));
+        $alternatives = $this->seatOffer->legalActions($this->seatOffer->of($board, $seat));
         $decidedBy = count($alternatives) === 1
             ? RiftboundTurnActions::FORCED
             : self::NEVER_PLAYS;
