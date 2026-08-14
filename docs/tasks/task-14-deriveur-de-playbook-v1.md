@@ -71,19 +71,26 @@ Sur au moins les deux decks de référence du dossier deck-analyse : `measure` e
 mesures existantes. **Si le plan dérivé fait pire qu'`unplayable_first_turn`, c'est un résultat,
 pas un échec** : il rouvre l'étude — c'est exactement le cycle, exercé pour la première fois.
 
-## Décisions ouvertes ⚖️ — à poser en écrivant, pas toutes d'avance
+## Décisions ouvertes ⚖️ — trois rendues le 2026-08-15, une reste à trancher sur données
 
-1. **Le critère qui nomme LA chaîne** quand le deck en porte plusieurs. Il doit être mesuré,
-   jamais choisi. Pistes : la probabilité d'assemblage (KPI 6 / `kpi-combo`), le nombre de
-   copies des deux extrémités, une passe d'oracle par chaîne candidate. À trancher sur les
-   données des 34 decks, pas sur une intuition.
-2. **La forme de la provenance** dans le fichier (`derivedFrom` ou autre). Liée à « Persister le
-   `MulliganOutcome` » (roadmap) mais tranchée ici pour le fichier seulement.
-3. **Le suivi git du fichier produit.** Recommandation ferme : suivi, comme `deck-baseline` —
-   le diff est le seul garde contre une étude qui bouge en silence. À confirmer.
-4. **Le nom de la commande**, et si `archetype` (que le loader exige non vide) se **dérive**
-   aussi en v1 ou reçoit une valeur d'aveu — la distinction `deck_plan`/`never_plays_a_card` a
-   déjà tranché ce genre de cas : un aveu nommé plutôt qu'une prétention.
+1. **Le critère qui nomme LA chaîne** quand le deck en porte plusieurs — **la seule encore
+   ouverte, et elle se tranche sur les données des 34 decks, pas sur une intuition.** Pistes :
+   la probabilité d'assemblage (KPI 6 / `kpi-combo`), le nombre de copies des deux extrémités,
+   une passe d'oracle par chaîne candidate. Protocole imposé : le dériveur calcule les candidats
+   sur tout le corpus, la comparaison chiffrée est présentée à Raulnet, et le critère est nommé
+   **après** — jamais avant.
+2. **La provenance — tranchée (Raulnet, 2026-08-15)** : un bloc `derivedFrom` au niveau du
+   fichier — date de dérivation, empreinte du corpus (la liste du deck), et pour **chaque**
+   valeur du playbook la mesure qui la fonde (quel KPI, quelle dérivation). C'est l'exigence de
+   traçabilité de la spec regroupée sous une forme que le snapshot pourra citer au temps 3.
+3. **Le suivi git — tranché (Raulnet, 2026-08-15)** : suivi, comme `deck-baseline`. Le diff est
+   le seul garde contre une étude qui bouge en silence.
+4. **`archetype` — tranché (Raulnet, 2026-08-15)** : valeur d'aveu nommée en v1 (`underived` ou
+   équivalent), jamais une prétention — même logique que `never_plays_a_card`. L'archétype réel
+   viendra avec l'étude qui sait le fonder (DeckProfile / CardKnowledge). Si le loader refuse la
+   valeur d'aveu, c'est le loader qu'on amende, pas l'aveu qu'on maquille. Le **nom de la
+   commande** suit la convention existante (`riftbound:playbook:derive`) — réglé par convention,
+   pas un arbitrage.
 
 ## Critères d'acceptation
 
