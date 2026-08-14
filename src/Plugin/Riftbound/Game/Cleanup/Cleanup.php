@@ -719,6 +719,14 @@ final class Cleanup
      * `null` n'est pas une erreur mais la 359.3.e.6 sous une autre forme : un objet qui a déjà
      * quitté le plateau entre l'inventaire (323.3) et le Kill (323.5) n'est plus là pour être tué,
      * et une instruction qu'on ne peut pas suivre est ignorée.
+     *
+     * <a id="non-convergence"></a>
+     * **Ce qu'il ne faut PAS faire ici : ignorer en silence un objet qui, lui, est toujours là.**
+     * Un Game Object du Board qu'aucune zone ne tient — `Battlefield::$card` est le seul cas — verra
+     * la 323.4 réannoncer sa mort à chaque tour de boucle sans que la 323.5 puisse l'emporter :
+     * c'est une non-convergence, et le plafond de la 322 la rend bruyante plutôt que de la laisser
+     * geler la partie. En production elle est hors d'atteinte (un battlefield n'a pas de Might, donc
+     * `UnitMight::of()` répond `null`), et c'est exactement le cas que le test du plafond construit.
      */
     private function zoneHolding(Boardgame $game, CardInstance $card): ?Zone
     {
