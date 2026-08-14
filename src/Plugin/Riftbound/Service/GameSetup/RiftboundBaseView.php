@@ -63,7 +63,7 @@ final readonly class RiftboundBaseView
         return [
             'runes' => $runes,
             'permanents' => $permanents,
-            'floating' => $this->describe($this->floating($board, $seatIndex)),
+            'floating' => $this->describeFloating($board, $seatIndex),
             // Tout ce qui, sur ce plateau, donne quelque chose quand on l'épuise — runes et
             // permanents mélangés, parce que la 429.2 ne distingue pas les deux. C'est cette
             // liste que les actions légales lisent, jamais `runes`.
@@ -89,6 +89,32 @@ final readonly class RiftboundBaseView
     public function domainOf(array $card): ?string
     {
         return $card['domains'][0] ?? null;
+    }
+
+    /**
+     * Les flottantes décrites, avec l'état dans lequel elles ont QUITTÉ le plateau.
+     *
+     * **C'est le seul endroit où `exhausted` ne se lit pas sur l'instance**, et il ne le peut pas :
+     * `AddAbilities::recycle()` efface le drapeau en rangeant la carte, parce qu'une rune dans un
+     * deck n'a pas d'état d'épuisement. La réponse vit sur le plateau (`Boardgame` `#exhausted`),
+     * et c'est elle qui compte ici — une flottante épuisée a déjà payé le coût de la 164.2.a, donc
+     * l'écran doit la compter comme couchée tant qu'elle est reprenable, et sa reprise la rendra
+     * couchée.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function describeFloating(Boardgame $board, int $seatIndex): array
+    {
+        $described = $this->describe($this->floating($board, $seatIndex));
+
+        foreach ($described as $position => $card) {
+            $described[$position]['exhausted'] = $board->floatingRuneWasExhausted(
+                $seatIndex,
+                (string) $card['instanceId'],
+            );
+        }
+
+        return $described;
     }
 
     /**

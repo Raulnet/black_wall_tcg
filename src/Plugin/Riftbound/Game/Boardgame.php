@@ -97,8 +97,13 @@ final class Boardgame implements \JsonSerializable
      *
      * **What 1.10 deliberately does NOT add is the event queue.** `$events` below is transient by
      * contract and absent from both `jsonSerialize()` and `fromArray()`; see the property.
+     *
+     * 1.11 turned `floatingRunes` from a list of instance ids into a MAP of instance id to the
+     * state the rune was in when it left the board — see the property. A shape change, hence a
+     * bump, and a stored 1.10 list is read as "all of them were readied", which is the exact
+     * reading rather than a default: 1.10 only ever recorded runes Recycled while readied.
      */
-    public const SCHEMA_VERSION = '1.10';
+    public const SCHEMA_VERSION = '1.11';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -242,8 +247,8 @@ final class Boardgame implements \JsonSerializable
     private array $recycledRunes = [];
 
     /**
-     * The runes each seat Recycled **this Main Phase without having exhausted
-     * them first**, by instance id.
+     * The runes each seat Recycled **this Main Phase**, by instance id, mapped
+     * to whether that rune was already exhausted when it left the board.
      *
      * <a id="floating"></a>
      * **"Floating" is a term of this project, not of the rulebook.** The word
@@ -257,17 +262,30 @@ final class Boardgame implements \JsonSerializable
      *
      * - **the rune still counts.** It is off the board, so no zone knows it is
      *   owed back and the Base can no longer answer "how many runes do I
-     *   have". This list is what makes that count whole again.
-     * - **only an UNUSED rune is in it.** A rune exhausted before being
-     *   recycled produced its Energy (164.2.a); taking it back would be taking
-     *   back what it gave. That recycle is final and never lands here.
+     *   have". This map is what makes that count whole again.
+     * - **the state it left in is not derivable either.** `recycle()` clears
+     *   the flag on the instance on purpose — a rune sitting in a deck has no
+     *   exhausted state — so the only record of how it left is this value.
+     *
+     * <a id="exhausted"></a>
+     * **An exhausted rune is in here too, and it was the defect of the first
+     * version** (found by Raulnet in play, 2026-08-14). That version kept only
+     * runes Recycled while readied, on the grounds that one exhausted first
+     * "produced its Energy, and taking it back would be taking back what it
+     * gave". That reasoning conflates two gestures the undo keeps apart: the
+     * Energy belongs to 164.2.a's exhaust, which has its OWN undo and its own
+     * guard, and the rune comes back **exhausted** — so nothing is handed back
+     * twice. What the recycle produced is the Power, and that is the only
+     * thing `takeBack()` reclaims. Excluding those runes made the commonest
+     * sequence of all — exhaust for 1 Energy, then Recycle the same rune for 1
+     * Power — the one sequence a player could never undo.
      *
      * It empties at the END of the Main Phase, the boundary the rules
      * themselves provide: 317.2.d empties the Rune Pool at the Expiration
      * Step, so the Power the recycle produced is gone by then and there would
      * be nothing left to hand back.
      *
-     * @var array<int, list<string>>
+     * @var array<int, array<string, bool>>
      */
     private array $floatingRunes = [];
 
@@ -882,31 +900,38 @@ final class Boardgame implements \JsonSerializable
      */
     public function floatingRunes(int $seatIndex): array
     {
-        return $this->floatingRunes[$seatIndex] ?? [];
+        return array_keys($this->floatingRunes[$seatIndex] ?? []);
     }
 
     public function isFloatingRune(int $seatIndex, string $instanceId): bool
     {
-        return in_array($instanceId, $this->floatingRunes($seatIndex), true);
+        return array_key_exists($instanceId, $this->floatingRunes[$seatIndex] ?? []);
     }
 
-    /** A rune left the board owing its seat a way back. */
-    public function markRuneFloating(int $seatIndex, string $instanceId): void
+    /**
+     * Was this floating rune already exhausted when it was Recycled?
+     *
+     * `false` for a rune nobody recorded, and the caller is expected to have asked
+     * `isFloatingRune()` first — see the property `#exhausted` for why the answer cannot be read
+     * off the instance instead.
+     */
+    public function floatingRuneWasExhausted(int $seatIndex, string $instanceId): bool
+    {
+        return $this->floatingRunes[$seatIndex][$instanceId] ?? false;
+    }
+
+    /** A rune left the board owing its seat a way back, in the state it left in. */
+    public function markRuneFloating(int $seatIndex, string $instanceId, bool $wasExhausted = false): void
     {
         $this->player($seatIndex);
 
-        if (!$this->isFloatingRune($seatIndex, $instanceId)) {
-            $this->floatingRunes[$seatIndex][] = $instanceId;
-        }
+        $this->floatingRunes[$seatIndex][$instanceId] = $wasExhausted;
     }
 
     /** It came back, or the Main Phase ended and it will not. */
     public function forgetFloatingRune(int $seatIndex, string $instanceId): void
     {
-        $this->floatingRunes[$seatIndex] = array_values(array_filter(
-            $this->floatingRunes($seatIndex),
-            static fn (string $id): bool => $id !== $instanceId,
-        ));
+        unset($this->floatingRunes[$seatIndex][$instanceId]);
     }
 
     /**
@@ -1085,6 +1110,10 @@ final class Boardgame implements \JsonSerializable
             // Un objet et non une liste : la clef est un index de siège, et un siège qui n'a
             // rien recyclé n'a pas de ligne plutôt qu'un zéro écrit.
             'recycledRunes' => $this->recycledRunes,
+            // Une carte `identifiant d'instance → était épuisée` et non une liste : voir la
+            // propriété `#exhausted`. Les clefs sont des identifiants d'instance (`p0:x:1`),
+            // jamais numériques, donc PHP ne les recoerce pas en entiers et `fromArray()` peut
+            // distinguer cette forme de la LISTE qu'un état 1.10 portait.
             'floatingRunes' => $this->floatingRunes,
             'rngSeed' => $this->rngSeed,
             'rngOperationCounts' => $this->rngOperationCounts,
@@ -1135,8 +1164,17 @@ final class Boardgame implements \JsonSerializable
         // ignoré plutôt que réparti, parce qu'aucun 1.4 ne peut en porter un autre que zéro.
         // Absent d'un état 1.5, et vide en est la lecture exacte : rien ne pouvait recycler une
         // rune avant que la Main Phase n'offre l'action.
-        foreach ($data['floatingRunes'] ?? [] as $seatIndex => $instanceIds) {
-            $game->floatingRunes[(int) $seatIndex] = array_values(array_map(strval(...), $instanceIds));
+        // Un état 1.10 portait une LISTE d'identifiants là où 1.11 porte une carte
+        // `identifiant → était épuisée` : la liste se relit comme « toutes étaient prêtes », ce
+        // qui est exact et non un défaut — 1.10 n'enregistrait que celles-là (voir la propriété).
+        foreach ($data['floatingRunes'] ?? [] as $seatIndex => $runes) {
+            if (!is_array($runes)) {
+                continue;
+            }
+            foreach ($runes as $key => $value) {
+                $instanceId = is_int($key) ? (string) $value : (string) $key;
+                $game->floatingRunes[(int) $seatIndex][$instanceId] = is_int($key) ? false : (bool) $value;
+            }
         }
         foreach ($data['recycledRunes'] ?? [] as $seatIndex => $byDomain) {
             if (!is_array($byDomain)) {

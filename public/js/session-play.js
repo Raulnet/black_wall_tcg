@@ -1509,11 +1509,19 @@ function renderRunes(side) {
     /* 415.1.a — couchées sur le total. Ce n'est PAS le Rune Pool (166.2), qui est de l'Energy et
        du Power et s'affiche dans `.rb-bd__res`.
 
-       **Les flottantes comptent dans le total.** Elles ne sont plus sur le plateau — un Recycle
-       les a mises au fond du Rune Deck (416.1.b) — mais elles peuvent revenir, donc les décompter
-       ferait clignoter le total à chaque clic droit et laisserait croire qu'une rune est perdue
-       alors qu'elle est reprenable. Le mot n'est pas du règlement : voir `Boardgame`. */
-    const exhausted = cards.filter((card) => card.exhausted).length;
+       **Les flottantes comptent des DEUX côtés de la barre.** Elles ne sont plus sur le plateau —
+       un Recycle les a mises au fond du Rune Deck (416.1.b) — mais elles peuvent revenir, donc les
+       décompter ferait clignoter le total à chaque clic droit et laisserait croire qu'une rune est
+       perdue alors qu'elle est reprenable. Le mot n'est pas du règlement : voir `Boardgame`.
+
+       Le numérateur les comptait déjà, et c'était le défaut relevé en jouant (Raulnet, 2026-08-14) :
+       il ne lisait que le plateau, donc recycler une rune DÉJÀ épuisée la retirait des deux termes
+       et le compteur retombait à zéro alors que son Energy était toujours dans le pool. Une rune
+       flottante porte l'état dans lequel elle a quitté le plateau — servi par la projection, jamais
+       relu sur l'instance (`RiftboundBaseView::describeFloating()`) — donc recycler ne déplace plus
+       ce compteur, ni dans un sens ni dans l'autre. C'est bien ce qu'il annonce : ce que ce siège a
+       déjà couché, sur ce qu'il a. */
+    const exhausted = [...cards, ...floating].filter((card) => card.exhausted).length;
     stat(`[data-runes-exhausted="${side}"]`, `${exhausted}/${cards.length + floating.length}`);
 
     // Le deck de runes est l'endroit où l'on reprend une flottante : il doit se voir quand il y

@@ -28,19 +28,18 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * without printing them, which is why a rune's CardAst artifact is **empty** while a Seal's
  * carries its ability in full.
  *
- * **A rune can give both.** Exhausting it pays 164.2.a's cost and adds Energy; Recycling it
- * afterwards pays 164.2.b's own cost — the card itself — and adds Power. Nothing forbids the
- * sequence, and a docblock claiming "Energy *or* Power" would be a claim the code disproves in
- * two clicks. What the sequence costs is the undo: a rune that was exhausted first has already
- * given something no undo can take back cleanly, so Recycling it is final (see `$floatingRunes`
- * on `Boardgame`).
+ * **A rune can give both, and that sequence is the one players actually play.** Exhausting it
+ * pays 164.2.a's cost and adds Energy; Recycling it afterwards pays 164.2.b's own cost — the card
+ * itself — and adds Power. Nothing forbids the sequence, and a docblock claiming "Energy *or*
+ * Power" would be a claim the code disproves in two clicks.
  *
- * **A rune can give both.** Exhausting it pays 164.2.a's cost and adds Energy; Recycling it
- * afterwards pays 164.2.b's own cost — the card itself — and adds Power. Nothing forbids the
- * sequence, and a docblock claiming "Energy *or* Power" would be a claim the code disproves in
- * two clicks. What the sequence costs is the undo: a rune that was exhausted first has already
- * given something no undo can take back cleanly, so Recycling it is final (see `$floatingRunes`
- * on `Boardgame`).
+ * **It costs nothing in undo either**, which is a correction of what this paragraph used to say.
+ * It claimed such a Recycle was final, "because the rune has already given something no undo can
+ * take back cleanly" — and that was one gesture read as two. Each undo reclaims what ITS OWN
+ * ability produced: `takeBack()` the Power, `readyBack()` the Energy, each guarded on that
+ * resource alone. The rune comes back in the state it left in, so the two compose in any order
+ * and neither can hand anything back twice. See `takeBack()` `#exhausted` and `$floatingRunes` on
+ * `Boardgame`.
  *
  * <a id="chain"></a>
  * **The missing Chain costs nothing here, and that is a RULE and not a coincidence.** Both are
@@ -182,14 +181,12 @@ final class AddAbilities
         $player->runeDeck->insertAt(0, $rune);
         // A rune in a deck has no exhausted state; leaving one behind would come back readied or
         // not depending on how it left, which is the kind of thing nothing would notice for weeks.
+        // What it left in is remembered on the board instead — `Boardgame::$floatingRunes`.
         $rune->setExhausted(false);
 
         $this->add($game, $seatIndex, AddAbility::recycledRunePower($domain));
         $game->recordRecycledRunes($seatIndex, $domain);
-
-        if (!$wasUsed) {
-            $game->markRuneFloating($seatIndex, $instanceId);
-        }
+        $game->markRuneFloating($seatIndex, $instanceId, $wasUsed);
 
         return $rune;
     }
@@ -197,9 +194,17 @@ final class AddAbilities
     /**
      * The undo of 164.2.b — see the class docblock: this is not a rule either.
      *
-     * Two guards, and they say different things. The rune must be **floating** — an exhausted
-     * rune spent its stay and its recycle is final — and the Power it produced must still be
-     * unspent, for the same reason the Energy must be.
+     * Two guards, and they say different things. The rune must be **floating** — Recycled this
+     * Main Phase, so still recorded — and the Power it produced must still be unspent, which is
+     * what makes an undo an undo.
+     *
+     * <a id="exhausted"></a>
+     * **It takes back the Power and NOTHING else**, which is why a rune Recycled while already
+     * exhausted can come back too. It returns in the state it left in (`Boardgame` `#exhausted`),
+     * so the Energy that 164.2.a's exhaust produced stays produced, and undoing THAT stays the
+     * job of `readyBack()`, with its own guard on its own resource. The two undos compose; they
+     * do not overlap. Excluding an exhausted rune here — the first version did — made the
+     * commonest sequence in play the one thing no click could take back.
      *
      * @throws TurnRuleViolationException
      */
@@ -207,7 +212,7 @@ final class AddAbilities
     {
         if (!$game->isFloatingRune($seatIndex, $instanceId)) {
             throw new TurnRuleViolationException(
-                'Rule 416.1: only a rune Recycled unused this Main Phase can be taken back.',
+                'Rule 416.1: only a rune Recycled this Main Phase can be taken back.',
                 '416.1',
                 RefusalCode::RuneNotFloating,
             );
@@ -238,8 +243,11 @@ final class AddAbilities
 
         $player->runeDeck->remove($instanceId);
         $rune->moveTo(ZoneId::Base);
-        // It was readied when it left — that is what made it floating — so it comes back readied.
-        $rune->setExhausted(false);
+        // In the state it left in, and that is the whole of `#exhausted`: a rune that had already
+        // paid 164.2.a's cost comes back exhausted, so this undo hands back the Power and never
+        // the Energy. Reading the instance would answer `false` every time — `recycle()` clears
+        // the flag on purpose, because a rune sitting in a deck has no exhausted state.
+        $rune->setExhausted($game->floatingRuneWasExhausted($seatIndex, $instanceId));
         $player->base->add($rune);
 
         $game->forgetFloatingRune($seatIndex, $instanceId);

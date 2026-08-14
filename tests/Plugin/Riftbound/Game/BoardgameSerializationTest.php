@@ -156,6 +156,45 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
+     * Schema 1.11 — a floating rune carries **the state it left the board in**, and the round trip
+     * has to keep it.
+     *
+     * It is the one thing about a floating rune that cannot be re-derived: `recycle()` clears the
+     * flag on the instance on purpose (a rune in a deck has no exhausted state), so a payload that
+     * lost this value would hand an exhausted rune back READIED — minting the 164.2.a Energy a
+     * second time, and doing it silently.
+     */
+    public function testRoundTripKeepsTheStateAFloatingRuneLeftIn(): void
+    {
+        $game = $this->populatedGame();
+        $game->markRuneFloating(0, 'i-rune-used', wasExhausted: true);
+        $game->markRuneFloating(0, 'i-rune-ready');
+
+        $rebuilt = $this->roundTrip($game);
+
+        self::assertSame(['i-rune-used', 'i-rune-ready'], $rebuilt->floatingRunes(0));
+        self::assertTrue($rebuilt->floatingRuneWasExhausted(0, 'i-rune-used'));
+        self::assertFalse($rebuilt->floatingRuneWasExhausted(0, 'i-rune-ready'));
+        self::assertSame([], $rebuilt->floatingRunes(1), 'a seat that recycled nothing has no entry');
+    }
+
+    /**
+     * A stored 1.10 payload carried a LIST of instance ids, and "all of them were readied" is its
+     * EXACT reading rather than a default: 1.10 recorded a rune only when it was Recycled unused.
+     */
+    public function testFloatingRunesWrittenAsAListReadAsRunesThatWereReadied(): void
+    {
+        $payload = $this->payloadOf($this->populatedGame());
+        $payload['floatingRunes'] = [0 => ['i-rune-a', 'i-rune-b']];
+
+        $rebuilt = Boardgame::fromArray($payload);
+
+        self::assertSame(['i-rune-a', 'i-rune-b'], $rebuilt->floatingRunes(0));
+        self::assertFalse($rebuilt->floatingRuneWasExhausted(0, 'i-rune-a'));
+        self::assertTrue($rebuilt->isFloatingRune(0, 'i-rune-b'));
+    }
+
+    /**
      * Rule 416's tally — the one counter nothing increments yet.
      *
      * It is tested precisely BECAUSE it has no producer: a field only a serializer ever

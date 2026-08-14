@@ -114,10 +114,18 @@ final class AddAbilitiesTest extends TestCase
     }
 
     /**
-     * **La règle qui distingue les deux recyclages.** Une rune épuisée a donné son Energy ; la
-     * recycler est définitif, et rien ne la reprend.
+     * **La séquence que les joueurs jouent vraiment, et son annulation** — épuiser pour 1 Energy
+     * (164.2.a), recycler la MÊME rune pour 1 Power (164.2.b), puis tout défaire.
+     *
+     * C'est le défaut relevé en jouant (Raulnet, 2026-08-14) : cette rune-là ne flottait pas, donc
+     * la seule séquence courante de la Main Phase était la seule qu'aucun clic ne pouvait reprendre.
+     *
+     * Ce que le test verrouille est la **composition** : chaque annulation reprend ce que SA
+     * capacité a produit et rien d'autre. La reprise du recyclage rend le Power **et** rend la rune
+     * COUCHÉE — sans quoi elle offrirait une seconde fois l'Energy qu'elle a déjà donnée —, et
+     * c'est `readyBack()` qui reprend ensuite cette Energy-là.
      */
-    public function testARuneRecycledAfterUseIsGoneForGood(): void
+    public function testARuneExhaustedThenRecycledComesBackExhausted(): void
     {
         $game = $this->gameWithARune();
         $abilities = new AddAbilities();
@@ -125,8 +133,40 @@ final class AddAbilitiesTest extends TestCase
         $abilities->exhaust($game, 0, self::RUNE, $this->runeEnergy());
         $abilities->recycle($game, 0, self::RUNE, 'body');
 
-        self::assertSame([], $game->floatingRunes(0), 'elle ne flotte pas');
-        self::assertSame(1, $game->player(0)->energy(), 'et son Energy reste acquise');
+        self::assertSame([self::RUNE], $game->floatingRunes(0), 'elle flotte comme les autres');
+        self::assertSame(1, $game->player(0)->energy());
+        self::assertSame(1, $game->player(0)->powerAvailable('body'));
+
+        $abilities->takeBack($game, 0, self::RUNE, 'body');
+
+        self::assertSame(0, $game->player(0)->powerAvailable('body'), 'le Power du recyclage, repris');
+        self::assertSame(1, $game->player(0)->energy(), 'et l’Energy de l’épuisement, intacte');
+        self::assertTrue(
+            $game->player(0)->base->find(self::RUNE)?->isExhausted(),
+            'elle revient dans l’état où elle est partie (164.2.a est toujours payée)',
+        );
+
+        $abilities->readyBack($game, 0, self::RUNE, $this->runeEnergy());
+
+        self::assertSame(0, $game->player(0)->energy(), 'et la seconde annulation reprend la sienne');
+        self::assertFalse($game->player(0)->base->find(self::RUNE)?->isExhausted());
+    }
+
+    /**
+     * **La borne de l'annulation n'a pas bougé : ce que le geste a produit doit être intact.**
+     *
+     * Le Power du recyclage a payé quelque chose, donc le recyclage n'est plus défaisable — et
+     * l'Energy de l'épuisement, elle, ne rentre pas dans cette question. C'est ce qui rend le
+     * relâchement ci-dessus sûr : la garde porte sur la ressource, jamais sur l'état de la rune.
+     */
+    public function testTakingBackNeedsThePowerItProducedToBeUnspent(): void
+    {
+        $game = $this->gameWithARune();
+        $abilities = new AddAbilities();
+
+        $abilities->exhaust($game, 0, self::RUNE, $this->runeEnergy());
+        $abilities->recycle($game, 0, self::RUNE, 'body');
+        $game->player(0)->spendPower('body', 1);
 
         $this->expectException(TurnRuleViolationException::class);
 
