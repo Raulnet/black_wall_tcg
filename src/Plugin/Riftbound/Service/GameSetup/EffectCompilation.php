@@ -18,25 +18,44 @@ use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
  * La deuxième ligne est celle qu'un `?CompiledEffect` seul ne saurait pas dire : `null` y voudrait
  * dire à la fois « rien à faire » et « je ne sais pas faire », et confondre les deux rendrait
  * jouable tout ce que le compilateur refuse.
+ *
+ * <a id="inerte"></a>
+ * ## Une carte exécutable peut l'être en ayant PAYÉ quelque chose
+ *
+ * Depuis la décision du 2026-08-16 (`EventProducer` `#grain`), une carte dont une capacité
+ * déclenchée ne peut pas partir reste exécutable — mais ce n'est pas gratuit, et `inertTriggers`
+ * est ce qui empêche de le taire. Il porte les capacités neutralisées, avec l'événement qui
+ * n'arrive pas et la raison ; deux lecteurs s'en servent, et ils ne posent pas la même question :
+ * `riftbound:effects:coverage` les **compte** (une inertie est datée, elle sera refusée à nouveau),
+ * et `RiftboundEffectCompiler::withholdsStandardMove()` y lit la **retenue** qu'une des deux formes
+ * d'inertie exige.
+ *
+ * Il est vide sur une carte refusée, et sur l'immense majorité des cartes jouables.
  */
 final readonly class EffectCompilation
 {
+    /**
+     * @param list<InertTrigger> $inertTriggers les capacités déclenchées que ce moteur a
+     *                                          neutralisées plutôt que de refuser la carte (`#inerte`)
+     */
     private function __construct(
         public bool $isExecutable,
         public ?CompiledEffect $effect,
         public ?EffectCompilationRefusal $refusal,
         public ?string $detail,
+        public array $inertTriggers = [],
     ) {
     }
 
     /**
-     * @param CompiledEffect|null $effect `null` quand la carte n'a rien à exécuter en résolvant —
-     *                                    ce qui est le cas d'une unité sans capacité, dont la
-     *                                    « résolution » est d'entrer sur le plateau (359.2.c)
+     * @param CompiledEffect|null $effect        `null` quand la carte n'a rien à exécuter en résolvant —
+     *                                           ce qui est le cas d'une unité sans capacité, dont la
+     *                                           « résolution » est d'entrer sur le plateau (359.2.c)
+     * @param list<InertTrigger>  $inertTriggers voir `#inerte`
      */
-    public static function executable(?CompiledEffect $effect): self
+    public static function executable(?CompiledEffect $effect, array $inertTriggers = []): self
     {
-        return new self(true, $effect, null, null);
+        return new self(true, $effect, null, null, $inertTriggers);
     }
 
     /**

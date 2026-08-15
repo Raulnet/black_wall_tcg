@@ -124,7 +124,9 @@ final class RiftboundReportEffectCoverageCommand extends Command
      *     effectFree: list<string>,
      *     refusals: array<string, array<string, int>>,
      *     refusedCards: array<string, list<string>>,
-     *     totals: array{corpus: int, playable: int, effectFree: int, refused: int}
+     *     inert: array<string, array<string, int>>,
+     *     inertCards: array<string, list<string>>,
+     *     totals: array{corpus: int, playable: int, effectFree: int, refused: int, inert: int}
      * }
      */
     private function measure(array $cards): array
@@ -133,6 +135,8 @@ final class RiftboundReportEffectCoverageCommand extends Command
         $effectFree = [];
         $refusals = [];
         $refusedCards = [];
+        $inert = [];
+        $inertCards = [];
 
         foreach ($cards as $card) {
             $cardId = (string) ($card['id'] ?? '');
@@ -145,6 +149,16 @@ final class RiftboundReportEffectCoverageCommand extends Command
                 $refusedCards[$reason][] = $cardId;
 
                 continue;
+            }
+
+            foreach ($compilation->inertTriggers as $neutralised) {
+                $case = $neutralised->producer->value;
+                $event = $neutralised->event->value;
+                $inert[$case][$event] = ($inert[$case][$event] ?? 0) + 1;
+
+                if (!in_array($cardId, $inertCards[$case] ?? [], true)) {
+                    $inertCards[$case][] = $cardId;
+                }
             }
 
             if ($compilation->effect === null) {
@@ -170,17 +184,27 @@ final class RiftboundReportEffectCoverageCommand extends Command
         unset($details);
         ksort($refusals);
 
+        foreach ($inert as &$events) {
+            arsort($events);
+        }
+        unset($events);
+        ksort($inert);
+        ksort($inertCards);
+
         return [
             'effects' => $this->effectStatuses(),
             'playable' => $playable,
             'effectFree' => $effectFree,
             'refusals' => $refusals,
             'refusedCards' => $refusedCards,
+            'inert' => $inert,
+            'inertCards' => $inertCards,
             'totals' => [
                 'corpus' => count($cards),
                 'playable' => count($playable),
                 'effectFree' => count($effectFree),
                 'refused' => count($cards) - count($playable) - count($effectFree),
+                'inert' => count(array_unique(array_merge(...array_values($inertCards ?: [[]])))),
             ],
         ];
     }
@@ -255,16 +279,18 @@ final class RiftboundReportEffectCoverageCommand extends Command
      */
     private function render(SymfonyStyle $io, array $measure, mixed $refusal): string
     {
-        /** @var array{corpus: int, playable: int, effectFree: int, refused: int} $totals */
+        /** @var array{corpus: int, playable: int, effectFree: int, refused: int, inert: int} $totals */
         $totals = $measure['totals'];
 
         $io->title('Couverture des effets');
         $io->text(sprintf(
-            '%d cartes du corpus : <info>%d jouables avec effet</info>, %d exécutables sans effet, %d refusées.',
+            '%d cartes du corpus : <info>%d jouables avec effet</info>, %d exécutables sans effet, %d refusées'
+            . ' — dont %d exécutables parce qu’un déclencheur est inerte.',
             $totals['corpus'],
             $totals['playable'],
             $totals['effectFree'],
             $totals['refused'],
+            $totals['inert'],
         ));
 
         /** @var list<array{id: string, status: string, rule: string|null}> $effects */
@@ -292,11 +318,44 @@ final class RiftboundReportEffectCoverageCommand extends Command
         }
         $io->table(['motif', 'cartes', 'en tête'], $rows);
 
+        $this->renderInert($io, $measure);
+
         if (is_string($refusal)) {
             $this->renderOneRefusal($io, $measure, $refusal);
         }
 
         return $io->getFormatter()->format('') ?? '';
+    }
+
+    /**
+     * **Les déclencheurs neutralisés** — ce qui a changé de colonne au lieu de disparaître.
+     *
+     * Le tableau des refus ci-dessus ne compte que ce qui bloque une carte. Depuis la décision du
+     * 2026-08-16 (`EventProducer` `#grain`), une capacité qui ne peut pas partir ne bloque plus rien
+     * — et si rien ne la comptait, une carte redeviendrait jouable en silence, exactement ce que le
+     * motif `unemitted_event` existait pour empêcher.
+     *
+     * **Ce compte n'a pas à descendre, il a à être RELU.** Un `no_producer` est daté du moteur qui
+     * l'a rendu : écrire le handler `stun` (423) ou un émetteur de combat (task-18) fait exister le
+     * fait, donc ces cartes redeviennent refusées. Le nombre qui doit descendre est celui des refus.
+     *
+     * @param array<string, mixed> $measure
+     */
+    private function renderInert(SymfonyStyle $io, array $measure): void
+    {
+        /** @var array<string, array<string, int>> $inert */
+        $inert = $measure['inert'];
+
+        if ($inert === []) {
+            return;
+        }
+
+        $io->section('Les déclencheurs neutralisés — à relire à chaque chantier d’émetteurs');
+        $rows = [];
+        foreach ($inert as $case => $events) {
+            $rows[] = [$case, array_sum($events), $this->headOf($events)];
+        }
+        $io->table(['cas', 'capacités', 'en tête'], $rows);
     }
 
     /**
@@ -358,6 +417,9 @@ final class RiftboundReportEffectCoverageCommand extends Command
             'totals' => $measure['totals'],
             'playable' => $measure['playable'],
             'refusals' => $measure['refusals'],
+            // Même raison que `refusals` : ce sont des comptes, et ils doivent être relus par qui
+            // livre un émetteur — un `no_producer` qui gagne un producteur referme des cartes.
+            'inert' => $measure['inert'],
         ], \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE));
     }
 }

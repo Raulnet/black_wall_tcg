@@ -101,12 +101,30 @@ enum EffectCompilationRefusal: string
     case UnsupportedTrigger = 'unsupported_trigger';
 
     /**
-     * Le déclenchement écoute un événement que ce moteur **n'émet pas** (`GameEvent`).
+     * Le déclenchement écoute un événement que ce moteur **n'émet pas** (`GameEvent`) **et dont le
+     * fait se produit quand même**.
      *
-     * C'est le refus le plus important de la tranche 2, parce que l'accepter serait le pire des
+     * C'était le refus le plus important de la tranche 2, parce que l'accepter serait le pire des
      * comportements : la carte serait jouable, son texte promettrait quelque chose, et la capacité
-     * ne partirait **jamais** — sans une erreur, sans une trace. Un `conquered` n'arrivera pas tant
-     * que le combat n'existe pas (task-06), et la carte le dit plutôt que de le taire.
+     * ne partirait **jamais** — sans une erreur, sans une trace. Un `conquered` arrive bel et bien
+     * depuis la task-06, et personne ne crie l'événement : la carte le dit plutôt que de le taire.
+     *
+     * <a id="grain"></a>
+     * ## Il a RÉTRÉCI le 2026-08-16, et pas parce qu'on a écrit un émetteur
+     *
+     * Décision de Raulnet : **un refus se pose sur la plus petite action qui mentirait, jamais sur
+     * la carte entière** (`EventProducer` `#grain`). Jouer une unité ne ment sur rien — elle entre
+     * sur le Board (359.2.c) — donc ce motif ne compte plus que le **cas 3** : un fait que ce moteur
+     * produit et que personne ne peut décliner. Les deux autres cas ne sont plus des refus :
+     *
+     * - **la vacuité** — rien ne défausse, rien ne change une Might, donc la capacité ne peut pas
+     *   partir et il n'y a rien à taire ;
+     * - **l'auto-produit** — seul le Move de l'unité elle-même produirait le fait, et c'est ce
+     *   **Move** qui est refusé (`RefusalCode::ListenerEventUnemitted`).
+     *
+     * Les deux sont comptés à part par `riftbound:effects:coverage` : une inertie est **datée du
+     * moteur**, donc elle redevient ce refus-ci le jour où un émetteur ou un handler naît. Mesuré :
+     * 136 cartes → **103**.
      */
     case UnemittedEvent = 'unemitted_event';
 

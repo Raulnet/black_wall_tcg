@@ -358,10 +358,11 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       sorts depuis la task-16 — sept qui **ciblent** (`Falling Comet`, `Falling Star`, `Final Spark`,
       `Hextech Ray`, `Icathian Rain`, `Incinerate`, `Void Seeker`), deux qui **tuent** (`Vengeance`,
       `Blast of Power`), plus les trois qui piochent (`Progress Day`, `Premonition`,
-      `Consult the Past`). À côté, **35 cartes sont exécutables sans rien exécuter** : les neuf
-      unités jouables (`Shipyard Skulker`, `Vanguard Sergeant`, `Playful Phantom`, `Mega-Mech`,
-      `Mountain Drake`, `Pakaa Cub`, `Cloud Drake`, `Yordle Explorer`, `Watchful Sentry`) et le
-      reste du plateau.
+      `Consult the Past`). À côté, **61 cartes sont exécutables sans rien exécuter** — 35 avant le
+      2026-08-16, et **26 de plus** depuis que le grain d'un refus est l'action (`#grain-action`) :
+      les unités jouables (`Shipyard Skulker`, `Vanguard Sergeant`, `Playful Phantom`, `Mega-Mech`,
+      `Mountain Drake`, `Pakaa Cub`, `Cloud Drake`, `Yordle Explorer`, `Watchful Sentry`,
+      `Traveling Merchant` et les onze autres) et le reste du plateau.
 
       <a id="liste-jouable-plateau"></a>
       **ATTENTION — depuis la task-16, « la liste jouable » n'est plus une fonction du seul
@@ -372,13 +373,19 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
 
       | Plateau | Cartes offertes depuis la main |
       |---|---|
-      | vide | **12** — les neuf unités et les trois sorts qui piochent |
-      | une unité à un Battlefield | **15** — plus `Falling Comet`, `Incinerate`, `Final Spark` |
+      | vide | **24** — les vingt-et-une unités et les trois sorts qui piochent |
+      | une unité à un Battlefield | **27** — plus `Falling Comet`, `Incinerate`, `Final Spark` |
 
       Les quatre sorts ciblés qui manquent à la seconde ligne relèvent du **paiement** et non du
       ciblage : le balayage n'a que des runes Mind, et ils demandent un Power d'un autre domaine.
       `RiftboundPlayableCardsTest` verrouille les deux listes ; `riftbound:effects:coverage` compte
       les douze compilations, qui ne dépendent d'aucun plateau.
+
+      **Les deux lignes ont gagné douze cartes le 2026-08-16** (elles valaient 12 et 15), et pas par
+      un producteur de plus : par la décision qui pose un refus sur l'action et non sur la carte
+      (`#grain-action`). **C'est le seul gain de cette liste qui puisse être REPRIS** — les douze
+      premières le sont parce que le moteur sait faire quelque chose, ces douze-là parce qu'il ne
+      sait *rien* faire du fait qu'elles écoutent. La task-18 les refermera en partie.
 
       **Et la 355.10.b fait de cette tranche une dépendante de la task-06** : « at a battlefield »
       est une **restriction** sur la cible (355.10.b l'écrit mot pour mot), donc une unité qui n'est
@@ -550,6 +557,65 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       *est* le flux que l'écran anime et que le replay rejouera. Il n'y a donc pas de seconde
       structure à écrire, ce qui était exactement la crainte. Le client redemande un pas tant qu'il
       en revient un — il donne le rythme, jamais la décision.
+
+<a id="grain-action"></a>
+### Le grain d'un refus est l'ACTION, jamais la carte — décision Raulnet du 2026-08-16
+
+**La doctrine ne change pas, son grain change.** « Jamais silencieusement faux » reste le principe :
+une carte ne doit pas être jouable en promettant un texte qui ne s'exécutera jamais, sans erreur et
+sans trace. Ce qui était faux est d'en avoir tiré « donc la carte entière est refusée ». Le refus se
+pose désormais sur **la plus petite action qui mentirait**.
+
+Elle est née d'une partie : Raulnet a trouvé `Traveling Merchant` (ogn-185-298) injouable en partie
+95. Or **jouer** cette unité ne ment sur rien — elle entre sur le Board (359.2.c), ce que ce moteur
+fait depuis la task-03. Ce qui mentirait est de la laisser **bouger**, parce que le Move produirait
+le fait de la 453 dont personne ne crie l'événement.
+
+La classification est calculée, jamais devinée : `UnemittedEvent` est la table fermée des 31
+événements que le corpus écoute et que `GameEvent` n'émet pas, chacun avec son producteur
+(`EventProducer`) et sa règle. `UnemittedEventTest` la tient fermée **sur les artefacts** — pas
+d'événement sans verdict, pas de verdict sans carte qui l'écoute.
+
+| Cas | Ce que la table constate | Issue | Corpus |
+|---|---|---|---|
+| **1 — vacuité** | aucune action ni handler ne produit le fait (`discard` 422.2.a, `stun` 423.2.a, `buff` 426.2.a… toutes des Limited Actions sans handler) | la capacité est inerte, la carte redevient **jouable** | 18 capacités |
+| **2 — auto-produit** | seul le Standard Move de l'unité **elle-même** produirait le fait, et le sujet du déclenchement est `self` | la carte est jouable et **son Move est refusé** | 8 capacités |
+| **3 — hétéro-produit** | le fait se produit et personne ne peut décliner ce qui le produit (Conquer 469.1, désignations 464.2.c, pioche 413.2.a…) | la carte **reste refusée** | 103 cartes |
+
+**Le cas 2 est le seul où une carte est jouable PARCE QU'une action lui est retirée.** Il a son code
+de refus nommé — `RefusalCode::ListenerEventUnemitted` —, posé à deux endroits qui lisent le même
+verdict : `RiftboundMoveView` n'offre pas le Move, `RiftboundMoveAction::assertMovable()` le refuse
+en nommant la carte et l'événement à qui contournerait la liste. Un siège CPU n'a rien à savoir : sa
+politique choisit dans la liste que l'offre construit.
+
+**Mesuré (2026-08-16)** : les refus passent de **1 133 à 1 107**, `unemitted_event` de **136 à
+103**, la liste jouable de **12 à 24** sur un plateau vide (15 → 27 avec une unité). Sept cartes ne
+changent pas de camp mais de **motif** : leur déclencheur devient inerte et une *autre* capacité les
+refuse (`unsupported_ability` 382 → 388, `trigger_subject_unknown` 30 → 31), ce qui est le
+comportement voulu — un refus plus profond est un refus plus juste. Le cas 3 est inchangé, tête pour
+tête.
+
+**Ce compte n'a pas à descendre, il a à être RELU.** `riftbound:effects:coverage` compte désormais
+les déclencheurs neutralisés dans une section à eux, et un `no_producer` est **daté du moteur qui le
+porte** : le jour où un émetteur ou un handler naît, ces cartes redeviennent refusées et la liste
+jouable raccourcit. C'est la seule ligne de ce document dont un chiffre qui **remonte** soit une
+bonne nouvelle. La task-18 doit re-mesurer en livrant ses émetteurs.
+
+**Écarté nommément** :
+
+- **un événement ambigu est rangé au cas 3**, et l'hésitation est écrite : `ability_activated` — les
+  seules capacités activées de ce moteur sont les deux de la 164.2, que la 429.2 fait résoudre hors
+  de la Chain, donc la lettre du dictionnaire (« *put on the Chain and processed* ») dirait
+  « vacuité » là où le fait « un joueur a activé une capacité » se produit à chaque Main Phase ;
+- **un déclencheur qui écoute AUSSI un événement émis n'est jamais inerte**, même si son autre moitié
+  l'est : il peut partir. Le contrôle est écrit avant d'avoir un cas dans le corpus ;
+- **un sujet qui n'est pas `self` reste refusé au cas 2** : retenir un Move ne retient que celui de
+  cette unité, donc `any`, `filtered`, `here` et `unrecorded` tombent du côté sûr. Onze cartes à
+  `move_completed` restent refusées pour cette raison ;
+- **la famille de scénarios rejouables ne porte pas ce geste**, et c'est une conséquence de sa
+  propre contrainte : elle court sans base de données et appelle `StandardMove` directement, donc
+  elle ne traverse ni l'offre ni le refus. La preuve est faite là où le geste se produit — une
+  session réelle, `GET /state` puis `POST /action` (`GameSessionWithheldMoveTest`).
 
 ### Les déclenchements ont été bloqués par la grammaire, pas par le moteur (task-04 tranche 2)
 

@@ -32,7 +32,55 @@ final readonly class RiftboundMoveAction
 {
     public function __construct(
         private StandardMove $move,
+        private RiftboundEffectCompiler $compiler,
     ) {
+    }
+
+    /**
+     * **144 / 453 — ce Move ferait-il mentir la carte qui bouge ?**
+     *
+     * <a id="avant-lappartenance"></a>
+     * ## Le pendant exact d'`assertExecutable()` pour la 353
+     *
+     * Elle est appelée **avant** `assertLegal()`, et pour la raison que
+     * `RiftboundDiscretionaryAction` `#deux-controles` donne déjà de l'autre côté : l'unité retenue
+     * n'est pas dans la liste, donc l'appartenance la refuserait de toute façon — mais par
+     * `ActionNotOffered`, qui ne dit que « elle n'y était pas ». Le joueur qui clique une unité
+     * parfaitement prête mérite de savoir que c'est le **moteur** qui ne suit pas, et lequel de ses
+     * faits n'est pas crié.
+     *
+     * C'est la contrepartie de la décision du 2026-08-16 (`EventProducer` `#grain`) : la carte est
+     * jouable *parce que* ce refus existe. Sans lui, `Traveling Merchant` bougerait et sa capacité
+     * ne partirait pas, en silence — exactement ce que `EffectCompilationRefusal::UnemittedEvent`
+     * existe pour empêcher.
+     *
+     * **Une carte absente du plateau n'est pas refusée ici** : `StandardMove::perform()` a déjà son
+     * refus pour ça (446.1, `CardNotOnBoard`), et en écrire un second ferait deux réponses à une
+     * question.
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function assertMovable(Boardgame $board, string $instanceId): void
+    {
+        $unit = $board->findCard($instanceId);
+        if ($unit === null) {
+            return;
+        }
+
+        $withheld = $this->compiler->standardMoveWithheldFor($unit->cardId);
+        if ($withheld === null) {
+            return;
+        }
+
+        throw new TurnRuleViolationException(
+            sprintf(
+                '"%s" cannot Move: its ability listens for "%s", which this engine never emits.',
+                $unit->cardId,
+                $withheld->event->value,
+            ),
+            $withheld->event->rule(),
+            RefusalCode::ListenerEventUnemitted,
+        );
     }
 
     /**

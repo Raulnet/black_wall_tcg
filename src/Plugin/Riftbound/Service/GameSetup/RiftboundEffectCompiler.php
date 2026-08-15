@@ -10,7 +10,9 @@ use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 
 /**
@@ -187,10 +189,61 @@ final readonly class RiftboundEffectCompiler
         }
 
         try {
-            return EffectCompilation::executable($this->fromAbilities($artifact['abilities']));
+            $compiled = $this->fromAbilities($artifact['abilities']);
+
+            return EffectCompilation::executable($compiled['effect'], $compiled['inert']);
         } catch (EffectNotCompilable $refusal) {
             return EffectCompilation::refused($refusal->refusal, $refusal->detail);
         }
+    }
+
+    /**
+     * **144 — ce moteur retient-il le Standard Move de cette carte ?**
+     *
+     * <a id="retenue"></a>
+     * ## La contrepartie du cas 2, et la seule chose qui le rende honnête
+     *
+     * `Traveling Merchant` (ogn-185-298) lit « *When **I** move, you may discard 1 to draw 1* ». Le
+     * fait — un Move terminé (453) — ne peut venir que de son propre Standard Move (`UnemittedEvent`
+     * `#le-cas-2`), et ce moteur n'en crie pas l'événement. La carte est donc **jouable** (jouer une
+     * unité ne ment sur rien, 359.2.c) à une condition : que son Move ne soit jamais offert ni
+     * accepté. C'est ce que cette méthode dit, et ce que `RiftboundMoveView` puis
+     * `RiftboundMoveAction` appliquent.
+     *
+     * **Elle ne demande pas si la carte compile.** Une carte refusée pour une autre raison n'est
+     * jamais jouable depuis une main, donc la question serait sans objet — mais la faire dépendre de
+     * la compilation entière rendrait la retenue conditionnelle à quelque chose qui n'a rien à voir,
+     * et un montage qui poserait la carte autrement (la 355.2, une zone d'origine future) la
+     * perdrait en silence. La retenue est une propriété de la **carte**, lue de son artefact.
+     *
+     * Un artefact absent répond `null`, même stance que les trois lecteurs de mots-clefs : rien de
+     * ce plateau ne vient d'ailleurs que du corpus.
+     *
+     * **Elle rend la capacité et pas un booléen** parce que le refus doit nommer l'événement : « ce
+     * Move est retenu » sans dire *lequel* des faits n'est pas crié se lirait comme un défaut, là où
+     * `move_completed` se lit comme un chantier (`RefusalCode::ListenerEventUnemitted` `#grain`).
+     */
+    public function standardMoveWithheldFor(string $cardId): ?InertTrigger
+    {
+        $artifact = $this->ast->read($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $index => $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'triggered') {
+                continue;
+            }
+
+            try {
+                $verdict = $this->assertTriggerable($ability, (int) $index);
+            } catch (EffectNotCompilable) {
+                continue;
+            }
+
+            if ($verdict instanceof InertTrigger && $verdict->withholdsStandardMove()) {
+                return $verdict;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -230,7 +283,19 @@ final readonly class RiftboundEffectCompiler
         }
 
         try {
-            $this->assertTriggerable($ability, $abilityIndex);
+            $verdict = $this->assertTriggerable($ability, $abilityIndex);
+
+            if ($verdict instanceof InertTrigger) {
+                // Inatteignable : une capacité inerte n'écoute rien, donc rien ne pose son item sur
+                // la Chain et personne ne demande jamais ce qu'elle exécute. Le refus est écrit
+                // quand même, parce qu'un appelant qui contournerait `listeners()` doit obtenir un
+                // motif plutôt qu'un effet vide qui aurait l'air de fonctionner.
+                return EffectCompilation::refused(
+                    EffectCompilationRefusal::UnemittedEvent,
+                    $verdict->event->value,
+                );
+            }
+
             $steps = $this->assertNoTarget($this->flatten($ability['effect'] ?? null));
         } catch (EffectNotCompilable $refusal) {
             return EffectCompilation::refused($refusal->refusal, $refusal->detail);
@@ -380,6 +445,15 @@ final readonly class RiftboundEffectCompiler
 
             try {
                 $listener = $this->assertTriggerable($ability, (int) $index);
+
+                if ($listener instanceof InertTrigger) {
+                    // La capacité ne peut pas partir dans ce moteur (`EventProducer` `#grain`) :
+                    // elle n'écoute donc rien. Ne pas l'inscrire est la moitié qui rend l'inertie
+                    // vraie — un écouteur enregistré sur un événement que rien n'émet serait
+                    // inoffensif aujourd'hui et faux le jour où l'émetteur naîtrait.
+                    continue;
+                }
+
                 $this->assertNoTarget($this->flatten($ability['effect'] ?? null));
             } catch (EffectNotCompilable) {
                 // Voir `#ecoute` : une capacité à moitié comprise n'écoute pas. Le refus est déjà
@@ -437,11 +511,14 @@ final readonly class RiftboundEffectCompiler
     /**
      * @param array<mixed> $abilities
      *
+     * @return array{effect: CompiledEffect|null, inert: list<InertTrigger>}
+     *
      * @throws EffectNotCompilable
      */
-    private function fromAbilities(array $abilities): ?CompiledEffect
+    private function fromAbilities(array $abilities): array
     {
         $steps = [];
+        $inert = [];
 
         foreach ($abilities as $index => $ability) {
             if (!is_array($ability)) {
@@ -464,7 +541,20 @@ final readonly class RiftboundEffectCompiler
                 // **Ses pas ne rejoignent PAS ceux de la carte**, et c'est tout l'objet de
                 // `compileAbility()` `#une-capacite` : une capacité déclenchée s'exécute quand sa
                 // condition est remplie, jamais quand sa carte résout.
-                $this->assertTriggerable($ability, (int) $index);
+                $verdict = $this->assertTriggerable($ability, (int) $index);
+
+                if ($verdict instanceof InertTrigger) {
+                    // Décision du 2026-08-16 (`EventProducer` `#grain`) : la capacité ne peut pas
+                    // partir, donc elle n'est rien — et son EFFET n'est pas examiné, parce qu'un
+                    // effet qui ne s'exécutera jamais ne peut mentir sur rien. C'est ce qui fait
+                    // entrer `Traveling Merchant`, dont l'effet est un `cost_gated` que ce moteur
+                    // ne sait pas porter : le refuser là-dessus refuserait une carte pour un texte
+                    // qui ne sera jamais lu.
+                    $inert[] = $verdict;
+
+                    continue;
+                }
+
                 // 355.5.b — et une capacité qui CIBLE refuse la carte entière, pas seulement
                 // l'écoute (`#cible-capacite`). Le contrôle est ici *et* dans `listeners()` parce
                 // qu'ils gardent deux choses différentes : là-bas l'écoute, ici la jouabilité. Ne
@@ -483,7 +573,10 @@ final readonly class RiftboundEffectCompiler
         }
 
         // Aucune instruction : la carte est exécutable et n'a rien à exécuter (`EffectCompilation`).
-        return $steps === [] ? null : new CompiledEffect($steps);
+        return [
+            'effect' => $steps === [] ? null : new CompiledEffect($steps),
+            'inert' => $inert,
+        ];
     }
 
     /**
@@ -496,11 +589,20 @@ final readonly class RiftboundEffectCompiler
      * refuser : une capacité qui écoute `conquered` ne se déclencherait **jamais**, en silence, et
      * la carte serait jouable en promettant un texte qui ne s'exécute pas.
      *
+     * <a id="deux-issues"></a>
+     * ## Deux issues favorables, et non une — décision du 2026-08-16
+     *
+     * Un `TriggerListener` dit « cette capacité peut partir, voici ce qu'il faut comparer ». Un
+     * `InertTrigger` dit l'inverse — « elle ne peut pas partir » — et c'est **aussi** une issue
+     * favorable pour la carte, parce qu'une capacité qui ne part jamais ne peut mentir sur rien
+     * (`EventProducer` `#grain`). Le refus, lui, garde son mot : il reste réservé à ce qui
+     * mentirait.
+     *
      * @param array<string, mixed> $ability
      *
      * @throws EffectNotCompilable
      */
-    private function assertTriggerable(array $ability, int $abilityIndex): TriggerListener
+    private function assertTriggerable(array $ability, int $abilityIndex): TriggerListener|InertTrigger
     {
         $trigger = is_array($ability['trigger'] ?? null) ? $ability['trigger'] : [];
 
@@ -524,12 +626,19 @@ final readonly class RiftboundEffectCompiler
         }
 
         $listened = [];
+        $unemitted = [];
         foreach ($events as $event) {
             $emitted = GameEvent::emitted((string) $event);
             if ($emitted === null) {
-                throw new EffectNotCompilable(EffectCompilationRefusal::UnemittedEvent, (string) $event);
+                $unemitted[] = (string) $event;
+
+                continue;
             }
             $listened[] = $emitted;
+        }
+
+        if ($unemitted !== []) {
+            return $this->inertOrRefused($unemitted, $listened, $trigger['subject'] ?? null, $abilityIndex);
         }
 
         $role = $trigger['reference']['role'] ?? null;
@@ -541,6 +650,92 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $this->subject($trigger['subject'] ?? null, $abilityIndex, $listened, (string) $role);
+    }
+
+    /**
+     * **Le plus petit refus possible** — la capacité est-elle inerte, ou la carte ment-elle ?
+     *
+     * <a id="grain"></a>
+     * ## La décision du 2026-08-16, appliquée
+     *
+     * Elle est née de `Traveling Merchant` (ogn-185-298), trouvée injouable en partie 95 : **un
+     * refus se pose sur la plus petite action qui mentirait, jamais sur la carte entière.** Trois
+     * issues, dans cet ordre, et l'ordre est celui du risque décroissant :
+     *
+     * | Ce que la table dit des événements | Issue |
+     * |---|---|
+     * | l'un d'eux est **inconnu** de la table | refus — on ignore son producteur (`EventProducer` `#conservateur`) |
+     * | la capacité écoute **aussi** un événement émis | refus — elle peut partir, donc elle n'est pas inerte |
+     * | l'un d'eux est un `EngineFact` | refus — le fait arrive et personne ne peut le décliner |
+     * | tous sont produits par le Move de l'objet lui-même | **inerte**, à condition que le sujet soit `self`, et le Move est retenu |
+     * | aucun n'a de producteur | **inerte** par vacuité, sans rien à retenir |
+     *
+     * <a id="meme-motif"></a>
+     * **Un refus garde exactement le motif et le détail qu'il avait avant cette tranche** : le
+     * premier événement non émis, dans l'ordre du nœud. C'est ce qui rend la mesure avant/après
+     * lisible — une carte qui reste refusée reste comptée sous la même clef, donc la seule chose
+     * que le rapport montre est ce qui a **changé de camp**.
+     *
+     * <a id="sujet-self"></a>
+     * **Pourquoi le sujet décide du cas 2.** Retenir le Standard Move d'une carte n'empêche que
+     * *son* Move. Si la capacité écoute le Move de n'importe quelle unité (`object: any` ou
+     * `filtered`), ou d'une unité arrivant *ici* (`location: here`), la retenue ne garantit plus
+     * rien — l'unité d'en face bougerait et la capacité devrait partir. Un sujet `unrecorded` tombe
+     * du même côté, et c'est le bon côté : on ne sait pas ce qu'il restreignait.
+     *
+     * @param list<string>    $unemitted les événements que `GameEvent` n'émet pas, dans l'ordre du nœud
+     * @param list<GameEvent> $listened  ceux du même nœud qu'il émet — non vide = la capacité peut partir
+     *
+     * @throws EffectNotCompilable
+     */
+    private function inertOrRefused(
+        array $unemitted,
+        array $listened,
+        mixed $subject,
+        int $abilityIndex,
+    ): InertTrigger {
+        $refusal = new EffectNotCompilable(EffectCompilationRefusal::UnemittedEvent, $unemitted[0]);
+
+        if ($listened !== []) {
+            throw $refusal;
+        }
+
+        $producers = [];
+        foreach ($unemitted as $eventId) {
+            $event = UnemittedEvent::of($eventId);
+            if ($event === null || $event->producer() === EventProducer::EngineFact) {
+                throw $refusal;
+            }
+
+            $producers[$eventId] = $event;
+        }
+
+        foreach ($producers as $event) {
+            if ($event->producer() !== EventProducer::OwnStandardMove) {
+                continue;
+            }
+
+            if (!$this->subjectIsTheSourceItself($subject)) {
+                throw $refusal;
+            }
+
+            return new InertTrigger($abilityIndex, $event, EventProducer::OwnStandardMove);
+        }
+
+        return new InertTrigger($abilityIndex, $producers[$unemitted[0]], EventProducer::NoProducer);
+    }
+
+    /**
+     * Le sujet du déclenchement désigne-t-il **cet objet-ci**, et lui seul ? Voir `#sujet-self`.
+     *
+     * `location` doit valoir `any` : un `here` demande « est-ce arrivé là où je suis », ce qui vise
+     * le geste d'un autre objet (359.3.f.1) et que la retenue d'un Move ne couvrirait pas.
+     */
+    private function subjectIsTheSourceItself(mixed $subject): bool
+    {
+        return is_array($subject)
+            && ($subject['object'] ?? null) === TriggerSubject::OBJECT_SELF
+            && ($subject['location'] ?? null) === TriggerSubject::LOCATION_ANY;
     }
 
     /**

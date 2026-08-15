@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Trigger;
+
+/**
+ * **Qui, dans ce moteur, ferait arriver le fait qu'un événement nomme** — le verdict que
+ * `UnemittedEvent` porte, et la moitié de la décision du 2026-08-16.
+ *
+ * <a id="grain"></a>
+ * ## Le grain d'un refus est l'action, pas la carte
+ *
+ * Décision de Raulnet, née de `Traveling Merchant` (ogn-185-298) trouvée injouable en partie 95 :
+ * **un refus se pose sur la plus petite action qui mentirait, jamais sur la carte entière.** Jouer
+ * une unité est exécutable — elle entre sur le Board (359.2.c) et ce moteur sait le faire ; ce qui
+ * mentirait est l'action qui produirait l'événement que personne n'émet.
+ *
+ * La question « cette capacité peut-elle partir ici ? » se décompose donc en une seconde, qui est
+ * celle que cet enum tranche : **quelle action de ce moteur ferait arriver ce fait ?** Trois
+ * réponses, et trois conséquences différentes.
+ *
+ * | Verdict | Ce qu'il constate | Ce que le moteur en fait |
+ * |---|---|---|
+ * | `NoProducer` | aucune action, aucune tâche, aucun handler ne produit ce fait | la capacité est **inerte par vacuité**, la carte redevient jouable |
+ * | `OwnStandardMove` | le fait ne vient que du Standard Move de l'unité **elle-même** (144) | la carte est jouable et **son** Move est retenu |
+ * | `EngineFact` | le fait se produit, et personne ne peut décliner ce qui le produit | la carte reste refusée (`UnemittedEvent`) |
+ *
+ * <a id="vacuite"></a>
+ * ## `NoProducer` est un constat daté, pas une propriété de la règle
+ *
+ * Une capacité inerte par vacuité **redevient bloquante le jour où un émetteur ou un handler
+ * naît** : écrire le handler `stun` (423) fait exister le fait, donc `unit_stunned` change de
+ * verdict et les cartes qui l'écoutent redeviennent refusées. C'est pourquoi
+ * `riftbound:effects:coverage` compte ces cartes **à part** plutôt que de les fondre dans les
+ * jouables, et pourquoi la task-18 doit re-mesurer en livrant ses émetteurs.
+ *
+ * L'argument de vacuité n'est jamais « je n'ai pas trouvé » : le règlement range la plupart de ces
+ * actions en **Limited Actions** que seul un Game Effect déclenche (423.2.a, 424.2.a, 426.2.a,
+ * 427.4.a, 434.2.a, 441.3.a), et aucun `effectId` correspondant n'a de handler
+ * (`ExecutableEffect`). Le fait ne peut donc pas se produire, il ne se trouve pas « pas encore ».
+ *
+ * <a id="conservateur"></a>
+ * ## En cas de doute, `EngineFact`
+ *
+ * Le pire comportement possible reste celui que `EffectCompilationRefusal::UnemittedEvent` existe
+ * pour empêcher : une carte jouable dont le texte promet quelque chose qui n'arrivera **jamais**,
+ * sans erreur et sans trace. Un événement dont on hésite sur le producteur est donc rangé ici, et
+ * l'hésitation est écrite dans le `case` qui la porte.
+ */
+enum EventProducer: string
+{
+    /**
+     * **Rien ne produit ce fait** — la capacité ne peut pas partir, donc elle n'est rien.
+     *
+     * C'est le cas 1 de la décision (`#vacuite`). La carte redevient jouable, et le compteur
+     * change de colonne au lieu de disparaître.
+     */
+    case NoProducer = 'no_producer';
+
+    /**
+     * **Seul le Standard Move de l'unité elle-même** (144) produirait ce fait.
+     *
+     * C'est le cas 2, et il est le seul du corpus aujourd'hui : le Move est une action
+     * **discrétionnaire** dont le coût est d'épuiser l'unité (144.2), donc la retenir est une
+     * action que le moteur a le droit de ne pas offrir — à la différence d'une désignation de
+     * Defender, qui arrive par l'attaque adverse.
+     *
+     * **Il ne suffit pas à lui seul** : le sujet du déclenchement doit être `self`
+     * (`TriggerSubject::OBJECT_SELF`), sans quoi le Move d'une **autre** unité ferait partir la
+     * capacité et la retenue ne garantirait plus rien.
+     */
+    case OwnStandardMove = 'own_standard_move';
+
+    /**
+     * **Le fait se produit, et rien ne peut l'empêcher** — la carte reste refusée.
+     *
+     * C'est le cas 3 : un Conquer (469.1), une désignation d'Attacker (464.2.c), une pioche de
+     * tour (413.2.a), le début d'une phase. Aucun de ces faits n'est une action que le contrôleur
+     * de la capacité pourrait décliner, donc le seul refus honnête porte sur la carte.
+     */
+    case EngineFact = 'engine_fact';
+}

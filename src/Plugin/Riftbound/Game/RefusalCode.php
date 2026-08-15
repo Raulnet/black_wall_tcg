@@ -144,6 +144,30 @@ enum RefusalCode: string
     case IllegalLocation = 'illegal_location';
 
     /**
+     * 144 / 453 — **cette unité ne peut pas bouger, parce que son Move est ce qui mentirait.**
+     *
+     * <a id="grain"></a>
+     * Le premier code de ce vocabulaire à refuser une action pour préserver une **carte** plutôt
+     * qu'un état de partie, et il vient de la décision du 2026-08-16 (`EventProducer` `#grain`) :
+     * un refus se pose sur la plus petite action qui mentirait, jamais sur la carte entière.
+     *
+     * `Traveling Merchant` (ogn-185-298) lit « *When I move…* ». Jouer l'unité ne ment sur rien —
+     * elle entre sur le Board (359.2.c) — mais la faire bouger produirait le fait de la 453 dont ce
+     * moteur ne crie pas l'événement, et sa capacité ne partirait pas. Le Move est donc retenu, et
+     * c'est **la contrepartie de sa jouabilité**, pas une limitation de plus.
+     *
+     * **Distinct de `WrongTurnPosition` et d'`IllegalLocation`**, les deux autres refus du Standard
+     * Move : ceux-là refusent un moment (144.1) et une destination (144.4), qui changeront au coup
+     * suivant. Celui-ci refuse pour une propriété de la carte, donc pour toujours — jusqu'au jour où
+     * l'émetteur existe, et ce jour-là c'est la **carte** qui redevient refusée (`UnemittedEvent`
+     * `#date`).
+     *
+     * Le message nomme la carte **et** l'événement : sans l'événement, le refus se lirait comme un
+     * défaut ; avec lui, il se lit comme ce qu'il est — un chantier nommé.
+     */
+    case ListenerEventUnemitted = 'listener_event_unemitted';
+
+    /**
      * 312.1 — ce siège ne détient pas Priority, donc il ne peut pas la passer.
      *
      * « *The singular exclusive right to take Discretionary Actions* » : le refus couvre les deux

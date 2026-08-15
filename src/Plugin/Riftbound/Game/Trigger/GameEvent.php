@@ -18,13 +18,20 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * `RiftboundTriggerDetector` draine à la fin de chaque pas.
  *
  * L'autre lecteur pose une question différente, et à la compilation : `RiftboundEffectCompiler`
- * demande « cette capacité écoute-t-elle quelque chose qui **peut arriver** ici ? ». Un `conquered`
- * ne peut pas — il n'y a pas de combat — et la carte est refusée en le disant (`UnemittedEvent`)
- * plutôt qu'acceptée avec une capacité qui ne partirait **jamais**, en silence. C'est le pire
- * comportement possible, et c'est celui que ce vocabulaire empêche.
+ * demande « cette capacité écoute-t-elle quelque chose que ce moteur **crie** ? ». Sinon, il pose
+ * aussitôt la seconde moitié de la question — « quelle action ferait arriver ce fait ? » — et c'est
+ * `UnemittedEvent` qui y répond. Un `conquered` se produit et personne ne le crie : la carte est
+ * refusée en le disant plutôt qu'acceptée avec une capacité qui ne partirait **jamais**, en
+ * silence. C'est le pire comportement possible, et c'est celui que ces deux vocabulaires empêchent.
  *
  * **Ajouter un `case` sans son émetteur rendrait donc des cartes jouables et muettes** : le contrat
  * de cet enum est qu'une valeur qui y figure est une valeur que quelque chose produit.
+ *
+ * <a id="complement"></a>
+ * **`UnemittedEvent` est son complément exact, et les deux sont disjoints** (`UnemittedEventTest`).
+ * Déplacer un identifiant d'un enum à l'autre est ce que fait une tranche d'émetteurs : le jour où
+ * quelque chose crie `move_completed`, il entre ici et sort de là-bas, et les cartes que son
+ * inertie rendait jouables redeviennent refusées si leur effet ne compile pas.
  *
  * <a id="deux"></a>
  * ## Pourquoi trois valeurs, et lesquelles

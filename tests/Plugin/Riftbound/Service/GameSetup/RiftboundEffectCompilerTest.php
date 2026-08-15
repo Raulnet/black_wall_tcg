@@ -6,7 +6,9 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
@@ -453,12 +455,158 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * L'accepter serait le pire des comportements — la carte jouable, son texte promis, et la
      * capacité qui ne part **jamais**, sans erreur ni trace. `conquered` attend le combat (task-06).
+     *
+     * **Il n'a pas cédé le 2026-08-16** : la décision qui pose le refus sur l'action plutôt que sur
+     * la carte (`EventProducer` `#grain`) ne s'applique qu'aux faits que ce moteur ne produit
+     * **pas**. Un Conquer se produit vraiment (469.1), et personne ne peut décliner ce qui le fait
+     * arriver — le refus est donc toujours le seul comportement honnête.
      */
     public function test_a_trigger_on_an_event_this_engine_never_emits_is_refused(): void
     {
         $this->artifact('conq', [$this->triggered('conquered', $this->action('draw', 1))]);
 
         $this->assertRefused('conq', EffectCompilationRefusal::UnemittedEvent, 'conquered');
+    }
+
+    /**
+     * **Cas 1 — l'inertie par vacuité** : rien ne produit le fait, donc la carte redevient jouable.
+     *
+     * `Flame Chompers` (« *When you discard me…* ») est le cas réel : la 422.2.a fait de Discard une
+     * Limited Action que seul un Game Effect déclenche, et aucun handler `discard` n'existe. La
+     * capacité ne peut donc pas partir, et une capacité qui ne part jamais ne ment sur rien.
+     *
+     * **L'effet n'est PAS examiné**, et c'est le point : celui de `Traveling Merchant` est un
+     * `cost_gated` que ce moteur ne sait pas porter. Le refuser là-dessus refuserait une carte pour
+     * un texte qui ne sera jamais lu.
+     */
+    public function test_a_trigger_on_an_event_nothing_produces_is_inert_rather_than_refused(): void
+    {
+        $this->artifact('vacuous', [$this->triggeredOn(
+            'card_discarded',
+            ['object' => 'self', 'location' => 'any'],
+            ['kind' => 'cost_gated', 'cost' => ['kind' => 'discard'], 'then' => $this->action('draw', 1)],
+        )]);
+
+        $compilation = $this->compiler()->compile('vacuous');
+
+        self::assertTrue($compilation->isExecutable, 'jouer la carte ne ment sur rien (359.2.c)');
+        self::assertNull($compilation->effect, 'un déclenchement ne s’exécute pas en résolvant (383.3)');
+        self::assertCount(1, $compilation->inertTriggers);
+        self::assertSame(UnemittedEvent::CardDiscarded, $compilation->inertTriggers[0]->event);
+        self::assertSame(EventProducer::NoProducer, $compilation->inertTriggers[0]->producer);
+        self::assertFalse($compilation->inertTriggers[0]->withholdsStandardMove(), 'rien à retenir');
+    }
+
+    /**
+     * **Une capacité inerte n'écoute RIEN**, et c'est la moitié qui rend l'inertie vraie.
+     *
+     * Inscrire l'écouteur serait inoffensif aujourd'hui — l'événement n'arrive pas — et faux le jour
+     * où l'émetteur naîtrait : la carte se mettrait à agir sans que rien ne l'ait décidé.
+     */
+    public function test_an_inert_trigger_registers_no_listener(): void
+    {
+        $this->artifact('vacuous', [$this->triggeredOn(
+            'unit_stunned',
+            ['object' => 'self', 'location' => 'any'],
+            $this->action('draw', 1),
+        )]);
+
+        self::assertSame([], $this->compiler()->listeners('vacuous'));
+    }
+
+    /**
+     * **Cas 2 — le fait ne peut venir que du Move de l'unité elle-même**, donc la carte est jouable
+     * et son Move est retenu.
+     *
+     * C'est le cas motivant (`Traveling Merchant`, ogn-185-298) et le seul du corpus où l'inertie se
+     * **paie** : sans le refus de `RiftboundMoveAction::assertMovable()`, l'unité bougerait et sa
+     * capacité ne partirait pas — exactement le silence que le motif `unemitted_event` existe pour
+     * empêcher.
+     */
+    public function test_a_trigger_on_its_own_move_makes_the_card_playable_and_withholds_its_move(): void
+    {
+        $this->artifact('merchant', [$this->triggeredOn(
+            'move_completed',
+            ['object' => 'self', 'location' => 'any'],
+            $this->action('draw', 1),
+        )]);
+
+        $compilation = $this->compiler()->compile('merchant');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertCount(1, $compilation->inertTriggers);
+        self::assertSame(EventProducer::OwnStandardMove, $compilation->inertTriggers[0]->producer);
+
+        $withheld = $this->compiler()->standardMoveWithheldFor('merchant');
+        self::assertNotNull($withheld, 'la contrepartie de sa jouabilité');
+        self::assertSame(UnemittedEvent::MoveCompleted, $withheld->event);
+        self::assertSame('453', $withheld->event->rule());
+    }
+
+    /**
+     * **Le sujet décide du cas 2** — retenir un Move ne retient que CELUI de cette unité.
+     *
+     * Une capacité qui écoute le Move de n'importe quelle unité partirait quand l'unité d'en face
+     * bouge, et la retenue ne garantirait plus rien : le refus reste sur la carte
+     * (`RiftboundEffectCompiler` `#sujet-self`).
+     */
+    public function test_a_trigger_on_anyone_else_s_move_is_still_refused(): void
+    {
+        $this->artifact('watcher', [$this->triggeredOn(
+            'move_completed',
+            ['object' => 'any', 'location' => 'any'],
+            $this->action('draw', 1),
+        )]);
+
+        $this->assertRefused('watcher', EffectCompilationRefusal::UnemittedEvent, 'move_completed');
+        self::assertNull($this->compiler()->standardMoveWithheldFor('watcher'));
+    }
+
+    /**
+     * **Un déclenchement qui écoute AUSSI un événement émis n'est pas inerte** — il peut partir.
+     *
+     * Le contrôle est écrit avant d'avoir un cas dans le corpus, parce que l'inverse serait
+     * silencieux : la capacité partirait sur le `card_played` et sa moitié `card_discarded` serait
+     * ignorée sans que rien ne le dise.
+     */
+    public function test_a_trigger_that_also_listens_for_an_emitted_event_is_refused(): void
+    {
+        $ability = $this->triggeredOn(
+            'card_discarded',
+            ['object' => 'self', 'location' => 'any'],
+            $this->action('draw', 1),
+        );
+        $ability['trigger']['events'] = ['card_discarded', 'card_played'];
+
+        $this->artifact('mixed', [$ability]);
+
+        $this->assertRefused('mixed', EffectCompilationRefusal::UnemittedEvent, 'card_discarded');
+    }
+
+    /**
+     * **Un événement que la table ne connaît pas fait refuser la carte** — le repli conservateur.
+     *
+     * On ignore alors tout de son producteur, et le pire comportement possible reste d'accepter
+     * (`EventProducer` `#conservateur`). C'est aussi ce qui rend sûr l'arrivée d'un set : un
+     * événement neuf refuse, il ne se faufile pas.
+     */
+    public function test_an_event_absent_from_the_table_is_refused(): void
+    {
+        $this->artifact('newset', [$this->triggeredOn(
+            'a_brand_new_event',
+            ['object' => 'self', 'location' => 'any'],
+            $this->action('draw', 1),
+        )]);
+
+        $this->assertRefused('newset', EffectCompilationRefusal::UnemittedEvent, 'a_brand_new_event');
+    }
+
+    /** Une unité sans déclenchement ne voit évidemment pas son Move retenu. */
+    public function test_a_plain_unit_keeps_its_standard_move(): void
+    {
+        $this->artifact('vanilla', []);
+
+        self::assertNull($this->compiler()->standardMoveWithheldFor('vanilla'));
     }
 
     /**

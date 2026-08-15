@@ -317,16 +317,23 @@ make kpi-coverage
 # celui-ci ce que le moteur perd en SORTANT — un artefact peut être parfait et le moteur ne rien
 # savoir en faire. Chaque carte passe par le compilateur que `RiftboundPlayableCards` interroge
 # avant d'offrir une carte, donc une carte comptée jouable ici est une carte que le moteur jouera.
-# Aujourd'hui : 12 cartes sur 1 180 COMPILENT un effet, 35 sont exécutables sans rien exécuter,
-# et 1 133 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
+# Aujourd'hui : 12 cartes sur 1 180 COMPILENT un effet, 61 sont exécutables sans rien exécuter,
+# et 1 107 sont refusées, groupées par motif. Le nombre de refus doit DESCENDRE, et un motif ne se
 # supprime jamais pour rendre le rapport vert.
+# UN TROISIÈME TABLEAU depuis le 2026-08-16, et il ne se lit pas comme les deux autres : « les
+# déclencheurs neutralisés ». Un refus se pose désormais sur la plus petite action qui mentirait et
+# non sur la carte entière (.agent/roadmap.md#grain-action), donc une capacité qui ne peut PAS
+# partir ici — rien ne défausse, rien ne change une Might — cesse de bloquer sa carte. 26 cartes
+# sont entrées par là. Ce compte-là n'a pas à descendre, il a à être RELU : un émetteur ou un
+# handler de plus fait REVENIR ces cartes au refus, et c'est le seul chiffre du dépôt dont une
+# remontée soit une bonne nouvelle.
 # La couverture ne dit PAS tout ce que le moteur sait faire : depuis les Triggered Abilities,
 # cinq cartes ÉCOUTENT, dont deux (un battlefield, une Legend) ne sont jamais jouables — elles
 # arrivent en jeu par le montage. « Jouable » et « exécutable » ne sont plus le même compte.
 # ET DEPUIS LA 355.8, « JOUABLE » DÉPEND DU PLATEAU. Un sort qui cible est injouable quand rien
 # n'est visable (`RiftboundPlayableCards` ne l'offre pas) et jouable dès qu'une unité arrive :
 # cette commande compte donc les COMPILATIONS, qui ne dépendent d'aucune partie, là où
-# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (12 et 15).
+# `RiftboundPlayableCardsTest` mesure les deux listes de bout de plateau (24 et 27).
 # `--refusal=targeting_effect` sortait les 31 cartes qu'un producteur de cibles ouvrirait ; il en
 # reste 21, refusées par leur FORME et non par leur effet (`determiner:each` de la 355.10.d,
 # `filter:statComparisons`, `reference` de la 355.15…), donc chaque ligne dit son travail.

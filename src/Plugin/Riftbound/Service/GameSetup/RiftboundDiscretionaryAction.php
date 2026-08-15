@@ -51,6 +51,12 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * pas son Rune Pool (`RefusalCode::EffectNotExecutable` `#tout-ou-rien`). `assertLegal()` répond
  * ensuite « était-elle offerte ici ».
  *
+ * **`assertMovable()` (144) est le troisième, et il est arrivé le 2026-08-16** avec la décision qui
+ * pose un refus sur l'action plutôt que sur la carte (`EventProducer` `#grain`) : une unité dont la
+ * capacité écoute son propre Move est jouable *à condition* que son Move soit retenu, et le refus
+ * doit nommer l'événement qui n'est pas crié plutôt que de se lire comme un `ActionNotOffered`.
+ * Trois contrôles pour trois questions, donc, et aucun ne remplace l'appartenance.
+ *
  * **Un siège CPU traverse les deux comme un humain**, et c'est voulu : sa politique ne rend qu'un
  * identifiant lu dans la vue, donc les contrôles ne devraient jamais refuser — et le jour où ils
  * refuseraient, ce serait l'énumération et l'exécution qui auraient cessé d'être d'accord, ce qui
@@ -97,6 +103,16 @@ final readonly class RiftboundDiscretionaryAction
             $this->playCard->assertExecutable($board, $seat, $play['instanceId']);
         }
 
+        $move = RiftboundTurnActions::parseMove($actionId);
+
+        if ($move !== null) {
+            // 144 / 453 — le pendant exact du contrôle ci-dessus, et pour la même raison
+            // (`#deux-controles`) : une unité dont le Move est retenu n'est pas dans la liste, donc
+            // `assertLegal()` la refuserait par `ActionNotOffered`. Ce refus-ci nomme l'événement
+            // que ce moteur n'émet pas (`RiftboundMoveAction::assertMovable()` `#avant-lappartenance`).
+            $this->moveAction->assertMovable($board, $move['instanceId']);
+        }
+
         $this->seatOffer->assertLegal($actionId, $offer);
 
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
@@ -109,7 +125,6 @@ final readonly class RiftboundDiscretionaryAction
             return $this->playCard->play($board, $seat, $play['instanceId'], $base, $play['destination']);
         }
 
-        $move = RiftboundTurnActions::parseMove($actionId);
         if ($move !== null) {
             return $this->moveAction->perform($board, $seat, $move['instanceId'], $move['destination']);
         }

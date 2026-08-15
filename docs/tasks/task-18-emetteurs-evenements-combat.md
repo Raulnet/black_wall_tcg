@@ -19,6 +19,27 @@ sérialisée. Les sites sont les producteurs de faits : la 323.2 (désignations)
 (Conquer), `StandardMove` (le Move côté écouteurs — vérifier ce qui est déjà émis par la
 319.8 et ce qui manque aux triggers). Chaque événement avec sa règle, vérifiée au grep.
 
+> **La mesure de départ a bougé le 2026-08-16, et une partie du travail a changé de sens.** La
+> décision « le grain d'un refus est l'action » (`.agent/roadmap.md#grain-action`) a ramené
+> `unemitted_event` de **136 à 103 cartes** : 26 sont devenues exécutables parce que leur
+> déclencheur est **inerte** dans ce moteur, et 7 ont changé pour un motif plus profond. Le cas
+> motivant, lui, n'a pas bougé — `Overzealous Fan` est un cas 3 (« *When I defend* » : la
+> désignation vient de l'attaque adverse, il n'y a aucune action à retenir), et c'est exactement
+> ce que cette task doit débloquer.
+>
+> **Ce que la task-18 doit re-mesurer, et pas seulement mesurer.** Un émetteur neuf **referme** des
+> cartes que l'inertie avait ouvertes : `riftbound:effects:coverage` compte désormais les
+> déclencheurs neutralisés dans une section à part (`no_producer` 18, `own_standard_move` 8), et
+> chacun de ces verdicts est daté du moteur qui le porte (`UnemittedEvent` `#date`). Deux
+> conséquences concrètes :
+>
+> - **écrire l'émetteur de `move_completed` referme le cas 2 en entier** : les 8 unités « *When I
+>   move* » redeviennent refusées si leur effet n'est pas exécutable, et le refus nommé
+>   `RefusalCode::ListenerEventUnemitted` **doit disparaître avec son dernier site** (le contrat de
+>   `RefusalCodeTest` : pas de code sans site). `Traveling Merchant` en est le témoin ;
+> - **la liste jouable RACCOURCIT**, et `RiftboundPlayableCardsTest` rougira : c'est le
+>   comportement voulu, à mesurer et à écrire, jamais à contourner.
+
 ## Réserve honnête
 
 L'émetteur est nécessaire, pas toujours suffisant : l'effet de la carte doit AUSSI être
@@ -29,7 +50,7 @@ disparaissent en silence.
 
 ## Critères
 
-- `effects:coverage` avant/après par motif ; la liste jouable ne gagne que des cartes dont
-  l'effet complet est exécutable.
+- `effects:coverage` avant/après par motif **et par cas d'inertie** ; la liste jouable ne gagne
+  que des cartes dont l'effet complet est exécutable, et **perd** celles dont l'inertie tombe.
 - Un scénario rejouable où un événement de combat déclenche réellement une capacité en partie.
 - `make test`/`stan`/`cs` verts ; roadmap et doc à jour dans le même geste.

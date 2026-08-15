@@ -93,10 +93,15 @@ final class RefusalCodeTest extends TestCase
             'propagated',             // le refus de l'action elle-même, relayé
             'propagated',             // le puits : il refuse avec le code qu'on lui donne
         ],
-        // 355.2 — une Location qui n'appartient à aucun vocabulaire. Distinct du refus de la 144.4
-        // ci-dessus, qui refuse une Location parfaitement écrite mais interdite à CETTE unité.
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundMoveAction.php' => [
-            'IllegalLocation',        // 355.2
+            // 144 / 453 — le Move retenu de la décision du 2026-08-16 : la carte est jouable
+            // *parce que* son Move est refusé (`RefusalCode::ListenerEventUnemitted` `#grain`).
+            // Le seul refus de ce recensement qui protège une CARTE et non un état de partie.
+            'ListenerEventUnemitted',
+            // 355.2 — une Location qui n'appartient à aucun vocabulaire. Distinct du refus de la
+            // 144.4 plus haut, qui refuse une Location parfaitement écrite mais interdite à CETTE
+            // unité.
+            'IllegalLocation',
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundMulliganActions.php' => [
             'ActionNotOffered',       // 117.1

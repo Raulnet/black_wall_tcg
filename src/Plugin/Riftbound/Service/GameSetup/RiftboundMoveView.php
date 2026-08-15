@@ -31,12 +31,26 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * 144.1 et 144.4. Une unité épuisée en ressort donc avec **zéro** destination plutôt qu'avec un
  * refus — le coût de la 144.2 se lit comme une absence d'offre, pas comme une erreur, exactement
  * comme une carte qu'aucun paiement ne couvre n'apparaît pas dans `plays`.
+ *
+ * <a id="retenue"></a>
+ * ## Une seconde question de corpus depuis le 2026-08-16
+ *
+ * Elle demandait déjà « cette carte est-elle une unité » ; elle demande maintenant « ce moteur
+ * retient-il son Move » (`RiftboundEffectCompiler::withholdsStandardMove()` `#retenue`). Les deux
+ * sont des lectures d'artefact, et elles sont ici pour la même raison — un navigateur ne peut pas
+ * les faire.
+ *
+ * **L'offre et le refus consultent le même lecteur, et c'est structurel** : ici pour ne pas offrir,
+ * `RiftboundMoveAction::assertMovable()` pour refuser par un code nommé à qui contournerait la
+ * liste. Deux réponses tirées de deux lectures finiraient par diverger, et la divergence se lirait
+ * comme un `ActionNotOffered` anonyme sur une unité que l'écran vient d'allumer.
  */
 final readonly class RiftboundMoveView
 {
     public function __construct(
         private RiftboundHandView $cards,
         private StandardMove $move,
+        private RiftboundEffectCompiler $compiler,
     ) {
     }
 
@@ -64,6 +78,13 @@ final readonly class RiftboundMoveView
             $unit = $units[$position];
 
             if (!in_array(RiftboundPlayableCards::UNIT_TYPE, $card['types'] ?? [], true)) {
+                continue;
+            }
+
+            // 144 / 453 — la retenue de `#retenue`. Elle est ici et non dans `StandardMove`, à la
+            // même frontière que le type : `Game/` est une fonction pure d'un plateau et ne lit
+            // aucun artefact (`StandardMove` `#pas-le-type`).
+            if ($this->compiler->standardMoveWithheldFor($unit->cardId) !== null) {
                 continue;
             }
 

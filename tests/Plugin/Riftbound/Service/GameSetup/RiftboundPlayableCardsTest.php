@@ -81,6 +81,28 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *   `unsupported_trigger` (une logique, un filtre, un rôle, ou un champ de sujet non évalué) et
  *   `trigger_subject_unknown` (la grammaire a consommé une restriction sans la représenter — un
  *   trou de pipeline, tarifé dans `report-gaps`, pas une limite du moteur).
+ *
+ * <a id="inertes"></a>
+ * ## Douze cartes de plus depuis le 2026-08-16, et elles ne s'ajoutent pas de la même façon
+ *
+ * La décision de Raulnet (`EventProducer` `#grain`) pose un refus sur **la plus petite action qui
+ * mentirait**, jamais sur la carte entière. Une capacité déclenchée qui ne peut pas partir dans ce
+ * moteur n'est donc plus un motif de refus, et douze cartes entrent dans la liste par ce chemin —
+ * sous deux régimes qu'il ne faut pas confondre :
+ *
+ * | Régime | Cartes | Ce qui garantit qu'elles ne mentent pas |
+ * |---|---|---|
+ * | **inerte par vacuité** | `Flame Chompers`, `Mask Mother` (« when you discard me »), `Fiora, Worthy` ×2 (« when a unit becomes Mighty ») | rien ne défausse, rien ne change une Might — le fait ne peut pas arriver |
+ * | **Move retenu** | les huit « *When I move* », dont `Traveling Merchant` | leur Standard Move est **refusé** (`RefusalCode::ListenerEventUnemitted`) |
+ *
+ * Le second régime est le seul du dépôt où une carte est jouable *parce qu'*une action lui est
+ * retirée. `RiftboundMoveViewTest` tient l'autre bout : ces huit unités n'apparaissent dans aucune
+ * offre de Move, et les autres bougent toujours.
+ *
+ * **Ces douze-là ne sont pas acquises**, et c'est la différence avec les douze premières : un
+ * `no_producer` est daté du moteur (`UnemittedEvent` `#date`). Le jour où la task-18 livre les
+ * émetteurs de combat, ou le jour où un handler `discard` existe, ces cartes redeviennent refusées
+ * et cette liste raccourcit — ce qui est le comportement voulu, pas une régression.
  */
 final class RiftboundPlayableCardsTest extends KernelTestCase
 {
@@ -108,6 +130,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * corpus, ce que {@see self::PLAYABLE_WITH_A_UNIT_ON_THE_BOARD} mesure de l'autre côté.
      */
     private const PLAYABLE = [
+        'ogn-006-298',   // Flame Chompers — « when you discard me… » (inerte : rien ne défausse)
         'ogn-049-298',   // Playful Phantom
         'ogn-083-298',   // Consult the Past — Draw 2
         'ogn-088-298',   // Mega-Mech
@@ -116,10 +139,21 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-135-298',   // Pakaa Cub — `[Hidden]` seul (811.3)
         'ogn-142-298',   // Mountain Drake
         'ogn-175-298',   // Shipyard Skulker
+        'ogn-185-298',   // Traveling Merchant — « when I move… », son Move est RETENU (`#inertes`)
         'ogn-219-298',   // Vanguard Sergeant
+        'sfd-041-221',   // Apprentice Smith — « when I move… », Move retenu
+        'sfd-048-221',   // Stellacorn Herder — « when I move, draw 1 », Move retenu
         'sfd-087-221',   // Premonition — Draw 3
         'sfd-100-221',   // Yordle Explorer — « when you play a card with Power cost 🌈🌈 or more, draw 1 »
+        'sfd-130-221',   // Treasure Hunter — « when I move… », Move retenu
+        'sfd-180-221',   // Fiora, Worthy — « when a unit becomes [Mighty] » (inerte : rien ne change une Might)
+        'sfd-180a-221',  // Fiora, Worthy — seconde impression
+        'unl-080-219',   // Hwei, Brooding Painter — « when I move… », Move retenu
+        'unl-105-219',   // Imposing Challenger — « when I move… », Move retenu
+        'ven-033-166',   // Pakaa Protector — « when I move… », Move retenu
         'ven-048-166',   // Cloud Drake — « when you play me, draw 1 » (383.4.a)
+        'ven-094-166',   // Mask Mother — « when you discard me… » (inerte)
+        'ven-095-166',   // Shadow Order Disciple — « when I move… », Move retenu
     ];
 
     /**
@@ -130,6 +164,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * les sept que le corpus compile : voir {@see self::TARGETED_SPELLS} `#trois-et-pas-sept`.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
+        'ogn-006-298',
         'ogn-049-298',
         'ogn-083-298',
         'ogn-085-298',   // Falling Comet — « Deal 3 to a unit at a battlefield »
@@ -139,12 +174,23 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-135-298',
         'ogn-142-298',
         'ogn-175-298',
+        'ogn-185-298',
         'ogn-219-298',
         'ogs-003-024',   // Incinerate
         'ogs-022-024',   // Final Spark — « Deal 3 to a unit », sans restriction de zone
+        'sfd-041-221',
+        'sfd-048-221',
         'sfd-087-221',
         'sfd-100-221',
+        'sfd-130-221',
+        'sfd-180-221',
+        'sfd-180a-221',
+        'unl-080-219',
+        'unl-105-219',
+        'ven-033-166',
         'ven-048-166',
+        'ven-094-166',
+        'ven-095-166',
     ];
 
     /**
