@@ -70,8 +70,7 @@ const NARRATION = {
  *
  * `pass` porte « End Turn » et non « Pass » alors que la 305 dit bien *pass* : dans ce moteur, la
  * Main Phase est la **seule** position du tour qui attende un joueur, donc la passer finit le tour
- * — et c'est ce que UX §57 demande d'écrire. La puce de règle affiche `305` à côté, et l'infobulle
- * dit les deux : le libellé ne remplace jamais la règle, il la présente.
+ * — et c'est ce que UX §57 demande d'écrire.
  */
 const LABELS = {
     pass: 'End Turn',
@@ -83,8 +82,28 @@ const TITLES = {
     'chain:pass_priority': '338.1.b — passer Priority. Quand tous ont passé d’affilée, la Chain résout (339.1).',
 };
 
+/*
+ * <a id="sans-puce"></a>
+ * Les actions dont le bouton ne porte PAS sa puce `.rb-ruleref` (décision Raulnet, 2026-08-15).
+ *
+ * `End Turn` est le bouton que UX §41 veut « toujours au même endroit », donc celui qu'un joueur
+ * cherche le plus vite et lit le moins : le libellé dit déjà tout ce qu'il y a à décider, et un
+ * `§305` accolé n'ajoute qu'un chiffre à écarter du regard. Les autres boutons gardent la leur —
+ * `Play` (353 ou 338.1.a) et `Pay` (444) désignent des gestes dont le moment se discute, et c'est
+ * là que la puce répond à une question.
+ *
+ * **La règle ne disparaît pas, elle change de place** : `TITLES.pass` ci-dessus porte
+ * « 305 — passer : … » et reste au survol. C'est aussi pourquoi cette table ne touche qu'à
+ * l'AFFICHAGE — `action.rule` est servi par le moteur et consigné par le journal, et rien de tout
+ * ça ne bouge.
+ *
+ * Elle est clefée sur l'identifiant d'action comme les deux tables ci-dessus, et ne fabrique donc
+ * pas plus d'identifiant qu'elles : `pass` doit venir de `legalActions` pour qu'un bouton existe.
+ */
+const NO_RULE_CHIP = new Set(['pass']);
+
 /**
- * `play:{id}` — le seul identifiant que les deux tables ci-dessus ne peuvent PAS porter.
+ * `play:{id}` — le seul identifiant que `LABELS` et `TITLES` ne peuvent PAS porter.
  *
  * Il en existe un par instance de carte (`play:p0:ogn-083-298:0`), donc l'énumérer reviendrait à
  * lister le corpus dans ce fichier. Le libellé se compose : le terme du jeu — `Play`, ce que la
@@ -425,7 +444,12 @@ function button(action, submit, variant, override = null) {
     if (TITLES[action.id]) {
         element.title = TITLES[action.id];
     }
-    element.append(override ?? label(action), span('rb-ruleref', action.rule ?? ''));
+    element.append(override ?? label(action));
+    // La puce est la règle du bouton, pas sa décoration — voir `#sans-puce` pour la seule qui s'en
+    // passe. Un `rule` absent ne pose rien plutôt qu'une puce vide, qui se lirait comme un `§` seul.
+    if (!NO_RULE_CHIP.has(action.id) && action.rule) {
+        element.append(span('rb-ruleref', action.rule));
+    }
     element.addEventListener('click', () => submit(action.id));
 
     return element;
