@@ -3136,3 +3136,28 @@ maille du nœud/arête ; la catégorie **`unpriced`**, qui reste la forme honnê
 ne type pas un montant (on nomme le trou, on n'invente pas un chiffre) ; et le bilan ≥ 0 des
 cycles `infinite` de 14.3, qui EST une somme de ces mêmes deltas — 14.5 est donc un prérequis
 de la marque `infinite`, pas un supplément.
+
+<a id="etape-14-confrontation-guide"></a>
+### La confrontation « dérivation contre guide » — exercée (2026-08-15), et elle a tarifé trois pertes
+
+Le contrat de la task-14 — *« si la dérivation ne retrouve pas le plan que le guide décrit, l'écart
+s'instruit, il ne s'écrase pas »* — a été exercé pour la première fois, sur le 35e deck du corpus
+(`kennen_miracle_yt`), arrivé **avec** la transcription du guide vidéo de son auteur.
+
+**Le résultat principal est un accord** : la dérivation retient `event:move_completed` (plafond 6,
+lien `practical` 6/6, assemblage 0,1611) et ses deux extrémités sont exactement les cartes dont le
+guide fait son ouverture idéale — `Ride the Wind` / `Tideturner` / `Flash` d'un bout,
+`Traveling Merchant` / `Treasure Hunter` de l'autre. Le mulligan que l'auteur décrit à voix haute
+**est** le critère `d0`, appliqué sans le nommer. C'est le second contrôle du genre après
+[`Zed Lex 1`](#etape-13-selection) et le premier contre une source qui **ignore ce projet**, ce qui
+écarte le biais du lecteur que le premier ne pouvait pas écarter.
+
+**Trois pertes ont été nommées et mesurées au passage**, chacune d'une cause différente — l'index qui
+ne lit jamais `fromZone` (68 cartes, dont 41 sur `zone:self:trash` contre 5 demandeurs actuels), le
+lien `predict → card_seen_while_looking` **délibérément** absent faute d'une règle qui nomme le
+moment, et l'absence d'un rôle « s'échelonne sur » pour un coût réduit par la taille d'une zone. Le
+détail, les chiffres et ce qui débloque chacune :
+[`limits.md#derivation-contre-guide`](limits.md#derivation-contre-guide). La moitié mesurable (table
+croisée, 20 000 parties par case) y est publiée aussi — le plan dérivé domine sa colonne sur les deux
+côtés, et il ne fait pire qu'`unplayable_first_turn` sur aucune, comme sur les deux decks de
+l'[étape 13](#etape-13-confrontation).

@@ -633,7 +633,7 @@ nœud ne représente pas — 171 « *When I …* », 147 « *When you play me* �
 ### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
 
 Le mécanisme est écrit et **a ses données sur la majorité du corpus** : depuis la task-14
-(2026-08-15), `riftbound:playbook:derive` produit les `.playbook.json` et **25 decks sur 34** en
+(2026-08-15), `riftbound:playbook:derive` produit les `.playbook.json` et **26 decks sur 35** en
 portent un. Les 9 restants n'ont aucune chaîne `trigger_enabling` et n'obtiennent donc pas de plan
 — un aveu nommé, pas un plan par défaut. Le repli sur `unplayable_first_turn` n'est plus le chemin
 majoritaire, et `decidedBy` distingue réellement un plan suivi d'un plan absent.
@@ -721,6 +721,11 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
       sélection (un plafond n'est jamais une stratégie). Une égalité sur les **deux** mesures reste
       un refus bruyant ; aucun deck n'y tombe aujourd'hui.
 
+      > **Ce décompte date du jour de la décision et n'est pas retouché** — le corpus est passé à
+      > **35 listes / 26 playbooks** avec l'arrivée de `kennen_miracle_yt`, tranché par le critère
+      > comme les 14 autres (deux candidates, `event:move_completed` gagne au plafond). Un chiffre
+      > remplacé en silence ne dirait pas ce qui l'a déplacé.
+
       **Un défaut trouvé en appliquant la décision, et il valait la tranche** : le bornage a fait
       perdre leur chaîne à **quatre** decks qui en avaient une avant, et leurs `.playbook.json`
       seraient restés sur le disque — `DeckPlaybookLoader` les aurait lus sans rien remarquer, et
@@ -789,6 +794,27 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
       **Aucun seuil n'est choisi**, ici comme partout : un seuil de ce projet est mesuré ou
       n'existe pas (`resources/deck-baseline/`). La valeur visée d'un plan est donc une cible
       lue dans les KPI du deck, et la tolérance du profil se règle contre l'oracle, pas au goût.
+- [x] **La confrontation « dérivation contre guide » — exercée (2026-08-15).** Le contrat que le
+      dériveur portait depuis son cadrage (« *un guide de deck lu reste un intrant de contrôle : si
+      la dérivation ne retrouve pas le plan que le guide décrit, c'est un écart à instruire, pas à
+      écraser* ») a enfin eu son intrant : `kennen_miracle_yt`, 35e liste du corpus, déposée **avec**
+      la transcription du guide vidéo de son auteur.
+
+      **La dérivation retrouve le plan.** Elle retient `event:move_completed`, dont les deux
+      extrémités sont exactement les cartes dont le guide fait son ouverture idéale, et le mulligan
+      que l'auteur décrit à voix haute **est** le critère `d0` sans le nommer. C'est le second
+      contrôle du genre après `Zed Lex 1`, et le premier contre une source qui **ignore ce projet** —
+      ce qui écarte le biais du lecteur que le premier ne pouvait pas écarter.
+
+      **Trois pertes ont été tarifées plutôt qu'écrasées**, chacune d'une cause différente : l'index
+      d'interactions ne lit jamais `fromZone` (**68 cartes**, dont **41** sur `zone:self:trash`
+      contre 5 demandeurs actuels) ; le lien `predict → card_seen_while_looking` est
+      **délibérément** absent faute d'une règle qui nomme le moment, et son refus cesse d'être
+      gratuit maintenant qu'un deck réel en fait un moteur ; et un coût réduit par la **taille**
+      d'une zone n'a aucun rôle dans un index qui n'en connaît que deux, produire et consommer.
+      Aucun KPI n'a bougé, aucun dictionnaire n'a été complété, `predict` n'a pas été câblé.
+      L'instruction complète, avec ce qui débloque chacune :
+      `document/deck-analyse/limits.md#derivation-contre-guide`.
 - [ ] **La boucle de confrontation du plan**, temps 2 et 3 du cycle. En simulation, l'outillage
       existe déjà pour le mulligan (`measure` chiffre la politique du plan, `oracle` son écart au
       plafond) ; il manque son équivalent pour le reste du plan à mesure que le moteur sait jouer
@@ -854,7 +880,7 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
 - [ ] `against` — le plan qu'on **croit** affronter. Il reste `null` : la couche d'inférence en
       partie n'existe pas, et lire le playbook d'en face serait regarder la liste de l'adversaire.
 - [ ] Un `slug` en colonne sur `Deck`. Il se redérive du nom aujourd'hui
-      (`RiftboundDeckListParser::deckSlugFromName()`), ce qui est exact sur les 34 listes actuelles
+      (`RiftboundDeckListParser::deckSlugFromName()`), ce qui est exact sur les 35 listes actuelles
       — toutes en `_` — et cesserait de l'être au premier fichier nommé avec un tiret, en rendant
       « pas de playbook » : une réponse plausible et fausse.
 

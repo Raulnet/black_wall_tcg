@@ -1010,3 +1010,221 @@ Ekko dans le deck. « Sans effet » vaut pour la question que les KPI posent, pa
 l'importance de la mécanique — la distinction méritait d'être écrite avant qu'on la lise à
 l'envers.
 
+<a id="derivation-contre-guide"></a>
+## La dérivation confrontée au guide d'un deck — `kennen_miracle_yt` (2026-08-15)
+
+C'est le contrat de la [task-14](../../../../../docs/tasks/task-14-deriveur-de-playbook-v1.md)
+exercé pour la première fois, et il est écrit mot pour mot dans `.agent/roadmap.md` : « *un guide
+de deck lu reste un intrant de contrôle : si la dérivation ne retrouve pas le plan que le guide
+décrit, c'est un écart à instruire, pas à écraser* ». Le 35e deck du corpus est arrivé **avec** la
+transcription du guide vidéo de son auteur — la première liste dont le plan soit décrit ailleurs
+que dans ce dépôt.
+
+**La transcription vit hors dépôt** (`.local/DeckGuide/`, non suivi) et un fichier hors dépôt ne
+survit à rien : ce qui engage est recopié ici. C'est la même discipline que
+[la confrontation de `Zed Lex 1`](#hypotheses-inertes-externe), dont cette section est la suite —
+mais elle ne pose pas la même question. Là-bas on confrontait des **hypothèses d'appelant** que
+personne ne renseigne ; ici on confronte une **dérivation de plan**, et la réponse est meilleure
+sur le fond et pire sur les bords.
+
+<a id="derivation-contre-guide-accord"></a>
+### Ce sur quoi les deux tombent d'accord — et personne ne l'a soufflé
+
+Le guide décrit une ouverture idéale, en toutes lettres : « *le premier tour parfait, c'est de
+pouvoir jouer une unité à deux comme Traveling Merchant, Tideturner ou Treasure Hunter. Le 2ème
+tour, vous prenez un champ de bataille, Ride the Wind sur l'autre champ de bataille, vous retournez
+à la base et vous avez pris deux points en sauvant votre unité* » — puis, du gain : « *si c'était
+un Treasure Hunter, vous avez au passage fait trois gold, et si c'était un Merchant, vous avez
+défaussé trois cartes* ».
+
+La dérivation retient `event:move_completed`, et ses deux bouts sont **exactement ces cartes-là** :
+
+| Rôle | Cartes | Texte imprimé |
+|---|---|---|
+| fournisseurs | `Ride the Wind`, `Tideturner`, `Flash` | « *Move a friendly unit and ready it* », « *Move me to its location…* », « *Move up to 2 friendly units to base* » |
+| écouteurs | `Traveling Merchant`, `Treasure Hunter` | « *When I move, discard 1, then draw 1* », « *When I move, play a Gold gear token exhausted* » |
+
+Plafond 6, lien [`practical` 6/6](roadmap.md#etape-14-1), assemblage à l'ouverture **0,1611**,
+goulot 5 exemplaires, critère `chain_distance:event:move_completed:d0`. Deux candidates étaient en
+lice — `event:card_played` (plafond ≤3) a perdu sur le plafond, sans départage par l'assemblage.
+
+**Et le mulligan du guide est le critère `d0`, décrit sans le nom.** Dans la démonstration, l'auteur
+mulligane une main en disant : « *la priorité, c'est vraiment de trouver une unité qu'on peut jouer
+au début […] Ride the Wind, c'est un excellent sort. Peut-être que deux Ride the Wind, c'est un peu
+trop. Donc on mulligane comme ça* » — il garde **un bout de chaque extrémité** et jette le
+fournisseur en double. C'est la définition de `d0`, appliquée à la main par quelqu'un qui n'a jamais
+vu ce dépôt.
+
+C'est le second contrôle du genre après [`Zed Lex 1`](roadmap.md#etape-13-selection), et le premier
+contre une source **extérieure** : là-bas la dérivation retrouvait la chaîne qu'une étape antérieure
+de ce dossier avait étudiée à la main, ce qui n'écarte pas le biais du lecteur. Ici, la source
+ignore le projet.
+
+<a id="derivation-contre-guide-ecarts"></a>
+### Ce que le guide nomme et que l'inventaire ne voit pas — trois causes distinctes
+
+Le guide n'annonce pas un plan mais **trois**, et la dérivation n'en retrouve qu'un. Les deux autres
+manquent pour trois raisons différentes, et aucune n'est le vocabulaire : `flow` (829), `empower`
+(441/827), `empowered` (828), `ganking` (810) et `hidden` (811) sont tous **définis** au dictionnaire
+avec leur règle. Ce qui manque est ailleurs, et à chaque fois plus bas.
+
+<a id="derivation-contre-guide-fromzone"></a>
+#### 1. L'index ne lit jamais `fromZone` — 68 cartes, dont 41 sur `zone:self:trash`
+
+Le guide fait du rejeu depuis la défausse l'un des deux moteurs : Fizz *« quand vous le jouez, vous
+pouvez jouer un sort depuis votre défausse qui coûte trois ou moins »*, le Flow de Kennen, et Last
+Rites *« pour jouer une unité depuis votre défausse »*.
+
+**Les artefacts sont justes** — vérifié carte par carte. `Fizz, Trickster` porte bien
+`fromZone: {zoneId: "trash", owner: controller}` sur son nœud `play`, sans diagnostic. C'est
+`InteractionIndexBuilder::declaredZone()` qui ne le lit pas : il ne consulte que
+`target.zone`, jamais `fromZone`. Fizz sort donc de l'index avec
+`requires: ['event:card_played', 'zone:self:hand']` — sa défausse a disparu.
+
+Mesuré sur tout le corpus :
+
+| | Cartes |
+|---|---|
+| portent un `fromZone` quelque part | 71 |
+| dont ce `fromZone` **n'est pas** repris en `requires` | **68** |
+| sur la seule clef `zone:self:trash` | **41** |
+| `zone:self:trash` — demandeurs actuellement dans l'index | 5 |
+
+Répartition des 68 par (clef, effet) : `zone:self:trash` `play` 15, coût 15, `return` 9, `banish` 2,
+`recycle` 1 ; `zone:either:hand` `reveal` 7, `play` 3, `discard` 1 ; `zone:either:battlefield`
+`move` 7 ; `zone:self:champion_zone` `place_in_zone` 3 ; `zone:either:base` `move` 3 ; le reste à
+l'unité.
+
+**L'axe de récursion par le trash de tout le corpus est donc mesuré à environ un dixième de sa
+taille réelle** — 5 demandeurs contre 64 fournisseurs sur `zone:self:trash`, là où 41 cartes de plus
+y puisent sans que rien ne le compte. Sur ce deck précis, la clef `zone:self:trash` **existe**
+(4 fournisseurs → 1 écouteur, `Last Rites`) : les deux autres sorties que le guide nomme, Fizz et le
+Flow de Kennen, n'y sont pas.
+
+**Ce qui le débloque** : lire `fromZone` à côté de `target.zone` dans `declaredZone()`. La donnée est
+dans l'artefact, la clef existe, le côté se dérive du même `owner.role`. C'est un seul endroit — et
+c'est précisément pour ça qu'il faut le nommer avant de l'écrire : un index qui gagne 68 cartes
+déplace des plafonds, donc des plans, donc les `.playbook.json` suivis. À faire dans un chantier qui
+publie son diff, jamais en passant.
+
+> **Ce que ça ne changerait PAS ici** : `zone:` reste une clef `cost_enabling`, donc hors des
+> candidates de plan par le [⚖️ n°1](roadmap.md#etape-13-selection). Corriger `fromZone` rendrait la
+> récursion **visible** et **mesurable**, pas éligible comme plan. Les deux questions sont distinctes
+> et il ne faut pas régler la seconde en croyant régler la première.
+
+<a id="derivation-contre-guide-predict"></a>
+#### 2. `predict` ne produit aucun événement — un écart **délibéré** dont le coût se voit enfin
+
+Le second moteur du guide : « *ce sont donc six cartes qu'on va avoir dans le deck qui permettent de
+regarder Nocturne et de le jouer pour seulement un de recyclage* » — 3 `Stacked Deck` et
+3 `Lightning Rush`, qui regardent les trois cartes du dessus.
+
+Les deux bouts sont écrits et corrects. `Nocturne, Horrifying` dit « *When you look at cards from
+the top of your deck (and don't draw them) and see me, you may play me for :rb_rune_rainbow:* », et
+son artefact porte `trigger.events: ["card_seen_while_looking"]`. `Stacked Deck` porte l'effet
+`predict`. **Le lien entre les deux n'existe pas, et son absence est écrite** — `EffectEventMap.json`
+donne à `predict` un `eventId: null`, `relation: none`, avec sa justification :
+
+> « *Regarder la carte du dessus et choisir de la recycler ou non (436.1) : les deux issues sont déjà
+> nommées ailleurs […] `card_seen_while_looking` existe dans le vocabulaire mais sa propre entrée dit
+> qu'AUCUNE règle ne nomme ce moment : le lier ici inventerait la règle qui manque.* »
+
+Mesuré : `event:card_seen_while_looking` a **0 fournisseur** dans tout le corpus et **1** demandeur,
+`ogn-194-298`. C'est le seul membre de sa famille dont le fournisseur serait une **carte** — les 21
+autres clefs sans fournisseur sont des événements que la **partie** émet (`event:conquered` 72,
+`event:held` 53, `zone:either:battlefield` 98…), légitimement absents de l'index des cartes.
+
+**L'écart reste justifié tel qu'il est écrit, et c'est le point.** Le dictionnaire refuse d'inventer
+une règle, ce qui est la doctrine du dépôt. Ce que la confrontation ajoute est son **prix** : un deck
+réel construit l'un de ses deux moteurs sur ce moment, six cartes sur trente-neuf, et l'inventaire ne
+peut pas en tenir compte. Le refus était gratuit tant que personne ne demandait ; il ne l'est plus.
+
+**Ce qui le débloque** : une règle qui nomme le moment. Elle n'existe pas dans le règlement chargé —
+et tant qu'elle n'existe pas, la bonne issue est de garder l'écart et de savoir ce qu'il coûte, pas
+de câbler `predict → card_seen_while_looking` pour rendre une ligne verte. Ce serait un seuil choisi,
+sous une autre forme.
+
+<a id="derivation-contre-guide-cout-echelonne"></a>
+#### 3. Un coût échelonné par la **taille** d'une zone n'a aucun rôle dans l'index
+
+Le guide donne à ce deck sa raison de remplir la défausse vite : Rhasa « *coûte de base 10 et un
+recyclage […] mais son coût est réduit de 1 pour chaque carte que vous avez dans votre défausse.
+C'est donc pour ça qu'on va vouloir dans ce deck remplir rapidement la défausse […] plus cette
+défausse grossit rapidement et plus Rhasa va être gratuit* ».
+
+L'artefact d'`ogn-195-298` est **exact et complet** : `cost_modifier`, `appliesTo: own_play_cost`,
+`direction: decrease`, `reductionPerMatch: 1 energy`, `countedBy.of.zone: {zoneId: "trash", owner:
+controller}`, zéro diagnostic. L'index, lui, en sort `provides: []` / `requires:
+['resource:energy']` — la défausse a disparu une seconde fois, mais **pas** pour la raison du §1.
+
+La cause est plus profonde qu'un champ oublié : l'index n'a que **deux rôles**, produire et
+consommer, et une carte qui *lit la taille* d'une zone ne fait ni l'un ni l'autre. Elle ne vide pas
+le trash, elle ne le remplit pas — elle **s'échelonne dessus**. Aucune clef ne peut la tenir.
+
+Mesuré : 11 cartes du corpus ont un coût échelonné par un comptage, dont **2** par la taille d'une
+zone (`ogn-195-298`, `ven-096-166`, toutes deux `zone:self:trash`), **0** appariée sur cette clef.
+Les 9 autres comptent hors zone.
+
+**Ce qui le débloque** : un troisième rôle — *lit* / *s'échelonne sur* — à côté de `provides` et
+`requires`, clefé sur `cost_modifier.countedBy.of.zone`. C'est un changement de **forme** de l'index
+et pas un correctif, donc il appartient à
+[`CardKnowledge`](../../../../../docs/PROJECT_GUIDELINES.md) et au dériveur v2, pas à un
+raccommodage. Deux cartes ne le justifient pas seules ; ce qui le justifie est que la question
+« qu'est-ce qui *bénéficie* de cette pile ? » n'a aujourd'hui aucune façon d'être posée, alors qu'un
+guide de deck la pose en première phrase.
+
+> **Une précision que ce dossier a déjà payée**, et qui vaut ici aussi : le guide annonce Rhasa
+> « quasi gratuit », et le [même avertissement qu'en 2026-08-06](#hypotheses-inertes-externe)
+> s'applique — la réduction ne porte que sur l'`energy`. Le Power de 1 est irréductible (163.2,
+> 164.2.b). « Gratuit » veut dire « un recyclage », ce que le guide finit d'ailleurs par écrire
+> lui-même (« *pour un seul recyclage vers le tour 4 ou 5* »). Une description qualitative situe un
+> axe, elle ne fixe pas un nombre.
+
+<a id="derivation-contre-guide-mesure"></a>
+### La moitié mesurable — le plan dérivé domine sa colonne
+
+Protocole de l'[étape 13](roadmap.md#etape-13-confrontation), inchangé : table croisée, 20 000
+parties par case, adversaire `Zed Champion Deck`. Règle de lecture inchangée :
+[on lit une colonne, jamais une ligne](roadmap.md#etape-10-colonne).
+
+| politique \ critère | jouable T1 (play / draw) | chaîne `d0` (play / draw) | chaîne `d1` (play / draw) |
+|---|---|---|---|
+| `keep` | 0,9552 / 0,9964 | 0,1659 / 0,1574 | 0,7076 / 0,7133 |
+| `unplayable_first_turn` | 0,9896 / 0,9992 | 0,2893 / 0,2276 | 0,8401 / 0,7965 |
+| **`keeps_for:…:d0`** (le plan dérivé) | 0,9883 / 0,9996 | **0,3258** / **0,3243** | 0,8533 / 0,8530 |
+| `keeps_for:…:d1` | 0,9865 / 0,9991 | 0,1773 / 0,1699 | 0,8533 / 0,8530 |
+
+Les cases hors diagonale, colonne `d0` :
+
+| Question | play / draw |
+|---|---|
+| ce qu'un **joueur générique** coûte à ce plan | 0,0365 / **0,0967** |
+| ce que le plan coûte **quand il se trompe** de point | 0,1485 / 0,1544 |
+| ce que le plan coûte sur le critère générique | 0,0013 / **0,0000** |
+
+**Le plan dérivé n'a fait pire qu'`unplayable_first_turn` sur aucune colonne**, comme sur les deux
+decks de l'étape 13, et les trois lectures de cette étape se reproduisent : jouer pour la chaîne est
+quasi gratuit, se tromper de point de la courbe reste le plus cher, et le coût du joueur générique
+est plus élevé **en second** — ici 0,0967 contre 0,0365, l'écart le plus marqué des trois decks
+mesurés à ce jour.
+
+Le 0,0000 de la dernière ligne est un arrondi honnête et non un gain : la différence brute est de
++0,0004 en faveur du plan, pour une erreur type d'environ 0,0002 à ce tirage — **indiscernable de
+zéro**, et il ne faut pas la lire comme une victoire sur le critère générique.
+
+<a id="derivation-contre-guide-nedit-pas"></a>
+### Ce que cette confrontation ne dit pas
+
+- **Elle ne valide pas le deck**, elle valide la *dérivation*. Que le guide et le dériveur nomment la
+  même chaîne dit que la mesure retrouve ce qu'un joueur voit ; ni l'un ni l'autre ne dit que
+  `event:move_completed` est le meilleur plan de cette liste ;
+- **elle ne mesure que le mulligan**, seule section qu'un playbook v1 porte. Les deux moteurs du §2
+  et du §3 se jouent au tour 4 ou 5 — le mulligan ne les atteint pas, et
+  [l'oracle ne sait pas leur donner de plafond](roadmap.md#etape-13-oracle) ;
+- **un guide n'est pas une vérité de terrain.** C'est un intrant de contrôle : il a déjà eu tort une
+  fois dans ce dossier sur un chiffre, et il a de nouveau tort ici sur « gratuit ». Il situe des
+  axes, il ne les chiffre pas ;
+- **aucun des trois écarts n'a été écrasé**, et c'est le contrat de la task-14 tenu. Aucun KPI n'a
+  bougé, aucun dictionnaire n'a été complété, `predict` n'a pas été câblé. Trois pertes sont nommées
+  et tarifées ; c'est ce qui les rend reprenables.
+
