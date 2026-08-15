@@ -26,10 +26,12 @@ use App\Plugin\Riftbound\Service\Simulation\ChainCriteriaFactory;
  * chercher le `.playbook.json` du deck, et rien d'autre.
  *
  * <a id="repli"></a>
- * **Aucun deck n'a de playbook aujourd'hui (0 sur 34), donc ce repli est le chemin réel, pas un
- * cas de bord.** Il faut le lire comme tel : `deck_plan` sur un deck sans plan déclaré se comporte
- * exactement comme `unplayable_first_turn`, qui est la politique mesurée optimale a posteriori sur
- * 100 % des mains d'un deck du corpus — un repli adossé à une mesure, pas à un goût.
+ * **Le repli n'est plus le chemin majoritaire : 25 decks sur 34 portent un playbook dérivé**
+ * depuis la task-14 (`riftbound:playbook:derive`, 2026-08-15). Les 9 restants n'ont aucune chaîne
+ * `trigger_enabling` et n'en obtiennent donc pas — un aveu nommé, pas un plan par défaut. Sur
+ * ceux-là, `deck_plan` se comporte exactement comme `unplayable_first_turn`, qui est la politique
+ * mesurée optimale a posteriori sur 100 % des mains d'un deck du corpus — un repli adossé à une
+ * mesure, pas à un goût.
  *
  * **Et le repli ne se voit PAS encore — ne pas compter dessus.** `PerformMulligan` produit bien un
  * `MulliganOutcome` qui nomme la politique ayant décidé, mais les deux chemins HTTP
