@@ -695,6 +695,54 @@ ici parce qu'un fichier hors dépôt ne survit à rien — toutes deux dans la c
       par une commande, jamais saisie à la main. Producteur visé : le dériveur de playbook v2,
       quand la couche `CardKnowledge` existera.
 
+### Ce que les études deck-catégories ont ajouté (2026-08-15)
+
+Deux études commandées hors dépôt (`.local/DeckGuide/`, non suivi — d'où ce report : un fichier
+hors dépôt ne survit à rien), relues le jour même. La **documentaire**
+(`etude-riftbound-taxonomie-decks-RESULTATS.md`, 64 decks sourcés, fenêtre OGN→VEN, chaque terme
+avec son décompte de sources) fait foi ; la **théorique** (`deck_type_categorie_etude.md`) garde
+deux idées et ses scores sont refusés. Le refus est le même que pour l'étude playbook : un
+`GO_WIDE: 0.94` est un seuil choisi — la forme licite est la **position dans une distribution du
+corpus** (`deck-baseline` : un rang et son dénominateur, jamais une note).
+
+- [ ] **La taxonomie cible de l'`archetype` dérivé a 5 axes, pas un champ** — le successeur de
+      l'aveu `underived` de la task-14. Résultat central de l'étude : la communauté classe par
+      **identité** d'abord (Legend / paire de domaines), le comportement est un axe indépendant —
+      la même Legend porte des constructions opposées (Kai'Sa « control » ET « aggro », sources
+      croisées). Les axes : Identity / Archetype (1 valeur : aggro, tempo, midrange, control-hold,
+      combo) / Strategy (0..n : ramp, go-wide, protect-the-carry, engine, mill-burn) / Play Style
+      (proactive, reactive, hybrid) / Win Plan. **L'axe Identity est dérivable dès aujourd'hui** :
+      Legend, Champions et paire de domaines sont des faits de la liste — et le Primer officiel
+      fait de la paire de domaines un **encodage de posture** (Fury→conquer, Calm→hold), donc un
+      signal rule-grounded gratuit. Les autres axes attendent leurs fondateurs (CardKnowledge,
+      simulation).
+- [ ] **Les Win Plans de l'étude s'ancrent sur des faits du moteur**, et c'est ce qui les rendra
+      confrontables : Battlefield Hold = la 469.2 (écrite), Deck-out = le chemin Burn Out (le seul
+      qui finisse une partie aujourd'hui), Showdown Value et Fast Points Race = task-06, Explosive
+      Turn = les cycles de `card_combos` ci-dessus. L'axe natif **Conquer/Hold** (officiel, la
+      dichotomie structurante du jeu) est la projection à retenir — « aggro » et « control »
+      importés s'y traduisent (conquête rapide / tenue), et le moteur mesure déjà la moitié Hold.
+- [ ] **La correspondance stratégie ↔ données existantes**, première étape dérivable : Engine ≈ un
+      plan de chaîne `trigger_enabling` (les 25 playbooks d'hier — l'étude confirme le critère :
+      avantage **incrémental**, là où Combo est un événement **discret**, c'est-à-dire un cycle de
+      `card_combos`) ; Recursion ≈ les clefs `zone:self:trash` de l'étape 12 ; Mill/Burn ≈ le
+      keyword officiel Burn (VEN) qui alimente la trash — **faux ami à ne jamais reperdre : dans
+      Riftbound, Burn n'est PAS des dégâts directs** (pas de total de vie), le dictionnaire
+      d'effets du corpus est déjà du bon côté (rule 440).
+- [ ] **Le jeu d'étalonnage étiqueté** — l'idée retenue de l'étude théorique : 20-30 listes
+      réelles dont l'auteur nomme l'archétype (Piltover Archive, URLs dans l'étude), comme
+      **intrants de contrôle** de la future dérivation — le contrat de la task-14 étendu aux
+      archétypes : si la dérivation ne retrouve pas l'étiquette de l'auteur, l'écart s'instruit,
+      il ne s'écrase pas. Les étiquettes viennent avec leur statut de preuve
+      (OFFICIAL/COMMUNITY/INFERRED/CROSS-TCG, décompte de sources) — un vocabulaire fermé se
+      construit sur les attestés, et les 0-source de l'étude (Go Tall, Attrition, Toolbox, Burn
+      au sens dégâts) n'y entrent pas.
+- [ ] **La ban list 1v1 au 24/07/2026 est dans l'étude, sourcée et recoupée** (10 cartes, dont 7
+      d'Origins bannies 5-9 mois après sortie). `card_legality` est saisie à la main **par
+      design** — c'est exactement la donnée qu'elle attend, avec le format nommé. À saisir en
+      rapprochant les noms du corpus ; l'étude rappelle aussi pourquoi la légalité ne se déduit
+      jamais du pool (règle déjà écrite dans `.agent/database.md`).
+
 ### Indicateur de tour (§12.9, section 29 du thème)
 
 Trois des cinq repères que la spec décrit sont rendus ; deux n'ont pas de producteur, et
