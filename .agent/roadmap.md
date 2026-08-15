@@ -1030,6 +1030,11 @@ chose et se lirait comme un état.
 
       <a id="colonne-outils"></a>
       **Un COMPOSANT entier est neuf et à remonter — la colonne d'outils du plateau (2026-08-15).**
+      **Sa position est une décision de Raulnet, vérifiée à l'écran (2026-08-16) : tout à gauche
+      du cadre, la piste de score à sa droite** — l'ordre des pistes est donc `outils | rail |
+      aire de jeu`, porté par l'ordre du document (pas un `order` CSS, qui séparerait le visuel
+      de la tabulation) et verrouillé par un test de page. La remontée au design doit porter le
+      côté et l'ordre, pas seulement le composant.
       Le thème ne connaît qu'une colonne de chrome dans le cadre 16/9, la piste de score
       (`.rb-bd__rail`, section 27), et n'a **rien** pour les commandes qui agissent sur la *partie*
       plutôt que sur le *jeu* — reprendre plus tôt aujourd'hui, ce qui s'y ajoutera demain.
