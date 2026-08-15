@@ -56,11 +56,13 @@ import { clear as clearTurn, renderControl, renderResume, renderStep } from './s
 import { refreshJournal } from './session-journal.js';
 import {
     playableInstances,
+    reflectDraggable,
     reflectPaymentSources,
     reflectPlayable,
     reflectSelection,
     reflectTurnState,
 } from './session-highlight.js';
+import { bindDragAndDrop } from './session-drag.js';
 import { bindTrash, renderTrash } from './session-trash.js';
 import { renderChain, summariseChain } from './session-chain.js';
 import { bindRollback } from './session-tools.js';
@@ -170,6 +172,10 @@ let driving = false;
 bindRuneSort();
 bindBoardGestures();
 bindHandGestures();
+// 355.2 — poser une carte là où elle doit entrer. Le drop passe par `play()`, c'est-à-dire par la
+// MÊME Command que le bouton `Play` : un second chemin d'envoi aurait deux fois les trois gardes
+// d'`act()`, et un seul d'entre eux aurait fini par manquer.
+bindDragAndDrop({ board, hands: [hands.p1.root, hands.p2.root] }, legalActions, play);
 bindTrash(board, openTrash);
 
 /*
@@ -721,6 +727,9 @@ function highlight(projection) {
 
     reflectTurnState(board, projection?.state ?? null);
     reflectPlayable(scopes, playableInstances(actions));
+    // 355.2 — la quatrième marque, posée ici avec les autres pour qu'elles ne puissent pas se
+    // désaccorder : ce qui se saisit est un sous-ensemble de ce qui est jouable, par construction.
+    reflectDraggable([hands.p1.root, hands.p2.root], actions);
     reflectSelection(scopes, selection?.card?.instanceId ?? null);
 
     // 444 — pendant un paiement, les runes que la solution retenue va dépenser s'expliquent. Hors
@@ -764,13 +773,27 @@ function revalidateSelection(projection) {
         return;
     }
 
-    // L'action est RE-CHERCHÉE et non conservée : l'identifiant est stable, l'entrée non, et une
-    // carte peut redevenir jouable (un Power ajouté entre-temps) comme cesser de l'être. La
-    // reprendre à chaque projection est ce qui empêche le bouton `Play` de promettre un `422`.
-    const action = (projection?.legalActions ?? [])
-        .find((candidate) => candidate.id?.startsWith('play:') && candidate.instanceId === instanceId);
+    // Les actions sont RE-CHERCHÉES et non conservées : l'identifiant est stable, l'entrée non, et
+    // une carte peut redevenir jouable (un Power ajouté entre-temps) comme cesser de l'être. Les
+    // reprendre à chaque projection est ce qui empêche un bouton `Play` de promettre un `422`.
+    selection = { ...selection, actions: playsFor(projection?.legalActions, instanceId) };
+}
 
-    selection = { ...selection, action: action ?? null };
+/**
+ * **355.2 — les façons de jouer CETTE carte, une par Location valide.**
+ *
+ * Une liste et plus une entrée unique : depuis que la 355.2.a a un producteur, une unité est
+ * offerte une fois par Location (`play:{instance}:base`, `play:{instance}:battlefield:0`, …) et un
+ * `find()` n'en aurait montré que la première — le joueur aurait vu un seul bouton `Play` là où le
+ * moteur en offrait deux, sans que rien ne le dise. C'est le défaut que `.agent/roadmap.md` avait
+ * nommé pour `move:` et qui serait arrivé ici à l'identique.
+ *
+ * Vide pour une carte injouable, ce qui est un cas NORMAL : consulter est un droit de toute carte
+ * (UX §14).
+ */
+function playsFor(actions, instanceId) {
+    return (actions ?? [])
+        .filter((candidate) => candidate.id?.startsWith('play:') && candidate.instanceId === instanceId);
 }
 
 /*
@@ -812,13 +835,10 @@ function selectInHand(instanceId) {
         return;
     }
 
-    // Cherchée et jamais construite : le préfixe est celui que `RiftboundTurnActions` publie, et
+    // Cherchées et jamais construites : le préfixe est celui que `RiftboundTurnActions` publie, et
     // l'instance est servie À CÔTÉ de l'identifiant parce qu'un identifiant d'instance contient
-    // lui-même des deux-points.
-    const action = legalActions()
-        .find((candidate) => candidate.id?.startsWith('play:') && candidate.instanceId === instanceId);
-
-    selection = { card, action: action ?? null };
+    // lui-même des deux-points. Plusieurs, parce que la 355.2 en offre une par Location.
+    selection = { card, actions: playsFor(legalActions(), instanceId) };
     represent();
 }
 
@@ -1031,6 +1051,12 @@ function render(data, meta) {
         seat(player.index === 0 ? 'p1' : 'p2', player, data);
     }
 
+    // **Quelle moitié est celle du joueur**, et ce n'est PAS la moitié basse : la ligne ci-dessus
+    // range le siège 0 en bas quel que soit le siège qu'on tient (`.agent/roadmap.md`). Le
+    // drag-and-drop a besoin de la Base de CELUI QUI REGARDE (355.2.a — « *the **controller's**
+    // Base* »), donc l'écran l'écrit une fois ici plutôt que de la redériver au milieu d'un geste.
+    board.dataset.viewerSide = (data.projection?.viewerSeat ?? 0) === 0 ? 'p1' : 'p2';
+
     hand(data);
     summarise(data, meta);
 }
@@ -1188,6 +1214,25 @@ function tick(side, n, score) {
  * rapport au centre. Celui du milieu prend la sienne en premier, par convention — aucun de
  * ses bouts n'y est « l'extérieur ».
  */
+/**
+ * Les Battlefields, et **les unités qui s'y trouvent**.
+ *
+ * <a id="unites-au-battlefield"></a>
+ * **Les bandes étaient rendues VIDES**, et ça se voyait depuis que le Standard Move existe : une
+ * unité qui marchait sur un battlefield disparaissait de l'écran, alors que le moteur la rangeait
+ * bel et bien dans `Battlefield::$units` (schéma 1.12, task-06). Poser une carte à un Battlefield
+ * par la 355.2 aurait eu le même effet, en pire — le joueur aurait vu sa carte s'évaporer au bout
+ * du geste qu'il venait de faire.
+ *
+ * **Le côté vient du contrôleur de l'unité et jamais de sa position dans la liste** : la 141.1.a.1
+ * met les unités des deux joueurs au même Battlefield, et c'est `controllerIndex` qui dit à qui
+ * chacune appartient. Une convention de position aurait été juste jusqu'au premier battlefield
+ * partagé, c'est-à-dire jusqu'au premier Combat.
+ *
+ * **`data-battlefield` porte l'INDEX**, celui-là même que `PlayLocation` écrit (`battlefield:2`) :
+ * c'est ce qui permet au drag-and-drop de relier une action du serveur à la case qu'il dessine,
+ * sans découper une chaîne ni compter des enfants.
+ */
 function buildBattlefields(battlefields) {
     const host = board.querySelector('[data-battlefields-host]');
     host.textContent = '';
@@ -1197,22 +1242,25 @@ function buildBattlefields(battlefields) {
         const node = document.createElement('div');
         node.className = `rb-bd__bf rb-bd__bf--${last ? 'end' : 'start'}`;
         node.dataset.gab = '*';
+        node.dataset.battlefield = String(index);
         if (index === 2) { node.classList.add('rb-bd__bf--optional'); }
 
         const card = document.createElement('span');
         card.className = 'rb-bd__bfcard';
         card.append(image(battlefield.card.cardId));
 
-        const top = strip('p2');
-        const bottom = strip('p1');
+        const units = battlefield.units?.cards ?? [];
+        const top = strip('p2', units.filter((unit) => unit.controllerIndex !== 0));
+        const bottom = strip('p1', units.filter((unit) => unit.controllerIndex === 0));
         node.append(last ? top : card, last ? bottom : top, last ? card : bottom);
         host.append(node);
     });
 }
 
-function strip(side) {
+function strip(side, units = []) {
     const node = document.createElement('div');
     node.className = `rb-bd__strip rb-bd__strip--${side}`;
+    fill(node, units);
 
     return node;
 }
@@ -1353,6 +1401,19 @@ function single(side, zone, card) {
 
 function flow(selector, cards) {
     const host = board.querySelector(selector);
+
+    fill(host, cards);
+    layout(host);
+}
+
+/**
+ * Les cartes d'une zone `*`, posées dans leur hôte.
+ *
+ * Extraite de `flow()` quand les Battlefields ont eu des unités à montrer (355.2, 144) : les deux
+ * zones dessinent la MÊME carte de plateau, et deux fabriques auraient fini par diverger sur le
+ * repère d'épuisement ou sur le `data-instance-id` dont dépend tout le surlignage.
+ */
+function fill(host, cards) {
     host.textContent = '';
 
     for (const card of cards) {
@@ -1376,8 +1437,6 @@ function flow(selector, cards) {
         face.append(image(card.cardId));
         host.append(face);
     }
-
-    layout(host);
 }
 
 /* Le pas d'un flux : la gouttière normale tant que ça rentre, sinon la valeur négative qui

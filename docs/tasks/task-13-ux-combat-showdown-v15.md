@@ -40,14 +40,45 @@ juste le verdict à l'écran.
 
 ### 2. Drag & Drop (§19-22, V1.5)
 
+> **La moitié « jouer une Unit vers une Location » est LIVRÉE (2026-08-16, demande de
+> Raulnet), et le moteur qui la rendait possible avec elle.** Ce qui reste de cette section
+> est le **Standard Move** et le **Gear** — le même module, deux familles d'actions de plus.
+>
+> Ce qui a été fait, et ce que ça a coûté :
+>
+> - **la 355.2 a eu son producteur** : `RiftboundPlayableCards` énumère les Locations valides
+>   d'une unité (Base + Battlefields contrôlés), `RiftboundTurnActions` en fait une action par
+>   destination — `play:{instance}:{location}`, la forme de `move:` — et `PlayCard` fait entrer
+>   l'unité **là** plutôt qu'à la Base. Un sort n'en porte aucune : la 355.2 dit « *For Units* » ;
+> - **`public/js/session-drag.js`** : API HTML5 native, aucune librairie. Les cases valides
+>   viennent de `legalActions` filtrées sur la carte saisie, jamais d'une légalité dérivée ;
+> - **`.fx-drop` du thème** est employé tel quel ; `.is-over` (survol) et la case d'un
+>   Battlefield — qui n'est pas un `.rb-bd__slot` — sont dans `rb-bd-drop.css`, **à remonter au
+>   design** ;
+> - **le chemin clic est resté complet et s'est ÉTENDU** : le panneau de sélection rend un bouton
+>   `Play` par Location, sans quoi le glissé aurait été le seul chemin vers un Battlefield ;
+> - **un défaut trouvé au passage, plus vieux que la tranche** : les bandes de Battlefield étaient
+>   rendues **vides**, donc une unité qui y arrivait disparaissait de l'écran — vrai depuis le
+>   Standard Move de la task-06. `buildBattlefields()` les peuple, en lisant `controllerIndex` et
+>   jamais une convention de position.
+>
+> **Un drop hors zone valide ne fait rien et n'anime rien** : §22 demandait un « retour animé »,
+> et le navigateur le fait déjà — annuler un glissé HTML5 ramène la carte. En ajouter un second
+> serait une animation par-dessus celle du système.
+
 - **Vanilla pointer-events**, aucune librairie (pas de chaîne d'assets ; une lib par CDN
   serait une décision d'architecture à discuter, pas un réflexe).
-- Uniquement là où le geste EST un déplacement : jouer une Unit vers une Location,
+- Uniquement là où le geste EST un déplacement : ~~jouer une Unit vers une Location~~,
   Standard Move, Gear (§19). Au dragstart, les destinations valides de `legalActions`
   se surlignent ; un drop hors zone valide = retour animé, **aucune Command émise**
   (§22) ; un drop valide = la même Command que le chemin clic (§21).
 - **L'alternative clic reste complète** (RFT-UX-006) : le Drag n'est jamais le seul
   chemin — c'est déjà ce que la task-11 a livré, ne rien y retirer.
+- **Le Standard Move a une moitié déjà écrite et une qui manque** : `move:{id}:{location}`
+  porte déjà sa destination et `session-drag.js` saurait la lire, mais `reflectDraggable()`
+  ne marque **que les mains** — bouger une unité du plateau est la 144, pas la 353, et
+  l'ouvrir demande de décider ce qu'un glissé depuis le plateau signifie quand la carte y
+  est déjà.
 
 ### 3. Move multiple (§28)
 

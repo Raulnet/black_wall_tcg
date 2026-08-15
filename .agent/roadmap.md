@@ -220,11 +220,14 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
 
       Trois conséquences écrites plutôt que subies :
 
-      - **`play:{id}` est le même identifiant dans les deux listes**, parce que c'est le même Process
+      - **`play:` est le même identifiant dans les deux listes**, parce que c'est le même Process
         of Play : la 338.1.a.4 dit « *following the steps of playing a card* ». Seule la **règle
         citée** change (`338.1.a` au lieu de `353`), ce que la puce `.rb-ruleref` de l'écran affiche.
         La 444 s'applique telle quelle — une Reaction payable de plusieurs façons pose la même
-        Decision Request qu'en Main Phase, sans une ligne de plus ;
+        Decision Request qu'en Main Phase, sans une ligne de plus. **Et la 355.2 aussi, depuis
+        qu'elle a un producteur** : les trois fenêtres passent par un seul émetteur, donc une unité
+        `[Reaction]` déplie ses Locations comme n'importe quelle autre — ce que la 813.3.a exige
+        (« *Playing **Units** with Reaction still has the inherent restrictions* ») ;
       - **`[Reaction]` est le premier mot-clef que le compilateur lise DEUX fois** :
         `RiftboundEffectCompiler` l'**ignore** en compilant (813.3 : « *It is only Permission* ») et
         le **demande** par `isReaction()`. Les deux lectures cohabitent précisément parce qu'une
@@ -1080,6 +1083,47 @@ chose et se lirait comme un état.
       de même `instanceId` et l'écran n'en montrerait qu'une, silencieusement. À remonter au design
       avec la marque positive ci-dessus.
 
+      <a id="poser-une-carte"></a>
+      **Un rendu est LIVRÉ, et il a demandé une tranche moteur d'abord — « poser une carte »
+      (355.2, demande de Raulnet du 2026-08-16).** Une unité choisit désormais où elle entre — sa
+      Base ou un Battlefield qu'elle contrôle, la 355.2.a mot pour mot — et le geste est un
+      glisser-déposer : on prend la carte, on la pose, l'annonce et le choix se font ensemble, ce
+      que la règle décrit (la 355.2 est l'étape 2 du Process of Play, faite à l'annonce).
+
+      **Ce qui manquait n'était pas le front mais la QUESTION** : `PlayLocation` portait les deux
+      formes depuis la task-03 et `PlayCard` refusait déjà la mauvaise, mais
+      `RiftboundPlayableCard::location()` rendait `base()` en dur — le cas légal levait même une
+      `LogicException`. La task-06 avait fait tomber le dernier obstacle (`Battlefield::$units`,
+      puis un contrôleur) sans que personne ne rouvre la question.
+
+      L'action porte la destination — `play:{instance}:{location}` — et **pas une attente de plus** :
+      un choix fait à l'annonce se porte par l'action qui annonce, exactement comme
+      `move:{instance}:{location}` le fait pour la 144.4. Un **sort** garde `play:{instance}` tout
+      court : la 355.2 dit « *For Units* », et lui donner une destination nommerait un choix que la
+      règle ne lui offre pas.
+
+      **Trois choses trouvées en le posant, dont deux qui ne se devinaient pas.**
+
+      - **Les bandes de Battlefield étaient rendues VIDES**, et c'est un défaut plus vieux que la
+        tranche : depuis le Standard Move de la task-06, une unité qui marchait sur un battlefield
+        **disparaissait de l'écran** alors que le moteur la rangeait bel et bien. Le drop l'aurait
+        rendu spectaculaire — la carte se serait évaporée au bout du geste qu'on venait de faire.
+        `buildBattlefields()` les peuple, en lisant `controllerIndex` et jamais une convention de
+        position : la 141.1.a.1 met les unités des deux joueurs au même endroit ;
+      - **le thème avait posé `.is-dragging` D'AVANCE**, dans `rb-bd-hand.css`, sous un commentaire
+        qui disait « pour que le glisser-déposer n'ait pas à réécrire la géométrie quand il
+        arrivera ». Il est arrivé, et il l'emploie tel quel — la seule marque des trois qui n'ait
+        rien coûté ;
+      - **le chemin sans souris a dû S'ÉTENDRE et pas seulement survivre.** Le panneau de sélection
+        rendait UN bouton `Play` (un `find()` sur `legalActions`) ; avec deux Locations il en aurait
+        joué une en silence. Il en rend un par destination — c'est le défaut que cette section avait
+        prévu pour `move:`, arrivé ici en premier.
+
+      **À remonter au design** : le thème allume un emplacement valide sur `.rb-bd__slot`
+      (`.fx-drop`, RFT-UX-004), mais une case de Battlefield est un `.rb-bd__bf` et n'en est pas
+      un ; et il n'a aucun **état de survol** pour dire *laquelle* de ces cases recevra la carte.
+      Les deux vivent dans `rb-bd-drop.css` en attendant.
+
       <a id="cibler-au-clic"></a>
       **Un rendu de plus est NOMMÉ et non écrit — « cliquer une cible » (355.8, task-16).** Le
       producteur existe côté serveur et le contrat est complet : `awaiting.kind` vaut `target`,
@@ -1607,6 +1651,16 @@ différents.
       `seats[]` sert déjà en partie), `state.battlefields`, `state.turnPlayerIndex` et
       `state.firstPlayerIndex` — tous servis ou servables par `projection.turn`. Chaque lecture de
       plus rendra la correction plus coûteuse.
+
+      **Et il vient d'y en avoir une de plus, écrite plutôt que subie (2026-08-16)** :
+      `state.battlefields[i].units` est désormais lu pour dessiner les unités présentes à un
+      Battlefield, qui n'étaient rendues nulle part (`#poser-une-carte`). Rien d'autre ne pouvait
+      les servir — `projection` **ne décrit pas les battlefields du tout** —, et le choix était donc
+      entre une lecture de plus et une carte qui disparaît de l'écran. Ce n'est pas une fuite
+      d'information (la 107.1.d fait des Battlefields une zone publique) mais c'est une dépendance
+      de plus, et le vrai correctif est nommé : **`projection.battlefields`**, qui servirait le
+      champ, sa garnison et son contrôleur. Il n'existe pas, et le jour où on le fera, c'est cette
+      lecture-ci qu'il faudra reprendre en premier.
 
 **Ce que ça ne remet pas en cause** : l'IA, elle, ne triche pas. Une politique lit une
 `MulliganView`, pas le plateau, et ce masquage-là est structurel (`MulliganView`).

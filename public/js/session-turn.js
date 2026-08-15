@@ -10,7 +10,7 @@
  * | `awaiting.kind` | Ce que la zone porte | Règle |
  * |---|---|---|
  * | `discretionary`, rien de sélectionné | `End Turn` | 305 |
- * | `discretionary`, une carte sélectionnée | `Play` + `Cancel` + le détail de la carte | 353 |
+ * | `discretionary`, une carte sélectionnée | un `Play` **par Location** + `Cancel` + le détail | 353 / 355.2 |
  * | `pay` | le coût, les façons de le payer, `Pay` | 444 |
  * | `reaction` | « vous pouvez réagir » + `Pass Priority` | 359.3.c / 338.1.b |
  * | `none` | le dernier pas accompli, et sa règle | — |
@@ -201,28 +201,33 @@ function mainPhasePanel(view, on) {
  * impossibles. » La carte sélectionnée n'en a qu'une, plus deux gestes qui ne sont pas des actions
  * de jeu — consulter (§14, aucune Command) et annuler (RFT-UX-014).
  *
- * **`action` est `null` pour une carte injouable, et c'est un cas NORMAL, pas un raccourci
+ * **`actions` est VIDE pour une carte injouable, et c'est un cas NORMAL, pas un raccourci
  * défensif** : §14 fait de la consultation un droit de toute carte, donc `selectInHand()` accepte
- * la sélection et `revalidateSelection()` la relit à chaque projection — les deux posent
- * explicitement `action: null` quand `legalActions` n'offre rien pour cette instance. Le panneau
+ * la sélection et `revalidateSelection()` la relit à chaque projection — les deux rendent
+ * explicitement une liste vide quand `legalActions` n'offre rien pour cette instance. Le panneau
  * rend alors les deux gestes qui restent vrais, Détails et Cancel, sans bouton `Play` — en
  * afficher un qui promettrait un `422` serait pire que l'absence (§29). Trouvé en cliquant une
  * carte injouable d'une vraie partie : le panneau lisait `action.rule` sans garde et l'écran
- * tombait en `Blocked` sur une consultation parfaitement légitime. **Cette lecture-là n'existe
- * plus** — la ligne de carte ne porte plus de puce (`#sans-puce`) — mais le `if (action)` reste, et
- * c'est lui qui tient le cas : le geste manque, pas seulement son numéro.
+ * tombait en `Blocked` sur une consultation parfaitement légitime.
+ *
+ * **La liste a remplacé l'entrée unique quand la 355.2 a eu son producteur** : une unité est
+ * offerte une fois par Location valide, donc une boucle est ce qui rend le choix atteignable
+ * au clavier comme à la souris — voir `playHere()`.
  */
 function selectionPanel(view, on) {
-    const { card, action } = view.selection;
+    const { card, actions } = view.selection;
     // Sans puce (`#sans-puce`) : la ligne décrit une CARTE, pas un geste. Le geste est le bouton
     // `Play` juste en dessous, et c'est lui qui porte la 353 — l'afficher deux fois, une fois sur
     // la description et une fois sur l'action, ferait chercher la différence entre les deux.
     const nodes = [cardLine(card)];
+    const offered = actions ?? [];
 
-    if (action) {
-        // `Play` tout court : la ligne au-dessus vient de nommer la carte et son coût. Sans cet
-        // override, le bouton affichait l'identifiant brut — voir `playLabel`.
-        nodes.push(button(action, on.submit, 'btn-primary', 'Play'));
+    // 355.2 — **un bouton par Location offerte**, et c'est ce qui garde le chemin sans souris
+    // complet : tout ce qu'un glissé peut poser, un clic doit pouvoir le nommer. Un seul bouton
+    // aurait joué la première destination en silence, ce qui est exactement le défaut que
+    // `.agent/roadmap.md` avait prévu pour `move:`.
+    for (const action of offered) {
+        nodes.push(button(action, on.submit, 'btn-primary', playHere(action, offered.length)));
     }
 
     if (card.cardId) {
@@ -232,6 +237,33 @@ function selectionPanel(view, on) {
     nodes.push(plainButton('Cancel', 'btn-outline-secondary', () => on.cancel()));
 
     return nodes;
+}
+
+/**
+ * Le libellé d'un `Play` quand la 355.2 offre le choix.
+ *
+ * **`Play` tout court quand il n'y a qu'une façon** : la ligne au-dessus vient de nommer la carte,
+ * et « Play — Base » sur un bouton unique ferait chercher l'alternative qui n'existe pas. Dès qu'il
+ * y en a deux, la destination devient l'information qui les distingue, et sans elle les boutons
+ * seraient identiques.
+ *
+ * **Le battlefield est nommé par son RANG affiché**, de 1 à 3 dans l'ordre où le plateau les
+ * dessine. Le payload ne porte pas son nom — `projection` ne décrit pas les battlefields — et le
+ * composer depuis le snapshot brut serait la lecture de `state` que `.agent/roadmap.md` demande
+ * d'arrêter d'ajouter. Un rang est vrai et se voit à l'écran.
+ */
+function playHere(action, count) {
+    if (count < 2 || typeof action.destination !== 'string') {
+        return 'Play';
+    }
+
+    if (action.destination === 'base') {
+        return 'Play — Base';
+    }
+
+    const index = Number.parseInt(action.destination.slice('battlefield:'.length), 10);
+
+    return Number.isNaN(index) ? 'Play' : `Play — Battlefield ${index + 1}`;
 }
 
 /**

@@ -75,6 +75,48 @@ export function reflectPlayable(scopes, instances) {
 }
 
 /**
+ * **355.2 — les cartes qu'on peut SAISIR pour les poser.**
+ *
+ * <a id="draggable"></a>
+ * La quatrième marque, et elle est ici pour la raison qui met les trois autres ici : elle se dérive
+ * de `legalActions` et de rien d'autre. Une carte est saisissable quand le serveur offre de la
+ * jouer **quelque part** — c'est-à-dire quand au moins une de ses actions porte une `destination`.
+ *
+ * **Ce qui n'entre nulle part ne se glisse pas** : un sort n'a aucune destination (355.2 dit « *For
+ * Units* »), donc le poser sur la Base affirmerait qu'il y va. Il garde le chemin SELECT + `Play`,
+ * qui reste celui de toutes les cartes (`session-drag.js` `#le-clavier-reste`).
+ *
+ * Les deux moitiés sont dans la même fonction comme pour `[data-playable]`, et pour la même
+ * raison : un `draggable` posé sans être retiré laisserait saisir une carte que le moteur n'offre
+ * plus — en état Closed, pendant un paiement, hors de son tour.
+ *
+ * @param {Array<HTMLElement>} scopes les deux mains ; le plateau n'en est pas (bouger une unité est
+ *                                    la 144, un autre geste, et son propre chantier)
+ * @param {Array<object>}      legalActions
+ */
+export function reflectDraggable(scopes, legalActions) {
+    const graspable = new Set(
+        (legalActions ?? [])
+            .filter((action) => action.id?.startsWith('play:') && typeof action.destination === 'string')
+            .map((action) => action.instanceId),
+    );
+
+    for (const scope of scopes) {
+        if (!scope) {
+            continue;
+        }
+
+        for (const node of scope.querySelectorAll('[data-instance-id]')) {
+            if (graspable.has(node.dataset.instanceId)) {
+                node.setAttribute('draggable', 'true');
+            } else {
+                node.removeAttribute('draggable');
+            }
+        }
+    }
+}
+
+/**
  * Rule 310 — les quatre états du tour, écrits sur le plateau.
  *
  * Le vocabulaire est celui de la règle et pas une invention : 308.1 donne l'axe Showdown/Neutral,

@@ -351,6 +351,90 @@ final class SessionPlayPageTest extends WebTestCase
             });
     }
 
+    public function test_the_view_loads_the_drop_stylesheet(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', sprintf('/sessions/%d', $this->game()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('link[href="/css/rb-bd-drop.css"]');
+    }
+
+    /**
+     * **355.2 — la discipline du drag-and-drop, tenue par la source.**
+     *
+     * **Ce que ce test ne prouve pas, dit avant ce qu'il prouve** : le dépôt n'a aucun exécuteur de
+     * JavaScript (`.agent/frontend.md`), donc rien ici ne constate qu'une carte se glisse. Il garde
+     * la **discipline** du module, c'est-à-dire les façons de le desserrer dont chacune produirait
+     * une faute de règle et non un défaut d'aspect :
+     *
+     * - **dériver une case valide** au lieu de la lire dans `legalActions` remettrait la 355.2.a
+     *   dans le navigateur (§12.12). Le module ne doit connaître qu'un vocabulaire de destination,
+     *   `base` et `battlefield:{n}`, et jamais ce qu'est un contrôle de Battlefield ;
+     * - **construire un identifiant d'action** au lieu de rejouer celui que le serveur a servi : la
+     *   règle 1 du bandeau de `session-turn.js`, et le module la tient en lisant `action.id` ;
+     * - **signaler un geste raté** ferait d'un lâcher hors case une erreur, là où UX §14 en fait un
+     *   non-événement. Le `drop` sort sans rien envoyer quand aucune case ne correspond.
+     */
+    public function test_the_drag_module_reads_the_served_actions_and_never_derives_a_legality(): void
+    {
+        $source = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/session-drag.js');
+
+        self::assertStringContainsString(
+            "action.id?.startsWith('play:')",
+            $source,
+            'les cases viennent des actions servies, pas d’un calcul',
+        );
+        self::assertStringContainsString(
+            "typeof action.destination === 'string'",
+            $source,
+            'la destination est LUE à côté de l’identifiant, jamais découpée dedans',
+        );
+        self::assertStringContainsString(
+            'onDrop(actionId)',
+            $source,
+            'le drop rejoue un identifiant du serveur — il n’en fabrique aucun',
+        );
+        self::assertStringNotContainsString(
+            'controllerIndex',
+            $source,
+            'rule 355.2.a : « le siège contrôle-t-il ce Battlefield » est une question du SERVEUR',
+        );
+    }
+
+    /**
+     * **355.2 — ce qui se glisse est un sous-ensemble de ce qui est jouable, et le chemin sans
+     * souris reste entier.**
+     *
+     * Deux exigences que la task-11 avait payées une fois et qu'un geste de souris pourrait défaire
+     * sans bruit : une carte doit rester activable **sans** glisser (a11y), et une carte qui n'entre
+     * nulle part ne doit pas se saisir — un sort posé sur la Base affirmerait qu'il y va, quand la
+     * 355.2 dit « *For Units* » et la 359.3.d l'envoie au Trash.
+     */
+    public function test_only_a_card_with_a_location_is_graspable_and_the_button_path_offers_each_one(): void
+    {
+        $highlight = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/session-highlight.js');
+
+        self::assertStringContainsString(
+            "typeof action.destination === 'string'",
+            $highlight,
+            'rule 355.2 : sans Location, pas de prise — un sort n’entre nulle part',
+        );
+        self::assertStringContainsString(
+            "node.removeAttribute('draggable')",
+            $highlight,
+            'la marque se RETIRE aussi : sinon on saisirait ce que le moteur n’offre plus',
+        );
+
+        $turn = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/session-turn.js');
+
+        self::assertStringContainsString(
+            'for (const action of offered)',
+            $turn,
+            'rule 355.2 : un bouton PAR Location — tout ce qu’un glissé pose, un clic doit le nommer',
+        );
+    }
+
     private function game(): int
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);

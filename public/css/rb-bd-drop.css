@@ -1,0 +1,72 @@
+/*
+ * POSER UNE CARTE — ce que le thème ne couvre pas du drag-and-drop de la 355.2.
+ *
+ * Chargé par la seule vue de partie, comme `rb-bd-tools.css` et `rb-bd-runes.css`, et pour la même
+ * raison : ces règles décrivent un GESTE de plateau, et les poser dans `app.css` les appliquerait à
+ * tout plateau rendu ailleurs.
+ *
+ * `theme-neon-rift.css` porte déjà l'essentiel — `.rb-bd__slot.fx-drop`, section 30 — et il n'est
+ * pas touché (`.agent/frontend.md` : toute modification y serait perdue à la resynchronisation).
+ * Deux choses lui manquent, et chacune est nommée ici avec ce qui devra remonter au design.
+ */
+
+/*
+ * 1. UNE CASE DE BATTLEFIELD N'EST PAS UN `.rb-bd__slot`.
+ *
+ * Le thème ancre son emplacement valide sur `.rb-bd__slot` (la Base en est un), mais un Battlefield
+ * est un `.rb-bd__bf` — une piste de grille à trois rangées, pas une case. Or la 355.2.a en fait
+ * une Location valide au même titre que la Base, donc les deux doivent s'allumer pareil : un joueur
+ * qui verrait sa Base marquée et pas le Battlefield croirait que la 355.2.a n'offre qu'un endroit.
+ *
+ * Les valeurs sont RECOPIÉES du thème et non réinventées, précisément pour que les deux cases se
+ * ressemblent — c'est le seul cas de ce fichier où l'on duplique plutôt que de surcharger, et il
+ * disparaîtra le jour où le thème étendra son sélecteur. À REMONTER AU DESIGN.
+ */
+.rb-bd__bf.fx-drop {
+    border-style: dashed;
+    border-color: var(--rb-primary);
+    background: color-mix(in srgb, var(--rb-primary) 8%, transparent);
+}
+
+/*
+ * 2. IL N'Y A AUCUN ÉTAT DE SURVOL POUR UN EMPLACEMENT VALIDE.
+ *
+ * RFT-UX-004 demande que les emplacements valides soient marqués, et le thème le fait — mais un
+ * glissé pose une seconde question que le marquage seul ne répond pas : *laquelle de ces cases
+ * recevra la carte si je lâche maintenant ?* Sans elle, le joueur doit lâcher pour savoir.
+ *
+ * La marque forte reste dans la MÊME famille visuelle que la faible (le pointillé devient plein, la
+ * teinte s'affirme) : c'est une intensité, pas un second signe — §17, le mot et la forme portent,
+ * et inventer une couleur ferait lire « autre chose » là où c'est « ici ». À REMONTER AU DESIGN.
+ */
+.rb-bd__slot.fx-drop.is-over,
+.rb-bd__bf.fx-drop.is-over {
+    border-style: solid;
+    background: color-mix(in srgb, var(--rb-primary) 18%, transparent);
+}
+
+/*
+ * 3. LE CURSEUR, ET RIEN D'AUTRE POUR LA CARTE SAISIE.
+ *
+ * `rb-bd-hand.css` porte DÉJÀ l'état de la carte en cours de glissé — `.rb-bd-hand__card.is-dragging`
+ * l'atténue et lui coupe le pointeur — posé d'avance « pour que le glisser-déposer n'ait pas à
+ * réécrire la géométrie quand il arrivera ». Il est arrivé, et il l'emploie tel quel : ce fichier
+ * n'ajoute donc que ce qui manquait vraiment, l'affordance AVANT le geste. Une carte qui se saisit
+ * doit se voir avant qu'on essaie, sinon il faut essayer pour savoir.
+ */
+.rb-bd-hand [draggable='true'] {
+    cursor: grab;
+}
+
+.rb-bd-hand [draggable='true']:active {
+    cursor: grabbing;
+}
+
+/*
+ * `prefers-reduced-motion` — RIEN À DÉSACTIVER, et c'est écrit pour qu'on ne l'ajoute pas.
+ *
+ * Aucune règle de ce fichier n'anime : les deux marques sont des changements de bordure et de fond,
+ * c'est-à-dire de l'INFORMATION, et l'information reste (`.agent/frontend.md`, UX §17). Une
+ * transition ajoutée ici devrait s'accompagner de son garde ; ne pas en avoir est la façon la plus
+ * sûre de respecter la préférence.
+ */
