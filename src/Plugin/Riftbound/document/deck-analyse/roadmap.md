@@ -2757,3 +2757,21 @@ le graphe LES NOMME, le moteur saura un jour les JOUER, et les deux doivent se c
 Couches : 14.1/14.2 ici (arêtes justes), le graphe et ses coûts dans `CardKnowledge`
 (phase 3), l'interrogation contextuelle dans `GamePlan` — le playbook v2 dérivera ses
 sections de ces requêtes, comme la v1 a dérivé son mulligan de l'étape 12.
+
+### 14.4 — La vue du graphe (demande Raulnet, 2026-08-16)
+
+Le graphe de 14.3 aura son écran dans la vue d'analyse de deck — un graphe sans vue est un
+JSON que personne ne lit. Techno pressentie après tour d'horizon sous les contraintes du
+dépôt (aucune chaîne de build, CDN avec `integrity` uniquement, couleurs par tokens `--rb-*`,
+registre sobre) : **Cytoscape.js** — dédiée aux graphes nœuds-arêtes, un fichier CDN, layouts
+automatiques, événements au clic (à brancher sur la modale de fiche carte EXISTANTE), style
+par arête (le surlignage « payable dans ce contexte » de 14.3, la marque `infinite` d'un
+cycle). Écartés : D3 (tout à écrire), Mermaid (interactivité nulle), vis-network (physique
+permanente hors registre), SVG maison (le layout est le vrai problème). L'échelle nous sert :
+~40 nœuds par deck.
+
+Une **V1 est affichable avant la phase 3** : les appariements de l'étape 12 forment déjà un
+graphe biparti (fournisseurs → clefs → écouteurs) — la vue naît sur ces données et s'enrichit
+des coûts d'arêtes, des requêtes de contexte et des cycles quand `CardKnowledge` les dérive.
+Réintroduire une bibliothèque par CDN reste une décision à confirmer au moment de l'écrire
+(`.agent/frontend.md` : les deux balises + hashes, comme Bootstrap).
