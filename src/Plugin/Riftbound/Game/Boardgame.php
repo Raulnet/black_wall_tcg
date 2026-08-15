@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game;
 
 use App\Plugin\Riftbound\Game\Chain\Chain;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -110,8 +111,15 @@ final class Boardgame implements \JsonSerializable
      * and in both cases the tolerant reading is the EXACT one rather than a default: no 1.11
      * payload could carry a Unit at a Battlefield (no zone held one) nor a Contested status
      * (nothing applied it), so "empty" and "nobody" is what a 1.11 board actually said.
+     *
+     * 1.13 added the other half of the same slice: `showdown` (rule 341/459 — the one Showdown or
+     * Combat in progress, with its Step and its Attacker/Defender designations) and
+     * `scoredThisTurn` (rule 470's per-turn ledger). Both are read as absent-means-none from a 1.12
+     * payload, and again that is the exact reading: nothing could open a Showdown before this
+     * slice, and nothing could Score a Battlefield twice in a turn — the Scoring Step was the only
+     * scorer and it ran once.
      */
-    public const SCHEMA_VERSION = '1.12';
+    public const SCHEMA_VERSION = '1.13';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -313,6 +321,32 @@ final class Boardgame implements \JsonSerializable
      * without anybody having to remember to clear a flag.
      */
     private ?int $mainPhaseOpenedTurn = null;
+
+    /** 341 / 459 — the one Showdown or Combat in progress. See `showdown()`. */
+    private ?Showdown $showdown = null;
+
+    /**
+     * **470** — « *A player may only Score, from either method, once per Battlefield per turn.* »
+     *
+     * <a id="470"></a>
+     * A set of `battlefieldIndex` that have already Scored **this turn**, whoever scored them, and
+     * `.agent/roadmap.md` had named exactly this as the shape to build: "il faut un ensemble des
+     * battlefields déjà scorés ce tour **sur `Boardgame`**, et rien d'autre ne tombera en panne
+     * pour le signaler."
+     *
+     * **Keyed by Battlefield and not by player**, because that is how the rule is written — "once
+     * per Battlefield per turn" — and the difference is observable: a Conquer that takes a
+     * Battlefield the *opponent* Held earlier in this turn is still barred by it. 469.1 says the
+     * same from its own end ("a Battlefield they did not yet Score this turn"), and 469.2 for the
+     * Hold.
+     *
+     * **It was structural until Conquer existed**: the Scoring Step ran once a turn and was the
+     * only scorer, so nothing could score twice. A Combat can now score a Battlefield in the middle
+     * of a Main Phase that a Hold already scored in its Beginning Phase, and this is what says no.
+     *
+     * @var list<int>
+     */
+    private array $scoredThisTurn = [];
 
     /**
      * @param list<Player> $players
@@ -523,16 +557,99 @@ final class Boardgame implements \JsonSerializable
      * Rule 310 — which of the four states the turn is in, **derived and never
      * stored**.
      *
-     * One line, and it is the whole reason `TurnState` is not a field: 309.1
-     * says "if a Chain exists", so the Open/Closed axis IS the length of the
-     * Chain. A stored copy could contradict it; this cannot. 308's other axis
-     * answers Neutral for now because this engine has no Showdown and no
-     * Combat (task-06), which is a truthful answer rather than a default —
-     * see `TurnState::producers()`.
+     * Two axes, each read from the one fact that defines it, and neither ever
+     * written down: 309.1 makes Open/Closed the length of the Chain, 308.1
+     * makes Neutral/Showdown the *existence of a Showdown or Combat*. A stored
+     * copy of either could contradict its source; this cannot.
+     *
+     * **The Showdown axis gained its producer with the task-06 slice**, and it
+     * entered the derivation rather than sitting beside it — which is what
+     * `TurnState`'s own docblock demanded, for the reason it gave: two axes
+     * computed in two places would eventually disagree about one turn.
      */
     public function turnState(): TurnState
     {
-        return $this->chain->isEmpty() ? TurnState::NeutralOpen : TurnState::NeutralClosed;
+        $closed = !$this->chain->isEmpty();
+
+        if ($this->showdown !== null) {
+            return $closed ? TurnState::ShowdownClosed : TurnState::ShowdownOpen;
+        }
+
+        return $closed ? TurnState::NeutralClosed : TurnState::NeutralOpen;
+    }
+
+    /**
+     * 341 / 459 — the Showdown or Combat in progress, or `null` when none is.
+     *
+     * **One at a time by construction**, and two rules ask for exactly that: 460 only opens a
+     * Combat when there is "no Showdown or Combat ongoing at any other Battlefield", and
+     * 323.12/323.13 have the Turn Player pick *one* Battlefield. Same shape as the Chain, and the
+     * same reasoning (330.1).
+     */
+    public function showdown(): ?Showdown
+    {
+        return $this->showdown;
+    }
+
+    /**
+     * 344 / 464.1 — a Showdown (or a Combat opening with one) begins at a Battlefield.
+     *
+     * It **refuses to replace one in progress** rather than overwriting it, for the reason above:
+     * a second Showdown is a rule violation (460), not a later state. A `LogicException` and not a
+     * `RefusalCode`, same stance as `grantFocus()` — no player action can reach it, only engine
+     * code that skipped a Cleanup.
+     */
+    public function beginShowdown(Showdown $showdown): void
+    {
+        if ($this->showdown !== null) {
+            throw new \LogicException(sprintf(
+                'Rule 460: a Showdown is already in progress at Battlefield %d.',
+                $this->showdown->battlefieldIndex,
+            ));
+        }
+
+        $this->battlefieldAt($showdown->battlefieldIndex);
+        $this->showdown = $showdown;
+    }
+
+    /**
+     * 348 — the Showdown closed, so nobody holds Focus any more (313.5 once the state turns
+     * Neutral again, and 347.2.a the instant the last pass lands).
+     *
+     * Separate from `endShowdown()` because the two moments are separate: a **Combat** Showdown
+     * closes while the Combat carries on into its Damage Step, so the Focus has to go without the
+     * Showdown object going with it.
+     */
+    public function clearFocus(): void
+    {
+        $this->priority->loseFocus();
+    }
+
+    /**
+     * 470 — has this Battlefield already Scored this turn? See the property `#470`.
+     */
+    public function hasScoredThisTurn(int $battlefieldIndex): bool
+    {
+        return in_array($battlefieldIndex, $this->scoredThisTurn, true);
+    }
+
+    /** 471 — a Score happened here; 470 bars any second one until the turn changes. */
+    public function markScoredThisTurn(int $battlefieldIndex): void
+    {
+        if (!$this->hasScoredThisTurn($battlefieldIndex)) {
+            $this->scoredThisTurn[] = $battlefieldIndex;
+        }
+    }
+
+    /** 348 / 466.7 — the Showdown closes, or the Combat ends. The turn returns to a Neutral State. */
+    public function endShowdown(): void
+    {
+        $this->showdown = null;
+        // 313.5 — no player has Focus in a Neutral State, and the state has just become one.
+        // Cleared here rather than left to `focusIndex()`'s guard alone, so that a serialized board
+        // never carries a Focus the rules say nobody holds. The guard stays: two places telling the
+        // same truth is what keeps 313.5 true for a board built by `fromArray()` too.
+        $this->priority->loseFocus();
     }
 
     /** Rule 330 — the Chain exists only while an item is on it, so "empty" and "no Chain" are one question. */
@@ -680,9 +797,13 @@ final class Boardgame implements \JsonSerializable
      * Rule 313 — the seat holding Focus, and **313.5 enforced on the way out**.
      *
      * In a Neutral State no player has Focus, so this answers `null` there
-     * whatever was recorded. Today that is every state this engine can reach
-     * (there is no Showdown until task-06), which is why the honest reading of
-     * this method is: nobody ever has Focus yet.
+     * whatever was recorded — a guard rather than a formality since task-06,
+     * because a Showdown State is now reachable and the two answers differ.
+     *
+     * It is kept **beside** `endShowdown()`'s clearing rather than instead of
+     * it: one keeps a serialized board from ever carrying a Focus the rules
+     * forbid, the other makes a board rebuilt by `fromArray()` answer right
+     * whatever it was handed.
      */
     public function focusIndex(): ?int
     {
@@ -692,11 +813,14 @@ final class Boardgame implements \JsonSerializable
     /**
      * Rule 313.2 — a seat gains Focus, and Priority with it.
      *
-     * **Refused in a Neutral State, which is every state this engine has**:
-     * 313.5 does not say Focus is cleared there, it says no player has it, so
-     * granting one would be writing a state the rules forbid. The refusal is a
-     * `LogicException` and not a `RefusalCode` on purpose — no player action
-     * can reach it, only engine code that got ahead of task-06.
+     * **Refused in a Neutral State**: 313.5 does not say Focus is cleared
+     * there, it says no player has it, so granting one would be writing a
+     * state the rules forbid. The refusal is a `LogicException` and not a
+     * `RefusalCode` on purpose — no player action can reach it, only engine
+     * code that granted Focus before opening the Showdown that allows it.
+     *
+     * That ordering is a real trap and `CombatProcess::open()` documents it
+     * from its own end: `beginShowdown()` first, `grantFocus()` second.
      */
     public function grantFocus(int $seatIndex): void
     {
@@ -744,6 +868,10 @@ final class Boardgame implements \JsonSerializable
         $this->turnPlayerIndex = 1 - $this->turnPlayerIndex;
         $this->turnNumber++;
         $this->setPhase(Phase::Awaken);
+        // 470 — « once per Battlefield **per turn** », donc l'ardoise se remet à zéro ici et
+        // nulle part ailleurs. C'est le seul endroit du moteur qui sache qu'un tour vient de
+        // finir, et l'oublier ferait qu'un battlefield scoré une fois ne le serait plus jamais.
+        $this->scoredThisTurn = [];
     }
 
     /**
@@ -1143,6 +1271,10 @@ final class Boardgame implements \JsonSerializable
             // jamais numériques, donc PHP ne les recoerce pas en entiers et `fromArray()` peut
             // distinguer cette forme de la LISTE qu'un état 1.10 portait.
             'floatingRunes' => $this->floatingRunes,
+            // 341/459 — `null` la plupart du temps : un Showdown ne dure que le temps qu'il dure.
+            'showdown' => $this->showdown,
+            // 470 — les Battlefields déjà scorés CE tour. Voir la propriété `#470`.
+            'scoredThisTurn' => $this->scoredThisTurn,
             'rngSeed' => $this->rngSeed,
             'rngOperationCounts' => $this->rngOperationCounts,
         ];
@@ -1186,6 +1318,14 @@ final class Boardgame implements \JsonSerializable
         $game->mainPhaseOpenedTurn = isset($data['mainPhaseOpenedTurn'])
             ? (int) $data['mainPhaseOpenedTurn']
             : null;
+        // Absents d'un état 1.12, et l'un comme l'autre s'y lisent EXACTEMENT plutôt que par
+        // défaut : aucun Showdown ne pouvait être en cours (rien ne pouvait en ouvrir un) et aucun
+        // Battlefield ne pouvait avoir été scoré deux fois dans un tour, le Scoring Step étant
+        // alors le seul marqueur de points et ne passant qu'une fois.
+        $game->showdown = isset($data['showdown']) && is_array($data['showdown'])
+            ? Showdown::fromArray($data['showdown'])
+            : null;
+        $game->scoredThisTurn = array_values(array_map(intval(...), $data['scoredThisTurn'] ?? []));
         // Absent d'un état 1.3, et vide en est la lecture exacte : rien ne recyclait de rune
         // avant que ce compteur existe, et rien ne le fait encore après (voir la propriété).
         // Un état 1.4 portait un entier par siège au lieu d'un compte par domaine ; il est

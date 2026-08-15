@@ -12,21 +12,23 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * Rule 469.2 (Hold) as rule 315.2.b.2 makes it outstanding: "The Turn Player Holds all
  * Battlefields they Control."
  *
- * **Hold is one of the two ways to Score, and the only one this engine can reach.** 469.1
- * (Conquer) requires *gaining* Control of a Battlefield, which requires Combat, which does not
- * exist here — no attacker designation, no Units at a Battlefield, not a field. So this class
- * implements half of rule 469 on purpose, and the half it implements is the half the Beginning
- * Phase asks for.
+ * **Hold is one of the two ways to Score, and it is no longer the only one this engine can
+ * reach**: task-06 gave 469.1 (Conquer) its producer, in `CombatProcess`. This class stays the
+ * *Beginning Phase's* half of rule 469 — maintaining Control — while Conquer is *gaining* it, and
+ * the two live apart because the rules put them in two different moments.
  *
- * Three consequences of that, each a rule deliberately not written here:
+ * Three consequences, of which the first two have changed:
  *
- * - **470 ("only Score once per Battlefield per turn") needs no bookkeeping yet.** The Scoring
- *   Step runs exactly once a turn and is the only scorer, so "once this turn" is structural. The
- *   day Conquer arrives, a per-turn set of scored Battlefields has to live on `Boardgame` — this
- *   comment is the marker for it, because nothing else would fail when it is missing.
- * - **471.1.b's Final Point restrictions do not apply.** 471.1.a.1 is explicit: points gained
- *   from sources that are not Conquer are not beholden to them. A Hold therefore always gains its
- *   point, including the eighth.
+ * - **470 ("only Score once per Battlefield per turn") HAS bookkeeping now**, and this comment was
+ *   the marker that asked for it: `Boardgame::$scoredThisTurn` ("nothing else would fail when it is
+ *   missing" — nothing did). It was structural while the Scoring Step ran once a turn and was the
+ *   only scorer; a Combat can now Score a Battlefield in a Main Phase that a Hold already scored in
+ *   its Beginning Phase. **This class must therefore mark what it scores**, or a Conquer later in
+ *   the same turn would score it again.
+ * - **471.1.b's Final Point restrictions still do not apply here.** 471.1.a.1 is explicit: points
+ *   gained from sources that are not Conquer are not beholden to them. A Hold therefore always
+ *   gains its point, including the eighth — and `CombatProcess::conquer()` is where the other half
+ *   of the rule lives, for the source that *is* beholden.
  * - **471.2's Score abilities do not trigger**, and that is now the only one of the three still
  *   true: the Hold itself DOES emit (`GameEvent::Held`, 469.2), so a "when you hold here" ability
  *   fires. What 471.2 asks for is different — an ability that triggers on the SCORE — and no card
@@ -51,12 +53,21 @@ final class ScoreHolds
         $turnPlayerIndex = $game->turnPlayerIndex();
         $held = [];
 
-        foreach ($game->battlefields() as $battlefield) {
+        foreach ($game->battlefields() as $index => $battlefield) {
             if ($battlefield->controllerIndex() !== $turnPlayerIndex) {
                 continue;
             }
 
+            // **470 — « a Battlefield they did not yet Score this turn » (469.2 le redit).** Le
+            // contrôle est demandé DEUX fois par tour depuis que le Conquer existe : ici, et à la
+            // Resolution d'un Combat. Sans cette garde, tenir un battlefield puis le reprendre après
+            // l'avoir perdu dans le même tour marquerait deux points.
+            if ($game->hasScoredThisTurn($index)) {
+                continue;
+            }
+
             $game->player($turnPlayerIndex)->addPoints(self::POINTS_PER_SCORE);
+            $game->markScoredThisTurn($index);
             $held[] = $battlefield->card->cardId;
 
             // 469.2 — **un événement par Battlefield tenu, et il dit LEQUEL**. C'est le champ sans

@@ -112,6 +112,10 @@ final class RefusalCodeTest extends TestCase
             // suffisait ; maintenant qu'elle énumère, l'appartenance se demande là où elle est
             // construite, comme celle de la Main Phase. Un site déplacé, pas un site de plus.
             'ActionNotOffered',
+            // 347 — la fenêtre d'un Showdown (task-06). Troisième énumération, même code : la
+            // question est toujours « cet identifiant était-il dans la liste », ce qui change est la
+            // règle qui l'avait construite.
+            'ActionNotOffered',
         ],
     ];
 

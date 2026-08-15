@@ -23,6 +23,8 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
+use App\Plugin\Riftbound\Game\Combat\CombatProcess;
+use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentMode;
@@ -35,6 +37,7 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckCompositionBuilder;
 use App\Plugin\Riftbound\Service\GameSetup\MulliganViewFactory;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 
 /**
  * Runs a `GameScenario` the way the simulator does — **`RiftboundGameSetup` and the turn engine,
@@ -158,6 +161,17 @@ final class GameScenarioRunner
                 continue;
             }
 
+            // 335 — un Showdown ou un Combat gèle le tour, donc ses Steps passent avant les tâches
+            // de la phase, exactement comme dans `RiftboundAdvanceSession::advance()`. Les deux
+            // marches doivent lire dans le même ordre, sinon un scénario ne prouverait plus rien
+            // d'une vraie partie.
+            $combatTask = $this->combat()->outstanding($game);
+            if ($combatTask !== null) {
+                $steps[] = self::identify($turn, $this->combatStep($game, $combatTask));
+
+                continue;
+            }
+
             $task = $engine->outstanding($game);
             if ($task !== null) {
                 $steps[] = self::identify($turn, $engine->perform($game, $task));
@@ -199,8 +213,10 @@ final class GameScenarioRunner
             self::MOVE => $this->standardMove($game, $intent),
             // 338.1.b — the other half of the Reactions window, and the one that closes it.
             ChainProcess::PASS_PRIORITY => $this->passPriority($game, $intent['seat']),
+            // 347.2 — la troisième passe du moteur, et la seule qui compte pour fermer un Showdown.
+            RiftboundTurnActions::PASS_FOCUS => $this->passFocus($game, $intent['seat']),
             default => throw new \RuntimeException(sprintf(
-                'No scenario intent carries out "%s"; a turn offers rules 305, 353, 144 and 338.1.',
+                'No scenario intent carries out "%s"; a turn offers rules 305, 353, 144, 338.1 and 347.',
                 $intent['action'],
             )),
         };
@@ -245,6 +261,53 @@ final class GameScenarioRunner
             phase: $game->currentPhase(),
             step: $game->currentStep(),
         );
+    }
+
+    /**
+     * **463-466 — un Step de Combat**, que personne ne décide.
+     *
+     * Il rend l'identifiant du `CombatTaskId` tel quel, comme le fait `RiftboundAdvanceSession` :
+     * la suite de pas d'un scénario doit rester comparable à celle d'une vraie partie.
+     */
+    private function combatStep(Boardgame $game, CombatTaskId $task): TurnTaskOutcome
+    {
+        $phase = $game->currentPhase();
+        $step = $game->currentStep();
+        $detail = $this->combat()->perform($game, $task);
+
+        return new TurnTaskOutcome(
+            actionId: $task->value,
+            rule: $task->rule(),
+            seatIndex: $game->turnPlayerIndex(),
+            phase: $phase,
+            step: $step,
+            detail: $detail,
+        );
+    }
+
+    /**
+     * **347.2** — le siège qui a le Focus passe, et la fenêtre avance ou se ferme.
+     *
+     * C'est une **décision** et elle vit ici, à côté des deux autres passes : un scénario qui ne la
+     * déclarerait pas serait un scénario dont le Showdown se fermerait tout seul.
+     */
+    private function passFocus(Boardgame $game, int $seat): TurnTaskOutcome
+    {
+        $this->combat()->passFocus($game, $seat);
+
+        return new TurnTaskOutcome(
+            actionId: RiftboundTurnActions::PASS_FOCUS,
+            rule: '347.2',
+            seatIndex: $seat,
+            phase: $game->currentPhase(),
+            step: $game->currentStep(),
+        );
+    }
+
+    /** Le Combat (463-466), avec le Might que le scénario a déclaré — même contrat que `cleanup()`. */
+    private function combat(): CombatProcess
+    {
+        return new CombatProcess($this->cleanup(), $this->might);
     }
 
     /**

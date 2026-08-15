@@ -27,10 +27,16 @@ namespace App\Plugin\Riftbound\Game\Play;
  * le jour où le combat arrive la vérification n'aurait jamais été écrite. Il est refusé par
  * `PlayCard` avec le numéro de la règle qui le refuse (355.2.a), pas par un type qui l'ignore.
  *
- * **Ce que la tranche ne peut pas encore faire, même une fois le Battlefield contrôlé** : rien ne
- * range une unité *à* un Battlefield. `Battlefield` porte sa carte et sa `facedownZone`, pas les
- * unités présentes, et cette zone-là arrive avec le Standard Move (task-06). Nommé dans
- * `.agent/roadmap.md`.
+ * <a id="depuis-la-task-06"></a>
+ * **Deux des trois obstacles sont tombés avec la task-06, et le troisième tient toujours.** Une
+ * unité peut désormais être rangée *à* un Battlefield (`Battlefield::$units`) et un siège peut en
+ * **contrôler** un (466.5, un Conquer) — donc la 355.2.a peut enfin être vraie. Ce qui n'est pas
+ * écrit est la **question** : offrir le choix demanderait une Decision Request (`AwaitingKind`) au
+ * moment de jouer l'unité, et `RiftboundPlayableCard::location()` rend toujours la Base seule.
+ *
+ * Ce n'est donc plus « inexprimable » mais « pas encore demandé », ce qui est une autre limite : le
+ * moteur offre **moins** que la règle, ce qui est sûr. La 462.2 sera à lire le jour où on l'ouvrira
+ * — jouer une unité à un Battlefield où un Combat est en cours a ses propres refus.
  */
 final readonly class PlayLocation
 {

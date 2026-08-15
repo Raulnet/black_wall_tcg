@@ -98,6 +98,15 @@ final readonly class RiftboundTurnEngine
             return null;
         }
 
+        // **335 — un Showdown ou un Combat en cours GÈLE le tour**, et la règle est écrite pour
+        // être lue ainsi : « *If there are no Outstanding Tasks, no pending Chain Items, **no
+        // ongoing Showdown or Combat**, and it is the Main Phase, the Turn Player receives
+        // priority* ». Tant qu'il y en a un, ce sont les Steps of Combat qui ont le sol
+        // (`CombatProcess::outstanding()` `#335`), exactement comme la Chain l'a juste au-dessus.
+        if ($game->showdown() !== null) {
+            return null;
+        }
+
         $task = TurnPosition::of($game)->task();
 
         // 316.2/316.3 — the one task whose Outstandingness is a fact about the board rather than

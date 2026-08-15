@@ -13,10 +13,10 @@ namespace App\Plugin\Riftbound\Game;
  * avec. Un `kind` qu'il ne connaît pas est une erreur bruyante, jamais un repli sur « plateau en
  * lecture seule » — un défaut silencieux masquerait un blocage de partie au lieu de le signaler.
  *
- * **Les neuf valeurs sont complètes par conception, et trois seulement ont un producteur.** Les
- * énumérer toutes est ce qui empêche d'en inventer une dixième en passant ; les six autres
- * supposent la pile et le combat — `LayersResolver`, `EffectExecutor`, `SearchEngine` ne sont
- * écrits nulle part. `producers()` dit lesquelles le moteur sait réellement produire aujourd'hui,
+ * **Les neuf valeurs sont complètes par conception, et six ont un producteur depuis la task-06.**
+ * Les énumérer toutes est ce qui empêche d'en inventer une dixième en passant ; les trois autres
+ * (`Target`, `OrderTriggers`, `Choice`) supposent le ciblage et les modes — `LayersResolver` et
+ * `SearchEngine` ne sont écrits nulle part. `producers()` dit lesquelles le moteur sait réellement produire aujourd'hui,
  * pour que la différence soit lisible dans le code plutôt que dans un commentaire : une valeur
  * sans producteur doit faire lever, pas figurer dans un `match` qui ne s'exécute jamais.
  *
@@ -100,13 +100,14 @@ enum AwaitingKind: string
      * | `Discretionary` (410.1) | la Main Phase en Neutral Open | task-02 |
      * | `Pay` (444) | un Pending Chain Item dont le coût a plusieurs paiements | task-03 |
      * | `Reaction` (309.1.a) | un sort Finalized sur la Chain — la fenêtre de la 359.3.c | task-04 |
+     * | `Showdown` (308.1.a) | un Showdown ou un Combat ouvert — la fenêtre de la 347 | task-06 |
      * | `None` | tout le reste | — |
      *
      * @return list<self>
      */
     public static function producers(): array
     {
-        return [self::Mulligan, self::Discretionary, self::Pay, self::Reaction, self::None];
+        return [self::Mulligan, self::Discretionary, self::Pay, self::Reaction, self::Showdown, self::None];
     }
 
     public function hasProducer(): bool

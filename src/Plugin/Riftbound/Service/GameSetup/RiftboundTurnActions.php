@@ -111,6 +111,16 @@ final readonly class RiftboundTurnActions
      */
     public const MOVE = 'move';
 
+    /**
+     * 347.2 — passer le **Focus** pendant un Showdown.
+     *
+     * Trois passes distinctes dans ce moteur, et les confondre serait une faute de règle : `pass`
+     * finit une phase (305), `chain:pass_priority` rend la parole sur la Chain (339), et celle-ci
+     * fait tourner le Focus — c'est elle, et elle seule, que la 347.2.a compte pour fermer la
+     * fenêtre.
+     */
+    public const PASS_FOCUS = 'showdown:pass_focus';
+
     /** Une Base vide : le défaut de `forMainPhase()`, écrit une fois. */
     public const NOTHING = ['runes' => [], 'floating' => [], 'adds' => []];
 
@@ -246,6 +256,72 @@ final readonly class RiftboundTurnActions
         }
 
         return $actions;
+    }
+
+    /**
+     * **347 / 308.1.a** — ce que le siège qui a le **Focus** peut faire pendant un Showdown.
+     *
+     * <a id="showdown"></a>
+     * ```
+     * 347.   During a Showdown, the player with Focus may do one of the following:
+     * 347.1. Play a Card or Activated Ability that is legally timed.
+     * 347.2. Pass.
+     * ```
+     *
+     * La troisième fenêtre de ce moteur, et elle a la même forme que les deux autres pour une
+     * raison qui n'est pas l'élégance : c'est **le même Process of Play** (347.1.a — « *The card or
+     * activated ability will start a Chain as normal* »), donc le même `play:{id}`. Ce qui change
+     * est le filtre — la 308.1.a n'ouvre qu'`[Action]` et `[Reaction]` — et la règle citée.
+     *
+     * **`showdown:pass_focus` et non `pass` ni `chain:pass_priority`**, parce que ce sont trois
+     * règles et trois conséquences : la 305 finit une phase, la 339 rend la parole sur la Chain, et
+     * la 347.2 fait tourner le **Focus**, dont la 347.2.a compte les tours pour fermer la fenêtre.
+     * Les confondre ferait qu'une passe de Priority pendant un Showdown fermerait le Showdown.
+     *
+     * @param list<RiftboundPlayableCard> $actions 308.1.a — celles que le Showdown State autorise
+     *
+     * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
+     */
+    public function forShowdown(array $actions = []): array
+    {
+        $offered = [[
+            'id' => self::PASS_FOCUS,
+            'type' => AwaitingKind::Showdown->value,
+            'rule' => '347.2',
+        ]];
+
+        foreach ($actions as $play) {
+            $offered[] = [
+                'id' => self::playActionId($play->instanceId),
+                'type' => AwaitingKind::Showdown->value,
+                // 347.1 et non 353 : c'est le même geste, offert par la règle du Showdown.
+                'rule' => '347.1',
+                'instanceId' => $play->instanceId,
+                'cardId' => $play->cardId,
+            ];
+        }
+
+        return $offered;
+    }
+
+    /**
+     * @param list<RiftboundPlayableCard> $actions
+     *
+     * @throws SessionActionRefusedException
+     */
+    public function assertLegalInShowdown(string $actionId, array $actions = []): void
+    {
+        foreach ($this->forShowdown($actions) as $action) {
+            if ($action['id'] === $actionId) {
+                return;
+            }
+        }
+
+        throw new SessionActionRefusedException(
+            sprintf('"%s" is not a legal action during a Showdown.', $actionId),
+            '347',
+            RefusalCode::ActionNotOffered->value,
+        );
     }
 
     /**

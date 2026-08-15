@@ -19,11 +19,13 @@ namespace App\Plugin\Riftbound\Game;
  * discipline que `docs/getdesign.md` §12.12 applique partout ailleurs, et elle se paie ici en une
  * ligne : `Boardgame::turnState()` lit la longueur de la Chain et rien d'autre.
  *
- * **Deux valeurs sur quatre ont un producteur**, et les énumérer toutes est ce qui empêche d'en
- * inventer une cinquième en passant — même contrat que `AwaitingKind::producers()`. Ce moteur n'a
- * **ni Showdown ni Combat** (task-06) : l'axe de la 308 répond donc toujours *Neutral*, ce qui est
- * exact et non un défaut. Le jour où le Showdown arrive, il **s'ajoute à cette dérivation** et non
- * à côté d'elle — sans quoi les deux axes se contrediraient sur l'état d'un même tour.
+ * **Les quatre valeurs ont un producteur depuis la task-06**, et l'axe de la 308 est bien entré
+ * **dans** la dérivation plutôt qu'à côté d'elle, comme cette note l'exigeait : `Boardgame::
+ * turnState()` lit la Chain *et* `Boardgame::showdown()`, en un seul `match`. Les avoir calculés à
+ * deux endroits aurait fini par les faire se contredire sur l'état d'un même tour.
+ *
+ * Les énumérer toutes reste ce qui empêche d'en inventer une cinquième en passant — même contrat
+ * qu'`AwaitingKind::producers()`, et `producers()` ci-dessous est désormais la liste complète.
  */
 enum TurnState: string
 {
@@ -33,10 +35,10 @@ enum TurnState: string
     /** 310.2 — aucun Showdown ni Combat, et une Chain existe. */
     case NeutralClosed = 'neutral_closed';
 
-    /** 310.3 — un Showdown ou un Combat est en cours, aucune Chain. Sans producteur (task-06). */
+    /** 310.3 — un Showdown ou un Combat est en cours, aucune Chain. La fenêtre de la 347. */
     case ShowdownOpen = 'showdown_open';
 
-    /** 310.4 — un Showdown ou un Combat est en cours, et une Chain existe. Sans producteur. */
+    /** 310.4 — un Showdown ou un Combat est en cours, et une Chain existe (342.1). */
     case ShowdownClosed = 'showdown_closed';
 
     /** Le numéro de règle qui définit cet état. */
@@ -72,16 +74,18 @@ enum TurnState: string
     }
 
     /**
-     * Les états que ce moteur sait réellement produire.
+     * Les états que ce moteur sait réellement produire — **les quatre depuis la task-06**.
      *
-     * Elle existe pour être **assertée**, comme `AwaitingKind::producers()` : le jour où une
-     * troisième valeur devient atteignable sans que le Showdown soit écrit, quelque chose le dit.
+     * Elle existe pour être **assertée**, comme `AwaitingKind::producers()`. Elle a servi
+     * exactement à ce qu'on en attendait : tant que le Showdown n'était pas écrit, elle disait
+     * lesquels des quatre `case` étaient des promesses, et c'est ce qui a évité qu'un `match`
+     * fasse semblant de les traiter.
      *
      * @return list<self>
      */
     public static function producers(): array
     {
-        return [self::NeutralOpen, self::NeutralClosed];
+        return self::cases();
     }
 
     public function hasProducer(): bool

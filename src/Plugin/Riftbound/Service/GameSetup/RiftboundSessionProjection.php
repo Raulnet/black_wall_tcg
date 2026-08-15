@@ -147,20 +147,27 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * Les deux axes de la règle 310 — **dérivés, jamais stockés**.
      *
      * 309.1 dit « *if a Chain exists* » : `closed` se lit donc sur la longueur de la chaîne, et
-     * rien d'autre. 308.1 dit « *if a Showdown or Combat is in progress* », et ce moteur n'a **ni
-     * showdown ni combat** — pas une case, pas un champ. La réponse est donc `null` et surtout pas
-     * `false` : le second affirmerait « il n'y a pas de showdown », ce que rien ici ne sait, alors
-     * que `null` dit « ce moteur ne modélise pas la question ». L'écran n'affiche la bande d'état
-     * que sur une valeur vraie, donc l'un et l'autre se taisent — mais seul `null` reste honnête
-     * le jour où quelqu'un lira ce payload pour autre chose que l'affichage.
+     * rien d'autre. 308.1 dit « *if a Showdown or Combat is in progress* », et **la task-06 lui a
+     * donné son producteur** : `showdown` est un vrai booléen depuis, dérivé du même `turnState()`
+     * que son voisin.
      *
-     * @return array{closed: bool, showdown: null}
+     * <a id="null-etait-un-aveu"></a>
+     * **Il valait `null` et non `false`, et ce choix a servi exactement à ce qu'il annonçait.**
+     * `false` aurait affirmé « il n'y a pas de Showdown », ce que le moteur ne savait pas ; `null`
+     * disait « je ne modélise pas la question ». L'écran se taisait sur les deux, donc rien ne
+     * pressait — mais le jour où le producteur est arrivé, le champ a changé de type et **un test
+     * l'a vu**, là où un `false` posé d'avance serait passé de faux à vrai sans que personne ne
+     * remarque qu'il avait menti entre-temps.
+     *
+     * @return array{closed: bool, showdown: bool}
      */
     private function turnState(Boardgame $board): array
     {
+        $state = $board->turnState();
+
         return [
-            'closed' => $board->turnState()->isClosed(),
-            'showdown' => null,
+            'closed' => $state->isClosed(),
+            'showdown' => !$state->isNeutral(),
         ];
     }
 
@@ -204,6 +211,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         $kind = match (true) {
             $board->chain()->oldestPending() !== null => AwaitingKind::Pay,
             !$board->chainIsEmpty() => AwaitingKind::Reaction,
+            // 308.1.a / 347 — un Showdown est ouvert : le siège qui a le Focus peut jouer une
+            // carte à permission Action ou Reaction, ou passer. Lu APRÈS la Chain parce que la
+            // 310.4 existe : un Showdown Closed est d'abord une fenêtre de Reactions (309.1.a est
+            // plus restrictive que la 308.1.a), et l'inverse offrirait des `[Action]` en Closed.
+            $board->showdown() !== null => AwaitingKind::Showdown,
             default => AwaitingKind::Discretionary,
         };
 
@@ -264,6 +276,13 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // Process of Play aux cartes que la 813.1.c.1 autorise, filtrées depuis la même offre.
         if (!$board->chainIsEmpty()) {
             return $this->seatOffer->reactionActions($offer);
+        }
+
+        // 347 / 308.1.a — un Showdown ouvert : le Focus peut jouer une Action ou passer. Même
+        // ordre que dans `awaiting()`, et il doit le rester — deux lectures qui divergeraient
+        // offriraient une action que l'attente ne réclame pas.
+        if ($board->showdown() !== null) {
+            return $this->seatOffer->showdownActions($offer);
         }
 
         return $this->seatOffer->legalActions($offer);

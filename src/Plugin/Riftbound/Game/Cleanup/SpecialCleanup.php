@@ -24,11 +24,10 @@ namespace App\Plugin\Riftbound\Game\Cleanup;
  * fois — ce qui ne se verrait sur aucun plateau d'aujourd'hui, et se verrait sur le premier qui
  * produirait de l'Energy pendant sa fin de tour.
  *
- * <a id="un-seul"></a>
- * **Un seul `case`, et l'autre est nommé.** La 324.1 en cite deux : le Combat Cleanup (466, la
- * Resolution Step d'un Combat) et l'End of Turn Cleanup (317). Le premier suppose le Combat
- * (task-06), donc il n'est pas ici — un `case` que rien n'invoque serait une place inatteignable
- * de plus dans le `match` de chaque appelant.
+ * <a id="les-deux"></a>
+ * **Les deux `case` que la 324.1 cite existent depuis la task-06** : l'End of Turn Cleanup (317) et
+ * le Combat Cleanup (466.1.a), qui a attendu d'avoir un invocateur — un `case` que rien n'invoque
+ * serait une place inatteignable de plus dans le `match` de chaque appelant.
  */
 enum SpecialCleanup: string
 {
@@ -48,11 +47,35 @@ enum SpecialCleanup: string
      */
     case EndOfTurn = 'end_of_turn';
 
+    /**
+     * 466.1.a — le Resolution Step d'un Combat invoque un « Combat Special Cleanup ».
+     *
+     * Deux étapes insérées, **à la même place que celles de fin de tour** (entre 3b et 4), et la
+     * seconde est la règle qui décide de l'issue d'un assaut :
+     *
+     * ```
+     * 466.1.a.1. Insert "3c. Heal all Units."
+     * 466.1.a.2. Insert "3d. Recall Attackers present at the Battlefield if Defenders are still
+     *            present."
+     * ```
+     *
+     * **Le 3c est le même soin que celui de fin de tour** (317.2.b), et la 143.3.b.2 le confirme
+     * depuis l'autre bout : les dégâts sont soignés « *at two specific times* », la fin de tour et
+     * un Combat Cleanup. Un Combat ne laisse donc **aucune blessure** derrière lui — ce qui n'a
+     * l'air d'un détail que jusqu'à ce qu'on réalise que sans lui, deux Combats successifs sur le
+     * même battlefield cumuleraient leurs dégâts et tueraient tout le monde au second.
+     *
+     * Le 3d, lui, vit dans `CombatProcess::recallRepelledAttackers()` et non dans `Cleanup` : il a
+     * besoin de savoir qui est Attacker, ce qui est une donnée du Combat et pas du plateau.
+     */
+    case Combat = 'combat';
+
     /** La règle qui invoque ce Special Cleanup. */
     public function rule(): string
     {
         return match ($this) {
             self::EndOfTurn => '317.2.a',
+            self::Combat => '466.1.a',
         };
     }
 }

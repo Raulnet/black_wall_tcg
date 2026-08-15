@@ -219,6 +219,55 @@ Cleanup que ces deux-là débloquent. Le Combat et le Showdown sont la tranche 2
    le chemin sans base de données, lui, n'en a aucun : le premier jet du scénario rejouable a fait
    **marcher une rune** sur un battlefield, sans erreur ni refus. L'intent nomme désormais son unité.
 
+## Tranche 2 — LIVRÉE (2026-08-15)
+
+**Périmètre** : le Showdown, le Combat et ses trois Steps, le Conquer sous la garde de la 470, et
+les quatre sous-étapes de Cleanup que la tranche 1 avait laissées.
+
+| Livré | Où |
+|---|---|
+| `Showdown` — un objet, un champ `step` (`CombatStep`), les désignations, le compteur de passes | snapshot **1.13** |
+| `Boardgame::$scoredThisTurn` — l'ardoise de la **470**, vidée au passage de tour | la forme que la roadmap nommait |
+| `CombatProcess` — 464, 465, 466, 347/348, 469.1 | `Game/Combat/` |
+| `CombatTaskId` — le vocabulaire des pas de Combat, **hors `TurnTaskId`** | un Combat n'est pas une position du tour |
+| `TurnState` — les **quatre** valeurs de la 310 ont un producteur | l'axe Showdown entre DANS la dérivation |
+| `AwaitingKind::Showdown` — son producteur, avec `showdown:pass_focus` | six valeurs sur neuf |
+| `PassFocusAlwaysPolicy` — le répondeur CPU nommé, **même commit** | contrat des deux moitiés |
+| 323.2, 323.14 écrites ; 323.12/323.13 délibérément vides | voir ci-dessous |
+| `SpecialCleanup::Combat` — la 466.1.a et ses deux insertions | le second `case` que la 324.1 citait |
+| `projection.state.showdown` — un booléen là où il valait `null` | task-11 refermée |
+
+**Quatre choses trouvées en écrivant, dont deux étaient des bugs :**
+
+1. **La 3d (Recall des attaquants repoussés) était écrite AVANT le Cleanup, et cassait tout
+   Conquer.** Elle vivait dans `CombatProcess`, appelée avant `invokeSpecial()` : elle voyait donc
+   des défenseurs *à dégâts létaux mais pas encore morts* et rappelait l'attaquant — si bien que
+   **tout assaut victorieux était traité comme repoussé**. La règle l'insère en **3d**, après 3b
+   (323.5, le Kill), et cette place *est* le comportement. Même famille d'erreur que le 3c de fin de
+   tour, qui doit soigner après avoir tué.
+2. **Un Cleanup ne pouvait pas ouvrir le Showdown sans créer un cycle.** `CombatProcess` a besoin du
+   `Cleanup` (466.1) ; si le `Cleanup` l'appelait en retour pour la 323.12/323.13, les deux se
+   tiendraient. La sortie est celle que la task-05 avait déjà prescrite sans le savoir — *un Cleanup
+   ne décide rien* : la condition est **entièrement dérivable** du plateau, donc
+   `RiftboundTurnEngine`/`CombatProcess::outstanding()` la lisent et les deux sous-étapes restent
+   vides. Même mécanique que `TurnTaskId::MainRunePool`.
+3. **Un Combat entre deux unités isolées tue toujours les deux camps.** La 465.2.c.4 (« *unless no
+   further units remain* ») verse tout le reliquat sur la dernière cible, donc un « assaut repoussé »
+   ne se produit qu'avec des Might nuls des deux côtés tant que `shield`/prevent ne sont pas
+   compilés. Le test le dit plutôt que de le contourner.
+4. **`PriorityAndFocusTest` affirmait que le Focus n'a pas de producteur** — vrai par vacuité,
+   faux depuis. L'assertion a été **retournée** plutôt que supprimée : elle vérifie maintenant que
+   les deux familles d'état coexistent, ce qui est ce qui rend la loi 4 de la 313.5 testable au lieu
+   de vide.
+
+**Ce que la tranche 2 laisse ouvert, nommément :** 464.2.b et 466.7.b (les effets de début et de fin
+de Combat, aucun émetteur) ; 464.2.e/f (la Combat Chain, rien ne se déclenche sur une désignation) ;
+465.2.c.2→c.10 (l'**ordre** d'assignation des dégâts, qui suppose `Tank`/`Backline`/les replacement
+effects, aucun compilé) ; la pioche de remplacement de la 471.1.b.1, qui demande `TurnDraw` — le
+point est correctement refusé, seule sa compensation manque ; et le **choix** de la 323.12/323.13
+entre plusieurs Battlefields Staged, qui n'a pas de producteur parce qu'un seul Battlefield peut
+être Staged à la fois sur ce plateau (une seule unité bouge par tour).
+
 **Mesure de durée (critère d'acceptation) : inchangée, et structurellement.** 30 parties CPU vs CPU
 (`Lux Proving Grounds` / `Zed Champion Deck`, graines 1-30) donnent **71 demi-tours, variance nulle**,
 avant comme après la tranche. Aucun Combat ne s'y produit et **aucun ne le peut** : une politique CPU

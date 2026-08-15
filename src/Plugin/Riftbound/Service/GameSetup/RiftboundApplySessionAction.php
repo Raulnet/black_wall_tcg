@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
+use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
@@ -82,6 +83,7 @@ final readonly class RiftboundApplySessionAction
         private RiftboundPaymentActions $paymentActions,
         private RiftboundTriggerDetector $triggers,
         private RiftboundMoveAction $moveAction,
+        private CombatProcess $combat,
     ) {
     }
 
@@ -238,6 +240,13 @@ final readonly class RiftboundApplySessionAction
                     sprintf('Rule 312.1: seat %d holds Priority on this Chain, not seat %d.', $awaited, $bySeat),
                     '312.1',
                 ],
+                // 313.1 — dans un Showdown, c'est le Focus qui ouvre le droit d'agir, et la 313.4
+                // interdit d'agir sans lui. Une quatrième règle derrière le même code, exactement
+                // ce que `RefusalCode` `#codes` décrit.
+                AwaitingKind::Showdown => [
+                    sprintf('Rule 313.1: seat %d holds Focus in this Showdown, not seat %d.', $awaited, $bySeat),
+                    '313.1',
+                ],
                 default => [
                     sprintf('Rule 316.5.b: the Main Phase belongs to seat %d, not seat %d.', $awaited, $bySeat),
                     '316.5.b',
@@ -261,6 +270,7 @@ final readonly class RiftboundApplySessionAction
             $outcome = match ($kind) {
                 AwaitingKind::Pay => $this->payment($board, $bySeat, $actionId, $offer),
                 AwaitingKind::Reaction => $this->reactionAction($board, $bySeat, $actionId, $offer),
+                AwaitingKind::Showdown => $this->showdownAction($board, $bySeat, $actionId, $offer),
                 default => $this->mainPhaseAction($board, $bySeat, $actionId, $offer),
             };
         } catch (SessionActionRefusedException|TurnRuleViolationException $e) {
@@ -325,6 +335,9 @@ final readonly class RiftboundApplySessionAction
         return match (true) {
             $board->chain()->oldestPending() !== null => AwaitingKind::Pay,
             !$board->chainIsEmpty() => AwaitingKind::Reaction,
+            // 308.1.a / 347 — un Showdown ouvert. Après la Chain, comme dans la projection et pour
+            // la même raison : un Showdown Closed (310.4) est d'abord une fenêtre de Reactions.
+            $board->showdown() !== null => AwaitingKind::Showdown,
             default => AwaitingKind::Discretionary,
         };
     }
@@ -399,8 +412,65 @@ final readonly class RiftboundApplySessionAction
         return match ($kind) {
             AwaitingKind::Pay => $this->paymentActions->forOptions($this->playCard->pendingOptions($board, $seat, $base)),
             AwaitingKind::Reaction => $this->seatOffer->reactionActions($offer),
+            AwaitingKind::Showdown => $this->seatOffer->showdownActions($offer),
             default => $this->seatOffer->legalActions($offer),
         };
+    }
+
+    /**
+     * **347 / 308.1.a — les deux gestes d'un Showdown** : jouer une carte à permission Action, ou
+     * passer le Focus.
+     *
+     * Même forme que `reactionAction()`, et le parallèle est celui des règles : 347.1.a dit « *the
+     * card or activated ability will start a Chain as normal* » exactement comme la 338.1.a.4 le
+     * dit pour la fenêtre de Reactions. Un seul Process of Play, trois portes d'entrée.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    private function showdownAction(
+        Boardgame $board,
+        int $seat,
+        string $actionId,
+        array $offer,
+    ): TurnTaskOutcome {
+        $phase = $board->currentPhase();
+        $step = $board->currentStep();
+
+        if ($actionId === RiftboundTurnActions::PASS_FOCUS) {
+            $this->combat->passFocus($board, $seat);
+
+            return new TurnTaskOutcome(
+                actionId: RiftboundTurnActions::PASS_FOCUS,
+                rule: '347.2',
+                seatIndex: $seat,
+                phase: $phase,
+                step: $step,
+            );
+        }
+
+        $play = RiftboundTurnActions::parsePlay($actionId);
+        if ($play !== null) {
+            $this->playCard->assertExecutable($board, $seat, $play);
+        }
+
+        $this->seatOffer->assertLegalInShowdown($actionId, $offer);
+
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        // 347.1.b — « *When that Chain closes, Focus passes to the next Player* », donc la séquence
+        // de passes de la 347.2.a recommence. Posé AVANT de jouer, parce que jouer peut résoudre
+        // dans le même geste (337.2) et refermer la fenêtre.
+        $board->showdown()?->somethingWasPlayed();
+
+        return $this->playCard->play(
+            $board,
+            $seat,
+            $play ?? throw new \LogicException('Rule 347.1: the showdown offered an action nothing plays.'),
+            $base,
+        );
     }
 
     /**

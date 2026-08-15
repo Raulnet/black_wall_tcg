@@ -74,6 +74,15 @@ final class CleanupTimingTest extends TestCase
         'src/Plugin/Riftbound/Game/Action/StandardMove.php' => [
             'MoveCompleted',      // 319.8
         ],
+        // 319.1 — un Showdown qui se ferme (348) et un Combat qui se termine (466.7) font tous deux
+        // repasser le tour d'un Showdown State à un Neutral State. **Le Combat Cleanup de la 466.1
+        // n'est PAS ici** : c'est un `SpecialCleanup` invoqué par `invokeSpecial()`, pas un
+        // déclencheur de la 319 — la 324 en fait une étape de la Resolution, pas une réaction à un
+        // changement d'état.
+        'src/Plugin/Riftbound/Game/Combat/CombatProcess.php' => [
+            'StateChanged',       // 319.1 — 348.2, le Non-Combat Showdown se ferme
+            'StateChanged',       // 319.1 — 466.7, le Combat se termine
+        ],
         'src/Plugin/Riftbound/Game/Play/PlayCard.php' => [
             'PendingItemAdded',   // 319.3 — la carte arrive sur la Chain (354)
             'StateChanged',       // 319.1 — et l'état se ferme (354.1)

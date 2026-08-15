@@ -34,6 +34,12 @@ final readonly class RiftboundPlayableCard
      *                                               d'entrer sur le plateau (359.2.c)
      * @param bool $isReaction 813.1.c.1 — la carte porte `[Reaction]`, donc un état Closed
      *                         l'autorise (`RiftboundEffectCompiler::isReaction()` `#reaction`)
+     * @param bool $isAction   308.1.a — la carte porte `[Action]` **ou** `[Reaction]`, donc un
+     *                         Showdown State l'autorise (`RiftboundEffectCompiler::isAction()`
+     *                         `#action`). Les deux drapeaux et pas un seul « niveau de
+     *                         permission » : la 813.1 les emboîte, mais chacun répond à un état
+     *                         différent, et un entier ordonné aurait obligé chaque lecteur à
+     *                         connaître l'emboîtement
      */
     public function __construct(
         public string $instanceId,
@@ -44,6 +50,7 @@ final readonly class RiftboundPlayableCard
         public array $options,
         public ?CompiledEffect $effect = null,
         public bool $isReaction = false,
+        public bool $isAction = false,
     ) {
     }
 

@@ -1,0 +1,623 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Combat;
+
+use App\Plugin\Riftbound\Game\Battlefield;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
+use App\Plugin\Riftbound\Game\Cleanup\SpecialCleanup;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\TurnState;
+
+/**
+ * **Les trois Steps of Combat** (règles 463-466) et la fenêtre de la 347 — fonction pure d'un
+ * `Boardgame`, comme `Cleanup` et le moteur de tour.
+ *
+ * <a id="qui-decide"></a>
+ * ## Un seul des trois Steps attend quelqu'un
+ *
+ * | Step | Qui agit | Règle |
+ * |---|---|---|
+ * | 1 — Combat Showdown | **le joueur qui a le Focus**, jusqu'à ce que tous passent | 347, 348 |
+ * | 2 — Combat Damage | personne : « *the following Tasks become Outstanding* » | 465.1 |
+ * | 3 — Resolution | personne, idem | 466.2 |
+ *
+ * C'est ce qui donne son rythme au Combat, et c'est le critère de découpe de la task-02 appliqué
+ * tel quel : **un pas se termine là où une fenêtre d'opportunité s'ouvre**. L'ouverture du Combat
+ * en est un (elle finit sur une fenêtre), chaque passe de Focus en est un, les dégâts en sont un,
+ * la Resolution en est un.
+ *
+ * <a id="focus"></a>
+ * ## Le Focus, et pourquoi il n'est pas la Priority
+ *
+ * Un Showdown fait circuler le **Focus** (347.2.b), pas la Priority : les deux sont des droits
+ * distincts (311) et la 313.2 lie seulement l'un à l'autre — gagner le Focus donne Priority, jamais
+ * l'inverse. Ce Process appelle donc `Boardgame::grantFocus()`, qui accorde les deux, et n'a aucune
+ * raison de toucher à `grantPriorityTo()`.
+ *
+ * La 345 dit qui l'ouvre — « *the player who applied Contested status to the Battlefield gains
+ * Focus* » — et la 464.2.d le redit pour un Combat, où c'est l'Attacker : c'est **le même joueur**,
+ * puisque la 464.2.c.1 définit l'Attacker par le Contested. Les deux règles ne peuvent pas
+ * diverger, ce qui est pourquoi ce fichier n'a qu'un chemin.
+ *
+ * <a id="ecarte"></a>
+ * ## Écarté nommément
+ *
+ * - **464.2.b — les « start of combat effects »** et **466.7.b — « at the end of Combat »** :
+ *   aucune carte du corpus n'écoute un événement de ces deux moments-là, et il n'y a pas
+ *   d'émetteur pour eux. Même arbitrage que les deux tâches vides du tour (315.2.a.1, 317.1.a) ;
+ * - **464.2.e — les Triggered Abilities de l'établissement des désignations**, et donc la Combat
+ *   Chain de la 464.2.f. Rien ne se déclenche sur une désignation, faute d'événement ;
+ * - **465.2.c.2 à 465.2.c.10 — l'ORDRE d'assignation des dégâts.** Neuf sous-règles qui décrivent
+ *   les contraintes que `Tank`, `Backline` et les replacement effects posent sur l'ordre. Aucun de
+ *   ces mots-clefs n'est compilé, donc l'ordre est libre et l'assignation suit celui des unités —
+ *   déterministe et arbitraire, exactement comme l'ordre intra-siège des déclenchements (383.3.d).
+ *   Ce qui le débloquera est un `LayersResolver`, pas une règle qui manque ;
+ * - **466.1.a.2 (3d) — le Recall des Attackers si des Defenders restent.** Écrit, lui : c'est ce
+ *   qui distingue un assaut repoussé d'un assaut victorieux, et la 466.3.d en fait la condition du
+ *   « No Result » ;
+ * - **471.1.b — les restrictions du Final Point.** Un Conquer qui amènerait au Victory Score exige
+ *   d'avoir scoré **tous** les battlefields ce tour, sinon le joueur pioche à la place. Écrit,
+ *   parce que c'est la seule restriction de la 471 qui s'applique à un Conquer et que l'ignorer
+ *   ferait gagner des parties qui ne devraient pas l'être.
+ */
+final class CombatProcess
+{
+    public function __construct(
+        private readonly Cleanup $cleanup,
+        private readonly UnitMight $might,
+    ) {
+    }
+
+    /**
+     * Effectue **une** tâche du Combat, et rend ce qu'elle a produit pour la narration du pas.
+     *
+     * La tâche est un argument **et reste vérifiée**, exactement comme dans
+     * `RiftboundTurnEngine::perform()` et pour la même raison : l'appelant a lu l'état, écrit un
+     * snapshot, et il revient — le plateau qu'il rend peut ne plus être celui qu'il avait lu.
+     *
+     * @return array<string, mixed> ce que la tâche a fait, dans le `detail` du pas
+     *
+     * @throws \LogicException si cette tâche n'est pas celle que le Combat attend
+     */
+    public function perform(Boardgame $game, CombatTaskId $task): array
+    {
+        $expected = $this->outstanding($game);
+        if ($expected !== $task) {
+            throw new \LogicException(sprintf(
+                'Rule %s: this Combat expects %s, not "%s".',
+                $task->rule(),
+                $expected === null ? 'a player to act' : sprintf('"%s"', $expected->value),
+                $task->value,
+            ));
+        }
+
+        return match ($task) {
+            CombatTaskId::Open => $this->performOpen($game),
+            CombatTaskId::Close => ['scored' => $this->closeShowdown($game)],
+            CombatTaskId::Damage => ['damaged' => $this->dealCombatDamage($game)],
+            CombatTaskId::Resolve => $this->resolveCombat($game),
+        };
+    }
+
+    /**
+     * 323.13 puis 323.12 — le Battlefield candidat s'ouvre, **en Combat si deux camps y sont**.
+     *
+     * L'ordre des deux règles est celui du règlement et il décide : la 323.12 exclut explicitement
+     * les Battlefields « *without a Combat staged* », donc là où les deux sont possibles, c'est le
+     * Combat. 344.1 le redit depuis l'autre bout.
+     *
+     * @return array<string, mixed>
+     */
+    private function performOpen(Boardgame $game): array
+    {
+        $index = $this->stagedBattlefields($game)[0]
+            ?? throw new \LogicException('Rule 323.13: nothing is Staged.');
+
+        $asCombat = $game->battlefieldAt($index)->combatIsStaged();
+        $showdown = $this->open($game, $index, $asCombat);
+
+        return [
+            'battlefield' => $game->battlefieldAt($index)->card->cardId,
+            'combat' => $asCombat,
+            'attacker' => $showdown?->attackerIndex(),
+            'defender' => $showdown?->defenderIndex(),
+        ];
+    }
+
+    /**
+     * **464.2 — le Combat s'ouvre** : désignations, Focus à l'Attacker.
+     *
+     * ```
+     * 464.2.c.  2. Establish who is Attacker and who is Defender.
+     * 464.2.c.1.   The Attacker is the player whose unit(s) applied the Contested status.
+     * 464.2.c.2.   The Defender is the player who did not apply the Contested status.
+     * 464.2.d.  3. The Attacker gains Focus.
+     * ```
+     *
+     * **Le ⚖️ n°1 de la task-06 est ici**, en une ligne : l'Attacker se **lit** sur le Battlefield,
+     * il ne se déclare pas. Ce qui rendait ça impossible avant la tranche 1 était que
+     * `Battlefield` portait un booléen `contested` au lieu du siège.
+     *
+     * `null` si le Battlefield n'est plus contesté ou n'a plus deux camps — la 461.2 (« *If Staged
+     * Combats stop being Staged before the Steps of Combat are initiated, they are not resolved* »)
+     * et le Cleanup entre le staging et l'ouverture rendent ce cas réel.
+     */
+    public function open(Boardgame $game, int $battlefieldIndex, bool $asCombat): ?Showdown
+    {
+        $battlefield = $game->battlefieldAt($battlefieldIndex);
+        $contester = $battlefield->contestedBy();
+
+        if ($contester === null) {
+            return null;
+        }
+
+        $showdown = new Showdown($battlefieldIndex, $asCombat ? CombatStep::Showdown : null);
+
+        if ($asCombat) {
+            $defender = $this->opposingSeat($battlefield, $contester);
+            if ($defender === null) {
+                return null;
+            }
+
+            // Seules les **désignations de joueurs** sont posées ici (464.2.c.1/c.2). Celles des
+            // UNITÉS appartiennent à la 323.2, qui en est le seul écrivain — et c'est la règle qui
+            // le veut : 464.2.c.3.a fait gagner sa désignation à une unité arrivée plus tard « *during
+            // the Cleanup phase following the action that caused it to become present* ». Deux
+            // écrivains auraient divergé sur exactement ce cas-là.
+            $showdown->designate($contester, $defender);
+        }
+
+        $game->beginShowdown($showdown);
+
+        // 345 / 464.2.d — l'un pour un Showdown, l'autre pour un Combat, et c'est le même siège.
+        // **Après `beginShowdown()` et pas avant** : la 313.5 interdit le Focus en Neutral State, et
+        // l'état ne cesse d'être Neutral qu'une fois le Showdown posé.
+        $game->grantFocus($contester);
+
+        return $showdown;
+    }
+
+    /**
+     * **347.2 / 348** — le siège qui a le Focus passe. Rend `true` si le Showdown se ferme.
+     *
+     * ```
+     * 347.2.a. If all Players have passed once in sequence, the Showdown ends.
+     * 347.2.b. Otherwise, Focus passes to the next Player in Turn Order.
+     * ```
+     *
+     * L'ordre des deux compte : on compte la passe **puis** on regarde si la séquence est complète,
+     * sans quoi le dernier joueur à passer ne serait jamais compté.
+     */
+    public function passFocus(Boardgame $game, int $seatIndex): bool
+    {
+        $showdown = $game->showdown() ?? throw new \LogicException('Rule 347: no Showdown is in progress.');
+
+        $showdown->passed();
+
+        if (!$showdown->everyoneHasPassed(count($game->players()))) {
+            // 347.2.b — au suivant dans l'ordre du tour.
+            $game->grantFocus(1 - $seatIndex);
+
+            return false;
+        }
+
+        // 348 — « *the Showdown Closes* ». Le Focus tombe **ici**, sur la dernière passe, et pas
+        // au pas suivant : tant qu'un siège le détient, `awaitedSeat()` l'attend, et le moteur ne
+        // reprendrait jamais la main pour enchaîner sur la 348.1 ou la 348.2.
+        $game->grantPriorityTo(null);
+        $game->clearFocus();
+
+        return true;
+    }
+
+    /**
+     * **La tâche que le Combat rend Outstanding**, ou `null` quand il attend un joueur — ou qu'il
+     * n'y a rien à faire.
+     *
+     * <a id="hors-turntaskid"></a>
+     * ## Pourquoi ce n'est pas un `TurnTaskId`
+     *
+     * `TurnTaskId` est « un `case` par **position du tour** », et un Combat n'en est pas une : il
+     * court *à l'intérieur* d'une phase, déclenché par un Move, et peut en principe s'ouvrir depuis
+     * n'importe où (§58 : « la structure du Combat ne dépend pas de sa source »). Le mettre dans
+     * cette enum aurait cassé son invariant — `phase()`, `step()` et `at()` n'auraient su quoi
+     * répondre. C'est la même répartition que la Chain, dont les pas (`chain:resolve`,
+     * `chain:finalize_ability`) sont déjà des branches à part dans `RiftboundAdvanceSession`.
+     *
+     * <a id="335"></a>
+     * ## L'ordre de lecture est celui de la 335
+     *
+     * ```
+     * 335.   If there are no Outstanding Tasks, no pending Chain Items, no ongoing Showdown or
+     *        Combat, and it is the Main Phase, the Turn Player receives priority.
+     * 335.1. If there are no Outstanding Tasks, no pending Chain Items, and there is an ongoing
+     *        Showdown, the player with Focus receives priority.
+     * ```
+     *
+     * Un Showdown en cours **gèle le tour** : c'est pour ça que `RiftboundTurnEngine::outstanding()`
+     * rend `null` tant qu'il y en a un, et que cette méthode est lue avant lui.
+     */
+    public function outstanding(Boardgame $game): ?CombatTaskId
+    {
+        $showdown = $game->showdown();
+
+        if ($showdown === null) {
+            // 323.12 / 323.13 — un Showdown ou un Combat Staged, en Neutral Open, et un seul
+            // Battlefield candidat : aucune alternative, donc aucune décision à demander.
+            return $game->turnState() === TurnState::NeutralOpen && count($this->stagedBattlefields($game)) === 1
+                ? CombatTaskId::Open
+                : null;
+        }
+
+        if (!$showdown->everyoneHasPassed(count($game->players()))) {
+            // 347 — la fenêtre est ouverte et attend celui qui a le Focus. Sauf pendant les Steps
+            // 2 et 3, qui ne sont pas une fenêtre : la 465.1 et la 466.2 en font des Tasks.
+            return match ($showdown->step()) {
+                CombatStep::Damage => CombatTaskId::Damage,
+                CombatStep::Resolution => CombatTaskId::Resolve,
+                default => null,
+            };
+        }
+
+        return match ($showdown->step()) {
+            // 348.2 — un Non-Combat Showdown se ferme en établissant le contrôle.
+            null => CombatTaskId::Close,
+            // 348.1 — un Combat Showdown enchaîne sur les Steps restants.
+            CombatStep::Showdown, CombatStep::Damage => CombatTaskId::Damage,
+            CombatStep::Resolution => CombatTaskId::Resolve,
+        };
+    }
+
+    /**
+     * **323.12 / 323.13** — les Battlefields où un Showdown ou un Combat est Staged, dans l'ordre du
+     * plateau.
+     *
+     * Un seul candidat → le moteur ouvre sans demander (`outstanding()`). Plusieurs → c'est la
+     * Decision Request de la 323.12/323.13, et le Turn Player choisit.
+     *
+     * **Un Combat Staged compte aussi comme un Showdown Staged** (323.8 s'applique à *chaque*
+     * Battlefield contesté), donc `showdownIsStaged()` suffit à énumérer les candidats ; c'est
+     * `combatIsStaged()` qui décidera de la nature de ce qui s'ouvre.
+     *
+     * @return list<int>
+     */
+    public function stagedBattlefields(Boardgame $game): array
+    {
+        $staged = [];
+
+        foreach ($game->battlefields() as $index => $battlefield) {
+            if ($battlefield->showdownIsStaged()) {
+                $staged[] = $index;
+            }
+        }
+
+        return $staged;
+    }
+
+    /**
+     * **348** — le Showdown se ferme, et les deux branches de la règle divergent ici.
+     *
+     * ```
+     * 348.1. If it is a Combat Showdown, proceed with the remaining steps of Combat.
+     * 348.2. If it is a Non-Combat Showdown, do the following: [establish Control, 348.2.a]
+     * ```
+     *
+     * @return list<string> ce que la fermeture a produit, pour la narration du pas
+     */
+    public function closeShowdown(Boardgame $game): array
+    {
+        $showdown = $game->showdown() ?? throw new \LogicException('Rule 348: no Showdown is in progress.');
+
+        if ($showdown->isCombat()) {
+            // 348.1 / 465 — on passe au Combat Damage Step. Le Showdown est clos, le Combat non.
+            $showdown->enterStep(CombatStep::Damage);
+
+            return [];
+        }
+
+        // 348.2.a — un seul camp reste, et il ne contrôle pas encore : il établit le contrôle, ce
+        // qui est un Conquer (348.2.a.1) sous la garde de la 470.
+        $scored = $this->establishControl($game, $showdown->battlefieldIndex);
+        $game->endShowdown();
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
+
+        return $scored;
+    }
+
+    /**
+     * **465 — Step 2, le Combat Damage Step.** Simultané, et il écrit dans `CardInstance::$damage`.
+     *
+     * ```
+     * 465.1.   If both Attacking and Defending units remain at this battlefield, the following
+     *          Tasks become Outstanding, in the specified order:
+     * 465.2.a. Sum the Might of all Attacking Units.
+     * 465.2.b. Sum the Might of all Defending Units.
+     * 465.2.c. Starting with the Attacker, each player assigns an amount of damage equal to their
+     *          summed Might among the other's Units.
+     * 465.2.d. Deal Damage to each unit equal to the amount assigned to it.
+     * ```
+     *
+     * <a id="apres"></a>
+     * **Le Cleanup est rendu Outstanding APRÈS l'assignation, jamais pendant**, et c'est la 321 que
+     * la task-05 a encodée dans la structure : `Cleanup` ne connaît pas ce fichier, ce fichier
+     * appelle le Cleanup une fois son travail fini. C'est aussi ce que la 465.2.c.1.a exige côté
+     * règle — « *When all Damage is assigned, it will be Dealt simultaneously* » : tuer une unité au
+     * milieu de l'assignation changerait les cibles restantes.
+     *
+     * **Assigner et infliger sont deux gestes** (465.2.c.1 : « *Assigning Damage is not Dealing
+     * Damage* »), et ils sont deux boucles ici. La distinction est observable dès qu'un effet lit
+     * les dégâts assignés, et invisible sans — l'écrire en une passe aurait été juste aujourd'hui
+     * et faux au premier `Lotus Trap`.
+     *
+     * @return list<string> les `instanceId` blessés, pour la narration du pas
+     */
+    public function dealCombatDamage(Boardgame $game): array
+    {
+        $showdown = $game->showdown() ?? throw new \LogicException('Rule 465: no Combat is in progress.');
+        $battlefield = $game->battlefieldAt($showdown->battlefieldIndex);
+
+        $attackers = $showdown->attackerIndex() === null ? [] : $battlefield->unitsOf($showdown->attackerIndex());
+        $defenders = $showdown->defenderIndex() === null ? [] : $battlefield->unitsOf($showdown->defenderIndex());
+
+        // 465.1 — « *If both … remain* ». Sinon aucun dégât, et on passe directement au Step 3.
+        if ($attackers !== [] && $defenders !== []) {
+            $assigned = [
+                // 465.2.c — « *Starting with the Attacker* ». L'ordre est sans effet tant que
+                // l'assignation est simultanée, et il est suivi parce que la règle le nomme.
+                ...$this->assign($this->totalMight($attackers), $defenders),
+                ...$this->assign($this->totalMight($defenders), $attackers),
+            ];
+
+            // 465.2.d — et seulement maintenant (`#apres`).
+            foreach ($assigned as [$unit, $amount]) {
+                $unit->markDamage($amount);
+            }
+        }
+
+        // 465.3 — « *Skip the FEPR process and cancel any outstanding tasks. Proceed to the
+        // Resolution Step.* » Aucune fenêtre ne s'ouvre ici, ce qui est pourquoi le pas suivant
+        // enchaîne sans attendre personne.
+        $showdown->enterStep(CombatStep::Resolution);
+
+        return array_map(static fn (array $pair): string => $pair[0]->instanceId, $assigned ?? []);
+    }
+
+    /**
+     * **466 — Step 3, le Resolution Step**, dans l'ordre des quatre tâches du règlement.
+     *
+     * ```
+     * 466.1.     1. Perform a Combat Cleanup. [3c Heal all Units, 3d Recall Attackers if Defenders remain]
+     * 466.3.     1. Determine Combat Result
+     * 466.5.     1. …the player with Units remaining here Establishes Control…
+     * 466.5.d.      Establishing Control results in a Conquer if that player has not yet scored…
+     * 466.7.     1. Combat ends. [remove designations]
+     * ```
+     *
+     * @return array{recalled: list<string>, scored: list<string>}
+     */
+    public function resolveCombat(Boardgame $game): array
+    {
+        $showdown = $game->showdown() ?? throw new \LogicException('Rule 466: no Combat is in progress.');
+        $index = $showdown->battlefieldIndex;
+
+        // 466.1 / 324 — le Combat Cleanup, avec ses DEUX insertions : 3c (Heal) et 3d (le Recall
+        // des attaquants repoussés). Les deux vivent dans `Cleanup`, à leur place dans la
+        // numérotation de la 323 — et cette place décide de l'issue (`Cleanup` `#apres-le-kill`).
+        $report = $this->cleanup->invokeSpecial($game, SpecialCleanup::Combat);
+        $recalled = $report->recalled;
+
+        // 466.3 / 466.5 — le résultat, puis le contrôle. Les deux se lisent des unités restantes,
+        // donc APRÈS le Cleanup qui a tué et rappelé.
+        $scored = $this->establishControl($game, $index);
+
+        // 466.7 / 466.7.a — le Combat se termine, les désignations tombent.
+        $this->clearDesignations($game);
+        $game->endShowdown();
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
+
+        return ['recalled' => $recalled, 'scored' => $scored];
+    }
+
+    /**
+     * **466.5 / 348.2.a — établir le contrôle**, et le Conquer qui en découle (466.5.d, 469.1).
+     *
+     * ```
+     * 466.5.   If no Showdown or Combat is staged at this location, the player with Units remaining
+     *          here Establishes Control if they didn't already control this Battlefield.
+     * 466.5.a. Clear the Contested Status.
+     * 466.5.b. If there are no Units remaining here … the Battlefield becomes Uncontrolled.
+     * 466.5.d. Establishing Control results in a Conquer if that player has not yet scored this
+     *          Battlefield this turn.
+     * ```
+     *
+     * **Le « if they didn't already control » n'est pas une optimisation** : sans lui, un défenseur
+     * qui repousse un assaut sur SON battlefield le « conquerrait » et marquerait un point, alors
+     * qu'il n'a rien pris. La 469.1 le dit de son côté — un Conquer est *gagner* le contrôle.
+     *
+     * @return list<string> les `cardId` des Battlefields qui ont scoré
+     */
+    private function establishControl(Boardgame $game, int $battlefieldIndex): array
+    {
+        $battlefield = $game->battlefieldAt($battlefieldIndex);
+        $occupants = $battlefield->occupyingSeats();
+
+        // 466.5.a — le statut tombe dans tous les cas.
+        $battlefield->clearContested();
+
+        if (count($occupants) !== 1) {
+            // 466.5.b — personne, ou les deux : dans le premier cas le Battlefield redevient
+            // Uncontrolled, dans le second la 466.3.d a rendu « No Result » et rien ne change.
+            if ($occupants === []) {
+                $battlefield->setController(null);
+            }
+
+            return [];
+        }
+
+        $winner = $occupants[0];
+        if ($battlefield->controllerIndex() === $winner) {
+            return [];
+        }
+
+        $battlefield->setController($winner);
+
+        return $this->conquer($game, $battlefieldIndex, $winner);
+    }
+
+    /**
+     * **469.1 / 470 / 471 — le Conquer**, la seconde source de points de ce moteur.
+     *
+     * ```
+     * 469.1.     Conquer: A player gains Control of a Battlefield they did not yet Score this turn.
+     * 470.       A player may only Score, from either method, once per Battlefield per turn.
+     * 471.1.b.   When a player tries to Gain a Point through a Conquer, and their current Point
+     *            Total is 1 point from the Victory Score … [471.1.b.1]
+     * 471.1.b.1. If the player has Scored every Battlefield this turn, that player Gains the Final
+     *            Point. If … not, that player draws a card instead.
+     * ```
+     *
+     * **La 471.1.b est la seule restriction de la 471 qui morde ici**, et elle mord dans un sens
+     * précis : elle borne le *dernier* point, pas les autres, et seulement pour un Conquer —
+     * 471.1.a.1 exempte explicitement le Hold. Sans elle, une partie se gagnerait sur un Conquer
+     * unique là où le règlement demande d'avoir tout pris.
+     *
+     * **La pioche de remplacement n'est pas écrite** : elle demande `TurnDraw`, que ce fichier ne
+     * connaît pas et qui emporte un Burn Out (431). Ce qui manque est un collaborateur, pas une
+     * règle — le point est correctement refusé, seule sa compensation manque, et elle est nommée
+     * ici plutôt que silencieuse.
+     *
+     * @return list<string>
+     */
+    private function conquer(Boardgame $game, int $battlefieldIndex, int $seatIndex): array
+    {
+        // 470 / 469.1 — « a Battlefield they did not yet Score this turn ».
+        if ($game->hasScoredThisTurn($battlefieldIndex)) {
+            return [];
+        }
+
+        $player = $game->player($seatIndex);
+
+        // 471.1.b — le Final Point d'un Conquer exige d'avoir scoré TOUS les battlefields ce tour.
+        if ($player->points() + 1 >= $game->victoryScore && !$this->hasScoredEveryBattlefield($game)) {
+            $game->markScoredThisTurn($battlefieldIndex);
+
+            return [];
+        }
+
+        $player->addPoints(1);
+        $game->markScoredThisTurn($battlefieldIndex);
+
+        return [$game->battlefieldAt($battlefieldIndex)->card->cardId];
+    }
+
+    /** 471.1.b.1 — « *If the player has Scored every Battlefield this turn* ». */
+    private function hasScoredEveryBattlefield(Boardgame $game): bool
+    {
+        foreach (array_keys($game->battlefields()) as $index) {
+            if (!$game->hasScoredThisTurn($index)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * 466.7.a — « *Remove Attacker and Defender Designation from all Units and Players.* »
+     *
+     * Le seul retrait **en bloc**, et il est ici plutôt qu'en 323.2 parce qu'il ne constate rien :
+     * la 323.2 entretient les désignations *pendant* un Combat (323.2.a à 323.2.c), celle-ci les
+     * efface **parce que le Combat se termine**. Balayer toutes les zones et pas seulement le
+     * Battlefield : une unité désignée peut être morte (elle est au Trash) ou avoir été rappelée à
+     * sa Base par la 3d, et « *from all Units* » ne fait pas d'exception.
+     */
+    private function clearDesignations(Boardgame $game): void
+    {
+        foreach ($game->allZones() as $zone) {
+            foreach ($zone->cards() as $card) {
+                $card->removeStatusMarker(Showdown::ATTACKER);
+                $card->removeStatusMarker(Showdown::DEFENDER);
+            }
+        }
+    }
+
+    /** 462 — « *Combat can only occur between Units controlled by exactly two players.* » */
+    private function opposingSeat(Battlefield $battlefield, int $contester): ?int
+    {
+        foreach ($battlefield->occupyingSeats() as $seat) {
+            if ($seat !== $contester) {
+                return $seat;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * 465.2.a / 465.2.b — la somme des Might d'un camp.
+     *
+     * Une unité dont le corpus ne donne pas le Might compte pour **zéro** et non pour rien : la
+     * 143.2.b traite un Might négatif comme 0 « *when summing Might to be assigned as damage in the
+     * Combat Damage Step* », et une unité sans Might connu est le même cas de figure — elle est
+     * présente, elle ne frappe pas.
+     *
+     * @param list<CardInstance> $units
+     */
+    private function totalMight(array $units): int
+    {
+        $total = 0;
+        foreach ($units as $unit) {
+            $total += max(0, $this->might->of($unit) ?? 0);
+        }
+
+        return $total;
+    }
+
+    /**
+     * 465.2.c.3 / 465.2.c.4 — répartir `$amount` de dégâts sur `$targets`, **de quoi être létal et
+     * pas plus**, une unité à la fois.
+     *
+     * ```
+     * 465.2.c.3. Units must have lethal damage assigned to them in full before damage is assigned
+     *            to a different Unit.
+     * 465.2.c.4. Units cannot have more damage assigned to them than the minimum required to
+     *            constitute lethal damage unless no further units remain.
+     * ```
+     *
+     * Les deux ensemble décrivent un algorithme et pas une préférence : on remplit une unité
+     * jusqu'au létal, puis on passe à la suivante, et le reliquat va sur la dernière quand il n'y a
+     * plus personne. L'**ordre** entre unités, lui, est libre ici (`#ecarte`, 465.2.c.2).
+     *
+     * @param list<CardInstance> $targets
+     *
+     * @return list<array{0: CardInstance, 1: int}>
+     */
+    private function assign(int $amount, array $targets): array
+    {
+        $assigned = [];
+
+        foreach ($targets as $position => $target) {
+            if ($amount <= 0) {
+                break;
+            }
+
+            // 142.4.b — le létal est « non-zero and >= Might », donc il en faut au moins 1 même
+            // face à une unité à 0 Might, et il en faut d'autant moins qu'elle est déjà blessée.
+            $needed = max(1, ($this->might->of($target) ?? 0) - $target->damage());
+            $last = $position === count($targets) - 1;
+
+            // 465.2.c.4 — pas plus que le minimum létal… « *unless no further units remain* ».
+            $give = $last ? $amount : min($amount, $needed);
+
+            $assigned[] = [$target, $give];
+            $amount -= $give;
+        }
+
+        return $assigned;
+    }
+}

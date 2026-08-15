@@ -302,3 +302,18 @@ Un payload 1.11 se lit « aucune unité, personne ne conteste », et c'est **ce 
 plutôt qu'une valeur par défaut : rien n'appliquait Contested avant cette tranche, et aucune zone ne
 pouvait tenir une unité à un Battlefield.
 
+La **1.13** (même task, tranche 2) a ajouté l'autre moitié :
+
+- **`showdown`** — le Showdown ou le Combat en cours, avec son Step (463) et ses désignations
+  Attacker/Defender. Il ne se **redérive pas** : la 466.5.a efface Contested au Step 3 alors que la
+  466.7.a ne retire les désignations qu'à la toute fin, et c'est précisément dans cet intervalle que
+  la 466.3 s'en sert pour dire qui a gagné ;
+- **`scoredThisTurn`** — les Battlefields déjà scorés **ce tour** (470), clefés par Battlefield et
+  non par joueur, ce que la règle écrit. C'est un fait du passé qu'aucune lecture du plateau ne
+  retrouve, et il se vide au passage de tour.
+
+Sans ces deux champs, une partie reprise au milieu d'un Combat repartirait en Neutral State et
+rejouerait ses trois Steps — ou marquerait un second point sur le même Battlefield. Un payload 1.12
+se lit « aucun Showdown, rien de scoré », ce qui est là encore exact : rien ne pouvait en ouvrir un,
+et le Scoring Step était le seul marqueur de points et ne passait qu'une fois par tour.
+

@@ -76,10 +76,22 @@ final readonly class RiftboundEffectCompiler
     public const REACTION_KEYWORD = 'reaction';
 
     /**
+     * 806 / 308.1.a — le mot-clef qui décide de ce qu'un **Showdown State** autorise (`isAction()`).
+     *
+     * Le pendant exact de `REACTION_KEYWORD` et lu de la même façon, pour la même raison : la 813.3
+     * fait des deux des permissions pures, donc rien à compiler et tout à demander. La 308.1.a les
+     * nomme ensemble — « *Only cards and abilities with the Action or Reaction keywords can be
+     * played or activated in a Showdown State* » — et la 813.1 fait de `[Reaction]` un `[Action]`
+     * **plus** le droit de jouer en Closed State, ce qui est pourquoi une Reaction est jouable dans
+     * un Showdown sans porter `[Action]`.
+     */
+    public const ACTION_KEYWORD = 'action';
+
+    /**
      * Voir `#permissifs`. Trois valeurs, chacune avec la règle qui la justifie, et le critère écrit
      * à côté pour qu'une quatrième ne s'ajoute pas par ressemblance.
      */
-    private const IGNORED_KEYWORDS = ['action', self::REACTION_KEYWORD, 'hidden'];
+    private const IGNORED_KEYWORDS = [self::ACTION_KEYWORD, self::REACTION_KEYWORD, 'hidden'];
 
     /**
      * 383 — « l'événement est-il arrivé au **contrôleur** de la capacité ? ». Le rôle de la grande
@@ -233,12 +245,36 @@ final readonly class RiftboundEffectCompiler
      */
     public function isReaction(string $cardId): bool
     {
+        return $this->carriesKeyword($cardId, self::REACTION_KEYWORD);
+    }
+
+    /**
+     * **308.1.a / 806** — cette carte est-elle jouable pendant un **Showdown** ?
+     *
+     * <a id="action"></a>
+     * `[Action]` **ou** `[Reaction]`, et le « ou » est dans la 813.1 plutôt qu'une commodité : une
+     * Reaction est une Action à laquelle la 813.1.c ajoute le droit de jouer en Closed State, donc
+     * une carte qui ne porte que `[Reaction]` est jouable dans un Showdown Open sans porter
+     * `[Action]`. L'écrire comme deux appels aurait laissé croire à deux permissions indépendantes.
+     *
+     * Même stance qu'`isReaction()` sur un artefact absent : `false`. Offrir moins que la règle est
+     * sûr, offrir une permission qu'on n'a pas lue serait faux.
+     */
+    public function isAction(string $cardId): bool
+    {
+        return $this->carriesKeyword($cardId, self::ACTION_KEYWORD)
+            || $this->carriesKeyword($cardId, self::REACTION_KEYWORD);
+    }
+
+    /** La lecture commune aux deux permissions de la 813.3 — un mot-clef nu dans l'artefact. */
+    private function carriesKeyword(string $cardId, string $keywordId): bool
+    {
         $artifact = $this->ast->read($cardId);
 
         foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
             if (is_array($ability)
                 && ($ability['kind'] ?? null) === 'keyword'
-                && ($ability['keywordId'] ?? null) === self::REACTION_KEYWORD
+                && ($ability['keywordId'] ?? null) === $keywordId
             ) {
                 return true;
             }

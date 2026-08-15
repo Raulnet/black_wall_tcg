@@ -38,12 +38,16 @@ namespace App\Plugin\Riftbound\Game;
  * a le Focus pendant que son adversaire a Priority — soit exactement l'état d'un Showdown en
  * cours de résolution.
  *
- * <a id="focus-sans-producteur"></a>
- * **Le Focus n'a aucun producteur aujourd'hui, et il est quand même écrit.** La 313.5 le réserve
- * au Showdown State, que ce moteur ne modélise pas (task-06) : `Boardgame::grantFocus()` refuse
- * donc systématiquement pour l'instant. Ce qui est écrit ici est ce que la 313 dit du Focus, testé
- * sur cet objet — de sorte que le jour où le Showdown arrive il trouve les quatre lois déjà
- * tenues plutôt qu'à redécouvrir. Le champ, lui, ne ment pas : il vaut `null` tout du long.
+ * <a id="focus-producteur"></a>
+ * **Le Focus a son producteur depuis la task-06**, et l'anticipation a payé exactement comme elle
+ * l'annonçait : les quatre lois étaient écrites et testées sur cet objet avant qu'un seul Showdown
+ * n'existe, donc le Combat les a **trouvées tenues** au lieu d'avoir à les redécouvrir. La 345 et la
+ * 464.2.d l'accordent au joueur qui a appliqué Contested, `Boardgame::grantFocus()` ne refuse plus
+ * dès qu'un Showdown est ouvert, et `Boardgame::clearFocus()` le retire quand la 348 ferme la
+ * fenêtre.
+ *
+ * La loi 4 (313.5) cesse donc d'être vraie par vacuité et devient une vraie garde : elle sépare deux
+ * états que le moteur atteint tous les deux.
  */
 final class PriorityAndFocus implements \JsonSerializable
 {
@@ -65,7 +69,7 @@ final class PriorityAndFocus implements \JsonSerializable
         return $this->priorityIndex;
     }
 
-    /** 313 — le siège qui détient le Focus. Voir `#focus-sans-producteur` : toujours `null` aujourd'hui. */
+    /** 313 — le siège qui détient le Focus. `null` hors Showdown, ce que la 313.5 impose. */
     public function focusIndex(): ?int
     {
         return $this->focusIndex;
@@ -98,6 +102,19 @@ final class PriorityAndFocus implements \JsonSerializable
     {
         $this->focusIndex = $seatIndex;
         $this->grantPriorityTo($seatIndex);
+    }
+
+    /**
+     * 313.5 — plus personne n'a le Focus, parce que le tour vient de redevenir Neutral.
+     *
+     * **Elle ne touche pas à Priority, et c'est la 313.3 en miroir** : perdre le Focus n'est pas
+     * perdre Priority. La 348 ferme le Showdown alors que le joueur qui vient de passer garde
+     * parfaitement le droit d'agir en Main Phase — c'est la 312.2.a qui décidera, et elle est
+     * dérivée (`Boardgame::priorityIndex()`), donc rien n'est à effacer ici.
+     */
+    public function loseFocus(): void
+    {
+        $this->focusIndex = null;
     }
 
     /**

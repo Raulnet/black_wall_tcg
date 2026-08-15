@@ -178,6 +178,9 @@ final readonly class RiftboundPlayableCards
                 // fenêtre, le Process of Play qui vérifie le timing, le journal), et c'est
                 // exactement le raisonnement qui fait déjà vivre `cost` et `options` ici.
                 isReaction: $this->effects->isReaction((string) $card['cardId']),
+                // 308.1.a — la même logique, pour l'autre état : un Showdown ouvre `[Action]` et
+                // `[Reaction]`, un Closed State la seconde seule.
+                isAction: $this->effects->isAction((string) $card['cardId']),
             );
         }
 

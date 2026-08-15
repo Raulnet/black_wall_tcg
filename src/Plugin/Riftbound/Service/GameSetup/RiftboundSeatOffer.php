@@ -130,6 +130,50 @@ final readonly class RiftboundSeatOffer
     }
 
     /**
+     * **308.1.a — ce que ce siège peut jouer pendant un Showdown.**
+     *
+     * <a id="filtre-showdown"></a>
+     * Un **filtre** de `of()` comme `reactions()`, et pour la même raison : la 813.3 fait
+     * d'`[Action]` et de `[Reaction]` des permissions pures, donc être jouable dans un Showdown,
+     * c'est être jouable **et** porter l'un des deux. Le filtre est plus large que celui d'un état
+     * Closed, ce qui est exactement ce que la 813.1 décrit — une Reaction est une Action qui peut
+     * en plus jouer sur la Chain.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
+     *
+     * @return list<RiftboundPlayableCard>
+     */
+    public function showdownPlays(array $offer): array
+    {
+        return array_values(array_filter(
+            $offer['plays'],
+            static fn (RiftboundPlayableCard $play): bool => $play->isAction,
+        ));
+    }
+
+    /**
+     * **347 / 308.1.a** — les deux gestes du Showdown : jouer une Action, ou passer le Focus.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
+     *
+     * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
+     */
+    public function showdownActions(array $offer): array
+    {
+        return $this->actions->forShowdown($this->showdownPlays($offer));
+    }
+
+    /**
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>} $offer
+     *
+     * @throws SessionActionRefusedException
+     */
+    public function assertLegalInShowdown(string $actionId, array $offer): void
+    {
+        $this->actions->assertLegalInShowdown($actionId, $this->showdownPlays($offer));
+    }
+
+    /**
      * **338.1** — les deux gestes de l'étape Execute : jouer une Reaction, ou passer Priority.
      *
      * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer

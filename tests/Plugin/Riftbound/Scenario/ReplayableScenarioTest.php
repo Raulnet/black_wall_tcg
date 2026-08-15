@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Decision\Mulligan\DeclaredMulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\ZoneId;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -458,7 +459,28 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
-     * **144 / 450 / 461 — l'unité jouée marche sur un Battlefield, et le conteste.**
+     * **144 / 450 / 348.2 / 469.1 — l'unité jouée marche sur un Battlefield, et le CONQUIERT.**
+     *
+     * Le scénario de la task-06 de bout en bout, et il produit ce qu'aucun autre n'a jamais
+     * produit : **un point qui ne vient pas d'un Burn Out**. La chaîne complète tient en cinq pas
+     * après le Move, et chacun est une règle différente — c'est ce qui rend la suite d'identifiants
+     * lisible comme une démonstration plutôt que comme une trace :
+     *
+     * | Pas | Ce qui se passe | Règle |
+     * |---|---|---|
+     * | `move:…` | l'unité change de Location, et conteste en arrivant | 144, 450 |
+     * | `combat:open` | le Cleanup a mis un Showdown en Staged, il s'ouvre | 323.8, 323.12 |
+     * | `showdown:pass_focus` ×2 | les deux sièges passent une fois de suite | 347.2 |
+     * | `combat:close` | un seul camp reste : il établit le contrôle, donc il Conquiert | 348.2.a.1 |
+     *
+     * **Ce n'est PAS un Combat**, et c'est le point le plus instructif : le siège 1 n'a aucune unité
+     * là-bas, donc la 323.9 n'a que la moitié de sa condition et c'est un **Non-Combat Showdown**
+     * (344.2) qui s'ouvre. Un Combat suivrait les trois Steps de la 463 ; celui-ci se ferme par la
+     * 348.2 et va droit au contrôle.
+     *
+     * **`combat:open` porte le Focus au contestataire** (345), donc c'est le siège 0 qui passe en
+     * premier bien que la fenêtre soit dans son propre tour — et le siège 1 ensuite, ce que
+     * l'étiquette `s1` du troisième pas rend visible.
      *
      * Le scénario de la task-06, et il commence là où le précédent s'arrête : une unité entre sur le
      * plateau **épuisée** (359.2.c), or épuiser est le coût du Standard Move (144.2). Elle ne peut
@@ -493,6 +515,10 @@ final class ReplayableScenarioTest extends TestCase
                 // ne dit qu'une carte de la Base est une unité, et le premier jet a fait marcher une
                 // rune (`GameScenarioRunner::standardMove()` `#unite-nommee`).
                 ['seat' => 0, 'action' => 'move', 'unit' => 'p0:main-0:7', 'location' => 'battlefield:0'],
+                // 347.2 — le Move a ouvert un Showdown tout seul (323.8 puis 323.12), et il faut
+                // que les DEUX sièges passent une fois de suite pour qu'il se ferme (347.2.a).
+                ['seat' => 0, 'action' => RiftboundTurnActions::PASS_FOCUS],
+                ['seat' => 1, 'action' => RiftboundTurnActions::PASS_FOCUS],
             ],
             expectedSteps: [
                 ...self::forcedStepsOfATurn(1, 0),
@@ -514,6 +540,10 @@ final class ReplayableScenarioTest extends TestCase
                 'T4 s1 [ending/expiration_step] ending:expiration',
                 ...self::forcedStepsOfATurn(5, 0),
                 'T5 s0 [main] move:p0:main-0:7:battlefield:0',
+                'T5 s0 [main] combat:open',
+                'T5 s0 [main] showdown:pass_focus',
+                'T5 s1 [main] showdown:pass_focus',
+                'T5 s0 [main] combat:close',
             ],
             expectedFacts: self::facts(
                 turn: 5,
@@ -529,12 +559,16 @@ final class ReplayableScenarioTest extends TestCase
                     // n'est pas une contradiction : ce fait compte les cartes de la BASE, et
                     // l'unité épuisée n'y est plus. Les trois runes qui avaient payé au tour 3 ont
                     // été redressées par l'Awaken du tour 5 (415.2).
-                    0 => self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 6, channelled: true),
+                    // **`points: 1` — le premier point de ce moteur qui ne vienne pas d'un Burn
+                    // Out.** 469.1, gagné en établissant le contrôle d'un Battlefield qu'une seule
+                    // unité occupe. C'est la seconde source de points que la task-06 devait ouvrir.
+                    0 => self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 6, points: 1, channelled: true),
                     1 => self::seat(hand: 6, mainDeck: 33, runeDeck: 7, base: 5, channelled: true),
                 ],
-                // 450 — le siège 0 conteste en arrivant, et une unité occupe le Battlefield 0.
-                contestedBy: [0 => 0],
+                // 466.5.a — Contested est **retiré** en établissant le contrôle : le Showdown est
+                // allé jusqu'au bout, donc le statut temporaire a fini son office.
                 units: [0 => 1],
+                controlledBy: [0 => 0],
             ),
         );
     }
@@ -571,7 +605,7 @@ final class ReplayableScenarioTest extends TestCase
         yield 'a sub-lethal wound is healed at the end of the turn' => [
             self::asubLethalWoundIsHealedAtTheEndOfTheTurn(),
         ];
-        yield 'a unit walks onto a battlefield and contests it' => [self::aUnitWalksOntoABattlefield()];
+        yield 'a unit walks onto a battlefield and conquers it' => [self::aUnitWalksOntoABattlefield()];
         yield 'nothing runs before rule 118' => [self::nothingRunsBeforeRule118()];
     }
 
@@ -639,6 +673,7 @@ final class ReplayableScenarioTest extends TestCase
      * @param array<int, int|null>             $contestedBy  450 — position du Battlefield => siège qui conteste
      * @param array<int, int>                  $units        141.1.a.1 — position => combien d'unités y sont
      * @param array<int, bool>                 $combatStaged 461 — position => deux camps y sont-ils
+     * @param array<int, int|null>             $controlledBy 190.2 — position => siège qui contrôle
      *
      * @return array<string, mixed>
      */
@@ -656,6 +691,10 @@ final class ReplayableScenarioTest extends TestCase
         array $contestedBy = [],
         array $units = [],
         array $combatStaged = [],
+        // 190.2.b — `null` partout par défaut : un Battlefield n'appartient à personne tant qu'un
+        // Conquer (469.1) ou un Hold (469.2) ne l'a pas donné, et jusqu'à la task-06 aucun des deux
+        // ne pouvait se produire.
+        array $controlledBy = [],
     ): array {
         return [
             'turn' => $turn,
@@ -670,7 +709,7 @@ final class ReplayableScenarioTest extends TestCase
             'battlefields' => array_map(
                 static fn (int $position, string $card): array => [
                     'card' => $card,
-                    'controller' => null,
+                    'controller' => $controlledBy[$position] ?? null,
                     'contestedBy' => $contestedBy[$position] ?? null,
                     'units' => $units[$position] ?? 0,
                     'combatStaged' => $combatStaged[$position] ?? false,

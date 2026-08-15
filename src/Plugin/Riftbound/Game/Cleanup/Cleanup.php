@@ -6,8 +6,10 @@ namespace App\Plugin\Riftbound\Game\Cleanup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\TurnState;
 use App\Plugin\Riftbound\Game\Zone;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -36,7 +38,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | 323 | Étiquette du règlement | Ici |
  * |---|---|---|
  * | 323.1 | 1. | **écrite** — le Victory Check (472), qui n'est plus vérifié « là où on y pense » |
- * | 323.2 | 2. | vide — désignations Attacker/Defender (task-06) |
+ * | 323.2 | 2. | **écrite (task-06)** — désignations Attacker/Defender, dont elle est le seul écrivain |
  * | 323.3 | 3. | **écrite** — l'inventaire des Lethal Damage (142.4) que 3a et 3b consomment |
  * | 323.4 | 3a. | **écrite** — les déclenchements de mort partent AVANT le Kill (808.1.d.2) |
  * | 323.5 | 3b. | **écrite** — les Units à Lethal Damage vont au Trash de leur propriétaire |
@@ -44,7 +46,8 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | 323.7 | 5. | **écrite pour ce qu'elle peut constater** — voir `recallMisplaced()` |
  * | 323.8 / 323.9 / 323.10 | 6. à 7a. | **dérivées (task-06)** — le Staged est un nom, pas une marque (`stageShowdowns()` `#staging-derive`) |
  * | 323.11 | 8. | **écrite (task-06)** — Contested retiré, et rappliqué par la 323.11.a |
- * | 323.12 → 323.14 | 9. à 10a. | vides — faire *commencer* un Showdown ou un Combat (task-06, tranche 2) |
+ * | 323.12 / 323.13 | 9. / 10. | **vides et elles doivent le rester** — la condition est dérivable, `RiftboundTurnEngine` la lit (`beginStagedShowdown()` `#ne-fait-rien-et-cest-la-regle`) |
+ * | 323.14 | 10a. | **écrite (task-06)** — un Showdown devient un Combat Showdown |
  *
  * <a id="deux-exclusions"></a>
  * ## Les deux exclusions mutuelles sont dans la STRUCTURE, pas en garde-fous épars
@@ -234,14 +237,22 @@ final class Cleanup
         $killed = $this->killLethallyDamaged($game, $lethal); // 323.5 — 3b
 
         $healed = $pools = [];
+        // 3c — le MÊME soin dans les deux Special Cleanups, et la 143.3.b le dit ainsi : les
+        // dégâts sont effacés « *at two specific times* », la fin de tour (317.2.b) et un Combat
+        // Cleanup (466.1.a.1). Une seule ligne pour les deux, parce que c'est une seule règle.
+        if ($special !== null) {
+            $healed = $this->healAllUnits($game);             // 3c  — 317.2.b / 466.1.a.1
+        }
         if ($special === SpecialCleanup::EndOfTurn) {
-            $healed = $this->healAllUnits($game);             // 3c  — 317.2.b
             $this->expireThisTurnEffects($game);              // 3d  — 317.2.c
             $pools = $this->emptyRunePools($game);            // 3e  — 317.2.d
         }
+        if ($special === SpecialCleanup::Combat) {
+            $recalled = $this->recallRepelledAttackers($game); // 3d  — 466.1.a.2
+        }
 
         $this->loseUnoccupiedBattlefields($game);             // 323.6
-        $recalled = $this->recallMisplaced($game);            // 323.7
+        $recalled = [...$recalled ?? [], ...$this->recallMisplaced($game)]; // 323.7
         $this->stageShowdowns($game);                         // 323.8
         $this->stageCombats($game);                           // 323.9
         $this->unstageEmptiedCombats($game);                  // 323.10
@@ -303,10 +314,63 @@ final class Cleanup
      * **323.2** — assigner ou retirer les désignations **Attacker** et **Defender** si un Combat
      * est en cours (323.2.a à 323.2.c).
      *
-     * Vide : ce moteur n'a **ni Combat ni désignation** — pas une case, pas un champ (task-06).
+     * ```
+     * 323.2.a. If there are Units present at the Battlefield the Combat is taking place at, but do
+     *          not have a designation, they gain the same designation as their Controller now.
+     * 323.2.b. If there are Units present … but have the opposite designation of their controller,
+     *          they lose that designation, and gain the same designation as their controller now.
+     * 323.2.c. If there are Units at locations other than the Battlefield that the Combat is taking
+     *          place at, but have either Attacker or Defender designations, they lose those now.
+     * ```
+     *
+     * **Écrite par la task-06, et elle est le SEUL écrivain des désignations d'unités.**
+     * `CombatProcess::open()` ne pose que celles des *joueurs* (464.2.c.1/c.2) ; celles des unités
+     * viennent d'ici, à chaque Cleanup, ce qui est exactement ce que la 464.2.c.3.a demande — une
+     * unité qui arrive après l'ouverture gagne sa désignation « *during the Cleanup phase following
+     * the action that caused it to become present* ». Deux écrivains auraient divergé sur ce cas-là,
+     * et sur lui seul.
+     *
+     * **La 323.2.c est la moitié qu'on oublie** : elle nettoie *ailleurs*, ce qui est ce qui fait
+     * qu'une unité rappelée à sa Base (466.1.a.2) ou morte ne reste pas Attacker. Elle tourne donc
+     * même quand il n'y a **pas** de Combat, et c'est voulu : la 466.7.a efface en bloc à la fin
+     * d'un Combat, celle-ci rattrape tout ce qui sort du Battlefield pendant.
      */
     private function assignCombatDesignations(Boardgame $game): void
     {
+        $showdown = $game->showdown();
+        $combat = $showdown !== null && $showdown->isCombat() ? $showdown : null;
+
+        foreach ($game->battlefields() as $index => $battlefield) {
+            foreach ($battlefield->units->cards() as $unit) {
+                $wanted = $combat !== null && $index === $combat->battlefieldIndex
+                    ? $combat->designationOf($unit->controllerIndex())
+                    : null;
+
+                // 323.2.a et 323.2.b en un geste : on retire ce qui n'est pas la désignation
+                // voulue, on pose celle qui l'est. Les deux sous-règles ne diffèrent que par l'état
+                // de départ, et distinguer les cas produirait deux chemins pour un seul résultat.
+                foreach ([Showdown::ATTACKER, Showdown::DEFENDER] as $designation) {
+                    if ($designation !== $wanted) {
+                        $unit->removeStatusMarker($designation);
+                    }
+                }
+
+                if ($wanted !== null) {
+                    $unit->addStatusMarker($wanted);
+                }
+            }
+        }
+
+        // 323.2.c — hors des Battlefields : les Bases, le Trash, partout où une unité désignée a pu
+        // atterrir. Le Battlefield du Combat est déjà traité ci-dessus.
+        foreach ($game->players() as $player) {
+            foreach ($player->zones() as $zone) {
+                foreach ($zone->cards() as $card) {
+                    $card->removeStatusMarker(Showdown::ATTACKER);
+                    $card->removeStatusMarker(Showdown::DEFENDER);
+                }
+            }
+        }
     }
 
     /**
@@ -523,6 +587,55 @@ final class Cleanup
         }
 
         return $emptied;
+    }
+
+    /**
+     * **3d / 466.1.a.2** — « *Recall Attackers present at the Battlefield if Defenders are still
+     * present.* », inséré par le Combat Special Cleanup.
+     *
+     * <a id="apres-le-kill"></a>
+     * **Sa place dans la numérotation décide de l'issue des combats**, et c'est une leçon payée :
+     * écrite d'abord dans `CombatProcess` *avant* le Cleanup, elle rappelait l'attaquant alors que
+     * le défenseur avait des dégâts létaux mais n'était pas encore mort — donc **tout** assaut
+     * victorieux était traité comme repoussé et aucun Conquer n'avait lieu. La règle insère cette
+     * étape en **3d**, c'est-à-dire après 3b (323.5, le Kill) : « des Defenders encore présents »
+     * veut dire *survivants*, pas *pas encore ramassés*. Même famille d'erreur que le 3c de fin de
+     * tour, qui doit soigner après avoir tué.
+     *
+     * C'est aussi pourquoi elle vit ici et non dans `CombatProcess` : une étape insérée d'un
+     * Cleanup doit tourner **dans** la séquence de la 323, à sa place, ou sa place ne veut rien
+     * dire. Elle lit `Boardgame::showdown()` pour savoir qui est Attacker, comme la 323.2.
+     *
+     * Un Recall n'est pas un Move (456) : il ne déclenche rien (456.1) et ne peut pas être empêché
+     * (456.3). Les dégâts survivent au trajet (458.1), ce que la 124.1 garantit déjà — Base et
+     * Battlefield sont toutes deux sur le Board.
+     *
+     * @return list<string>
+     */
+    private function recallRepelledAttackers(Boardgame $game): array
+    {
+        $showdown = $game->showdown();
+        $attacker = $showdown?->attackerIndex();
+        $defender = $showdown?->defenderIndex();
+
+        if ($showdown === null || $attacker === null || $defender === null) {
+            return [];
+        }
+
+        $battlefield = $game->battlefieldAt($showdown->battlefieldIndex);
+        if ($battlefield->unitsOf($defender) === []) {
+            return [];
+        }
+
+        $recalled = [];
+        foreach ($battlefield->unitsOf($attacker) as $unit) {
+            $battlefield->units->remove($unit->instanceId);
+            $unit->moveTo(ZoneId::Base);
+            $game->player($attacker)->base->add($unit);
+            $recalled[] = $unit->instanceId;
+        }
+
+        return $recalled;
     }
 
     /**
@@ -747,12 +860,23 @@ final class Cleanup
      * **323.12 (9)** — en Neutral Open State, si des Showdowns sont Staged à des Battlefields sans
      * Combat Staged, **le Turn Player en choisit un** et un Showdown y commence.
      *
-     * Vide, et c'est la première des trois étapes qui **demanderaient une décision** : un Cleanup
-     * ne décide rien (`#ne-decide-rien`), donc celle-ci posera une Outstanding Task et rendra la
-     * main. `AwaitingKind::Showdown` (308.1.a) est le producteur qui manque (task-06).
+     * <a id="ne-fait-rien-et-cest-la-regle"></a>
+     * **Vide, et elle doit le rester** — c'est la contrainte que la task-05 avait écrite et que la
+     * task-06 a tenue : *un Cleanup ne décide rien* (`#ne-decide-rien`). Elle ne pose même pas
+     * d'Outstanding Task, parce qu'elle n'en a pas besoin : la condition entière est **dérivable du
+     * plateau** (état Neutral Open, aucun Showdown en cours, au moins un Battlefield dont
+     * `showdownIsStaged()` répond `true`), donc `RiftboundTurnEngine::outstanding()` la lit
+     * directement — même mécanique que `TurnTaskId::MainRunePool`, dont l'Outstandingness est un
+     * fait du plateau et non une position du tour.
      *
-     * `TurnState::NeutralOpen` est déjà dérivable (310) : c'est la seule moitié de la condition que
-     * ce moteur sache évaluer aujourd'hui.
+     * **Ce qui l'a rendue écrivable-en-restant-vide est ce qui a évité un cycle** : ouvrir un
+     * Showdown est le travail de `CombatProcess`, qui a besoin du `Cleanup` (466.1) — si le Cleanup
+     * l'appelait en retour, les deux se tiendraient l'un l'autre. La dérivation coupe le nœud.
+     *
+     * **Le choix de la 323.12, lui, est réel quand il y en a plusieurs** : un seul Battlefield
+     * staged ne laisse aucune alternative et le moteur ouvre sans insérer de pas (même arbitrage que
+     * la 444 à solution unique) ; deux ou plus font une Decision Request au Turn Player
+     * (`AwaitingKind::Showdown`, 308.1.a).
      */
     private function beginStagedShowdown(Boardgame $game): void
     {
@@ -762,7 +886,16 @@ final class Cleanup
      * **323.13 (10)** — en Neutral Open State, si des Combats sont Staged, le Turn Player choisit
      * un Battlefield et le Combat y commence.
      *
-     * Vide, même blocage et même décision à demander que 323.12.
+     * Vide pour la raison de 323.12 (`#ne-fait-rien-et-cest-la-regle`), et lue au même endroit —
+     * la 461.1 dit d'ailleurs la même chose que la 323.13 : « *If more than one Battlefield has
+     * Units controlled by opposing players at it at the same time, the Turn Player decides which
+     * Combat to resolve first.* »
+     *
+     * **Le Combat passe AVANT le Showdown**, et l'ordre du règlement le dit : la 323.12 exclut
+     * explicitement les Battlefields « *without a Combat staged* ». Là où les deux sont staged, c'est
+     * le Combat qui commence — 344.1 le redit (« *a Showdown will be opened as the first step of
+     * Combat* »), et 461.3 en tire la conséquence : le Showdown qu'on y ouvrirait s'ouvrirait
+     * **en Combat Showdown**.
      */
     private function beginStagedCombat(Boardgame $game): void
     {
@@ -772,11 +905,34 @@ final class Cleanup
      * **323.14 (10a)** — en Showdown Open State, un Combat Staged là où un Non-Combat Showdown est
      * en cours fait de ce Showdown un **Combat Showdown**.
      *
-     * Vide : `TurnState` n'a que ses deux états Neutral, la 313.5 faisant de tout état un Neutral
-     * State tant que le Focus n'a aucun producteur.
+     * **Écrite par la task-06**, et c'est une **mutation** là où ses deux voisines sont des
+     * dérivations : promouvoir un Showdown n'est pas un constat qu'on peut relire, c'est un
+     * changement d'identité de la chose en cours. La 460.1 la formule depuis le Combat — « *that
+     * Showdown will become a Combat Showdown and a Combat will be initiated there* ».
+     *
+     * Les désignations, elles, ne sont pas posées ici : la 323.2 tourne au tour de boucle suivant
+     * (322) et c'est son travail — un seul écrivain, comme son docblock l'explique.
+     *
+     * <a id="inatteignable"></a>
+     * **Elle ne peut pas se produire aujourd'hui, et c'est écrit plutôt que constaté après coup** :
+     * il faudrait qu'un Combat se mette en Staged *pendant* qu'un Non-Combat Showdown est ouvert,
+     * donc qu'une unité adverse arrive à ce Battlefield à ce moment-là. Or la 144.1.c interdit le
+     * Standard Move pendant un Showdown, et rien d'autre ne déplace d'unité (449 : « *Spells,
+     * Abilities, or other effects may cause a Move* », dont aucun n'est exécutable). Elle est écrite
+     * quand même parce qu'elle est **trois lignes** et que le jour où un effet déplacera une unité,
+     * l'oubli se lirait comme un Combat qui refuse de commencer.
      */
     private function showdownBecomesCombat(Boardgame $game): void
     {
+        $showdown = $game->showdown();
+
+        if ($showdown === null || $showdown->isCombat() || $game->turnState() !== TurnState::ShowdownOpen) {
+            return;
+        }
+
+        if ($game->battlefieldAt($showdown->battlefieldIndex)->combatIsStaged()) {
+            $showdown->becomesCombat();
+        }
     }
 
     /**

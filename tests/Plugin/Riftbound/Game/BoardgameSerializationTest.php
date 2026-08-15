@@ -10,12 +10,15 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
+use App\Plugin\Riftbound\Game\Combat\CombatStep;
+use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\GameMode;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\Step;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\TurnState;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
@@ -68,6 +71,36 @@ final class BoardgameSerializationTest extends TestCase
         self::assertTrue($rebuilt->battlefields()[0]->isContested());
         self::assertSame(0, $rebuilt->battlefields()[0]->contestedBy(), 'rule 464.2.c.1');
         self::assertNull($rebuilt->battlefields()[1]->controllerIndex());
+    }
+
+    /**
+     * **1.13 / 341 / 470** — le Showdown en cours et l'ardoise de la 470 survivent au round trip.
+     *
+     * Les deux sont ce que la task-06 a ajouté à l'état, et aucun ne se redérive : un Combat porte
+     * son Step et ses désignations (466.3 en a besoin **après** que la 466.5.a ait effacé Contested,
+     * donc la dérivation ne répondrait plus), et « ce Battlefield a déjà scoré ce tour » est un fait
+     * du passé qu'aucune lecture du plateau ne retrouve.
+     *
+     * Sans ce round trip, une partie reprise au milieu d'un Combat repartirait en Neutral State et
+     * rejouerait ses trois Steps — ou marquerait un second point sur le même Battlefield.
+     */
+    public function testRoundTripKeepsTheShowdownAndTheScoringLedger(): void
+    {
+        $rebuilt = $this->roundTrip($this->populatedGame());
+
+        $showdown = $rebuilt->showdown();
+        self::assertNotNull($showdown, 'rule 341');
+        self::assertSame(0, $showdown->battlefieldIndex);
+        self::assertSame(CombatStep::Damage, $showdown->step(), 'rule 463');
+        self::assertSame(1, $showdown->attackerIndex(), 'rule 464.2.c.1');
+        self::assertSame(0, $showdown->defenderIndex(), 'rule 464.2.c.2');
+        self::assertSame(1, $showdown->consecutivePasses(), 'rule 347.2.a');
+
+        self::assertTrue($rebuilt->hasScoredThisTurn(1), 'rule 470');
+        self::assertFalse($rebuilt->hasScoredThisTurn(0));
+
+        // 310.4 — et l'état du tour s'en dérive : un Combat en cours plus une Chain non vide.
+        self::assertSame(TurnState::ShowdownClosed, $rebuilt->turnState(), 'rule 310.4');
     }
 
     /**
@@ -463,6 +496,23 @@ final class BoardgameSerializationTest extends TestCase
         $alice->addPower('calm', 1);
         $bo->setEnergy(1);
         $game->setPhase(Phase::Ending, Step::Expiration);
+
+        // 341/463 — un Combat en plein Damage Step, avec une passe déjà encaissée : l'état le plus
+        // riche que la 1.13 sache porter, donc celui qu'un round trip doit rendre intact.
+        //
+        // **Après la boucle de tours, et c'est la 470 qui l'impose** : `advanceToNextTurn()` vide
+        // l'ardoise des Battlefields scorés, ce qui est exactement son travail (« *once per
+        // Battlefield **per turn*** »). Poser le marquage avant l'aurait effacé — et le test aurait
+        // dénoncé une sérialisation cassée là où c'était le montage qui simulait un changement de
+        // tour.
+        $game->beginShowdown(new Showdown(
+            battlefieldIndex: 0,
+            step: CombatStep::Damage,
+            attackerIndex: 1,
+            defenderIndex: 0,
+            consecutivePasses: 1,
+        ));
+        $game->markScoredThisTurn(1);
 
         return $game;
     }

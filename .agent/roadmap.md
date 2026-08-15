@@ -255,7 +255,27 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       **Écarté nommément** : le mode MANUAL du §46 (V2 — un joueur qui veut voir chaque fenêtre même
       vide), et la fuite d'information du §47 (« continuation instantanée = il n'a rien en main »),
       **sans objet en solo contre un CPU** et à rouvrir le jour d'un PvP, pas avant.
-- [ ] `showdown` (308.1.a), `target` (355.8), `order_triggers` (382), `choice` (355.3)
+- [x] `showdown` (308.1.a) — **producteur écrit par la task-06, tranche 2.** Un Showdown ouvert
+      (341-348) attend le siège qui détient le **Focus**, et lui offre les deux gestes de la 347 :
+      jouer une carte à permission `[Action]` ou `[Reaction]` (308.1.a), ou **passer le Focus**.
+
+      **`showdown:pass_focus` est une TROISIÈME passe, et les confondre serait une faute de règle** :
+      `pass` finit une phase (305), `chain:pass_priority` rend la parole sur la Chain (339), et
+      celle-ci fait tourner le Focus — c'est elle seule que la 347.2.a compte pour fermer la fenêtre.
+      Une passe de Priority pendant un Showdown ne le ferme pas.
+
+      Les deux moitiés du contrat task-07 sont là, dans le même commit : le chemin humain
+      (`showdown:pass_focus` dans `legalActions`, et `advance()` qui rend `null`) et la politique CPU
+      **`pass_focus_always`**, dont le nom est un aveu et non une stratégie (`PassFocusAlwaysPolicy`
+      `#aveu`). `GameSessionShowdownTest` exerce les deux sur le **même** montage.
+
+      **Ce que la fenêtre n'offre pas, et c'est mesuré** : aucune carte exécutable du corpus ne porte
+      `[Action]`, donc `legalActions` n'y contient que le Pass — y compris pour un humain. Le
+      lecteur existe (`RiftboundEffectCompiler::isAction()`, le pendant exact d'`isReaction()`), il
+      n'a simplement rien à trouver. Le jour où une `[Action]` deviendra exécutable, c'est aussi ce
+      jour-là qu'il faudra étendre le **Smart Pass** (task-12) à cette fenêtre, pour la raison qui
+      l'a fait naître dans l'autre.
+- [ ] `target` (355.8), `order_triggers` (382), `choice` (355.3)
 
 **Pourquoi `reaction` est arrivée avec les sorts et pas avant — à lire une fois pour ne pas le
 réimplémenter de travers.** La 337.2 fait résoudre un **Unit** ou un **Gear** *dès sa finalisation* :
@@ -271,7 +291,7 @@ son propre pas ; avec un sort qui reste Finalized pendant la fenêtre, elles div
 `[Reaction]` joué sur le tour adverse (813.1.c.1) aurait laissé ce tour piocher sa carte en plein
 état Closed — sans que rien ne plante.
 
-Les quatre restantes supposent les cibles, les modes et le combat, c'est-à-dire `LayersResolver` et
+Les trois restantes supposent les cibles et les modes, c'est-à-dire `LayersResolver` et
 `SearchEngine`, qui ne sont écrits nulle part (phase 2.3 et 3.3). Une valeur sans producteur
 **lève** plutôt que de figurer dans un `match` qui ne s'exécute jamais. `AwaitingKindProducerTest`
 vérifie les deux sens depuis la task-04 — le test que `producers()` annonçait sans qu'il existe, et
@@ -799,16 +819,19 @@ chose et se lirait comme un état.
       (task-04), là où la task-03 ne la fermait que le temps d'un paiement. C'est le premier état
       Closed qu'un joueur peut réellement observer. Le plateau porte désormais `data-state` avec
       les quatre valeurs de la règle (`neutral open` … `showdown closed`), ce qui est le
-      vocabulaire que les deux sélecteurs du thème lisent chacun par un bout. `showdown` vaut
-      toujours `null` : ce moteur n'a **ni showdown ni combat**, pas une case, pas un champ
-      (task-06) — les deux axes donnent donc `neutral`, ce qui est le rendu correct dans les deux
-      cas.
+      vocabulaire que les deux sélecteurs du thème lisent chacun par un bout.
 
-      **Et la task-06 (tranche 1) n'a rien eu à y toucher non plus, ce qui était le but.**
-      `reflectTurnState()` dérive `data-state` de `projection.state` — `showdown === true ? 'showdown'
-      : 'neutral'` — donc le jour où `turnState()` produira un Showdown State, la bande et les deux
-      sélecteurs du thème mordront **sans une ligne de JS**. C'est le bénéfice, constaté plutôt
-      qu'espéré, d'avoir servi les quatre valeurs de la 310 avant d'en avoir le producteur.
+      **`showdown` a cessé de valoir `null` avec la task-06 (tranche 2), et le pari de la task-11 a
+      payé sans qu'une ligne de JS ne bouge.** `reflectTurnState()` dérive `data-state` de
+      `projection.state` (`showdown === true ? 'showdown' : 'neutral'`), donc le plateau porte
+      désormais `showdown open` et `showdown closed` **par le seul fait que le serveur les sert**.
+      C'est le bénéfice, constaté plutôt qu'espéré, d'avoir servi les quatre valeurs de la 310 avant
+      d'en avoir le producteur.
+
+      **Et le `null` du payload était le bon aveu**, ce qui se vérifie après coup : il disait « je ne
+      modélise pas la question » là où `false` aurait affirmé « il n'y a pas de Showdown ». Le champ
+      a changé de type en gagnant son producteur et **un test l'a vu** ; un `false` posé d'avance
+      serait passé de faux à vrai sans que personne ne remarque qu'il avait menti entre-temps.
 
       **Vérifiée et non réécrite par la task-12** (tranche 2), ce qui était la bonne issue : les deux
       lecteurs de `projection.state` — la bande du bandeau et le `data-state` du plateau — étaient
@@ -933,18 +956,28 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
       qui écoute la fin du tour — ce qu'aucune carte exécutable du corpus ne fait : les cinq
       écoutantes écoutent `card_played`, `held` et `permanent_killed`. Ce qui la débloque est le
       premier déclenchement réellement posé là.
-- [ ] **469.1 (Conquer) et la comptabilité de la 470.** Seul le Hold est implémenté, faute de
-      combat ; « une seule fois par battlefield par tour » est donc structurel — le Scoring Step
-      passe une fois. Le jour où Conquer arrive, il faut un ensemble des battlefields déjà scorés
-      ce tour **sur `Boardgame`**, et rien d'autre ne tombera en panne pour le signaler.
+- [x] **469.1 (Conquer) et la comptabilité de la 470 — ÉCRITES (task-06, 2026-08-15).** Le Conquer
+      arrive par les deux chemins que le règlement lui donne : la Resolution d'un Combat (466.5.d) et
+      la fermeture d'un Non-Combat Showdown (348.2.a.1). **La partie a enfin une seconde source de
+      points**, et un scénario rejouable en produit un.
 
-      **La task-06 tranche 1 a livré la moitié amont** (le Move, les unités à un Battlefield, le
-      Contested nommé) sans toucher au Scoring : Conquer suppose d'*établir le contrôle*, ce que
-      seule la Resolution d'un Combat fait (466.5), donc il appartient à la tranche 2 avec la garde
-      470. Une conséquence à connaître : **le Hold a cessé d'être gratuit.** La 323.6 étant écrite,
-      un battlefield contrôlé sans unité le perd au Cleanup suivant (190.4.c) — donc tenir un
-      battlefield demande désormais d'y **laisser une garnison**, et trois tests dont le montage
-      supposait le contraire ont dû poser des unités.
+      **La garde 470 a exactement la forme que cette entrée avait nommée** — « un ensemble des
+      battlefields déjà scorés ce tour **sur `Boardgame`** » —, clefée par **Battlefield et non par
+      joueur**, ce que la règle écrit (« *once per Battlefield per turn* ») et qui est observable :
+      un Conquer sur un battlefield que l'adversaire a Held plus tôt dans le tour est barré lui
+      aussi. Elle se vide dans `advanceToNextTurn()`, seul endroit du moteur qui sache qu'un tour
+      finit.
+
+      **La 471.1.b est écrite avec elle**, parce que l'ignorer ferait gagner des parties qui ne
+      devraient pas l'être : un Conquer qui amènerait au Victory Score exige d'avoir scoré **tous**
+      les battlefields ce tour. Ce qui manque de cette règle est la *compensation* (« that player
+      draws a card instead »), qui demande `TurnDraw` et son Burn Out — le point est correctement
+      refusé, la pioche non, et c'est écrit dans `CombatProcess::conquer()`.
+
+      **Le Hold a cessé d'être gratuit**, et c'est la conséquence la plus visible de la tranche 1 :
+      la 323.6 étant écrite, un battlefield contrôlé sans unité le perd au Cleanup suivant (190.4.c).
+      Tenir un battlefield demande désormais d'y **laisser une garnison**, et trois tests dont le
+      montage supposait le contraire ont dû poser des unités.
 - [x] Priorité et chaîne (309-313, 325-331) — **le modèle d'état, et `awaitedSeat()` avec lui**.
       Le changement annoncé ici est fait et il a bien été un changement de *lecture* :
       `Chain → Priority → tâche du tour`, dans cet ordre, au lieu de « rend le joueur actif parce
@@ -1010,9 +1043,13 @@ complet et que personne ne saurait plus où les déclenchements doivent aller.
         :rb_rune_rainbow: en `alternateCost {power: 1, domain: null}`, où `null` ne distingue pas
         « n'importe quel domaine » (Universal, 163.2.b) d'un domaine non dit. **À connaître avant
         d'étendre `EffectExecutor`**, pas après : une résolution devra pouvoir suspendre.
-      - **340.2.a** — le Focus passe au joueur suivant si la résolution a lieu pendant un Showdown
-        (task-06). Le Focus n'a aucun producteur tant que la 313.5 fait de tout état un Neutral
-        State.
+      - **340.2.a** — le Focus passe au joueur suivant si la résolution a lieu pendant un Showdown.
+        **Le Focus a désormais son producteur** (task-06 : 345/464.2.d, `Boardgame::grantFocus()`
+        n'est plus refusé par la 313.5), donc l'obstacle a changé de nature : ce qui manque est un
+        item de Chain qui résolve **pendant** un Showdown, ce qui suppose qu'on y joue une carte —
+        et aucune carte exécutable du corpus ne porte `[Action]`. La 346.1 est la subtilité à ne pas
+        perdre le jour où ce sera possible : le Focus **ne passe pas** si la Chain s'est ouverte sur
+        un déclenchement ou une capacité `[Add]`, et elle nomme la Combat Chain comme exemple.
       - **`PASS_PRIORITY` dans `session_decisions`** — **atteint depuis la task-04**, exactement
         comme annoncé : le premier sort jouable ouvre l'étape Execute (359.3.c), et chaque passe
         s'y consigne — `decided_by` vaut `pass_always` pour un siège CPU, et rien pour un humain,
@@ -1057,12 +1094,29 @@ répète, donc l'ordre est déjà juste — ce qui manque est ce qu'elles consta
 
 | 323 | Ce qu'elle ferait | Ce qui la débloque |
 |---|---|---|
-| 323.2 | assigner/retirer les désignations Attacker et Defender | le Combat (tranche 2) |
+| ~~323.2~~ | **écrite (tranche 2)** — et elle est le **seul écrivain** des désignations d'unités, ce que la 464.2.c.3.a impose | — |
 | ~~323.6~~ | **écrite (tranche 1)** — perdre le contrôle d'un battlefield qu'aucune Unit n'occupe (190.4.c) | — |
 | ~~323.8 / 323.9 / 323.10~~ | **dérivées (tranche 1)** — `Battlefield::showdownIsStaged()` / `combatIsStaged()` | — |
 | ~~323.11~~ | **écrite (tranche 1)**, avec le rebond de la 323.11.a | — |
-| 323.12 / 323.13 | le Turn Player **choisit** où un Showdown ou un Combat commence | un producteur pour `AwaitingKind::Showdown` (tranche 2) |
-| 323.14 | un Showdown devient un Combat Showdown | l'état `Showdown Open`, que la 313.5 rend inatteignable (tranche 2) |
+| 323.12 / 323.13 | **vides, et elles doivent le rester (tranche 2)** — voir ci-dessous | — |
+| ~~323.14~~ | **écrite (tranche 2)** — un Showdown devient un Combat Showdown. Inatteignable aujourd'hui (144.1.c interdit le Move pendant un Showdown, et rien d'autre ne déplace) et écrite quand même : trois lignes, contre un Combat qui refuserait de commencer le jour où un effet déplacera une unité | — |
+
+**Les 323.12 et 323.13 restent vides, et c'est le contrat de la task-05 tenu à la lettre.** Elles
+étaient annoncées comme « les premières sous-étapes qui DEMANDERONT quelque chose » ; elles ne
+demandent rien, parce qu'elles n'ont pas à le faire — la condition entière (Neutral Open, aucun
+Showdown en cours, un Battlefield Staged) est **dérivable du plateau**, donc
+`CombatProcess::outstanding()` la lit et le Cleanup n'appelle personne. C'est la même mécanique que
+`TurnTaskId::MainRunePool`, dont l'Outstandingness est un fait du plateau et non une position.
+
+**Et c'est ce qui a évité un cycle**, ce qui n'était pas prévu : `CombatProcess` a besoin du
+`Cleanup` (466.1 invoque un Combat Special Cleanup) ; un `Cleanup` qui l'aurait appelé en retour
+aurait fait se tenir les deux. Le contrat « un Cleanup ne décide rien » a donc une seconde
+justification, structurelle celle-là.
+
+**Le choix de la 323.12/323.13 n'a pas de producteur, et pour une raison de plateau** : plusieurs
+Battlefields Staged simultanément demanderaient deux Moves dans le même tour, or un siège n'en fait
+qu'un (144.3, le Move simultané, est écarté). Un seul candidat ne laisse aucune alternative, donc le
+moteur ouvre sans insérer de pas — même arbitrage que la 444 à solution unique.
 
 **Ce que la tranche 1 de la task-06 a débloqué, et comment** (2026-08-15) : `Battlefield::$units`,
 la Location que la 141.1.a.1 décrit depuis toujours et qu'aucune zone ne portait (snapshot **1.12**),

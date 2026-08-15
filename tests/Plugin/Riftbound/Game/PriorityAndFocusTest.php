@@ -84,14 +84,17 @@ final class PriorityAndFocusTest extends TestCase
      *
      * Tenue deux fois parce que l'information vit sur le plateau : en écriture on refuse
      * d'accorder un Focus qu'aucun état ne permet, en lecture on n'en rendrait aucun de toute
-     * façon. Ce moteur n'ayant ni Showdown ni Combat (308.2), les deux moitiés valent pour
-     * **tous** les états qu'il sait atteindre — ce que la seconde assertion vérifie plutôt que de
-     * le supposer.
+     * façon.
+     *
+     * **Le Focus a un producteur depuis la task-06** (un Showdown ouvert, 345/464.2.d), donc cette
+     * loi cesse d'être vraie par vacuité et devient une vraie garde : elle sépare deux états que le
+     * moteur atteint tous les deux. C'est l'état par défaut d'un tour qui est éprouvé ici — hors
+     * Showdown, personne n'a le Focus et en accorder un est refusé.
      */
     public function test_nobody_has_focus_in_a_neutral_state(): void
     {
         $game = $this->game();
-        self::assertTrue($game->turnState()->isNeutral(), 'rule 308.2 — ce moteur n’a ni Showdown ni Combat');
+        self::assertTrue($game->turnState()->isNeutral(), 'rule 308.2 — aucun Showdown en cours');
 
         self::assertNull($game->focusIndex(), 'rule 313.5');
 
@@ -99,12 +102,21 @@ final class PriorityAndFocusTest extends TestCase
         $game->grantFocus(0);
     }
 
-    /** Et le corollaire : les seuls états atteignables sont Neutral, donc le Focus n'a aucun producteur. */
-    public function test_every_reachable_state_is_neutral(): void
+    /**
+     * **Le corollaire a changé de sens avec la task-06** : les quatre états de la 310 sont
+     * atteignables, donc le Focus a bel et bien un producteur.
+     *
+     * L'assertion garde sa raison d'être, retournée : elle disait « aucun état Showdown n'est
+     * atteignable, donc la loi 4 est vraie par vacuité » ; elle dit maintenant que les deux
+     * familles coexistent, ce qui est ce qui rend la loi 4 **testable** plutôt que vide.
+     */
+    public function test_both_families_of_state_are_now_reachable(): void
     {
-        foreach (TurnState::producers() as $state) {
-            self::assertTrue($state->isNeutral(), sprintf('%s devrait être Neutral', $state->value));
-        }
+        $reachable = TurnState::producers();
+
+        self::assertSame(TurnState::cases(), $reachable, 'les quatre états de la 310 ont un producteur');
+        self::assertNotEmpty(array_filter($reachable, static fn (TurnState $s): bool => $s->isNeutral()));
+        self::assertNotEmpty(array_filter($reachable, static fn (TurnState $s): bool => !$s->isNeutral()));
     }
 
     /**

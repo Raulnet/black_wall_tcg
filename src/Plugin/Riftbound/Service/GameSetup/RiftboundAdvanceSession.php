@@ -12,10 +12,14 @@ use App\Core\Session\RecordedDecision;
 use App\Core\Session\Service\SessionDecisionRecorder;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Combat\CombatProcess;
+use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
 use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy;
+use App\Plugin\Riftbound\Game\Decision\Showdown\PassFocusAlwaysPolicy;
+use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicy;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
@@ -87,8 +91,10 @@ final readonly class RiftboundAdvanceSession
         private RiftboundPaymentActions $paymentActions,
         private RiftboundPlayCardAction $playCard,
         private RiftboundTriggerDetector $triggers,
+        private CombatProcess $combat,
         private PaymentPolicy $paymentPolicy = new MostRunesReadyPolicy(),
         private ReactionPolicy $reactionPolicy = new PassAlwaysPolicy(),
+        private ShowdownPolicy $showdownPolicy = new PassFocusAlwaysPolicy(),
     ) {
     }
 
@@ -126,6 +132,15 @@ final readonly class RiftboundAdvanceSession
             return $this->resolveChain($session, $board);
         }
 
+        // 335 — un Showdown ou un Combat en cours **gèle le tour**, donc ses Steps sont lus avant
+        // les tâches de la phase (et `RiftboundTurnEngine::outstanding()` rend `null` tant qu'il y
+        // en a un). Même place et même raison que les deux branches de Chain juste au-dessus : ce
+        // qui a le sol passe avant ce qui l'attend.
+        $combatTask = $this->combat->outstanding($board);
+        if ($combatTask !== null) {
+            return $this->combatStep($session, $board, $combatTask);
+        }
+
         $task = $this->engine->outstanding($board);
         if ($task !== null) {
             return $this->task($session, $board, $task);
@@ -153,6 +168,9 @@ final readonly class RiftboundAdvanceSession
         return match (true) {
             $board->chain()->oldestPending() !== null => $this->payCard($session, $board, $awaited),
             !$board->chainIsEmpty() => $this->passReaction($session, $board, $awaited),
+            // 347.2 — la fenêtre du Showdown, lue après la Chain pour la raison que la projection
+            // donne : un Showdown Closed (310.4) est d'abord une fenêtre de Reactions.
+            $board->showdown() !== null => $this->passFocus($session, $board, $awaited),
             default => $this->pass($session, $board, $awaited),
         };
     }
@@ -240,6 +258,74 @@ final readonly class RiftboundAdvanceSession
      * dire — « il pouvait répondre et n'a pas répondu » se lit, là où une liste à un élément faisait
      * passer une limite du moteur pour une absence d'option.
      */
+    /**
+     * **463-466 — un Step de Combat**, que personne n'a demandé.
+     *
+     * Aucune ligne de journal, comme toute tâche imposée : ouvrir un Combat, assigner des dégâts et
+     * résoudre ne sont des décisions de personne (465.1, 466.2 : « *the following Tasks become
+     * Outstanding* »). Ce qui EST une décision — passer le Focus — a son propre chemin ci-dessous et
+     * sa propre ligne.
+     */
+    private function combatStep(GameSession $session, Boardgame $board, CombatTaskId $task): AdvancedStep
+    {
+        $phase = $board->currentPhase();
+        $step = $board->currentStep();
+        $detail = $this->combat->perform($board, $task);
+
+        $snapshot = $this->writer->write($session, $board);
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $task->value,
+            kind: self::TASK_KIND,
+            rule: $task->rule(),
+            seatIndex: $board->turnPlayerIndex(),
+            detail: ['phase' => $phase->value, 'step' => $step?->value, ...$detail],
+        );
+    }
+
+    /**
+     * **347.2 — un siège CPU passe le Focus**, la moitié « répondeur » de l'attente `showdown`.
+     *
+     * Le pendant exact de `passReaction()` pour l'autre fenêtre, et il est écrit dans le même commit
+     * que l'offre humaine pour la raison du contrat des deux moitiés : sans lui, la première partie
+     * CPU qui ouvrirait un Showdown ne se terminerait jamais.
+     */
+    private function passFocus(GameSession $session, Boardgame $board, int $seat): AdvancedStep
+    {
+        $alternatives = $this->seatOffer->showdownActions($this->seatOffer->of($board, $seat));
+        $phase = $board->currentPhase();
+        $step = $board->currentStep();
+
+        $this->combat->passFocus($board, $seat);
+
+        $snapshot = $this->writer->write($session, $board);
+        $detail = ['phase' => $phase->value, 'step' => $step?->value];
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Showdown->value,
+            rule: '347.2',
+            actionId: RiftboundTurnActions::PASS_FOCUS,
+            decidedBy: $this->showdownPolicy->name(),
+            alternatives: $alternatives,
+            detail: $detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: RiftboundTurnActions::PASS_FOCUS,
+            kind: AwaitingKind::Showdown->value,
+            rule: '347.2',
+            seatIndex: $seat,
+            decidedBy: $this->showdownPolicy->name(),
+            detail: $detail,
+        );
+    }
+
     private function passReaction(GameSession $session, Boardgame $board, int $seat): AdvancedStep
     {
         $alternatives = $this->seatOffer->reactionActions($this->seatOffer->of($board, $seat));
