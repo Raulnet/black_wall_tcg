@@ -2775,3 +2775,20 @@ graphe biparti (fournisseurs → clefs → écouteurs) — la vue naît sur ces 
 des coûts d'arêtes, des requêtes de contexte et des cycles quand `CardKnowledge` les dérive.
 Réintroduire une bibliothèque par CDN reste une décision à confirmer au moment de l'écrire
 (`.agent/frontend.md` : les deux balises + hashes, comme Bootstrap).
+
+### 14.5 — Les performances sur le graphe (demande Raulnet, 2026-08-16)
+
+Pour que la prise de décision puisse comparer des chemins, les nœuds et les arêtes du graphe
+de 14.3 portent leur **bilan en termes de jeu** : `+X Might`, `+N pioche`, `+/-N trash`,
+`+Energy/Power`, kills, tokens… — les FAITS que le texte de la carte affirme, extraits via le
+vocabulaire fermé des effets, jamais des valeurs d'appréciation. La frontière est celle de
+`.agent/ai.md` : le graphe dit *ce que le chemin produit*, la couche IA (`HeuristicWeight`,
+réglée contre un taux de victoire mesuré) dira *ce que ça vaut* — aucun poids ne s'écrit dans
+le graphe.
+
+Trois points d'appui existants : le champ `yield` (`gains`/`costs`/`unpriced`) que `ChainYield`
+calcule déjà au niveau des appariements de l'étape 12 — la graine de ce bilan, à porter à la
+maille du nœud/arête ; la catégorie **`unpriced`**, qui reste la forme honnête quand le CardAst
+ne type pas un montant (on nomme le trou, on n'invente pas un chiffre) ; et le bilan ≥ 0 des
+cycles `infinite` de 14.3, qui EST une somme de ces mêmes deltas — 14.5 est donc un prérequis
+de la marque `infinite`, pas un supplément.
