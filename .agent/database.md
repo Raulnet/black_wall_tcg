@@ -301,6 +301,39 @@ Format minimal du state :
 ```
 Les champs additionnels sont définis par chaque plugin (pile Magic, chaîne F&B...).
 
+### Un retour arrière AJOUTE un état — `rolled_back_from`
+
+La vue de partie sait reprendre une partie plus tôt (`POST /api/sessions/{id}/rollback`), et
+l'immuabilité d'un snapshot n'y a pas cédé d'un pouce : « revenir au début du tour 4 » écrit un
+**28e état** dont le contenu est la copie du quatrième, et `game_snapshots.rolled_back_from` porte le
+rang recopié. Rien n'est supprimé — c'est la décision task-08 (« ne rien élaguer ») appliquée au geste
+qui la mettait le plus en tension.
+
+**La colonne est ici et pas dans `session_decisions`**, et ce n'est pas un choix de rangement. Un
+retour arrière n'est la décision d'aucun **siège** : `alternatives` serait vide, `seat_index`
+désignerait quelqu'un qui n'a rien choisi, et `controller` mentirait dans une partie CPU contre CPU —
+exactement les trois raisons pour lesquelles cette table refuse déjà les tâches imposées. Ce n'est
+pas non plus un fait du **jeu** : aucune règle ne le produit, donc il n'a rien à faire dans `state`,
+que le Core ne doit ni lire ni écrire. Reste ce qu'il est réellement — la **provenance** d'un état, de
+la même nature que `sequence`, `turn_number` et `schema_version` : une colonne que le Core possède
+sans ouvrir le payload.
+
+Et ça garde vraie la phrase dont tout le reste dépend, « la suite des snapshots EST le flux » : le
+retour est un état de plus dans la même suite, et la colonne en est l'étiquette plutôt qu'une seconde
+structure posée à côté.
+
+**Un entier et non une clef étrangère**, comme `session_decisions.sequence` : c'est le **rang** que
+`?sequence=N` manipule, et un retour doit rester lisible même si l'état qu'il cite disparaissait un
+jour. Nullable et rétroactivement nulle — aucun état écrit avant n'en recopie un autre, rien ne
+pouvait le faire.
+
+**Ce qui vit hors du snapshot doit suivre**, et c'est la seule vraie difficulté du geste : le
+`status` de la session et son `winner_index` ne sont pas dans le payload. Deux transitions de retour
+(`rewind_to_setup`, `rewind_to_play`) les réalignent sur l'état repris, gardées par les mêmes
+questions que `begin_play` et `conclude` lues à l'envers ; `winner_index` s'efface avec le statut.
+Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un plateau qui attend la
+117 — et `canBeginPlay()` répondrait non pour toujours.
+
 ### Le contrat de Riftbound est versionné, et sa version se lit dans le payload
 
 `Boardgame::SCHEMA_VERSION` accompagne chaque snapshot, et **une lecture ancienne reste une lecture

@@ -106,6 +106,8 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/sessions/{id}/state`             | GET     | État d'une partie (**écrite**)     |
 | `/api/sessions/{id}/action`            | POST    | Rejouer une action légale (**écrite**) |
 | `/api/sessions/{id}/advance`           | POST    | **Un** pas du moteur (**écrite**)  |
+| `/api/sessions/{id}/rollback`          | GET     | Points de reprise (**écrite**)     |
+| `/api/sessions/{id}/rollback`          | POST    | Reprendre plus tôt (**écrite**)    |
 | `/api/sessions/{id}/journal`           | GET     | Journal des décisions (**écrite**) |
 | `/api/rules/{gameSlug}/{index}`       | GET     | Une règle depuis son numéro        |
 | `/api/decks/{id}/chains`              | GET     | Chaînes d'un deck (**écrite**)     |
@@ -185,6 +187,53 @@ pourrait dérouler autrement.
 La projection et l'action passent par `GameSessionPlayInterface`, troisième contrat de siège après
 `GameSessionSetupInterface` (monter) et `GameSessionLifecycleInterface` (franchir) — même
 frontière à chaque fois : le Core porte le transport, le plugin porte la règle.
+
+`/api/sessions/{id}/rollback` **reprend la partie depuis un état antérieur**, et c'est la
+contrepartie écrite du `?sequence=N` ci-dessus : « reprendre depuis un état » commençait par pouvoir
+en lire un, et cette route est la suite. C'est un outil de **mise au point** — repasser au même
+endroit avec la même main pour observer un déclenchement — assumé comme tel plutôt que caché.
+
+**Il n'efface rien, il ajoute**, et c'est la seule chose à retenir si on n'en retient qu'une.
+L'immuabilité d'un snapshot est absolue (`.agent/database.md`, décision task-08 « ne rien
+élaguer »), donc « revenir au début du tour 4 » n'est pas une suppression des états 5 à 27 : c'est un
+**28e état** dont le contenu est la copie du quatrième, et `game_snapshots.rolled_back_from` en est
+l'étiquette. Trois conséquences, toutes vérifiées par un test :
+
+- les pas « annulés » restent lisibles par `?sequence=N`, et le journal des décisions qui les cite
+  continue de pointer sur des états qui existent ;
+- le retour est **dans le flux**, donc un replay le rejouera comme il rejoue le reste — il n'y a pas
+  une histoire officielle et une histoire réelle, ce qui est exactement ce que §12.12 refuse ;
+- rejouer les mêmes gestes après un retour redonne **les mêmes tirages** : `randomizerFor()` dérive
+  son flux de `(graine, opération, occurrence)` et le compteur d'occurrences voyage *dans* le
+  payload, donc un état recopié reprend son hasard là où il l'avait laissé. C'est ce qui rend l'outil
+  utile plutôt que curieux — un retour qui redistribuerait les cartes ne servirait qu'à observer un
+  autre défaut.
+
+**Deux verbes sur une route, deux questions du même geste.** Le `GET` rend les points de reprise —
+le premier état de chaque tour, dérivé d'un `GROUP BY` sur `turn_number`, l'état courant exclu — et
+il est **public** comme toute lecture de partie : des rangs et des numéros de tour, jamais une carte.
+Le `POST` prend `{seq, target}` et écrit, donc il exige un compte et un siège, avec l'exception de
+`/advance` mot pour mot — une partie sans siège humain reste manipulable, et c'est justement celle
+qu'on met au point. `seq` périmé → `409`, cible inexistante → `404 NO_SNAPSHOT` (le même code que
+`?sequence=N`, parce que c'est le même refus), cible qui n'est pas antérieure → `409
+ALREADY_AT_TARGET` plutôt qu'un jumeau du dernier état écrit pour rien.
+
+**Elle ne traverse aucun plugin — sauf pour la projection qu'elle rend**, et ce n'est pas une
+économie mais un fait qui vaut d'être lu : recopier un état ne demande **aucune règle de jeu**,
+puisqu'un snapshot est complet par contrat. C'est la première fois que cette propriété est
+réellement éprouvée. Décider du statut qui en découle n'en demande pas davantage : le workflow pose
+déjà les deux questions au plugin, et `GameSessionLifecycle::rewind()` obtient la réponse sans
+qu'aucune méthode d'interface soit ajoutée. **Un second jeu aura le retour arrière sans écrire une
+ligne.**
+
+**Le statut suit l'état repris, et il ne pouvait pas ne pas le suivre.** Deux transitions de retour
+ont été ajoutées à `config/packages/workflow.yaml` (`rewind_to_setup`, `rewind_to_play`), gardées par
+les **mêmes** questions que `begin_play` et `conclude` lues à l'envers. Sans elles, revenir avant le
+Mulligan laisserait une session `in_progress` — ou `finished` — par-dessus un plateau qui attend la
+117 : `canBeginPlay()` répondrait non pour toujours et la partie serait morte debout. `winnerIndex`
+tombe avec le statut, sinon une partie rouverte afficherait un gagnant sur un plateau où personne n'a
+gagné. Elles ne vont **que** vers l'arrière : `begin_play` et `conclude` gardent le monopole des
+règles 118 et 472, ce qui évite une seconde façon de gagner.
 
 `GET /api/sessions/{id}/journal` est l'exception qui confirme la règle : il **ne traverse aucun
 plugin**. Une décision consignée n'est que des identifiants opaques et du JSON (`session_decisions`,

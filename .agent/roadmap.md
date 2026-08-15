@@ -158,6 +158,15 @@ reprendre plutôt qu'avoir à la redécouvrir.
 > Le renommage `in_progress` → `playing` que la maquette propose est **refusé**, pas écarté : il
 > casserait les lignes existantes et l'index `(game_id, status)` pour un synonyme.
 
+> **La machine a QUATRE transitions et non deux depuis le 2026-08-15**, et l'ajout n'a pas ouvert de
+> place : `rewind_to_setup` et `rewind_to_play` ramènent une partie sur le statut qu'un **état
+> repris** implique (`POST /api/sessions/{id}/rollback`). Elles ne vont que vers l'arrière —
+> `begin_play` et `conclude` gardent le monopole des règles 118 et 472, sans quoi il existerait une
+> seconde façon de gagner — et elles sont gardées par les **mêmes** questions que ces deux-là, lues à
+> l'envers : « ce qui bloque la 118 » *est* la définition d'un état de montage. Le retour arrière
+> n'ajoute donc **aucune** méthode à `GameSessionLifecycleInterface`, et un second jeu l'aura sans
+> écrire une ligne — ce qui est le premier geste de partie dont on puisse le dire.
+
 ### Contrat d'état pour le front (`awaiting.kind`, §12.12)
 
 Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche d'inventer un dixième
@@ -1018,6 +1027,22 @@ chose et se lirait comme un état.
       À remonter au design avec la marque positive ci-dessus, et **avant** que le plateau ne
       reprenne : un joueur à qui l'on demande de viser sans lui montrer quoi est bloqué, là où les
       manques précédents ne coûtaient que de la lisibilité.
+
+      <a id="colonne-outils"></a>
+      **Un COMPOSANT entier est neuf et à remonter — la colonne d'outils du plateau (2026-08-15).**
+      Le thème ne connaît qu'une colonne de chrome dans le cadre 16/9, la piste de score
+      (`.rb-bd__rail`, section 27), et n'a **rien** pour les commandes qui agissent sur la *partie*
+      plutôt que sur le *jeu* — reprendre plus tôt aujourd'hui, ce qui s'y ajoutera demain.
+      `public/css/rb-bd-tools.css` la porte en attendant, et n'est chargé que par la vue de partie :
+      la seule règle qui touche au thème est le gabarit de grille de `.rb-bd`, et la poser dans
+      `app.css` donnerait une troisième piste à tout plateau rendu ailleurs.
+
+      **La géométrie demandée est tenue, et son coût est nommé** : hauteur de la piste de score
+      (une piste de grille s'étire sur tout le cadre), largeur `calc(var(--bd-rail) / 2)` — dérivée
+      du rail plutôt que recopiée. Ce qui ne se devine pas : `--bd-w` dérive de `--bd-h`, donc le
+      cadre garde ses dimensions et la place vient de l'**aire de jeu**, qui perd ~3 % de largeur
+      (28 px à `--bd-h: 900`). L'alternative — poser la colonne hors du cadre — aurait décentré le
+      plateau et cassé le seul invariant du composant.
 
       **Le plateau entier atténué n'est pas le défaut que cette entrée craignait**, et la task-12 a
       rendu le cas plus rare encore. La fenêtre de Reactions offre désormais les **deux** gestes de
