@@ -6,6 +6,7 @@ namespace App\Tests\Controller;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Entity\DeckCard;
+use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -102,6 +103,78 @@ final class DeckAnalysePageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(0, $this->storedAnalyses());
+    }
+
+    /**
+     * **La section « Chaînes » ne dépend pas de l'analyse stockée**, et ce test le prouve sur le
+     * deck qui n'en a aucune.
+     *
+     * Une chaîne se dérive de la liste et de l'index d'interactions ; la rattacher au bloc
+     * `page` l'aurait rendue invisible sur un deck qu'on vient de créer, c'est-à-dire au moment
+     * précis où l'on regarde ce qu'il porte. La coque est vide à dessein — le JS la remplit
+     * depuis l'API, qui est ce que `DeckChainsControllerTest` éprouve.
+     */
+    public function test_the_chains_section_is_served_even_without_a_stored_analysis(): void
+    {
+        $client = $this->clientWithDeck();
+
+        $crawler = $client->request('GET', sprintf('/decks/%d/analyse', $this->deckId));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('#chaines[data-chains-url]'));
+        self::assertStringContainsString(
+            sprintf('/api/decks/%d/chains', $this->deckId),
+            (string) $crawler->filter('#chaines')->attr('data-chains-url'),
+        );
+
+        // Le nom juste, et pas l'autre : les combos n'ont aucun producteur, et donner à une
+        // chaîne le nom d'un combo serait un nom faux.
+        $title = $crawler->filter('#chaines .rb-hud-title')->text();
+        self::assertStringContainsString('Chaînes', $title);
+        self::assertStringNotContainsStringIgnoringCase('combos', $title);
+
+        // La coque est vide par construction : sans son module, la section resterait au message
+        // de chargement. Les deux vont ensemble ou aucune des deux ne sert.
+        self::assertCount(1, $crawler->filter('script[type="module"][src="/js/deck-chains.js"]'));
+    }
+
+    /**
+     * **Un jeu « règlement seul » n'obtient pas une section vide**, il n'en obtient aucune.
+     *
+     * Magic et Cyberpunk n'ont ni corpus ni index d'interactions (`.agent/plugin.md`). Une
+     * section rendue vide se lirait « ce deck n'a aucune chaîne », qui est une réponse d'étude
+     * et non l'absence de la capacité — et le JS irait chercher une route qui répond `404`.
+     */
+    public function test_a_game_that_derives_no_chain_gets_no_section_at_all(): void
+    {
+        $client = static::createClient();
+        // Le type est resserré ici plutôt que laissé à `object` : sans cette ligne, PHPStan
+        // ajoute cinq entrées au baseline gelé, qui ne doit grandir que pour une vraie dette.
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+
+        $game = new Game();
+        $game->setName('Magic (analyse page test)');
+        $game->setSlug('magic-analyse-page-test');
+        $entityManager->persist($game);
+
+        $deck = new Deck();
+        $deck->setName('Analyse page foreign '.uniqid());
+        $deck->setGame($game);
+        $entityManager->persist($deck);
+        $entityManager->flush();
+        $this->deckId = (int) $deck->getId();
+
+        $crawler = $client->request('GET', sprintf('/decks/%d/analyse', $this->deckId));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#chaines'));
+
+        $entityManager->createQuery('DELETE FROM App\Core\Deck\Entity\Deck d WHERE d.id = :deck')
+            ->setParameter('deck', $this->deckId)->execute();
+        $entityManager->createQuery('DELETE FROM App\Core\Game\Entity\Game g WHERE g.id = :game')
+            ->setParameter('game', $game->getId())->execute();
+        $this->deckId = null;
     }
 
     private function storedAnalyses(): int

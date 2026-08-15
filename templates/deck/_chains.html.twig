@@ -1,0 +1,39 @@
+{#
+    Les chaînes du deck — quelles cartes de la liste s'enchaînent, et laquelle son plan retient.
+
+    Trois règles commandent ce gabarit, et aucune n'est négociable :
+
+    1. **« Chaînes », jamais « Combos ».** Une chaîne est un appariement constaté entre deux
+       extrémités ; un combo est un cycle à bilan de ressources, que `card_combos` modélise et
+       que **rien ne produit encore**. Donner à l'une le nom de l'autre serait un nom faux, et
+       la note du bandeau le dit plutôt que de laisser deviner.
+    2. **Aucun classement, aucune couleur de valeur.** Les colonnes ne se somment pas et ne se
+       classent pas — un score de synergie est le troisième interdit du dossier d'analyse. Les
+       lignes gardent l'ordre de la source, et la seule ligne distinguée est celle que le PLAN
+       retient : ce n'est pas un jugement, c'est une identité.
+    3. **La légende est visible, jamais dans une infobulle.** Les trois marques (`*`, « hors
+       main », « un seul bout ») sont ce qui empêche de mal lire un chiffre ; les cacher
+       derrière un survol les rendrait facultatives, et elles ne le sont pas. C'est la légende
+       que `riftbound:playbook:derive --candidates` imprime, mot pour mot.
+
+    Coque vide à dessein : tout est chargé par `/js/deck-chains.js` depuis
+    `GET /api/decks/{id}/chains`. Le serveur calcule — y compris la résolution des NOMS de
+    cartes, que le navigateur n'a aucun moyen de faire.
+#}
+<section id="chaines" class="mb-5" data-chains-url="{{ path('api_deck_chains_show', { id: deck.id }) }}">
+    <div class="rb-hud-title">
+        Chaînes
+        <span class="rb-num rb-kpi__pop" data-chains-count>—</span>
+    </div>
+
+    <p class="rb-kpi__note">
+        Une <strong>chaîne</strong> est un appariement constaté entre deux extrémités : une carte
+        produit ce qu'une autre attend. Ce n'est pas un <em>combo</em> — un cycle à bilan de
+        ressources — qui arrivera avec la couche <code>CardKnowledge</code> et n'a aujourd'hui
+        aucun producteur. Les colonnes ci-dessous <strong>ne se somment ni ne se classent</strong>.
+    </p>
+
+    <div data-chains-body>
+        <p class="rb-kpi__note mb-0" data-chains-loading>Chargement des chaînes…</p>
+    </div>
+</section>

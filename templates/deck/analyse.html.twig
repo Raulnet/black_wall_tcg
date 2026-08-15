@@ -125,5 +125,20 @@
                 </div>
             </div>
         {% endif %}
+
+        {#
+            Hors du `if page`, et hors de la colonne : une chaîne se dérive de la LISTE et de
+            l'index d'interactions, jamais de l'analyse stockée — un deck qu'on vient de créer
+            a donc déjà ses chaînes. Pleine largeur parce que la table des candidates porte huit
+            colonnes, que la colonne de 9/12 couperait.
+        #}
+        {% if hasChains %}
+            {{ include('deck/_chains.html.twig', { deck: deck }) }}
+        {% endif %}
     </main>
+{% endblock %}
+
+{% block javascripts %}
+    {# Modules ES natifs : aucune chaîne de build dans ce projet (`.agent/frontend.md`). #}
+    <script type="module" src="/js/deck-chains.js"></script>
 {% endblock %}

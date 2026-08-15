@@ -9,6 +9,7 @@ use App\Core\Deck\Entity\Deck;
 use App\Core\Deck\Health\DeckAnalysisFreshness;
 use App\Core\Deck\Query\DeckAnalysisSummary;
 use App\Core\Deck\Query\DeckListFilter;
+use App\Core\Deck\Service\DeckChainsService;
 use App\Core\Game\Context\CurrentGame;
 use App\Core\Game\Entity\Classification;
 use App\Plugin\Riftbound\Query\Kpi\RiftboundKpiPage;
@@ -247,6 +248,13 @@ final class DeckController extends AbstractController
      *
      * Jamais analysé n'est pas une erreur mais l'état d'un deck qu'on vient de créer : le
      * gabarit affiche la commande à lancer, comme §14.3 l'impose pour un artefact absent.
+     *
+     * <a id="chaines"></a>
+     * **La section « Chaînes » ne dépend pas de cette analyse stockée**, et c'est pourquoi elle
+     * est rendue même sans elle : une chaîne se dérive de la liste et de l'index d'interactions,
+     * pas des vingt-sept KPI. Le gabarit ne reçoit qu'un booléen — un jeu « règlement seul » n'a
+     * ni corpus ni index, donc la section n'est pas rendue du tout plutôt que rendue vide, ce qui
+     * se lirait comme un deck sans chaîne.
      */
     #[Route('/{id}/analyse', name: 'app_deck_analyse', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function analyse(
@@ -254,6 +262,7 @@ final class DeckController extends AbstractController
         DeckAnalyseRepository $analyseRepository,
         RiftboundKpiPage $page,
         CurrentGame $currentGame,
+        DeckChainsService $chains,
     ): Response {
         $analysis = $analyseRepository->findLatestByDeck($deck);
 
@@ -265,6 +274,7 @@ final class DeckController extends AbstractController
             // anciens et **marqués comme tels** valent mieux qu'un trou (§6.1).
             'stale' => $analysis !== null && $analysis->getDeckRevision() !== $deck->getRevision(),
             'page' => $analysis === null ? null : $page->build($analysis),
+            'hasChains' => $chains->supports($deck),
         ]);
     }
 }

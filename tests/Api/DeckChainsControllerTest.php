@@ -1,0 +1,282 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Api;
+
+use App\Core\Deck\Entity\Deck;
+use App\Core\Deck\Entity\DeckCard;
+use App\Core\Game\Entity\Game;
+use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Repository\GameRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * Les chaînes d'un deck, servies à l'écran d'analyse — et les trois réponses qui ne se
+ * confondent pas : un plan, une liste sans plan, et un jeu qui ne dérive rien.
+ *
+ * <a id="zed-lex"></a>
+ * **Le deck de l'épreuve porte le nom d'un deck du corpus, et c'est le mécanisme qu'on teste.**
+ * Un playbook se retrouve par le slug dérivé du **nom** du deck (rien ne stocke ce slug), donc une
+ * liste nommée `Zed Lex 1` charge `zed_lex_1.playbook.json` — le fichier que
+ * `riftbound:playbook:derive` a écrit et que git suit. Les cinq cartes ci-dessous sont exactement
+ * les deux extrémités que ce playbook nomme, ce qui fait de ce test la vérification que l'écran
+ * retrouve le plan dérivé plutôt qu'un plan qu'il se serait fabriqué.
+ *
+ * Voir `CardCatalogControllerTest` pour la base de test et `make db-test`.
+ */
+final class DeckChainsControllerTest extends WebTestCase
+{
+    /** Les fournisseurs de `event:move_completed` dans `zed_lex_1.playbook.json`. */
+    private const PROVIDERS = ['ogn-173-298', 'ogn-199-298'];
+
+    /** Ses consommateurs, dans le même fichier. */
+    private const CONSUMERS = ['ogn-185-298', 'sfd-130-221', 'ven-095-166'];
+
+    /** @var list<int> */
+    private array $deckIds = [];
+
+    private ?int $gameId = null;
+
+    /**
+     * Le gestionnaire d'entités, **typé** — `getContainer()->get()` rend `object`, et laisser le
+     * type se perdre ajouterait douze entrées au baseline PHPStan gelé, qui ne doit grandir que
+     * pour une vraie dette.
+     */
+    private function entityManager(): EntityManagerInterface
+    {
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+
+        return $entityManager;
+    }
+
+    protected function tearDown(): void
+    {
+        if (static::$kernel !== null) {
+            $entityManager = $this->entityManager();
+            foreach ($this->deckIds as $deckId) {
+                $entityManager->createQuery('DELETE FROM App\Core\Deck\Entity\DeckCard dc WHERE dc.deck = :deck')
+                    ->setParameter('deck', $deckId)->execute();
+                $entityManager->createQuery('DELETE FROM App\Core\Deck\Entity\Deck d WHERE d.id = :deck')
+                    ->setParameter('deck', $deckId)->execute();
+            }
+
+            if ($this->gameId !== null) {
+                $entityManager->createQuery('DELETE FROM App\Core\Game\Entity\Game g WHERE g.id = :game')
+                    ->setParameter('game', $this->gameId)->execute();
+            }
+        }
+
+        $this->deckIds = [];
+        $this->gameId = null;
+
+        parent::tearDown();
+    }
+
+    /**
+     * Le cas que Raulnet a demandé : **la liste des cartes enchaînables**, avec leurs noms.
+     *
+     * Les identifiants de corpus sont résolus côté serveur — c'est la seule couche qui ait la
+     * liste en base — et le plan retenu est celui du playbook dérivé, jamais une chaîne que cet
+     * écran aurait choisie.
+     */
+    public function test_a_deck_with_a_playbook_names_its_planned_chain_and_its_cards(): void
+    {
+        $client = $this->clientWithDeck('Zed Lex 1');
+
+        $data = $this->chains($client);
+
+        self::assertResponseIsSuccessful();
+        self::assertNull($data['planless']);
+        self::assertSame('event:move_completed', $data['plan']['key']);
+        self::assertSame('chain_distance:event:move_completed:d0', $data['plan']['criterion']);
+        self::assertTrue($data['plan']['carried']);
+
+        // Des NOMS, pas des identifiants : c'est la question posée, et l'identifiant reste à côté
+        // pour que rien ne se compare sur un libellé.
+        foreach ([...$data['plan']['providers'], ...$data['plan']['consumers']] as $card) {
+            self::assertNotNull($card['name'], sprintf('La carte %s n\'a pas été nommée.', $card['id']));
+            self::assertNotSame($card['id'], $card['name']);
+            self::assertGreaterThan(0, $card['quantity']);
+        }
+
+        self::assertSame(self::PROVIDERS, array_column($data['plan']['providers'], 'id'));
+        self::assertSame(self::CONSUMERS, array_column($data['plan']['consumers'], 'id'));
+    }
+
+    /**
+     * Les colonnes de la table `--candidates`, sous les mêmes noms que la commande.
+     *
+     * Le test s'accroche à la **structure** et non à une valeur : les chiffres sont mesurés
+     * ailleurs et re-mesurés par `riftbound:deck-analyse:remeasure`, les figer ici en ferait une
+     * seconde source de vérité.
+     */
+    public function test_every_candidate_carries_the_measured_columns_and_its_diagnostics(): void
+    {
+        $client = $this->clientWithDeck('Zed Lex 1');
+
+        $data = $this->chains($client);
+
+        self::assertNotEmpty($data['candidates']);
+        foreach ($data['candidates'] as $candidate) {
+            foreach ([
+                'key', 'nature', 'assemblyAtOpening', 'assemblyAnswersTheMulligan', 'providerCopies',
+                'consumerCopies', 'bottleneckCopies', 'ceiling', 'unplannableReason', 'providers',
+                'consumers',
+            ] as $column) {
+                self::assertArrayHasKey($column, $candidate);
+            }
+
+            self::assertContains(
+                $candidate['unplannableReason'],
+                [null, 'not_a_trigger_chain', 'out_of_hand', 'degenerate'],
+            );
+        }
+
+        self::assertSame(
+            \count($data['candidates']),
+            $data['counts']['plannable'] + $data['counts']['setAside'],
+        );
+    }
+
+    /**
+     * **Aucun score, aucun classement** — l'interdit de `ChainCandidate` se propage au payload.
+     *
+     * Le contrôle est le même que celui de `app:deck:position` : on vérifie l'**absence**, parce
+     * qu'un champ de score qui apparaîtrait un jour n'aurait rien pour le refuser.
+     */
+    public function test_the_payload_carries_no_score_and_no_rank(): void
+    {
+        $client = $this->clientWithDeck('Zed Lex 1');
+        $this->chains($client);
+
+        $body = (string) $client->getResponse()->getContent();
+
+        foreach (['score', 'rank', 'rating', 'severity', 'grade', 'best', 'recommended'] as $forbidden) {
+            self::assertStringNotContainsStringIgnoringCase(
+                sprintf('"%s"', $forbidden),
+                $body,
+                sprintf('Le payload porte un champ "%s" — un score de synergie est interdit.', $forbidden),
+            );
+        }
+    }
+
+    /**
+     * Un deck sans playbook rend ses candidates **et l'aveu**, jamais un plan par défaut.
+     *
+     * C'est le cas de 9 decks du corpus : aucune chaîne `trigger_enabling` ne fonde de plan, donc
+     * le dériveur n'écrit pas de fichier. Choisir ici « la meilleure » serait le verdict que tout
+     * ce chantier refuse.
+     */
+    public function test_a_deck_without_a_playbook_serves_its_candidates_and_admits_it(): void
+    {
+        $client = $this->clientWithDeck('Chains test ' . uniqid());
+
+        $data = $this->chains($client);
+
+        self::assertResponseIsSuccessful();
+        self::assertNull($data['plan']);
+        self::assertSame('no_playbook', $data['planless']);
+        self::assertNotEmpty($data['candidates']);
+    }
+
+    /** Un deck sans aucune chaîne est une réponse d'étude, pas une erreur. */
+    public function test_a_deck_without_any_chain_is_an_answer(): void
+    {
+        $client = $this->clientWithDeck('Chains empty ' . uniqid(), []);
+
+        $data = $this->chains($client);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $data['candidates']);
+        self::assertSame(0, $data['counts']['total']);
+        self::assertNull($data['plan']);
+    }
+
+    /**
+     * **Un jeu « règlement seul » ne casse pas la fiche**, et ne rend pas non plus une liste vide.
+     *
+     * Magic n'a ni corpus ni index d'interactions (`.agent/plugin.md`) : « ce jeu ne dérive pas de
+     * chaînes » et « ce deck n'en a aucune » sont deux réponses opposées, et les rendre
+     * identiques ferait lire la première comme la seconde. L'écran, lui, n'affiche pas la section.
+     */
+    public function test_a_game_that_derives_no_chain_is_refused_rather_than_served_empty(): void
+    {
+        $client = static::createClient();
+        $entityManager = $this->entityManager();
+
+        $game = new Game();
+        $game->setName('Magic (chains test)');
+        $game->setSlug('magic-chains-test');
+        $entityManager->persist($game);
+        $entityManager->flush();
+        $this->gameId = (int) $game->getId();
+
+        $deck = new Deck();
+        $deck->setName('Magic deck ' . uniqid());
+        $deck->setGame($game);
+        $entityManager->persist($deck);
+        $entityManager->flush();
+        $this->deckIds[] = (int) $deck->getId();
+
+        $client->request('GET', sprintf('/api/decks/%d/chains', $deck->getId()));
+        $body = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertFalse($body['success']);
+        self::assertSame('UNSUPPORTED_GAME', $body['error']['code']);
+    }
+
+    /** @return array<string, mixed> */
+    private function chains(KernelBrowser $client): array
+    {
+        $client->request('GET', sprintf('/api/decks/%d/chains', end($this->deckIds)));
+        $body = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+        return $body['data'] ?? $body;
+    }
+
+    /**
+     * @param list<string>|null $originIds les cartes de la liste ; `null` prend les deux
+     *                                     extrémités de la chaîne du playbook
+     */
+    private function clientWithDeck(string $name, ?array $originIds = null): KernelBrowser
+    {
+        $client = static::createClient();
+        $entityManager = $this->entityManager();
+
+        $games = static::getContainer()->get(GameRepository::class);
+        self::assertInstanceOf(GameRepository::class, $games);
+
+        $game = $games->findOneBy(['slug' => 'riftbound']);
+        if ($game === null) {
+            self::markTestSkipped('No Riftbound game in the database — run `make db-test` first.');
+        }
+
+        $deck = new Deck();
+        $deck->setName($name);
+        $deck->setGame($game);
+
+        foreach ($originIds ?? [...self::PROVIDERS, ...self::CONSUMERS] as $originId) {
+            $card = $entityManager->getRepository(CardRiftbound::class)->findOneBy(['originId' => $originId]);
+            if ($card === null) {
+                self::markTestSkipped(sprintf('Card %s absent — run `make db-test` first.', $originId));
+            }
+
+            $line = new DeckCard();
+            $line->setCard($card)->setSection('main')->setQuantity(3);
+            $deck->addDeckCard($line);
+            $entityManager->persist($line);
+        }
+
+        $entityManager->persist($deck);
+        $entityManager->flush();
+
+        $this->deckIds[] = (int) $deck->getId();
+
+        return $client;
+    }
+}

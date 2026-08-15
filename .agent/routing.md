@@ -108,6 +108,7 @@ Retournent exclusivement du JSON. Utilisés par le JS pour les interactions dyna
 | `/api/sessions/{id}/advance`           | POST    | **Un** pas du moteur (**écrite**)  |
 | `/api/sessions/{id}/journal`           | GET     | Journal des décisions (**écrite**) |
 | `/api/rules/{gameSlug}/{index}`       | GET     | Une règle depuis son numéro        |
+| `/api/decks/{id}/chains`              | GET     | Chaînes d'un deck (**écrite**)     |
 | `/api/deck/{id}/profile`              | GET     | Profil analysé d'un deck           |
 | `/api/replay/{snapshotId}`            | GET     | Charger un snapshot                |
 | `/api/replay/{snapshotId}/what-if`    | POST    | Simuler une décision alternative   |
@@ -192,6 +193,24 @@ ici remettrait la règle du jeu dans `src/Api/`. La lecture est publique comme `
 la même raison : une partie jouée est un résultat de mesure. Rien de secret n'y passe — une
 décision porte des identifiants de cartes **déjà jouées**, jamais un ordre de deck ni une main en
 cours.
+
+`GET /api/decks/{id}/chains` sert la section « Chaînes » de l'écran d'analyse : quelles cartes
+d'une liste s'enchaînent, et laquelle de ces chaînes son plan retient. Comme la création de partie
+et l'analyse de deck, **il ne nomme aucun jeu** — il résout un deck, en déduit le jeu, et demande à
+`DeckChainsService` le plugin qui sait répondre (`DeckChainsInterface`, taggé `app.deck_chains`).
+
+Trois choses qu'il fait autrement, et chacune pour une raison :
+
+- **une route et non le rendu de la page.** `/decks/{id}/analyse` rend la dernière analyse
+  **stockée** sans rien recalculer, ce qui est ce qui rend son déterminisme vérifiable ; les
+  chaînes ne sont stockées nulle part et se dérivent de l'index d'interactions plus un KPI 6 par
+  appariement. Les calculer pendant le rendu ferait payer à cette page le coût que tout le reste
+  de l'écran évite — c'est le découpage que `DeckAnalysisController` documente déjà pour les KPI ;
+- **les noms de cartes sont résolus ici.** Un appariement ne connaît que des identifiants de
+  corpus ; seule la liste en base les traduit, et le navigateur n'a aucun moyen de le faire ;
+- **un jeu sans cette capacité répond `404 UNSUPPORTED_GAME`**, jamais une liste vide : « ce jeu ne
+  dérive pas de chaînes » et « ce deck n'en a aucune » sont deux réponses opposées. L'écran, lui,
+  ne demande pas — il n'affiche pas la section du tout.
 
 ## Format de réponse API
 
