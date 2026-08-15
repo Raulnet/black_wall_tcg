@@ -26,95 +26,28 @@
  *
  * **La légende est rendue, pas mise en infobulle.** Les marques sont ce qui empêche de mal
  * lire un chiffre ; derrière un survol, elles deviendraient facultatives.
+ *
+ * <a id="vocabulaire-partage"></a>
+ * **Le vocabulaire et les deux compositions de colonnes vivent dans `chain-reading.js`** depuis
+ * que le panneau « Graphe » décrit les mêmes appariements (14.4). Ce ne sont pas des constantes
+ * déplacées pour faire joli : deux écrans qui nommeraient `nominal` autrement, ou qui
+ * composeraient la colonne « Écoute » autrement, se liraient comme deux mesures. La cohérence est
+ * donc structurelle — un seul fichier porte ces mots — plutôt que verbale.
  */
 
-const REASONS = {
-    practically_inert: 'lien inerte',
-    out_of_hand: 'hors main',
-    degenerate: 'un seul bout',
-    not_a_trigger_chain: 'pas un déclenchement',
-};
-
-/**
- * Ce qu'une extrémité **hors du compte** affiche — et pourquoi ce mot manquait.
- *
- * Les colonnes de copies comptent les exemplaires au MAIN DECK ; la quantité sous une vignette est
- * la ligne de la liste, toutes sections confondues. Les deux sont justes et répondent à deux
- * questions, mais côte à côte sans un mot elles n'en laissaient qu'une lecture — « le compteur ne
- * colle pas à sa liste » (Raulnet, 2026-08-15). Sur `Zed Lex 1`, `event:card_played` écoute cinq
- * cartes totalisant sept exemplaires pour un compteur à deux : les cinq autres sont au sideboard et
- * en Champion Zone.
- *
- * La marque vient du serveur (`counted`) et **jamais d'une section relue ici** : le navigateur ne
- * sait pas ce que la mesure a retenu, et le deviner en ferait un second lecteur du même fait.
- */
-const UNCOUNTED = 'hors compte';
-
-/**
- * Les deux extrémités, **nommées une seule fois** — en-têtes de colonnes de la table et titres des
- * groupes du plan lisent les mêmes constantes.
- *
- * `head` porte le mot de la donnée entre parenthèses (`providers`, `consumers`) : un lecteur qui
- * ouvre le payload retrouve la colonne qu'il regarde, ce qu'une traduction seule ne permettait pas.
- * `verb` est ce qui s'écrit **sous une carte**, où l'en-tête serait une phrase de trop — la
- * vignette est déjà dans sa colonne, elle n'a qu'à rappeler ce qu'elle y fait.
- */
-const PROVIDES = { head: 'Fournit (provider)', verb: 'fournit' };
-const LISTENS = { head: 'Écoute (listen)', verb: 'écoute' };
-
-/**
- * Ce qu'une carte **aux deux bouts** affiche — et pourquoi cette marque manquait.
- *
- * L'inventaire range à part la carte qui fournit ce qu'elle écoute et la **retire** de la liste des
- * consommateurs qu'il publie (`ChainCandidate` #auto). Un écran qui lit `providers` et `consumers`
- * montrait donc un fournisseur *pur* là où la mesure sait « fournit et consomme » — c'est la
- * lecture qui s'est trompée sur `event:card_played` de `Zed Lex 1`, où `sfd-140-221` est le seul
- * fournisseur ET l'un des consommateurs.
- *
- * La carte apparaît donc dans les DEUX colonnes, avec le glyphe en surimpression et le mot dans le
- * survol. Le glyphe et non une couleur : §17.2 interdit qu'une information tienne à la seule
- * teinte, et une table qui ne classe rien ne peut pas se permettre un accent qui se lirait comme
- * une note.
- */
-const BOTH_ENDS = 'fournit et consomme';
-const BOTH_ENDS_GLYPH = '⇄';
-
-/**
- * Le NIVEAU de lien d'une chaîne (14.1) — ce qui sépare « ces cartes partagent un événement » de
- * « ces cartes se déclenchent entre elles ».
- *
- * C'est la moitié manquante du retrait de la flèche (2026-08-15). Retirer la flèche avait cessé
- * d'**affirmer** un déclenchement ; il restait qu'un lecteur ne pouvait pas savoir lesquelles
- * s'en déclenchent vraiment. Le serveur confronte désormais ce que le fournisseur produit aux
- * restrictions de l'écouteur (`ChainLink`), et l'écran ne fait que lire ce verdict — il n'a ni
- * artefact ni règle pour le recalculer, et c'est très bien ainsi.
- *
- * **Le niveau nominal n'efface aucune ligne.** Une chaîne dont la mesure démontre qu'aucune carte
- * n'en déclenche une autre reste affichée avec toutes ses colonnes : du vocabulaire partagé est un
- * signal de construction, et le masquer ferait disparaître une information au lieu de la qualifier.
- * Ce qui change est seulement qu'on ne peut plus la lire comme un déclenchement.
- *
- * Un libellé et non une couleur, comme partout dans cette table (§17.2) : une teinte se lirait
- * comme une note, et cette table ne classe rien.
- */
-const LINK = {
-    practical: { label: 'pratique', hint: 'rien n\'interdit ce déclenchement' },
-    nominal: { label: 'nominal seul', hint: 'une restriction démontre qu\'il n\'a pas lieu' },
-    indeterminate: { label: 'indéterminé', hint: 'la restriction imprimée n\'est pas représentée' },
-};
-
-/**
- * Pourquoi un deck n'a pas de plan — le vocabulaire fermé du serveur, traduit une seule fois.
- *
- * Un motif inconnu est affiché tel quel plutôt que masqué : un repli silencieux ferait
- * disparaître un aveu que le serveur a pris la peine de nommer.
- */
-const PLANLESS = {
-    no_playbook: 'Ce deck ne porte aucun plan dérivé : aucune de ses chaînes n\'en fonde un, '
-        + 'et le dériveur n\'écrit pas de plan par défaut — un aveu, pas un repli.',
-    side_specific: 'Le plan de ce deck dépend du côté (en premier / en second), que cette page '
-        + 'ne connaît pas : elle préfère ne rien nommer plutôt qu\'en montrer la moitié.',
-};
+import {
+    BOTH_ENDS,
+    BOTH_ENDS_GLYPH,
+    LINK,
+    LISTENS,
+    PLANLESS,
+    PROVIDES,
+    REASONS,
+    UNCOUNTED,
+    bothEndsIds,
+    listenColumn,
+} from './chain-reading.js';
+import { whenVisible } from './tab-pane.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     const section = document.querySelector('[data-chains-url]');
@@ -123,51 +56,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-/**
- * Charger quand la vue s'ouvre, et pas avant — **c'est la raison même de cette route**.
- *
- * `/decks/{id}/analyse` rend la dernière analyse STOCKÉE sans rien recalculer ; les chaînes, elles,
- * se dérivent à chaque appel (l'index d'interactions, plus un KPI 6 par appariement). C'est
- * pourquoi elles sont servies à côté et non dans le HTML — et depuis qu'elles vivent dans un
- * onglet, la même raison dit *quand* : payer cette dérivation pour un panneau que personne n'a
- * ouvert serait exactement le coût que le découpage évitait.
- *
- * **Aucune connaissance des onglets dans les deux sens.** Ce module demande « suis-je dans un
- * panneau caché ? » à la structure elle-même, et le module d'onglets ne sait rien des chaînes.
- * Hors d'un onglet — sur une page qui inclurait la section seule — la réponse est « visible », et
- * le chargement reste immédiat.
- *
- * L'écoute est sur le **document** et non sur le panneau, parce que Bootstrap 5 émet
- * `shown.bs.tab` sur le BOUTON : la barre d'onglets est une sœur de `.tab-content`, donc
- * l'événement ne remonte jamais jusqu'au panneau. On compare alors la cible déclarée du bouton à
- * l'identifiant du panneau — deux identifiants, comme partout ailleurs, jamais une supposition
- * sur la place du bouton dans l'arbre.
- *
- * **Ce module est chargé AVANT `deck-analyse-tabs.js`, et c'est une contrainte** : l'écouteur
- * ci-dessous doit exister quand une adresse `#chaines` fait ouvrir l'onglet au chargement. Le
- * gabarit porte le pourquoi complet à côté des deux balises.
+/*
+ * Le chargement est PARESSEUX, et c'est la raison même de cette route : `/decks/{id}/analyse` rend
+ * la dernière analyse STOCKÉE sans rien recalculer, quand les chaînes se dérivent à chaque appel
+ * (l'index d'interactions, plus un KPI 6 par appariement). Payer cette dérivation pour un panneau
+ * que personne n'a ouvert serait exactement le coût que le découpage en onglets évitait —
+ * `tab-pane.js` porte le mécanisme et la contrainte d'ordre de chargement qui l'accompagne.
  */
-function whenVisible(section, run) {
-    const pane = section.closest('.tab-pane');
-    if (!pane || pane.classList.contains('active')) {
-        run();
-
-        return;
-    }
-
-    const listener = (event) => {
-        if (event.target.dataset?.bsTarget !== `#${pane.id}`) {
-            return;
-        }
-
-        // Une vue rouverte ne redérive rien : le panneau garde ce qu'il a peint. C'est aussi la
-        // promesse faite au lecteur — changer d'onglet ne recalcule aucun chiffre.
-        document.removeEventListener('shown.bs.tab', listener);
-        run();
-    };
-
-    document.addEventListener('shown.bs.tab', listener);
-}
 
 async function load(section) {
     const body = section.querySelector('[data-chains-body]');
@@ -326,33 +221,6 @@ function planEnds(plan) {
     host.append(roleGroup(LISTENS, plan.key, listenColumn(plan), both));
 
     return host;
-}
-
-/**
- * Les identifiants des cartes que la mesure a rangées **aux deux bouts** de la clef.
- *
- * Le serveur sert la liste ; ce module n'en fait qu'un index pour marquer les vignettes. Décider
- * ici qu'une carte est aux deux bouts — en croisant `providers` et `consumers` — donnerait une
- * réponse *différente* de celle de l'inventaire sur la branche où il publie ses consommateurs
- * entiers, et ce serait la seconde dérivation que tout cet écran refuse.
- */
-function bothEndsIds(row) {
-    return new Set((row.selfPaired ?? []).map((card) => card.id));
-}
-
-/**
- * La colonne « Écoute », **composée et non mesurée**.
- *
- * `consumers` est ce que l'inventaire publie, dont il a retiré les cartes qui fournissent aussi ;
- * `selfPaired` est ce qu'il a retiré. Les réunir ici rend la colonne complète sans toucher aux deux
- * champs du payload, qui restent le miroir exact de la mesure. La déduplication existe pour la
- * branche où l'inventaire publie déjà ses consommateurs entiers — 5 des 54 cartes du corpus —,
- * sans quoi la même carte s'afficherait deux fois dans une seule cellule.
- */
-function listenColumn(row) {
-    const listed = new Set(row.consumers.map((card) => card.id));
-
-    return [...row.consumers, ...(row.selfPaired ?? []).filter((card) => !listed.has(card.id))];
 }
 
 /** Une extrémité : son en-tête, la clef de la chaîne, puis ses vignettes. */

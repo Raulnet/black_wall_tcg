@@ -3009,7 +3009,8 @@ Couches : 14.1/14.2 ici (arêtes justes), le graphe et ses coûts dans `CardKnow
 (phase 3), l'interrogation contextuelle dans `GamePlan` — le playbook v2 dérivera ses
 sections de ces requêtes, comme la v1 a dérivé son mulligan de l'étape 12.
 
-### 14.4 — La vue du graphe (demande Raulnet, 2026-08-16)
+<a id="etape-14-4"></a>
+### 14.4 — La vue du graphe — **V1 livrée** (demande Raulnet, 2026-08-16)
 
 Le graphe de 14.3 aura son écran dans la vue d'analyse de deck — un graphe sans vue est un
 JSON que personne ne lit. Techno pressentie après tour d'horizon sous les contraintes du
@@ -3024,8 +3025,100 @@ permanente hors registre), SVG maison (le layout est le vrai problème). L'éche
 Une **V1 est affichable avant la phase 3** : les appariements de l'étape 12 forment déjà un
 graphe biparti (fournisseurs → clefs → écouteurs) — la vue naît sur ces données et s'enrichit
 des coûts d'arêtes, des requêtes de contexte et des cycles quand `CardKnowledge` les dérive.
-Réintroduire une bibliothèque par CDN reste une décision à confirmer au moment de l'écrire
-(`.agent/frontend.md` : les deux balises + hashes, comme Bootstrap).
+
+<a id="etape-14-4-livree"></a>
+#### Ce que la V1 montre (livrée le 2026-08-16)
+
+**La décision CDN est confirmée** (Raulnet) : `cytoscape@3.34.1` par jsDelivr, avec `integrity`
+et `crossorigin` comme Bootstrap — mais **chargée par la seule page d'analyse** et jamais par
+`base.html.twig` : 425 Kio n'ont rien à faire sur la fiche d'une carte. Le hash est calculé depuis
+le fichier du CDN (`openssl dgst -sha384`), jamais recopié d'ailleurs, et un test vérifie que la
+version est épinglée et que les deux attributs sont là — `crossorigin` compris, sans lequel le
+navigateur ignorerait silencieusement le contrôle d'intégrité.
+
+Un **troisième onglet « Graphe »**, adressable (`#graphe`) et à chargement paresseux comme
+« Chaînes », sur la **même route** (`GET /api/decks/{id}/chains`) : deux vues d'un objet ne sont
+pas deux objets, et un second point d'entrée aurait fini par répondre autre chose.
+
+| Ce qu'on voit | D'où ça vient |
+|---|---|
+| nœuds-cartes (illustration + nom + quantité) | `providers` / `consumers` / `selfPaired` du payload |
+| nœuds-clefs (`event:move_completed`, hexagone) | `key`, avec `nature` et le niveau de lien en toutes lettres |
+| arêtes `carte → clef` et `clef → carte` | les deux extrémités, orientées par leur rôle |
+| trait plein / pointillés / tirets / fantôme | `practical` / `indeterminate` / `nominal` / non confronté |
+| cadre d'accent + le mot « plan » | la chaîne que le playbook retient |
+
+**Ce que cette vue ajoute et que la table ne peut pas montrer** : une carte qui tient plusieurs
+chaînes est **un** nœud d'où partent plusieurs arêtes. C'est la seule raison d'avoir un graphe, et
+c'est déjà utile avant 14.3.
+
+<a id="etape-14-4-arete"></a>
+**Le seul champ ajouté au payload, et pourquoi il ne pouvait pas être une maille plus grosse.**
+Une arête d'un graphe biparti est **une extrémité dans un rôle**, jamais un couple — un couple
+(fournisseur, écouteur) est un *chemin* de deux arêtes à travers le nœud-clef. Le résumé de ligne
+de 14.1 (`nominal 4/4`) ne peut donc pas colorer une arête sans mentir : sur une chaîne
+`pratique 1/6`, les six arêtes se seraient affichées pratiques, ce qui est exactement le grief que
+14.1 corrige. `link` porte donc `byProvider` et `byConsumer` — **la même confrontation, résumée par
+le `strongest()` que le résumé de ligne applique déjà**, et non une seconde mesure :
+`RiftboundDeckInteractions::linkFor()` calculait chaque couple et n'en gardait que la somme. Un
+test tient la propriété qui empêche les deux lectures de diverger — *le résumé de ligne est le plus
+fort des extrémités*.
+
+Mesuré sur la chaîne qui a ouvert l'étape 14 : `event:card_played` rend `byConsumer` =
+`{ogn-199-298: nominal}` — l'écouteur est nommé inerte **à lui seul**, ce que `nominal 1/1` ne
+disait que de la chaîne.
+
+**Ce qu'une arête ne dit pas, et la légende le répète** : `pratique` de part et d'autre d'une clef
+ne prouve pas que *ce* couple-là fonctionne — un graphe invite à suivre les chemins du doigt. Seul
+`nominal` reste une démonstration.
+
+**Les gardes sont passés, et le seul risque réel était le troisième** :
+
+| Garde | Résultat |
+|---|---|
+| `riftbound:deck-analyse:remeasure --fail-on-drift` | **384 valeurs, 0 écart** |
+| `riftbound:playbook:derive` | **0 écrit, 25 inchangés, 9 sans chaîne** — aucun fichier suivi ne bouge |
+
+Le second demandait une décision : `derivedFrom` recopiait `link` **entier**, donc les deux
+nouvelles cartes seraient entrées dans `contentFingerprint` et auraient déplacé la version des 25
+plans — périmant le `detail.plan.version` de toutes les parties déjà jouées (task-15) pour une
+donnée d'affichage qu'**aucun critère ne lit**. Le dériveur n'écrit donc que le **résumé** : une
+provenance dit pourquoi ce plan a été retenu, elle n'est pas un miroir du payload.
+
+**Écarté nommément dans cette V1** :
+
+- **aucun score, aucun classement, aucune épaisseur d'importance** — toutes les arêtes ont la même
+  épaisseur et aucun nœud n'est dimensionné par son degré. Les niveaux se distinguent par le
+  pointillé (un vocabulaire fermé) et non par une teinte de note : du vert contre du rouge se
+  lirait comme une appréciation, ce que le dossier interdit ;
+- **aucune couleur littérale dans le JS** — Cytoscape peint sur un `<canvas>` et ne lit aucune
+  feuille, donc les teintes sont **lues** dans les tokens `--rb-*` par `getComputedStyle`. Un token
+  manquant arrête la vue avec un message plutôt que de peindre avec un repli en dur, qui serait la
+  seule couleur littérale du fichier et survivrait à toutes les mises à jour du thème ;
+- **aucune animation, sans condition** — `animate: false` sur le layout, donc `prefers-reduced-motion`
+  est tenu par construction plutôt que par une branche qui pourrait un jour être oubliée. Layout
+  `concentric` (deux anneaux pour les deux familles) et non une simulation de forces : une physique
+  redonnerait un dessin différent à chaque ouverture, donc une vue qu'on ne peut ni comparer ni
+  décrire ;
+- **le glyphe `⇄` n'est pas repris** : une carte aux deux bouts porte deux arêtes vers la même
+  clef, une dans chaque sens — le graphe **montre** ce que la table devait écrire. Le mot reste
+  dans le survol ;
+- **l'accessibilité n'est pas perdue mais elle n'est pas ici** : un canvas ne se navigue pas au
+  clavier, et le panneau « Chaînes » porte la même donnée en table, avec de vrais liens. C'est ce
+  qui autorise à dessiner plutôt qu'à décrire — à ne pas oublier si la table venait à disparaître ;
+- **ouvrir les deux onglets appelle la route deux fois.** Coût déclaré : les deux vues sont
+  paresseuses et indépendantes, et mutualiser demanderait un cache partagé entre deux modules qui
+  n'ont sinon rien à se dire.
+
+**Ce que la V1 prépare sans le faire** (14.3 et 14.5) : le style **par arête** est déjà la façon
+dont ce module s'exprime, donc le surlignage « payable dans ce contexte » et la marque `infinite`
+s'y poseront comme un niveau de plus — un `data` sur l'arête et une entrée dans la table de rendu,
+pas une reprise. Ce qui manquera ce jour-là est côté serveur : un prérequis par arête, et le bilan
+de 14.5 à la maille du nœud.
+
+**Une remontée au design** : le thème n'a **aucun composant « aire de graphe »**. `.rb-graph` et son
+infobulle vivent dans `public/css/deck-graph.css`, chargé par la seule page d'analyse — même
+traitement que `rb-bd-tools.css` pour la colonne d'outils du plateau, et pour la même raison.
 
 ### 14.5 — Les performances sur le graphe (demande Raulnet, 2026-08-16)
 

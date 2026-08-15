@@ -109,7 +109,8 @@ final class ChainCandidateTest extends TestCase
     }
 
     /**
-     * @param array{level: string, pairs: array<string, int>}|null $link
+     * @param array{level: string, pairs: array<string, int>, byProvider: array<string, string>,
+     *               byConsumer: array<string, string>}|null $link
      */
     private static function chain(
         ?array $link,
@@ -133,10 +134,20 @@ final class ChainCandidateTest extends TestCase
     /**
      * @param array<string, int> $pairs les seuls niveaux comptés — les autres valent zéro
      *
-     * @return array{level: string, pairs: array<string, int>}
+     * Les deux cartes par extrémité (14.4) sont **vides ici, et c'est exact** : aucun motif ni
+     * aucun compteur de `ChainCandidate` ne les lit, elles ne font que voyager jusqu'au payload.
+     * Les remplir donnerait à ce test une donnée dont rien de ce qu'il éprouve ne dépend.
+     *
+     * @return array{level: string, pairs: array<string, int>, byProvider: array<string, string>,
+     *                byConsumer: array<string, string>}
      */
     private static function link(string $level, array $pairs): array
     {
-        return ['level' => $level, 'pairs' => array_replace(array_fill_keys(ChainLink::LEVELS, 0), $pairs)];
+        return [
+            'level' => $level,
+            'pairs' => array_replace(array_fill_keys(ChainLink::LEVELS, 0), $pairs),
+            'byProvider' => [],
+            'byConsumer' => [],
+        ];
     }
 }

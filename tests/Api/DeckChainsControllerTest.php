@@ -342,6 +342,73 @@ final class DeckChainsControllerTest extends WebTestCase
     }
 
     /**
+     * **Le niveau de lien est aussi servi PAR EXTRÉMITÉ** (14.4) — la maille dont un graphe biparti
+     * a besoin, et la seule qu'il puisse dessiner.
+     *
+     * Une arête du graphe est une extrémité dans un rôle (`fournisseur → clef`, `clef → écouteur`),
+     * jamais un couple : un couple est un CHEMIN de deux arêtes. Servir les couples n'aurait donc
+     * rien à colorer, et les recomposer dans le navigateur serait la seconde dérivation que tout cet
+     * écran refuse — le front n'a ni artefact ni table de règles.
+     *
+     * **Ce n'est pas une mesure de plus** : `RiftboundDeckInteractions::linkFor()` confrontait déjà
+     * chaque couple et n'en gardait que la somme. Le test tient donc la propriété qui le prouve —
+     * le résumé de ligne est exactement le **plus fort** des niveaux par extrémité —, parce que
+     * c'est elle qui empêche les deux lectures de diverger, et que rien d'autre ne le ferait.
+     */
+    public function test_a_link_names_the_level_of_each_end_and_agrees_with_its_own_summary(): void
+    {
+        $client = $this->clientWithDeck('Zed Lex 1');
+
+        $data = $this->chains($client);
+
+        $seen = 0;
+        foreach ($data['candidates'] as $candidate) {
+            if ($candidate['link'] === null) {
+                continue;
+            }
+
+            ++$seen;
+            $levels = [...array_values($candidate['link']['byProvider']), ...array_values($candidate['link']['byConsumer'])];
+            self::assertNotEmpty($levels, sprintf('%s a confronté des couples sans nommer d\'extrémité.', $candidate['key']));
+
+            foreach ($levels as $level) {
+                self::assertContains($level, ['practical', 'nominal', 'indeterminate']);
+            }
+
+            // Le résumé de ligne EST le plus fort des extrémités : les deux lectures sortent de la
+            // même boucle, et ce test est ce qui le restera si l'une des deux est retouchée.
+            $order = ['nominal' => 0, 'indeterminate' => 1, 'practical' => 2];
+            self::assertSame(
+                $order[$candidate['link']['level']],
+                max(array_map(static fn (string $level): int => $order[$level], $levels)),
+                sprintf('Le résumé de %s ne suit pas ses extrémités.', $candidate['key']),
+            );
+        }
+
+        self::assertGreaterThan(0, $seen, 'Cette liste porte au moins une chaîne d\'événement.');
+    }
+
+    /**
+     * **Et sur la chaîne qui a ouvert l'étape 14, l'écouteur est nommé inerte À LUI SEUL.**
+     *
+     * C'est ce que le résumé de ligne ne pouvait pas dire : `nominal 1/1` qualifie la chaîne, pas
+     * la carte. Le graphe, lui, dessine une arête par extrémité — donc il lui faut le verdict de
+     * `ogn-199-298` en propre, et c'est exactement le renseignement utile de la 14.1 : cet écouteur
+     * ne se déclenche d'aucun fournisseur de cette liste.
+     *
+     * Les deux bouts sont vérifiés, sans quoi une carte servie `nominal` partout passerait.
+     */
+    public function test_each_end_of_the_motivating_chain_carries_its_own_verdict(): void
+    {
+        $client = $this->clientWithDeck('Chains ends ' . uniqid(), self::BOTH_ENDS);
+
+        $chain = $this->candidate($this->chains($client), 'event:card_played');
+
+        self::assertSame(['sfd-140-221' => 'nominal'], $chain['link']['byProvider']);
+        self::assertSame(['ogn-199-298' => 'nominal'], $chain['link']['byConsumer']);
+    }
+
+    /**
      * **Aucun score, aucun classement** — l'interdit de `ChainCandidate` se propage au payload.
      *
      * Le contrôle est le même que celui de `app:deck:position` : on vérifie l'**absence**, parce

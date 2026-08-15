@@ -24,8 +24,9 @@
        inventer le seuil.
 
     <a id="onglets"></a>
-    **Deux onglets, et pas neuf** (demande de Raulnet, 2026-08-15 : « il faudrait une sorte de
-    nav/tabs pour afficher ce panel, celui-ci est en bas et il faut scroller à chaque fois »).
+    **Trois onglets, et pas neuf** (demande de Raulnet, 2026-08-15 : « il faudrait une sorte de
+    nav/tabs pour afficher ce panel, celui-ci est en bas et il faut scroller à chaque fois » ;
+    le troisième est la vue du graphe de la 14.4, 2026-08-16).
 
     Le découpage est celui que §9.4 autorise — des **vues différentes d'un même objet**, jamais
     une navigation entre objets — et il s'arrête là où §12.7 commande :
@@ -37,13 +38,19 @@
     - **les chaînes, elles, sont une autre vue** : elles ne se dérivent pas de l'analyse stockée
       mais de la liste et de l'index d'interactions, et un deck jamais analysé en a déjà. Le
       panneau était en bas de page et se payait un défilement à chaque consultation — c'est la
-      demande, et c'est aussi la seule frontière que le modèle trace ici.
+      demande, et c'est aussi la seule frontière que le modèle trace ici ;
+    - **le graphe est la même donnée que les chaînes, dans une autre forme**, ce qui est le cas
+      que §9.4 vise le plus directement : même route, même vocabulaire, deux lectures. La table
+      compare des colonnes ligne à ligne, le graphe montre ce qu'aucune liste ne montre — une
+      carte qui tient plusieurs chaînes. Les fusionner rendrait chacune moins bonne à ce qu'elle
+      fait ; en faire deux objets serait faux, puisque c'est un seul.
 
     **L'onglet actif est dans l'URL**, comme §9.4 l'impose : `#chaines` ouvre les chaînes,
-    `#analyse` l'analyse, et `/js/deck-analyse-tabs.js` fait les deux sens. Un onglet non
-    adressable ne peut être ni partagé ni rechargé — et les ancres `famille-*` du rail continuent
-    de fonctionner sans rien savoir des onglets, puisqu'elles vivent dans l'onglet actif par
-    défaut.
+    `#graphe` le graphe, `#analyse` l'analyse, et `/js/deck-analyse-tabs.js` fait les deux sens —
+    sans rien savoir de ce que les panneaux contiennent, donc un quatrième n'y coûterait rien. Un
+    onglet non adressable ne peut être ni partagé ni rechargé — et les ancres `famille-*` du rail
+    continuent de fonctionner sans rien savoir des onglets, puisqu'elles vivent dans l'onglet
+    actif par défaut.
 #}
 {% block body %}
     {{ include('_navbar.html.twig', { active: 'deck', currentGame: game }) }}
@@ -107,6 +114,20 @@
                             data-bs-toggle="tab" data-bs-target="#chaines"
                             aria-controls="chaines" aria-selected="false">
                         Chaînes
+                    </button>
+                </li>
+                {#
+                    Le troisième onglet — la MÊME donnée que « Chaînes », dans une vue que §9.4
+                    autorise pour cette raison exacte : des vues différentes d'un même objet, jamais
+                    une navigation entre objets. Ce qu'il ajoute est ce qu'une table ne sait pas
+                    montrer, une carte qui tient plusieurs chaînes ; ce qu'il perd est la
+                    comparaison ligne à ligne des colonnes, que l'onglet d'à côté garde entière.
+                #}
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="onglet-graphe" type="button" role="tab"
+                            data-bs-toggle="tab" data-bs-target="#graphe"
+                            aria-controls="graphe" aria-selected="false">
+                        Graphe
                     </button>
                 </li>
             </ul>
@@ -192,6 +213,16 @@
                      aria-labelledby="onglet-chaines" tabindex="0">
                     {{ include('deck/_chains.html.twig', { deck: deck }) }}
                 </div>
+
+                {#
+                    Le graphe, sous la même condition et pour la même raison : il lit la MÊME route
+                    que les chaînes, donc un jeu qui n'en dérive aucune n'a pas plus de graphe que
+                    de table (`.agent/plugin.md` — Magic et Cyberpunk n'ont ni corpus ni index).
+                #}
+                <div class="tab-pane fade" id="graphe" role="tabpanel"
+                     aria-labelledby="onglet-graphe" tabindex="0">
+                    {{ include('deck/_graph.html.twig', { deck: deck }) }}
+                </div>
             {% endif %}
         </div>
     </main>
@@ -220,22 +251,63 @@
     {% endif %}
 {% endblock %}
 
+{% block stylesheets %}
+    {#
+        L'aire de dessin du graphe, chargée UNIQUEMENT par cette page. `app.css` est servi partout
+        et `.rb-graph` n'a de sens que là où un graphe est rendu — même raisonnement que
+        `rb-bd-tools.css` pour la colonne d'outils du plateau. Rien n'y surcharge le thème :
+        `.rb-graph` est un composant neuf, comme `.rb-sym` et `.rb-type`.
+    #}
+    {% if hasChains %}
+        <link href="/css/deck-graph.css" rel="stylesheet">
+    {% endif %}
+{% endblock %}
+
 {% block javascripts %}
+    {#
+        **Cytoscape.js par CDN, épinglé, avec `integrity` et `crossorigin`** — la forme que
+        `.agent/frontend.md` impose déjà à Bootstrap, et la décision que la roadmap 14.4 laissait
+        ouverte (confirmée par Raulnet le 2026-08-16). Un changement de version implique de
+        recalculer le hash depuis le fichier du CDN, jamais de le recopier d'ailleurs.
+
+        **Ici et jamais dans `base.html.twig`** : une bibliothèque de graphe de 425 Kio n'a rien à
+        faire sur la fiche d'une carte ou sur le plateau. Et sous `hasChains`, comme tout le reste
+        de la vue — sans chaînes il n'y a pas d'onglet Graphe, donc rien à dessiner.
+
+        **Balise classique et non un module** : le paquet est en UMD et pose un global
+        `cytoscape`, que `deck-graph.js` lit. Sans `defer`, parce que `deck-graph.js` est un module
+        (donc différé) et s'exécutera de toute façon après — l'ordre est garanti par la nature des
+        deux balises, pas par un attribut à ne pas oublier.
+    #}
+    {% if hasChains %}
+        <script src="https://cdn.jsdelivr.net/npm/cytoscape@3.34.1/dist/cytoscape.min.js"
+                integrity="sha384-ynDqnMA1DginJi7wSwU6Ob7MKWUKK2+vwP2WXecQBlvo3hTRXKjKYOWuC1GUuyEy"
+                crossorigin="anonymous"></script>
+    {% endif %}
     {#
         Modules ES natifs : aucune chaîne de build dans ce projet (`.agent/frontend.md`).
 
         **L'ORDRE COMPTE, et il est l'inverse de celui qu'on écrirait spontanément.** Un module
-        est différé, donc les deux s'exécutent avant `DOMContentLoaded` et leurs écouteurs partent
-        dans l'ordre où ils ont été posés. `deck-chains.js` doit donc s'inscrire à
-        `shown.bs.tab` AVANT que `deck-analyse-tabs.js` n'ouvre l'onglet d'une adresse
-        `#chaines` — sinon l'ouverture précède l'écoute et le panneau reste sur « Chargement… »
-        pour le seul cas qui compte : un lien partagé vers les chaînes.
+        est différé, donc les trois s'exécutent avant `DOMContentLoaded` et leurs écouteurs partent
+        dans l'ordre où ils ont été posés. `deck-chains.js` et `deck-graph.js` doivent donc
+        s'inscrire à `shown.bs.tab` AVANT que `deck-analyse-tabs.js` n'ouvre l'onglet d'une adresse
+        `#chaines` ou `#graphe` — sinon l'ouverture précède l'écoute et le panneau reste sur
+        « Chargement… » pour le seul cas qui compte : un lien partagé vers cette vue.
 
-        Le mettre en premier rend l'issue indépendante du moment où Bootstrap pose `active`
+        Les mettre en premier rend l'issue indépendante du moment où Bootstrap pose `active`
         (l'animation `fade` le fait après une transition), ce qui serait autrement une course
         arbitrée par un détail d'implémentation de la librairie.
+
+        Les deux vues partagent `chain-reading.js` (le vocabulaire fermé et la composition de la
+        colonne « Écoute ») et `tab-pane.js` (le chargement paresseux) : deux panneaux qui
+        nommeraient `nominal` autrement se liraient comme deux mesures, donc la cohérence est
+        structurelle plutôt que verbale. Ces deux-là ne sont pas déclarés ici — ils sont importés,
+        et le navigateur les résout sans qu'aucune chaîne de build n'intervienne.
     #}
     <script type="module" src="/js/deck-chains.js"></script>
+    {% if hasChains %}
+        <script type="module" src="/js/deck-graph.js"></script>
+    {% endif %}
     <script type="module" src="/js/deck-analyse-tabs.js"></script>
     {#
         Amélioration progressive, et l'ordre n'a ici aucune importance : ce module délègue le clic

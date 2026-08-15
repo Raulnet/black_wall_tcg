@@ -169,30 +169,99 @@ final class DeckAnalysePageTest extends WebTestCase
 
     /**
      * **Les chaînes sont un ONGLET, plus un bloc en bas de page** (demande de Raulnet,
-     * 2026-08-15 : « celui-ci est en bas et il faut scroller à chaque fois »).
+     * 2026-08-15 : « celui-ci est en bas et il faut scroller à chaque fois »), **et le graphe est
+     * le troisième** (14.4, 2026-08-16).
      *
-     * Deux onglets et pas neuf : §12.7 fait des sept familles un seul parcours, rail compris, et
+     * Trois onglets et pas neuf : §12.7 fait des sept familles un seul parcours, rail compris, et
      * les couper en onglets séparerait le rail de ce qu'il désigne. La frontière est celle que le
-     * modèle trace déjà — les KPI viennent de l'analyse stockée, les chaînes de la liste.
+     * modèle trace déjà — les KPI viennent de l'analyse stockée, les chaînes de la liste — et le
+     * graphe est la **même** donnée que les chaînes dans une autre forme, ce que §9.4 autorise
+     * explicitement : des vues d'un même objet, jamais une navigation entre objets.
      */
-    public function test_the_page_offers_two_tabs_and_the_chains_live_in_theirs(): void
+    public function test_the_page_offers_three_tabs_and_each_view_lives_in_its_own(): void
     {
         $client = $this->clientWithDeck();
 
         $crawler = $client->request('GET', sprintf('/decks/%d/analyse', $this->deckId));
 
         self::assertResponseIsSuccessful();
-        self::assertCount(2, $crawler->filter('[data-analyse-tabs] [data-bs-toggle="tab"]'));
+        self::assertCount(3, $crawler->filter('[data-analyse-tabs] [data-bs-toggle="tab"]'));
 
-        // L'analyse ouvre la page : c'est la vue par défaut, et un onglet Chaînes actif d'entrée
-        // ferait de la section demandée la page entière.
+        // L'analyse ouvre la page : c'est la vue par défaut, et un onglet Chaînes ou Graphe actif
+        // d'entrée ferait de la section demandée la page entière.
         self::assertCount(1, $crawler->filter('#analyse.tab-pane.active'));
         self::assertCount(1, $crawler->filter('#chaines.tab-pane:not(.active)'));
+        self::assertCount(1, $crawler->filter('#graphe.tab-pane:not(.active)'));
 
-        // La section est DANS son panneau : c'est tout l'objet du changement. La trouver ailleurs
-        // voudrait dire qu'elle est restée en bas de page sous un onglet décoratif.
+        // Chaque section est DANS son panneau : c'est tout l'objet du découpage. Les trouver
+        // ailleurs voudrait dire qu'elles sont restées en bas de page sous un onglet décoratif.
         self::assertCount(1, $crawler->filter('#chaines [data-chains-url]'));
+        self::assertCount(1, $crawler->filter('#graphe [data-graph-url]'));
         self::assertCount(0, $crawler->filter('#analyse [data-chains-url]'));
+        self::assertCount(0, $crawler->filter('#analyse [data-graph-url]'));
+    }
+
+    /**
+     * **Le graphe lit la MÊME route que les chaînes**, et le test s'accroche à ça.
+     *
+     * Deux vues d'un même objet ne sont pas deux objets : un second point d'entrée aurait fini par
+     * répondre autre chose, et l'écran aurait montré deux mesures là où il n'y en a qu'une. C'est
+     * la même discipline que « une seule façon de démarrer une partie » côté moteur.
+     */
+    public function test_the_graph_reads_the_same_route_as_the_chains(): void
+    {
+        $client = $this->clientWithDeck();
+
+        $crawler = $client->request('GET', sprintf('/decks/%d/analyse', $this->deckId));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            (string) $crawler->filter('#chaines [data-chains-url]')->attr('data-chains-url'),
+            (string) $crawler->filter('#graphe [data-graph-url]')->attr('data-graph-url'),
+        );
+        self::assertStringContainsString(
+            sprintf('/api/decks/%d/chains', $this->deckId),
+            (string) $crawler->filter('#graphe [data-graph-url]')->attr('data-graph-url'),
+        );
+
+        // La coque est vide par construction, comme celle des chaînes : sans son module, la
+        // section resterait au message de chargement. Les deux vont ensemble ou aucune ne sert.
+        self::assertCount(1, $crawler->filter('#graphe [data-graph-body]'));
+        self::assertCount(1, $crawler->filter('script[type="module"][src="/js/deck-graph.js"]'));
+    }
+
+    /**
+     * **La bibliothèque de graphe arrive par CDN, épinglée et scellée** — la forme que
+     * `.agent/frontend.md` impose déjà à Bootstrap.
+     *
+     * Le test tient les trois choses qu'un client HTTP peut tenir : la balise existe, sa version
+     * est **épinglée** (jamais une plage ni un `latest`, qui ferait changer le code exécuté sans
+     * qu'aucun diff ne le dise), et elle porte un `integrity` non vide avec son `crossorigin` —
+     * sans ce dernier le navigateur n'appliquerait pas le contrôle d'intégrité, ce qui est le
+     * défaut silencieux que cette paire d'attributs existe pour éviter.
+     *
+     * **Et elle n'est PAS dans `base.html.twig`** : une bibliothèque de 425 Kio n'a rien à faire
+     * sur la fiche d'une carte. Le contrôle est ici parce que c'est ici que la balise vit.
+     */
+    public function test_the_graph_library_is_pinned_and_carries_its_integrity_hash(): void
+    {
+        $client = $this->clientWithDeck();
+
+        $crawler = $client->request('GET', sprintf('/decks/%d/analyse', $this->deckId));
+
+        $tag = $crawler->filter('script[src*="cytoscape"]');
+        self::assertCount(1, $tag);
+
+        $source = (string) $tag->attr('src');
+        self::assertMatchesRegularExpression('~/cytoscape@\d+\.\d+\.\d+/~', $source, 'Version non épinglée.');
+
+        self::assertNotSame('', (string) $tag->attr('integrity'), 'Une balise CDN sans hash ne scelle rien.');
+        self::assertStringStartsWith('sha384-', (string) $tag->attr('integrity'));
+        self::assertSame('anonymous', (string) $tag->attr('crossorigin'), 'Sans lui, integrity est ignoré.');
+
+        // La feuille de l'aire de dessin suit la même condition : `.rb-graph` n'a de sens que là
+        // où un graphe est rendu, et `app.css` est servi partout.
+        self::assertCount(1, $crawler->filter('link[href="/css/deck-graph.css"]'));
     }
 
     /**
@@ -213,7 +282,7 @@ final class DeckAnalysePageTest extends WebTestCase
         $targets = $crawler->filter('[data-analyse-tabs] [data-bs-toggle="tab"]')
             ->each(static fn ($node) => (string) $node->attr('data-bs-target'));
 
-        self::assertSame(['#analyse', '#chaines'], $targets);
+        self::assertSame(['#analyse', '#chaines', '#graphe'], $targets);
         foreach ($targets as $target) {
             self::assertCount(1, $crawler->filter($target.'.tab-pane'), $target.' ne désigne aucun panneau.');
         }
@@ -290,6 +359,17 @@ final class DeckAnalysePageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#chaines'));
+
+        // Le graphe suit les chaînes sans réserve : il lit la MÊME route, donc un jeu qui ne dérive
+        // aucun appariement n'a pas plus de graphe que de table. Une aire de dessin vide se lirait
+        // « ce deck n'a aucune chaîne », qui est une réponse d'étude et non l'absence de capacité.
+        self::assertCount(0, $crawler->filter('#graphe'));
+        self::assertCount(0, $crawler->filter('script[type="module"][src="/js/deck-graph.js"]'));
+
+        // Et la bibliothèque avec — 425 Kio de CDN pour une vue qui n'existe pas serait le coût
+        // exact que la charger sur cette page seule évitait.
+        self::assertCount(0, $crawler->filter('script[src*="cytoscape"]'));
+        self::assertCount(0, $crawler->filter('link[href="/css/deck-graph.css"]'));
 
         // La modale d'aperçu n'existe QUE pour les vignettes de chaîne : sans elles, elle serait
         // du balisage que rien ne peut ouvrir. Elle suit donc la section, elle ne traîne pas.

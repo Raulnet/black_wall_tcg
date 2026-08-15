@@ -1,0 +1,55 @@
+{#
+    Le graphe du deck — les mêmes appariements que le panneau « Chaînes », vus comme un graphe
+    biparti (`document/deck-analyse/roadmap.md#etape-14-4`, V1).
+
+    Quatre règles commandent ce gabarit, et les trois premières sont celles du panneau « Chaînes » :
+
+    1. **« Chaînes », jamais « Combos ».** Une chaîne est un appariement constaté entre deux
+       extrémités ; un combo est un cycle à bilan de ressources, que `card_combos` modélise et que
+       **rien ne produit encore**. Un graphe rend la confusion plus tentante qu'une table — un
+       dessin de flèches ressemble à une combo —, donc la note du bandeau le dit ici aussi.
+    2. **Aucun classement, aucun score, aucune épaisseur d'importance.** Une arête est une
+       correspondance constatée ; sa FORME dit son niveau de lien, jamais une valeur. Aucun nœud
+       n'est dimensionné par son nombre de liens.
+    3. **La légende est visible, jamais dans une infobulle.** Elle est rendue sous le dessin par le
+       module, avec les mots de `chain-reading.js` — donc exactement ceux de la table.
+    4. **Aucun trait direct d'une carte à une autre.** La clef est TOUJOURS au milieu. C'est le
+       retrait de la flèche « fournisseurs → écouteurs » (Raulnet, 2026-08-15) tenu dans une vue
+       qui, sans ça, l'aurait réintroduit en grand : un trait carte → carte affirmerait un
+       déclenchement que rien n'a mesuré.
+
+    **Ce que cette vue ajoute et que la table ne peut pas montrer** : une carte qui tient plusieurs
+    chaînes est UN nœud d'où partent plusieurs arêtes. Une liste ne montre jamais ça — c'est la
+    seule raison d'avoir un graphe, et c'est ce qui le rend utile avant que la 14.3 lui donne des
+    prérequis par arête et des cycles `infinite`.
+
+    **La table reste la vue accessible du même objet.** Un canvas ne se navigue pas au clavier ;
+    le panneau « Chaînes » porte la même donnée en table, avec de vrais liens et de vrais
+    en-têtes. C'est ce qui autorise à dessiner ici plutôt qu'à décrire.
+
+    Coque vide à dessein : tout est chargé par `/js/deck-graph.js` depuis
+    `GET /api/decks/{id}/chains` — la MÊME route que les chaînes, jamais une seconde. Deux vues d'un
+    objet ne sont pas deux objets, et un second point d'entrée aurait fini par répondre autre chose.
+
+    **Ce fichier ne sait pas qu'il vit dans un onglet**, comme `_chains.html.twig` :
+    `analyse.html.twig` possède le `tab-pane` et l'identifiant `graphe` qu'on adresse (§9.4), ce
+    partiel ne rend qu'une section.
+#}
+<section class="mb-5" data-graph-url="{{ path('api_deck_chains_show', { id: deck.id }) }}">
+    <div class="rb-hud-title">
+        Graphe
+        <span class="rb-num rb-kpi__pop" data-graph-count>—</span>
+    </div>
+
+    <p class="rb-kpi__note">
+        Les mêmes appariements que l'onglet <strong>Chaînes</strong>, en graphe <strong>biparti</strong> :
+        les cartes d'un côté, les clefs qu'elles apparient de l'autre. Une arête va d'un
+        <strong>fournisseur</strong> vers sa clef, ou d'une clef vers un <strong>écouteur</strong> — jamais
+        d'une carte à une autre, ce qui affirmerait un déclenchement. Le dessin
+        <strong>ne classe rien</strong> : la forme d'un trait dit son niveau de lien, jamais une valeur.
+    </p>
+
+    <div data-graph-body>
+        <p class="rb-kpi__note mb-0" data-graph-loading>Chargement du graphe…</p>
+    </div>
+</section>

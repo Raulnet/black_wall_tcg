@@ -1,0 +1,56 @@
+/* ============================================================================
+   Le graphe de deck — l'aire de dessin et son infobulle (roadmap 14.4).
+
+   **Un fichier à part et non `app.css`**, même raisonnement que `rb-bd-tools.css` : `app.css` est
+   chargé sur TOUTES les pages, et ces règles n'ont de sens que là où un graphe est rendu. Une aire
+   de 60 vh posée globalement serait un composant que rien ne réclame sur les autres écrans.
+
+   **Rien ici ne touche au thème** (`.agent/frontend.md`) : `.rb-graph` n'existe nulle part dans
+   `theme-neon-rift.css` — c'est un composant neuf, comme `.rb-sym` ou `.rb-type` —, donc il n'y a
+   aucune règle à surcharger et aucune à perdre à la prochaine resynchronisation. Ce que le graphe
+   ajoute VRAIMENT au thème est à remonter au design : le thème n'a pas de composant « aire de
+   graphe », et le canvas ne lit de toute façon aucune feuille (les teintes sont lues dans les
+   tokens par `deck-graph.js`).
+
+   **Aucune couleur littérale** : uniquement des tokens `--rb-*`. Le contrôle du dépôt est
+   `git grep -nE "#[0-9A-Fa-f]{3,8}" -- templates public/css`, qui ne doit remonter que le thème.
+   ============================================================================ */
+
+/* L'aire de dessin. La hauteur est explicite parce qu'un conteneur de canvas sans hauteur se
+   réduit à zéro et que Cytoscape mesure son conteneur au montage : « le graphe ne s'affiche pas »
+   est presque toujours ce défaut-là. `vh` plutôt qu'un ratio, pour que la vue occupe l'écran sans
+   dépendre de la largeur d'un onglet. */
+.rb-graph {
+    position: relative;
+    width: 100%;
+    height: 60vh;
+    min-height: 360px;
+    background: var(--rb-surface-1);
+    border: 1px solid var(--rb-line);
+    border-radius: 2px;
+    /* Le zoom de Cytoscape déborde son conteneur sans ça : le dessin passerait par-dessus la
+       légende qui le suit. */
+    overflow: hidden;
+    /* Le doigt fait défiler la page, pas le graphe : sur un écran tactile, un panneau qui capture
+       le geste vertical piège le lecteur au milieu de la page. */
+    touch-action: pan-y;
+}
+
+/* L'infobulle du survol. Positionnée par le JS dans le repère du conteneur, d'où le `relative`
+   ci-dessus — et `pointer-events: none` pour qu'elle ne vole jamais le survol du nœud qu'elle
+   nomme, ce qui la ferait clignoter. */
+.rb-graph__tip {
+    position: absolute;
+    z-index: 2;
+    max-width: 26ch;
+    padding: .25rem .45rem;
+    transform: translate(-50%, -140%);
+    background: var(--rb-surface-3);
+    color: var(--rb-text);
+    border: 1px solid var(--rb-line-strong);
+    border-radius: 2px;
+    font-family: var(--rb-font-chrome);
+    font-size: var(--rb-fs-sm);
+    line-height: 1.3;
+    pointer-events: none;
+}

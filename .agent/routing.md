@@ -329,6 +329,21 @@ Trois choses qu'il fait autrement, et chacune pour une raison :
     mesurée — le même aveu que `ceiling`, `null` sur exactement les mêmes clefs ;
   - **le navigateur ne le recalcule jamais.** Confronter deux artefacts demande les artefacts et les
     tables de règles, qu'il n'a pas. Il lit un verdict, comme il lit déjà les noms et les chemins ;
+
+  **`link` porte aussi le niveau de CHAQUE extrémité** depuis l'étape 14.4 — `byProvider` et
+  `byConsumer`, deux tables `identifiant de carte => niveau` à côté du résumé. Ce n'est pas une
+  seconde mesure : `RiftboundDeckInteractions::linkFor()` confrontait déjà chaque couple et n'en
+  gardait que la somme, et ces deux tables sont ce qu'il jetait, résumé par le **même**
+  `strongest()` que le résumé de ligne applique (« jamais une moyenne »). Le résumé reste donc le
+  plus fort des deux tables, ce qu'un test tient dans les deux sens.
+
+  La maille est imposée par le seul lecteur qui la demande, la vue du graphe : une **arête** d'un
+  graphe biparti est une extrémité dans un rôle (`fournisseur → clef`, `clef → écouteur`), jamais
+  un couple — un couple est un *chemin* de deux arêtes. Le résumé de ligne ne peut donc pas colorer
+  une arête sans mentir (`pratique 1/6` rendrait six arêtes pratiques), et recomposer les couples
+  dans le navigateur serait la seconde dérivation que ce payload refuse partout ailleurs. **Le
+  champ reste `null` en entier hors des clefs d'événement** : pas de tables vides, parce que « la
+  question ne se pose pas » et « indéterminé » disent des choses opposées ;
 - **un jeu sans cette capacité répond `404 UNSUPPORTED_GAME`**, jamais une liste vide : « ce jeu ne
   dérive pas de chaînes » et « ce deck n'en a aucune » sont deux réponses opposées. L'écran, lui,
   ne demande pas — il n'affiche pas la section du tout.

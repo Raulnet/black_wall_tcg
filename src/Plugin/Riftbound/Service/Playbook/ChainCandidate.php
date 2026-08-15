@@ -102,9 +102,15 @@ final readonly class ChainCandidate
      * @param list<string>       $countedConsumers idem pour `consumerCopies`
      * @param list<string>       $selfPaired      les cartes que l'inventaire a rangées AUX DEUX
      *                                            bouts de cette clef, [telles quelles](#auto)
-     * @param array{level: string, pairs: array<string, int>}|null $link [à quel NIVEAU cette
+     * @param array{level: string, pairs: array<string, int>, byProvider: array<string, string>,
+     *               byConsumer: array<string, string>}|null $link [à quel NIVEAU cette
      *                                            chaîne lie ses deux bouts](#lien), `null` hors des
-     *                                            clefs d'événement
+     *                                            clefs d'événement. Les deux cartes par extrémité
+     *                                            sont la même confrontation à une maille plus fine
+     *                                            (14.4) — voir `RiftboundDeckInteractions`
+     *                                            `#par-extremite`. Rien ici ne les lit : aucun
+     *                                            motif ni aucun compteur n'en dépend, elles ne
+     *                                            servent qu'à être servies
      */
     public function __construct(
         public string $key,

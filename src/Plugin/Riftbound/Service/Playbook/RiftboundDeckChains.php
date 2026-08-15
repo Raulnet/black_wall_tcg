@@ -253,7 +253,12 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
             'ceiling' => $candidate->ceiling,
             // Le niveau de lien de 14.1, recopié tel quel : l'écran distingue une chaîne dont les
             // cartes se déclenchent d'une qui ne partage qu'un mot, et il ne le recalcule pas —
-            // c'est la mesure qui sait confronter deux artefacts, pas le navigateur.
+            // c'est la mesure qui sait confronter deux artefacts, pas le navigateur. Il porte
+            // depuis 14.4 le niveau de CHAQUE extrémité à côté du résumé de ligne : c'est la même
+            // confrontation à la maille d'une arête du graphe, pas une mesure de plus
+            // (`RiftboundDeckInteractions` #par-extremite). Recopié entier plutôt qu'éclaté par
+            // carte — le panneau Chaînes lit le résumé, le graphe lit les cartes, et un seul champ
+            // les tient d'accord.
             'link' => $candidate->link,
             'unplannableReason' => $candidate->unplannableReason(),
             'providers' => $this->cards($candidate->providers, $names, $candidate),

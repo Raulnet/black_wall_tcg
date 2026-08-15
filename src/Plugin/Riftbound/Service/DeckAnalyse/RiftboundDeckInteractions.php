@@ -38,6 +38,12 @@ use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
  * de le lire comme un déclenchement. Le champ est `null` hors des clefs d'événement : une clef de
  * zone ou de ressource n'a aucun déclenchement dont on puisse confronter le sujet, et lui coller
  * `practical` par défaut inventerait une mesure.
+ *
+ * Le champ porte **trois lectures d'une seule confrontation** depuis 14.4 : le résumé de la ligne,
+ * les comptes par niveau, et le niveau de chaque extrémité prise à part
+ * ([`linkFor()` #par-extremite](#par-extremite)). La troisième est ce que la boucle jetait, pas une
+ * mesure de plus — c'est elle que le graphe biparti pose sur ses arêtes, une arête étant exactement
+ * une extrémité dans un rôle.
  */
 final readonly class RiftboundDeckInteractions
 {
@@ -60,7 +66,9 @@ final readonly class RiftboundDeckInteractions
      *                            consumers: list<string>, ceiling: ?int,
      *                            yield: array{gains: array<string, int>, costs: array<string, int>,
      *                                          unpriced: array<string, int>}|null,
-     *                            link: array{level: string, pairs: array<string, int>}|null}>,
+     *                            link: array{level: string, pairs: array<string, int>,
+     *                                         byProvider: array<string, string>,
+     *                                         byConsumer: array<string, string>}|null}>,
      *     selfPairings: list<array{key: string, nature: ?string, cards: list<string>}>,
      *     byNature: array<string, int>,
      *     unindexed: list<string>,
@@ -216,10 +224,40 @@ final readonly class RiftboundDeckInteractions
      * une clef de zone ou de ressource n'a pas de sujet de déclenchement à confronter, et rendre
      * `practical` par défaut affirmerait une compatibilité que rien n'a mesurée.
      *
+     * <a id="par-extremite"></a>
+     * **`byProvider` / `byConsumer` — le même verdict à la maille d'UNE extrémité (14.4).** La
+     * boucle ci-dessous confrontait déjà chaque couple et n'en gardait que la somme ; ces deux
+     * cartes sont ce qu'elle jetait, rangé par carte. Ce n'est donc pas une seconde mesure : c'est
+     * la **même**, résumée par `strongest()` — la règle de lecture que le résumé de ligne applique
+     * déjà, « jamais une moyenne » ({@see ChainLink::LEVELS}). Le résumé de la ligne reste d'ailleurs
+     * le plus fort de ces deux cartes, donc les trois lectures ne peuvent pas diverger.
+     *
+     * **Ce que la vue du graphe en fait, et pourquoi la maille est celle-là.** Un graphe biparti a
+     * pour arêtes `fournisseur → clef` et `clef → écouteur` : une arête est exactement une
+     * extrémité dans un rôle, jamais un couple. Servir les couples n'aurait donc rien à colorer, et
+     * les recomposer dans le navigateur serait la seconde dérivation que tout cet écran refuse.
+     *
+     * **Ce que ces cartes NE disent PAS**, et la légende du graphe le répète : `practical` sur une
+     * arête veut dire « cette carte prend part à au moins un couple que rien n'interdit », jamais
+     * « ce couple-ci fonctionne ». Seul `nominal` reste une démonstration — une carte `nominal` est
+     * une carte dont AUCUN couple ne se déclenche, et c'est le renseignement utile : ce sont les
+     * quatre écouteurs inertes d'`event:card_played` sur `Zed Lex 1`.
+     *
+     * **Une extrémité absente de ces cartes est une extrémité non confrontée**, pas une extrémité
+     * pratique : un artefact illisible fait sauter le couple entier (les deux `continue`
+     * ci-dessous), et l'écran doit alors dire « la question ne se pose pas » comme il le fait déjà
+     * pour une clef de zone. Les clefs sont donc posées **dans** la boucle des couples, jamais
+     * pré-remplies.
+     *
      * @param list<string> $providers
      * @param list<string> $consumers
      *
-     * @return array{level: string, pairs: array<string, int>}|null
+     * @return array{
+     *     level: string,
+     *     pairs: array<string, int>,
+     *     byProvider: array<string, string>,
+     *     byConsumer: array<string, string>,
+     * }|null
      */
     private function linkFor(string $key, array $providers, array $consumers): ?array
     {
@@ -230,6 +268,8 @@ final readonly class RiftboundDeckInteractions
         $eventId = substr($key, \strlen('event:'));
         $pairs = array_fill_keys(ChainLink::LEVELS, 0);
         $level = ChainLink::NOMINAL;
+        $byProvider = [];
+        $byConsumer = [];
 
         foreach ($providers as $providerId) {
             $provider = $this->astReader->read($providerId);
@@ -246,10 +286,28 @@ final readonly class RiftboundDeckInteractions
                 $pair = $this->link->between($provider, $consumer, $eventId, $consumerId);
                 ++$pairs[$pair];
                 $level = $this->link->strongest($level, $pair);
+                $byProvider[$providerId] = $this->raise($byProvider, $providerId, $pair);
+                $byConsumer[$consumerId] = $this->raise($byConsumer, $consumerId, $pair);
             }
         }
 
-        return ['level' => $level, 'pairs' => $pairs];
+        return [
+            'level' => $level,
+            'pairs' => $pairs,
+            'byProvider' => $byProvider,
+            'byConsumer' => $byConsumer,
+        ];
+    }
+
+    /**
+     * Le niveau d'une extrémité, relevé par un couple de plus — `NOMINAL` étant le plancher que
+     * `strongest()` fait monter, exactement comme le résumé de ligne part de lui.
+     *
+     * @param array<string, string> $levels
+     */
+    private function raise(array $levels, string $cardId, string $level): string
+    {
+        return $this->link->strongest($levels[$cardId] ?? ChainLink::NOMINAL, $level);
     }
 
     /**
@@ -278,7 +336,9 @@ final readonly class RiftboundDeckInteractions
      *                    consumers: list<string>, ceiling: ?int,
      *                    yield: array{gains: array<string, int>, costs: array<string, int>,
      *                                  unpriced: array<string, int>}|null,
-     *                    link: array{level: string, pairs: array<string, int>}|null}> $pairings
+     *                    link: array{level: string, pairs: array<string, int>,
+     *                                 byProvider: array<string, string>,
+     *                                 byConsumer: array<string, string>}|null}> $pairings
      *
      * @return list<string>
      */

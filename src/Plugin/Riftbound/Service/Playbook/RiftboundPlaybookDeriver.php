@@ -296,7 +296,18 @@ final readonly class RiftboundPlaybookDeriver
                     // désormais non seulement quelle chaîne il joue, mais à quel niveau elle lie
                     // ses deux bouts — sans quoi un lecteur ne pourrait pas distinguer un plan
                     // pratique d'un plan seulement indéterminé.
-                    'link' => $chain->link,
+                    //
+                    // **Le RÉSUMÉ seul, et surtout pas le champ entier.** Depuis la 14.4 la mesure
+                    // porte aussi le niveau de chaque extrémité (`byProvider`/`byConsumer`), qui
+                    // sert à dessiner les arêtes du graphe et que **aucun critère ne lit**. Les
+                    // écrire ici les ferait entrer dans `contentFingerprint`, donc déplacerait la
+                    // version des 25 plans suivis dans git — et périmer le `detail.plan.version`
+                    // de toutes les parties déjà jouées (task-15) pour une donnée d'affichage qui
+                    // n'a rien à voir avec le choix de la chaîne. Une provenance dit pourquoi ce
+                    // plan a été retenu ; elle n'est pas un miroir du payload.
+                    'link' => $chain->link === null
+                        ? null
+                        : ['level' => $chain->link['level'], 'pairs' => $chain->link['pairs']],
                     'contestedBy' => $selection['contested'],
                     'tieBrokenByAssembly' => $selection['tieBroken'],
                 ],
