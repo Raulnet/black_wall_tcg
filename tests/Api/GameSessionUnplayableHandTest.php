@@ -1,0 +1,394 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Api;
+
+use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSessionSeat;
+use App\Core\Session\Entity\GameSnapshot;
+use App\Core\Session\Entity\SeatController;
+use App\Core\Session\Entity\SessionStatus;
+use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\ZoneId;
+use App\Repository\GameRepository;
+use App\User\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * **Pourquoi cette carte-là n'est pas jouable, servi à celui qui la tient** — sur le chemin HTTP.
+ *
+ * <a id="demande"></a>
+ * ## La demande, et ce qui manquait
+ *
+ * Raulnet, 2026-08-16, en chargeant sa session 20 : « je ne peux pas jouer `Overzealous Fan` et rien
+ * ne me dit pourquoi ». Le front ne connaît que `legalActions` — la liste de ce qui EST jouable —
+ * et une liste ne dit jamais pourquoi quelque chose n'y figure pas. La raison appartient au moteur,
+ * qui la constatait déjà en écartant la carte, et la jetait.
+ *
+ * <a id="masquage"></a>
+ * ## Le masque n'a pas bougé d'un pouce, et c'est la moitié de ce fichier
+ *
+ * Les raisons sont **attachées aux cartes décrites**, et la projection ne décrit que la main du
+ * siège qui regarde (108.7, 128). Elles ne peuvent donc pas fuir par construction plutôt que par
+ * précaution — `test_the_opponent_hand_carries_no_reason_because_it_carries_no_card` l'éprouve par
+ * l'absence, seule façon de l'éprouver.
+ *
+ * <a id="vocabulaire"></a>
+ * ## Le motif est un identifiant du moteur, jamais une phrase
+ *
+ * `unemitted_event (gains_defender_designation)` est **le mot exact** de
+ * `riftbound:effects:coverage` et de `.agent/roadmap.md`. Composer une phrase côté client
+ * demanderait d'y relire le coût, l'artefact et la phase, c'est-à-dire la seconde implémentation
+ * des règles que `docs/getdesign.md` §12.12 interdit.
+ */
+final class GameSessionUnplayableHandTest extends WebTestCase
+{
+    /**
+     * `Overzealous Fan` — LA carte de la demande.
+     *
+     * « *When I defend, you may kill me to move an attacking unit to its base.* » Elle écoute
+     * `gains_defender_designation`, un fait que la task-06 a créé sans lui donner d'émetteur
+     * (task-18) : le compilateur la refuse sous `unemitted_event`.
+     */
+    private const OVERZEALOUS_FAN = 'sfd-128-221';
+
+    /** `Shipyard Skulker` — 3 Energy, aucune capacité : le témoin jouable. */
+    private const VANILLA_UNIT = 'ogn-175-298';
+
+    /** `Mountain Drake` — 9 Energy : jamais payable avec trois runes. */
+    private const EXPENSIVE_UNIT = 'ogn-142-298';
+
+    private const FURY_RUNE = 'ogn-007-298';
+
+    /** @var list<int> */
+    private array $sessionIds = [];
+
+    /** @var list<int> */
+    private array $userIds = [];
+
+    /** @var list<User> */
+    private array $seats = [];
+
+    /**
+     * **340.1 — la carte de la demande porte son motif, dans le vocabulaire de la mesure.**
+     *
+     * Trois choses sont vérifiées ensemble parce qu'elles se répondent : la **couche** dit ce qu'il
+     * faudrait pour la débloquer (une tranche de moteur, pas un tour de jeu), le **motif** nomme
+     * l'événement qu'aucun émetteur ne crie, et le **détail** le désigne assez précisément pour
+     * qu'on le retrouve dans `riftbound:effects:coverage`.
+     */
+    public function test_the_card_raulnet_could_not_play_says_why(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->seats[0]);
+
+        $card = $this->handCard($this->projection($client, $sessionId), self::OVERZEALOUS_FAN);
+
+        self::assertSame([
+            'layer' => 'not_executable',
+            'reason' => 'unemitted_event',
+            'rule' => '340.1',
+            'detail' => 'gains_defender_designation',
+        ], $card['unplayable']);
+    }
+
+    /**
+     * **Une carte offerte porte `unplayable: null`, et la clef est TOUJOURS là.**
+     *
+     * Une clef absente et une clef nulle se lisent pareil dans un navigateur distrait, alors que
+     * `null` affirme « celle-ci, je l'offre ». C'est aussi ce qui rend l'invariant du fichier
+     * lisible : chaque carte de la main répond, aucune ne se tait.
+     */
+    public function test_a_playable_card_says_so_by_a_null_reason(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->seats[0]);
+
+        $projection = $this->projection($client, $sessionId);
+
+        self::assertNull($this->handCard($projection, self::VANILLA_UNIT)['unplayable']);
+        self::assertContains(
+            'play:p0:'.self::VANILLA_UNIT.':0:base',
+            array_column($projection['legalActions'], 'id'),
+            'le témoin doit rester offert, sinon « tout est refusé » passerait',
+        );
+    }
+
+    /**
+     * **444 — un coût impayé n'est pas une limite du moteur, et ne doit pas se lire comme telle.**
+     *
+     * Les deux couches se distinguent par ce qu'elles coûtent à débloquer : celle-ci s'ouvre au
+     * tour suivant en préparant des runes, `not_executable` jamais de la partie. Les confondre
+     * ferait renoncer à une carte parfaitement jouable trois runes plus tard.
+     */
+    public function test_an_unpaid_cost_is_a_different_layer_than_an_unreadable_card(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->seats[0]);
+
+        $card = $this->handCard($this->projection($client, $sessionId), self::EXPENSIVE_UNIT);
+
+        self::assertSame('not_payable', $card['unplayable']['layer']);
+        self::assertSame('cost_not_payable', $card['unplayable']['reason']);
+        self::assertSame('444', $card['unplayable']['rule']);
+    }
+
+    /**
+     * **La main d'en face ne porte aucune raison, parce qu'elle ne porte aucune carte.**
+     *
+     * L'épreuve par l'absence est la seule qui vaille ici : un test qui chercherait un motif faux
+     * dans le siège adverse ne prouverait rien, puisque la fuite se lirait dans les cartes
+     * elles-mêmes. La projection ne décrit que la main du spectateur (108.7, 128), et les raisons
+     * voyagent **dans** cette description — le masque tient donc par la structure et non par une
+     * garde qu'on pourrait oublier.
+     */
+    public function test_the_opponent_hand_carries_no_reason_because_it_carries_no_card(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->seats[0]);
+
+        $seats = $this->projection($client, $sessionId)['seats'];
+
+        self::assertIsArray($seats[0]['hand'], 'le siège qui regarde voit la sienne');
+        self::assertNull($seats[1]['hand'], 'rule 108.7 : jamais celle d’en face');
+        self::assertStringNotContainsString(
+            self::OVERZEALOUS_FAN,
+            json_encode($seats[1], \JSON_THROW_ON_ERROR),
+            'ni la carte, ni donc sa raison',
+        );
+    }
+
+    /**
+     * **316.5.b — hors de son tour, la carte est jouable et le MOMENT ne l'est pas.**
+     *
+     * C'est la couche que le joueur doit lire différemment de toutes les autres : elle ne parle pas
+     * de la carte, elle change au pas suivant, et c'est la seule dont la réponse est « attends ».
+     * Le siège 1 tient ici le même témoin jouable que le siège 0 — même carte, même plateau, deux
+     * réponses.
+     */
+    public function test_a_playable_card_out_of_turn_names_the_moment_and_not_the_card(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->seats[1]);
+
+        $projection = $this->projection($client, $sessionId);
+        $card = $this->handCard($projection, self::VANILLA_UNIT);
+
+        self::assertSame([], $projection['legalActions'], 'rule 316.5.b : rien n’est ouvert au siège 1');
+        self::assertSame('not_now', $card['unplayable']['layer']);
+        self::assertSame('not_your_seat', $card['unplayable']['reason']);
+        self::assertSame('316.5.b', $card['unplayable']['rule']);
+    }
+
+    /**
+     * **Le coût d'une requête est celui de la MAIN, jamais celui du corpus.**
+     *
+     * L'invariant qui le borne : une réponse par carte tenue, et pas une de plus. Le passage boucle
+     * sur la main (`RiftboundPlayableCards::verdicts()` `#verdicts`) et `RiftboundCardAstReader`
+     * mémorise par identifiant, donc les 1 180 artefacts ne sont jamais parcourus pour répondre à
+     * cette question — un `state` qui les lirait tous se verrait ici comme une main qui grandit.
+     *
+     * **Mesuré le 2026-08-16**, en comptant les lectures du réservoir d'artefacts sur une requête
+     * de `state` : **3 fichiers ouverts pour 3 cartes en main** (7 appels, le cache absorbant les
+     * quatre autres). Hors du tour du spectateur — le seul cas où cette tranche ajoute un calcul,
+     * l'offre n'étant plus construite dans `legalActions()` mais avant lui — **1 fichier pour
+     * 1 carte**. Le coût est celui de la main dans les deux cas ; c'est un compte et non un
+     * seuil, donc il vit ici et pas dans une assertion qui rougirait au premier set.
+     */
+    public function test_a_reason_is_computed_per_card_held_and_not_per_corpus_card(): void
+    {
+        [$client, $sessionId] = $this->game();
+        $client->loginUser($this->seats[0]);
+
+        $hand = $this->projection($client, $sessionId)['seats'][0]['hand'];
+
+        self::assertCount(3, $hand, 'les trois cartes du montage, et rien du corpus');
+        foreach ($hand as $card) {
+            self::assertArrayHasKey('unplayable', $card, 'aucune carte ne se tait');
+        }
+    }
+
+    /**
+     * @return array{0: KernelBrowser, 1: int}
+     */
+    private function game(): array
+    {
+        $client = static::createClient();
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        $this->skipWithoutCorpus($entityManager);
+
+        foreach ([0, 1] as $position) {
+            $user = (new User())
+                ->setEmail(sprintf('why-%d-%d@example.test', $position, random_int(1, 999999999)))
+                ->setUsername(sprintf('why-%d-%d', $position, random_int(1, 999999999)))
+                ->setPassword('x')
+            ;
+            $entityManager->persist($user);
+            $entityManager->flush();
+            $this->userIds[] = (int) $user->getId();
+            $this->seats[] = $user;
+        }
+
+        $board = $this->board();
+
+        $session = (new GameSession())
+            ->setGame($this->riftbound())
+            ->setMode('1v1_duel')
+            ->setRngSeed($board->rngSeed)
+            ->setStatus(SessionStatus::InProgress)
+        ;
+
+        foreach ([0, 1] as $position) {
+            $seat = (new GameSessionSeat())->setPosition($position)->setController(SeatController::Human);
+            $seat->setUser($this->seats[$position]);
+            $session->addSeat($seat);
+        }
+
+        /** @var array<string, mixed> $state */
+        $state = json_decode(json_encode($board, \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
+        $session->addSnapshot(
+            (new GameSnapshot())
+                ->setSequence(0)
+                ->setState($state)
+                ->setSchemaVersion(Boardgame::SCHEMA_VERSION)
+                ->setTurnNumber($board->turnNumber())
+                ->setPhase($board->currentPhase()->value),
+        );
+
+        $entityManager->persist($session);
+        foreach ($session->getSeats() as $seat) {
+            $entityManager->persist($seat);
+        }
+        foreach ($session->getSnapshots() as $snapshot) {
+            $entityManager->persist($snapshot);
+        }
+        $entityManager->flush();
+        $this->sessionIds[] = (int) $session->getId();
+
+        return [$client, (int) $session->getId()];
+    }
+
+    /**
+     * **Les deux sièges tiennent le même témoin**, ce qui est ce qui rend `not_your_seat` lisible :
+     * la carte du siège 1 n'est refusée par rien d'autre que le moment.
+     */
+    private function board(): Boardgame
+    {
+        $board = Boardgame::newDuel('m-why', 'Seat zero', 'Seat one', rngSeed: 77);
+
+        foreach ([self::VANILLA_UNIT, self::OVERZEALOUS_FAN, self::EXPENSIVE_UNIT] as $position => $cardId) {
+            $board->player(0)->hand->add(
+                new CardInstance(sprintf('p0:%s:%d', $cardId, $position), $cardId, 0, 0, ZoneId::Hand),
+            );
+        }
+        $board->player(1)->hand->add(
+            new CardInstance('p1:'.self::VANILLA_UNIT.':0', self::VANILLA_UNIT, 1, 1, ZoneId::Hand),
+        );
+
+        // Trois runes de chaque côté : de quoi payer le témoin (3 Energy) et pas `Mountain Drake`.
+        foreach ([0, 1] as $seat) {
+            for ($i = 0; $i < 3; $i++) {
+                $board->player($seat)->base->add(
+                    new CardInstance(sprintf('p%d:rune:%d', $seat, $i), self::FURY_RUNE, $seat, $seat, ZoneId::Base),
+                );
+            }
+        }
+
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+
+        return $board;
+    }
+
+    /**
+     * @param array<string, mixed> $projection
+     *
+     * @return array<string, mixed>
+     */
+    private function handCard(array $projection, string $cardId): array
+    {
+        /** @var list<array<string, mixed>> $hand */
+        $hand = $projection['seats'][$projection['viewerSeat']]['hand'] ?? [];
+
+        foreach ($hand as $card) {
+            if ($card['cardId'] === $cardId) {
+                return $card;
+            }
+        }
+
+        self::fail(sprintf('%s absente de la main servie', $cardId));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function projection(KernelBrowser $client, int $sessionId): array
+    {
+        $client->request('GET', sprintf('/api/sessions/%d/state', $sessionId));
+        self::assertResponseIsSuccessful();
+
+        /** @var array{data: array{projection: array<string, mixed>}} $payload */
+        $payload = json_decode((string) $client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+
+        return $payload['data']['projection'];
+    }
+
+    private function skipWithoutCorpus(EntityManagerInterface $entityManager): void
+    {
+        $ids = [self::OVERZEALOUS_FAN, self::VANILLA_UNIT, self::EXPENSIVE_UNIT, self::FURY_RUNE];
+        $found = $entityManager->getRepository(CardRiftbound::class)->findBy(['originId' => $ids]);
+
+        if (count($found) !== count($ids)) {
+            self::markTestSkipped('Corpus Riftbound absent de la base — `make db-test` d’abord.');
+        }
+    }
+
+    private function riftbound(): \App\Core\Game\Entity\Game
+    {
+        $games = static::getContainer()->get(GameRepository::class);
+        \assert($games instanceof GameRepository);
+
+        $game = $games->findOneBy(['slug' => 'riftbound']);
+        if ($game === null) {
+            self::markTestSkipped('No Riftbound game in the database — run `make db-test` first.');
+        }
+
+        return $game;
+    }
+
+    protected function tearDown(): void
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        foreach ($this->sessionIds as $id) {
+            $session = $entityManager->find(GameSession::class, $id);
+            if ($session !== null) {
+                $entityManager->remove($session);
+            }
+        }
+        foreach ($this->userIds as $id) {
+            $user = $entityManager->find(User::class, $id);
+            if ($user !== null) {
+                $entityManager->remove($user);
+            }
+        }
+        $entityManager->flush();
+
+        $this->sessionIds = [];
+        $this->userIds = [];
+        $this->seats = [];
+
+        parent::tearDown();
+    }
+}

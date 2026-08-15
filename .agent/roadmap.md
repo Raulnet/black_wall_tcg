@@ -1146,6 +1146,37 @@ chose et se lirait comme un état.
       reprenne : un joueur à qui l'on demande de viser sans lui montrer quoi est bloqué, là où les
       manques précédents ne coûtaient que de la lisibilité.
 
+      <a id="pourquoi-pas-jouable"></a>
+      **Et le manque symétrique de la marque positive : POURQUOI une carte est grise (2026-08-16,
+      demande de Raulnet née de sa session 20 — « je ne peux pas jouer `Overzealous Fan` et rien ne
+      me dit pourquoi »).** `[data-playable]` marque ce qui EST jouable ; l'absence d'une marque
+      n'est pas une raison, et le front ne pouvait pas en fabriquer une — il ne connaît que
+      `legalActions`, et une liste ne dit jamais pourquoi quelque chose n'y figure pas.
+
+      **La DONNÉE est livrée, le rendu est nommé et non rendu.** Chaque carte de la main du
+      spectateur porte un `unplayable` (`null` quand elle est offerte, sinon
+      `{layer, reason, rule, detail}`, vocabulaire fermé du moteur — `.agent/routing.md`), et
+      `session-play.js` l'imprime dans un `console.info` au clic. C'est assumé comme un **outil de
+      mise au point** : aucun pixel, aucune classe, aucun composant, parce que le thème n'a rien
+      pour dire « voici pourquoi celle-ci est grise » et que l'inventer dans `app.css` est ce que
+      `.agent/frontend.md` interdit.
+
+      Ce que la spécification doit prévoir, et que la donnée rend enfin possible :
+
+      - **une affordance de raison sur la carte atténuée** — la couche décide de ce qu'un joueur
+        fait ensuite (attendre son tour, préparer une rune, ou renoncer à la carte pour toute la
+        partie), donc les cinq ne se dessinent pas pareil ;
+      - **une place pour le motif**, qui est un identifiant du moteur et non une phrase : le
+        traduire à l'écran est une décision de design, pas une décision de moteur — le serveur ne
+        sert que l'identifiant, et c'est ce qui garde `riftbound:effects:coverage`, la roadmap et
+        l'écran d'accord sur le même mot.
+
+      **Ce que ça a montré du moteur, et qui ne se devinait pas** : `PaymentSolver::options()` rend
+      la liste vide dans **deux** cas que rien ne distinguait — un coût illisible (163.2, les 41
+      bi-domaines à Power non nul) et un coût simplement impayé. Le premier ne s'ouvrira jamais de
+      la partie, le second au tour suivant. Il a fallu servir la raison pour que le besoin de les
+      séparer apparaisse ; ils sont deux motifs depuis (`UnplayableReason`).
+
       <a id="colonne-outils"></a>
       **Un COMPOSANT entier est neuf et à remonter — la colonne d'outils du plateau (2026-08-15).**
       **Sa position est une décision de Raulnet, vérifiée à l'écran (2026-08-16) : tout à gauche

@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\GameSetup;
+
+/**
+ * **Pourquoi cette carte-ci n'est pas offerte** — le vocabulaire fermé que la projection sert au
+ * navigateur, et que la console du joueur imprime tel quel.
+ *
+ * <a id="ferme"></a>
+ * ## Fermé, et composé par le moteur — jamais par le client
+ *
+ * Un motif est un **identifiant**, pas une phrase. Le navigateur l'imprime sans le traduire et sans
+ * en fabriquer un second : composer « tu ne peux pas jouer ça parce que… » côté client demanderait
+ * de connaître les règles, ce que `docs/getdesign.md` §12.12 lui interdit — c'est la même
+ * discipline que `legalActions`, dont le front rejoue un identifiant sans dériver aucune légalité.
+ *
+ * <a id="deux-sources"></a>
+ * ## Deux sources de motifs, et l'autre n'est pas ici
+ *
+ * La couche `not_executable` (340.1) tire son motif d'`EffectCompilationRefusal` et non de cet
+ * enum, **délibérément** : c'est le vocabulaire que `riftbound:effects:coverage` compte, et le
+ * recopier ici en produirait une seconde liste qui divergerait au premier motif ajouté. Le joueur
+ * lit donc `unemitted_event` — le mot exact de la mesure et de `.agent/roadmap.md`.
+ *
+ * <a id="homonymes"></a>
+ * ## Cinq valeurs partagent leur orthographe avec `RefusalCode`, et c'est voulu
+ *
+ * `not_your_seat`, `not_a_reaction`, `no_legal_target`, `nobody_is_awaited` et `cost_not_payable`
+ * y répondent de la même règle. Les deux enums restent **séparés** parce qu'ils répondent à deux
+ * moments : `RefusalCode` nomme un refus **après** qu'un siège a posté quelque chose (il naît d'un
+ * `throw`, et `RefusalCodeTest` le vérifie site par site), celui-ci nomme une absence d'offre
+ * **avant** tout geste. Les fusionner ferait de `RefusalCode` un vocabulaire dont la moitié des
+ * valeurs n'aurait aucun `throw`, ce que son propre contrat refuse.
+ */
+enum UnplayableReason: string
+{
+    /** 351 / 179 — ni unité ni sort : rien ne la joue depuis une main (le Gear, 148.1.a.1). */
+    case NotPlayableFromHand = 'not_playable_from_hand';
+
+    /**
+     * 163.2 — le coût imprimé n'est pas **lisible**, donc pas payable : un Power non nul avec deux
+     * domaines, dont le corpus normalisé ne dit pas s'il veut dire « l'un ou l'autre » ou « un de
+     * chaque » (`CardCost::isRepresentable()`, 41 cartes).
+     *
+     * **Distinct de `CostNotPayable` exprès**, et c'est la distinction qui compte le plus pour un
+     * joueur : celui-ci ne s'ouvrira jamais dans cette partie, l'autre s'ouvre en préparant une
+     * rune. Les confondre ferait attendre un tour qui n'arrivera pas.
+     */
+    case CostNotRepresentable = 'cost_not_representable';
+
+    /** 444 — aucune façon de payer le Total Cost avec ce que ce siège a sur son plateau. */
+    case CostNotPayable = 'cost_not_payable';
+
+    /** 355.8 — « *valid choices must be made for all targets* », et il n'y a rien à viser. */
+    case NoLegalTarget = 'no_legal_target';
+
+    /** 303 — rien n'attend un joueur : une tâche imposée attend le moteur, ou la partie est finie. */
+    case NobodyIsAwaited = 'nobody_is_awaited';
+
+    /** 117 — la partie attend le Mulligan de ce siège, et rien d'autre. */
+    case AwaitingMulligan = 'awaiting_mulligan';
+
+    /** 316.5.b / 312.1 — c'est un autre siège qu'on attend. */
+    case NotYourSeat = 'not_your_seat';
+
+    /** 355.8 — une carte en cours de jeu attend sa cible : c'est la seule question ouverte. */
+    case AwaitingTarget = 'awaiting_target';
+
+    /** 444 — une carte en cours de jeu attend son paiement (354.1, l'état est Closed). */
+    case AwaitingPayment = 'awaiting_payment';
+
+    /** 338.1.a.2 — la Chain existe, et cette carte ne porte pas `[Reaction]` (813). */
+    case NotAReaction = 'not_a_reaction';
+
+    /** 308.1.a — un Showdown est ouvert, et cette carte ne porte ni `[Action]` ni `[Reaction]`. */
+    case NotAnAction = 'not_an_action';
+
+    /**
+     * La couche de ce motif — dérivée ici plutôt que recopiée par chaque site qui le pose, sans quoi
+     * un motif pourrait être servi sous deux couches selon l'appelant.
+     */
+    public function layer(): UnplayableLayer
+    {
+        return match ($this) {
+            self::NotPlayableFromHand => UnplayableLayer::NotFromHand,
+            self::CostNotRepresentable, self::CostNotPayable => UnplayableLayer::NotPayable,
+            self::NoLegalTarget => UnplayableLayer::NoLegalChoice,
+            default => UnplayableLayer::NotNow,
+        };
+    }
+
+    /**
+     * Le numéro de règle qui fonde le refus — **à côté du motif et jamais à sa place**, même
+     * répartition que `RefusalCode` `#codes` : le motif dit *ce qui* n'allait pas, la règle dit
+     * *qui* refuse. `NotYourSeat` en cite deux selon le moment, et porte celle de la phase.
+     */
+    public function rule(): string
+    {
+        return match ($this) {
+            self::NotPlayableFromHand => '351',
+            self::CostNotRepresentable => '163.2',
+            self::CostNotPayable, self::AwaitingPayment => '444',
+            self::NoLegalTarget, self::AwaitingTarget => '355.8',
+            self::NobodyIsAwaited => '303',
+            self::AwaitingMulligan => '117',
+            self::NotYourSeat => '316.5.b',
+            self::NotAReaction => '338.1.a.2',
+            self::NotAnAction => '308.1.a',
+        };
+    }
+}

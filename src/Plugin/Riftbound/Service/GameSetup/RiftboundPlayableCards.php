@@ -70,6 +70,15 @@ use App\Plugin\Riftbound\Game\Play\PlayLocation;
  * le corpus, et `RiftboundPlayableCardsTest` les verrouille. Ils doivent bouger visiblement au
  * prochain set.
  *
+ * <a id="pourquoi-pas"></a>
+ * ## Elle dit aussi ce qu'elle ÉCARTE, et depuis le même passage
+ *
+ * Les quatre conditions ci-dessus étaient des `continue` muets : une carte absente de la liste
+ * l'était sans qu'on sache laquelle avait refusé. `verdicts()` `#verdicts` rend les deux moitiés —
+ * ce qui est offert, et ce qui ne l'est pas **avec sa raison** (`UnplayableHandCard`) —, ce qui est
+ * ce qu'il fallait pour répondre à « je ne peux pas jouer cette carte et rien ne me dit pourquoi ».
+ * `of()` n'est plus qu'une moitié de `verdicts()`, et pas un second calcul.
+ *
  * **Un artefact absent ne rend rien de jouable**, même stance que `RiftboundActivatedAdds` : les
  * artefacts sont gitignorés et une copie fraîche du dépôt n'en a aucun tant que
  * `riftbound:ast:generate` n'a pas tourné (`EffectCompilationRefusal::NoArtifact`). Une carte dont
@@ -104,6 +113,28 @@ final readonly class RiftboundPlayableCards
      */
     public function of(Boardgame $board, int $seatIndex, array $base): array
     {
+        return $this->verdicts($board, $seatIndex, $base)['plays'];
+    }
+
+    /**
+     * Les cartes de la main de ce siège, **avec celles qui ne sont pas offertes et pourquoi**.
+     *
+     * <a id="verdicts"></a>
+     * Demande de Raulnet (2026-08-16) : « je ne peux pas jouer `Overzealous Fan` et rien ne me dit
+     * pourquoi ». Les quatre `continue` d'`among()` sont exactement cette réponse, et ils la
+     * jetaient — `of()` ne rendait que ce qui avait survécu. Ils la rendent désormais
+     * (`UnplayableHandCard`), et `of()` est ce même passage dont on ne garde qu'une moitié.
+     *
+     * **Un seul passage pour les deux moitiés, et c'est le point** : compter « pourquoi » ailleurs
+     * qu'où l'on décide « quoi » ferait deux lectures de la même main, qui divergeraient sur la
+     * carte qu'un joueur regarde justement de près.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @return array{plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>}
+     */
+    public function verdicts(Boardgame $board, int $seatIndex, array $base): array
+    {
         return $this->among($board, $seatIndex, $base, $board->player($seatIndex)->hand->cards());
     }
 
@@ -128,14 +159,21 @@ final readonly class RiftboundPlayableCards
 
         $card = $board->chain()->zone->find($item->instanceId);
 
-        return $card === null ? null : ($this->among($board, $seatIndex, $base, [$card])[0] ?? null);
+        return $card === null ? null : ($this->among($board, $seatIndex, $base, [$card])['plays'][0] ?? null);
     }
 
     /**
+     * Le cascade qui décide **et** qui explique — chaque sortie est nommée plutôt que muette.
+     *
+     * L'ordre des quatre refus est celui du Process of Play et pas une préférence : la sorte de
+     * Chain Item (351), le texte (340.1), le coût (444), les cibles (355.8). C'est aussi l'ordre
+     * dans lequel `UnplayableLayer` les publie (`#ordre`) — une carte bloquée à plusieurs couches
+     * porte la **première** que le moteur rencontre, jamais la « plus importante ».
+     *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      * @param list<CardInstance> $cards
      *
-     * @return list<RiftboundPlayableCard>
+     * @return array{plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>}
      */
     private function among(Boardgame $board, int $seatIndex, array $base, array $cards): array
     {
@@ -143,9 +181,19 @@ final readonly class RiftboundPlayableCards
         $sources = $this->sourcesOn($base);
 
         $playable = [];
+        $unplayable = [];
         foreach ($this->hands->describe($cards) as $card) {
+            $instanceId = (string) $card['instanceId'];
             $kind = $this->kindOf($card);
             if ($kind === null) {
+                // 351 — aucune sorte de Chain Item : un Gear (148.1.a.1), un token (179). Le détail
+                // porte les classifications du corpus, seule chose qui distingue les deux cas.
+                $unplayable[] = UnplayableHandCard::because(
+                    $instanceId,
+                    UnplayableReason::NotPlayableFromHand,
+                    implode(',', array_map(strval(...), $card['types'] ?? [])) ?: null,
+                );
+
                 continue;
             }
 
@@ -153,6 +201,8 @@ final readonly class RiftboundPlayableCards
             // (`RefusalCode::EffectNotExecutable` `#tout-ou-rien`).
             $compilation = $this->effects->compile((string) $card['cardId']);
             if (!$compilation->isExecutable) {
+                $unplayable[] = UnplayableHandCard::notExecutable($instanceId, $compilation);
+
                 continue;
             }
 
@@ -164,6 +214,14 @@ final readonly class RiftboundPlayableCards
 
             $options = $this->solver->options($cost, $sources, $player->energy(), $player->powerPool());
             if ($options === []) {
+                // Le solveur rend la liste vide dans DEUX cas que rien ne distinguait, et le joueur
+                // n'en tire pas la même conséquence : un coût illisible (163.2, `CardCost`
+                // `#domaine`) ne s'ouvrira jamais de la partie, un coût simplement impayé s'ouvre
+                // en préparant une rune. C'est le seul endroit qui tient les deux.
+                $unplayable[] = UnplayableHandCard::because($instanceId, $cost->isRepresentable()
+                    ? UnplayableReason::CostNotPayable
+                    : UnplayableReason::CostNotRepresentable);
+
                 continue;
             }
 
@@ -173,6 +231,8 @@ final readonly class RiftboundPlayableCards
             // raison de `PlayCard` `#avant` — la 358.5 dit « défaire », ce moteur préfère ne pas
             // faire (`RiftboundTargetChoice` `#aucune`).
             if (!$this->targets->satisfiable($board, $seatIndex, (string) $card['cardId'])) {
+                $unplayable[] = UnplayableHandCard::because($instanceId, UnplayableReason::NoLegalTarget);
+
                 continue;
             }
 
@@ -199,7 +259,7 @@ final readonly class RiftboundPlayableCards
             );
         }
 
-        return $playable;
+        return ['plays' => $playable, 'unplayable' => $unplayable];
     }
 
     /**

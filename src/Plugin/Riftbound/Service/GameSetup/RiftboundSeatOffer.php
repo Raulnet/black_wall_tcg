@@ -61,15 +61,24 @@ final readonly class RiftboundSeatOffer
      * la phase (`#hors-phase`). Hors de ce moment, la liste est vide — donc `of()` reste un fait,
      * et c'est un fait vide.
      *
-     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>}
+     * <a id="unplayable"></a>
+     * **`unplayable` est la quatrième clef, et elle ne coûte pas un passage de plus** : elle sort du
+     * même appel que `plays` (`RiftboundPlayableCards::verdicts()` `#verdicts`), qui constatait déjà
+     * ces refus et les jetait. Aucune des méthodes ci-dessous ne la lit — offrir n'est pas expliquer,
+     * et une action ouverte parce qu'une carte est écartée serait une contradiction. Son seul
+     * lecteur est la projection, qui la sert au siège qui regarde.
+     *
+     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>}
      */
     public function of(Boardgame $board, int $seatIndex): array
     {
         $base = $this->baseView->of($board, $seatIndex);
+        $verdicts = $this->playables->verdicts($board, $seatIndex, $base);
 
         return [
             'base' => $base,
-            'plays' => $this->playables->of($board, $seatIndex, $base),
+            'plays' => $verdicts['plays'],
+            'unplayable' => $verdicts['unplayable'],
             'moves' => $this->moves->of($board, $seatIndex),
         ];
     }

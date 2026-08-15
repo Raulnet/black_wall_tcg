@@ -176,6 +176,31 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     /** `Abandon` — un sort, dont la résolution EST un effet (351.2). */
     private const A_SPELL = 'unl-131-219';
 
+    /**
+     * `Overzealous Fan` — la carte de la demande de Raulnet (session 20, 2026-08-16).
+     *
+     * « *When I defend, you may kill me to move an attacking unit to its base.* » Elle écoute
+     * `gains_defender_designation`, que la task-06 a créé comme **fait** sans lui donner d'émetteur
+     * (task-18) : refusée sous `unemitted_event`, ce que le rapport de couverture compte déjà.
+     */
+    private const OVERZEALOUS_FAN = 'sfd-128-221';
+
+    /** `Arena Bar` — un Gear (148.1.a.1) : aucune sorte de Chain Item, donc jamais joué d'une main. */
+    private const A_GEAR = 'ogn-124-298';
+
+    /** Un des sept sorts qui ciblent (355.8) — injouable tant qu'aucune unité n'est sur le plateau. */
+    private const TARGETED_SPELL = 'ogn-085-298';
+
+    /**
+     * `Icathian Rain` — bi-domaine à Power non nul : `CardCost::isRepresentable()` refuse (163.2).
+     *
+     * **La SEULE du corpus qui aille jusque-là**, et c'est ce qui rend le test possible : les 40
+     * autres bi-domaines sont refusées plus tôt, par le compilateur, donc la couche du coût ne les
+     * voit jamais. Le jour où elle cesserait de compiler, ce test skiperait plutôt que de mentir —
+     * il n'y aurait plus de carte pour poser la question.
+     */
+    private const BI_DOMAIN_CARD = 'ogn-248-298';
+
     /** Le Recycle d'une rune ne donne du Power que de sa couleur (164.2.b) — voir `boardHolding()`. */
     private const FURY_RUNE = 'ogn-007-298';
     private const MIND_RUNE = 'ogn-089-298';
@@ -407,6 +432,114 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         $board = $this->boardHolding(['ogn-142-298'], runes: 3);
 
         self::assertSame([], $this->playables()->of($board, 0, $this->base($board)), '9 Energy, trois runes');
+    }
+
+    /**
+     * **Chaque `continue` du cascade porte son nom** — demande de Raulnet (2026-08-16, session 20 :
+     * « je ne peux pas jouer `Overzealous Fan` et rien ne me dit pourquoi »).
+     *
+     * Les quatre couches sont éprouvées sur la MÊME main, ce qui est la moitié de l'épreuve : une
+     * carte n'est pas écartée « en général » mais à un endroit précis du Process of Play, et servir
+     * la mauvaise couche enverrait le joueur attendre un tour qui ne changera rien.
+     *
+     * `Overzealous Fan` est la carte de la demande, et son motif est le mot exact que
+     * `riftbound:effects:coverage` compte : `unemitted_event (gains_defender_designation)`. Le
+     * traduire ici en produirait un second, qui divergerait.
+     */
+    public function test_every_card_the_cascade_drops_says_which_layer_dropped_it(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        // Trois runes : de quoi payer Shipyard Skulker (3 Energy) et pas Mountain Drake (9).
+        $board = $this->boardHolding([
+            'ogn-175-298',    // jouable — le témoin, sans quoi « tout est refusé » passerait
+            self::OVERZEALOUS_FAN,
+            'ogn-142-298',    // Mountain Drake, 9 Energy
+            self::A_GEAR,
+        ], runes: 3);
+
+        $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));
+        $why = [];
+        foreach ($verdicts['unplayable'] as $card) {
+            $why[$card->instanceId] = [$card->layer->value, $card->reason, $card->detail];
+        }
+
+        self::assertSame([
+            'p0:'.self::OVERZEALOUS_FAN.':1' => ['not_executable', 'unemitted_event', 'gains_defender_designation'],
+            'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
+            'p0:'.self::A_GEAR.':3' => ['not_from_hand', 'not_playable_from_hand', 'gear'],
+        ], $why);
+
+        self::assertCount(1, $verdicts['plays'], 'le témoin reste offert');
+    }
+
+    /**
+     * **355.8 — « rien à viser » est une couche à part, et elle s'ouvrira demain.**
+     *
+     * La distinction est celle que `UnplayableReason` `#homonymes` défend : un sort ciblé sur un
+     * plateau vide n'est pas une carte que le moteur ignore, c'est une carte qui n'a rien à viser —
+     * et l'annoncer sous `not_executable` ferait renoncer à une carte que la première unité posée
+     * rendrait jouable.
+     */
+    public function test_a_targeted_spell_on_an_empty_board_is_dropped_at_the_choice_layer(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::TARGETED_SPELL], runes: 12);
+        $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));
+
+        self::assertSame([], $verdicts['plays']);
+        self::assertCount(1, $verdicts['unplayable']);
+        self::assertSame('no_legal_choice', $verdicts['unplayable'][0]->layer->value);
+        self::assertSame('no_legal_target', $verdicts['unplayable'][0]->reason);
+        self::assertSame('355.8', $verdicts['unplayable'][0]->rule);
+    }
+
+    /**
+     * **163.2 — un coût illisible et un coût impayé ne sont pas le même refus.**
+     *
+     * `PaymentSolver::options()` rend `[]` dans les deux cas et rien ne les distinguait ; pour un
+     * joueur, l'un s'ouvre en préparant une rune et l'autre jamais de la partie. La carte est une
+     * des 41 bi-domaines à Power non nul que `CardCost::isRepresentable()` refuse.
+     */
+    public function test_an_unreadable_cost_is_not_reported_as_an_unpaid_one(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardHolding([self::BI_DOMAIN_CARD], runes: 12);
+        $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));
+
+        self::assertCount(1, $verdicts['unplayable']);
+        self::assertSame('cost_not_representable', $verdicts['unplayable'][0]->reason);
+        self::assertSame('163.2', $verdicts['unplayable'][0]->rule);
+    }
+
+    /**
+     * **Le coût du « pourquoi » est celui de la MAIN, jamais celui du corpus.**
+     *
+     * Une réponse par carte tenue et pas une de plus : c'est ce qui borne le travail d'une requête
+     * de `state`. Le passage boucle sur `RiftboundHandView::describe()`, donc sur la main, et
+     * `RiftboundCardAstReader` mémorise par identifiant — un corpus de 1 180 artefacts n'est jamais
+     * parcouru pour répondre à cette question.
+     *
+     * L'invariant est plus fort qu'un compte : **plays + unplayable = la main, exactement**. Une
+     * carte qui sortirait du cascade sans verdict serait précisément celle dont le joueur ne saurait
+     * toujours rien.
+     */
+    public function test_exactly_one_verdict_per_card_held_and_not_one_more(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $hand = ['ogn-175-298', self::OVERZEALOUS_FAN, 'ogn-142-298', self::A_GEAR, self::TARGETED_SPELL, 'ogn-175-298'];
+        $board = $this->boardHolding($hand, runes: 3);
+
+        $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));
+
+        self::assertCount(
+            count($hand),
+            [...$verdicts['plays'], ...$verdicts['unplayable']],
+            'un verdict par carte tenue — deux exemplaires d’une même carte en font deux',
+        );
     }
 
     /**

@@ -50,6 +50,15 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * de 117.1, les actions de la Main Phase, ou les façons de payer un coût, et sa brièveté est la
  * vérité du moteur et non une simplification.
  *
+ * <a id="pourquoi-pas-jouable"></a>
+ * **`legalActions` dit ce qui EST jouable ; la main du spectateur dit pourquoi le reste ne l'est
+ * pas.** Chaque carte décrite porte un `unplayable` — `null` quand le moteur l'offre, sinon une
+ * couche et un motif du vocabulaire fermé (`UnplayableLayer`, `UnplayableReason`,
+ * `EffectCompilationRefusal`). C'est une demande de Raulnet née de sa session 20 (2026-08-16), et
+ * c'était bien une information que seul le moteur pouvait donner : une liste ne dit jamais pourquoi
+ * quelque chose n'y figure pas, et la reconstruire côté navigateur y remettrait les règles
+ * (`handBlocks()` `#pourquoi-pas`).
+ *
  * **`none` est ambigu à dessein, et `advance` lève l'ambiguïté.** « Le moteur a une tâche à faire »
  * et « la partie est finie » n'attendent ni l'un ni l'autre un joueur ; l'écran ne les distingue
  * pas pour décider quoi afficher, il les distingue pour savoir s'il faut redemander un pas. C'est
@@ -88,6 +97,16 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // ni tâche ni attente. Les deux questions ne se recouvrent donc jamais.
         $mulliganSeat = $board->seatsAwaitingMulligan()[0] ?? null;
 
+        $awaiting = $this->awaiting($board, $mulliganSeat);
+        // **Une seule fois, et pour le seul siège qui regarde.** Elle était construite à l'intérieur
+        // de `legalActions()` ; la remonter ici est ce qui permet à la main annotée et à la liste
+        // d'actions de sortir du MÊME calcul — deux appels rendraient la même réponse aujourd'hui et
+        // n'ont aucune raison de continuer à le faire. Un spectateur (`$forSeat` nul) n'en paie
+        // aucun : il n'a ni main décrite ni action ouverte.
+        $offer = $forSeat === null ? null : $this->seatOffer->of($board, $forSeat);
+        $legalActions = $this->legalActions($board, $mulliganSeat, $forSeat, $offer);
+        $blocks = $offer === null ? [] : $this->handBlocks($offer, $awaiting, $legalActions, $forSeat);
+
         return [
             'seq' => $snapshot->getSequence(),
             'lifecycle' => $session->getStatus()->value,
@@ -119,15 +138,15 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // champ à la tranche qui pose enfin quelque chose dessus). Elle est publique : voir
             // `RiftboundChainView` `#public`.
             'chain' => $this->chainView->of($board),
-            'awaiting' => $this->awaiting($board, $mulliganSeat),
-            'legalActions' => $this->legalActions($board, $mulliganSeat, $forSeat),
+            'awaiting' => $awaiting,
+            'legalActions' => $legalActions,
             // **Ce champ ne parle pas des joueurs**, contrairement à `awaiting` : il dit s'il reste
             // un pas que le moteur ferait tout seul, donc si l'écran doit redemander. Sans lui,
             // `none` couvrirait aussi bien « le moteur a une tâche » que « la partie est finie »,
             // et le navigateur devrait deviner laquelle en tentant.
             'advance' => $this->advanceable($session, $board, $mulliganSeat),
             'seats' => array_map(
-                fn (int $index): array => $this->seat($board, $index, $forSeat),
+                fn (int $index): array => $this->seat($board, $index, $forSeat, $blocks),
                 array_keys($board->players()),
             ),
         ];
@@ -250,9 +269,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * le reste. Une forme commune imposerait des champs nuls dont personne ne saurait dire s'ils
      * sont absents ou vides.
      *
+     * @param array{base: array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>}|null $offer
+     *
      * @return list<array<string, mixed>>
      */
-    private function legalActions(Boardgame $board, ?int $mulliganSeat, ?int $forSeat): array
+    private function legalActions(Boardgame $board, ?int $mulliganSeat, ?int $forSeat, ?array $offer): array
     {
         if ($mulliganSeat !== null) {
             return $forSeat === $mulliganSeat
@@ -260,7 +281,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 : [];
         }
 
-        if ($this->engine->awaitedSeat($board) !== $forSeat || $forSeat === null) {
+        if ($this->engine->awaitedSeat($board) !== $forSeat || $forSeat === null || $offer === null) {
             return [];
         }
 
@@ -271,8 +292,6 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         if ($targets !== []) {
             return $targets;
         }
-
-        $offer = $this->seatOffer->of($board, $forSeat);
 
         // 444 — quand une carte attend son paiement, les seules actions ouvertes sont les façons de
         // le payer. Servir la liste de la Main Phase là serait offrir de jouer une seconde carte
@@ -298,6 +317,98 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         }
 
         return $this->seatOffer->legalActions($offer);
+    }
+
+    /**
+     * **Pourquoi chaque carte de la main du spectateur n'est pas offerte** — demande de Raulnet
+     * (2026-08-16, née de sa session 20 : « je ne peux pas jouer `Overzealous Fan` et rien ne me dit
+     * pourquoi »).
+     *
+     * <a id="pourquoi-pas"></a>
+     * ## Le front ne pouvait pas répondre, et il n'aurait pas dû essayer
+     *
+     * Il ne connaît que `legalActions`, c'est-à-dire ce qui EST jouable ; une liste ne dit jamais
+     * pourquoi quelque chose n'y figure pas. Composer la réponse dans le navigateur demanderait d'y
+     * relire le coût, l'artefact et la phase — la seconde implémentation des règles que
+     * `docs/getdesign.md` §12.12 interdit. Le motif est donc servi par le moteur, dans un
+     * vocabulaire fermé (`UnplayableReason`, `EffectCompilationRefusal`), et le client l'imprime
+     * sans le traduire.
+     *
+     * <a id="deux-origines"></a>
+     * ## Deux origines, et la seconde CONSOMME la première cascade au lieu de la refaire
+     *
+     * Les refus de carte (351, 340.1, 444, 355.8) viennent de l'offre elle-même, qui les constate
+     * déjà (`RiftboundSeatOffer::of()` `#unplayable`). Le refus de **moment** ne s'applique qu'à ce
+     * que l'offre a retenu, et il se lit dans `awaiting` — le champ que cette classe vient de
+     * calculer, avec l'ordre de lecture qui décide aussi de `legalActions`. C'est ce qui garantit
+     * qu'une carte ne peut pas être annoncée « injouable parce que la fenêtre de Reactions est
+     * ouverte » alors que la liste, elle, l'offrait : les deux descendent du même verdict.
+     *
+     * **La Main Phase n'y figure pas, et ce n'est pas un oubli** : `forMainPhase()` offre *toutes*
+     * les cartes que l'offre a retenues, donc en `discretionary` une carte jouable est toujours
+     * dans la liste et n'a aucun moment à invoquer. Le `null` de `momentFor()` est cette
+     * vacuité-là — pas un motif manquant.
+     *
+     * @param array{plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>} $offer
+     * @param array<string, mixed>       $awaiting
+     * @param list<array<string, mixed>> $legalActions
+     *
+     * @return array<string, array{layer: string, reason: string, rule: string, detail: string|null}>
+     */
+    private function handBlocks(array $offer, array $awaiting, array $legalActions, ?int $forSeat): array
+    {
+        $blocks = [];
+        foreach ($offer['unplayable'] as $card) {
+            $blocks[$card->instanceId] = $card->describe();
+        }
+
+        $offered = [];
+        foreach ($legalActions as $action) {
+            if (is_string($action['instanceId'] ?? null)) {
+                $offered[$action['instanceId']] = true;
+            }
+        }
+
+        $kind = AwaitingKind::from((string) $awaiting['kind']);
+        $awaited = ($awaiting['seat'] ?? null) === $forSeat;
+
+        foreach ($offer['plays'] as $play) {
+            $reason = isset($offered[$play->instanceId]) ? null : $this->momentFor($kind, $awaited, $play);
+            if ($reason !== null) {
+                $blocks[$play->instanceId] = UnplayableHandCard::because($play->instanceId, $reason)->describe();
+            }
+        }
+
+        return $blocks;
+    }
+
+    /**
+     * Ce que le **moment** refuse à une carte par ailleurs jouable — `null` quand il ne refuse rien.
+     *
+     * L'ordre est celui d'`awaiting()` `#ordre` parce que c'en est la lecture : le genre d'attente
+     * a déjà tranché, on ne le retranche pas. Deux genres refusent selon la **carte** et non selon
+     * le seul moment — la fenêtre de la 338.1 demande `[Reaction]`, celle de la 347 `[Action]` —
+     * et c'est le seul endroit où la carte pèse.
+     */
+    private function momentFor(AwaitingKind $kind, bool $awaited, RiftboundPlayableCard $play): ?UnplayableReason
+    {
+        if (!$awaited) {
+            // 303 — `none` ne dit pas « quelqu'un d'autre joue » mais « personne n'est attendu » :
+            // une tâche du moteur, ou la partie finie. Les confondre enverrait le joueur attendre
+            // son tour dans une partie terminée.
+            return $kind === AwaitingKind::None
+                ? UnplayableReason::NobodyIsAwaited
+                : UnplayableReason::NotYourSeat;
+        }
+
+        return match ($kind) {
+            AwaitingKind::Mulligan => UnplayableReason::AwaitingMulligan,
+            AwaitingKind::Target => UnplayableReason::AwaitingTarget,
+            AwaitingKind::Pay => UnplayableReason::AwaitingPayment,
+            AwaitingKind::Reaction => $play->isReaction ? null : UnplayableReason::NotAReaction,
+            AwaitingKind::Showdown => $play->isAction ? null : UnplayableReason::NotAnAction,
+            default => null,
+        };
     }
 
     /**
@@ -369,9 +480,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * ressemblent finiraient par diverger, et le jour où celui-ci se resserrerait sans que
      * l'autre suive, l'IA tricherait sans qu'aucun test ne le dise.
      *
+     * @param array<string, array{layer: string, reason: string, rule: string, detail: string|null}> $blocks
+     *
      * @return array<string, mixed>
      */
-    private function seat(Boardgame $board, int $index, ?int $forSeat): array
+    private function seat(Boardgame $board, int $index, ?int $forSeat, array $blocks): array
     {
         $player = $board->player($index);
         $isSelf = $index === $forSeat;
@@ -396,8 +509,10 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // dessus, celle que la case du plateau montre déjà.
             'trash' => $this->hands->describe($player->trash->cards()),
             'hasMulliganed' => $board->hasMulliganed($index),
-            // Jamais l'ordre d'un deck, jamais la main d'en face.
-            'hand' => $isSelf ? $this->hands->describe($player->hand->cards()) : null,
+            // Jamais l'ordre d'un deck, jamais la main d'en face. Les raisons suivent la main et
+            // ne peuvent donc pas fuir : elles sont attachées aux cartes décrites, et rien ne
+            // décrit celles d'en face (108.7, 128).
+            'hand' => $isSelf ? $this->annotate($this->hands->describe($player->hand->cards()), $blocks) : null,
             'legend' => $this->firstCardId($player->legendZone->cards()),
             'champion' => $this->firstCardId($player->championZone->cards()),
             // Rule 416 — un compte par domaine, pas une zone : voir `Boardgame::$recycledRunes`.
@@ -446,6 +561,28 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         }
 
         return $recycled;
+    }
+
+    /**
+     * Chaque carte de la main gagne son `unplayable` — `null` quand le moteur l'offre.
+     *
+     * **Le champ est TOUJOURS présent**, et jamais posé seulement sur les cartes bloquées : une
+     * clef absente et une clef nulle se lisent pareil dans un navigateur distrait, alors que
+     * `unplayable: null` affirme « celle-ci, je l'offre ». C'est la même stance que `showdown` sur
+     * `state` (`#null-etait-un-aveu`) — un aveu vaut mieux qu'un silence.
+     *
+     * @param list<array<string, mixed>>                                                             $hand
+     * @param array<string, array{layer: string, reason: string, rule: string, detail: string|null}> $blocks
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function annotate(array $hand, array $blocks): array
+    {
+        foreach ($hand as $position => $card) {
+            $hand[$position]['unplayable'] = $blocks[(string) $card['instanceId']] ?? null;
+        }
+
+        return $hand;
     }
 
     /**

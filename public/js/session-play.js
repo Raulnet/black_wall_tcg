@@ -839,7 +839,44 @@ function selectInHand(instanceId) {
     // l'instance est servie À CÔTÉ de l'identifiant parce qu'un identifiant d'instance contient
     // lui-même des deux-points. Plusieurs, parce que la 355.2 en offre une par Location.
     selection = { card, actions: playsFor(legalActions(), instanceId) };
+    reportUnplayable(card);
     represent();
+}
+
+/*
+ * POURQUOI CETTE CARTE-LÀ N'EST PAS JOUABLE — dans la console, et nulle part ailleurs.
+ *
+ * Demande de Raulnet (2026-08-16, née de sa session 20 : « je ne peux pas jouer Overzealous Fan et
+ * rien ne me dit pourquoi »). Une carte grise ne disait rien : `[data-playable]` marque ce qui EST
+ * jouable, et l'absence d'une marque n'est pas une raison.
+ *
+ * **C'est un outil de mise au point, pas une interface**, et la frontière est nette : aucun pixel,
+ * aucune classe, aucun composant. Le thème n'a rien pour dire « voici pourquoi celle-ci est grise »
+ * (`.agent/roadmap.md`, indicateur de tour — la marque positive elle-même est encore en CSS custom
+ * et doit remonter au design), et l'inventer dans `app.css` serait exactement ce que
+ * `.agent/frontend.md` interdit. L'affichage viendra avec le design ; la donnée existe d'abord.
+ *
+ * **Rien n'est composé ici.** Le message imprime `reason`, `detail`, `layer` et `rule` tels que le
+ * serveur les sert — `unemitted_event (gains_defender_designation)` est le mot exact de
+ * `riftbound:effects:coverage` et de la roadmap, donc un joueur qui le lit peut le chercher.
+ * Traduire, ou pire composer une phrase à partir du coût et de la phase, remettrait les règles dans
+ * le navigateur (§12.12).
+ *
+ * **Le clic couvre les deux gestes**, et il n'y a pas de `dragstart` à câbler : une carte non
+ * offerte perd son attribut `draggable` (`session-highlight.js` `#draggable`), donc le navigateur
+ * n'émet jamais l'événement pour elle — une tentative de glissé se termine en `click`.
+ */
+function reportUnplayable(card) {
+    const why = card?.unplayable;
+    if (!why) {
+        return;
+    }
+
+    const detail = why.detail ? ` (${why.detail})` : '';
+
+    console.info(
+        `[riftbound] ${card.name} (${card.cardId}) injouable : ${why.reason}${detail} [${why.layer}, ${why.rule}]`,
+    );
 }
 
 /** La main décrite pour le siège qui regarde — la seule que la projection décrive (108.7, 128). */

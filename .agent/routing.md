@@ -151,6 +151,35 @@ voir. Deux champs y comptent, et `docs/getdesign.md` §12.12 dit pourquoi :
 - **`legalActions`** — calculé par le moteur. Le front n'en dérive aucune légalité, il en rejoue
   une par son identifiant. Autrement il faudrait réimplémenter les règles en JavaScript.
 
+**Et depuis le 2026-08-16, la MAIN du spectateur dit pourquoi le reste n'y est pas** (demande de
+Raulnet, née de sa session 20 : « je ne peux pas jouer `Overzealous Fan` et rien ne me dit
+pourquoi »). Chaque carte de `seats[i].hand` porte un `unplayable` : `null` quand le moteur l'offre,
+sinon `{layer, reason, rule, detail}`. C'est la contrepartie exacte de la puce ci-dessus — une
+**liste** ne dit jamais pourquoi quelque chose n'y figure pas, et le navigateur ne pouvait pas le
+déduire sans relire le coût, l'artefact et la phase, c'est-à-dire sans réimplémenter les règles.
+
+Quatre choses à ne pas défaire :
+
+- **le vocabulaire est fermé et vient du moteur** (`UnplayableLayer`, `UnplayableReason`, et
+  `EffectCompilationRefusal` pour la couche `not_executable`). Le client imprime l'identifiant, il
+  ne le traduit pas et n'en compose aucune phrase. `unemitted_event (gains_defender_designation)`
+  est le mot exact de `riftbound:effects:coverage` : un joueur qui le lit peut le chercher ;
+- **la COUCHE dit ce qu'il faudrait pour débloquer**, et c'est l'autre moitié de la réponse :
+  `not_executable` ne s'ouvrira pas pendant la partie, `not_payable` s'ouvre en préparant une rune,
+  `no_legal_choice` dès qu'une unité arrive, `not_now` au pas suivant. Les confondre enverrait
+  attendre un tour qui ne changera rien ;
+- **rien ne fuit, par construction** : les raisons sont attachées aux cartes décrites, et la
+  projection ne décrit que la main du spectateur (108.7, 128). La main d'en face reste `null`, donc
+  elle ne porte aucune raison — le masque tient par la structure, pas par une garde ;
+- **le coût est celui de la main** : les raisons sortent du **même** passage que `legalActions`
+  (l'offre est construite une fois par requête), et `RiftboundCardAstReader` mémorise par carte.
+  Mesuré : 3 artefacts ouverts pour 3 cartes en main, 1 pour 1 hors du tour du spectateur.
+
+Son seul lecteur aujourd'hui est un `console.info` de la vue de jeu, au clic sur une carte non
+offerte. C'est **assumé comme un outil de mise au point** : aucun pixel, aucune classe CSS. Le thème
+n'a rien pour dire « voici pourquoi celle-ci est grise », et l'inventer dans `app.css` est ce que
+`.agent/frontend.md` interdit — l'affichage est nommé et remontera au design.
+
 `POST /api/sessions/{id}/action` prend `{seq, actionId}` et **rien d'autre** : le siège se déduit
 de l'utilisateur authentifié — un siège que le client nommerait serait un siège dont il pourrait
 mentir — et l'action est un identifiant que `state` a listé. `seq` périmé → `409`, ce qui tue le
