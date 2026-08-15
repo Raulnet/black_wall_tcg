@@ -2689,3 +2689,42 @@ qui rejouerait les onze branches en notant la distance à la chaîne au lieu de 
   absence de plan. L'axe archétype reste [déclaré](#etape-4) et rien de mesuré ne le fonde encore.
 - **Retoucher un résultat pour qu'il colle.** Le plan dérivé domine ici ; s'il avait fait pire
   qu'`unplayable_first_turn`, le résultat se publiait tel quel et **rouvrait l'étude**.
+
+## Étape 14 — raffiner l'inventaire de chaînes — **cadrée, non commencée** (2026-08-15)
+
+Deux raffinements mis en file par Raulnet le 2026-08-15, tous deux nés d'une relecture de
+`event:card_played` sur Zed Lex 1 dans le panneau « Chaînes ». Aucun chiffre actuel n'est faux —
+les deux sont des **mailles trop lâches**, et la seconde est une **incohérence de crédit**.
+
+### 14.1 — Apparier sur les restrictions, pas seulement sur l'événement
+
+L'appariement de l'[étape 12](#etape-12) lie fournisseurs et écouteurs par la seule clef
+d'événement. Or les artefacts portent le **sujet** des déclenchements depuis la task-04
+(`TriggerNode.subject`, schéma 2.150) : qui joue, quoi, où. Le cas motivant :
+`event:card_played` sur Zed Lex 1 est un **lien nominal au lien pratique vide** — Fizz rejoue un
+*sort* depuis la corbeille, et aucun des cinq écouteurs du deck ne réagit à un sort (ils
+écoutent leur propre entrée, ou les unités/gears *adverses*). La ligne dit « ces cartes
+partagent un événement », l'écran laisse croire « ces cartes se déclenchent entre elles ».
+Le raffinement : confronter les restrictions de l'écouteur à ce que le fournisseur produit, et
+distinguer les deux niveaux de lien — sans supprimer le niveau nominal, qui reste une
+information (du vocabulaire partagé est un signal de construction).
+
+### 14.2 — Créditer les effets nichés dans les capacités déclenchées, et leurs produits
+
+`Treasure Hunter` (« *When I move, play a Gold gear token exhausted* », relevé par Raulnet) :
+son effet **joue** une carte — le motif exact qui fait de `Fizz, Trickster` un fournisseur de
+`event:card_played` (419.4) — et il n'est pourtant crédité qu'écouteur de `move_completed`.
+Hypothèse à vérifier en ouvrant le chantier : l'extraction ne lit pas les effets nichés dans
+une capacité déclenchée. Et le produit du produit n'est pas modélisé non plus : le Gold token
+est une ressource différée — la chaîne à deux bonds `move → token → ressource → jouer plus`
+est exactement la matière du graphe de causalité (`CardKnowledge`, cycles de `card_combos`),
+mais le **crédit direct** (fournisseur de `card_played`) est une incohérence d'étape 12, à
+corriger ici.
+
+### Les gardes, hérités des étapes précédentes
+
+Tout changement d'un chiffre publié par l'étape 12 entraîne dans le même geste : la remesure
+(`make deck-remeasure`), la baseline (`resources/deck-baseline/`), et la re-dérivation des
+playbooks avec **diff rapporté** — ils sont suivis dans git précisément pour rendre ce
+déplacement visible, et si le critère de l'[étape 13](#etape-13) désigne une autre chaîne
+quelque part, c'est une information qui remonte à Raulnet, jamais une correction silencieuse.
