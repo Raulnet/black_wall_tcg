@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Combat;
 
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\ScoreHolds;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
@@ -376,6 +377,6 @@ final class CombatProcessTest extends TestCase
 
     private function cleanup(): Cleanup
     {
-        return new Cleanup(new DeclaredMight(self::MIGHT));
+        return new Cleanup(new DeclaredMight(self::MIGHT), new Kill());
     }
 }

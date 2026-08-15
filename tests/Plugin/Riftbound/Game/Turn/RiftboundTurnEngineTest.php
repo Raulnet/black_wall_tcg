@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\ExpireTurn;
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\ReadyAll;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ScoreHolds;
@@ -517,7 +518,7 @@ final class RiftboundTurnEngineTest extends TestCase
 
     private function engine(): RiftboundTurnEngine
     {
-        $cleanup = new Cleanup(new DeclaredMight());
+        $cleanup = new Cleanup(new DeclaredMight(), new Kill());
 
         return new RiftboundTurnEngine(
             new ReadyAll(),

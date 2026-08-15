@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Cleanup;
 
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -115,7 +116,7 @@ final class CleanupTest extends TestCase
         $intact = $this->unitInBase($game, 0, 'zero-might', damage: 0);
         $hurt = $this->unitInBase($game, 0, 'zero-might', damage: 1);
 
-        $report = (new Cleanup(new DeclaredMight(['zero-might' => 0])))
+        $report = (new Cleanup(new DeclaredMight(['zero-might' => 0]), new Kill()))
             ->becomesOutstanding($game, CleanupTrigger::BoardChanged);
 
         self::assertSame([$hurt->instanceId], $report->killed);
@@ -134,7 +135,7 @@ final class CleanupTest extends TestCase
         $game = $this->board();
         $rune = $this->unitInBase($game, 0, 'a-rune', damage: 99);
 
-        $report = (new Cleanup(new DeclaredMight()))->becomesOutstanding($game, CleanupTrigger::BoardChanged);
+        $report = (new Cleanup(new DeclaredMight(), new Kill()))->becomesOutstanding($game, CleanupTrigger::BoardChanged);
 
         self::assertSame([], $report->killed);
         self::assertTrue($game->player(0)->base->contains($rune->instanceId));
@@ -221,7 +222,7 @@ final class CleanupTest extends TestCase
             }
         };
 
-        $reentrant->cleanup = new Cleanup($reentrant);
+        $reentrant->cleanup = new Cleanup($reentrant, new Kill());
         $this->unitInBase($game, 0, self::BIG, damage: 3);
 
         $reentrant->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
@@ -249,7 +250,7 @@ final class CleanupTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Rule 322');
 
-        (new Cleanup(new DeclaredMight(['a-battlefield' => 1])))
+        (new Cleanup(new DeclaredMight(['a-battlefield' => 1]), new Kill()))
             ->becomesOutstanding($game, CleanupTrigger::BoardChanged);
     }
 
@@ -370,7 +371,7 @@ final class CleanupTest extends TestCase
     /** Le Might des deux cartes que ces tests emploient, déclaré comme le corpus l'imprime. */
     private function cleanup(): Cleanup
     {
-        return new Cleanup(new DeclaredMight([self::SENTRY => 1, self::BIG => 3]));
+        return new Cleanup(new DeclaredMight([self::SENTRY => 1, self::BIG => 3]), new Kill());
     }
 
     private function board(): Boardgame

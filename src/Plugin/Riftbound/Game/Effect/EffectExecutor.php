@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect;
 
 use App\Plugin\Riftbound\Game\Action\Channel;
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -74,6 +75,7 @@ final readonly class EffectExecutor
     public function __construct(
         private TurnDraw $draw,
         private Channel $channel,
+        private Kill $kill,
     ) {
     }
 
@@ -108,6 +110,7 @@ final readonly class EffectExecutor
             ExecutableEffect::Ready => $this->setExhausted($game, $step, $chosen, false),
             ExecutableEffect::DealDamage => $this->dealDamage($game, $step, $chosen),
             ExecutableEffect::Heal => $this->heal($game, $step, $chosen),
+            ExecutableEffect::Kill => $this->kill($game, $step, $chosen),
         };
     }
 
@@ -146,6 +149,25 @@ final readonly class EffectExecutor
     private function heal(Boardgame $game, EffectStep $step, ?string $chosen): void
     {
         $this->onBoard($game, $step, $chosen)?->healDamage($step->amount);
+    }
+
+    /**
+     * **428.1.a.1 — l'Active Kill** : la cible va au Trash, et sa mort est annoncée avant.
+     *
+     * Une seule ligne parce que les deux gestes vivent dans `Kill`, partagés avec le Kill passif de
+     * la 428.1.a.2 — voir `Kill` `#deux-appelants` pour pourquoi ils ne peuvent pas être écrits
+     * deux fois.
+     *
+     * **Une cible qui a quitté le plateau est ignorée** (`#ignorees`) : `onBoard()` rend `null` et
+     * rien ne part. C'est la 359.3.e.2 comme partout ailleurs ici, et non un `if` de prudence.
+     */
+    private function kill(Boardgame $game, EffectStep $step, ?string $chosen): void
+    {
+        $card = $this->onBoard($game, $step, $chosen);
+
+        if ($card !== null) {
+            $this->kill->byInstruction($game, $card);
+        }
     }
 
     /**

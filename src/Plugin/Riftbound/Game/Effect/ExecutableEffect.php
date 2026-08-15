@@ -12,7 +12,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
  * ## Ce n'est pas le vocabulaire fermé, c'en est la part écrite
  *
  * Le vocabulaire fermé des effets est `Resources/Knowledge/EffectDictionary.json`, et il compte
- * **41** entrées. Cet enum en porte six. La différence n'est pas un oubli, c'est la mesure que
+ * **41** entrées. Cet enum en porte sept. La différence n'est pas un oubli, c'est la mesure que
  * `riftbound:effects:coverage` publie : chaque `effectId` du dictionnaire est *exécutable* ou
  * *écarté nommément*, et un effet sans handler fait **refuser la carte** plutôt que la résoudre à
  * moitié (`RefusalCode::EffectNotExecutable`).
@@ -57,6 +57,18 @@ enum ExecutableEffect: string
     /** 418 — effacer les dégâts d'une unité. */
     case Heal = 'heal';
 
+    /**
+     * 428.1.a.1 — l'**Active Kill** : un texte de carte ordonne d'emmener un permanent au Trash.
+     *
+     * <a id="actif"></a>
+     * **Distinct du Kill passif, qui n'est pas un effet.** La 428.1.a.2 (une unité à Lethal Damage)
+     * est constatée par la routine de fin de geste (323.5) et n'a jamais eu besoin d'un handler ;
+     * celui-ci est l'autre moitié de la 428.1.a, et les deux partagent une seule implémentation
+     * (`Kill` `#deux-appelants`) précisément pour qu'elles ne divergent pas sur l'annonce que la
+     * 428.1.a.1.b impose.
+     */
+    case Kill = 'kill';
+
     /** Le numéro de la Game Action (408-444) que ce handler effectue. */
     public function rule(): string
     {
@@ -67,6 +79,7 @@ enum ExecutableEffect: string
             self::Ready => '415',
             self::DealDamage => '417',
             self::Heal => '418',
+            self::Kill => '428',
         };
     }
 
@@ -81,7 +94,7 @@ enum ExecutableEffect: string
     {
         return match ($this) {
             self::Draw, self::Channel => false,
-            self::Exhaust, self::Ready, self::DealDamage, self::Heal => true,
+            self::Exhaust, self::Ready, self::DealDamage, self::Heal, self::Kill => true,
         };
     }
 
@@ -95,7 +108,9 @@ enum ExecutableEffect: string
     public function takesAmount(): bool
     {
         return match ($this) {
-            self::Exhaust, self::Ready => false,
+            // 428.6 — « *Kill [one or more permanents]* » : la quantité est portée par la CIBLE
+            // (« kill a unit », « kill all gear »), jamais par un paramètre de l'action.
+            self::Exhaust, self::Ready, self::Kill => false,
             self::Draw, self::Channel, self::DealDamage, self::Heal => true,
         };
     }
@@ -111,7 +126,7 @@ enum ExecutableEffect: string
     {
         return match ($this) {
             self::Draw, self::Channel, self::DealDamage => true,
-            self::Exhaust, self::Ready, self::Heal => false,
+            self::Exhaust, self::Ready, self::Heal, self::Kill => false,
         };
     }
 

@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\ExpireTurn;
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\ReadyAll;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ScoreHolds;
@@ -372,7 +373,7 @@ final class CleanupTimingTest extends TestCase
 
     private function cleanup(): Cleanup
     {
-        return new Cleanup(new DeclaredMight(['doomed' => 1]));
+        return new Cleanup(new DeclaredMight(['doomed' => 1]), new Kill());
     }
 
     private function playCard(): PlayCard
@@ -381,7 +382,7 @@ final class CleanupTimingTest extends TestCase
             new AddAbilities(),
             new ChainProcess(),
             $this->cleanup(),
-            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel()),
+            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill()),
         );
     }
 

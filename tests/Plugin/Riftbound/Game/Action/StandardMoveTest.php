@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
@@ -265,7 +266,7 @@ final class StandardMoveTest extends TestCase
     {
         // Aucun Might déclaré : aucune unité de ces plateaux ne peut atteindre des dégâts létaux,
         // ce qui est ce que veut un test qui ne parle pas du Kill.
-        return new StandardMove(new Cleanup(new DeclaredMight([])));
+        return new StandardMove(new Cleanup(new DeclaredMight([]), new Kill()));
     }
 
     private function board(): Boardgame

@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\ExpireTurn;
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\ReadyAll;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ScoreHolds;
@@ -171,7 +172,7 @@ final class GameConcludesThroughCleanupTest extends TestCase
     {
         // Aucun Might déclaré : ce test est sur la conclusion, pas sur les morts, et un plateau
         // sans unité n'en a aucune à peser (`UnitMight` `#null`).
-        $cleanup = new Cleanup(new DeclaredMight());
+        $cleanup = new Cleanup(new DeclaredMight(), new Kill());
 
         return new RiftboundTurnEngine(
             new ReadyAll(),

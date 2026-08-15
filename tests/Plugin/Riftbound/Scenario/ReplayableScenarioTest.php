@@ -351,6 +351,80 @@ final class ReplayableScenarioTest extends TestCase
      * strong one: it is the only scenario that would fail if the engine ever readied a board that
      * had not finished being dealt.
      */
+    /**
+     * **428.1.a.1 — un sort ORDONNE une mort**, et la carte visée va directement au Trash.
+     *
+     * <a id="kill-actif"></a>
+     * ## Le pendant du Kill passif, et ce qu'il ajoute
+     *
+     * `aLethallyDamagedUnitDiesAtTheFirstCleanup` éprouve l'autre moitié de la 428.1.a : une unité
+     * à Lethal Damage que le ménage emporte (428.1.a.2). Celui-ci éprouve la première — une **Kill
+     * Instruction** venue d'un texte de carte — et les deux passent désormais par le **même** objet
+     * (`Kill` `#deux-appelants`), ce que ce scénario garde vrai : s'ils divergeaient, l'un des deux
+     * cesserait de mettre la carte au Trash du propriétaire, ou d'annoncer la mort avant.
+     *
+     * La cible est **déclarée** parce que ce chemin n'a pas de base de données
+     * (`GameScenarioRunner` `#kill-declare`), au même titre que le Might et l'Energy. Ce qu'il ne
+     * peut pas montrer — le Deathknell qui entend l'annonce — appartient à `GameSessionTargetTest`.
+     *
+     * **La victime est une unité de seat 1 posée à sa Base**, et le sort est joué par seat 0 sur
+     * son propre tour : c'est le montage le plus court qui rende la 428.2 (« *the trash of the
+     * owning player* ») observable, puisque le Trash qui grandit n'est pas celui du lanceur.
+     */
+    private static function aSpellKillsAUnitOutright(): GameScenario
+    {
+        return new GameScenario(
+            seed: 42,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                // 428.6 — « Kill [one or more permanents] » : la cible est déclarée ici parce que
+                // l'artefact ne peut pas l'être (`#kill-actif`).
+                ['seat' => 0, 'action' => 'spell', 'energy' => 2, 'kills' => 'victim'],
+                ['seat' => 0, 'action' => ChainProcess::PASS_PRIORITY],
+                ['seat' => 1, 'action' => ChainProcess::PASS_PRIORITY],
+            ],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+                'T2 s1 [main] pass',
+                'T2 s1 [ending/ending_step] ending:effects',
+                'T2 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(3, 0),
+                'T3 s0 [main] play:p0:main-0:7',
+                'T3 s0 [main] chain:pass_priority',
+                'T3 s1 [main] chain:pass_priority',
+                // 340.1 puis 428.1.a.1 : la résolution exécute la Kill Instruction.
+                'T3 s0 [main] chain:resolve',
+            ],
+            expectedFacts: self::facts(
+                turn: 3,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    // 359.3.d — le sort lui-même finit au Trash de son propriétaire.
+                    0 => self::seat(hand: 5, mainDeck: 33, runeDeck: 8, base: 4, exhausted: 2, trash: 1, channelled: true),
+                    // 428.2 / 127.1 — et la victime au sien, en QUITTANT la Base : c'est la seule
+                    // ligne qui distingue un Kill d'un effet qui n'aurait rien fait.
+                    1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, exhausted: 0, trash: 1, channelled: true),
+                ],
+            ),
+            board: static function (Boardgame $game): void {
+                // Ce que le moteur ne sait pas encore produire de lui-même : une unité adverse
+                // déjà en place, que le sort viendra tuer.
+                $game->player(1)->base->add(
+                    new CardInstance('victim', 'a-doomed-unit', 1, 1, ZoneId::Base),
+                );
+            },
+        );
+    }
+
     private static function nothingRunsBeforeRule118(): GameScenario
     {
         return new GameScenario(
@@ -712,6 +786,7 @@ final class ReplayableScenarioTest extends TestCase
         ];
         yield 'a unit walks onto a battlefield and conquers it' => [self::aUnitWalksOntoABattlefield()];
         yield 'a defended battlefield is fought over' => [self::aDefendedBattlefieldIsFoughtOver()];
+        yield 'a spell kills a unit outright' => [self::aSpellKillsAUnitOutright()];
         yield 'nothing runs before rule 118' => [self::nothingRunsBeforeRule118()];
     }
 

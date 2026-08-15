@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\ExpireTurn;
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\Action\ReadyAll;
 use App\Plugin\Riftbound\Game\Action\Recycle;
@@ -25,7 +26,10 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\DeclaredMight;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Effect\EffectStep;
+use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentMode;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
@@ -99,6 +103,27 @@ final class GameScenarioRunner
      * celui du Process of Play doivent parler du même plateau.
      */
     private DeclaredMight $might;
+
+    /**
+     * **428.1.a.1** — la cible que le sort en cours **tuera** en résolvant, ou `null`.
+     *
+     * <a id="kill-declare"></a>
+     * ## Une Kill Instruction déclarée, pour la raison qui fait déclarer un Total Cost
+     *
+     * Ce que résout un sort vient de son artefact CardAst, que ce chemin **ne peut pas lire**
+     * (`#cout-declare`) : c'est pourquoi `resolveChain()` résout d'ordinaire avec un effet `null` et
+     * n'éprouve que la *structure* d'une résolution. Un scénario qui veut voir un Kill actif doit
+     * donc le déclarer, exactement comme il déclare un Might (142.4.b) et une Energy (356).
+     *
+     * **Ce que ça reste honnête d'éprouver** : la 428.2 (la carte va au Trash de son propriétaire,
+     * directement, sans Move) et la 428.1.a.1.b (la mort est annoncée avant). **Ce que ça ne peut
+     * pas éprouver** : le Deathknell qui l'entend — le détecteur lit le corpus, donc cette moitié
+     * appartient à `GameSessionTargetTest`, qui a une base de données.
+     *
+     * Il est remis à `null` par `resolveChain()`, sans quoi un second sort du même scénario tuerait
+     * une cible que personne ne lui a donnée.
+     */
+    private ?string $declaredKill = null;
 
     public function run(GameScenario $scenario): ScenarioRun
     {
@@ -202,7 +227,7 @@ final class GameScenarioRunner
      * choosing a target each add an arm here, and the `default` refuses loudly rather than letting
      * a scenario declare an intent nothing carries out.
      *
-     * @param array{seat: int, action: string, energy?: int} $intent
+     * @param array{seat: int, action: string, energy?: int, kills?: string} $intent
      */
     private function decide(RiftboundTurnEngine $engine, Boardgame $game, array $intent): TurnTaskOutcome
     {
@@ -344,7 +369,13 @@ final class GameScenarioRunner
     {
         $item = $game->topChainItem() ?? throw new \RuntimeException('Rule 340.1: nothing to resolve.');
 
-        $this->playCard()->resolveTopItem($game, null);
+        // `#kill-declare` — un effet déclaré, ou `#sans-effet` comme d'habitude.
+        $kill = $this->declaredKill;
+        $this->declaredKill = null;
+
+        $this->playCard()->resolveTopItem($game, $kill === null ? null : new CompiledEffect([
+            new EffectStep(ExecutableEffect::Kill, targetInstanceId: $kill),
+        ]));
 
         return new TurnTaskOutcome(
             actionId: 'chain:resolve',
@@ -381,7 +412,7 @@ final class GameScenarioRunner
      * because the card carries `[Reaction]` (338.1.a.2), and a scenario that derived the flag from
      * "a Chain exists" would make `PlayCard::assertTiming()` unable to refuse anything.
      *
-     * @param array{seat: int, action: string, energy?: int} $intent
+     * @param array{seat: int, action: string, energy?: int, kills?: string} $intent
      */
     private function play(Boardgame $game, array $intent, ChainItemKind $kind): TurnTaskOutcome
     {
@@ -409,6 +440,9 @@ final class GameScenarioRunner
         }
 
         $isSpell = $kind === ChainItemKind::Spell;
+        // 428.1.a.1 — voir `#kill-declare` : la Kill Instruction est déclarée puisque l'artefact ne
+        // peut pas l'être. Elle attend la résolution, jamais la finalisation.
+        $this->declaredKill = $intent['kills'] ?? null;
 
         $play = $this->playCard();
         $play->begin($game, $seat, $card->instanceId, $kind, PlayLocation::base(), isReaction: $isSpell);
@@ -432,7 +466,7 @@ final class GameScenarioRunner
             new AddAbilities(),
             $this->chain(),
             $this->cleanup(),
-            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel()),
+            new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill()),
         );
     }
 
@@ -444,7 +478,7 @@ final class GameScenarioRunner
     /** Le Cleanup (318-324), avec le Might que le scénario a déclaré. */
     private function cleanup(): Cleanup
     {
-        return new Cleanup($this->might);
+        return new Cleanup($this->might, new Kill());
     }
 
     /**

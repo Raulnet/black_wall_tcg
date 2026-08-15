@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Game\Effect;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Draw;
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
@@ -15,6 +16,7 @@ use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
@@ -250,6 +252,77 @@ final class EffectExecutorTest extends TestCase
         new EffectStep(ExecutableEffect::DealDamage, 2);
     }
 
+    /**
+     * **428.1.a.1 / 428.2 — l'Active Kill emmène la cible au Trash de son PROPRIÉTAIRE.**
+     *
+     * « *placed directly in the trash from its place of origin* » : pas un Move (428.2.b), donc la
+     * carte quitte la Base sans passer par une zone intermédiaire. Le propriétaire et non le
+     * contrôleur (127.1), distinction vide tant que rien ne change de contrôleur (189) et écrite
+     * juste quand même.
+     */
+    public function test_an_active_kill_puts_the_target_in_its_owners_trash(): void
+    {
+        $game = $this->board();
+        $victim = $this->onBoard($game, 1);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Kill, targetInstanceId: $victim->instanceId),
+        ]));
+
+        self::assertFalse($game->player(1)->base->contains($victim->instanceId), 'rule 428.1');
+        self::assertTrue($game->player(1)->trash->contains($victim->instanceId), 'rule 428.2 / 127.1');
+        self::assertSame(ZoneId::Trash, $victim->zone());
+    }
+
+    /**
+     * **428.1.a.1.b / 808.1.d.2 — la mort est ANNONCÉE, et avant que la carte ne bouge.**
+     *
+     * « *it first has any such ability added to the chain as a Pending Item […] before completing
+     * this Kill Instruction* ». Ce moteur émet un événement plutôt que de poser l'item — *quelle*
+     * carte porte un Deathknell est une donnée du corpus, que `Game/` ne lit jamais (`Kill`
+     * `#par-evenement`) — et l'événement porte la carte morte, ce que la 808.1.d.3 appelle prendre
+     * note avant de la déplacer.
+     *
+     * **Sans cette annonce, un Deathknell tué par un sort ne partirait jamais**, en silence : la
+     * carte serait au Trash, la capacité n'aurait pas d'événement à entendre, et rien ne planterait.
+     */
+    public function test_an_active_kill_announces_the_death_before_moving_the_card(): void
+    {
+        $game = $this->board();
+        $victim = $this->onBoard($game, 1);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Kill, targetInstanceId: $victim->instanceId),
+        ]));
+
+        $events = $game->drainEvents();
+
+        self::assertCount(1, $events);
+        self::assertSame(GameEvent::PermanentKilled, $events[0]->event);
+        self::assertSame($victim->instanceId, $events[0]->sourceInstanceId, 'rule 808.1.d.3');
+        self::assertSame(1, $events[0]->seatIndex, 'le contrôleur de l’unité morte');
+    }
+
+    /**
+     * **359.3.e.2 / 359.3.e.6** — une cible qui a quitté le plateau est **ignorée**, jamais une
+     * erreur.
+     *
+     * Le cas est réel depuis que la 355.8 a un producteur : une Reaction jouée dans la fenêtre peut
+     * emmener la cible ailleurs entre le choix (355.5) et la résolution. 428.2.a le dit de son
+     * côté — ce n'est un Kill que si l'origine était une zone du Board.
+     */
+    public function test_an_active_kill_on_a_target_that_left_the_board_is_ignored(): void
+    {
+        $game = $this->board();
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Kill, targetInstanceId: 'p1:gone:0'),
+        ]));
+
+        self::assertSame(0, $game->player(1)->trash->count());
+        self::assertSame([], $game->drainEvents(), 'rien n’est mort, donc rien n’est annoncé');
+    }
+
     /** Un effet compilé sans instruction n'est pas un effet — le compilateur rend `null`. */
     public function test_an_empty_compiled_effect_is_refused(): void
     {
@@ -260,7 +333,7 @@ final class EffectExecutorTest extends TestCase
 
     private function executor(): EffectExecutor
     {
-        return new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel());
+        return new EffectExecutor(new TurnDraw(new Draw(), new BurnOut(new Recycle())), new Channel(), new Kill());
     }
 
     private function board(): Boardgame

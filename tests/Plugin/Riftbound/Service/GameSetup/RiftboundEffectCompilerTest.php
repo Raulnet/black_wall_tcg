@@ -497,12 +497,18 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused('filt', EffectCompilationRefusal::UnsupportedTrigger, 'filters');
     }
 
-    /** 41 entrées au dictionnaire, six handlers : la différence est ce motif. */
+    /**
+     * 41 entrées au dictionnaire, sept handlers : la différence est ce motif.
+     *
+     * L'exemple était `kill` jusqu'à la task-16, qui lui a donné son handler (428.1.a.1) : `return`
+     * l'a remplacé, et le remplacer était nécessaire plutôt que cosmétique — un test qui garde un
+     * exemple périmé mesure la mauvaise chose sans le dire.
+     */
     public function test_an_effect_without_a_handler_is_refused_by_its_effect_id(): void
     {
-        $this->artifact('kill', [$this->spellEffect($this->action('kill', 1))]);
+        $this->artifact('ret', [$this->spellEffect($this->action('return', null))]);
 
-        $this->assertRefused('kill', EffectCompilationRefusal::UnsupportedEffect, 'kill');
+        $this->assertRefused('ret', EffectCompilationRefusal::UnsupportedEffect, 'return');
     }
 
     /**

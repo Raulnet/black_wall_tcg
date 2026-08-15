@@ -66,6 +66,15 @@ final class GameSessionTargetTest extends WebTestCase
     /** `Mountain Drake` — 10 Might, aucun texte : elle encaisse 8 sans mourir. */
     private const TARGET_UNIT = 'ogn-142-298';
 
+    /** `Vengeance` — 4 Energy + 2 Power Order, « Kill a unit » (428.1.a.1). */
+    private const KILL_SPELL = 'ogn-229-298';
+
+    /** `Watchful Sentry` — 1 Might, « [Deathknell] — Draw 1 » (808). La victime qui repond. */
+    private const DEATHKNELL_UNIT = 'ogn-096-298';
+
+    /** Une rune Order : `Vengeance` demande 2 Power de ce domaine (164.2.b). */
+    private const ORDER_RUNE = 'ogn-214-298';
+
     /** `Allay, Eager Admirer` — `[Deflect]` (809), le mot-clef qui taxe le fait d'être choisi. */
     private const DEFLECT_UNIT = 'unl-041-219';
 
@@ -292,6 +301,98 @@ final class GameSessionTargetTest extends WebTestCase
     }
 
     /**
+     * **428.1.a.1.b / 808 — un Kill actif fait partir un Deathknell**, et c'est le critère que la
+     * task-05 avait nommé sans pouvoir l'éprouver.
+     *
+     * <a id="cascade"></a>
+     * ## Ce que la task-05 ne pouvait pas écrire, et pourquoi
+     *
+     * Le Kill **passif** (323.5) annonçait déjà les morts, mais rien n'en provoquait : aucun effet
+     * n'infligeait de dégâts en partie réelle tant que la 355.8 n'avait pas de producteur. Le seul
+     * Deathknell exécutable du corpus (`Watchful Sentry`) ne pouvait donc mourir que d'un état
+     * monté à la main.
+     *
+     * `Vengeance` change ça : c'est un **texte de carte** qui ordonne le Kill (428.1.a.1), et la
+     * chaîne complète devient observable — le sort résout, la 428.1.a.1.b annonce la mort **avant**
+     * de déplacer la carte, le détecteur pose la capacité sur la Chain, elle traverse la FEPR, et
+     * son contrôleur pioche.
+     *
+     * **Le siège qui pioche est celui de la VICTIME**, et c'est ce qui rend l'assertion probante :
+     * une capacité déclenchée appartient à sa source (383.3), pas à qui l'a provoquée. Un moteur
+     * qui ferait piocher le lanceur passerait tous les autres tests de ce fichier.
+     *
+     * <a id="pas-le-second-cleanup"></a>
+     * **Ce que ce test NE montre pas, nommé** : le second ménage du point fixe de la 322, qui
+     * demanderait un Deathknell dont l'effet **tue** à son tour. Aucune carte exécutable du corpus
+     * n'en porte — les cinq écoutantes piochent, tiennent ou entrent — donc la moitié « en
+     * cascade » du critère reste sans producteur. Ce qui la débloquerait est un Deathknell dont
+     * l'effet compile *et* cible, c'est-à-dire la 355.5.b (`RiftboundEffectCompiler`
+     * `#cible-capacite`).
+     */
+    public function test_an_active_kill_fires_the_victims_deathknell(): void
+    {
+        [$client, $sessionId] = $this->game(killSpell: true);
+        $client->loginUser($this->users[0]);
+
+        $before = $this->seat($this->projection($client, $sessionId), 1)['handCount'];
+
+        // Une seule unité sur le plateau : la 355.10.d.2 la choisit sans demander (`#une-reponse`).
+        $this->act($client, $sessionId, 'play:p0:' . self::KILL_SPELL . ':0');
+
+        $rules = $this->playOutTheChain($client, $sessionId);
+
+        self::assertContains('359.3.d', $rules, 'rule 428.1.a.1 : le sort a résolu et tué');
+        self::assertContains('383.3', $rules, 'rule 808 : le Deathknell a résolu à son tour');
+
+        $client->loginUser($this->users[1]);
+        $projection = $this->projection($client, $sessionId);
+
+        self::assertSame(1, $this->seat($projection, 1)['trashCount'], 'rule 428.2 : au Trash du propriétaire');
+        self::assertSame(
+            $before + 1,
+            $this->seat($projection, 1)['handCount'],
+            'rule 383.3 : c’est la VICTIME qui pioche, pas le lanceur',
+        );
+    }
+
+    /**
+     * Déroule tout ce qui suit le jeu d'un sort jusqu'à ce que la Chain soit vide, et rend les
+     * règles traversées.
+     *
+     * Les deux sièges sont humains, donc chaque passe est un `POST /action` ; les résolutions et
+     * les finalisations sont des pas du moteur. La boucle est bornée, et sa borne est une
+     * assertion : une Chain qui ne se viderait pas est exactement le défaut qu'on cherche.
+     *
+     * @return list<string>
+     */
+    private function playOutTheChain(KernelBrowser $client, int $sessionId): array
+    {
+        $rules = [];
+
+        for ($guard = 0; $guard < 20; $guard++) {
+            $client->loginUser($this->users[0]);
+            $projection = $this->projection($client, $sessionId);
+
+            if ($projection['chain']['items'] === []) {
+                return $rules;
+            }
+
+            $seat = $projection['awaiting']['seat'];
+            if ($seat !== null) {
+                $client->loginUser($this->users[$seat]);
+                $projection = $this->projection($client, $sessionId);
+                $this->act($client, $sessionId, (string) $projection['legalActions'][0]['id']);
+
+                continue;
+            }
+
+            $rules[] = $this->advance($client, $sessionId)['rule'];
+        }
+
+        self::fail('La Chain ne s’est pas vidée en 20 pas.');
+    }
+
+    /**
      * Les dégâts marqués sur chaque unité de la Base du siège 1, lus dans l'état **brut**.
      *
      * La projection ne décrit pas les dégâts (`RiftboundBaseView`), et c'est le seul endroit de ces
@@ -327,6 +428,16 @@ final class GameSessionTargetTest extends WebTestCase
         $this->act($client, $sessionId, ChainProcess::PASS_PRIORITY);
 
         return $this->advance($client, $sessionId);
+    }
+
+    /**
+     * @param array<string, mixed> $projection
+     *
+     * @return array<string, mixed>
+     */
+    private function seat(array $projection, int $index): array
+    {
+        return $projection['seats'][$index];
     }
 
     private function act(KernelBrowser $client, int $sessionId, string $actionId): void
@@ -378,11 +489,17 @@ final class GameSessionTargetTest extends WebTestCase
      * @param int  $targets      combien de `Mountain Drake` la Base du siège 1 porte
      * @param bool $deflect      une unité à `[Deflect]` en plus, que la 809 doit écarter
      * @param bool $cpuSeatZero  le siège 0 est tenu par une machine, qui jouera et visera seule
+     * @param bool $killSpell    `Vengeance` en main et un `Watchful Sentry` comme unique victime :
+     *                           le montage de la cascade Kill → Deathknell (`#cascade`)
      *
      * @return array{KernelBrowser, int}
      */
-    private function game(int $targets = 2, bool $deflect = false, bool $cpuSeatZero = false): array
-    {
+    private function game(
+        int $targets = 2,
+        bool $deflect = false,
+        bool $cpuSeatZero = false,
+        bool $killSpell = false,
+    ): array {
         $client = static::createClient();
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         \assert($entityManager instanceof EntityManagerInterface);
@@ -401,7 +518,7 @@ final class GameSessionTargetTest extends WebTestCase
             $this->users[] = $user;
         }
 
-        $board = $this->board($targets, $deflect);
+        $board = $this->board($targets, $deflect, $killSpell);
 
         $session = (new GameSession())
             ->setGame($this->riftbound())
@@ -450,9 +567,13 @@ final class GameSessionTargetTest extends WebTestCase
         return [$client, (int) $session->getId()];
     }
 
-    private function board(int $targets, bool $deflect): Boardgame
+    private function board(int $targets, bool $deflect, bool $killSpell = false): Boardgame
     {
         $board = Boardgame::newDuel('m-target-http', 'Seat zero', 'Seat one', rngSeed: 404);
+
+        if ($killSpell) {
+            return $this->killBoard($board);
+        }
 
         $board->player(0)->hand->add($this->instance(0, self::SPELL, ZoneId::Hand));
 
@@ -481,6 +602,37 @@ final class GameSessionTargetTest extends WebTestCase
         return $board;
     }
 
+    /**
+     * Le montage de la cascade (`#cascade`) : `Vengeance` en main, un `Watchful Sentry` en face, et
+     * de quoi piocher — sans cartes au Main Deck, « Draw 1 » ferait un Burn Out (413.4) et le test
+     * mesurerait autre chose que ce qu'il annonce.
+     */
+    private function killBoard(Boardgame $board): Boardgame
+    {
+        $board->player(0)->hand->add($this->instance(0, self::KILL_SPELL, ZoneId::Hand));
+
+        // 4 Energy + 2 Power Order : six runes Order, dont deux se recyclent pour le Power
+        // (164.2.b) et quatre s'épuisent pour l'Energy (164.2.a).
+        for ($i = 0; $i < 6; $i++) {
+            $board->player(0)->base->add($this->instance(0, self::ORDER_RUNE, ZoneId::Base, $i));
+        }
+
+        // 1 Might, un Deathknell, et la SEULE unité du plateau : la 355.10.d.2 la choisit sans
+        // demander, donc ce test mesure la cascade et pas le choix.
+        $board->player(1)->base->add($this->instance(1, self::DEATHKNELL_UNIT, ZoneId::Base));
+
+        for ($i = 0; $i < 4; $i++) {
+            $board->player(1)->mainDeck->add($this->instance(1, self::TARGET_UNIT, ZoneId::MainDeck, 10 + $i));
+        }
+
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+
+        return $board;
+    }
+
     private function instance(int $seat, string $cardId, ZoneId $zone, int $copy = 0): CardInstance
     {
         return new CardInstance(sprintf('p%d:%s:%d', $seat, $cardId, $copy), $cardId, $seat, $seat, $zone);
@@ -488,7 +640,10 @@ final class GameSessionTargetTest extends WebTestCase
 
     private function skipWithoutCorpus(EntityManagerInterface $entityManager): void
     {
-        $wanted = [self::SPELL, self::TARGET_UNIT, self::DEFLECT_UNIT, self::RUNE];
+        $wanted = [
+            self::SPELL, self::TARGET_UNIT, self::DEFLECT_UNIT, self::RUNE,
+            self::KILL_SPELL, self::DEATHKNELL_UNIT, self::ORDER_RUNE,
+        ];
         $found = $entityManager->getRepository(CardRiftbound::class)->findBy(['originId' => $wanted]);
 
         if (count($found) !== count($wanted)) {

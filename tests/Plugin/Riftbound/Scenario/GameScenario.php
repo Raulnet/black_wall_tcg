@@ -56,10 +56,15 @@ final readonly class GameScenario
      * @param \Closure(\App\Plugin\Riftbound\Game\Boardgame): void|null $board a state the ENGINE cannot yet
      *                                                              produce, applied once after setup and
      *                                                              before the walk. Marked damage is the
-     *                                                              case that made it exist: nothing in a
-     *                                                              real game deals any until 355.8 has a
-     *                                                              producer, so a scenario about the
-     *                                                              Cleanup has to put it there itself.
+     *                                                              case that made it exist — and its
+     *                                                              justification has changed: a real game
+     *                                                              DOES deal damage since 355.8 got its
+     *                                                              producer (task-16), but only through
+     *                                                              the corpus, which this path cannot
+     *                                                              read (`GameScenarioRunner`
+     *                                                              `#cout-declare`). A scenario about the
+     *                                                              Cleanup still has to put it there
+     *                                                              itself, for the other reason.
      *                                                              **It is not a decision** — it never
      *                                                              appears in `intents`, never takes a
      *                                                              step, and a scenario that used it to
