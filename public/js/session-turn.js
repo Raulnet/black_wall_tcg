@@ -84,23 +84,35 @@ const TITLES = {
 
 /*
  * <a id="sans-puce"></a>
- * Les actions dont le bouton ne porte PAS sa puce `.rb-ruleref` (décision Raulnet, 2026-08-15).
+ * Les seules actions dont le bouton porte sa puce `.rb-ruleref` — décision Raulnet, étendue le
+ * 2026-08-16 à tout le plateau après ne l'avoir été qu'à `End Turn` la veille.
  *
- * `End Turn` est le bouton que UX §41 veut « toujours au même endroit », donc celui qu'un joueur
- * cherche le plus vite et lit le moins : le libellé dit déjà tout ce qu'il y a à décider, et un
- * `§305` accolé n'ajoute qu'un chiffre à écarter du regard. Les autres boutons gardent la leur —
- * `Play` (353 ou 338.1.a) et `Pay` (444) désignent des gestes dont le moment se discute, et c'est
- * là que la puce répond à une question.
+ * **La règle de décision est une propriété du geste, pas une liste** : la puce reste là où le
+ * MOMENT se discute, et nulle part ailleurs. `Play` (353, ou 338.1.a dans la fenêtre) et `Pay`
+ * (444) sont les deux seuls dans ce cas — quand jouer une carte, et comment la payer, sont des
+ * questions ouvertes auxquelles le numéro répond. Passer (305), rendre la parole (338.1.b), faire
+ * tourner le Focus (347.2), épuiser ou recycler une rune (164.2.a/b), bouger une unité (144) : le
+ * libellé dit déjà tout ce qu'il y a à décider, et un `§305` accolé n'ajoute qu'un chiffre à
+ * écarter du regard — sur `End Turn`, que UX §41 veut « toujours au même endroit », c'est le
+ * bouton qu'on cherche le plus vite et qu'on lit le moins.
  *
- * **La règle ne disparaît pas, elle change de place** : `TITLES.pass` ci-dessus porte
- * « 305 — passer : … » et reste au survol. C'est aussi pourquoi cette table ne touche qu'à
- * l'AFFICHAGE — `action.rule` est servi par le moteur et consigné par le journal, et rien de tout
- * ça ne bouge.
+ * **Elle est donc écrite en LISTE BLANCHE**, ce qui est la forme de la décision : une action
+ * nouvelle n'a pas de puce tant que personne n'a montré que son moment se discute. Une liste noire
+ * aurait fait l'inverse et redemandé la même correction à chaque producteur.
  *
- * Elle est clefée sur l'identifiant d'action comme les deux tables ci-dessus, et ne fabrique donc
- * pas plus d'identifiant qu'elles : `pass` doit venir de `legalActions` pour qu'un bouton existe.
+ * **Clefée sur la FAMILLE et non sur l'identifiant**, parce que les deux qui restent sont
+ * dynamiques : `play:{instance}` en a un par carte et `pay:{rang}` un par solution du
+ * `PaymentSolver`, donc les énumérer reviendrait à lister le corpus et les paiements. La famille
+ * est le préfixe que le moteur écrit lui-même (`familyOf`, plus bas), jamais une taxonomie
+ * inventée ici — c'est ce qui garde la règle 1 du bandeau intacte : aucun identifiant n'est
+ * fabriqué, on lit celui que `legalActions` a servi.
+ *
+ * **La règle ne disparaît pas, elle change de place** : `TITLES` ci-dessus porte « 305 — passer :
+ * … » et « 338.1.b — passer Priority … », qui restent au survol. Et cette table ne touche qu'à
+ * l'AFFICHAGE — `action.rule` est servi par le moteur et consigné par le journal, rien de tout ça
+ * ne bouge.
  */
-const NO_RULE_CHIP = new Set(['pass']);
+const RULE_CHIP_FAMILIES = new Set(['play', 'pay']);
 
 /**
  * `play:{id}` — le seul identifiant que `LABELS` et `TITLES` ne peuvent PAS porter.
@@ -173,7 +185,10 @@ function mainPhasePanel(view, on) {
     const free = view.legalActions.filter((action) => !action.instanceId);
 
     return [
-        line('Votre phase principale', view.awaiting.rule),
+        // Sans puce (`#sans-puce`) : « votre phase principale » n'est pas un geste dont le moment
+        // se discute, c'est l'annonce du moment lui-même — la 410.1 y répondrait à une question
+        // que la ligne vient de fermer.
+        line('Votre phase principale', null),
         ...free.map((action) => button(action, on.submit, 'btn-primary')),
     ];
 }
@@ -193,11 +208,16 @@ function mainPhasePanel(view, on) {
  * rend alors les deux gestes qui restent vrais, Détails et Cancel, sans bouton `Play` — en
  * afficher un qui promettrait un `422` serait pire que l'absence (§29). Trouvé en cliquant une
  * carte injouable d'une vraie partie : le panneau lisait `action.rule` sans garde et l'écran
- * tombait en `Blocked` sur une consultation parfaitement légitime.
+ * tombait en `Blocked` sur une consultation parfaitement légitime. **Cette lecture-là n'existe
+ * plus** — la ligne de carte ne porte plus de puce (`#sans-puce`) — mais le `if (action)` reste, et
+ * c'est lui qui tient le cas : le geste manque, pas seulement son numéro.
  */
 function selectionPanel(view, on) {
     const { card, action } = view.selection;
-    const nodes = [cardLine(card, action?.rule ?? null)];
+    // Sans puce (`#sans-puce`) : la ligne décrit une CARTE, pas un geste. Le geste est le bouton
+    // `Play` juste en dessous, et c'est lui qui porte la 353 — l'afficher deux fois, une fois sur
+    // la description et une fois sur l'action, ferait chercher la différence entre les deux.
+    const nodes = [cardLine(card)];
 
     if (action) {
         // `Play` tout court : la ligne au-dessus vient de nommer la carte et son coût. Sans cet
@@ -263,7 +283,12 @@ function paymentPanel(view, on) {
  */
 function reactionPanel(view, on) {
     return [
-        alertLine('Fenêtre de Reactions — vous pouvez répondre', view.awaiting.rule),
+        // Sans puce (`#sans-puce`), comme l'annonce de la Main Phase : la ligne dit le moment, elle
+        // n'est pas un geste dont le moment se discute. Ce qu'elle doit être est IMPOSSIBLE À RATER
+        // (§97), et c'est l'aplat qui s'en charge — un `§359.3.c` de plus dans un bandeau
+        // d'alerte n'ajoute qu'un chiffre à écarter, exactement ce qu'un moment d'urgence ne veut
+        // pas. La 338.1.b reste au survol du PASS (`TITLES`).
+        alertLine('Fenêtre de Reactions — vous pouvez répondre', null),
         ...view.legalActions.map((action) => button(
             action,
             on.submit,
@@ -402,6 +427,12 @@ export function renderStep(host, step) {
  * deux-points rend donc exactement le vocabulaire du moteur ; `pass` (305), qui n'en a pas, est sa
  * propre famille. `rb-bd-chain.css` décide ce que chacune vaut à l'écran, et n'en distingue que
  * trois : une direction par famille serait de la décoration, le MOT porte déjà (§17).
+ *
+ * **Deux lecteurs et une seule découpe** : `RULE_CHIP_FAMILIES` s'en sert aussi, sur des
+ * identifiants d'ACTION (`play:{instance}`, `add:recycle:{instance}`, `move:{instance}:{location}`)
+ * et non de pas. C'est le même fait dans les deux cas — le verbe que le moteur a écrit devant le
+ * premier deux-points — et en découper une seconde fois ailleurs serait la taxonomie inventée que
+ * ce commentaire refuse.
  */
 function familyOf(actionId) {
     return String(actionId ?? '').split(':')[0];
@@ -445,9 +476,10 @@ function button(action, submit, variant, override = null) {
         element.title = TITLES[action.id];
     }
     element.append(override ?? label(action));
-    // La puce est la règle du bouton, pas sa décoration — voir `#sans-puce` pour la seule qui s'en
-    // passe. Un `rule` absent ne pose rien plutôt qu'une puce vide, qui se lirait comme un `§` seul.
-    if (!NO_RULE_CHIP.has(action.id) && action.rule) {
+    // La puce répond à « quand ai-je le droit ? », donc seuls les deux gestes dont le moment se
+    // discute la portent — voir `#sans-puce`. Un `rule` absent ne pose rien plutôt qu'une puce
+    // vide, qui se lirait comme un `§` seul.
+    if (RULE_CHIP_FAMILIES.has(familyOf(action.id)) && action.rule) {
         element.append(span('rb-ruleref', action.rule));
     }
     element.addEventListener('click', () => submit(action.id));
@@ -474,15 +506,12 @@ function label(action) {
  * La carte sélectionnée, avec ce qu'il faut pour décider : son nom et son coût (UX §33 — « afficher
  * son Cost pertinent »). Les deux viennent de la projection, qui les a lus dans le corpus.
  */
-function cardLine(card, rule) {
+function cardLine(card) {
     const node = document.createElement('p');
     node.className = 'rb-label mb-0';
     node.append(card.name ?? card.cardId ?? '—');
     node.append(' ', span('rb-runes__l', 'energy'), ' ', span('', String(card.energy ?? 0)));
     node.append(' ', span('rb-runes__l', 'power'), ' ', span('', String(card.power ?? 0)));
-    if (rule) {
-        node.append(' ', span('rb-ruleref', rule));
-    }
 
     return node;
 }
