@@ -195,10 +195,13 @@ function plan(data) {
  * chaîne qui n'a qu'une identité.
  *
  * <a id="pourquoi-pas-la-table"></a>
- * **Les images s'arrêtent au plan, et la table des candidates garde ses pastilles de nom.** Ses
- * huit colonnes servent à comparer des chiffres ligne à ligne ; y loger cinq illustrations par
- * ligne étirerait chaque ligne au point que deux d'entre elles ne tiendraient plus ensemble à
- * l'écran, c'est-à-dire détruirait la seule chose que cette table sert à faire.
+ * **La table des candidates montre elle aussi ses cartes, en MINIATURE** (demande de Raulnet,
+ * 2026-08-15, qui ferme l'écart que la tranche précédente avait nommé ici). Ce que cet écart
+ * protégeait n'a pas disparu — ses huit colonnes servent à comparer des chiffres ligne à ligne,
+ * donc deux lignes doivent tenir ensemble à l'écran — mais c'est la **taille** qui y répond, pas
+ * le refus : 40 px de large contre les 112 px de plancher d'une vignette de plan, sans nom sous
+ * l'image. Les deux formats disent donc deux choses différentes, ce qui est la seule raison
+ * d'en avoir deux : ici on identifie une carte d'un coup d'œil, là on la lit.
  */
 function planEnds(plan) {
     const host = el('div', 'd-flex flex-column gap-4');
@@ -290,7 +293,14 @@ function tile(card, role) {
     return node;
 }
 
-/** « fournisseurs → écouteurs », les deux listes nommées et comptées. */
+/**
+ * « fournisseurs → écouteurs », les deux extrémités **en images**.
+ *
+ * **Les deux bouts restent séparés par où ils l'étaient** : les deux verbes de l'inventaire et la
+ * flèche entre eux. C'est la seule chose que l'appariement publie ([deux verbes](#deux-verbes)),
+ * et la remplacer par deux colonnes ou deux couleurs inventerait une distinction que la donnée ne
+ * porte pas.
+ */
 function ends(providers, consumers) {
     const row = el('div', 'd-flex flex-wrap align-items-center gap-2');
     row.append(el('span', 'rb-label', 'fournit'));
@@ -302,21 +312,86 @@ function ends(providers, consumers) {
     return row;
 }
 
-/** Les cartes d'une extrémité : le NOM, la quantité de la liste, l'identifiant en attribut. */
+/**
+ * Les cartes d'une extrémité, en bande de miniatures — et une pastille de nom quand il n'y a pas
+ * d'image à montrer.
+ *
+ * **Le repli est par CARTE et non par bande**, ce qui est le point : une bande où une carte sur
+ * cinq serait un gabarit vide se lirait comme un défaut d'affichage, alors qu'un nom au milieu de
+ * quatre images dit exactement ce qui est vrai — cette carte-là n'a pas d'illustration. Mesuré au
+ * 2026-08-15 : sur les 734 cartes que les 122 lignes de candidates du corpus portent, **aucune**
+ * n'est sans illustration ; le repli existe pour l'autre cas, celui d'une carte que l'index
+ * apparie et que la liste ne porte pas — elle n'a alors ni nom, ni image, ni fiche, et la pastille
+ * montre son identifiant, qui est tout ce qu'on sait d'elle.
+ */
 function cards(list) {
-    const host = el('span', 'd-inline-flex flex-wrap gap-2');
+    const host = el('span', 'rb-chainstrip');
 
-    list.forEach((card) => {
-        const chip = el('span', 'rb-cardline__name');
-        // `name` vaut `null` quand la liste ne porte pas la carte que l'index apparie : un défaut
-        // d'index, affiché comme tel plutôt que déguisé en nom.
-        chip.textContent = card.name ?? card.id;
-        chip.title = card.id;
-        chip.append(el('span', 'rb-cardline__qty ms-1', `×${card.quantity}`));
-        host.append(chip);
-    });
+    list.forEach((card) => host.append(card.image ? miniature(card) : chip(card)));
 
     return host;
+}
+
+/**
+ * Une miniature : l'illustration, le badge de quantité, et rien d'autre de visible.
+ *
+ * <a id="le-nom-ne-disparait-pas"></a>
+ * **Le nom quitte l'écran, jamais l'accessibilité.** Il est l'`alt` de l'image — donc ce qu'un
+ * lecteur d'écran annonce et ce qui s'affiche si l'illustration ne charge pas — et il ouvre le
+ * `title`, qui est le survol. L'identifiant de corpus le suit dans le `title` parce que c'est lui
+ * que les pastilles portaient et que rien d'autre ne le montre plus : un écran qui sert à
+ * comparer doit pouvoir nommer sans ambiguïté ce qu'il compare.
+ *
+ * **C'est le même `.rb-card-tile` que la vignette du plan**, à un modificateur de largeur près
+ * (`app.css`) : un second composant aurait deux façons de dessiner une carte, et elles auraient
+ * divergé à la première mise à jour du thème. Ce qui saute est le `__bar` — le nom sous l'image —
+ * qui n'a de sens qu'à la taille où il se lit.
+ *
+ * **Le triple attribut est celui de partout ailleurs** : `href` vers la fiche, `data-card-preview`
+ * vers le fragment, `data-card-name` pour le titre de la modale. `card-modal.js` délègue au
+ * document, donc il attrape ces miniatures peintes bien après lui, et la même modale s'ouvre —
+ * jamais une seconde. Un vrai `<a href>` reste un lien : atteignable au clavier, ouvrable dans un
+ * onglet par Ctrl+clic, et fonctionnel sans le module. Une carte que la liste ne porte pas n'a
+ * aucun chemin, et la miniature redevient un `span` inerte plutôt qu'un lien mort — mais elle
+ * n'aurait pas d'image non plus, donc elle passe déjà par la pastille.
+ */
+function miniature(card) {
+    const label = card.name ?? card.id;
+    const linked = typeof card.page === 'string';
+    const node = el(linked ? 'a' : 'span', 'rb-card-tile rb-card-tile--mini');
+    node.title = label === card.id ? card.id : `${label} — ${card.id}`;
+
+    if (linked) {
+        node.href = card.page;
+        node.dataset.cardPreview = card.preview;
+        node.dataset.cardName = label;
+    }
+
+    const art = el('div', 'position-relative');
+    const image = el('img', 'd-block w-100');
+    image.src = card.image;
+    image.alt = label;
+    // Une ligne de candidates porte jusqu'à treize cartes et un deck jusqu'à huit lignes : sans
+    // `lazy`, ouvrir l'onglet demanderait une centaine d'illustrations d'un coup.
+    image.loading = 'lazy';
+    art.append(image);
+
+    art.append(el('span', 'rb-qty', `×${card.quantity}`));
+    node.append(art);
+
+    return node;
+}
+
+/** La pastille de nom d'avant les images — le repli d'une carte sans illustration. */
+function chip(card) {
+    const node = el('span', 'rb-cardline__name');
+    // `name` vaut `null` quand la liste ne porte pas la carte que l'index apparie : un défaut
+    // d'index, affiché comme tel plutôt que déguisé en nom.
+    node.textContent = card.name ?? card.id;
+    node.title = card.id;
+    node.append(el('span', 'rb-cardline__qty ms-1', `×${card.quantity}`));
+
+    return node;
 }
 
 /**

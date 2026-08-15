@@ -633,6 +633,43 @@ body.is-chrome-hidden .rb-play-chrome {
 }
 
 /* ----------------------------------------------------------------------------
+ * Miniatures de carte dans la table des chaînes (getdesign.md §12.7, écran
+ * d'analyse, onglet « Chaînes »).
+ *
+ * Le thème n'a QU'UN format de vignette — `.rb-card-tile`, dimensionné par la
+ * colonne de `.rb-cardgrid` (plancher 112 px) — et il est juste pour une grille
+ * de composition, pas pour une cellule de table. La demande de Raulnet
+ * (2026-08-15) est de montrer les cartes dans la colonne « Chaîne » des
+ * candidates ; la contrainte qui avait fait écarter les images la veille reste
+ * entière : cette table sert à comparer des chiffres LIGNE À LIGNE, donc deux
+ * lignes doivent tenir ensemble à l'écran. C'est la TAILLE qui répond, pas le
+ * refus — d'où un modificateur plutôt qu'un composant de plus.
+ *
+ * Une seule propriété est redéfinie, la largeur : contour, fond, découpe d'angle,
+ * transition de survol et badge `.rb-qty` restent au thème et suivront sa
+ * prochaine version. 40 px est un tiers du plancher de `.rb-cardgrid`, ce qui
+ * donne 56 px de haut par le ratio 5/7 que porte l'illustration elle-même.
+ * Mesuré sur les 122 lignes de candidates du corpus (734 cartes) : la ligne
+ * médiane en porte 5, la plus large 13 — soit 13 × 44 px, qui tient sur une seule
+ * bande dans la colonne, et se replie proprement sinon.
+ *
+ * `flex: 0 0 auto` parce que la bande est un conteneur flex et non une grille :
+ * sans lui, une bande large écraserait ses miniatures au lieu de passer à la
+ * ligne, et treize cartes de 12 px ne seraient plus des images.
+ * -------------------------------------------------------------------------- */
+.rb-chainstrip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--rb-sp-1);
+}
+
+.rb-card-tile--mini {
+    flex: 0 0 auto;
+    width: 40px;
+}
+
+/* ----------------------------------------------------------------------------
  * Collision de noms À L'INTÉRIEUR du thème — relevée le 2026-08-14, à remonter.
  * -------------------------------------------------------------------------- */
 

@@ -193,6 +193,46 @@ final class DeckChainsControllerTest extends WebTestCase
     }
 
     /**
+     * **Une carte de candidate est décrite exactement comme une carte du plan** — et c'est ce que
+     * la table des candidates dépense pour rendre ses miniatures (demande de Raulnet, 2026-08-15).
+     *
+     * Le contrat était déjà tenu quand l'écran ne s'en servait pas : `RiftboundDeckChains` décrit
+     * les deux extrémités par **la même** méthode, donc `image`, `page` et `preview` voyageaient
+     * déjà avec les candidates. Rien n'en verrouillait la moitié `image`, si bien qu'un chemin qui
+     * aurait cessé de la servir n'aurait rien fait rougir — et l'écran serait passé en pastilles
+     * sans que personne ne sache pourquoi.
+     *
+     * `notEmpty` sur les images plutôt que `notNull` partout, comme pour le plan : une carte sans
+     * illustration est un état réel du corpus, que l'écran rend en pastille de nom. Ce test garde
+     * le **contrat**, pas la complétude d'un import.
+     */
+    public function test_every_candidate_card_is_described_like_a_planned_one(): void
+    {
+        $client = $this->clientWithDeck('Zed Lex 1');
+
+        $data = $this->chains($client);
+
+        $cards = [];
+        foreach ($data['candidates'] as $candidate) {
+            $cards = [...$cards, ...$candidate['providers'], ...$candidate['consumers']];
+        }
+
+        self::assertNotEmpty($cards);
+        foreach ($cards as $card) {
+            foreach (['id', 'name', 'quantity', 'image', 'page', 'preview'] as $field) {
+                self::assertArrayHasKey($field, $card, sprintf('La carte %s n\'a pas de %s.', $card['id'], $field));
+            }
+
+            self::assertTrue($card['image'] === null || \is_string($card['image']));
+        }
+
+        self::assertNotEmpty(
+            array_filter(array_column($cards, 'image')),
+            'Aucune carte de candidate ne porte son illustration — la table ne peut rendre aucune miniature.',
+        );
+    }
+
+    /**
      * Les colonnes de la table `--candidates`, sous les mêmes noms que la commande.
      *
      * Le test s'accroche à la **structure** et non à une valeur : les chiffres sont mesurés
