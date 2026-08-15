@@ -145,9 +145,15 @@ reprendre plutôt qu'avoir à la redécouvrir.
 
 > **`winnerIndex` et `conclude` ne sont plus écartés.** Le moteur de tour les a débloqués, et par
 > un chemin qu'on n'attendait pas : sans combat, aucun battlefield ne change de mains, donc la 469.2
-> (Hold) n'accorde jamais rien et les points ont **une seule source**, la 431.2.c — l'adversaire
-> gagne un point à chaque Burn Out. Un deck s'épuise vers le tour 35, les burn out s'enchaînent, et
-> la 472 est atteinte pour de bon. C'est une fin de partie réelle, pas une fin plausible.
+> (Hold) n'accordait jamais rien et les points avaient **une seule source**, la 431.2.c —
+> l'adversaire gagne un point à chaque Burn Out. Un deck s'épuisait vers le tour 35, les burn out
+> s'enchaînaient, et la 472 était atteinte pour de bon.
+>
+> **Ce paragraphe décrit un moteur qui n'existe plus, et il est gardé pour ça.** Le Combat (task-06)
+> puis la politique de Main Phase (task-07) ont inversé la mesure : sur 30 parties CPU vs CPU,
+> **0 % finissent par Burn Out** et 100 % par les points — un Conquer suivi de six ou sept Hold. La
+> mesure à jour est plus bas, sous « Structure du tour ». Ce qui n'a pas bougé est la conclusion :
+> c'est une fin de partie réelle, pas une fin plausible.
 
 > Le renommage `in_progress` → `playing` que la maquette propose est **refusé**, pas écarté : il
 > casserait les lignes existantes et l'index `(game_id, status)` pour un synonyme.
@@ -275,6 +281,10 @@ Le vocabulaire est **fermé et complet côté design** — c'est ce qui empêche
       n'a simplement rien à trouver. Le jour où une `[Action]` deviendra exécutable, c'est aussi ce
       jour-là qu'il faudra étendre le **Smart Pass** (task-12) à cette fenêtre, pour la raison qui
       l'a fait naître dans l'autre.
+
+      **Et `pass_focus_always` est exercée depuis la task-07**, ce que sa propre note attendait : elle
+      était écrite « avant que la première politique de Move existe », et cette politique existe.
+      Mesuré : 60 Combats sur 30 parties CPU vs CPU, chacun refermé par deux passes de Focus.
 - [ ] `target` (355.8), `order_triggers` (382), `choice` (355.3)
 
 **Pourquoi `reaction` est arrivée avec les sorts et pas avant — à lire une fois pour ne pas le
@@ -395,21 +405,54 @@ dont l'absence avait laissé `pay` dériver hors de la liste pendant toute une t
       - **359.2.a/359.2.b** — « les passives deviennent actives, le texte s'exécute de haut en bas ».
         Toujours vraies par vacuité côté **permanents** : les six unités jouables n'ont aucun texte
         à exécuter. La 359.3.d, son équivalent pour les sorts, est écrite.
-- [ ] **Un siège CPU ne joue aucune carte.** La 353 est ouverte, la Main Phase d'une machine offre
-      désormais plusieurs actions, et elle passe quand même : choisir *quoi* jouer est une décision
-      de profil d'IA, sans `CardScorer` ni `HeuristicWeight` derrière elle (`.agent/ai.md`), et la
-      trancher en passant fabriquerait une stratégie que rien ne mesure. Deux conséquences écrites
-      plutôt que subies : `decided_by` ne vaut plus `only_legal_action` que lorsque c'est **vrai**
-      (une seule action ouverte) et porte sinon `never_plays_a_card`, un aveu et non une stratégie ;
-      et la politique de paiement `most_runes_ready` existe **avant** ce qui la déclenchera, parce
-      que le contrat des deux moitiés (task-07) veut qu'une attente offerte à un humain ait un
-      répondeur nommé dans le même commit. Débloqué par la task-07.
+- [x] **Un siège CPU joue enfin des cartes — FERMÉ (task-07, 2026-08-15).** L'entrée disait « un
+      siège CPU ne joue aucune carte » et son motif était l'absence de politique, pas une limite du
+      moteur : la 353 était ouverte depuis la task-03, la 144 depuis la task-06, et la machine
+      passait quand même. Le ⚖️ de la task-07 (Raulnet) a tranché — le profil par défaut `deck_plan`
+      devient **actif** en Main Phase, avec une politique délibérément simple et **nommée pour ce
+      qu'elle fait**.
 
-      **`pass_always`, elle, est bel et bien atteinte** (task-04), et la différence mérite d'être
-      lue : une machine ne joue pas de carte, mais elle **répond** à celles qu'on lui joue. Un
+      `FirstPlayThenFirstMovePolicy` (`first_play_then_first_move`) : la première carte offerte, puis
+      la première unité offerte, puis on finit la phase. Les trois choix que le nom avoue sont
+      arbitraires et déterministes, jamais des jugements — choisir *mieux* demanderait `CardScorer`
+      et `HeuristicWeight`, et fabriquer ce jugement ici produirait la stratégie que rien ne mesure
+      dont l'ancienne entrée se protégeait. **Ce qui a changé est le gardien, pas la règle** :
+      l'aveu est passé de l'absence de politique au **nom** de la politique.
+
+      L'ordre des genres est déclaré en donnée (`self::ORDER`) et il a un motif de règle : un Move
+      suppose une unité sur une Location, et rien d'autre que la 353 ne l'y met (141.1.a.1, 359.2.c) ;
+      et un Move peut **couper** la phase (450 → 323.9 → 335 gèle le tour, 144.1.c interdit la suite)
+      là où jouer une carte ne le peut jamais. Les actions `[Add]` ne sont jamais prises : hors d'un
+      paiement, elles remplissent un Rune Pool que la 316.3 videra.
+
+      **Deux conséquences que la tranche a rendues vraies plutôt que promises :**
+
+      - **`most_runes_ready` a enfin un producteur.** Écrite une tranche trop tôt par le contrat des
+        deux moitiés et jamais atteinte, elle répond dès qu'une machine joue une carte payable de
+        plusieurs façons (444). Le contrat se justifie tout seul : la moitié écrite d'avance n'a rien
+        coûté et a évité qu'une partie se bloque le jour où l'autre est arrivée ;
+      - **`never_plays_a_card` a disparu, et il n'a aucun site restant.** Le critère est celui d'un
+        aveu : on le retire quand ce qu'il avoue cesse d'être vrai. `only_legal_action` **reste**,
+        borné au cas où il est exact — une seule action ouverte —, et il est devenu rare : toute rune
+        sur une Base ouvre sa 164.2, donc il ne s'écrit plus qu'au premier tour d'un siège dont la
+        Base est vide.
+
+      **Écarté nommément, et c'est le seul écart de cette entrée** : le scénario rejouable ne peut
+      pas être conduit par les politiques. La famille court **sans base de données** par construction
+      (`GameScenarioRunner` `#cout-declare`) et une politique de Main Phase lit `RiftboundPlayableCards`,
+      donc le corpus. Les deux moitiés sont couvertes autrement — la politique par
+      `FirstPlayThenFirstMovePolicyTest`, le chemin complet par `GameSessionCpuPlaysTest` (une vraie
+      partie, avancée par `POST /advance` et rien d'autre). Ce qui le débloquerait est un second
+      runner à corpus, c'est-à-dire exactement la seconde façon de jouer un pas que cette famille
+      existe pour éviter.
+
+      **`pass_always`, elle, était atteinte avant** (task-04), et la différence mérite d'être
+      lue : une machine ne jouait pas de carte, mais elle **répondait** à celles qu'on lui jouait. Un
       humain qui lance un sort contre un siège CPU ouvre la fenêtre de la 359.3.c, et la machine y
       passe Priority — un vrai pas, une vraie ligne de `session_decisions`. C'est la première
-      politique du chantier à être exercée par une partie réelle plutôt qu'écrite d'avance.
+      politique du chantier à avoir été exercée par une partie réelle plutôt qu'écrite d'avance.
+      Elle **reste** un aveu après la task-07, et c'est le critère appliqué : une machine ne sait
+      toujours pas *choisir* une Reaction.
 
       **Et depuis la task-12, cette ligne dit enfin quelque chose.** Tant que la fenêtre n'offrait
       que le Pass, `alternatives` portait un seul élément et le journal ne pouvait pas distinguer
@@ -908,6 +951,34 @@ vides, parce qu'il n'y a pas de moteur d'effets pour les accueillir ; elles rest
 consomment un snapshot chacune, parce qu'un tour qui sauterait d'Awaken à Scoring aurait l'air
 complet et que personne ne saurait plus où les déclenchements doivent aller.
 
+<a id="duree-cpu"></a>
+#### Combien dure une partie CPU vs CPU — mesuré le 2026-08-15 (task-07)
+
+30 parties par paire, graines 1-30, montées et déroulées par le **vrai** chemin
+(`RiftboundStartGameSession` puis `POST /advance` en boucle, un snapshot par pas), sur une base
+jetable. **Toutes se terminent.**
+
+| Paire | demi-tours (min / max / moy. / σ) | fins par points | fins par Burn Out | cartes jouées | Moves | Combats |
+|---|---|---|---|---|---|---|
+| `Lux Proving Grounds` / `Zed Champion Deck` | 19 / 64 / **28,9** / 10,1 | **30/30** | 0 | 114 | 54 | 60 |
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 19 / 63 / **27,0** / 10,2 | **30/30** | 0 | 168 | 85 | 156 |
+
+**Le chiffre de la task-06 est remplacé** : 71 demi-tours à variance nulle, 100 % Burn Out, un
+chiffre daté d'avant les politiques actives. Ce qui l'a déplacé n'est pas la longueur mais la
+**source des points** : un Conquer (469.1) donne le contrôle d'un Battlefield, et son détenteur
+score ensuite un point par tour au Scoring Step (469.2) — le premier Conquer réussi vaut donc les
+huit points en sept tours. La variance nulle a disparu avec lui : elle venait de ce que personne ne
+jouait rien, donc la longueur ne dépendait que de la taille des decks.
+
+**Une découverte qui n'est pas une conséquence de la tranche, et qu'il faut lire comme telle** : sur
+la première paire, `Lux Proving Grounds` gagne **30/30 dans les deux sens de siège**, et le journal
+dit pourquoi — `Zed Champion Deck` ne joue **aucune** carte, ni ne bouge, de toute la partie. Ce
+n'est ni un défaut de la politique ni un avantage de position : le corpus n'a que **douze cartes
+exécutables** (`riftbound:effects:coverage`), et cette liste n'en contient aucune. La seconde paire
+est là pour ça — les deux decks en portent, les deux sièges agissent, et les victoires se répartissent
+21/9. **Toute mesure CPU vs CPU est donc d'abord une mesure de ce que le corpus laisse jouer**, et une
+paire dont un seul camp peut agir ne mesure que la vitesse d'un Conquer non contesté.
+
 - [ ] **315.2.a.1 et 317.1.a** — « game effects take place ». Les deux tâches restent nommées et
       vides, et la raison a changé : les capacités déclenchées existent (task-04 tranche 2), mais
       aucune du corpus n'écoute un événement de **ces deux moments-là**. Les cinq écoutantes
@@ -1081,10 +1152,16 @@ deux, et elles sont réelles** (lues, pas supposées) :
 | **431.3.c.1** | « *The player wins immediately, without needing to wait for a cleanup to occur.* » | `BurnOut::forPlayer()`, qui cite la règle |
 | 195 | un effet l'ordonne, ou il ne reste qu'un joueur | `Boardgame::concede()` — déjà écrit, aucun effet `win_game` n'a de handler |
 
-La 431.3.c.1 n'est pas un cas de bord : sans Combat, aucun battlefield ne change de mains, donc les
-points ont une source unique (431.2.c) et **toute** fin de partie de ce moteur est une suite de Burn
-Out. L'exception est donc le chemin de 100 % des parties terminées, et `GameConcludesThroughCleanupTest`
-la déroule en entier.
+La 431.3.c.1 n'était pas un cas de bord au moment de la task-05 : sans Combat, aucun battlefield ne
+changeait de mains, donc les points avaient une source unique (431.2.c) et **toute** fin de partie
+était une suite de Burn Out. L'exception était le chemin de 100 % des parties terminées.
+
+**Le rapport s'est inversé, et c'est mesuré (task-07, 2026-08-15) : 0 Burn Out sur 30 parties CPU vs
+CPU**, toutes finies par les points de la 469.1/469.2. La 431.3.c.1 est redevenue ce que son
+libellé annonce — une exception —, et c'est un renseignement à ne pas perdre : le chemin qu'un test
+déroule n'est plus le chemin qu'une partie prend. `GameConcludesThroughCleanupTest` le déroule
+toujours en entier, sur des decks minuscules faits pour ça, et il **garde** donc une règle que plus
+aucune partie réelle n'exerce — ce qui est exactement pourquoi il existe.
 
 ### Ce que la task-06 hérite du Cleanup — nommé, dans l'ordre du règlement
 

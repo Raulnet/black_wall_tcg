@@ -242,6 +242,73 @@ final class GameSessionAdvanceControllerTest extends WebTestCase
     }
 
     /**
+     * **La 305 est consignée pour les DEUX types de siège, et elle ne dit pas la même chose des
+     * deux** — le point que la task-07 §4 demandait de vérifier.
+     *
+     * <a id="deux-sieges"></a>
+     * Finir sa Main Phase est une décision du Turn Player (§65), donc les deux chemins écrivent leur
+     * ligne. Ce qui les distingue est **`decided_by`**, et sa règle n'a rien d'esthétique :
+     *
+     * | Siège | `controller` | `decided_by` | Pourquoi |
+     * |---|---|---|---|
+     * | humain | `human` | `null` | personne n'a répondu *pour* lui — il a choisi lui-même |
+     * | CPU | `cpu` | une politique nommée | une partie mesurée nomme ce qui l'a jouée |
+     *
+     * Les deux moitiés sont **la même partie**, deux tours de suite : le siège 0 est humain et finit
+     * son tour 1, le siège 1 est une machine et finit son tour 2. Comparer deux sessions séparées
+     * aurait laissé les deux moitiés diverger sans qu'on le voie ; ici les deux lignes sont voisines
+     * dans le même journal.
+     */
+    public function test_ending_the_main_phase_is_journalled_for_both_kinds_of_seat(): void
+    {
+        [$client, $sessionId] = $this->game(cpuSeats: [1]);
+
+        $seq = $this->runToMainPhase($client, $sessionId);
+        $client->loginUser($this->users[0]);
+        $client->jsonRequest('POST', sprintf('/api/sessions/%d/action', $sessionId), [
+            'seq' => $seq,
+            'actionId' => RiftboundTurnEngine::PASS,
+        ]);
+        self::assertResponseIsSuccessful();
+        $seq = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['data']['seq'];
+
+        // Puis le tour du siège 1 : les tâches imposées, et sa propre 305 au bout.
+        for ($guard = 0; $guard < 20; $guard++) {
+            $step = $this->advance($client, $sessionId, $seq)['data']['step'];
+            if ($step === null) {
+                break;
+            }
+            $seq = $step['sequence'];
+            if ($step['actionId'] === RiftboundTurnEngine::PASS && $step['seatIndex'] === 1) {
+                break;
+            }
+        }
+
+        $client->request('GET', sprintf('/api/sessions/%d/journal', $sessionId));
+        self::assertResponseIsSuccessful();
+        $entries = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['data'];
+        $passes = array_values(array_filter(
+            $entries,
+            static fn (array $entry): bool => $entry['actionId'] === RiftboundTurnEngine::PASS,
+        ));
+
+        self::assertCount(2, $passes, 'les deux 305 laissent chacune leur ligne');
+
+        [$human, $cpu] = $passes[0]['controller'] === 'human' ? [$passes[0], $passes[1]] : [$passes[1], $passes[0]];
+
+        self::assertSame('305', $human['rule']);
+        self::assertSame('305', $cpu['rule']);
+        self::assertSame('accepted', $human['outcome']);
+        self::assertSame('accepted', $cpu['outcome']);
+
+        self::assertSame('human', $human['controller']);
+        self::assertNull($human['decidedBy'], 'personne n’a répondu à sa place');
+
+        self::assertSame('cpu', $cpu['controller']);
+        self::assertNotNull($cpu['decidedBy'], 'une partie mesurée nomme ce qui l’a jouée');
+    }
+
+    /**
      * Une tâche imposée par les règles **n'écrit aucune ligne au journal**.
      *
      * C'est la décision de conception que ce test verrouille : channeler deux runes n'est pas une

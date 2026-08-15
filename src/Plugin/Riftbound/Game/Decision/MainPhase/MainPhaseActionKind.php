@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
+
+/**
+ * Les **genres** d'action que la Main Phase ouvre (410.1) — le vocabulaire dans lequel une
+ * politique raisonne, et le seul.
+ *
+ * <a id="pourquoi-pas-le-prefixe"></a>
+ * ## Pourquoi ce n'est pas le préfixe de l'identifiant
+ *
+ * `RiftboundTurnActions` porte déjà `play:`, `move:`, `add:` et `pass`, et une politique pourrait
+ * les découper elle-même. Elle ne doit pas, pour deux raisons qui tiennent toutes deux à des
+ * frontières que ce dépôt garde ailleurs :
+ *
+ * - **`Game/` ne connaît pas `Service/`.** Un identifiant d'action est du transport — c'est ce que
+ *   le navigateur rejoue — et le découper ici ferait de `Game/Decision/` un second lecteur du
+ *   format, qui divergerait au premier préfixe ajouté. `MainPhaseViewFactory` est l'unique
+ *   traducteur, exactement comme `MulliganViewFactory` l'est pour la 117 ;
+ * - **le genre est ce qu'une politique ordonne**, pas l'identifiant. `FirstPlayThenFirstMovePolicy`
+ *   déclare son ordre comme une **liste de ces valeurs** ; écrit en préfixes, ce même ordre se
+ *   lirait comme une convention d'écriture plutôt que comme la décision qu'il est.
+ *
+ * Chaque valeur cite la règle qui l'ouvre, comme partout ici.
+ */
+enum MainPhaseActionKind: string
+{
+    /** 305 — ne rien faire, et finir la phase. La seule qui n'ait pas de carte. */
+    case Pass = 'pass';
+
+    /** 429.2 / 164.2 — activer une capacité `[Add]` d'une carte du plateau, ou l'annuler. */
+    case Add = 'add';
+
+    /** 353 — jouer une carte de la main. */
+    case Play = 'play';
+
+    /** 144 — le Standard Move d'une unité vers une Location. */
+    case Move = 'move';
+}

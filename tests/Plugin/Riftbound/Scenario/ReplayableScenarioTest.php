@@ -61,6 +61,9 @@ final class ReplayableScenarioTest extends TestCase
     /** L'unité blessée des deux scénarios du Cleanup — un `cardId` d'aucun deck, voir `wound()`. */
     private const WOUNDED = 'a-wounded-unit';
 
+    /** L'unité que le siège 1 tient déjà au Battlefield 0 — voir `#unite-posee`. */
+    private const DEFENDER = 'a-defending-unit';
+
     /**
      * Rules 315-317 for one whole turn, then 317.3 handing over and the next turn running as far
      * as the rules can take it without asking anyone.
@@ -574,6 +577,108 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
+     * **463-466 — le même Move, mais la place est DÉFENDUE : c'est un Combat.**
+     *
+     * <a id="pourquoi-un-combat"></a>
+     * ## Une unité de plus, et la 323.9 change tout
+     *
+     * `aUnitWalksOntoABattlefield` ouvre un **Non-Combat Showdown** (344.2) : le siège 1 n'a rien
+     * là-bas, donc la 323.9 n'a que la moitié de sa condition. Posez une unité adverse au même
+     * Battlefield et la même intention produit une suite de pas complètement différente — les trois
+     * Steps de la 463, l'assignation des dégâts, les morts, puis le Conquer.
+     *
+     * C'est ce que cette famille attrape et qu'aucun test unitaire ne voit : `CombatProcessTest`
+     * prouve que chaque Step fait son travail, celui-ci prouve **où ils s'insèrent dans un tour**,
+     * et que le Cleanup d'un Move (453) suffit à les déclencher sans que personne ne les demande.
+     *
+     * <a id="unite-posee"></a>
+     * **L'unité adverse est POSÉE et non jouée** (`GameScenario::$board`), pour la raison exacte qui
+     * fait poser l'unité blessée du scénario du Cleanup : l'amener par la 353 puis la 144 coûterait
+     * quatre tours de plus et n'éprouverait rien que les scénarios précédents n'éprouvent déjà. Ce
+     * qui est en jeu ici commence au Move du siège 0.
+     *
+     * **Les deux Might sont déclarés**, comme partout sur ce chemin (`GameScenarioRunner`
+     * `#cout-declare`) : un Might vient du corpus, et ce chemin n'a pas de base de données. Ils sont
+     * **égaux** exprès — la 465.2.c.4 verse tout le reliquat sur la dernière cible, donc deux unités
+     * isolées s'entretuent quel que soit l'écart, et un écart laisserait croire qu'il décide.
+     */
+    private static function aDefendedBattlefieldIsFoughtOver(): GameScenario
+    {
+        $walk = self::aUnitWalksOntoABattlefield();
+
+        return new GameScenario(
+            seed: $walk->seed,
+            decks: self::decks(),
+            mulligans: self::keepBoth(),
+            intents: [
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 0, 'action' => 'play', 'energy' => 3],
+                ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
+                ['seat' => 0, 'action' => 'move', 'unit' => 'p0:main-0:7', 'location' => 'battlefield:0'],
+                ['seat' => 0, 'action' => RiftboundTurnActions::PASS_FOCUS],
+                ['seat' => 1, 'action' => RiftboundTurnActions::PASS_FOCUS],
+            ],
+            expectedSteps: [
+                ...self::forcedStepsOfATurn(1, 0),
+                'T1 s0 [main] pass',
+                'T1 s0 [ending/ending_step] ending:effects',
+                'T1 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(2, 1),
+                'T2 s1 [main] pass',
+                'T2 s1 [ending/ending_step] ending:effects',
+                'T2 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(3, 0),
+                'T3 s0 [main] play:p0:main-0:7',
+                'T3 s0 [main] pass',
+                'T3 s0 [ending/ending_step] ending:effects',
+                'T3 s0 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(4, 1),
+                'T4 s1 [main] pass',
+                'T4 s1 [ending/ending_step] ending:effects',
+                'T4 s1 [ending/expiration_step] ending:expiration',
+                ...self::forcedStepsOfATurn(5, 0),
+                'T5 s0 [main] move:p0:main-0:7:battlefield:0',
+                // 323.9 puis 323.13 — deux camps présents, donc un **Combat** Staged et non un
+                // Showdown : c'est la seule ligne qui distingue cette suite de celle du scénario
+                // précédent, et tout ce qui suit en découle.
+                'T5 s0 [main] combat:open',
+                'T5 s0 [main] showdown:pass_focus',
+                'T5 s1 [main] showdown:pass_focus',
+                // 465 et 466 — les deux Steps que la 347.2.a débloque. Ce ne sont **pas** des
+                // fenêtres (465.1, 466.2 en font des Tasks), donc personne n'y est attendu et le
+                // scénario n'a rien à déclarer entre les deux.
+                'T5 s0 [main] combat:damage',
+                'T5 s0 [main] combat:resolve',
+            ],
+            expectedFacts: self::facts(
+                turn: 5,
+                turnPlayer: 0,
+                firstPlayer: 0,
+                battlefields: ['field-0-2', 'field-1-1'],
+                seats: [
+                    0 => self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 6, trash: 1, channelled: true),
+                    1 => self::seat(hand: 6, mainDeck: 33, runeDeck: 7, base: 5, points: 2, trash: 1, channelled: true),
+                ],
+                units: [0 => 0],
+                controlledBy: [0 => null],
+            ),
+            might: [self::DEFENDER => 2, 'main-0' => 2],
+            board: static function (Boardgame $game): void {
+                $defender = new CardInstance('p1:defender:0', self::DEFENDER, 1, 1, ZoneId::Battlefield);
+                $game->battlefieldAt(0)->units->add($defender);
+                // 190.4 — le siège 1 le **contrôle** déjà, et sans cette ligne le plateau serait
+                // illégal : une unité seule à un Battlefield qu'elle ne contrôle pas devient
+                // Contested (190.3.a), donc un Showdown s'ouvrirait dès le premier Cleanup et le
+                // scénario parlerait d'autre chose. Le poser contrôlé est ce qui rend le Move du
+                // tour 5 la PREMIÈRE chose qui arrive à ce Battlefield.
+                $game->battlefieldAt(0)->setController(1);
+            },
+        );
+    }
+
+    /**
      * Une unité blessée à la Base du siège 0, que rien de ce moteur ne sait produire.
      *
      * Son `cardId` n'est d'aucun deck : ce qu'un scénario du Cleanup éprouve est la 323, pas la
@@ -606,6 +711,7 @@ final class ReplayableScenarioTest extends TestCase
             self::asubLethalWoundIsHealedAtTheEndOfTheTurn(),
         ];
         yield 'a unit walks onto a battlefield and conquers it' => [self::aUnitWalksOntoABattlefield()];
+        yield 'a defended battlefield is fought over' => [self::aDefendedBattlefieldIsFoughtOver()];
         yield 'nothing runs before rule 118' => [self::nothingRunsBeforeRule118()];
     }
 

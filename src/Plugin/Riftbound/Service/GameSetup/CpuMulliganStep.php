@@ -25,22 +25,35 @@ use App\Plugin\Riftbound\Game\Action\MulliganOutcome;
  * énumérer les alternatives : après coup la main est revenue à quatre et la liste serait la même
  * par coïncidence — jusqu'au jour où une décision changera la taille d'une main.
  *
+ * <a id="alternatives"></a>
+ * **Et `alternatives` est la conséquence de cette phrase, tirée jusqu'au bout (task-07).** Elles
+ * étaient énumérées par l'appelant depuis le `handSize` que cet objet transporte, ce qui revenait à
+ * transporter la *donnée* d'un calcul en laissant le calcul ailleurs — et obligeait
+ * `RiftboundAdvanceSession` à connaître `RiftboundMulliganActions` pour cette seule ligne. Les
+ * porter ici est le même argument que `detail()` juste en dessous : ce qui se lit ensemble se
+ * construit une fois.
+ *
  * <a id="plan"></a>
  * **`plan` est la cinquième chose, et c'est celle qu'aucune des quatre autres ne pouvait dire.**
  * `decidedBy` nomme le critère (`keeps_for:chain_distance:…`), jamais le fichier qui l'a produit
  * ni sa version — or un plan dérivé bouge quand l'étude bouge, donc comparer un critère consigné
  * au playbook *courant* cesse d'être juste dès la première re-dérivation. Il porte donc ce que
- * {@see ResolvedSeatPolicy::planDetail()} a construit, et **reste vide quand aucun plan n'a
+ * {@see ResolvedSeatProfile::planDetail()} a construit, et **reste vide quand aucun plan n'a
  * décidé** : l'absence est l'information.
  */
 final readonly class CpuMulliganStep
 {
-    /** @param array<string, mixed> $plan vide quand le siège n'a suivi aucun plan dérivé */
+    /**
+     * @param list<array<string, mixed>> $alternatives les onze décisions de 117.1 telles qu'elles
+     *                                                 étaient offertes AVANT la décision (`#alternatives`)
+     * @param array<string, mixed>       $plan         vide quand le siège n'a suivi aucun plan dérivé
+     */
     public function __construct(
         public MulliganOutcome $outcome,
         public string $actionId,
         public string $decidedBy,
         public int $handSize,
+        public array $alternatives = [],
         public array $plan = [],
     ) {
     }

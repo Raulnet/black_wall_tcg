@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Deck\Entity\Deck;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\ChainDistanceCriterion;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
+use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
 use App\Plugin\Riftbound\Game\Decision\Playbook\PlaybookEntry;
+use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
+use App\Plugin\Riftbound\Game\Decision\Showdown\PassFocusAlwaysPolicy;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
 use App\Plugin\Riftbound\Service\Simulation\ChainCriteriaFactory;
 
@@ -45,7 +49,22 @@ use App\Plugin\Riftbound\Service\Simulation\ChainCriteriaFactory;
  * Ce que la task-15 a réellement ajouté est ce qu'aucun de ces champs ne pouvait dire : **quelle
  * version du plan** a décidé. Un critère nommé se compare au playbook *courant*, ce qui est juste
  * tant qu'il n'a pas bougé — et il bouge (le bornage du ⚖️ n°1 a déplacé quatre plans). D'où
- * {@see ResolvedSeatPolicy}, qui rend la politique **et** l'identité du plan d'une seule lecture.
+ * {@see ResolvedSeatProfile}, qui rend les politiques **et** l'identité du plan d'une seule
+ * lecture.
+ *
+ * <a id="profil"></a>
+ * **Depuis la task-07, ce résolveur rend un profil COMPLET et non une politique de mulligan.** Le
+ * ⚖️ (Raulnet, 2026-08-15) a tranché : un `behaviour` désigne un profil, et c'est ici que le
+ * mapping profil × genre d'attente vit — cinq politiques nommées pour les cinq genres qui ont un
+ * producteur ({@see ResolvedSeatProfile::policyFor()}). Le contrat en base n'a pas bougé d'un
+ * caractère : la colonne reste une chaîne opaque.
+ *
+ * **Quatre des cinq sont les mêmes pour tous les profils d'aujourd'hui, et c'est un fait à ne pas
+ * lire comme un défaut de conception** : il n'existe qu'un profil (`deck_plan`), plus des
+ * `behaviour` qui **nomment une politique de mulligan** pour les besoins de la mesure
+ * (`riftbound:mulligan:measure` compare des mulligans, pas des joueurs). Ces derniers sont donc des
+ * profils dont seul le mulligan est nommé, et dont les quatre autres genres prennent le défaut —
+ * ce qui est exactement ce que la mesure demande : faire varier une chose à la fois.
  *
  * **Le playbook d'un siège, jamais celui d'en face.** `DeckPlaybookLoader` sait charger n'importe
  * quel deck, et c'est justement pourquoi la règle est écrite : une décision prise pour un siège
@@ -77,16 +96,42 @@ final readonly class RiftboundSeatPolicyResolver
      * @param bool        $onThePlay   115/485.7 — le playbook s'indexe dessus, donc il faut le
      *                                 connaître avant de résoudre, pas après
      */
-    public function resolve(string $behaviour, ?Deck $deck, int $seatIndex, bool $onThePlay): ResolvedSeatPolicy
+    public function resolve(string $behaviour, ?Deck $deck, int $seatIndex, bool $onThePlay): ResolvedSeatProfile
     {
         if ($behaviour !== self::DEFAULT) {
             // Tout le reste est une politique nommée, et une seule classe décide de ce qu'un nom
             // veut dire — sans quoi une mesure stockée et une ligne de commande pourraient ne pas
             // s'accorder sur la même chaîne. Aucun plan n'est en jeu : le siège a reçu un ordre.
-            return new ResolvedSeatPolicy($this->catalog->fromSpec($behaviour, $seatIndex));
+            return $this->profile($this->catalog->fromSpec($behaviour, $seatIndex));
         }
 
-        return $this->fromPlan($deck, $onThePlay) ?? new ResolvedSeatPolicy(new UnplayableFirstTurnPolicy());
+        return $this->fromPlan($deck, $onThePlay) ?? $this->profile(new UnplayableFirstTurnPolicy());
+    }
+
+    /**
+     * Le profil d'un siège autour de sa politique de mulligan — **les quatre autres genres prennent
+     * le défaut** (`#profil`).
+     *
+     * Elles sont construites ici plutôt qu'injectées, et c'est le même choix que
+     * `UnplayableFirstTurnPolicy` juste au-dessus : une politique est un objet **sans état ni
+     * dépendance**, donc en faire des services donnerait à la configuration un pouvoir sur ce
+     * qu'une partie mesurée a joué. Ce qui décide, c'est le `behaviour` consigné dans la partie —
+     * pas un `services.yaml` qu'aucun snapshot ne cite.
+     */
+    private function profile(
+        MulliganPolicy $mulligan,
+        ?string $planSlug = null,
+        ?string $planVersion = null,
+    ): ResolvedSeatProfile {
+        return new ResolvedSeatProfile(
+            mulligan: $mulligan,
+            mainPhase: new FirstPlayThenFirstMovePolicy(),
+            payment: new MostRunesReadyPolicy(),
+            reaction: new PassAlwaysPolicy(),
+            showdown: new PassFocusAlwaysPolicy(),
+            planSlug: $planSlug,
+            planVersion: $planVersion,
+        );
     }
 
     /**
@@ -103,7 +148,7 @@ final readonly class RiftboundSeatPolicyResolver
      * **Les trois rendent `null` en entier**, jamais une identité sans politique : un journal qui
      * citerait un plan qu'aucune décision n'a suivi serait pire que muet.
      */
-    private function fromPlan(?Deck $deck, bool $onThePlay): ?ResolvedSeatPolicy
+    private function fromPlan(?Deck $deck, bool $onThePlay): ?ResolvedSeatProfile
     {
         $name = $deck?->getName();
         if ($deck === null || $name === null) {
@@ -122,8 +167,8 @@ final readonly class RiftboundSeatPolicyResolver
         $policy = $this->chainPolicy($deck, $entry);
 
         // Le slug et la version viennent du playbook **que cette politique a lu**, pas d'une
-        // seconde recherche : voir `ResolvedSeatPolicy` `#ensemble`.
-        return $policy === null ? null : new ResolvedSeatPolicy($policy, $slug, $playbook->version);
+        // seconde recherche : voir `ResolvedSeatProfile` `#ensemble`.
+        return $policy === null ? null : $this->profile($policy, $slug, $playbook->version);
     }
 
     private function chainPolicy(Deck $deck, PlaybookEntry $entry): ?MulliganPolicy

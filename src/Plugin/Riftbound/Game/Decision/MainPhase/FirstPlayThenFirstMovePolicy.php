@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
+
+/**
+ * **La première carte offerte, puis la première unité offerte, puis on finit la phase.**
+ *
+ * <a id="aveu"></a>
+ * ## Un aveu nommé, pas une stratégie — et le nom porte les trois choix
+ *
+ * Le nom dit tout ce que cette politique décide, ce qui est exactement ce qu'on lui demande :
+ *
+ * | Le nom | Le choix qu'il avoue |
+ * |---|---|
+ * | `first_play` | **laquelle** jouer : la première que le moteur a énumérée, donc l'ordre de la main |
+ * | `then_first_move` | **laquelle** bouger et **vers où** : le premier couple (unité, destination) énuméré |
+ * | l'ordre des deux | les cartes avant les unités — voir `#ordre` |
+ *
+ * Aucun des trois n'est un jugement. « La première » est l'ordre d'énumération de
+ * `RiftboundTurnActions::forMainPhase()` : stable, rejouable, et honnêtement arbitraire — le même
+ * statut que le départage de `MostRunesReadyPolicy` `#critere`. Choisir *mieux* demanderait de
+ * savoir ce qu'une carte vaut en contexte, c'est-à-dire `CardScorer` et `HeuristicWeight`
+ * (`.agent/ai.md`), et fabriquer ce jugement ici produirait une stratégie que rien ne mesure.
+ *
+ * Elle est ce que le ⚖️ de la task-07 a rendu (Raulnet, 2026-08-15) : `deck_plan` devient **actif**
+ * en Main Phase. Ce qu'elle remplace est `never_plays_a_card`, un aveu qui avait cessé d'être une
+ * limite du moteur pour n'être plus qu'une absence de politique — la 353 est ouverte depuis la
+ * task-03, la 144 depuis la task-06, et la machine passait quand même.
+ *
+ * <a id="ordre"></a>
+ * ## Pourquoi les cartes avant les unités, et ce que l'ordre ne prétend pas
+ *
+ * L'ordre est **déclaré en donnée** ({@see self::ORDER}) plutôt qu'enfoui dans une suite de `??`,
+ * parce que c'en est un choix et qu'un choix se lit. Deux faits de règle le fondent, aucun n'étant
+ * une préférence :
+ *
+ * - **un Move suppose une unité sur une Location, et rien d'autre ne l'y met.** 141.1.a.1 donne à
+ *   une unité deux Locations, et le seul chemin de ce moteur pour y arriver est la 353 suivie de la
+ *   359.2.c. Jouer d'abord est donc l'ordre qui rend l'autre genre **atteignable**, pas celui qui
+ *   le vaut mieux ;
+ * - **un Move peut couper la phase, une carte jouée non.** Arriver à un Battlefield que l'adversaire
+ *   tient applique Contested (450), le Cleanup qui suit stage un Combat (323.9/323.13) et la 335 le
+ *   gèle le tour — la 144.1.c interdisant dès lors tout autre Move, et la Main Phase ne revenant
+ *   qu'après. Bouger d'abord peut donc empêcher de jouer ; jouer d'abord n'empêche jamais de bouger,
+ *   puisque la 144.2 ne coûte que l'épuisement de l'unité et jamais une ressource.
+ *
+ * **Ce que l'ordre ne décide PAS : ce qui sera fait.** La Main Phase n'a aucune structure (316.5) et
+ * réoffre après chaque action, donc cette politique prend *tout* ce qu'on lui offre avant de passer.
+ * L'ordre décide de la **suite**, pas de l'ensemble — sauf dans le cas de coupure ci-dessus, qui est
+ * précisément pourquoi il est écrit dans ce sens-là.
+ *
+ * Et les deux genres ne se disputent jamais la même carte au même tour : 359.2.c fait entrer une
+ * unité **épuisée** et la 144.2 exige de l'épuiser, donc une unité jouée n'a de Move qu'après avoir
+ * été prête (315.1.b), c'est-à-dire au tour suivant.
+ *
+ * <a id="sans-add"></a>
+ * ## Elle ne prend jamais une action `[Add]`, et ce n'est pas un oubli
+ *
+ * `MainPhaseActionKind::Add` n'est pas dans l'ordre. Épuiser une rune (164.2.a) ou en recycler une
+ * (164.2.b) **hors d'un paiement** ne fait que remplir un Rune Pool que la 316.3 videra, sans rien
+ * acheter : `RiftboundPlayableCards` construit ses sources depuis les runes **non épuisées**, donc
+ * une carte payable l'est déjà sans qu'on ait rien activé d'avance, et le paiement épuise ce qu'il
+ * faut au moment où il faut (`PaymentSolver`). Les prendre serait donc perdre des ressources, ce
+ * qui est le seul jugement que cette politique se permette — et il n'en est pas un : c'est la règle
+ * qui le dit.
+ *
+ * Les deux annulations (`add:ready:`, `add:takeback:`) sont dans le même sac pour une raison plus
+ * simple encore : elles défont un geste que cette politique n'a jamais fait.
+ */
+final readonly class FirstPlayThenFirstMovePolicy implements MainPhasePolicy
+{
+    public const NAME = 'first_play_then_first_move';
+
+    /**
+     * Les genres d'action tentés, **dans cet ordre** — voir `#ordre`. Ce qui n'y figure pas n'est
+     * jamais joué (`#sans-add`), et la 305 n'y est pas non plus : ne rien trouver ici *est* la
+     * décision de finir la phase ({@see MainPhasePolicy::choose()} `#null`).
+     *
+     * @var list<MainPhaseActionKind>
+     */
+    private const ORDER = [MainPhaseActionKind::Play, MainPhaseActionKind::Move];
+
+    public function name(): string
+    {
+        return self::NAME;
+    }
+
+    public function choose(MainPhaseView $view): ?string
+    {
+        foreach (self::ORDER as $kind) {
+            $action = $view->first($kind);
+            if ($action !== null) {
+                return $action;
+            }
+        }
+
+        return null;
+    }
+}

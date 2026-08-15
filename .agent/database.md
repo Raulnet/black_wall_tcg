@@ -93,9 +93,21 @@ attendre personne, soit la partie s'arrête et demande.
 
 Ce que le Core ne porte pas, et qu'il faut résister à ajouter ici : **comment** un siège CPU
 décide. La colonne `behaviour` est une chaîne opaque, même contrat que `GameSession::$mode` et
-`DeckCard::$section` — le plugin possède la liste fermée des valeurs. Pour Riftbound c'est un
-nom de `MulliganPolicy` aujourd'hui, ce sera un profil d'IA demain, et un enum côté Core devrait
+`DeckCard::$section` — le plugin possède la liste fermée des valeurs, et un enum côté Core devrait
 énumérer les comportements de tous les jeux.
+
+**Un `behaviour` désigne un PROFIL COMPLET, et pas la politique d'une seule décision** (⚖️ task-07,
+Raulnet 2026-08-15). Le contrat en base ne bouge pas d'un caractère : c'est toujours une chaîne, et
+le Core ne la lit toujours pas. Ce qui est tranché est ce qu'elle *désigne* côté plugin — un profil
+dont le résolveur tire **une politique par genre d'attente** (`ResolvedSeatProfile::policyFor()`),
+au lieu de la seule `MulliganPolicy` qu'elle nommait jusque-là. L'alternative — une colonne par
+genre, ou une chaîne composite — ferait porter au Core la liste des genres d'un jeu, et rendrait deux
+parties incomparables dès qu'un genre gagnerait un producteur. Un siège mesuré se nomme d'un mot.
+
+Conséquence à ne pas lire de travers : les `behaviour` de mesure (`keep`, `unplayable_first_turn`)
+n'ont pas changé de sens. Ce sont des profils dont seul le **mulligan** est nommé, les quatre autres
+genres prenant le défaut — ce qui est exactement ce qu'une mesure demande, faire varier une chose à
+la fois.
 
 Un siège CPU sans `behaviour` est refusé : une partie mesurée doit pouvoir nommer la stratégie
 qui l'a jouée. Un siège humain a toujours `behaviour = NULL`, ce qui n'est pas un défaut manquant
@@ -216,6 +228,13 @@ Elle répond à une question qu'aucune autre table ne sait poser :
 Le troisième est le seul endroit où le repli de `deck_plan` devient visible après coup. Ce n'est
 plus le chemin de tout le corpus : 25 decks sur 34 portent un playbook dérivé depuis la task-14, et
 `decided_by` distingue donc réellement `keeps_for:{critère}` d'`unplayable_first_turn`.
+
+**Un profil complet nomme cinq choses, et `decided_by` en porte une par décision** (task-07) : le
+mulligan (117), la Main Phase (410.1), le paiement (444), la fenêtre de Reactions (338.1) et le
+Showdown (347). Deux valeurs de cette colonne ne sont **pas** des noms de politique et ne doivent pas
+être comptées comme telles par une mesure : `only_legal_action`, écrit quand la phase n'offrait
+qu'une action — donc quand rien n'a été décidé —, et `null`, qui dit qu'un humain a répondu
+lui-même. L'aveu `never_plays_a_card` a disparu avec la task-07, qui lui a donné une politique.
 
 Une quatrième ligne s'y ajoute depuis la task-15, et elle répond à ce que les trois autres ne
 peuvent pas :

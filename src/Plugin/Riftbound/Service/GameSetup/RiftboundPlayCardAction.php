@@ -315,6 +315,24 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
+     * Les mêmes façons de payer, dans la forme que `session_decisions.alternatives` porte.
+     *
+     * Un simple relais vers `RiftboundPaymentActions`, et il vaut sa méthode : cette classe est
+     * déjà le seul endroit qui traduise un paiement pour un journal (`outcome()` y appelle
+     * `spent()`), et l'exposer ici est ce qui évite à `RiftboundAdvanceSession` d'injecter
+     * l'énumérateur pour cette seule ligne. Le chemin humain, lui, garde l'énumérateur — il en a
+     * besoin dans l'autre sens (`optionFor()`, retrouver l'option qu'un identifiant désigne).
+     *
+     * @param list<PaymentOption> $options
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function paymentActionsFor(array $options): array
+    {
+        return $this->paymentActions->forOptions($options);
+    }
+
+    /**
      * @throws TurnRuleViolationException
      */
     private function finish(

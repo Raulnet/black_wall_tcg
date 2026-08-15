@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Decision\Mulligan;
 
+use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
+
 /**
  * How one seat decides its Mulligan (rule 117) — the first decision this project can make.
  *
@@ -19,7 +21,9 @@ namespace App\Plugin\Riftbound\Game\Decision\Mulligan;
  * - **It reads a `MulliganView`, never a `Player` or a `Boardgame`.** That is the whole
  *   information rule, and it is enforced by the signature rather than by discipline. See
  *   `MulliganView` for what the distinction protects.
- * - **It is named**, and the name travels with the result inside `MulliganDecision`.
+ * - **It is named**, and the name travels with the result inside `MulliganDecision`. Since the
+ *   task-07 that requirement is `NamedPolicy`, shared with the four other kinds of decision a seat
+ *   makes, rather than a `name()` redeclared here.
  *
  * A note for whoever writes the next one: no policy here can be "right". The measurement this
  * feeds compares a policy against an *oracle* that chooses with the future known, and the gap
@@ -27,14 +31,7 @@ namespace App\Plugin\Riftbound\Game\Decision\Mulligan;
  * and read as perfect — which is why the view withholds the order rather than trusting nobody
  * looks.
  */
-interface MulliganPolicy
+interface MulliganPolicy extends NamedPolicy
 {
-    /**
-     * A stable identifier, stored beside every value this policy produces. Changing it makes
-     * old measurements incomparable to new ones, which is the correct consequence when the
-     * behaviour changed and a lie when it did not.
-     */
-    public function name(): string;
-
     public function decide(MulliganView $view): MulliganDecision;
 }

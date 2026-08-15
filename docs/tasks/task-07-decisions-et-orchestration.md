@@ -1,5 +1,8 @@
 # Task 07 — Décisions, orchestration, boucle IA
 
+> **LIVRÉE le 2026-08-15** (agent Opus supervisé). Ce qui suit la spec, sous « Livrée », dit ce
+> qui a été écrit, ce qui a été mesuré, et les quatre choses que l'écriture a apprises.
+
 **Transversale : avance tranche par tranche avec 02→06. Première tranche exécutable dès
 maintenant (voir §4).**
 
@@ -104,3 +107,64 @@ Deux écarts déjà connus, fermables tout de suite :
 `AiEngine`, `BehaviorTree`, `CardScorer`, `HeuristicWeight` (phase 3 roadmap — le point
 d'insertion est défini ici, pas leur contenu) ; `.rb-bd__waiting` ; les décisions d'un
 `SearchEngine`.
+
+---
+
+## Livrée — 2026-08-15
+
+### Ce qui a été écrit
+
+| Quoi | Où |
+|---|---|
+| `NamedPolicy` — l'identité commune aux cinq genres de décision | `Game/Decision/` |
+| `MainPhasePolicy` + `MainPhaseView` + `OfferedAction` + `MainPhaseActionKind` | `Game/Decision/MainPhase/` |
+| `FirstPlayThenFirstMovePolicy` (`first_play_then_first_move`) — la politique par défaut | `Game/Decision/MainPhase/` |
+| `MainPhaseViewFactory` — l'unique traducteur identifiant → genre | `Service/GameSetup/` |
+| `RiftboundDiscretionaryAction` — **le seul site** qui exécute une action de Main Phase | `Service/GameSetup/` |
+| `ResolvedSeatProfile` (ex-`ResolvedSeatPolicy`) + `policyFor()` — le ⚖️ en fonction | `Service/GameSetup/` |
+| `SeatDecisionContractTest` — le contrat des deux moitiés, dans les deux sens | `tests/…/GameSetup/` |
+| `PolicyViewIsolationTest` — RFT-GAME-023 vérifié sur les **signatures** | `tests/…/Game/Decision/` |
+| `GameSessionCpuPlaysTest` — une vraie partie CPU où la machine joue et bouge | `tests/Api/` |
+| Scénario `a defended battlefield is fought over` — le premier **vrai** Combat de la famille | `tests/…/Scenario/` |
+
+### Ce que l'écriture a appris — quatre choses, dont deux corrigent un texte
+
+1. **La mesure de la task-06 avait un vice que sa propre variance nulle annonçait.** 71 demi-tours
+   sans écart, 100 % Burn Out : le motif n'était pas « le moteur est court », c'était « personne ne
+   joue ». Les politiques actives donnent **28,9 demi-tours de moyenne (σ 10,1) et 0 % de Burn
+   Out** — voir `.agent/roadmap.md` `#duree-cpu` pour les deux paires mesurées.
+2. **Une mesure CPU vs CPU est d'abord une mesure du corpus.** `Zed Champion Deck` perd 30/30 dans
+   les deux sens de siège parce qu'il ne contient **aucune** des douze cartes exécutables. Une paire
+   dont un seul camp peut agir ne mesure que la vitesse d'un Conquer non contesté ; la seconde paire
+   (`Garen`) a été ajoutée pour ça et rend 21/9.
+3. **`RiftboundApplySessionAction` était à treize dépendances sous un docblock qui en annonçait
+   douze** — la task-06 y avait ajouté `moveAction` et `combat` sans reprendre le paragraphe. Le
+   dispatcher que ce paragraphe refusait comme « une indirection sans responsabilité » en a gagné
+   une : un siège CPU joue les **mêmes** identifiants, et la seule alternative était de les recopier.
+   Extrait, la classe redescend à douze et `RiftboundAdvanceSession` de treize à **dix**.
+4. **Le scénario rejouable ne peut pas être conduit par les politiques**, et c'est structurel : la
+   famille court sans base de données par construction, une politique de Main Phase lit le corpus.
+   Écarté nommément dans la roadmap, avec ce qui le débloquerait et pourquoi on ne veut pas le
+   débloquer ainsi.
+
+### Les critères d'acceptation, un par un
+
+- ✅ le test des deux moitiés passe pour les cinq genres produits, **et échoue dans les deux sens** ;
+- ✅ une partie mixte s'arrête à chaque décision humaine (inchangé, `GameSessionAdvanceControllerTest`) ;
+  une partie CPU/CPU va au bout par `advance` seul — **mesuré sur 60 parties**, jamais bloquée ;
+- ✅ `session_decisions` raconte une partie complète, END_TURN et Pass compris — la 305 laisse sa
+  ligne pour les **deux** types de siège, vérifié sur une seule session à deux tours ;
+- ✅ `make test` (1 319 tests, 32 009 assertions), `make stan` muet, baseline inchangée, `make cs-check`
+  propre.
+
+### Écarté nommément
+
+- **le choix de la 323.12/323.13 (`choose_staged`)** reste sans producteur, et la task-07 le
+  confirme plutôt que de le supposer : `advance()` fait **un pas à la fois** et `CombatProcess::
+  outstanding()` est lu avant les tâches du tour, donc le premier Battlefield Staged ouvre son
+  Showdown avant que le siège ne retrouve sa Main Phase. Deux Staged simultanés demanderaient donc
+  la 144.3 (le Move simultané, écarté) ou un effet qui déplace sans passer par la Main Phase ;
+- **`ReactionPolicy` et `ShowdownPolicy` gardent leur `passes(): bool`.** Elles ne reçoivent aucune
+  vue et n'en ont pas besoin : leur seule implémentation ne juge rien. Leur donner une vue
+  aujourd'hui serait écrire la signature d'un profil d'IA qui n'existe pas — c'est `#deux-choix`
+  sur `ReactionPolicy`, et la task-07 n'a trouvé aucune raison de le contredire.

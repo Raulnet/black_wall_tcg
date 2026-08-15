@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Decision\Payment;
 
+use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 
 /**
@@ -15,13 +16,8 @@ use App\Plugin\Riftbound\Game\Play\PaymentOption;
  * `session_decisions.decided_by` consigne, donc ce qu'une mesure compare. Une décision prise par
  * du code anonyme est une décision qu'on ne peut ni rejouer ni contredire.
  */
-interface PaymentPolicy
+interface PaymentPolicy extends NamedPolicy
 {
-    /**
-     * L'identifiant consigné dans `decided_by` — vocabulaire fermé côté plugin, opaque côté Core.
-     */
-    public function name(): string;
-
     /**
      * @param non-empty-list<PaymentOption> $options les façons de payer, telles que `PaymentSolver` les a produites
      */

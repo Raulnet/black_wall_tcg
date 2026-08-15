@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Decision\Reaction;
 
+use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
+
 /**
  * Ce qu'un siège CPU fait de la fenêtre de **Reactions** (359.3.c, 338.1) — la moitié « répondeur »
  * du contrat des deux moitiés (`docs/tasks/task-07`) : toute attente que le moteur sait produire
@@ -20,13 +22,8 @@ namespace App\Plugin\Riftbound\Game\Decision\Reaction;
  * (`.agent/ai.md`), et rien de tout ça n'existe. L'interface porte donc la question que le moteur
  * sait poser aujourd'hui, plutôt qu'une signature riche dont une seule branche serait implémentée.
  */
-interface ReactionPolicy
+interface ReactionPolicy extends NamedPolicy
 {
-    /**
-     * L'identifiant consigné dans `decided_by` — vocabulaire fermé côté plugin, opaque côté Core.
-     */
-    public function name(): string;
-
     /**
      * Ce siège passe-t-il Priority ?
      *

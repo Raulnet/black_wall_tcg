@@ -77,6 +77,13 @@ final class RefusalCodeTest extends TestCase
             'CardAddsNothing',        // 429.2
             'RuneDomainUnknown',      // 164.2.b.1
         ],
+        // 117 — le siège CPU qu'on ne peut pas faire décider. Le site a QUITTÉ
+        // `RiftboundCpuMulligan` à la task-07 : un profil de siège couvre les cinq genres de
+        // décision, donc la question « ce siège peut-il répondre ? » ne pouvait plus vivre dans la
+        // classe qui n'en traite qu'un.
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundAdvanceSession.php' => [
+            'SeatCannotDecide',       // 117
+        ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundApplySessionAction.php' => [
             'SessionHasNoState',      // 110
             'NotYourSeat',            // 117
@@ -85,9 +92,6 @@ final class RefusalCodeTest extends TestCase
             'NotYourSeat',            // 337.1, 312.1 ou 316.5.b, selon ce qu'on attend du siège
             'propagated',             // le refus de l'action elle-même, relayé
             'propagated',             // le puits : il refuse avec le code qu'on lui donne
-        ],
-        'src/Plugin/Riftbound/Service/GameSetup/RiftboundCpuMulligan.php' => [
-            'SeatCannotDecide',       // 117
         ],
         // 355.2 — une Location qui n'appartient à aucun vocabulaire. Distinct du refus de la 144.4
         // ci-dessus, qui refuse une Location parfaitement écrite mais interdite à CETTE unité.

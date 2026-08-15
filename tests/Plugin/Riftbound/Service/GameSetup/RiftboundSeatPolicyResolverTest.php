@@ -71,7 +71,7 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
     {
         $resolved = $this->resolver()->resolve(KeepHandPolicy::NAME, $this->deck('Whatever'), 0, onThePlay: true);
 
-        self::assertSame(KeepHandPolicy::NAME, $resolved->policy->name());
+        self::assertSame(KeepHandPolicy::NAME, $resolved->mulligan->name());
     }
 
     /**
@@ -89,7 +89,7 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
             onThePlay: true,
         );
 
-        self::assertSame(UnplayableFirstTurnPolicy::NAME, $resolved->policy->name());
+        self::assertSame(UnplayableFirstTurnPolicy::NAME, $resolved->mulligan->name());
     }
 
     /** Un siège dont la liste a été supprimée depuis n'a plus de plan à lire — et décide quand même. */
@@ -97,7 +97,7 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
     {
         $resolved = $this->resolver()->resolve(RiftboundSeatPolicyResolver::DEFAULT, null, 1, onThePlay: false);
 
-        self::assertSame(UnplayableFirstTurnPolicy::NAME, $resolved->policy->name());
+        self::assertSame(UnplayableFirstTurnPolicy::NAME, $resolved->mulligan->name());
     }
 
     /**
@@ -124,7 +124,7 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
             onThePlay: true,
         );
 
-        self::assertSame(UnplayableFirstTurnPolicy::NAME, $resolved->policy->name(), 'un plan illisible ne se devine pas');
+        self::assertSame(UnplayableFirstTurnPolicy::NAME, $resolved->mulligan->name(), 'un plan illisible ne se devine pas');
     }
 
     /**
@@ -132,7 +132,7 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
      *
      * Le deck porte une chaîne, le playbook la nomme au point `d0`, et le résolveur rend la
      * politique du plan — dont le nom cite le critère. `RiftboundCpuMulligan` consigne
-     * `$resolved->policy->name()` dans `decidedBy`, donc c'est ce nom-là qui distingue après coup un plan
+     * `$resolved->mulligan->name()` dans `decidedBy`, donc c'est ce nom-là qui distingue après coup un plan
      * suivi d'un repli, ce que la colonne `behaviour` (qui dit `deck_plan` dans les deux cas) ne
      * peut pas faire.
      */
@@ -157,10 +157,10 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
 
         self::assertSame(
             KeepsForPlanPolicy::PREFIX.':chain_distance:event:move:d0',
-            $resolved->policy->name(),
+            $resolved->mulligan->name(),
             'un plan lisible doit être suivi, et son nom doit le prouver dans la partie',
         );
-        self::assertNotSame(UnplayableFirstTurnPolicy::NAME, $resolved->policy->name());
+        self::assertNotSame(UnplayableFirstTurnPolicy::NAME, $resolved->mulligan->name());
     }
 
     /**

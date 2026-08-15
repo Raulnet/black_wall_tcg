@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Decision\Showdown;
 
+use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
+
 /**
  * Comment un siège CPU répond à la fenêtre d'un Showdown (347).
  *
@@ -18,11 +20,8 @@ namespace App\Plugin\Riftbound\Game\Decision\Showdown;
  * un humain doit avoir un répondeur nommé **dans le même commit**, sinon la première partie CPU qui
  * atteint la fenêtre s'arrête pour toujours.
  */
-interface ShowdownPolicy
+interface ShowdownPolicy extends NamedPolicy
 {
-    /** Le nom qu'on inscrit dans `session_decisions.decided_by`. */
-    public function name(): string;
-
     /** 347.2 — ce siège passe-t-il le Focus ? */
     public function passes(): bool;
 }

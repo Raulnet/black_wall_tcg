@@ -10,10 +10,15 @@ namespace App\Plugin\Riftbound\Game\Decision\Reaction;
  * <a id="aveu"></a>
  * ## Un aveu nommé, pas une stratégie
  *
- * Elle porte le même statut que `RiftboundAdvanceSession::NEVER_PLAYS` et il faut la lire pareil :
- * ce n'est pas « la machine a jugé qu'il valait mieux ne pas répondre », c'est « la machine ne sait
+ * Ce n'est pas « la machine a jugé qu'il valait mieux ne pas répondre », c'est « la machine ne sait
  * pas répondre ». Un nom explicite dans `session_decisions.decided_by` est ce qui empêche une
  * mesure future de comparer cette absence de stratégie à une vraie.
+ *
+ * **Elle avait un jumeau en Main Phase, `never_plays_a_card`, et il a disparu à la task-07** : une
+ * politique nommée y répond désormais (`FirstPlayThenFirstMovePolicy`). Celle-ci reste, et la
+ * différence est le critère — un aveu se retire quand ce qu'il avoue cesse d'être vrai, pas quand
+ * il devient gênant. Une machine ne sait toujours pas *choisir* une Reaction ; elle sait, depuis la
+ * task-12, qu'elle en avait (`alternatives` porte celles qu'elle a déclinées).
  *
  * Elle est écrite dans le commit qui ouvre la fenêtre, parce qu'une fenêtre sans répondeur bloque
  * la première partie CPU qui l'atteint — et un sort joué par un humain contre une machine

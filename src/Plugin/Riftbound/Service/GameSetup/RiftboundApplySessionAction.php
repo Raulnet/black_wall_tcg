@@ -43,21 +43,25 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * <a id="delegue"></a>
  * **Ce qu'elle ne fait pas elle-même : les règles.** Chaque famille d'action vit dans un service qui
- * résout ce que le corpus dit et appelle le moteur pur — `RiftboundAddAbilityAction` pour la 429.2,
- * `RiftboundPlayCardAction` pour la 353, `RiftboundMoveAction` pour la 144, `PerformMulligan` pour
- * la 117. Ce qui reste ici est le chemin de session : lire l'état, refuser au bon siège, consigner,
- * écrire un snapshot.
+ * résout ce que le corpus dit et appelle le moteur pur — `RiftboundDiscretionaryAction` pour la
+ * Main Phase entière (305, 164.2, 353, 144), `RiftboundPlayCardAction` pour les deux fenêtres,
+ * `PerformMulligan` pour la 117. Ce qui reste ici est le chemin de session : lire l'état, refuser au
+ * bon siège, consigner, écrire un snapshot.
  *
  * <a id="douze"></a>
  * **Douze dépendances, au-delà des dix de `.agent/conventions.md`, et c'est écrit plutôt que
  * découpé.** Le seuil est un garde-fou de lisibilité et il signale d'ordinaire une classe qui
  * *accumule de la logique* ; celle-ci n'en accumule aucune — chaque dépendance est un exécuteur de
  * règle qu'elle **appelle sans rien décider**, et le compte suit mécaniquement le nombre de familles
- * d'actions que le moteur sait jouer. Le découpage qui les réduirait est un dispatcher intermédiaire
- * (« les exécuteurs de la Main Phase »), qui ajouterait une indirection sans retirer une
- * responsabilité : le `match` d'identifiants doit bien vivre quelque part, et l'avoir ici est ce qui
- * rend lisible d'un coup d'œil **toutes** les façons de jouer un pas. À rouvrir si une dépendance
- * arrive un jour pour autre chose qu'une famille d'actions.
+ * d'actions que le moteur sait jouer.
+ *
+ * **Ce chiffre a été faux pendant une tranche, et le corriger a coûté un découpage utile.** La
+ * task-06 y avait ajouté `moveAction` et `combat` sans reprendre le paragraphe : la classe était à
+ * **treize** sous un docblock qui disait douze. La task-07 en a retiré deux — `addAbility` et
+ * `moveAction` sont partis avec `RiftboundDiscretionaryAction`, et le dispatcher que ce paragraphe
+ * refusait comme « une indirection sans responsabilité » en a gagné une vraie entre-temps : un
+ * siège **CPU** joue les mêmes identifiants depuis la task-07, et la seule alternative était de les
+ * recopier. Le refus valait tant qu'il n'y avait qu'un appelant ; il ne vaut plus.
  *
  * <a id="refus"></a>
  * **Un refus est consigné avant d'être levé.** C'est le changement de contrat le plus visible ici :
@@ -78,11 +82,10 @@ final readonly class RiftboundApplySessionAction
         private RiftboundTurnEngine $engine,
         private SessionDecisionRecorder $decisions,
         private EntityManagerInterface $entityManager,
-        private RiftboundAddAbilityAction $addAbility,
+        private RiftboundDiscretionaryAction $discretionaryAction,
         private RiftboundPlayCardAction $playCard,
         private RiftboundPaymentActions $paymentActions,
         private RiftboundTriggerDetector $triggers,
-        private RiftboundMoveAction $moveAction,
         private CombatProcess $combat,
     ) {
     }
@@ -271,7 +274,9 @@ final readonly class RiftboundApplySessionAction
                 AwaitingKind::Pay => $this->payment($board, $bySeat, $actionId, $offer),
                 AwaitingKind::Reaction => $this->reactionAction($board, $bySeat, $actionId, $offer),
                 AwaitingKind::Showdown => $this->showdownAction($board, $bySeat, $actionId, $offer),
-                default => $this->mainPhaseAction($board, $bySeat, $actionId, $offer),
+                // 410.1 — la Main Phase entière, dans le service que le chemin CPU appelle aussi
+                // (`RiftboundDiscretionaryAction` `#un-seul-site`).
+                default => $this->discretionaryAction->perform($board, $bySeat, $actionId, $offer),
             };
         } catch (SessionActionRefusedException|TurnRuleViolationException $e) {
             $this->refuse(
@@ -471,55 +476,6 @@ final readonly class RiftboundApplySessionAction
             $play ?? throw new \LogicException('Rule 347.1: the showdown offered an action nothing plays.'),
             $base,
         );
-    }
-
-    /**
-     * L'action discrétionnaire elle-même : la 305, l'une des deux capacités de la 164.2, ou la 353.
-     *
-     * **L'ordre de lecture des identifiants n'est pas indifférent** : `play:` est testé avant
-     * `add:` parce que ce sont deux règles distinctes et que le préfixe le dit — jouer une carte de
-     * la main (353) n'est pas activer la capacité d'une carte du plateau (429.2). Ce qui n'est ni
-     * l'un ni l'autre est la 305, la seule action qui n'a pas de carte.
-     *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
-     *
-     * @throws TurnRuleViolationException|SessionActionRefusedException
-     */
-    private function mainPhaseAction(Boardgame $board, int $seat, string $actionId, array $offer): TurnTaskOutcome
-    {
-        $play = RiftboundTurnActions::parsePlay($actionId);
-
-        // 340.1 — **avant** le contrôle d'appartenance, et c'est tout l'intérêt. Une carte que ce
-        // moteur ne sait pas exécuter n'est pas dans la liste, donc `assertLegal()` la refuserait
-        // déjà — mais par `ActionNotOffered`, qui ne dit que « elle n'y était pas ». Le joueur qui
-        // clique une carte parfaitement payable mérite de savoir que c'est le MOTEUR qui ne suit
-        // pas, pas son Rune Pool. Voir `RefusalCode::EffectNotExecutable` `#tout-ou-rien`.
-        if ($play !== null) {
-            $this->playCard->assertExecutable($board, $seat, $play);
-        }
-
-        $this->seatOffer->assertLegal($actionId, $offer);
-
-        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
-        $base = $offer['base'];
-
-        if ($play !== null) {
-            return $this->playCard->play($board, $seat, $play, $base);
-        }
-
-        // 144 — lu avant `add:`, comme `play:` : trois préfixes, trois règles, et l'ordre de lecture
-        // dit lesquelles. Un Move déplace un objet DÉJÀ sur le plateau sans toucher la Chain
-        // (446.3.c), là où la 429.2 active une capacité et la 353 fait entrer une carte.
-        $move = RiftboundTurnActions::parseMove($actionId);
-        if ($move !== null) {
-            return $this->moveAction->perform($board, $seat, $move['instanceId'], $move['destination']);
-        }
-
-        $add = RiftboundTurnActions::parse($actionId);
-
-        return $add === null
-            ? $this->engine->pass($board, $seat)
-            : $this->addAbility->perform($board, $seat, $add['verb'], $add['instanceId'], $base);
     }
 
     /**

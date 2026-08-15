@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Action\MulliganOutcome;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
+use App\Plugin\Riftbound\Game\Decision\Payment\MostRunesReadyPolicy;
+use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
+use App\Plugin\Riftbound\Game\Decision\Showdown\PassFocusAlwaysPolicy;
 use App\Plugin\Riftbound\Service\GameSetup\CpuMulliganStep;
-use App\Plugin\Riftbound\Service\GameSetup\ResolvedSeatPolicy;
+use App\Plugin\Riftbound\Service\GameSetup\ResolvedSeatProfile;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -38,7 +42,7 @@ final class CpuMulliganStepTest extends TestCase
      */
     public function test_a_seat_that_followed_a_plan_names_the_file_and_its_version(): void
     {
-        $resolved = new ResolvedSeatPolicy(new UnplayableFirstTurnPolicy(), 'endless_jinx', 'sha256:deadbeef');
+        $resolved = $this->profile('endless_jinx', 'sha256:deadbeef');
 
         $detail = $this->step($resolved->planDetail())->detail();
 
@@ -49,10 +53,27 @@ final class CpuMulliganStepTest extends TestCase
     /** **L'absence EST l'information** : un repli n'écrit aucune clef plutôt qu'un plan anonyme. */
     public function test_a_seat_that_followed_no_plan_writes_no_plan_key(): void
     {
-        $detail = $this->step((new ResolvedSeatPolicy(new UnplayableFirstTurnPolicy()))->planDetail())->detail();
+        $detail = $this->step($this->profile()->planDetail())->detail();
 
         self::assertArrayNotHasKey('plan', $detail);
         self::assertSame(['setAside', 'drawn'], array_keys($detail));
+    }
+
+    /**
+     * Un profil autour de la politique de repli — les quatre autres genres n'entrent pas dans ce
+     * que la 117 consigne, et le profil les porte quand même (`ResolvedSeatProfile` `#un-profil`).
+     */
+    private function profile(?string $slug = null, ?string $version = null): ResolvedSeatProfile
+    {
+        return new ResolvedSeatProfile(
+            mulligan: new UnplayableFirstTurnPolicy(),
+            mainPhase: new FirstPlayThenFirstMovePolicy(),
+            payment: new MostRunesReadyPolicy(),
+            reaction: new PassAlwaysPolicy(),
+            showdown: new PassFocusAlwaysPolicy(),
+            planSlug: $slug,
+            planVersion: $version,
+        );
     }
 
     /** @param array<string, mixed> $plan */
