@@ -67,6 +67,32 @@ class GameSnapshot
     #[ORM\Column(length: 16)]
     private string $schemaVersion = '';
 
+    /**
+     * Le rang de l'état que celui-ci **recopie**, quand il en recopie un — `null` partout ailleurs.
+     *
+     * <a id="rollback"></a>
+     * **Un retour en arrière n'efface rien : il ajoute.** `.agent/database.md` fait de
+     * l'immuabilité d'un snapshot un contrat absolu (task-08 : « ne rien élaguer »), donc
+     * « reprendre la partie au début du tour 4 » ne peut pas être une suppression des états 5 à 12 :
+     * c'est un état de plus, dont le contenu est la copie de l'état 4. Les pas annulés restent
+     * lisibles par `?sequence=N`, et le replay les rejouera comme il rejouera le retour lui-même.
+     *
+     * **C'est ici et pas dans `session_decisions`**, et ce n'est pas un choix de commodité. Un
+     * retour en arrière n'est la décision d'aucun siège : `alternatives` serait vide, `seat_index`
+     * désignerait quelqu'un qui n'a rien choisi et `controller` mentirait dans une partie CPU contre
+     * CPU — exactement les trois raisons pour lesquelles cette table refuse déjà les tâches
+     * imposées. Ce n'est pas non plus un fait du jeu : aucune règle ne le produit, donc il n'a rien
+     * à faire dans `$state`, que le Core ne doit ni lire ni écrire. Reste ce qu'il est réellement —
+     * la **provenance** d'un état, de la même nature que `sequence`, `turnNumber` et
+     * `schemaVersion` : une colonne que le Core possède sans ouvrir le payload.
+     *
+     * Et ça garde vraie la phrase dont tout le reste dépend — « la suite des snapshots EST le
+     * flux » : le retour est un état de plus dans la même suite, et cette colonne en est l'étiquette
+     * plutôt qu'une seconde structure posée à côté (`docs/getdesign.md` §12.12).
+     */
+    #[ORM\Column(nullable: true)]
+    private ?int $rolledBackFrom = null;
+
     #[ORM\Column]
     private int $turnNumber = 1;
 
@@ -140,6 +166,18 @@ class GameSnapshot
     public function setSchemaVersion(string $schemaVersion): static
     {
         $this->schemaVersion = $schemaVersion;
+
+        return $this;
+    }
+
+    public function getRolledBackFrom(): ?int
+    {
+        return $this->rolledBackFrom;
+    }
+
+    public function setRolledBackFrom(?int $rolledBackFrom): static
+    {
+        $this->rolledBackFrom = $rolledBackFrom;
 
         return $this;
     }

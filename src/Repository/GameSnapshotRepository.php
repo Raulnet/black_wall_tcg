@@ -62,6 +62,48 @@ class GameSnapshotRepository extends ServiceEntityRepository
         return $this->findOneBy(['session' => $session, 'sequence' => $sequence]);
     }
 
+    /**
+     * Le **premier** état de chaque tour de cette partie — les points de reprise du retour arrière.
+     *
+     * <a id="debuts-de-tour"></a>
+     * **Une dérivation, pas une marque.** Rien n'écrit « ici commence le tour 4 » : `turn_number`
+     * est déjà dénormalisé du payload sur chaque ligne (voir `GameSnapshot`), donc « le début du
+     * tour N » est le plus petit rang qui le porte, et se lit d'un `GROUP BY`. Poser un drapeau
+     * serait une seconde source de vérité qui divergerait au premier écrivain distrait — la même
+     * doctrine que le staging d'un Battlefield, qui se dérive au lieu de se marquer.
+     *
+     * **Le Core répond sans ouvrir le payload**, et c'est ce qui rend le retour arrière générique :
+     * il n'a besoin d'aucune règle de jeu, seulement des colonnes que cette table possède déjà.
+     *
+     * Conséquence à connaître plutôt qu'à corriger : **le premier tour commence au snapshot 0**,
+     * c'est-à-dire à l'état que le montage a écrit, *avant* le Mulligan de la 117. « Revenir au
+     * début du tour 1 » et « revenir avant le mulligan » sont donc le même point, parce que c'en
+     * est un seul — en fabriquer deux demanderait d'inventer un état qui n'a jamais existé.
+     *
+     * @return list<array{sequence: int, turn: int}> par tour croissant, donc par rang croissant
+     */
+    public function turnStarts(GameSession $session): array
+    {
+        if ($session->getId() === null) {
+            return [];
+        }
+
+        $rows = $this->createQueryBuilder('s')
+            ->select('MIN(s.sequence) AS sequence', 's.turnNumber AS turn')
+            ->andWhere('s.session = :session')
+            ->setParameter('session', $session)
+            ->groupBy('s.turnNumber')
+            ->orderBy('s.turnNumber', 'ASC')
+            ->getQuery()
+            ->getResult()
+        ;
+
+        return array_values(array_map(
+            static fn (array $row): array => ['sequence' => (int) $row['sequence'], 'turn' => (int) $row['turn']],
+            $rows,
+        ));
+    }
+
     public function findLatest(GameSession $session): ?GameSnapshot
     {
         return $this->findOneBy(['session' => $session], ['sequence' => 'DESC']);

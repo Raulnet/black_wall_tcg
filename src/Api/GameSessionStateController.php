@@ -116,6 +116,10 @@ final class GameSessionStateController extends AbstractController
                 $session->getSeats()->toArray(),
             ),
             'sequence' => $snapshot->getSequence(),
+            // La provenance de cet état, quand il en recopie un autre — sinon `null`. Un écran qui
+            // ne le dirait pas laisserait un retour arrière invisible, et le rang « 28 » se lirait
+            // comme un 28e pas joué alors que c'est le 4e, repris (`GameSnapshot` `#rollback`).
+            'rolledBackFrom' => $snapshot->getRolledBackFrom(),
             'turn' => $snapshot->getTurnNumber(),
             'phase' => $snapshot->getPhase(),
             'schemaVersion' => $snapshot->getSchemaVersion(),

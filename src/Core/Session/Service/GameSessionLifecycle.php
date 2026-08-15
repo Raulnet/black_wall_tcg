@@ -37,6 +37,12 @@ final readonly class GameSessionLifecycle
     /** Règle 472 — la partie est gagnée. Le moteur de tour est son premier appelant. */
     public const CONCLUDE = 'conclude';
 
+    /** Le retour arrière a ramené la partie sur un état de montage (avant la 117). */
+    public const REWIND_TO_SETUP = 'rewind_to_setup';
+
+    /** Le retour arrière a ramené une partie finie sur un état où elle ne l'était pas encore. */
+    public const REWIND_TO_PLAY = 'rewind_to_play';
+
     public function __construct(
         #[Target('game_session')]
         private WorkflowInterface $workflow,
@@ -75,6 +81,52 @@ final readonly class GameSessionLifecycle
         $this->apply($session, self::CONCLUDE);
         $session->setWinnerIndex($winnerIndex);
         $this->entityManager->flush();
+    }
+
+    /**
+     * **Réaligne le statut sur l'état que la partie vient de reprendre** — et rend celui qu'elle a.
+     *
+     * <a id="rewind"></a>
+     * Appelée après qu'un retour arrière a écrit son snapshot, donc quand le **dernier** état de la
+     * partie est la copie d'un état ancien. Elle ne décide de rien : elle demande au workflow ce
+     * qu'il peut franchir, et les gardes répondent en relisant ce dernier état
+     * (`GameSessionGuard` `#quatre-gardes-deux-questions`). Trois issues, et la troisième compte
+     * autant que les deux autres :
+     *
+     * | Ce que l'état recopié est | Ce qui se passe |
+     * |---|---|
+     * | un état de montage (la 117 est due) | `rewind_to_setup` |
+     * | une partie en cours, et la session était finie | `rewind_to_play` |
+     * | ni l'un ni l'autre — un retour à l'intérieur d'une partie en cours | **rien**, et c'est juste |
+     *
+     * **Le sens avant reste interdit ici.** Un retour arrière ne fait jamais commencer ni finir une
+     * partie ; `beginPlay()` et `conclude()` gardent le monopole des règles 118 et 472, et le pas
+     * suivant les franchira si l'état le justifie. Une méthode qui saurait aller dans les deux sens
+     * serait un second chemin vers `finished`, donc une seconde façon de gagner.
+     *
+     * **`winnerIndex` tombe avec le statut**, et le laisser serait le vrai défaut : une partie
+     * rouverte qui garderait le nom de son vainqueur afficherait un gagnant sur un plateau où
+     * personne n'a encore gagné, et `/sessions` la listerait comme gagnée. Il est effacé **ici** et
+     * pas par l'appelant, parce que c'est la même écriture — la colonne n'a de sens que sous
+     * `finished`, et `conclude()` la pose déjà dans le même geste.
+     *
+     * @throws SessionTransitionRefusedException
+     */
+    public function rewind(GameSession $session): SessionStatus
+    {
+        foreach ([self::REWIND_TO_SETUP, self::REWIND_TO_PLAY] as $transition) {
+            if (!$this->workflow->can($session, $transition)) {
+                continue;
+            }
+
+            $this->apply($session, $transition);
+            $session->setWinnerIndex(null);
+            $this->entityManager->flush();
+
+            break;
+        }
+
+        return $session->getStatus();
     }
 
     /**

@@ -52,3 +52,30 @@ framework:
                 conclude:
                     from: in_progress
                     to: finished
+                # --- Les deux transitions du RETOUR ARRIÈRE ----------------------------------
+                #
+                # Elles existent parce qu'une partie peut reprendre depuis un état antérieur (la
+                # colonne `game_snapshots.rolled_back_from`), et qu'un état antérieur peut être un
+                # état de montage ou un état de partie en cours. Sans elles, revenir avant le
+                # Mulligan laisserait une session `finished` par-dessus un plateau qui attend la
+                # 117 : `canConclude()` répondrait non pour toujours et la partie serait morte
+                # debout.
+                #
+                # **Elles ne vont QUE vers l'arrière**, et les deux transitions déjà déclarées
+                # gardent leur monopole du sens avant : un retour arrière ne fait jamais commencer
+                # ni finir une partie, il défait. C'est ce qui garde `begin_play` et `conclude`
+                # comme seules réponses aux règles 118 et 472.
+                #
+                # **Elles sont gardées, et par les MÊMES questions que les deux autres, lues à
+                # l'envers.** `GameSessionGuard` demande au plugin ce qui bloque `begin_play` et
+                # `conclude` sur le dernier snapshot — donc sur l'état qu'on vient de recopier :
+                # un retour vers `setup` n'est légal que si ce dernier état bloque réellement la
+                # 118, un retour vers `in_progress` que s'il ne la bloque plus et n'a pas de
+                # vainqueur. Une transition non gardée aurait laissé n'importe quel appelant poser
+                # un statut que l'état dément, ce que `GameSessionLifecycle` interdit ailleurs.
+                rewind_to_setup:
+                    from: [in_progress, finished]
+                    to: setup
+                rewind_to_play:
+                    from: finished
+                    to: in_progress

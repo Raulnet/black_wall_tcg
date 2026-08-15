@@ -29,6 +29,15 @@ use Symfony\Component\Workflow\TransitionBlocker;
  * trois jeux chargés n'ont qu'un règlement. Laisser passer une transition faute de garde ferait
  * commencer une partie d'un jeu dont personne ne sait monter le plateau, et le refus serait
  * découvert bien plus loin. Ici il porte le nom du jeu.
+ *
+ * <a id="quatre-gardes-deux-questions"></a>
+ * **Quatre gardes, deux questions.** Les deux transitions du retour arrière (`rewind_to_setup`,
+ * `rewind_to_play`) ne posent au plugin **aucune question neuve** : elles relisent `begin_play` et
+ * `conclude` à l'envers. « Ce qui bloque la 118 » *est* la définition d'un état de montage, et
+ * « rien ne bloque la 472 » celle d'un état gagné ; en écrire une seconde formulation ici en
+ * donnerait deux qui divergeraient au premier changement de règle. C'est aussi ce qui permet au
+ * retour arrière de n'avoir besoin d'aucune méthode d'interface de plus — il demande simplement au
+ * workflow ce qu'il peut franchir, et le workflow demande ici.
  */
 final readonly class GameSessionGuard
 {
@@ -52,6 +61,51 @@ final readonly class GameSessionGuard
     public function guardConclude(GuardEvent $event): void
     {
         $this->block($event, static fn (GameSessionLifecycleInterface $l, GameSession $s): array => $l->blockersToConclude($s));
+    }
+
+    /**
+     * **Le retour vers `setup` n'est légal que si l'état courant est vraiment un état de montage.**
+     *
+     * La question posée au plugin est celle de `begin_play`, lue à l'envers : ce qui bloque la 118
+     * *est* la définition d'un état de montage, et la formuler autrement ici en donnerait une
+     * seconde qui divergerait. Un retour arrière qui laisserait une session en `setup` sur un
+     * plateau où plus personne ne doit son Mulligan produirait une partie que rien ne peut plus
+     * faire commencer, puisque `begin_play` serait immédiatement franchissable et que personne ne
+     * la franchirait.
+     */
+    #[AsEventListener('workflow.game_session.guard.rewind_to_setup')]
+    public function guardRewindToSetup(GuardEvent $event): void
+    {
+        $this->block($event, static function (GameSessionLifecycleInterface $l, GameSession $s): array {
+            return $l->blockersToBeginPlay($s) === []
+                ? ['This session\'s latest state no longer blocks the start of play: it is not a setup state.']
+                : [];
+        });
+    }
+
+    /**
+     * **Le retour vers `in_progress` n'est légal que si l'état courant est vraiment une partie en
+     * cours** : le montage est fini, et personne n'a gagné.
+     *
+     * Les deux moitiés sont nécessaires et disent deux choses différentes. Sans la première, une
+     * partie ramenée avant son Mulligan se retrouverait `in_progress` en attendant la 117 ; sans la
+     * seconde, une partie ramenée sur un état déjà gagné serait rouverte alors qu'elle est finie —
+     * et se reconclurait au pas suivant, ce qui ferait deux fins pour une victoire.
+     */
+    #[AsEventListener('workflow.game_session.guard.rewind_to_play')]
+    public function guardRewindToPlay(GuardEvent $event): void
+    {
+        $this->block($event, static function (GameSessionLifecycleInterface $l, GameSession $s): array {
+            $reasons = [];
+            if ($l->blockersToBeginPlay($s) !== []) {
+                $reasons[] = 'This session\'s latest state is still a setup state.';
+            }
+            if ($l->blockersToConclude($s) === []) {
+                $reasons[] = 'This session\'s latest state is already won: it cannot be reopened.';
+            }
+
+            return $reasons;
+        });
     }
 
     /**
