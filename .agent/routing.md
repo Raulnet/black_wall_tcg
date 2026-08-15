@@ -346,7 +346,30 @@ Trois choses qu'il fait autrement, et chacune pour une raison :
   question ne se pose pas » et « indéterminé » disent des choses opposées ;
 - **un jeu sans cette capacité répond `404 UNSUPPORTED_GAME`**, jamais une liste vide : « ce jeu ne
   dérive pas de chaînes » et « ce deck n'en a aucune » sont deux réponses opposées. L'écran, lui,
-  ne demande pas — il n'affiche pas la section du tout.
+  ne demande pas — il n'affiche pas la section du tout ;
+- **`powerBudget` voyage dans la même réponse**, et c'est un ajout de 2026-08-16 (demande de
+  Raulnet, née de sa relecture du graphe : « Fizz demande une rune Chaos et n'est pas relié au
+  Seal »). C'est l'**agrégat qui remplace des arêtes que le graphe a refusées** — 485 cartes du
+  corpus impriment un Power, donc les tracer ferait du nœud fournisseur une étoile illisible.
+
+  Il tient sur cette route pour trois raisons, toutes vérifiables : c'est la **même donnée** que
+  les chaînes (l'index publie déjà `resource:power` comme clef `cost_enabling`, sans domaine ni
+  montant) dans une troisième forme, ce que §9.4 autorise ; il se dérive de la **liste et des
+  artefacts**, jamais de l'analyse stockée — un deck jamais analysé a déjà son budget, ce qui est
+  la frontière que l'écran trace entre ses onglets ; et ce ne sont **pas des KPI**, donc ils n'ont
+  rien à faire dans un payload que `resources/deck-baseline/` distribue.
+
+  Sa charge utile est `{byDomain: [{domain, demand: {printed, text}, supply: {runes, providers}}],
+  ambiguous: {demand: [], supply: []}, outside: {cards, copies}}` — **quatre entiers par domaine et
+  aucun cinquième**. Aucun total, pas même par côté : les quatre nombres n'ont pas la même
+  récurrence (un coût imprimé se paie une fois par exemplaire, une rune recyclée quitte le jeu,
+  une capacité se réactive), donc les sommer fabriquerait un nombre que rien n'a mesuré. Un test
+  vérifie l'absence de `gap`, `ratio`, `score` et `severity` dans la réponse.
+
+  `ambiguous` est une ligne d'aveu et jamais un reste : une carte bi-domaine à Power non nul
+  (41 dans le corpus) n'est **pas répartie**, parce que la donnée ne distingue pas « l'un ou
+  l'autre » de « un de chaque » — le même refus que `CardCost::isRepresentable()` côté moteur.
+  `outside` compte ce que la population du main deck écarte, plutôt que de le taire.
 
 ## Format de réponse API
 

@@ -114,6 +114,30 @@ final class DeckAnalysePageTest extends WebTestCase
      * précis où l'on regarde ce qu'il porte. La coque est vide à dessein — le JS la remplit
      * depuis l'API, qui est ce que `DeckChainsControllerTest` éprouve.
      */
+    /**
+     * **Le budget de Power est une section SŒUR des chaînes, dans le même onglet** (Raulnet,
+     * 2026-08-16). Deux choses sont verrouillées ici, et chacune est une façon de se tromper :
+     * qu'il ne soit pas NICHÉ dans la section des chaînes — il compte des ressources, pas des
+     * appariements, et un titre subordonné à « Chaînes » le ferait lire comme l'une d'elles — et
+     * qu'il n'apporte **aucune seconde route** : il est rempli depuis la réponse que les chaînes
+     * ont déjà demandée.
+     */
+    public function test_the_power_budget_is_a_sibling_of_the_chains_and_adds_no_second_route(): void
+    {
+        $client = $this->clientWithDeck();
+
+        $crawler = $client->request('GET', sprintf('/decks/%d/analyse', $this->deckId));
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('#chaines [data-power-budget]'));
+
+        // Sœur et non fille : hors de la section qui porte l'URL des chaînes.
+        self::assertCount(0, $crawler->filter('[data-chains-url] [data-power-budget]'));
+
+        // Aucune URL propre : la seule route de cet onglet reste celle des chaînes.
+        self::assertSame('', (string) $crawler->filter('[data-power-budget]')->attr('data-power-budget'));
+    }
+
     public function test_the_chains_section_is_served_even_without_a_stored_analysis(): void
     {
         $client = $this->clientWithDeck();

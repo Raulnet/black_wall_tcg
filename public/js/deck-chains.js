@@ -78,6 +78,14 @@ async function load(section) {
         paint(section, body, payload.data);
     } catch (error) {
         body.replaceChildren(note('rb-diag rb-diag--error', error.message));
+
+        // Le budget vit dans la MÊME réponse : si elle n'arrive pas, sa coque doit cesser
+        // d'annoncer un chargement qui n'aura jamais lieu — sinon la page garde pour toujours
+        // un « Chargement… » qui se lit comme une lenteur plutôt que comme une panne.
+        const budget = document.querySelector('[data-power-budget]');
+        if (budget) {
+            budget.replaceChildren(note('rb-diag rb-diag--error', error.message));
+        }
     }
 }
 
@@ -103,7 +111,147 @@ function paint(section, body, data) {
     }
 
     body.replaceChildren(...blocks);
+
+    // Section SŒUR, remplie depuis la MÊME réponse : un second appel pour une donnée que
+    // celle-ci porte déjà serait une seconde lecture du même fait.
+    //
+    // La coque est vidée MÊME quand la réponse ne porte pas de budget : un jeu qui dériverait des
+    // chaînes sans budget de ressources laisserait sinon un « Chargement… » définitif, c'est-à-dire
+    // une panne déguisée en lenteur.
+    const budget = document.querySelector('[data-power-budget]');
+    if (budget) {
+        budget.replaceChildren(...(data.powerBudget ? powerBudget(data.powerBudget) : []));
+    }
 }
+
+/*
+ * <a id="budget-de-power"></a>
+ * LE BUDGET DE POWER — ce que le deck consomme par domaine, contre ce qu'il offre.
+ *
+ * **Pourquoi ce panneau existe, et pourquoi il n'est pas dans le graphe** (demande de Raulnet,
+ * 2026-08-16, née de sa relecture : « Fizz demande une rune Chaos et n'est pas relié au Seal »).
+ * Le rattachement est réel, mais 485 cartes du corpus impriment un Power : le tracer en arêtes
+ * ferait du nœud fournisseur une étoile de plusieurs centaines de liens, c'est-à-dire un dessin
+ * qui ne dit rien. La question se répond par des totaux.
+ *
+ * TROIS INTERDITS, tenus par la forme et pas seulement par l'intention :
+ *
+ * 1. **aucun écart, aucun ratio, aucune couleur de valeur.** Les deux colonnes ne comptent pas la
+ *    même chose — la demande est un total de LISTE (ce que le deck réclamerait si tout était
+ *    joué), l'offre une capacité de PARTIE (12 runes, chacune recyclable une fois). Les
+ *    soustraire affirmerait une comparabilité que rien ne fonde, et ce dossier n'admet un seuil
+ *    que mesuré ;
+ * 2. **rien n'est calculé ici, pas même une addition.** Le serveur rend des entiers ; cet écran
+ *    les pose tels quels. Il n'y a **aucun total**, y compris par côté, et la raison n'est pas la
+ *    prudence : les quatre nombres n'ont pas la même récurrence ([#aucun-total]) ;
+ * 3. **les ambiguës ne sont pas réparties.** Une carte bi-domaine à Power non nul ne dit pas si
+ *    son coût est « l'un ou l'autre » ou « un de chaque » : elle a sa ligne, jamais une moitié
+ *    dans chaque colonne.
+ */
+function powerBudget(budget) {
+    const blocks = [
+        el('div', 'rb-hud-title', 'Budget de Power'),
+        note(
+            'rb-kpi__note',
+            'Par domaine : ce que la liste CONSOMME en Power, contre ce que le rune deck et les '
+            + 'capacités [Add] OFFRENT. Les quatre nombres sont bruts et ne se somment pas — un '
+            + 'coût imprimé se paie une fois par exemplaire, une rune recyclée quitte le jeu '
+            + '(416.1.b), une capacité se réactive. Il n\'y a donc ni total, ni écart, ni ratio. '
+            + 'L\'Energy est hors sujet : elle n\'a pas de domaine (164.2.a).',
+        ),
+        budgetTable(budget),
+    ];
+
+    budget.ambiguous.demand.forEach((row) => blocks.push(admission('Demande', row)));
+    budget.ambiguous.supply.forEach((row) => blocks.push(admission('Offre', row)));
+
+    if (budget.outside.cards > 0) {
+        blocks.push(note(
+            'rb-kpi__note mb-0',
+            `Hors main deck : ${budget.outside.cards} carte(s), ${budget.outside.copies} exemplaire(s) `
+            + 'portent une demande ou une offre de Power et ne sont comptées dans aucune colonne — '
+            + 'le main deck est la population de tous les KPI de cette couche.',
+        ));
+    }
+
+    return blocks;
+}
+
+/*
+ * <a id="aucun-total"></a>
+ * **AUCUN TOTAL, PAS MÊME PAR CÔTÉ** — et c'est une correction, pas une prudence excessive. Une
+ * première version additionnait `imprimé + texte` et `runes + [Add]`, ce qui est faux des DEUX
+ * côtés parce que les quatre nombres n'ont pas la même **récurrence** :
+ *
+ * | Nombre | Combien de fois on le paie / l'obtient |
+ * |---|---|
+ * | imprimé | une fois par exemplaire joué |
+ * | texte | à chaque activation de la capacité |
+ * | runes | une fois — recycler retire la rune du jeu (416.1.b) |
+ * | [Add] | à chaque activation, donc plusieurs fois par partie |
+ *
+ * Sommer une capacité réutilisable avec une ressource à usage unique fabriquerait le troisième
+ * nombre que ce panneau existe pour ne pas produire. Les quatre colonnes restent donc brutes, et
+ * le regroupement d'en-tête dit seulement de quel CÔTÉ chacune parle.
+ */
+function budgetTable(budget) {
+    const wrapper = el('div', 'table-responsive mb-3');
+    const node = el('table', 'table table-sm align-middle');
+
+    const head = el('thead');
+
+    const sides = el('tr');
+    sides.append(el('th', null, ''));
+    sides.append(span(el('th', null, 'Demande — ce que la liste consomme'), 2));
+    sides.append(span(el('th', null, 'Offre — ce que le deck produit'), 2));
+    head.append(sides);
+
+    const headRow = el('tr');
+    ['Domaine', 'imprimé', 'texte', 'runes', '[Add]']
+        .forEach((label) => headRow.append(el('th', null, label)));
+    head.append(headRow);
+
+    const rows = el('tbody');
+    budget.byDomain.forEach((row) => {
+        const line = el('tr');
+        line.append(el('td', null, row.domain));
+        line.append(el('td', 'rb-num', String(row.demand.printed)));
+        line.append(el('td', 'rb-num', String(row.demand.text)));
+        line.append(el('td', 'rb-num', String(row.supply.runes)));
+        line.append(el('td', 'rb-num', String(row.supply.providers)));
+        rows.append(line);
+    });
+
+    node.append(head, rows);
+    wrapper.append(node);
+
+    return wrapper;
+}
+
+function span(node, columns) {
+    node.setAttribute('colspan', String(columns));
+
+    return node;
+}
+
+/** Une ligne d'aveu : ce que la donnée ne permet pas de trancher, compté et jamais réparti. */
+function admission(side, row) {
+    const reason = BUDGET_REASONS[row.reason] ?? row.reason;
+
+    return note(
+        'rb-kpi__note mb-1',
+        `${side} — ambiguë (${reason}) : ${row.cards} carte(s), ${row.copies} exemplaire(s), `
+        + `${row.power} Power non attribué.`,
+    );
+}
+
+const BUDGET_REASONS = {
+    multi_domain: 'deux domaines, et la donnée ne dit pas si le coût est « l\'un ou l\'autre » '
+        + 'ou « un de chaque »',
+    undeclared_domain: 'aucun domaine écrit — le Power Universal (163.2.b) et un domaine non dit '
+        + 'sont indistinguables',
+    uncountable_amount: 'un montant que l\'artefact ne rend pas constant, donc aucun nombre à sommer',
+};
 
 /** La chaîne que le PLAN retient, avec ses deux bouts nommés — la réponse à la question posée. */
 function plan(data) {

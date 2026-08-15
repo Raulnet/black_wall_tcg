@@ -3154,6 +3154,100 @@ ne type pas un montant (on nomme le trou, on n'invente pas un chiffre) ; et le b
 cycles `infinite` de 14.3, qui EST une somme de ces mêmes deltas — 14.5 est donc un prérequis
 de la marque `infinite`, pas un supplément.
 
+<a id="etape-14-6"></a>
+### 14.6 — Le budget de Power par domaine — **livré** (demande Raulnet, 2026-08-16)
+
+Né de la relecture du graphe de 14.4 : « *Fizz demande une rune Chaos et n'est pas relié au
+Seal* ». Le rattachement est **réel** — la 164.2.b fait d'une rune de base une source de 1 Power
+de son domaine, et `Seal of Discord` en ajoute un de Chaos — et il n'apparaissait nulle part.
+
+**L'arbitrage : un agrégat, jamais une arête.** **485 des 967 cartes** du corpus impriment un
+Power. Relier chaque demandeur à chaque fournisseur ferait du nœud fournisseur une étoile de
+plusieurs centaines d'arêtes — un dessin qui ne dit rien. La question se répond par des
+**totaux**, et le panneau est cet agrégat.
+
+#### Ce qu'il rend, par domaine
+
+Quatre entiers, **et aucun cinquième** :
+
+| Colonne | Source | Corpus |
+|---|---|---|
+| `demand.printed` | `costs.power` × copies, cartes **mono-domaine** | 444 cartes concernées |
+| `demand.text` | les nœuds de coût `kind: resource` de l'artefact × copies | 157 cartes, 201 nœuds |
+| `supply.runes` | la section Runes de la liste (164.2.b) | 12 par deck (103.3.a) |
+| `supply.providers` | les nœuds `add_resource` à `domain` écrit × copies | 12 nœuds, les **6 Seals** ×2 tirages |
+
+<a id="etape-14-6-recurrence"></a>
+**Aucun total, et la raison a été trouvée en écrivant l'écran.** Une première version sommait
+`imprimé + texte` et `runes + [Add]`. C'est faux des deux côtés : les quatre nombres n'ont pas la
+même **récurrence** — un coût imprimé se paie une fois par exemplaire, une rune recyclée quitte le
+jeu (416.1.b), une capacité se réactive à volonté. Sommer une capacité réutilisable et une
+ressource à usage unique fabriquerait le nombre que ce panneau existe pour ne pas produire.
+
+**Une même carte est souvent des deux côtés**, et c'est le montage du test qui l'a appris :
+`Seal of Discord` coûte 1 Power Chaos *et* en ajoute 1. Un fournisseur qu'il faut d'abord payer
+n'est pas un fournisseur gratuit — précisément la lecture qu'un écart aurait effacée.
+
+<a id="etape-14-6-ambigu"></a>
+#### Les ambiguës sont comptées, jamais réparties
+
+Trois motifs, chacun un aveu nommé plutôt qu'un reste :
+
+| Motif | Ce que la donnée ne dit pas | Corpus |
+|---|---|---|
+| `multi_domain` | `power: 1` sous deux domaines ne distingue pas « l'un ou l'autre » de « un de chaque » | **41 cartes** |
+| `undeclared_domain` | `domain: null` — le Power Universal (163.2.b) et un domaine non écrit sont indistinguables | 15 nœuds `add_resource`, 69 nœuds de coût |
+| `uncountable_amount` | un montant non constant (`chosen_amount`) : aucun nombre à sommer | 1 `add_resource` (`Ancient Henge`), 2 coûts |
+
+C'est le **même refus** que `CardCost::isRepresentable()` côté moteur, et la même ambiguïté que
+`.agent/roadmap.md` relève sur l'`alternateCost` de `Death from Below`.
+
+<a id="etape-14-6-frontiere"></a>
+#### La frontière avec les KPI de ressources — instruite avant d'écrire
+
+Trois questions voisines, trois réponses différentes, **aucune ne recalcule l'autre** :
+
+| | Ce qu'il répond | Unité |
+|---|---|---|
+| [KPI 15](kpi-resources.md#kpi-15) `domainBalance` | quelle **part** du Power va à quelle couleur, contre la part de runes | des parts, et un écart |
+| [KPI 17](kpi-resources.md#kpi-17) `powerBalance` | à quelle vitesse le deck consume son plateau | un total, **sans domaine** |
+| ce panneau | **combien** chaque domaine demande et offre | des totaux, par domaine |
+
+Deux différences sont structurelles :
+
+- **le KPI 15 répartit les bi-domaines, ce panneau non.** Le KPI compte le Power d'une carte
+  bi-domaine sous **chacun** de ses domaines — une lecture que
+  [son propre dossier](kpi-resources.md#bi-domaines) documente comme optimiste. Les deux chiffres
+  **divergent donc** sur tout deck portant une telle carte, et c'est voulu : additionner sous deux
+  domaines un Power qu'on ne paiera qu'une fois est exactement ce qu'un total ne doit pas faire ;
+- **le KPI 17 est l'invariant qui les rattache**, et il est vérifié : la somme de toutes les
+  lignes `demand.printed` **plus** la ligne `multi_domain` égale `powerDemanded`. **Mesuré sur les
+  35 decks du corpus : 0 écart.** C'est ce qui prouve qu'aucune carte n'est perdue ni comptée deux
+  fois, sans que le panneau ait à relire le KPI.
+
+#### Ce qui a été écarté nommément
+
+- **l'index d'interactions n'a PAS été étendu**, alors que la demande l'envisageait. Il est
+  `clef => liste de cartes` et ne porte **aucun montant** : même avec des clefs
+  `resource:power:chaos`, il faudrait relire les artefacts pour les nombres. L'étendre aurait donc
+  produit une **seconde dérivation d'un même fait** — ce que ce dossier refuse — et fait bouger des
+  appariements, avec l'historique qu'on sait (le correctif `fromZone` a déplacé
+  `zone:self:trash` de 5 à 47 demandeurs). Le `domain` était déjà dans les artefacts, sur les deux
+  nœuds ; c'est de là qu'il est lu ;
+- **la population est le main deck**, comme tous les KPI de cette couche. Ce qu'elle écarte est
+  **compté** (`outside`) plutôt que tu : le Legend de `Kai'Sa Daughter Of The Void` ajoute du Power
+  sans jamais être tiré, et le taire ferait lire une offre absente là où elle est permanente ;
+- **l'Energy n'a pas de ligne** : elle n'a pas de domaine (164.2.a), donc la question ne se pose
+  pas pour elle.
+
+#### L'annotation du nœud fournisseur dans le graphe — nommée, pas écrite
+
+Le nœud `Seal of Discord` du graphe de 14.4 pourrait porter « *fournit Power Chaos · la liste en
+demande N* ». Ce n'est pas fait : le graphe est construit sur les **appariements** de l'étape 12 et
+n'a aujourd'hui aucun canal pour une donnée qui n'est pas une arête. Ce qui le débloque est une
+maille de nœud dans `deck-graph.js` qui accepte une annotation hors appariement — le panneau, lui,
+répond déjà à la question posée.
+
 <a id="etape-14-confrontation-guide"></a>
 ### La confrontation « dérivation contre guide » — exercée (2026-08-15), et elle a tarifé trois pertes
 

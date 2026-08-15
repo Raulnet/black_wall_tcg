@@ -220,6 +220,29 @@ recoupe le [KPI 10](#kpi-10) — ce sont des decks où `colour` mord réellement
 sous **chacun** de ses domaines, la donnée source ne portant qu'un compteur unique. Voir
 [les cartes bi-domaines](#bi-domaines).
 
+<a id="kpi-15-contre-budget"></a>
+### Ce KPI et le budget de Power ne répondent pas à la même question
+
+Depuis le 2026-08-16, l'écran d'analyse porte un **budget de Power par domaine**
+([étape 14.6](roadmap.md#etape-14-6)) qui publie lui aussi un nombre par domaine. Les deux ne se
+recalculent pas l'un l'autre et **divergent volontairement** :
+
+| | Question | Bi-domaines |
+|---|---|---|
+| ce KPI | quelle **part** du power va à quelle couleur, contre la part de runes | comptés sous **chacun** de leurs domaines (optimiste, ci-dessus) |
+| le budget | **combien** chaque domaine demande et offre | mis à part, dans une ligne d'aveu |
+
+Trois conséquences à ne pas confondre en lisant l'écran :
+
+- **le budget ne remplace pas ce KPI** : une part et un total ne se substituent pas, et l'écart
+  `supplyShare − demandShare` reste ce que ce KPI seul sait dire ;
+- **la somme des `powerDemanded` de ce KPI dépasse le total du [KPI 17](#kpi-17)** dès qu'un deck
+  porte une carte bi-domaine à power non nul, précisément parce qu'il la compte deux fois. Le
+  budget, lui, retombe **exactement** sur le KPI 17 (vérifié sur les 35 decks du corpus) ;
+- **le budget ajoute deux sources que ce KPI ne voit pas** : les coûts que le **texte** demande
+  (157 cartes) et les capacités `[Add]` qui **produisent** du power (les 6 Seals). Ce KPI ne
+  connaît que le coût imprimé et le rune deck.
+
 <a id="kpi-16"></a>
 ## KPI 16 — la vitesse, lue sur la queue de la courbe
 

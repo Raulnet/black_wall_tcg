@@ -673,6 +673,94 @@ final class DeckChainsControllerTest extends WebTestCase
     }
 
     /**
+     * <a id="budget-de-power"></a>
+     * **Le budget de Power — le cas qui a motivé le panneau** (Raulnet, 2026-08-16 : « Fizz
+     * demande une rune Chaos et n'est pas relié au Seal »).
+     *
+     * Le rattachement que le graphe ne pouvait pas tracer sans devenir illisible — 485 cartes du
+     * corpus impriment un Power — se lit ici comme deux nombres : `Angler Beast` consomme du Chaos,
+     * `Seal of Discord` en offre.
+     *
+     * <a id="seal-des-deux-cotes"></a>
+     * **Et le Seal est des DEUX côtés, ce que le montage a appris plutôt que supposé** : il coûte
+     * 1 Power Chaos *et* en ajoute 1. Les deux colonnes le comptent donc chacune une fois, et c'est
+     * exact — un fournisseur qu'il faut d'abord payer n'est pas un fournisseur gratuit. C'est
+     * précisément le genre de lecture qu'un écart ou un ratio aurait effacée en les soustrayant.
+     */
+    public function test_the_power_budget_counts_a_named_provider_against_the_domain_it_supplies(): void
+    {
+        $client = $this->clientWithDeck('Power budget seal', ['ogn-204-298', 'unl-132-219']);
+
+        $chaos = $this->domainRow($this->chains($client), 'chaos');
+
+        // 3 Seal x 1 Power + 3 Angler Beast x 1 Power : le Seal paie sa place comme les autres.
+        self::assertSame(6, $chaos['demand']['printed']);
+        self::assertSame(3, $chaos['supply']['providers']);
+    }
+
+    /** Sans fournisseur, la colonne d'offre ne porte que les runes — jamais un nombre inventé. */
+    public function test_a_deck_without_a_provider_offers_no_power_beyond_its_runes(): void
+    {
+        $client = $this->clientWithDeck('Power budget bare', ['unl-132-219']);
+
+        $chaos = $this->domainRow($this->chains($client), 'chaos');
+
+        self::assertSame(3, $chaos['demand']['printed']);
+        self::assertSame(0, $chaos['supply']['providers']);
+    }
+
+    /**
+     * **La ligne ambiguë sur une carte réelle.** `Arcane Shift` imprime 1 Power sous *mind* ET
+     * *chaos* : la donnée source ne dit pas si le coût est « l'un ou l'autre » ou « un de chaque »,
+     * donc il n'est attribué à aucun des deux — le même refus que `CardCost::isRepresentable()`.
+     */
+    public function test_a_two_domain_printed_cost_is_admitted_rather_than_split(): void
+    {
+        $client = $this->clientWithDeck('Power budget hybrid', ['sfd-200-221']);
+
+        $budget = $this->chains($client)['powerBudget'];
+
+        foreach ($budget['byDomain'] as $row) {
+            self::assertSame(0, $row['demand']['printed'], $row['domain'] . ' ne reçoit rien');
+        }
+
+        self::assertSame(
+            [['reason' => 'multi_domain', 'cards' => 1, 'copies' => 3, 'power' => 3]],
+            $budget['ambiguous']['demand'],
+        );
+    }
+
+    /** Aucun verdict dans la charge utile : ni écart, ni ratio, ni note — la règle du dossier. */
+    public function test_the_power_budget_carries_no_verdict(): void
+    {
+        $client = $this->clientWithDeck('Power budget verdict', ['ogn-204-298', 'unl-132-219']);
+
+        $flat = json_encode($this->chains($client)['powerBudget'], \JSON_THROW_ON_ERROR);
+
+        foreach (['gap', 'ratio', 'score', 'severity', 'status', 'grade'] as $forbidden) {
+            self::assertStringNotContainsString('"' . $forbidden . '"', $flat);
+        }
+    }
+
+    /**
+     * La ligne d'un domaine dans le budget — et un échec parlant si le deck ne le porte plus.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array{domain: string, demand: array{printed: int, text: int}, supply: array{runes: int, providers: int}}
+     */
+    private function domainRow(array $data, string $domain): array
+    {
+        foreach ($data['powerBudget']['byDomain'] as $row) {
+            if ($row['domain'] === $domain) {
+                return $row;
+            }
+        }
+
+        self::fail(sprintf('Le budget de Power ne porte aucune ligne %s.', $domain));
+    }
+
+    /**
      * La candidate d'une clef nommée — et un échec parlant quand la liste ne l'apparie plus.
      *
      * Chercher à la main dans `candidates` était déjà écrit deux fois dans ce fichier ; une

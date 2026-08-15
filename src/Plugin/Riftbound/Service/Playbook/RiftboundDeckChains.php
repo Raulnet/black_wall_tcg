@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybook;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
 use App\Plugin\Riftbound\Game\Decision\Playbook\PlaybookEntry;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckAnalyse;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckPowerBudget;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -83,6 +84,25 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * - **il n'invente pas de ligne.** Une clef que l'inventaire n'apparie qu'avec elle-même n'a aucun
  *   candidat (une seule dans le corpus : `Renekton Nexus` / `event:move_completed`), donc aucune
  *   colonne mesurée, donc rien à afficher qui ne serait pas fabriqué.
+ *
+ * <a id="budget-de-power"></a>
+ * **`powerBudget` voyage ici, et ce n'est pas un fourre-tout** (demande de Raulnet, 2026-08-16).
+ * C'est l'**agrégat qui remplace des arêtes que le graphe a refusées** : 485 cartes du corpus
+ * impriment un Power, donc relier chaque demandeur à son fournisseur ferait du nœud fournisseur
+ * une étoile illisible ({@see RiftboundDeckPowerBudget} #pourquoi-pas-une-arete). C'est la même
+ * donnée que les chaînes — l'index publie déjà `resource:power` comme clef `cost_enabling`, mais
+ * sans domaine et sans montant — dans une troisième forme, exactement ce que §9.4 autorise.
+ *
+ * Deux raisons de plus le mettent sur cette route plutôt qu'avec l'analyse stockée :
+ *
+ * - **il se dérive de la liste et des artefacts, jamais de l'analyse** : un deck jamais analysé a
+ *   déjà son budget, ce qui est la frontière que `deck/analyse.html.twig` trace entre ses onglets ;
+ * - **ce ne sont pas des KPI**, donc ils n'ont rien à faire dans un payload que
+ *   `resources/deck-baseline/` distribue : une ligne de base est faite pour des réponses de KPI,
+ *   et y verser des totaux bruts leur donnerait un rang qui ne veut rien dire.
+ *
+ * Comme partout ailleurs ici, **cette classe ne le mesure pas** : elle appelle le service qui
+ * mesure, exactement comme elle appelle `RiftboundChainCandidates` pour toutes ses colonnes.
  */
 final readonly class RiftboundDeckChains implements DeckChainsInterface
 {
@@ -91,6 +111,7 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
         private DeckPlaybookLoader $playbooks,
         private RiftboundDeckListParser $decks,
         private UrlGeneratorInterface $urls,
+        private RiftboundDeckPowerBudget $powerBudget,
     ) {
     }
 
@@ -105,6 +126,7 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
      *     planless: string|null,
      *     candidates: list<array<string, mixed>>,
      *     counts: array{total: int, plannable: int, setAside: int},
+     *     powerBudget: array<string, mixed>,
      * }
      */
     public function chains(Deck $deck): array
@@ -130,6 +152,8 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
                 'plannable' => $plannable,
                 'setAside' => \count($rows) - $plannable,
             ],
+            // Mesuré ailleurs, comme toutes les colonnes de cette classe (#ne-recalcule-rien).
+            'powerBudget' => $this->powerBudget->of($deck),
         ];
     }
 
