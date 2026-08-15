@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\DeckAnalyse;
 
+use App\Plugin\Riftbound\Ast\Index\CardTypes;
 use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
+use App\Plugin\Riftbound\Ast\Index\ChainLink;
 use App\Plugin\Riftbound\Ast\Index\ChainYield;
 use App\Plugin\Riftbound\Ast\Index\EffectEventMap;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
+use App\Plugin\Riftbound\Ast\Index\NodeEffect;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions;
 use PHPUnit\Framework\TestCase;
@@ -161,9 +164,10 @@ final class RiftboundDeckInteractionsTest extends TestCase
 
         return (new RiftboundDeckInteractions(
             new InteractionIndex($this->indexPath),
-            new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json')),
+            new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'), new NodeEffect()),
             new ChainYield(),
             new RiftboundCardAstReader($this->emptyArtifactDir),
+            new ChainLink(new ChainCeiling(new EffectEventMap(self::KNOWLEDGE . '/EffectEventMap.json'), new NodeEffect()), new CardTypes(self::KNOWLEDGE . '/../Cards/cards.normalized.json')),
         ))->derive($deck);
     }
 }

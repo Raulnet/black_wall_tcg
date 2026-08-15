@@ -51,6 +51,18 @@ use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
  *   le plafond restent exactement ce que la mesure publie, et `unplannableReason()` ne la consulte
  *   pas davantage. C'est un fait d'affichage rendu visible, jamais un chiffre de plus.
  *
+ * <a id="lien"></a>
+ * **`link` — à quel niveau la chaîne lie réellement ses deux bouts (14.1).** Partager une clef
+ * d'événement ne veut pas dire se déclencher l'un l'autre : `ChainLink` confronte ce que le
+ * fournisseur produit aux restrictions de l'écouteur, et une chaîne entièrement `nominal` est une
+ * chaîne dont la mesure **démontre** qu'aucune de ses cartes n'en déclenche une autre. Le champ est
+ * recopié de l'inventaire comme `selfPaired`, jamais recalculé.
+ *
+ * Il **n'écarte rien et ne classe rien** : une chaîne nominale reste une candidate à part entière,
+ * avec toutes ses colonnes, parce que du vocabulaire partagé est un signal de construction — et
+ * parce que faire dépendre la sélection d'un plan de ce niveau serait un changement de critère,
+ * c'est-à-dire une décision qui ne se prend pas dans un constructeur.
+ *
  * **Une clef d'auto-appariement peut n'avoir aucun candidat**, et elle est alors absente d'ici :
  * quand les deux extrémités d'une clef sont exactement la même carte, `derive()` ne publie aucun
  * appariement du tout, donc aucune colonne n'a été mesurée pour elle. Une seule du corpus est dans
@@ -85,6 +97,9 @@ final readonly class ChainCandidate
      * @param list<string>       $countedConsumers idem pour `consumerCopies`
      * @param list<string>       $selfPaired      les cartes que l'inventaire a rangées AUX DEUX
      *                                            bouts de cette clef, [telles quelles](#auto)
+     * @param array{level: string, pairs: array<string, int>}|null $link [à quel NIVEAU cette
+     *                                            chaîne lie ses deux bouts](#lien), `null` hors des
+     *                                            clefs d'événement
      */
     public function __construct(
         public string $key,
@@ -99,6 +114,7 @@ final readonly class ChainCandidate
         public array $countedProviders = [],
         public array $countedConsumers = [],
         public array $selfPaired = [],
+        public ?array $link = null,
     ) {
     }
 

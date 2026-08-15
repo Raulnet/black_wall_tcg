@@ -261,7 +261,7 @@ final class DeckChainsControllerTest extends WebTestCase
             foreach ([
                 'key', 'nature', 'assemblyAtOpening', 'assemblyAnswersTheMulligan', 'providerCopies',
                 'consumerCopies', 'bottleneckCopies', 'ceiling', 'unplannableReason', 'providers',
-                'consumers', 'selfPaired',
+                'consumers', 'selfPaired', 'link',
             ] as $column) {
                 self::assertArrayHasKey($column, $candidate);
             }
@@ -276,6 +276,69 @@ final class DeckChainsControllerTest extends WebTestCase
             \count($data['candidates']),
             $data['counts']['plannable'] + $data['counts']['setAside'],
         );
+    }
+
+    /**
+     * **14.1 — le niveau de lien est servi, et il n'existe que là où il a un sens.**
+     *
+     * Une clef d'événement porte des déclenchements dont on peut confronter le sujet ; une clef de
+     * zone ou de ressource n'en a aucun. Servir `practical` sur ces dernières affirmerait une
+     * compatibilité que rien n'a mesurée, d'où le `null` — le même aveu que le plafond, qui est
+     * `null` sur exactement les mêmes clefs.
+     *
+     * Ce test **aurait rougi avant 14.1** : le champ n'existait pas, et l'écran ne pouvait pas
+     * distinguer une chaîne dont les cartes se déclenchent d'une qui ne partage qu'un mot.
+     */
+    public function test_only_event_keys_carry_a_link_level(): void
+    {
+        $client = $this->clientWithDeck('Zed Lex 1');
+
+        $data = $this->chains($client);
+
+        $events = 0;
+        foreach ($data['candidates'] as $candidate) {
+            if (!str_starts_with($candidate['key'], 'event:')) {
+                self::assertNull($candidate['link'], sprintf('%s n\'a aucun déclenchement.', $candidate['key']));
+
+                continue;
+            }
+
+            ++$events;
+            self::assertIsArray($candidate['link']);
+            self::assertContains($candidate['link']['level'], ['practical', 'nominal', 'indeterminate']);
+            self::assertGreaterThan(0, array_sum($candidate['link']['pairs']), 'Un lien compte ses couples.');
+        }
+
+        self::assertGreaterThan(0, $events, 'Cette liste porte au moins une chaîne d\'événement.');
+    }
+
+    /**
+     * **Le cas qui a ouvert l'étape 14, servi pour ce qu'il est : un lien VIDE.**
+     *
+     * `Fizz, Trickster` rejoue un **sort** depuis la corbeille ; `Tideturner` est une **unité** dont
+     * la capacité écoute sa propre entrée (383.4.a). Ils partagent `event:card_played` et ne se
+     * déclenchent jamais l'un l'autre — la ligne disait « ces cartes partagent un événement » et se
+     * lisait « ces cartes se déclenchent entre elles ».
+     *
+     * La chaîne **reste servie**, avec toutes ses colonnes : c'est la moitié du contrat qu'il ne
+     * faut pas perdre — du vocabulaire partagé est un signal de construction, et 14.1 qualifie le
+     * lien au lieu de supprimer la ligne.
+     */
+    public function test_the_motivating_chain_is_served_as_nominal_and_is_not_removed(): void
+    {
+        $client = $this->clientWithDeck('Chains link ' . uniqid(), self::BOTH_ENDS);
+
+        $data = $this->chains($client);
+
+        $chain = $this->candidate($data, 'event:card_played');
+
+        self::assertSame('nominal', $chain['link']['level']);
+        self::assertSame(1, $chain['link']['pairs']['nominal']);
+        self::assertSame(0, $chain['link']['pairs']['practical']);
+
+        // La ligne n'a pas disparu, et aucun de ses chiffres n'a bougé.
+        self::assertNotEmpty($chain['providers']);
+        self::assertSame(1, $chain['ceiling']);
     }
 
     /**

@@ -92,6 +92,14 @@ services:
         arguments:
             $path: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Knowledge/EffectZoneMap.json'
 
+    # Le type imprimé d'une carte, pour la confrontation de 14.1. Le corpus normalisé et non un
+    # artefact : un artefact dit ce qu'une carte FAIT, jamais ce qu'elle EST — et « ce fournisseur
+    # peut-il rejouer CETTE carte-ci ? » se tranche sur le type (`ChainLink` #une-derivation).
+    # Injecté par son chemin comme les artefacts dont il est le voisin, et pour la même raison.
+    App\Plugin\Riftbound\Ast\Index\CardTypes:
+        arguments:
+            $path: '%kernel.project_dir%/src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'
+
     App\Plugin\Riftbound\Service\KpiCoverageHealth:
         arguments:
             $journalPath: '%kernel.project_dir%/var/kpi-coverage-run.json'

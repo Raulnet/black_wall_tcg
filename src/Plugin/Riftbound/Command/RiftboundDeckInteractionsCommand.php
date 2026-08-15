@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Command;
 
 use App\Core\Deck\Entity\Deck;
+use App\Plugin\Riftbound\Ast\Index\ChainLink;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions;
 use App\Repository\DeckRepository;
@@ -76,6 +77,8 @@ final class RiftboundDeckInteractionsCommand extends Command
         $rows = [];
         $natures = array_keys(InteractionIndex::NATURES);
         $totals = array_fill_keys($natures, 0);
+        $chains = array_fill_keys(ChainLink::LEVELS, 0);
+        $pairs = array_fill_keys(ChainLink::LEVELS, 0);
 
         foreach ($decks as $deck) {
             $result = $this->interactions->derive($this->cardIdsOf($deck));
@@ -88,6 +91,17 @@ final class RiftboundDeckInteractionsCommand extends Command
 
             foreach ($natures as $nature) {
                 $totals[$nature] += $result['byNature'][$nature];
+            }
+
+            foreach ($result['pairings'] as $pairing) {
+                if ($pairing['link'] === null) {
+                    continue;
+                }
+
+                ++$chains[$pairing['link']['level']];
+                foreach ($pairing['link']['pairs'] as $level => $count) {
+                    $pairs[$level] += $count;
+                }
             }
 
             if ($input->getOption('detail') === true) {
@@ -111,6 +125,24 @@ final class RiftboundDeckInteractionsCommand extends Command
             )),
         ));
 
+        // Le niveau de lien (14.1) ne porte que sur les clefs d'événement : une clef de zone n'a
+        // aucun sujet de déclenchement à confronter. Les deux comptes sont publiés ensemble parce
+        // qu'ils ne disent pas la même chose — une chaîne « pratique » peut n'avoir qu'une paire
+        // vivante sur six, et l'étiquette seule ne le dirait pas.
+        $io->writeln(sprintf(
+            "\nLien fournisseur → écouteur (clefs d'événement) : chaînes %s ; couples %s.\n"
+            . "<comment>nominal</comment> = une restriction DÉMONTRE l'absence de déclenchement ; "
+            . "<comment>indeterminate</comment> = l'artefact ne la représente pas (`unrecorded`).",
+            implode(' / ', array_map(
+                static fn (string $l): string => $l . ' ' . $chains[$l],
+                ChainLink::LEVELS,
+            )),
+            implode(' / ', array_map(
+                static fn (string $l): string => $l . ' ' . $pairs[$l],
+                ChainLink::LEVELS,
+            )),
+        ));
+
         return Command::SUCCESS;
     }
 
@@ -119,7 +151,8 @@ final class RiftboundDeckInteractionsCommand extends Command
      *                                    consumers: list<string>, ceiling: ?int,
      *                                    yield: array{gains: array<string, int>,
      *                                                  costs: array<string, int>,
-     *                                                  unpriced: array<string, int>}|null}>,
+     *                                                  unpriced: array<string, int>}|null,
+     *                                    link: array{level: string, pairs: array<string, int>}|null}>,
      *              selfPairings: list<array{key: string, cards: list<string>}>} $result
      */
     private function detail(SymfonyStyle $io, string $name, array $result): void
@@ -127,11 +160,12 @@ final class RiftboundDeckInteractionsCommand extends Command
         $io->section($name);
         foreach ($result['pairings'] as $pairing) {
             $io->writeln(sprintf(
-                '  %-30s %-6s %s  →  %s',
+                '  %-30s %-6s %-14s %s  →  %s',
                 $pairing['key'],
                 // Le plafond est affiché avec son signe « au plus » : un nombre nu se lirait
                 // comme un décompte de déclenchements, ce qu'il n'est pas.
                 $pairing['ceiling'] === null ? '' : '≤' . $pairing['ceiling'],
+                self::level($pairing['link']),
                 implode(', ', $pairing['providers']),
                 implode(', ', $pairing['consumers']),
             ));
@@ -145,6 +179,23 @@ final class RiftboundDeckInteractionsCommand extends Command
         foreach ($result['selfPairings'] as $pairing) {
             $io->writeln(sprintf('  %-30s <comment>self</comment>  %s', $pairing['key'], implode(', ', $pairing['cards'])));
         }
+    }
+
+    /**
+     * Le niveau de lien d'une ligne, avec le compte des couples qui le fondent.
+     *
+     * Vide hors des clefs d'événement — une colonne blanche dit « la question ne se pose pas »,
+     * là où `practical` affirmerait une compatibilité que rien n'a mesurée.
+     *
+     * @param array{level: string, pairs: array<string, int>}|null $link
+     */
+    private static function level(?array $link): string
+    {
+        if ($link === null) {
+            return '';
+        }
+
+        return sprintf('%s(%d/%d)', $link['level'], $link['pairs'][$link['level']], array_sum($link['pairs']));
     }
 
     /** @return list<Deck> */

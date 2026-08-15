@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\DeckAnalyse;
 
 use App\Plugin\Riftbound\Ast\Index\ChainCeiling;
+use App\Plugin\Riftbound\Ast\Index\ChainLink;
 use App\Plugin\Riftbound\Ast\Index\ChainYield;
 use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
 
@@ -27,6 +28,16 @@ use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
  * **Les cinq natures restent cinq colonnes.** Aucune somme, aucune moyenne, aucun score de
  * synergie : c'est le troisième interdit du dossier, et le seul chiffre agrégé produit ici est
  * un compte par nature.
+ *
+ * <a id="lien-pratique"></a>
+ * **Et depuis 14.1, un appariement dit à quel NIVEAU il lie ses deux bouts.** Partager une clef
+ * d'événement ne veut pas dire se déclencher l'un l'autre : `ChainLink` confronte ce que le
+ * fournisseur produit aux restrictions de l'écouteur (`TriggerNode.subject`) et rend `practical`,
+ * `nominal` ou `indeterminate` par paire. Le niveau **n'écarte rien** — un lien nominal reste
+ * publié, parce que du vocabulaire partagé est un signal de construction —, il empêche seulement
+ * de le lire comme un déclenchement. Le champ est `null` hors des clefs d'événement : une clef de
+ * zone ou de ressource n'a aucun déclenchement dont on puisse confronter le sujet, et lui coller
+ * `practical` par défaut inventerait une mesure.
  */
 final readonly class RiftboundDeckInteractions
 {
@@ -35,6 +46,7 @@ final readonly class RiftboundDeckInteractions
         private ChainCeiling $ceiling,
         private ChainYield $yield,
         private RiftboundCardAstReader $astReader,
+        private ChainLink $link,
     ) {
     }
 
@@ -47,7 +59,8 @@ final readonly class RiftboundDeckInteractions
      *     pairings: list<array{key: string, nature: ?string, providers: list<string>,
      *                            consumers: list<string>, ceiling: ?int,
      *                            yield: array{gains: array<string, int>, costs: array<string, int>,
-     *                                          unpriced: array<string, int>}|null}>,
+     *                                          unpriced: array<string, int>}|null,
+     *                            link: array{level: string, pairs: array<string, int>}|null}>,
      *     selfPairings: list<array{key: string, nature: ?string, cards: list<string>}>,
      *     byNature: array<string, int>,
      *     unindexed: list<string>,
@@ -98,6 +111,7 @@ final readonly class RiftboundDeckInteractions
                 'consumers' => $listed,
                 'ceiling' => $ceiling,
                 'yield' => $this->yieldFor($key, $listed, $ceiling),
+                'link' => $this->linkFor($key, $providers, $listed),
             ];
 
             if ($nature !== null) {
@@ -189,6 +203,56 @@ final readonly class RiftboundDeckInteractions
     }
 
     /**
+     * À quel **niveau** cet appariement lie ses deux bouts (14.1).
+     *
+     * Chaque couple (fournisseur, écouteur) est confronté séparément, et le résumé de la ligne est
+     * le **plus fort** des niveaux obtenus : une seule paire qui se déclenche suffit à faire de
+     * l'appariement une chaîne réelle, tandis qu'une ligne entièrement `nominal` est une ligne dont
+     * la mesure démontre qu'aucune de ses cartes n'en déclenche une autre. Les comptes par niveau
+     * voyagent à côté du résumé parce que « 1 pratique sur 6 » et « 6 sur 6 » ne se lisent pas
+     * pareil, et qu'aucun des deux ne se déduit de l'étiquette seule.
+     *
+     * `null` hors des clefs d'événement, pour la raison qui vaut déjà au plafond et au rendement :
+     * une clef de zone ou de ressource n'a pas de sujet de déclenchement à confronter, et rendre
+     * `practical` par défaut affirmerait une compatibilité que rien n'a mesurée.
+     *
+     * @param list<string> $providers
+     * @param list<string> $consumers
+     *
+     * @return array{level: string, pairs: array<string, int>}|null
+     */
+    private function linkFor(string $key, array $providers, array $consumers): ?array
+    {
+        if (!str_starts_with($key, 'event:')) {
+            return null;
+        }
+
+        $eventId = substr($key, \strlen('event:'));
+        $pairs = array_fill_keys(ChainLink::LEVELS, 0);
+        $level = ChainLink::NOMINAL;
+
+        foreach ($providers as $providerId) {
+            $provider = $this->astReader->read($providerId);
+            if ($provider === null) {
+                continue;
+            }
+
+            foreach ($consumers as $consumerId) {
+                $consumer = $this->astReader->read($consumerId);
+                if ($consumer === null) {
+                    continue;
+                }
+
+                $pair = $this->link->between($provider, $consumer, $eventId, $consumerId);
+                ++$pairs[$pair];
+                $level = $this->link->strongest($level, $pair);
+            }
+        }
+
+        return ['level' => $level, 'pairs' => $pairs];
+    }
+
+    /**
      * @param array<string, int> $into
      * @param array<string, int> $from
      *
@@ -213,7 +277,8 @@ final readonly class RiftboundDeckInteractions
      * @param list<array{key: string, nature: ?string, providers: list<string>,
      *                    consumers: list<string>, ceiling: ?int,
      *                    yield: array{gains: array<string, int>, costs: array<string, int>,
-     *                                  unpriced: array<string, int>}|null}> $pairings
+     *                                  unpriced: array<string, int>}|null,
+     *                    link: array{level: string, pairs: array<string, int>}|null}> $pairings
      *
      * @return list<string>
      */

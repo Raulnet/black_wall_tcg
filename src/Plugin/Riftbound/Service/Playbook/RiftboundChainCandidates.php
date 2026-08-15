@@ -104,6 +104,9 @@ final readonly class RiftboundChainCandidates
                 // en a retiré ces cartes de la liste des consommateurs, ce que le réintersecter
                 // ici ne saurait pas reproduire (`ChainCandidate` #auto).
                 selfPaired: $selfPaired[$pairing['key']] ?? [],
+                // Même contrat : la confrontation de 14.1 a lieu dans l'inventaire, qui tient les
+                // artefacts des deux bouts. La refaire ici la referait autrement.
+                link: $pairing['link'],
             );
         }
 

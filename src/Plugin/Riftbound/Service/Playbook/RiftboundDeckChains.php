@@ -198,6 +198,10 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
             // Le bloc du plan recopie la ligne retenue : la marque « fournit et consomme » y arrive
             // donc sans un second chemin, et ne peut pas dire autre chose que la table.
             'selfPaired' => $carried['selfPaired'] ?? [],
+            // Et le niveau de lien avec elle, pour la même raison — c'est ici qu'il compte le plus :
+            // un plan qui suit une chaîne que la mesure démontre inerte est un écart à instruire,
+            // pas un détail de ligne. `Kai'Sa` est dans ce cas au 2026-08-16.
+            'link' => $carried['link'] ?? null,
         ], null];
     }
 
@@ -247,6 +251,10 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
             'consumerCopies' => $candidate->consumerCopies,
             'bottleneckCopies' => $candidate->bottleneckCopies(),
             'ceiling' => $candidate->ceiling,
+            // Le niveau de lien de 14.1, recopié tel quel : l'écran distingue une chaîne dont les
+            // cartes se déclenchent d'une qui ne partage qu'un mot, et il ne le recalcule pas —
+            // c'est la mesure qui sait confronter deux artefacts, pas le navigateur.
+            'link' => $candidate->link,
             'unplannableReason' => $candidate->unplannableReason(),
             'providers' => $this->cards($candidate->providers, $names, $candidate),
             'consumers' => $this->cards($candidate->consumers, $names, $candidate),
