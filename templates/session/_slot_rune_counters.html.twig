@@ -1,0 +1,53 @@
+{#
+    Les trois compteurs de la rangée des runes — épuisées, recyclées, tri par domaine.
+
+    **Une case de la rangée, et plus un enfant de la zone des runes** (décision de Raulnet,
+    2026-08-16). Ils vivaient DANS `_slot_runes`, ce qui les faisait lire comme une partie de la
+    zone alors qu'ils n'y résident pas : ce ne sont ni des cartes ni un contenu de zone, mais une
+    lecture DE la zone — au même rang structurel que la case Legend, une piste au-dessus. La
+    rangée porte donc quatre cases là où elle en portait trois, et cette colonne-ci tombe
+    exactement sous (ou sur) la Legend, `rb-bd-runes.css` disant pourquoi la grille s'y prête.
+
+    Rien du CONTENU ne change en descendant d'un cran : mêmes `data-*`, mêmes classes, mêmes
+    crochets. `session-play.js` les atteint tous par attribut depuis `#board` — aucun sélecteur
+    ne décrivait l'imbrication — donc le déplacement ne touche pas une ligne de JS.
+
+    Les trois éléments, dans l'ordre :
+
+    1. les runes COUCHÉES sur le total (414, 415.1.a) — pas le Rune Pool, qui est de l'Energy
+       et du Power (166.2) et vit dans `.rb-bd__res` ;
+    2. les runes RECYCLÉES depuis le début de la partie (416). Il vaut 0 tant qu'aucun effet
+       ne recycle — voir `Boardgame::$recycledRunes`, qui dit pourquoi le compter maintenant ;
+    3. le tri par domaine, un geste de LECTURE : il ne réordonne que l'affichage, jamais la
+       zone, dont l'ordre est celui du channel (430.1).
+#}
+<div class="rb-runes__aside" data-rune-counters="{{ side }}">
+    <span class="rb-runes__stat" data-runes-exhausted="{{ side }}">
+        <span class="rb-runes__n">0/0</span>
+        <span class="rb-runes__l">exhausted</span>
+    </span>
+    {#
+        Un compte PAR DOMAINE, et non un total : 103.1.b.2 fait de l'identité de domaine
+        du deck celle de son Champion Legend, et 103.3.a.1 y soumet tout le Rune Deck —
+        un deck en porte le plus souvent deux, et « trois runes recyclées » répond alors
+        à une question que personne ne pose. C'est *lequel* qui change ce qu'on peut payer.
+
+        Le symbole vient du sprite inliné par `base.html.twig`, comme les badges de
+        `card/_domains.html.twig` : même tracé, même règle (§2.4 — le symbole porte
+        l'information, la couleur la renforce). Il est rempli par le JS, qui reçoit les
+        domaines dans la projection.
+    #}
+    <span class="rb-runes__stat" data-runes-recycled="{{ side }}">
+        <span class="rb-runes__pair" data-pair></span>
+        <span class="rb-runes__l">recyclées</span>
+    </span>
+    {#
+        Un vrai `<button>` : il est atteignable au clavier et annonce son état. `aria-label`
+        est réécrit par le JS à chaque bascule — une flèche seule ne se lit pas à voix haute.
+    #}
+    <button type="button" class="rb-runes__sort" data-runes-sort="{{ side }}"
+            aria-label="Trier les runes par domaine">
+        <span class="rb-runes__l">domaine</span>
+        <span class="rb-runes__dir" data-dir>—</span>
+    </button>
+</div>

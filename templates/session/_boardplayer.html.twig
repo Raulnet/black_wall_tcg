@@ -38,14 +38,33 @@
 
     {% for row in rows %}
     {% if row == 'lv1' %}
-    {# ---- niveau 1 : trash · runes * · deck runes ---------------------------- #}
+    {#
+        ---- niveau 1 : deck runes · compteurs · runes * · trash ----------------
+
+        QUATRE cases depuis le 2026-08-16 (Raulnet), et non trois : les compteurs de runes
+        étaient un enfant de la case des runes, ils en sont sortis pour devenir une case à
+        eux — au même rang structurel que la Legend, une rangée plus loin.
+
+        Ce n'est pas qu'une ressemblance : la rangée a désormais **le même gabarit de
+        colonnes que le niveau 2**, donc la colonne des compteurs tombe exactement sur celle
+        de la Legend (`rb-bd-runes.css`). Elle visait déjà cette largeur par un `--bd-card-w`
+        écrit à la main dans son composant ; elle l'obtient maintenant de la grille, ce qui
+        la rend vraie plutôt qu'approchée.
+
+        L'inversion des colonnes vaut ici comme partout ailleurs (voir l'en-tête) : le bord
+        EXTÉRIEUR du joueur ouvre la rangée, et les compteurs suivent le deck de runes des
+        deux côtés — la seule symétrie qui manquait avant cette tranche, l'ancienne colonne
+        étant collée à gauche dans les deux moitiés.
+    #}
     <div class="rb-bp__row rb-bp__row--lv1">
         {% if top %}
             {{ include('session/_slot_pile.html.twig', { side: side, pile: 'trash', label: 'Trash' }) }}
             {{ include('session/_slot_runes.html.twig', { side: side }) }}
+            {{ include('session/_slot_rune_counters.html.twig', { side: side }) }}
             {{ include('session/_slot_pile.html.twig', { side: side, pile: 'rune-deck', label: 'Deck runes' }) }}
         {% else %}
             {{ include('session/_slot_pile.html.twig', { side: side, pile: 'rune-deck', label: 'Deck runes' }) }}
+            {{ include('session/_slot_rune_counters.html.twig', { side: side }) }}
             {{ include('session/_slot_runes.html.twig', { side: side }) }}
             {{ include('session/_slot_pile.html.twig', { side: side, pile: 'trash', label: 'Trash' }) }}
         {% endif %}

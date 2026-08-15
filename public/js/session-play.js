@@ -1404,9 +1404,14 @@ function layout(host) {
 }
 
 /* ---- Les runes et leur colonne de lecture ---------------------------------
- * Trois choses au bord gauche de la case : les runes couchées sur le total
- * (415.1.a), les runes recyclées de ce tour (416 — le compteur expire avec le tour), et le
- * tri par domaine.
+ * Trois choses dans la case voisine de celle des runes (`_slot_rune_counters`, sortie de la
+ * zone le 2026-08-16) : les runes couchées sur le total (415.1.a), les runes recyclées de ce
+ * tour (416 — le compteur expire avec le tour), et le tri par domaine.
+ *
+ * **Aucune ligne de CODE n'a bougé pour ce déplacement** — ce commentaire-ci l'a fait, et rien
+ * d'autre. C'est le renseignement à en garder : tout est atteint ici par `data-*` depuis
+ * `#board`, jamais par une imbrication, et les gestes de plateau sont eux-mêmes délégués sur
+ * `#board` (`bindBoardGestures`) — donc l'icône de domaine reste cliquable où qu'on la range.
  *
  * **Le tri est un geste de LECTURE, jamais un ordre de jeu.** Il ne réordonne que le DOM :
  * l'ordre de la zone reste celui du channel (430.1), il vit dans le snapshot et personne ici

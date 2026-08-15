@@ -11,6 +11,7 @@ use App\Core\Session\Entity\SessionStatus;
 use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * `/sessions/{id}` — le **shell** de la vue de partie.
@@ -193,6 +194,73 @@ final class SessionPlayPageTest extends WebTestCase
         );
     }
 
+    /**
+     * La rangée des runes porte QUATRE cases, et les compteurs en sont une (Raulnet, 2026-08-16).
+     *
+     * L'énoncé est « un deck de runes, une div de compteurs, la zone des runes » : les trois
+     * compteurs ne vivent plus DANS la zone mais à côté d'elle, au même rang structurel que la
+     * case Legend une rangée plus loin. Ce test tient l'ordre du document et pas seulement la
+     * présence, pour la raison qui fait déjà tenir l'ordre des pistes du cadre : `.rb-bp__row--lv1`
+     * n'a aucune règle de placement explicite, donc chaque enfant prend la piste suivante dans
+     * l'ordre du balisage — un include déplacé dans le gabarit réordonnerait la rangée **en
+     * silence**, sans qu'une ligne de CSS ni de JS ne change.
+     *
+     * **Les deux moitiés, et l'ordre inversé** : c'est la rotation de 180° du plateau, la loi de
+     * `_boardplayer.html.twig`. Un test qui n'éprouverait qu'un siège laisserait la moitié haute
+     * dériver, et c'est précisément la moitié où l'ancienne colonne était du mauvais côté.
+     */
+    public function test_the_rune_row_carries_the_counters_as_a_slot_of_its_own(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', sprintf('/sessions/%d', $this->game()));
+
+        self::assertResponseIsSuccessful();
+
+        self::assertSame(
+            ['rune-deck', 'counters', 'runes', 'trash'],
+            $this->runeRow($crawler, 'p1'),
+            'moitié basse : le bord extérieur du joueur ouvre la rangée, les compteurs suivent '
+            . 'le deck de runes',
+        );
+        self::assertSame(
+            ['trash', 'runes', 'counters', 'rune-deck'],
+            $this->runeRow($crawler, 'p2'),
+            'moitié haute : le miroir exact, rotation de 180° du plateau',
+        );
+    }
+
+    /**
+     * Et ils sont DEHORS, ce qui est la moitié de la demande que la présence ne prouve pas.
+     *
+     * Une case de plus dans la rangée serait satisfaite par des compteurs restés imbriqués dans
+     * la zone ; l'absence sous `.rb-bd__slot--runes` est la seule assertion qui dise « sortis ».
+     * Les trois crochets `data-*` sont éprouvés un par un parce que `session-play.js` les atteint
+     * un par un, depuis `#board` et jamais par une imbrication — c'est ce qui a permis au
+     * déplacement de ne toucher aucune ligne de ce module.
+     */
+    public function test_the_three_counters_left_the_rune_zone_with_their_hooks_intact(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', sprintf('/sessions/%d', $this->game()));
+
+        self::assertResponseIsSuccessful();
+
+        foreach (['p1', 'p2'] as $side) {
+            foreach (['runes-exhausted', 'runes-recycled', 'runes-sort'] as $hook) {
+                self::assertSelectorExists(
+                    sprintf('[data-rune-counters="%s"] [data-%s="%s"]', $side, $hook, $side),
+                );
+                self::assertSelectorNotExists(
+                    sprintf('.rb-bd__slot--runes [data-%s="%s"]', $hook, $side),
+                    'un compteur resté dans la case des runes n’en est pas sorti',
+                );
+            }
+
+            // La zone, elle, ne porte plus que ce qui y RÉSIDE — des cartes.
+            self::assertSelectorExists(sprintf('.rb-bd__slot--runes [data-runes="%s"]', $side));
+        }
+    }
+
     /** Le composant est neuf : sa feuille est chargée par la seule vue qui en a l'usage. */
     public function test_the_view_loads_the_tool_column_stylesheet(): void
     {
@@ -201,6 +269,33 @@ final class SessionPlayPageTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('link[href="/css/rb-bd-tools.css"]');
+    }
+
+    /**
+     * Les cases du niveau 1 d'un siège, dans l'ordre du document, nommées par ce qu'elles sont.
+     *
+     * Chaque case est reconnue par le crochet que le JS lui-même utilise — `data-pile`,
+     * `data-rune-counters`, `data-runes` — et jamais par sa classe : une classe est du rendu,
+     * un crochet est le contrat. La zone des runes est nommée par le flux qu'elle CONTIENT,
+     * puisque c'est là que `data-runes` est posé. Une case qu'aucun des trois ne nomme ressort
+     * en `?`, ce qui fait échouer la comparaison plutôt que de la laisser passer en silence.
+     *
+     * @return list<string>
+     */
+    private function runeRow(Crawler $crawler, string $side): array
+    {
+        return $crawler->filter(sprintf('[data-seat="%s"] .rb-bp__row--lv1 > *', $side))
+            ->each(static function (Crawler $node): string {
+                if ($node->attr('data-rune-counters') !== null) {
+                    return 'counters';
+                }
+
+                if ($node->filter('[data-runes]')->count() > 0) {
+                    return 'runes';
+                }
+
+                return $node->attr('data-pile') ?? '?';
+            });
     }
 
     private function game(): int

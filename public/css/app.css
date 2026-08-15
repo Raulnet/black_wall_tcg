@@ -589,6 +589,16 @@ body.is-chrome-hidden .rb-play-chrome {
    tireté pour dire qu'elle est vide. */
 .rb-bp.is-turn .rb-bd__slot { border-color: var(--rb-turn-tint); }
 
+/* Les compteurs de runes sont une CASE de la rangée depuis le 2026-08-16
+   (`_slot_rune_counters`) et non plus un enfant de celle des runes — or ils ne
+   sont pas un `.rb-bd__slot`, puisqu'ils ne contiennent aucune carte. Sans cette
+   ligne, la teinte du tour couvrirait trois cases sur quatre et la rangée se
+   lirait comme à moitié active : c'est un invariant que le déplacement aurait
+   perdu en silence, pas une décoration de plus. La règle est ici et non dans
+   `rb-bd-runes.css` parce que `--rb-turn-tint` est le mécanisme de CE bloc. */
+.rb-bp.is-turn .rb-runes__stat,
+.rb-bp.is-turn .rb-runes__sort { border-color: var(--rb-turn-tint); }
+
 .rb-bp--top.is-turn    { --rb-turn-tint: var(--rb-info); }
 .rb-bp--bottom.is-turn { --rb-turn-tint: var(--rb-accent); }
 

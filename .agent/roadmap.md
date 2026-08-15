@@ -1077,6 +1077,40 @@ chose et se lirait comme un état.
       (28 px à `--bd-h: 900`). L'alternative — poser la colonne hors du cadre — aurait décentré le
       plateau et cassé le seul invariant du composant.
 
+      <a id="rangee-runes"></a>
+      **La STRUCTURE de la rangée des runes est une décision de Raulnet (2026-08-16), et elle est à
+      remonter avec le reste.** Les trois compteurs — épuisées, recyclées, tri par domaine —
+      vivaient DANS la case des runes ; ils en sont sortis pour devenir une case à eux, au même
+      rang structurel que la Legend une rangée plus loin. La rangée de niveau 1 est donc
+      `deck de runes | compteurs | runes * | trash` en bas, et son miroir en haut.
+      Le thème ne prévoit rien de tout ça : sa `.rb-bp__row--lv1` a **trois** colonnes et son seul
+      compteur pour cette case est `.rb-bd__pool`, une pastille absolue au bord extérieur. Le
+      gabarit à quatre colonnes vit donc dans `rb-bd-runes.css`, pour la raison qui met celui de la
+      colonne d'outils dans `rb-bd-tools.css` — une quatrième piste posée dans `app.css` se lirait
+      comme un trou sur toute rangée à trois enfants rendue ailleurs.
+
+      Trois choses trouvées en le faisant, dont deux qui ne se devinaient pas :
+
+      - **le gabarit obtenu est celui du niveau 2, mot pour mot**, donc la colonne des compteurs
+        tombe exactement sur la case Legend. Elle visait déjà cette largeur (`--bd-card-w` écrit à
+        la main « donc celle de la case Legend au-dessus ») ; la grille la lui donne, ce qui rend
+        l'alignement structurel au lieu d'approché ;
+      - **la moitié haute était asymétrique et personne ne l'avait vu** : l'ancienne colonne était
+        collée à gauche des deux côtés, alors que tout le reste de la rangée s'inverse. Le thème
+        disait pourtant où elle allait — `.rb-bd__pool` est à droite en haut et à gauche en bas,
+        exactement le côté que la case occupe désormais. Les runes se lisent donc de droite à
+        gauche dans la moitié haute (`justify-content` inversé), ce qui est la rotation de 180° et
+        non un changement de sens de lecture ;
+      - **la teinte du tour a dû être étendue à la main** (`app.css`) : elle s'accroche à
+        `.rb-bd__slot`, et les compteurs n'en sont pas un — ils ne contiennent aucune carte. Sans
+        cette ligne, la rangée se serait teintée aux trois quarts, et c'est un invariant que le
+        déplacement aurait perdu en silence.
+
+      **Aucune ligne de CODE de `session-play.js` n'a bougé** (son commentaire, si), et c'est la
+      troisième fois que la même discipline paie : tout y est atteint par `data-*` depuis
+      `#board`, et les gestes de plateau y sont délégués — donc l'icône de domaine reste
+      cliquable où qu'on la range.
+
       **Le plateau entier atténué n'est pas le défaut que cette entrée craignait**, et la task-12 a
       rendu le cas plus rare encore. La fenêtre de Reactions offre désormais les **deux** gestes de
       la 338.1, donc une carte `[Reaction]` payable arrive avec son `instanceId` et se marque **sans

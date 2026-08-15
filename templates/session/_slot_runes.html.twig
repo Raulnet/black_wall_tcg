@@ -1,5 +1,5 @@
 {#
-    Les runes en jeu, et la colonne de lecture qui les accompagne.
+    Les runes en jeu.
 
     ATTENTION — ce n'est pas une zone du règlement. 107.1.c : « Permanents **and Runes**
     controlled by a player reside in that player's **Base** ». Cette case et `_slot_base`
@@ -14,51 +14,17 @@
     c'est le **plugin** qui sait ce qu'est une rune, jamais le JavaScript, qui se contente de
     rendre deux listes qu'on lui donne.
 
-    Les runes se lisent de GAUCHE à droite, contrairement aux autres flux qui partent du bord
-    extérieur du joueur : elles sont adossées à la colonne ci-dessous, qui les compte.
+    **La case ne porte plus que la zone** (Raulnet, 2026-08-16) : les trois compteurs qui y
+    vivaient sont devenus une case de la rangée (`_slot_rune_counters`), au même rang que la
+    Legend une piste au-dessus. Ce qui reste ici est ce qui RÉSIDE — des cartes —, ce qui est
+    aussi ce que toutes les autres cases du plateau contiennent.
 
-    Trois éléments dans cette colonne, à la largeur d'un porte-carte :
-
-    1. les runes COUCHÉES sur le total (414, 415.1.a) — pas le Rune Pool, qui est de l'Energy
-       et du Power (166.2) et vit dans `.rb-bd__res` ;
-    2. les runes RECYCLÉES depuis le début de la partie (416). Il vaut 0 tant qu'aucun effet
-       ne recycle — voir `Boardgame::$recycledRunes`, qui dit pourquoi le compter maintenant ;
-    3. le tri par domaine, un geste de LECTURE : il ne réordonne que l'affichage, jamais la
-       zone, dont l'ordre est celui du channel (430.1).
+    Les runes restent adossées à cette colonne de compteurs, qui est leur voisine dans la
+    rangée : `rb-bd-runes.css` dit de quel côté selon la moitié du plateau, la rotation de 180°
+    ayant changé de main l'endroit où elle se trouve.
 #}
 <div class="rb-bd__slot rb-bd__slot--flex rb-bd__slot--runes" data-gab="*">
     <span class="rb-bd__tag">Runes</span>
-
-    <div class="rb-runes__aside">
-        <span class="rb-runes__stat" data-runes-exhausted="{{ side }}">
-            <span class="rb-runes__n">0/0</span>
-            <span class="rb-runes__l">exhausted</span>
-        </span>
-        {#
-            Un compte PAR DOMAINE, et non un total : 103.1.b.2 fait de l'identité de domaine
-            du deck celle de son Champion Legend, et 103.3.a.1 y soumet tout le Rune Deck —
-            un deck en porte le plus souvent deux, et « trois runes recyclées » répond alors
-            à une question que personne ne pose. C'est *lequel* qui change ce qu'on peut payer.
-
-            Le symbole vient du sprite inliné par `base.html.twig`, comme les badges de
-            `card/_domains.html.twig` : même tracé, même règle (§2.4 — le symbole porte
-            l'information, la couleur la renforce). Il est rempli par le JS, qui reçoit les
-            domaines dans la projection.
-        #}
-        <span class="rb-runes__stat" data-runes-recycled="{{ side }}">
-            <span class="rb-runes__pair" data-pair></span>
-            <span class="rb-runes__l">recyclées</span>
-        </span>
-        {#
-            Un vrai `<button>` : il est atteignable au clavier et annonce son état. `aria-label`
-            est réécrit par le JS à chaque bascule — une flèche seule ne se lit pas à voix haute.
-        #}
-        <button type="button" class="rb-runes__sort" data-runes-sort="{{ side }}"
-                aria-label="Trier les runes par domaine">
-            <span class="rb-runes__l">domaine</span>
-            <span class="rb-runes__dir" data-dir>—</span>
-        </button>
-    </div>
 
     <div class="rb-bd__flow rb-bd__runes" data-flow data-runes="{{ side }}"></div>
 </div>

@@ -10,28 +10,67 @@
  * `theme-neon-rift.css`, qui se resynchronise et perdrait tout ce qu'on y
  * écrirait.
  *
- * **La largeur est celle d'un porte-carte** (`--bd-card-w`), donc celle de la
- * case Legend au-dessus : la colonne s'aligne sur la grille du plateau au lieu
- * d'inventer une mesure à elle, et suit toute variation de `--bd-h` sans qu'on
- * y revienne.
+ * **C'est une CASE de la rangée depuis le 2026-08-16** (décision de Raulnet), et
+ * plus un enfant de la case des runes. Elle avait toujours visé la largeur d'un
+ * porte-carte « donc celle de la case Legend au-dessus » ; elle l'obtient
+ * maintenant de la grille elle-même, ce qui aligne la colonne sur la Legend au
+ * lieu de la faire lui ressembler — voir le gabarit ci-dessous.
  *
  * Aucune couleur littérale : uniquement les tokens `--rb-*`.
  * ========================================================================== */
 
-/* Les runes se lisent de GAUCHE à droite, dans les deux moitiés du plateau.
-   Le thème fait partir tout flux du bord EXTÉRIEUR du joueur (`flex-start` en
-   haut, `flex-end` en bas) : c'est juste pour la Base, qui n'a rien à sa
-   gauche, et faux ici, où les cartes se décolleraient de la colonne qui les
-   compte. Seul `justify-content` est redéfini — le reste du flux (chevauchement
-   au débordement, pas négatif) continue de suivre le thème. */
-.rb-bp--top .rb-bd__runes,
+/* ---- Le gabarit de la rangée --------------------------------------------
+ * La SEULE règle de ce fichier qui touche à une déclaration du thème, et elle
+ * est ici plutôt que dans `app.css` pour la raison qui y met déjà celle de
+ * `rb-bd-tools.css` : `.rb-bp__row--lv1` à quatre colonnes n'est vrai que de la
+ * vue de partie, et la poser dans `app.css` donnerait une quatrième case à tout
+ * plateau rendu ailleurs — sur une rangée qui n'aurait que trois enfants, la
+ * piste surnuméraire se lirait comme un trou.
+ *
+ * Le thème écrit `var(--bd-card-w) 1fr var(--bd-card-w)` : trois cases, la zone
+ * des runes au milieu. La colonne des compteurs en fait une quatrième, et le
+ * gabarit devient **celui du niveau 2**, aux deux moitiés — mot pour mot, donc
+ * la colonne tombe exactement sur la case Legend. C'est ce qui rend
+ * l'alignement structurel et non approché.
+ *
+ * Deux règles et pas une : l'ordre s'inverse entre les sièges (rotation de
+ * 180°, voir `_boardplayer.html.twig`), donc la piste flexible n'est pas au
+ * même rang des deux côtés. */
+.rb-bp--top .rb-bp__row--lv1 {
+    grid-template-columns: var(--bd-card-w) 1fr var(--bd-card-w) var(--bd-card-w);
+}
+
+.rb-bp--bottom .rb-bp__row--lv1 {
+    grid-template-columns: var(--bd-card-w) var(--bd-card-w) 1fr var(--bd-card-w);
+}
+
+/* Les runes restent ADOSSÉES à la colonne qui les compte, et c'est toujours la
+   raison de cette redéfinition — mais les deux moitiés ne répondent plus la
+   même chose depuis que la colonne est une case de la rangée. Le thème fait
+   partir tout flux du bord EXTÉRIEUR du joueur (`flex-start` en haut,
+   `flex-end` en bas) : juste pour la Base, qui n'a rien à sa gauche, et faux
+   ici, où les cartes se décolleraient des compteurs. Ceux-ci suivent le deck de
+   runes, donc ils sont à DROITE de la zone dans la moitié haute et à sa gauche
+   dans la basse — les deux valeurs du thème, inversées. Seul `justify-content`
+   est redéfini ; le reste du flux (chevauchement au débordement, pas négatif)
+   continue de le suivre. */
+.rb-bp--top .rb-bd__runes {
+    justify-content: flex-end;
+}
+
 .rb-bp--bottom .rb-bd__runes {
     justify-content: flex-start;
 }
 
 /* Le thème réservait à droite (ou à gauche) la place de `.rb-bd__pool`, qui
-   était en `position: absolute`. La colonne est dans le FLUX et prend sa place
-   elle-même : ce rembourrage laisserait un trou au bord opposé. */
+   était en `position: absolute` DANS cette case. Les compteurs sont une case
+   voisine et prennent leur place dans la grille : ce rembourrage ne réserverait
+   plus rien, il laisserait un trou aux deux bords.
+
+   À noter, parce que ça a été trouvé en déplaçant la colonne : le thème pose
+   ce compteur à DROITE en haut et à gauche en bas (`.rb-bd__pool`), c'est-à-dire
+   exactement le côté où les compteurs se trouvent maintenant dans chaque
+   moitié. L'ancienne colonne, elle, était à gauche des deux côtés. */
 .rb-bp--top .rb-bd__slot--runes .rb-bd__runes,
 .rb-bp--bottom .rb-bd__slot--runes .rb-bd__runes {
     padding-inline: 0;
@@ -67,15 +106,12 @@
 /* ---- La colonne ---------------------------------------------------------- */
 
 .rb-runes__aside {
-    /* `flex: 0 0 auto` et non `1 1` : la colonne ne se comprime pas quand la
-       ligne de runes déborde — c'est le flux qui répond au débordement, en
-       empilant ses cartes, et une colonne qui rétrécirait rendrait ses
-       compteurs illisibles au moment précis où ils comptent le plus. */
-    flex: 0 0 var(--bd-card-w);
-    width: var(--bd-card-w);
-    align-self: stretch;
-    z-index: 1;
-
+    /* Plus aucune dimension écrite ici : la piste `--bd-card-w` du gabarit
+       ci-dessus la donne. C'est ce que le déplacement a rendu vrai — la colonne
+       ne se comprime toujours pas quand la ligne de runes déborde (une piste de
+       grille ignore ce qui se passe dans la piste voisine), là où le `flex: 0 0`
+       qu'elle portait avant était la façon de le demander depuis l'intérieur de
+       la case. */
     display: grid;
     grid-template-rows: repeat(3, 1fr);
     gap: calc(var(--bd-h) * 2 / 900);
