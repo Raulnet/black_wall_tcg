@@ -266,13 +266,17 @@ php bin/console riftbound:mulligan:oracle --deck1=… --deck2=… --mulligan1=ke
 # Fichiers SUIVIS dans git, même raisonnement que `resources/deck-baseline/` : ce qui compte est
 # qu'ils bougent quand l'étude bouge. Deux passages ne produisent aucun diff — `derivedAt` date le
 # CONTENU et non le passage, sans quoi un fichier suivi bougerait tous les jours pour rien.
-# IL REFUSE PLUS SOUVENT QU'IL N'ÉCRIT, et c'est le contrat : 6 decks sur 34 ont un playbook (ceux
-# qui ne portent qu'UNE chaîne), 2 n'ont aucune chaîne, 26 sont refusés parce que « laquelle un deck
-# joue » doit se MESURER — choisir « la chaîne au plus haut plafond » serait un verdict. Le refus
-# nomme les candidats ; `--candidates` publie la comparaison chiffrée sans classer aucune colonne.
-# Deux motifs écartent une chaîne, tous deux mesurés : une extrémité qu'aucune main ne peut tirer
-# (le critère mulliganerait à l'infini après elle), et deux extrémités qui sont la même carte (le
-# KPI refuse de la chiffrer, et le critère y mesurerait la présence d'UNE carte).
+# QUELLE chaîne un deck joue est MESURÉ, jamais choisi : les candidates sont bornées à la nature
+# `trigger_enabling` (ce que l'étude appelle une chaîne — les clefs de zone/ressource sont des
+# appariements de COÛT), la retenue est celle au plus haut plafond, et l'égalité se départage par la
+# probabilité d'assemblage. 25 decks sur 34 ont un playbook ; les 9 autres n'ont aucune chaîne et
+# n'en obtiennent pas — un aveu, pas un plan par défaut. Un ex æquo sur les DEUX mesures reste un
+# refus bruyant (aucun deck n'y tombe). `--candidates` publie la comparaison sans classer de colonne.
+# Trois motifs écartent une chaîne, tous mesurés : une nature qui n'est pas un déclenchement, une
+# extrémité qu'aucune main ne peut tirer (le critère mulliganerait à l'infini après elle), et deux
+# extrémités qui sont la même carte (le KPI refuse de la chiffrer).
+# IL RETIRE AUSSI CE QU'IL NE DÉRIVE PLUS : un playbook qui survit à sa dérivation se lit comme un
+# plan courant, et le loader ne saurait pas faire la différence.
 php bin/console riftbound:playbook:derive
 php bin/console riftbound:playbook:derive --candidates          # de quoi trancher, jamais le verdict
 php bin/console riftbound:playbook:derive --deck="Zed Lex 1" --dry-run

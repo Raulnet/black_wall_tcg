@@ -1,0 +1,73 @@
+{
+    "formatVersion": 1,
+    "deck": "Lux Infinite Combo",
+    "archetype": "underived",
+    "entries": [
+        {
+            "name": "event:permanent_killed",
+            "against": null,
+            "onThePlay": null,
+            "criterion": "chain_distance:event:permanent_killed:d0",
+            "combos": [],
+            "chains": [
+                "event:permanent_killed"
+            ]
+        }
+    ],
+    "derivedFrom": {
+        "derivedAt": "2026-08-15",
+        "deriver": "riftbound:playbook:derive",
+        "list": {
+            "slug": "lux_infinite_combo",
+            "fingerprint": "sha256:470c2fea5b78674d7aa4f63b4f7228e4f0e0f6124f406a58d1c7a1180022a644"
+        },
+        "values": {
+            "archetype": {
+                "measure": "none",
+                "derivation": "Aveu : cette dérivation ne fonde aucun archétype. L'axe réel viendra de l'étude qui sait le fonder (DeckProfile / CardKnowledge)."
+            },
+            "entries[0].name": {
+                "measure": "interaction-index:pairing-key",
+                "derivation": "La clef que l'index inversé de l'étape 12 écrit pour cet appariement — le nom EST l'identité de la chaîne, rien n'est inventé."
+            },
+            "entries[0].chains[0]": {
+                "measure": "interaction-index:chain-ceiling",
+                "derivation": "Chaîne retenue par le PLAFOND de l'étape 12 — combien de fois son événement peut survenir au plus avec les fournisseurs de ce deck — départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Candidates bornées à la nature trigger_enabling, qui est ce que les étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15).",
+                "nature": "trigger_enabling",
+                "providers": [
+                    "ogn-209-298",
+                    "ogn-212-298",
+                    "unl-173-219",
+                    "unl-180-219"
+                ],
+                "consumers": [
+                    "ogn-096-298",
+                    "ogn-110-298",
+                    "ogn-216-298"
+                ],
+                "ceiling": 4,
+                "contestedBy": 2,
+                "tieBrokenByAssembly": false
+            },
+            "entries[0].criterion": {
+                "measure": "kpi-6:combo-probability",
+                "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
+                "criterion": "chain_distance:event:permanent_killed:d0",
+                "assemblyAtOpening": 0.337272,
+                "bottleneckCopies": 7
+            },
+            "entries[0].combos": {
+                "measure": "none",
+                "derivation": "La v1 dérive une chaîne, jamais une combo : le critère de combo a son propre KPI et son propre plan."
+            },
+            "entries[0].against": {
+                "measure": "none",
+                "derivation": "Le plan adverse n'est pas connaissable — son main deck reste privé, et lire son playbook serait regarder sa liste."
+            },
+            "entries[0].onThePlay": {
+                "measure": "roadmap:etape-10-trouve",
+                "derivation": "Le critère de chaîne est aveugle au côté : il ignore les ressources, donc il rend le même nombre en premier et en second. Une entrée par côté publierait deux fois le même plan."
+            }
+        }
+    }
+}

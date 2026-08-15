@@ -15,7 +15,7 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-14",
+        "derivedAt": "2026-08-15",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "lee_sin_champion_deck",
@@ -31,8 +31,8 @@
                 "derivation": "La clef que l'index inversé de l'étape 12 écrit pour cet appariement — le nom EST l'identité de la chaîne, rien n'est inventé."
             },
             "entries[0].chains[0]": {
-                "measure": "interaction-index:pairing",
-                "derivation": "RiftboundDeckInteractions::derive — appariement par lookup, aucune carte comparée à une autre (étape 12).",
+                "measure": "interaction-index:chain-ceiling",
+                "derivation": "Chaîne retenue par le PLAFOND de l'étape 12 — combien de fois son événement peut survenir au plus avec les fournisseurs de ce deck — départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Candidates bornées à la nature trigger_enabling, qui est ce que les étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15).",
                 "nature": "trigger_enabling",
                 "providers": [
                     "ogn-053-298",
@@ -44,7 +44,8 @@
                     "ogn-152-298"
                 ],
                 "ceiling": 4,
-                "sole": true
+                "contestedBy": 1,
+                "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {
                 "measure": "kpi-6:combo-probability",

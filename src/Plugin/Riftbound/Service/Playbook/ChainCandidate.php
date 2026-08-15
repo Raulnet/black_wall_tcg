@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\Playbook;
 
+use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
+
 /**
  * Une chaîne qu'un deck porte, **avec ce qui permettrait de la comparer aux autres** — et rien
  * qui les compare.
@@ -138,15 +140,47 @@ final readonly class ChainCandidate
     }
 
     /**
+     * <a id="nature"></a>
+     * Cet appariement est-il une **chaîne** au sens des étapes 10 et 12 ?
+     *
+     * **Tranché par Raulnet le 2026-08-15, sur la comparaison chiffrée du corpus.** Une chaîne est
+     * un appariement `trigger_enabling` — une carte produit un événement, une autre s'y déclenche,
+     * ce qui est la forme que l'[étape 12](roadmap.md#etape-12-mecanisme) décrit et que
+     * l'[étape 10](roadmap.md#etape-10-criteres) a mesurée. Les clefs `zone:` et `resource:` sont
+     * `cost_enabling` : deux cartes qui touchent la même zone ou la même ressource, ce qui est un
+     * fait réel mais pas un plan.
+     *
+     * **Ce que le bornage a corrigé, et c'est ce qui l'a fait choisir** : `zone:self:hand` gagnait
+     * la colonne « assemblage » sur plusieurs decks parce que ses deux bouts sont nombreux, donc le
+     * critère le plus large l'emportait sur le plus caractéristique. Sur `Zed Lex 1` il désignait
+     * `zone:self:hand` là où l'étape 10 a étudié `event:move_completed`.
+     *
+     * Conséquence assumée : **9 decks du corpus n'ont plus aucune chaîne** et n'obtiennent donc pas
+     * de playbook — un aveu nommé, pas un plan par défaut.
+     */
+    public function isATriggerChain(): bool
+    {
+        return $this->nature === InteractionIndex::TRIGGER_ENABLING;
+    }
+
+    /**
      * Pourquoi cette chaîne ne peut pas fonder un plan de mulligan, ou `null` quand elle le peut.
      *
-     * Deux motifs et non un, parce qu'ils ne se corrigent pas de la même façon : `out_of_hand` est
-     * une chaîne dont un bout n'est jamais tirable, `degenerate` une chaîne dont les deux bouts
-     * sont la même carte. Les fondre sous « écartée » ferait disparaître la différence entre une
-     * chaîne réelle que la main ne peut pas atteindre et quelque chose qui n'est pas une chaîne.
+     * Trois motifs et non un, parce qu'ils ne se corrigent pas de la même façon :
+     * `not_a_trigger_chain` est un appariement d'une autre nature, `out_of_hand` une chaîne dont un
+     * bout n'est jamais tirable, `degenerate` une chaîne dont les deux bouts sont la même carte.
+     * Les fondre sous « écartée » ferait disparaître la différence entre une chaîne réelle que la
+     * main ne peut pas atteindre et quelque chose qui n'est pas une chaîne du tout.
+     *
+     * L'ordre va du plus englobant au plus fin : la nature borne l'ensemble des candidates, les
+     * deux autres écartent des chaînes de la bonne nature.
      */
     public function unplannableReason(): ?string
     {
+        if (!$this->isATriggerChain()) {
+            return 'not_a_trigger_chain';
+        }
+
         if (!$this->isReachableByDrawing()) {
             return 'out_of_hand';
         }

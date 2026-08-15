@@ -488,13 +488,11 @@ nœud ne représente pas — 171 « *When I …* », 147 « *When you play me* �
 
 ### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
 
-Le mécanisme est écrit et **a enfin des données, sur une minorité du corpus** : depuis la task-14
-(tranche 1, 2026-08-14), `riftbound:playbook:derive` produit les `.playbook.json` et **6 decks sur
-34** en portent un. Ce sont ceux qui ne portent **qu'une seule** chaîne utilisable comme plan ; les
-26 autres sont **refusés bruyamment** tant que le critère qui nomme LA chaîne n'est pas mesuré
-(⚖️ n°1, `docs/tasks/task-14`), et 2 n'ont aucune chaîne. Le défaut se replie donc encore sur
-`unplayable_first_turn` pour 28 decks sur 34 — mais le repli n'est plus le chemin *universel*, et
-`decidedBy` distingue désormais réellement un plan suivi d'un plan absent.
+Le mécanisme est écrit et **a ses données sur la majorité du corpus** : depuis la task-14
+(2026-08-15), `riftbound:playbook:derive` produit les `.playbook.json` et **25 decks sur 34** en
+portent un. Les 9 restants n'ont aucune chaîne `trigger_enabling` et n'obtiennent donc pas de plan
+— un aveu nommé, pas un plan par défaut. Le repli sur `unplayable_first_turn` n'est plus le chemin
+majoritaire, et `decidedBy` distingue réellement un plan suivi d'un plan absent.
 
 **Le cycle du plan — guideline corrigée le 2026-08-14 (décision Raulnet, énoncée plusieurs fois
 avant d'être enfin écrite ici).** La formule qui vivait dans cette section — « un plan est
@@ -557,29 +555,55 @@ Ce que l'ancienne formule protégeait ne disparaît pas, il change de gardien :
       l'[étape 10](../src/Plugin/Riftbound/document/deck-analyse/roadmap.md#etape-10-criteres)
       publie pour `chain_distance:…:d0`.
 
-- [ ] **Trancher le ⚖️ n°1 — le critère qui nomme LA chaîne**, seul reste de la task-14 tranche 1
-      et **ce qui bloque la tranche 2**. Le dériveur **refuse** un deck à plusieurs chaînes plutôt
-      que d'en préférer une (`ChainSelectionNotNamedException`) : 6 decks sur 34 ont un playbook,
-      2 n'ont aucune chaîne, **26 sont refusés**. `riftbound:playbook:derive --candidates` publie
-      la comparaison chiffrée, sans classer aucune colonne.
+- [x] **Le ⚖️ n°1 — le critère qui nomme LA chaîne — tranché (Raulnet, 2026-08-15)**, sur la
+      comparaison chiffrée que le dériveur a produite **en refusant**. Deux temps :
 
-      Ce que la comparaison dit déjà, et qui rend le choix non trivial : les trois candidats
-      envisagés — assemblage max (KPI 6), goulot d'exemplaires max, plafond max — **ne désignent la
-      même chaîne que sur 7 des 26 decks (27 %)**. Le plafond ne sait pas répondre du tout hors des
-      clefs `event:` (3 decks sans réponse), le goulot est ex æquo sur 6, l'assemblage sur 2. Et
-      l'assemblage max sélectionne systématiquement la clef la **plus large** plutôt que le plan :
-      sur `Zed Lex 1` il désigne `zone:self:hand` là où l'étape 10 a étudié `event:move_completed`.
+      1. **les candidates sont bornées à la nature `trigger_enabling`** — ce que les étapes 10 et 12
+         appellent une chaîne ; `zone:` et `resource:` sont `cost_enabling` et sortent ;
+      2. **la retenue est celle au plus haut plafond** (étape 12), départagée par la **probabilité
+         d'assemblage** du KPI 6.
 
-      Une quatrième piste est apparue dans les données et **n'a pas été prise** : restreindre les
-      candidats à la nature `trigger_enabling` (les clefs `event:`), qui est ce que les étapes 10 et
-      12 appellent une chaîne — les `zone:`/`resource:` étant `cost_enabling`. Le corpus donnerait
-      alors 9 decks sans chaîne, **11 à une seule** et 14 à plusieurs. C'est une décision sur *ce
-      qui compte comme une chaîne*, donc elle appartient au même arbitrage.
+      Le premier temps fait disparaître le reproche qu'on faisait au second : hors des clefs
+      `event:` le plafond n'existait pas, donc il ne triait pas — borné, il est toujours défini. Et
+      il écarte `zone:self:hand`, qui gagnait la colonne assemblage sur plusieurs decks **par sa
+      largeur** et non par ce qu'il décrit.
 
-      **La tranche 2 en dépend** : les deux decks de référence du dossier deck-analyse —
-      `Zed Lex 1` et `Lux Infinite Combo` — sont tous deux dans les 26 refusés, donc la
-      confrontation `measure`/`oracle` ne peut pas encore se faire là où les mesures existantes
-      sont publiées.
+      **Le contrôle qui valide la décision** : sur `Zed Lex 1` le critère désigne
+      `event:move_completed` — la chaîne que l'étape 10 avait étudiée à la main. La dérivation
+      retrouve le plan qu'un humain avait nommé, sans qu'on le lui ait dit.
+
+      **Corpus** : 9 decks sans chaîne (aveu, pas de playbook), 11 à chaîne unique, 14 tranchés par
+      le critère → **25 playbooks sur 34**. L'oracle est écarté nommément comme critère de
+      sélection (un plafond n'est jamais une stratégie). Une égalité sur les **deux** mesures reste
+      un refus bruyant ; aucun deck n'y tombe aujourd'hui.
+
+      **Un défaut trouvé en appliquant la décision, et il valait la tranche** : le bornage a fait
+      perdre leur chaîne à **quatre** decks qui en avaient une avant, et leurs `.playbook.json`
+      seraient restés sur le disque — `DeckPlaybookLoader` les aurait lus sans rien remarquer, et
+      `deck_plan` aurait suivi un plan que la dérivation courante **refuse**. Un fichier généré qui
+      survit à sa dérivation se lit exactement comme un fichier courant. Le dériveur **retire**
+      désormais ce qu'il ne dérive plus, pendant de l'idempotence.
+
+- [x] **La confrontation du plan dérivé (temps 2) — livrée (2026-08-15)**, et publiée dans le
+      dossier deck-analyse (`document/deck-analyse/roadmap.md#etape-13`). 20 000 parties par case,
+      les quatre blocs, sur les deux decks de référence — désormais couverts par la dérivation.
+
+      **Le plan dérivé domine, et il n'a fait pire qu'`unplayable_first_turn` sur aucune colonne
+      des deux decks** — ce qui n'était pas acquis, puisqu'il jette des cartes parfaitement
+      jouables. Colonne du critère de chaîne `d0`, en premier / en second :
+
+      | Deck | plan dérivé | `unplayable_first_turn` | coût sur le critère générique |
+      |---|---|---|---|
+      | `Zed Lex 1` (`event:move_completed`) | **0,2733 / 0,2674** | 0,2426 / 0,1923 | 0,0003 / 0,0003 |
+      | `Lux Infinite Combo` (`event:permanent_killed`) | **0,5691 / 0,5685** | 0,4083 / 0,3702 | 0,0024 / 0,0016 |
+
+      **Une limite est publiée plutôt que contournée** : `riftbound:mulligan:oracle` n'accepte que
+      `keep`, `unplayable_first_turn` ou des positions, et son plafond porte sur le seul critère
+      « la main a un coup jouable au tour T » — qui **sature** sur les deux decks (+0,0000 pour
+      `Zed Lex 1`). Il ne sait donc pas donner de plafond à un plan de chaîne : le temps 2 n'est
+      outillé qu'**à moitié**. Ce qui le débloquerait est un `--criterion` sur l'oracle, qui
+      rejouerait les onze branches en notant la distance à la chaîne — un outil de mesure de plus,
+      pas une correction de celui-ci.
 
       **Le mulligan est la première section à prévoir**, et elle se sépare en deux moitiés qui
       n'appartiennent pas à la même couche :

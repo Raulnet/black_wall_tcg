@@ -1,25 +1,25 @@
 {
     "formatVersion": 1,
-    "deck": "Best Of Ivern Rqutrecht",
+    "deck": "Kennen Draft",
     "archetype": "underived",
     "entries": [
         {
-            "name": "zone:self:main_deck",
+            "name": "event:card_played",
             "against": null,
             "onThePlay": null,
-            "criterion": "chain_distance:zone:self:main_deck:d0",
+            "criterion": "chain_distance:event:card_played:d0",
             "combos": [],
             "chains": [
-                "zone:self:main_deck"
+                "event:card_played"
             ]
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-14",
+        "derivedAt": "2026-08-15",
         "deriver": "riftbound:playbook:derive",
         "list": {
-            "slug": "best_of_ivern_rqutrecht",
-            "fingerprint": "sha256:6a51050c15db9a0725706d71b662162ab7a33f60055e7b07adc871df7ccf9cba"
+            "slug": "kennen_draft",
+            "fingerprint": "sha256:25206b62e143200c3e8dbe8b7126d532fa9ba3a57ff024f19758870ad5a2a3c3"
         },
         "values": {
             "archetype": {
@@ -31,27 +31,36 @@
                 "derivation": "La clef que l'index inversé de l'étape 12 écrit pour cet appariement — le nom EST l'identité de la chaîne, rien n'est inventé."
             },
             "entries[0].chains[0]": {
-                "measure": "interaction-index:pairing",
-                "derivation": "RiftboundDeckInteractions::derive — appariement par lookup, aucune carte comparée à une autre (étape 12).",
-                "nature": "cost_enabling",
+                "measure": "interaction-index:chain-ceiling",
+                "derivation": "Chaîne retenue par le PLAFOND de l'étape 12 — combien de fois son événement peut survenir au plus avec les fournisseurs de ce deck — départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Candidates bornées à la nature trigger_enabling, qui est ce que les étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15).",
+                "nature": "trigger_enabling",
                 "providers": [
-                    "unl-051-219"
+                    "ogn-194-298",
+                    "sfd-140-221",
+                    "ven-104-166"
                 ],
                 "consumers": [
-                    "ogn-058-298",
-                    "ogn-213-298",
-                    "unl-042-219",
-                    "unl-060-219"
+                    "ogn-218-298",
+                    "unl-150-219",
+                    "unl-164-219",
+                    "unl-169-219",
+                    "ven-101-166",
+                    "ven-102-166",
+                    "ven-109-166",
+                    "ven-113-166",
+                    "ven-135-166",
+                    "ven-155-166"
                 ],
-                "ceiling": null,
-                "sole": true
+                "ceiling": 3,
+                "contestedBy": 1,
+                "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {
                 "measure": "kpi-6:combo-probability",
                 "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
-                "criterion": "chain_distance:zone:self:main_deck:d0",
+                "criterion": "chain_distance:event:card_played:d0",
                 "assemblyAtOpening": 0.562802,
-                "bottleneckCopies": 1
+                "bottleneckCopies": 6
             },
             "entries[0].combos": {
                 "measure": "none",

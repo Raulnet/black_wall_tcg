@@ -1,25 +1,25 @@
 {
     "formatVersion": 1,
-    "deck": "Lux Proving Grounds",
+    "deck": "Renekton Nexus",
     "archetype": "underived",
     "entries": [
         {
-            "name": "resource:energy",
+            "name": "event:unit_readied",
             "against": null,
             "onThePlay": null,
-            "criterion": "chain_distance:resource:energy:d0",
+            "criterion": "chain_distance:event:unit_readied:d0",
             "combos": [],
             "chains": [
-                "resource:energy"
+                "event:unit_readied"
             ]
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-14",
+        "derivedAt": "2026-08-15",
         "deriver": "riftbound:playbook:derive",
         "list": {
-            "slug": "lux_proving_grounds",
-            "fingerprint": "sha256:6dab55afdd5c836cdc614f966ecf84208a9813a01dd4c4af384dea6c9fed098c"
+            "slug": "renekton_nexus",
+            "fingerprint": "sha256:f94acf9054614dba1b77b1f13ebdaccd2564de14863bdf8212ece91cc516b76f"
         },
         "values": {
             "archetype": {
@@ -31,24 +31,28 @@
                 "derivation": "La clef que l'index inversé de l'étape 12 écrit pour cet appariement — le nom EST l'identité de la chaîne, rien n'est inventé."
             },
             "entries[0].chains[0]": {
-                "measure": "interaction-index:pairing",
-                "derivation": "RiftboundDeckInteractions::derive — appariement par lookup, aucune carte comparée à une autre (étape 12).",
-                "nature": "cost_enabling",
+                "measure": "interaction-index:chain-ceiling",
+                "derivation": "Chaîne retenue par le PLAFOND de l'étape 12 — combien de fois son événement peut survenir au plus avec les fournisseurs de ce deck — départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Candidates bornées à la nature trigger_enabling, qui est ce que les étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15).",
+                "nature": "trigger_enabling",
                 "providers": [
-                    "ven-sp6-006"
+                    "ogn-132-298",
+                    "ogn-159-298",
+                    "unl-009-219",
+                    "ven-142-166"
                 ],
                 "consumers": [
-                    "ogn-084-298"
+                    "ven-088-166"
                 ],
-                "ceiling": null,
-                "sole": true
+                "ceiling": 4,
+                "contestedBy": 2,
+                "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {
                 "measure": "kpi-6:combo-probability",
                 "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
-                "criterion": "chain_distance:resource:energy:d0",
-                "assemblyAtOpening": 0.197031,
-                "bottleneckCopies": 1
+                "criterion": "chain_distance:event:unit_readied:d0",
+                "assemblyAtOpening": 0.09302,
+                "bottleneckCopies": 2
             },
             "entries[0].combos": {
                 "measure": "none",

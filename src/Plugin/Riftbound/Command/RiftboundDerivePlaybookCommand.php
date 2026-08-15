@@ -30,12 +30,15 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * php bin/console riftbound:playbook:derive --candidates # la comparaison chiffrée des chaînes
  * ```
  *
- * <a id="refus"></a>
- * **Un deck qui porte plusieurs chaînes est refusé, jamais arbitré.** *Laquelle* un deck joue doit
- * être tranché sur une mesure, et le critère qui la nomme ne l'est pas encore : `--candidates`
- * publie les colonnes sur lesquelles il se tranchera — probabilité d'assemblage (KPI 6), nombre
- * d'exemplaires de chaque extrémité, plafond de l'étape 12 — **sans en classer aucune**. Le
- * tableau est l'entrée d'une décision humaine, pas sa conclusion.
+ * <a id="selection"></a>
+ * **Quelle chaîne un deck joue est tranché par une MESURE** (⚖️ n°1, Raulnet 2026-08-15) : les
+ * candidates sont bornées à la nature `trigger_enabling` — ce que les étapes 10 et 12 appellent une
+ * chaîne —, la retenue est celle au plus haut **plafond** de l'étape 12, et l'égalité se départage
+ * par la **probabilité d'assemblage** du KPI 6. Un ex æquo sur les deux reste un refus : rien de
+ * mesuré ne le départagerait.
+ *
+ * `--candidates` publie les colonnes telles quelles, **sans en classer aucune** — c'est le tableau
+ * qui a servi à trancher, et il reste la façon de rouvrir la question sur données.
  *
  * <a id="idempotent"></a>
  * **Deux passages ne produisent aucun diff**, et le fichier est suivi dans git : même raisonnement
@@ -96,11 +99,12 @@ final class RiftboundDerivePlaybookCommand extends Command
     private function derive(SymfonyStyle $io, array $decks, bool $dryRun): int
     {
         $today = date('Y-m-d');
-        $written = $unchanged = $nothing = 0;
+        $written = $unchanged = $nothing = $removed = 0;
         $refused = [];
 
         foreach ($decks as $deck) {
             $name = (string) $deck->getName();
+            $slug = $this->decks->deckSlugFromName($name);
             try {
                 $payload = $this->deriver->derive($deck);
             } catch (ChainSelectionNotNamedException $refusal) {
@@ -110,6 +114,11 @@ final class RiftboundDerivePlaybookCommand extends Command
 
             if ($payload === null) {
                 ++$nothing;
+                // Un deck qui ne dérive plus de plan ne doit pas en garder un : le fichier
+                // survivrait à la dérivation qui l'a produit, et se lirait comme un plan courant.
+                if (!$dryRun && $this->writer->remove($slug)) {
+                    ++$removed;
+                }
                 continue;
             }
 
@@ -118,28 +127,29 @@ final class RiftboundDerivePlaybookCommand extends Command
                 continue;
             }
 
-            $slug = $this->decks->deckSlugFromName($name);
             $this->writer->write($slug, $payload, $today) ? ++$written : ++$unchanged;
         }
 
         $io->writeln(sprintf(
-            '%d deck(s) — <info>%d écrit(s)</info>, %d inchangé(s), %d sans chaîne à dériver, '
-            . '<comment>%d refusé(s)</comment>.',
+            '%d deck(s) — <info>%d écrit(s)</info>, %d inchangé(s), %d sans chaîne à dériver'
+            . '%s, <comment>%d refusé(s)</comment>.',
             \count($decks),
             $written,
             $unchanged,
             $nothing,
+            $removed === 0 ? '' : sprintf(' (dont <comment>%d playbook(s) périmé(s) retiré(s)</comment>)', $removed),
             \count($refused),
         ));
 
         if ($refused !== []) {
             $io->writeln('');
             $io->writeln(
-                'Refusés — <comment>plusieurs chaînes, et rien ne dit laquelle le plan joue</comment>. '
-                . 'Le critère de sélection se mesure : `--candidates` publie de quoi le trancher.',
+                'Refusés — <comment>ex æquo sur les DEUX mesures de sélection</comment> (plafond de '
+                . "l'étape 12, puis assemblage du KPI 6).\nRien de mesuré ne les départage, et les "
+                . 'départager autrement nommerait un plan que rien ne fonde.',
             );
             foreach ($refused as $name => $count) {
-                $io->writeln(sprintf('  %-42s %d chaînes', $name, $count));
+                $io->writeln(sprintf('  %-42s %d chaînes ex æquo', $name, $count));
             }
         }
 

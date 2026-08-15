@@ -40,6 +40,7 @@ Trois interdits gouvernent toutes les étapes, et viennent de `docs/PROJECT_GUID
 | [10](#etape-10) | Le mulligan **selon le plan du deck** — un critère par playbook | **livrée** (2026-08-09) |
 | [11](#etape-11) | Le coût **imprimé** n'est pas le coût payé — 27 cartes, aucun lecteur | **livrée** (2026-08-07) |
 | [12](#etape-12) | L'**index inversé** `provides`/`requires` — relier les cartes sans les comparer | **livrée** (2026-08-09) |
+| [13](#etape-13) | Le playbook **dérivé** de l'étude, et confronté — le cycle du plan exercé | **livrée** (2026-08-15) |
 
 <a id="etape-0"></a>
 ## Étape 0 — dette de cohérence — **livrée**
@@ -2538,3 +2539,153 @@ pourquoi un critère unique ne peut pas juger une main, et pourquoi l'étape 10 
 - **Comparer exhaustivement.** C'est le principe 6 lui-même : l'index se construit **une fois sur
   tout le pool**, et un deck ne fait ensuite que des lookups. Une passe qui croiserait les cartes
   d'un deck deux à deux marcherait sur 40 cartes et serait le mauvais code au mauvais endroit.
+
+---
+
+<a id="etape-13"></a>
+## Étape 13 — le playbook **dérivé**, et confronté — **livrée** (2026-08-15)
+
+> **Née de la task-14** (`docs/tasks/task-14-deriveur-de-playbook-v1.md`), et elle exerce pour la
+> première fois « Le cycle du plan » de `.agent/roadmap.md` en entier : un plan est **dérivé** de
+> l'étude du deck, puis **confronté** en simulation, et tout écart corrige l'étude.
+
+L'[étape 10](#etape-10) avait produit le mécanisme et demandait ses données à un humain ;
+l'[étape 12](#etape-12) a produit l'inventaire. Cette étape ferme la boucle :
+`riftbound:playbook:derive` écrit `Resources/Decks/{slug}.playbook.json` pour **25 decks sur 34**,
+chaque valeur citant la mesure qui la fonde (`derivedFrom`).
+
+<a id="etape-13-selection"></a>
+### Le critère qui nomme LA chaîne — tranché sur données, pas sur une intuition
+
+Le dériveur a d'abord **refusé** 26 decks et publié la comparaison de leurs candidates
+(`riftbound:playbook:derive --candidates`). Les trois critères envisagés ne désignaient la même
+chaîne que sur **7 des 26 decks (27 %)**, ce qui rendait le choix non trivial. Tranché par Raulnet
+le 2026-08-15, en deux temps :
+
+1. **Les candidates sont bornées à la nature `trigger_enabling`.** Une chaîne est ce que les
+   étapes 10 et 12 décrivent — une carte produit un événement, une autre s'y déclenche. Les clefs
+   `zone:` et `resource:` sont `cost_enabling` : un fait réel, pas un plan. Sans ce bornage,
+   `zone:self:hand` gagnait sur plusieurs decks parce que ses deux bouts sont **nombreux**, le
+   critère le plus large l'emportant sur le plus caractéristique.
+2. **La retenue est celle au plus haut plafond**, départagée par la probabilité d'assemblage.
+
+**Le contrôle qui valide le critère** : sur `Zed Lex 1`, il désigne `event:move_completed` — la
+chaîne que l'[étape 10](#etape-10-tableau) avait étudiée à la main. La dérivation retrouve donc le
+plan qu'un humain avait nommé, sans qu'on le lui ait dit.
+
+| Décompte du corpus | Decks |
+|---|---|
+| aucune chaîne — pas de playbook, et c'est un aveu | **9** |
+| une seule chaîne — pas d'arbitrage à rendre | **11** |
+| plusieurs — la sélection tranche | **14** |
+
+**L'oracle est écarté nommément** comme critère de sélection : c'est un **plafond de
+rejouabilité**, jamais une stratégie, donc il chiffrerait l'écart d'une chaîne à son propre plafond
+et non sa supériorité sur une autre.
+
+<a id="etape-13-confrontation"></a>
+### La confrontation (temps 2) — le plan dérivé **domine**, et il coûte 0,0003
+
+Table croisée, 20 000 parties par case, sur les deux decks de référence. Règle de lecture
+inchangée : [on lit une colonne, jamais une ligne](#etape-10-colonne).
+
+**`Zed Lex 1`, chaîne `event:move_completed`** — les chiffres reproduisent exactement ceux que
+l'étape 10 publiait, ce qui est attendu : c'est la même chaîne, désormais **dérivée** au lieu
+d'être déclarée.
+
+| politique \ critère | jouable T1 (play / draw) | chaîne `d0` (play / draw) | chaîne `d1` (play / draw) |
+|---|---|---|---|
+| `keep` | 0,9549 / 0,9966 | 0,1385 / 0,1308 | 0,7111 / 0,7106 |
+| `unplayable_first_turn` | 0,9910 / 0,9995 | 0,2426 / 0,1923 | 0,8441 / 0,8029 |
+| **`keeps_for:…:d0`** (le plan dérivé) | 0,9907 / 0,9992 | **0,2733** / **0,2674** | 0,8573 / 0,8546 |
+| `keeps_for:…:d1` | 0,9886 / 0,9993 | 0,1491 / 0,1415 | 0,8573 / 0,8546 |
+
+**`Lux Infinite Combo`, chaîne `event:permanent_killed`** — chaîne jamais étudiée avant, et l'écart
+y est **trois fois plus grand**.
+
+| politique \ critère | jouable T1 (play / draw) | chaîne `d0` (play / draw) | chaîne `d1` (play / draw) |
+|---|---|---|---|
+| `keep` | 0,9846 / 0,9962 | 0,3428 / 0,3363 | 0,8939 / 0,8953 |
+| `unplayable_first_turn` | 0,9986 / 0,9998 | 0,4083 / 0,3702 | 0,9220 / 0,9095 |
+| **`keeps_for:…:d0`** (le plan dérivé) | 0,9962 / 0,9982 | **0,5691** / **0,5685** | 0,9669 / 0,9699 |
+| `keeps_for:…:d1` | 0,9883 / 0,9968 | 0,3528 / 0,3472 | 0,9669 / 0,9699 |
+
+Ce que les cases hors diagonale disent, colonne `d0` :
+
+| Question | `Zed Lex 1` (play / draw) | `Lux Infinite Combo` (play / draw) |
+|---|---|---|
+| ce qu'un **joueur générique** coûte à ce plan | 0,0307 / **0,0751** | 0,1608 / **0,1983** |
+| ce que le plan coûte **quand il se trompe** de point | 0,1242 / 0,1259 | 0,2163 / 0,2213 |
+| ce que le plan coûte sur le critère générique | 0,0003 / 0,0003 | 0,0024 / 0,0016 |
+
+**Le plan dérivé n'a fait pire qu'`unplayable_first_turn` sur aucune colonne des deux decks.** Il
+domine franchement sur la sienne et lui cède 0,0003 à 0,0024 de jouabilité T1 — une dominance qui
+n'était pas acquise, puisque cette politique jette des cartes parfaitement jouables. Trois lectures
+que le dossier retient :
+
+- **jouer pour la chaîne est quasi gratuit**, sur les deux decks et des deux côtés ;
+- **se tromper de point de la courbe reste le plus cher** : `keeps_for:d1` fait pire, sous le
+  critère `d0`, que quelqu'un qui ne joue pas le plan du tout. C'est ce qui fonde le choix de `d0`
+  dans le dériveur ;
+- **le coût du joueur générique dépend du côté** et il est plus élevé en second sur les deux decks
+  — avec trois runes presque tout est jouable, donc `unplayable_first_turn` creuse moins, donc
+  creuse moins vers la chaîne. L'[étape 6](#etape-6) interdit de moyenner les deux côtés, et c'est
+  là que ça se paie.
+
+<a id="etape-13-oracle"></a>
+### Ce que l'oracle **ne peut pas** dire — une limite, publiée plutôt que contournée
+
+`riftbound:mulligan:oracle` n'accepte que `keep`, `unplayable_first_turn` ou des positions, et son
+plafond porte sur **un seul critère** : « la main a un coup jouable au tour T ». Il ne sait donc pas
+mesurer l'écart au plafond d'un plan de chaîne, et sur les deux decks de référence le critère qu'il
+mesure **sature** :
+
+| Deck | Politique | par tour 1 (play / draw) | plafond | écart |
+|---|---|---|---|---|
+| `Zed Lex 1` | `unplayable_first_turn` | 0,9903 / 1,0000 | 0,9903 / 1,0000 | **+0,0000** — optimale sur 100 % des mains |
+| `Lux Infinite Combo` | `keep` | 0,9966 / 1,0000 | 1,0000 / 1,0000 | +0,0034 / +0,0000 |
+
+C'est cohérent avec ce que l'[étape 10 avait relevé](#etape-10-sature) — le critère universel
+sature — et ça dit la conséquence pour le cycle du plan : **le temps 2 n'est aujourd'hui outillé
+qu'à moitié.** La table croisée compare les politiques entre elles ; l'oracle ne sait pas leur
+donner un plafond sur le critère du plan. Ce qui le débloquerait : un `--criterion` sur l'oracle,
+qui rejouerait les onze branches en notant la distance à la chaîne au lieu de la jouabilité. Non
+écrit ici parce que c'est un outil de mesure de plus, pas une correction de celui-ci.
+
+<a id="etape-13-trouve"></a>
+### Ce que l'étape a trouvé sans le chercher
+
+- **Le KPI 6 et `ChainDistanceCriterion` ne posent pas la même question**, et rien ne le disait. Le
+  premier tient pour toujours disponible ce qui n'est jamais tiré (Chosen Champion 108.3.d,
+  Champion Legend) ; le second ne regarde que la **main**. Trois conséquences, dont deux bornent ce
+  qu'une chaîne peut être :
+  - **une chaîne peut être hors de portée de toute main** — une extrémité sans exemplaire tirable
+    laisserait le critère à distance ≥ 1 pour toujours, donc `KeepsForPlanPolicy` mulliganerait
+    **toutes** les mains jusqu'à la limite. Motif `out_of_hand` ;
+  - **une « chaîne » peut n'avoir qu'un bout** — une extrémité entièrement contenue dans l'autre.
+    Le KPI le diagnostique en **refusant de chiffrer** ; le critère, lui, y mesurerait la présence
+    d'UNE carte, ce que son propre docblock renvoie au [KPI 3](kpi-draw.md#kpi-3). Motif
+    `degenerate` ;
+  - **44 chaînes portent un rôle garanti** : leur chiffre d'assemblage est juste mais répond à la
+    question du KPI. Sur `Zed Lex 1`, `zone:self:hand` a le Legend d'un bout et le Chosen Champion
+    de l'autre — le KPI publie **1,0000**.
+- **Un fichier généré qui survit à sa dérivation est pire qu'un fichier absent.** Le bornage à
+  `trigger_enabling` a fait perdre leur chaîne à quatre decks qui en avaient une avant ; leurs
+  playbooks seraient restés sur le disque et `DeckPlaybookLoader` les aurait lus sans rien
+  remarquer — un plan périmé se lisant exactement comme un plan dérivé. Le dériveur **retire** ce
+  qu'il ne dérive plus, pendant de l'idempotence.
+- **La probabilité d'assemblage n'est pas une formule neuve** : c'est le
+  [KPI 6](kpi-combo.md#kpi-6) posé sur les deux extrémités, en main d'ouverture. Recoupée contre un
+  chiffre déjà publié — `Zed Lex 1` / `event:move_completed` rend **0,1354**, exactement la forme
+  close de l'[étape 10](#etape-10-criteres) pour `chain_distance:…:d0`.
+
+<a id="etape-13-interdits"></a>
+### Ce que l'étape n'a pas le droit de faire
+
+- **Choisir sans mesurer.** Une égalité sur les **deux** mesures de sélection reste un refus
+  bruyant : départager par l'ordre des clefs nommerait un plan que rien ne fonde. Aucun deck du
+  corpus n'y tombe aujourd'hui — la garde protège le jour où un set en produira une.
+- **Prétendre un archétype.** Le dériveur écrit l'aveu `underived`, que le loader traduit en
+  absence de plan. L'axe archétype reste [déclaré](#etape-4) et rien de mesuré ne le fonde encore.
+- **Retoucher un résultat pour qu'il colle.** Le plan dérivé domine ici ; s'il avait fait pire
+  qu'`unplayable_first_turn`, le résultat se publiait tel quel et **rouvrait l'étude**.

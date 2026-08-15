@@ -75,26 +75,67 @@ final class RiftboundPlaybookDeriverTest extends TestCase
     }
 
     /**
-     * Plusieurs chaînes : **refus bruyant**, et le refus nomme ce qu'il faut trancher.
+     * Plusieurs chaînes : la sélection est une **mesure** (⚖️ n°1) — plafond de l'étape 12, puis
+     * assemblage du KPI 6 en départage.
      *
-     * Aucun repli, aucune préférence — la même règle que `ChainCriteriaFactory` tient de l'autre
-     * côté, et pour la même raison : « la chaîne au plus haut plafond » serait un verdict.
+     * Ce test éprouve le départage : sans artefact CardAst, tous les plafonds valent 0, donc c'est
+     * l'assemblage qui tranche — et il désigne la chaîne dont les deux bouts sont les plus
+     * nombreux, ici celle qui a trois exemplaires de chaque côté.
      */
-    public function test_several_chains_are_refused_rather_than_arbitrated(): void
+    public function test_several_chains_are_separated_by_a_measure(): void
+    {
+        $payload = $this->deriver([
+            // Deux bouts à 3 exemplaires — l'assemblage le plus probable.
+            'event:move' => ['provides' => ['p1'], 'requires' => ['c1']],
+            // Un bout à 1 exemplaire — le même plafond, un assemblage plus faible.
+            'event:kill' => ['provides' => ['p2'], 'requires' => ['rare']],
+        ])->derive($this->deck());
+
+        self::assertIsArray($payload);
+        self::assertSame(['event:move'], $payload['entries'][0]['chains']);
+
+        $cited = $payload['derivedFrom']['values']['entries[0].chains[0]'];
+        self::assertSame(2, $cited['contestedBy'], 'la provenance dit contre combien elle a gagné');
+        self::assertTrue($cited['tieBrokenByAssembly'], 'et que c\'est l\'assemblage qui a tranché');
+    }
+
+    /**
+     * Une égalité sur les **deux** mesures reste un refus.
+     *
+     * Départager par l'ordre des clefs nommerait un plan que rien n'a mesuré, ce que tout le
+     * dériveur existe pour empêcher. Aucun deck du corpus n'y tombe — ce test est le seul endroit
+     * où le cas existe, et c'est pour ça qu'il vaut d'être construit.
+     */
+    public function test_a_tie_on_both_measures_is_refused(): void
     {
         $deriver = $this->deriver([
             'event:move' => ['provides' => ['p1'], 'requires' => ['c1']],
-            'event:kill' => ['provides' => ['c1'], 'requires' => ['p2']],
+            'event:kill' => ['provides' => ['p2'], 'requires' => ['c2']],
         ]);
 
         try {
             $deriver->derive($this->deck());
-            self::fail('un deck à plusieurs chaînes doit être refusé, jamais arbitré');
+            self::fail('deux chaînes que rien ne départage doivent être refusées');
         } catch (ChainSelectionNotNamedException $refusal) {
             self::assertCount(2, $refusal->candidates);
             self::assertStringContainsString('event:move', $refusal->getMessage());
             self::assertStringContainsString('event:kill', $refusal->getMessage());
         }
+    }
+
+    /**
+     * **Une chaîne est un appariement `trigger_enabling`**, et rien d'autre (⚖️ n°1).
+     *
+     * `zone:` et `resource:` sont `cost_enabling` : deux cartes qui touchent la même zone, ce qui
+     * est un fait réel mais pas un plan. Sans ce bornage, `zone:self:hand` gagnait la sélection sur
+     * plusieurs decks du corpus parce que ses deux bouts sont nombreux — le critère le plus large
+     * l'emportait sur le plus caractéristique.
+     */
+    public function test_a_cost_enabling_pairing_is_not_a_chain(): void
+    {
+        $deriver = $this->deriver(['zone:self:hand' => ['provides' => ['p1'], 'requires' => ['c1']]]);
+
+        self::assertNull($deriver->derive($this->deck()), 'un appariement de coût n\'est pas une chaîne');
     }
 
     /** Aucune chaîne : rien à dériver, et rien n'est écrit — un plan vide se lirait comme un plan. */
@@ -275,6 +316,10 @@ final class RiftboundPlaybookDeriverTest extends TestCase
             ['p1', RiftboundDeckListParser::SECTIONS['maindeck'], 3],
             ['p2', RiftboundDeckListParser::SECTIONS['maindeck'], 3],
             ['c1', RiftboundDeckListParser::SECTIONS['maindeck'], 3],
+            ['c2', RiftboundDeckListParser::SECTIONS['maindeck'], 3],
+            // Un seul exemplaire : de quoi rendre un assemblage franchement plus faible sans
+            // rendre la chaîne inatteignable, qui est un autre cas.
+            ['rare', RiftboundDeckListParser::SECTIONS['maindeck'], 1],
             ['champ', RiftboundDeckListParser::SECTIONS['champion'], 1],
         ] as [$originId, $section, $quantity]) {
             $card = new CardRiftbound();

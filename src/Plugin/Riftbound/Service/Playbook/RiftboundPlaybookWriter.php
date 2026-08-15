@@ -41,6 +41,32 @@ final readonly class RiftboundPlaybookWriter
     }
 
     /**
+     * Retire le playbook d'un deck qui n'en dérive plus, et dit s'il y en avait un.
+     *
+     * <a id="perime"></a>
+     * **Un fichier généré qui survit à sa dérivation est pire qu'un fichier absent**, et le cas
+     * s'est produit exactement une fois : quand les candidates ont été bornées à la nature
+     * `trigger_enabling` (⚖️ n°1), quatre decks dont la seule chaîne était `cost_enabling` ont
+     * cessé d'en dériver une. Leurs fichiers seraient restés sur le disque, `DeckPlaybookLoader`
+     * les aurait lus sans rien remarquer, et `deck_plan` aurait suivi un plan que la dérivation
+     * courante **refuse** — un plan périmé se lisant exactement comme un plan dérivé.
+     *
+     * C'est le pendant de l'idempotence : le dériveur est la source, donc l'ensemble des fichiers
+     * doit être ce qu'il produit, ni plus ni moins.
+     */
+    public function remove(string $slug): bool
+    {
+        $path = $this->pathFor($slug);
+        if (!is_file($path)) {
+            return false;
+        }
+
+        unlink($path);
+
+        return true;
+    }
+
+    /**
      * Écrit le playbook et dit **s'il a changé quelque chose**.
      *
      * @param array<string, mixed> $payload

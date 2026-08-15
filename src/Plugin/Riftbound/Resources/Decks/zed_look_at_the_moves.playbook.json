@@ -1,0 +1,71 @@
+{
+    "formatVersion": 1,
+    "deck": "Zed Look At The Moves",
+    "archetype": "underived",
+    "entries": [
+        {
+            "name": "event:move_completed",
+            "against": null,
+            "onThePlay": null,
+            "criterion": "chain_distance:event:move_completed:d0",
+            "combos": [],
+            "chains": [
+                "event:move_completed"
+            ]
+        }
+    ],
+    "derivedFrom": {
+        "derivedAt": "2026-08-15",
+        "deriver": "riftbound:playbook:derive",
+        "list": {
+            "slug": "zed_look_at_the_moves",
+            "fingerprint": "sha256:9348319fcc2cb5430c0d10c1e8f72959e9d5aefa56a278ed9f58ea2c218c1f8b"
+        },
+        "values": {
+            "archetype": {
+                "measure": "none",
+                "derivation": "Aveu : cette dérivation ne fonde aucun archétype. L'axe réel viendra de l'étude qui sait le fonder (DeckProfile / CardKnowledge)."
+            },
+            "entries[0].name": {
+                "measure": "interaction-index:pairing-key",
+                "derivation": "La clef que l'index inversé de l'étape 12 écrit pour cet appariement — le nom EST l'identité de la chaîne, rien n'est inventé."
+            },
+            "entries[0].chains[0]": {
+                "measure": "interaction-index:chain-ceiling",
+                "derivation": "Chaîne retenue par le PLAFOND de l'étape 12 — combien de fois son événement peut survenir au plus avec les fournisseurs de ce deck — départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Candidates bornées à la nature trigger_enabling, qui est ce que les étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15).",
+                "nature": "trigger_enabling",
+                "providers": [
+                    "ogn-173-298",
+                    "ogs-011-024",
+                    "ven-112-166"
+                ],
+                "consumers": [
+                    "ogn-185-298",
+                    "ven-095-166"
+                ],
+                "ceiling": 6,
+                "contestedBy": 2,
+                "tieBrokenByAssembly": false
+            },
+            "entries[0].criterion": {
+                "measure": "kpi-6:combo-probability",
+                "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
+                "criterion": "chain_distance:event:move_completed:d0",
+                "assemblyAtOpening": 0.502498,
+                "bottleneckCopies": 5
+            },
+            "entries[0].combos": {
+                "measure": "none",
+                "derivation": "La v1 dérive une chaîne, jamais une combo : le critère de combo a son propre KPI et son propre plan."
+            },
+            "entries[0].against": {
+                "measure": "none",
+                "derivation": "Le plan adverse n'est pas connaissable — son main deck reste privé, et lire son playbook serait regarder sa liste."
+            },
+            "entries[0].onThePlay": {
+                "measure": "roadmap:etape-10-trouve",
+                "derivation": "Le critère de chaîne est aveugle au côté : il ignore les ressources, donc il rend le même nombre en premier et en second. Une entrée par côté publierait deux fois le même plan."
+            }
+        }
+    }
+}

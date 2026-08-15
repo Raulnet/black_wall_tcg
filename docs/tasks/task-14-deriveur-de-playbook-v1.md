@@ -63,13 +63,28 @@ Un guide de deck lu reste un **intrant de contrôle**, jamais la source : si la 
 retrouve pas le plan que le guide décrit, l'écart s'instruit (vraisemblablement dans
 `limits.md`), il ne s'écrase pas.
 
-### Tranche 2 — la confrontation (temps 2) — **bloquée par le ⚖️ n°1**
+### Tranche 2 — la confrontation (temps 2) — **livrée le 2026-08-15**
 
-**Les deux decks de référence du dossier deck-analyse — `Zed Lex 1` et `Lux Infinite Combo` —
-portent tous deux plusieurs chaînes, donc ils font partie des 26 refusés.** La confrontation ne
-peut pas se faire là où les mesures existantes sont publiées tant que le critère de sélection n'est
-pas nommé ; la faire sur l'un des 6 decks dérivés mesurerait un plan contre des chiffres que
-personne n'a publiés pour lui.
+Les nombres sont publiés dans le dossier deck-analyse
+(`document/deck-analyse/roadmap.md#etape-13-confrontation`), comme les mesures existantes. En
+résumé, 20 000 parties par case, colonne du critère de chaîne `d0` :
+
+| Deck | plan dérivé | `unplayable_first_turn` | `keep` | ce que le plan coûte sur le critère générique |
+|---|---|---|---|---|
+| `Zed Lex 1` (`event:move_completed`) | **0,2733 / 0,2674** | 0,2426 / 0,1923 | 0,1385 / 0,1308 | 0,0003 / 0,0003 |
+| `Lux Infinite Combo` (`event:permanent_killed`) | **0,5691 / 0,5685** | 0,4083 / 0,3702 | 0,3428 / 0,3363 | 0,0024 / 0,0016 |
+
+**Le plan dérivé n'a fait pire qu'`unplayable_first_turn` sur aucune colonne des deux decks** — ce
+qui n'était pas acquis, puisqu'il jette des cartes parfaitement jouables. La consigne « si le plan
+dérivé fait pire, c'est un résultat qui rouvre l'étude » n'a donc pas eu à s'appliquer, et elle
+reste la règle.
+
+**Une limite est publiée plutôt que contournée** : `riftbound:mulligan:oracle` n'accepte que
+`keep`, `unplayable_first_turn` ou des positions, et son plafond porte sur le seul critère « la main
+a un coup jouable au tour T » — qui **sature** sur les deux decks de référence (+0,0000 pour
+`Zed Lex 1`). Il ne sait donc pas donner de plafond à un plan de chaîne : **le temps 2 n'est
+outillé qu'à moitié**, et ce qui le débloquerait est un `--criterion` sur l'oracle
+(`#etape-13-oracle`).
 
 Sur au moins les deux decks de référence du dossier deck-analyse : `measure` en croisé
 (`keeps_for:{critère}` contre `keep` et `unplayable_first_turn`, les quatre blocs habituels) et
@@ -77,39 +92,45 @@ Sur au moins les deux decks de référence du dossier deck-analyse : `measure` e
 mesures existantes. **Si le plan dérivé fait pire qu'`unplayable_first_turn`, c'est un résultat,
 pas un échec** : il rouvre l'étude — c'est exactement le cycle, exercé pour la première fois.
 
-## Décisions ouvertes ⚖️ — trois rendues le 2026-08-15, une reste à trancher sur données
+## Décisions ouvertes ⚖️ — **les quatre sont rendues**
 
-1. **Le critère qui nomme LA chaîne** quand le deck en porte plusieurs — **la seule encore
-   ouverte.** Le protocole a été suivi : le dériveur calcule les candidats sur tout le corpus,
-   **refuse** les decks à plusieurs chaînes plutôt que d'en préférer une, et publie la comparaison
-   (`riftbound:playbook:derive --candidates`). Les données sont ci-dessous ; le critère se nomme
-   **après**.
+1. **Le critère qui nomme LA chaîne — tranché par Raulnet le 2026-08-15**, sur la comparaison
+   chiffrée que le dériveur a produite en refusant. Le protocole a été suivi de bout en bout : le
+   dériveur a calculé les candidates sur tout le corpus, **refusé** les 26 decks à plusieurs
+   chaînes, publié la comparaison, et le critère a été nommé **après**.
 
-   **L'état du corpus, chaînes utilisables comme plan** — 34 decks : **2** sans chaîne, **6** à une
-   seule (leur playbook est écrit), **26** refusés. 27 chaînes écartées sous deux motifs mesurés
-   (`out_of_hand`, `degenerate` — voir « Ce que la tranche 1 a trouvé »).
+   **Ce que la comparaison montrait** — les trois candidats envisagés ne désignaient la même chaîne
+   que sur **7 des 26 decks (27 %)** :
 
-   **Les trois candidats envisagés ne s'accordent que sur 7 des 26 decks (27 %)** :
-
-   | Candidat | Ex æquo | Sans réponse | Ce que la mesure lui reproche |
+   | Candidat | Ex æquo | Sans réponse | Ce que la mesure lui reprochait |
    |---|---|---|---|
-   | assemblage max (KPI 6, main d'ouverture) | 2 / 26 | 0 | sélectionne la clef la plus **large**, pas le plan : sur `Zed Lex 1` il désigne `zone:self:hand` là où l'étape 10 a étudié `event:move_completed` |
+   | assemblage max (KPI 6, main d'ouverture) | 2 / 26 | 0 | sélectionne la clef la plus **large**, pas le plan : sur `Zed Lex 1` il désignait `zone:self:hand` là où l'étape 10 a étudié `event:move_completed` |
    | goulot d'exemplaires max (min des deux bouts) | 6 / 26 | 0 | peu discriminant, et un compte de copies ne dit rien de ce que la chaîne **fait** |
-   | plafond max (étape 12) | 3 / 26 | **3 / 26** | n'existe que sur les clefs `event:` — ce n'est pas un ordre total sur les candidats |
+   | plafond max (étape 12) | 3 / 26 | **3 / 26** | n'existait pas hors des clefs `event:` — donc pas un ordre total |
 
-   **Une quatrième piste est apparue dans les données et n'a pas été prise**, parce qu'elle décide
-   de *ce qui compte comme une chaîne* : restreindre les candidats à la nature `trigger_enabling`
-   (les clefs `event:`), qui est ce que les étapes 10 et 12 appellent une chaîne — `zone:` et
-   `resource:` étant `cost_enabling`. Le corpus donnerait alors **9** decks sans chaîne, **11** à
-   une seule et **14** à plusieurs. Elle ne clôt donc pas le ⚖️ seule, mais elle réduit de 26 à 14
-   les decks où il se pose, et elle écarte `zone:self:hand`, qui gagne aujourd'hui la colonne
-   assemblage sans décrire aucun plan.
+   **La décision est en deux temps, et le premier fait disparaître le reproche du troisième :**
 
-   Une cinquième reste non mesurée : **une passe d'oracle par chaîne candidate**. Elle est la seule
-   qui jugerait une chaîne par ce qu'elle **rapporte** plutôt que par sa forme, et le coût est réel
-   (≈ 90 chaînes × N parties × 11 branches). À instruire si aucune des quatre ci-dessus ne
-   convainc — mais l'oracle est un **plafond**, jamais une stratégie, donc ce qu'il mesurerait est
-   l'écart d'une chaîne à son propre plafond, pas sa supériorité sur une autre.
+   1. **Les candidates sont bornées à la nature `trigger_enabling`** — c'est ce que les étapes 10
+      et 12 appellent une chaîne ; `zone:` et `resource:` sont `cost_enabling` et sortent. Le
+      plafond devient alors **toujours défini**, et `zone:self:hand` cesse de gagner par sa largeur.
+   2. **La chaîne retenue est celle au plus haut plafond**, départagée par la **probabilité
+      d'assemblage** en cas d'égalité — l'assemblage survit là où sa propriété d'être toujours
+      défini est exactement ce qu'on demande à un départage.
+
+   **Décompte du corpus après bornage** : **9** decks sans chaîne (aveu nommé, pas de playbook),
+   **11** à chaîne unique, **14** tranchés par le critère.
+
+   **Le contrôle qui valide la décision** : sur `Zed Lex 1` le critère désigne
+   `event:move_completed`, la chaîne que l'étape 10 avait étudiée à la main — la dérivation retrouve
+   le plan qu'un humain avait nommé, sans qu'on le lui ait dit.
+
+   **La piste oracle est écartée nommément** : un plafond de rejouabilité n'est jamais une
+   stratégie, donc il chiffrerait l'écart d'une chaîne à son propre plafond et non sa supériorité
+   sur une autre.
+
+   **Ce qui reste un refus** : une égalité sur les **deux** mesures. Aucun deck du corpus n'y tombe
+   aujourd'hui ; la garde protège le jour où un set en produira une, parce que départager par
+   l'ordre des clefs nommerait un plan que rien ne fonde.
 2. **La provenance — tranchée (Raulnet, 2026-08-15)** : un bloc `derivedFrom` au niveau du
    fichier — date de dérivation, empreinte du corpus (la liste du deck), et pour **chaque**
    valeur du playbook la mesure qui la fonde (quel KPI, quelle dérivation). C'est l'exigence de

@@ -113,10 +113,10 @@ la confrontation valide (`.agent/roadmap.md`, « Le cycle du plan » — guideli
 une hypothèse dérivée de l'étude, confrontée à la simulation puis aux parties réelles, et l'écart
 corrige l'étude. Choisir « la meilleure » **sans cette boucle** serait un verdict — c'est la
 confrontation qui rend le choix mesurable, et `ChainCriteriaFactory` garde son contrat : résoudre
-une chaîne nommée, jamais de repli silencieux. Depuis la task-14, **6 decks sur 34 portent un
-playbook dérivé** — ceux qui ne portent qu'une chaîne ; le dériveur refuse les 26 qui en portent
-plusieurs tant que le critère qui la nomme n'est pas mesuré. `deck_plan` se replie donc encore sur
-une politique nommée pour 28 decks, et **plus pour tous**.
+une chaîne nommée, jamais de repli silencieux. Depuis la task-14, **25 decks sur 34 portent un
+playbook dérivé** — le critère qui nomme la chaîne est mesuré (plafond de l'étape 12, départagé par
+l'assemblage du KPI 6). Les 9 restants n'ont aucune chaîne, donc `deck_plan` s'y replie encore sur
+une politique nommée — et **plus pour la majorité**.
 
 **Le repli se lit dans la partie et non dans la colonne**, et c'est maintenant vérifiable dans les
 deux sens : `session_decisions.decided_by` porte `keeps_for:{critère}` quand un plan a réellement

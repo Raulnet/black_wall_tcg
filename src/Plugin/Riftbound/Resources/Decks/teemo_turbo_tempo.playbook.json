@@ -1,25 +1,25 @@
 {
     "formatVersion": 1,
-    "deck": "Vex Spiderlings",
+    "deck": "Teemo Turbo Tempo",
     "archetype": "underived",
     "entries": [
         {
-            "name": "zone:self:main_deck",
+            "name": "event:card_played",
             "against": null,
             "onThePlay": null,
-            "criterion": "chain_distance:zone:self:main_deck:d0",
+            "criterion": "chain_distance:event:card_played:d0",
             "combos": [],
             "chains": [
-                "zone:self:main_deck"
+                "event:card_played"
             ]
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-14",
+        "derivedAt": "2026-08-15",
         "deriver": "riftbound:playbook:derive",
         "list": {
-            "slug": "vex_spiderlings",
-            "fingerprint": "sha256:a83e6eb47c5d83e3b935cc091934fbd3198791b1cec448a83648ba546084e0eb"
+            "slug": "teemo_turbo_tempo",
+            "fingerprint": "sha256:255eaf2da9ce2bb297500f07038a785c9e19dddb064dbecc055869d1f2550e90"
         },
         "values": {
             "archetype": {
@@ -31,26 +31,35 @@
                 "derivation": "La clef que l'index inversé de l'étape 12 écrit pour cet appariement — le nom EST l'identité de la chaîne, rien n'est inventé."
             },
             "entries[0].chains[0]": {
-                "measure": "interaction-index:pairing",
-                "derivation": "RiftboundDeckInteractions::derive — appariement par lookup, aucune carte comparée à une autre (étape 12).",
-                "nature": "cost_enabling",
+                "measure": "interaction-index:chain-ceiling",
+                "derivation": "Chaîne retenue par le PLAFOND de l'étape 12 — combien de fois son événement peut survenir au plus avec les fournisseurs de ce deck — départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Candidates bornées à la nature trigger_enabling, qui est ce que les étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15).",
+                "nature": "trigger_enabling",
                 "providers": [
-                    "unl-032-219"
+                    "ogn-176-298",
+                    "ogn-194-298",
+                    "unl-139-219",
+                    "ven-066-166"
                 ],
                 "consumers": [
-                    "ogn-201-298",
-                    "unl-042-219",
-                    "unl-193-219"
+                    "ogn-116-298",
+                    "ogn-167-298",
+                    "ogn-197-298",
+                    "ogn-199-298",
+                    "sfd-138-221",
+                    "unl-078-219",
+                    "unl-147-219",
+                    "ven-102-166"
                 ],
-                "ceiling": null,
-                "sole": true
+                "ceiling": 4,
+                "contestedBy": 2,
+                "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {
                 "measure": "kpi-6:combo-probability",
                 "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
-                "criterion": "chain_distance:zone:self:main_deck:d0",
-                "assemblyAtOpening": 0.197031,
-                "bottleneckCopies": 2
+                "criterion": "chain_distance:event:card_played:d0",
+                "assemblyAtOpening": 0.472894,
+                "bottleneckCopies": 8
             },
             "entries[0].combos": {
                 "measure": "none",

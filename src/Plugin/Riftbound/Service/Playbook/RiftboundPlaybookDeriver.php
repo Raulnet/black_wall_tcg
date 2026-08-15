@@ -53,7 +53,8 @@ final readonly class RiftboundPlaybookDeriver
      * chaîne, et la v1 ne dérive que celui-là. Un fichier écrit quand même déclarerait un plan
      * vide, ce qui se lirait comme un plan.
      *
-     * @throws ChainSelectionNotNamedException quand le deck porte plusieurs chaînes
+     * @throws ChainSelectionNotNamedException quand deux chaînes restent à égalité sur les DEUX
+     *                                         mesures de sélection — aucun deck du corpus n'y tombe
      *
      * @return array<string, mixed>|null le payload JSON, prêt à écrire
      */
@@ -65,11 +66,8 @@ final readonly class RiftboundPlaybookDeriver
         }
 
         $name = (string) $deck->getName();
-        if (\count($candidates) > 1) {
-            throw new ChainSelectionNotNamedException($name, $candidates);
-        }
-
-        $chain = $candidates[0];
+        $selection = $this->select($name, $candidates);
+        $chain = $selection['chain'];
         $criterion = $this->criterionNameFor($chain);
 
         return [
@@ -93,8 +91,82 @@ final readonly class RiftboundPlaybookDeriver
                 'combos' => [],
                 'chains' => [$chain->key],
             ]],
-            'derivedFrom' => $this->provenance($deck, $chain, $criterion),
+            'derivedFrom' => $this->provenance($deck, $selection, $criterion),
         ];
+    }
+
+    /**
+     * **La chaîne que ce deck joue — le ⚖️ n°1, tranché par Raulnet le 2026-08-15 sur la
+     * comparaison chiffrée des 34 decks.**
+     *
+     * <a id="plafond"></a>
+     * **Le plafond de l'étape 12, départagé par la probabilité d'assemblage.** Le plafond dit
+     * combien de fois l'événement de la chaîne peut survenir au plus avec les fournisseurs de ce
+     * deck : c'est la mesure qui décrit ce que la chaîne **fait**, et non sa largeur. Il désigne
+     * `event:move_completed` sur `Zed Lex 1` — la chaîne que l'étape 10 a réellement étudiée.
+     *
+     * **Pourquoi pas l'assemblage en premier**, alors qu'il répond toujours : mesuré sur le corpus,
+     * il sélectionne la clef la **plus large** plutôt que le plan — sur `Zed Lex 1` il désignait
+     * `zone:self:hand`, dont les deux bouts sont nombreux parce que beaucoup de cartes touchent la
+     * main. Il survit en **départage**, où sa propriété d'être toujours défini est exactement ce
+     * qu'on demande à un départage.
+     *
+     * **Pourquoi pas une passe d'oracle**, écartée nommément : l'oracle est un **plafond de
+     * rejouabilité**, jamais une stratégie, donc il chiffrerait l'écart d'une chaîne à son propre
+     * plafond et non sa supériorité sur une autre.
+     *
+     * **Une égalité sur les deux mesures reste un refus.** Elle ne se produit sur aucun deck du
+     * corpus aujourd'hui, et c'est la raison de la garde plutôt qu'une raison de s'en passer :
+     * départager au hasard ou par ordre de clef nommerait un plan que rien n'a mesuré, ce que
+     * toute cette classe existe pour empêcher.
+     *
+     * @param non-empty-list<ChainCandidate> $candidates
+     *
+     * @throws ChainSelectionNotNamedException
+     *
+     * @return array{chain: ChainCandidate, contested: int, tieBroken: bool}
+     */
+    private function select(string $deckName, array $candidates): array
+    {
+        // Les deux mesures sont appliquées l'une APRÈS l'autre sur l'ensemble, jamais deux à deux
+        // en chemin : départager en avançant ferait refuser une égalité que la mesure suivante
+        // aurait tranchée, ou pire, une égalité qu'un candidat plus loin dominait.
+        $topCeiling = $this->keepBest($candidates, static fn (ChainCandidate $c): float => (float) ($c->ceiling ?? 0));
+        $tieBroken = \count($topCeiling) > 1;
+
+        $winners = $this->keepBest($topCeiling, static fn (ChainCandidate $c): float => $c->assemblyAtOpening() ?? 0.0);
+        if (\count($winners) > 1) {
+            throw new ChainSelectionNotNamedException($deckName, $winners);
+        }
+
+        return ['chain' => $winners[0], 'contested' => \count($candidates), 'tieBroken' => $tieBroken];
+    }
+
+    /**
+     * Les candidates qui maximisent une mesure — **toutes**, parce que le reste du départage a
+     * besoin de savoir qu'il y en avait plusieurs.
+     *
+     * @param non-empty-list<ChainCandidate>  $candidates
+     * @param callable(ChainCandidate): float $measure
+     *
+     * @return non-empty-list<ChainCandidate>
+     */
+    private function keepBest(array $candidates, callable $measure): array
+    {
+        $best = [$candidates[0]];
+        $top = $measure($candidates[0]);
+
+        foreach (\array_slice($candidates, 1) as $candidate) {
+            $value = $measure($candidate);
+            if ($value > $top) {
+                $top = $value;
+                $best = [$candidate];
+            } elseif ($value === $top) {
+                $best[] = $candidate;
+            }
+        }
+
+        return $best;
     }
 
     /**
@@ -155,10 +227,14 @@ final readonly class RiftboundPlaybookDeriver
      * contenu**, pas celle du dernier passage, sans quoi relancer le dériveur produirait un diff
      * quotidien dans un fichier suivi dont le seul intérêt est de bouger quand l'étude bouge.
      *
+     * @param array{chain: ChainCandidate, contested: int, tieBroken: bool} $selection
+     *
      * @return array<string, mixed>
      */
-    private function provenance(Deck $deck, ChainCandidate $chain, string $criterion): array
+    private function provenance(Deck $deck, array $selection, string $criterion): array
     {
+        $chain = $selection['chain'];
+
         return [
             // Posée ici pour sa PLACE, remplie par l'écrivain : elle date le contenu et non le
             // passage, donc seul celui qui voit le fichier précédent peut la décider.
@@ -179,15 +255,22 @@ final readonly class RiftboundPlaybookDeriver
                     'derivation' => 'La clef que l\'index inversé de l\'étape 12 écrit pour cet '
                         . 'appariement — le nom EST l\'identité de la chaîne, rien n\'est inventé.',
                 ],
+                // Le critère qui a NOMMÉ la chaîne est lui-même une valeur du playbook, donc il
+                // cite sa mesure comme les autres — sans quoi le fichier dirait quelle chaîne il
+                // joue sans dire pourquoi celle-là, ce qui est la définition d'un verdict.
                 'entries[0].chains[0]' => [
-                    'measure' => 'interaction-index:pairing',
-                    'derivation' => 'RiftboundDeckInteractions::derive — appariement par lookup, '
-                        . 'aucune carte comparée à une autre (étape 12).',
+                    'measure' => 'interaction-index:chain-ceiling',
+                    'derivation' => 'Chaîne retenue par le PLAFOND de l\'étape 12 — combien de fois '
+                        . 'son événement peut survenir au plus avec les fournisseurs de ce deck — '
+                        . 'départagé par la probabilité d\'assemblage du KPI 6 en cas d\'égalité. '
+                        . 'Candidates bornées à la nature trigger_enabling, qui est ce que les '
+                        . 'étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15).',
                     'nature' => $chain->nature,
                     'providers' => $chain->providers,
                     'consumers' => $chain->consumers,
                     'ceiling' => $chain->ceiling,
-                    'sole' => true,
+                    'contestedBy' => $selection['contested'],
+                    'tieBrokenByAssembly' => $selection['tieBroken'],
                 ],
                 'entries[0].criterion' => [
                     'measure' => 'kpi-6:combo-probability',
