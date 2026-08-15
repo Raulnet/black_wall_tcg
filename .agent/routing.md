@@ -309,6 +309,26 @@ Trois choses qu'il fait autrement, et chacune pour une raison :
   alors pas d'appariement du tout, donc aucune colonne n'a été mesurée et il n'y a pas de ligne où
   la poser. Une seule du corpus est dans ce cas (`Renekton Nexus` / `event:move_completed`) ; lui
   fabriquer une ligne demanderait d'inventer les chiffres qu'elle n'a pas ;
+- **`link` dit à quel NIVEAU une chaîne lie ses deux bouts** (étape 14.1), et il est `null` partout
+  ailleurs que sur une clef `event:`. Partager une clef d'événement ne veut pas dire se déclencher
+  l'un l'autre : le serveur confronte ce que le fournisseur produit aux restrictions de l'écouteur
+  (`TriggerNode.subject`) et rend `{level, pairs}` — `practical` (rien ne l'interdit), `nominal`
+  (une restriction le **démontre** impossible), `indeterminate` (la carte restreint et la grammaire
+  ne l'a pas enregistré). `pairs` compte les couples (fournisseur, écouteur) par niveau, parce que
+  « pratique 1/6 » et « pratique 6/6 » ne décrivent pas la même chaîne et que l'étiquette seule ne
+  le dirait pas.
+
+  Trois propriétés, toutes tenues par un test :
+
+  - **aucune ligne ne disparaît et aucun chiffre ne bouge.** Une chaîne `nominal` est servie avec
+    toutes ses colonnes : du vocabulaire partagé reste un signal de construction, et 14.1 **qualifie**
+    le lien au lieu de supprimer la mesure. Sur `Zed Lex 1`, `event:card_played` reste servie et
+    porte `0 pratique / 4 nominaux / 1 indéterminé` ;
+  - **`null` n'est pas `practical`.** Une clef de zone ou de ressource n'a aucun déclenchement dont
+    on puisse confronter le sujet ; y servir un niveau affirmerait une compatibilité que rien n'a
+    mesurée — le même aveu que `ceiling`, `null` sur exactement les mêmes clefs ;
+  - **le navigateur ne le recalcule jamais.** Confronter deux artefacts demande les artefacts et les
+    tables de règles, qu'il n'a pas. Il lit un verdict, comme il lit déjà les noms et les chemins ;
 - **un jeu sans cette capacité répond `404 UNSUPPORTED_GAME`**, jamais une liste vide : « ce jeu ne
   dérive pas de chaînes » et « ce deck n'en a aucune » sont deux réponses opposées. L'écran, lui,
   ne demande pas — il n'affiche pas la section du tout.

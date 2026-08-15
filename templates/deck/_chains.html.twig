@@ -17,11 +17,15 @@
        les rendrait facultatives, et elles ne le sont pas. C'est la légende que
        `riftbound:playbook:derive --candidates` imprime, mot pour mot, plus ce que l'écran
        montre et que la console ne montre pas.
-    4. **Aucune flèche entre les deux extrémités.** Une clef apparie deux textes de cartes ; elle
-       ne dit ni qu'une partie les enchaînera, ni dans quel ordre. « fournisseurs → écouteurs »
-       affirmait un déclenchement là où le lien est nominal, et c'est la lecture qui s'est
-       trompée sur `event:card_played` (Raulnet, 2026-08-15). Deux colonnes voisines et rien
-       entre elles disent exactement ce qui est su.
+    4. **Aucune flèche entre les deux extrémités, et une colonne « Lien » à la place.** Une clef
+       apparie deux textes de cartes ; elle ne dit ni qu'une partie les enchaînera, ni dans quel
+       ordre. « fournisseurs → écouteurs » affirmait un déclenchement là où le lien est parfois
+       vide, et c'est la lecture qui s'est trompée sur `event:card_played` (Raulnet,
+       2026-08-15). Retirer la flèche a cessé d'affirmer ; la colonne « Lien » (14.1) donne la
+       moitié qui manquait — le serveur confronte ce que le fournisseur produit aux restrictions
+       de l'écouteur, et l'écran **lit ce verdict sans jamais le recalculer**. Une chaîne
+       `nominal seul` reste affichée avec toutes ses colonnes : partager un événement est un
+       signal de construction, cela cesse seulement de se lire comme un déclenchement.
 
     Coque vide à dessein : tout est chargé par `/js/deck-chains.js` depuis
     `GET /api/decks/{id}/chains`. Le serveur calcule — y compris la résolution des NOMS et des

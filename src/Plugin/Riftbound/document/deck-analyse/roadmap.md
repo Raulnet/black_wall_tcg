@@ -2355,14 +2355,21 @@ compte désormais 5 demandeurs face à 102 fournisseurs.
 <a id="etape-12-mesure"></a>
 ### La mesure, et ce qu'elle tempère
 
-**122 appariements sur 34 decks** — trigger 55, cost 67, target 0, condition 0, keyword 0 — plus 36
+> **Chiffres déplacés par la [14.2](#etape-14-2) le 2026-08-16** : `cost` passe de **67 à 73** et
+> le total de **122 à 128**, les six nouveaux appariements étant tous sur `zone:self:battlefield` —
+> un token créé est un objet créé, ce que l'index ne voyait pas. `trigger` (55) et les
+> auto-appariements (35) sont **inchangés**, et aucune valeur de KPI n'a bougé (`make
+> deck-remeasure` : 384 valeurs, 0 écart). Les chiffres ci-dessous sont à jour ; le passage garde la
+> trace du déplacement plutôt que de le lisser.
+
+**128 appariements sur 34 decks** — trigger 55, cost 73, target 0, condition 0, keyword 0 — plus 35
 auto-appariements comptés à part. Mais **plus de la moitié du compte tient à deux clefs quasi
 universelles** : `zone:self:main_deck` (36 — quelqu'un recycle, quelqu'un pioche) et
 `zone:self:hand` (31 — quelqu'un remplit la main, quelqu'un la vide). Vraies, et presque vides de
 sens.
 
-**Hors ces deux-là, 30 decks sur 34 portent au moins un appariement spécifique, pour 79 au total.**
-C'est ce chiffre-là qui décrit le corpus, et il est plus honnête que les 122. Aucune correction
+**Hors ces deux-là, 30 decks sur 34 portent au moins un appariement spécifique, pour 85 au total.**
+C'est ce chiffre-là qui décrit le corpus, et il est plus honnête que les 128. Aucune correction
 n'est apportée au compte : écarter une clef parce qu'elle est fréquente serait un seuil choisi, ce
 que le dossier interdit. La distribution est publiée à la place — le même démenti que
 l'[étape 3](#etape-3) avait connu sur l'axe tribal.
@@ -2690,13 +2697,14 @@ qui rejouerait les onze branches en notant la distance à la chaîne au lieu de 
 - **Retoucher un résultat pour qu'il colle.** Le plan dérivé domine ici ; s'il avait fait pire
   qu'`unplayable_first_turn`, le résultat se publiait tel quel et **rouvrait l'étude**.
 
-## Étape 14 — raffiner l'inventaire de chaînes — **cadrée, non commencée** (2026-08-15)
+## Étape 14 — raffiner l'inventaire de chaînes — **14.1 et 14.2 livrées** (2026-08-16)
 
 Deux raffinements mis en file par Raulnet le 2026-08-15, tous deux nés d'une relecture de
 `event:card_played` sur Zed Lex 1 dans le panneau « Chaînes ». Aucun chiffre actuel n'est faux —
 les deux sont des **mailles trop lâches**, et la seconde est une **incohérence de crédit**.
 
-### 14.1 — Apparier sur les restrictions, pas seulement sur l'événement
+<a id="etape-14-1"></a>
+### 14.1 — Apparier sur les restrictions, pas seulement sur l'événement — **livrée**
 
 L'appariement de l'[étape 12](#etape-12) lie fournisseurs et écouteurs par la seule clef
 d'événement. Or les artefacts portent le **sujet** des déclenchements depuis la task-04
@@ -2709,7 +2717,41 @@ Le raffinement : confronter les restrictions de l'écouteur à ce que le fournis
 distinguer les deux niveaux de lien — sans supprimer le niveau nominal, qui reste une
 information (du vocabulaire partagé est un signal de construction).
 
-### 14.2 — Créditer les effets nichés dans les capacités déclenchées, et leurs produits
+**Livré** : `Ast/Index/ChainLink` confronte chaque couple (fournisseur, écouteur) d'une clef
+d'événement — ce que les nœuds du fournisseur produisent (type d'objet, contrôleur) contre
+`TriggerNode.subject` de l'écouteur — et rend trois niveaux. Le repérage des nœuds du fournisseur
+n'est pas refait : `ChainCeiling::producingNodes()` le rend, pour qu'il n'y ait qu'**une** réponse
+à « qu'est-ce qui produit cet événement ? ».
+
+<a id="etape-14-1-mesure"></a>
+| Niveau | Ce qu'il affirme | Chaînes | Couples |
+|---|---|---|---|
+| `practical` | rien dans les deux artefacts n'interdit le déclenchement | **44** | **250** |
+| `nominal` | une restriction écrite **démontre** qu'il n'a pas lieu | **5** | **33** |
+| `indeterminate` | l'artefact dit qu'une restriction existe sans la représenter (`unrecorded`) | **6** | **44** |
+
+Sur les 55 chaînes du corpus, **cinq passent donc de « affichée comme chaîne » à « nominale
+seulement »**, et six de plus ne peuvent pas être tranchées. Le cas motivant est du second groupe et
+c'est exactement ce qu'il fallait : `Zed Lex 1` / `event:card_played` rend **0 pratique, 4 nominaux,
+1 indéterminé** — quatre écouteurs sont démontrés inertes (trois « quand tu joues **moi** » sur des
+unités quand Fizz rejoue un sort, un qui attend un **gear**), et le cinquième est `Vex, Apathetic`,
+dont la localité imprimée (« *while I'm at a battlefield* ») est `unrecorded`. La chaîne que le plan
+de ce deck retient, `event:move_completed`, est **pratique 6/6** : la mesure sépare bien les deux.
+
+**L'asymétrie est doctrinale et vaut d'être relue** : cette couche rend des **plafonds**, donc
+l'absence d'obstacle vaut « atteignable » et jamais « certain ». Seul `nominal` est une
+démonstration, et il ne se prononce que sur des restrictions écrites **des deux côtés**.
+`unrecorded` reste `unrecorded` — le compter comme `any` referait, une couche plus haut, l'erreur
+que 14.1 corrige.
+
+**L'écran distingue les niveaux sans écarter personne** : une colonne « Lien » porte le niveau et le
+compte des couples qui le fondent (`pratique 1/6` et `pratique 6/6` ne décrivent pas la même
+chaîne), la légende définit les trois, et une chaîne nominale garde toutes ses colonnes. Le bloc du
+plan affiche le niveau de **sa** chaîne, et le signale quand il est nominal.
+
+<a id="etape-14-2"></a>
+
+### 14.2 — Créditer les effets nichés dans les capacités déclenchées, et leurs produits — **livrée**
 
 `Treasure Hunter` (« *When I move, play a Gold gear token exhausted* », relevé par Raulnet) :
 son effet **joue** une carte — le motif exact qui fait de `Fizz, Trickster` un fournisseur de
@@ -2720,6 +2762,49 @@ est une ressource différée — la chaîne à deux bonds `move → token → re
 est exactement la matière du graphe de causalité (`CardKnowledge`, cycles de `card_combos`),
 mais le **crédit direct** (fournisseur de `card_played`) est une incohérence d'étape 12, à
 corriger ici.
+
+<a id="etape-14-2-hypothese"></a>
+**L'hypothèse est RÉFUTÉE, et il fallait la vérifier avant d'y toucher.** L'extraction lit
+parfaitement les effets nichés : `InteractionIndexBuilder::walk()` descend l'artefact entier, et
+**56 cartes du corpus portent un nœud `play`, dont 24 à l'intérieur d'une capacité déclenchée — les
+56 sont créditées, zéro manquante**. `Fizz, Trickster` en est la preuve la plus nette : son `play`
+est à **trois niveaux** sous un `triggered` (`sequence` → `optional` → `action`), et il est crédité.
+La carte qui motivait la tranche réfute donc l'explication qu'on lui prêtait.
+
+<a id="etape-14-2-vraie-cause"></a>
+**La vraie cause est ailleurs, et c'est la divergence que l'étape 12 a payée deux fois.** La
+grammaire produit un genre de nœud dédié, `create_token`, là où le vocabulaire fermé de
+l'`EffectDictionary` dit `create_object` — et le corpus porte **les deux formes pour un même geste**
+(3 cartes écrivent `effectId: create_object`, 96 portent `kind: create_token`). `ChainYield` faisait
+la traduction ; `InteractionIndexBuilder` et `ChainCeiling` non. Le rendement comptait donc un token
+créé pendant que l'index n'en voyait aucun. Corrigé par `Ast/Index/NodeEffect`, la **traduction
+unique** que les trois lecteurs partagent désormais.
+
+| Mesure | Avant | Après |
+|---|---|---|
+| cartes créditées fournisseur de `event:entered_board` | **0** | **96** |
+| cartes créant un token et ne fournissant **rien** | **63** | **0** |
+| clefs `provides` de l'index | 53 | **55** |
+| appariements du corpus (`cost`) | 67 | **73** (+6, tous `zone:self:battlefield`) |
+
+**Le crédit correct est `entered_board`, PAS `card_played`, et c'est le seul point où cette tranche
+contredit son propre cadrage.** La règle **185 s'intitule « *Tokens are not cards* »**, et la 185.2.a
+précise qu'un token « *can be played … following all the applicable steps for playing a card* » sans
+jamais en devenir une ; l'`EventDictionary` exige d'ailleurs un paramètre `card` pour `card_played`.
+Créditer `Treasure Hunter` de `card_played` ferait se déclencher « quand tu joues une carte » sur un
+geste qui n'en joue aucune — l'inverse exact de ce que 14.1 corrige au même moment. Le token entre
+sur le plateau (439.1, 351.1), donc il produit `entered_board`, ce que la table dit déjà de
+`create_object`.
+
+**Zéro nouvel appariement de chaîne en découle, et c'est un résultat, pas un échec** : aucune carte
+du corpus n'écoute `entered_board` (0 consommateur). Les six appariements gagnés sont tous sur
+`zone:self:battlefield`, côté *cost-enabling*. La correction vaut pour elle-même — deux dérivations
+d'un même fait ne divergent plus, et le graphe de la [14.3](#etape-14-3) lira des arêtes justes.
+
+**Le produit du produit reste hors périmètre**, comme le cadrage le prévoyait : le Gold gear token
+porte son propre texte (187.5, « *Kill this, [E]: [Add] [A]* »), donc la chaîne à deux bonds
+`move → token → ressource` demande que le graphe sache suivre un objet créé — c'est 14.3, avec
+`CardKnowledge`.
 
 ### Ce que l'écran a déjà réglé, et qui n'est pas cette étape
 
@@ -2736,6 +2821,59 @@ Tout changement d'un chiffre publié par l'étape 12 entraîne dans le même ges
 playbooks avec **diff rapporté** — ils sont suivis dans git précisément pour rendre ce
 déplacement visible, et si le critère de l'[étape 13](#etape-13) désigne une autre chaîne
 quelque part, c'est une information qui remonte à Raulnet, jamais une correction silencieuse.
+
+**Passés le 2026-08-16 pour 14.1 + 14.2**, la 14.2 ayant déplacé un chiffre publié (cost 67 → 73) :
+
+| Garde | Résultat |
+|---|---|
+| `riftbound:deck-analyse:remeasure --fail-on-drift` | **384 valeurs, 0 écart** — aucun KPI ne bouge |
+| `app:deck:baseline --game=riftbound` | diff limité à `generatedAt`, donc [jeté](corpus-baseline.md#diff-horodatage) — aucune distribution ne bouge |
+| `riftbound:playbook:derive` | **0 écrit, 25 inchangés, 9 sans chaîne** — aucun plan ne bouge |
+
+Le troisième était le vrai risque et il est passé par construction : le ⚖️ n°1 borne les candidates
+à `trigger_enabling`, or les six appariements gagnés sont tous `cost_enabling`, et `trigger` reste à
+55. Le niveau de lien de 14.1, lui, **n'entre dans aucun critère** — c'est une colonne servie, pas
+un filtre.
+
+<a id="etape-14-arret"></a>
+### Le point d'arrêt : le critère de l'étape 13 retient une chaîne que la mesure dit inerte
+
+**Rien n'a bougé tout seul, et c'est justement ce qui pose la question.** Les corrections ne
+changent aucune sélection ; mais la colonne de 14.1 rend visible un désaccord qui existait déjà, et
+**trancher lui appartient à Raulnet** — c'est une décision de critère, pas une correction.
+
+`Kai Sa Daughter Of The Void By Prohell` porte exactement deux candidates `trigger_enabling` :
+
+| Chaîne | Plafond | Assemblage T0 | Lien (14.1) |
+|---|---|---|---|
+| `event:permanent_killed` | **≤2** | 0,0423 | **nominal 4/4** |
+| `event:card_played` | ≤1 | **0,0821** | **pratique 4/4** |
+
+Le critère de l'[étape 13](#etape-13) retient le **plafond le plus haut**, donc
+`event:permanent_killed` — et c'est la chaîne dont la mesure démontre qu'aucun de ses quatre couples
+ne se déclenche : ses deux fournisseurs (`Brittle Steel`, `Thermo Beam`) tuent du **gear**, ses deux
+écouteurs (`Watchful Sentry`, `Ferrous Forerunner`) sont des **unités** dont le Deathknell part
+quand *elles* meurent. Tuer du gear ne fait jamais mourir une unité. L'autre candidate est à la fois
+**pratique** et **plus probable à assembler**.
+
+Un second deck est concerné plus doucement : `Vex Champion Deck` suit `event:unit_stunned`, dont le
+lien est **indéterminé 7/7** (restrictions `unrecorded`) — ni démontré vivant, ni démontré mort.
+
+La question à trancher : **la sélection de plan doit-elle exiger le lien pratique ?** Trois options,
+sans recommandation, parce que le critère appartient au dossier :
+
+1. **ne rien changer** — le plafond reste le critère, et le niveau de lien reste une colonne
+   d'étude. `Kai'Sa` continue de suivre une chaîne inerte, ce que l'écran signale désormais ;
+2. **écarter les chaînes `nominal`** des candidates, comme les trois motifs existants
+   (`not_a_trigger_chain`, `out_of_hand`, `degenerate`) — un quatrième motif, mesuré comme eux.
+   `Kai'Sa` basculerait sur `event:card_played` ; les quatre autres decks à chaîne nominale ne
+   changeraient pas de plan, leur chaîne nominale n'étant pas celle qu'ils retiennent ;
+3. **classer par niveau avant le plafond** — le plus intrusif, et le seul qui toucherait aussi les
+   chaînes `indeterminate`, dont le niveau tient à un trou de grammaire et non à un fait de jeu.
+
+L'option 2 se défend d'être **mesurée** comme les autres motifs ; l'option 3 ferait dépendre un plan
+de ce que la grammaire n'a pas encore enregistré, ce que le dossier évite ailleurs. La confrontation
+de l'étape 13 (temps 2) reste l'arbitre : un plan changé doit être remesuré avant d'être cru.
 
 ### 14.3 — Le cap : un graphe par deck, interrogé par contexte (vision Raulnet, 2026-08-16)
 

@@ -79,6 +79,30 @@ const BOTH_ENDS = 'fournit et consomme';
 const BOTH_ENDS_GLYPH = '⇄';
 
 /**
+ * Le NIVEAU de lien d'une chaîne (14.1) — ce qui sépare « ces cartes partagent un événement » de
+ * « ces cartes se déclenchent entre elles ».
+ *
+ * C'est la moitié manquante du retrait de la flèche (2026-08-15). Retirer la flèche avait cessé
+ * d'**affirmer** un déclenchement ; il restait qu'un lecteur ne pouvait pas savoir lesquelles
+ * s'en déclenchent vraiment. Le serveur confronte désormais ce que le fournisseur produit aux
+ * restrictions de l'écouteur (`ChainLink`), et l'écran ne fait que lire ce verdict — il n'a ni
+ * artefact ni règle pour le recalculer, et c'est très bien ainsi.
+ *
+ * **Le niveau nominal n'efface aucune ligne.** Une chaîne dont la mesure démontre qu'aucune carte
+ * n'en déclenche une autre reste affichée avec toutes ses colonnes : du vocabulaire partagé est un
+ * signal de construction, et le masquer ferait disparaître une information au lieu de la qualifier.
+ * Ce qui change est seulement qu'on ne peut plus la lire comme un déclenchement.
+ *
+ * Un libellé et non une couleur, comme partout dans cette table (§17.2) : une teinte se lirait
+ * comme une note, et cette table ne classe rien.
+ */
+const LINK = {
+    practical: { label: 'pratique', hint: 'rien n\'interdit ce déclenchement' },
+    nominal: { label: 'nominal seul', hint: 'une restriction démontre qu\'il n\'a pas lieu' },
+    indeterminate: { label: 'indéterminé', hint: 'la restriction imprimée n\'est pas représentée' },
+};
+
+/**
  * Pourquoi un deck n'a pas de plan — le vocabulaire fermé du serveur, traduit une seule fois.
  *
  * Un motif inconnu est affiché tel quel plutôt que masqué : un repli silencieux ferait
@@ -216,9 +240,47 @@ function plan(data) {
         return frame;
     }
 
+    planLink(inner, data.plan.link);
     inner.append(planEnds(data.plan));
 
     return frame;
+}
+
+/**
+ * Le niveau de lien de la chaîne **que le plan suit** — et l'aveu quand la mesure la dit inerte.
+ *
+ * C'est l'endroit où ce niveau compte le plus. Un plan dérivé qui suit une chaîne dont aucun couple
+ * ne se déclenche est un écart entre l'étude et ce qu'elle a retenu, et l'étape 14 veut qu'un écart
+ * **rouvre l'étude** plutôt que de rester invisible. `Kai'Sa` est dans ce cas au 2026-08-16 : le
+ * critère de l'étape 13 (plafond le plus haut) désigne `event:permanent_killed`, où deux cartes qui
+ * tuent du *gear* font face à deux Deathknell d'*unités*.
+ *
+ * **Ce n'est pas un jugement du plan et surtout pas un reclassement.** Le critère de sélection
+ * appartient au dossier, pas à cet écran ; ce bloc rapporte un fait mesuré et nomme la commande qui
+ * trancherait. Rendre la ligne rouge ou réordonner les candidates ferait de l'affichage un arbitre.
+ */
+function planLink(inner, level) {
+    if (!level) {
+        return;
+    }
+
+    const known = LINK[level.level];
+    const total = Object.values(level.pairs ?? {}).reduce((sum, n) => sum + n, 0);
+    const text = `Lien fournisseur → écouteur : ${known ? known.label : level.level} `
+        + `(${level.pairs?.[level.level] ?? 0}/${total} couple(s)).`;
+
+    if (level.level === 'nominal') {
+        inner.append(note(
+            'rb-diag rb-diag--warning',
+            text + ' Aucun couple de cette chaîne ne se déclenche : la mesure le DÉMONTRE '
+            + '(restrictions confrontées). Le plan la suit quand même — le critère de sélection '
+            + 'ne lit pas ce niveau. Écart à instruire, pas à corriger ici.',
+        ));
+
+        return;
+    }
+
+    inner.append(note('rb-kpi__note mb-2', text));
 }
 
 /**
@@ -560,7 +622,7 @@ function table(data) {
     const headRow = el('tr');
     [
         'Chaîne', PROVIDES.head, LISTENS.head,
-        'Nature', 'Assemblage T0', 'Copies P/C', 'Goulot', 'Plafond', '',
+        'Lien', 'Nature', 'Assemblage T0', 'Copies P/C', 'Goulot', 'Plafond', '',
     ].forEach((label) => {
         headRow.append(el('th', null, label));
     });
@@ -599,6 +661,7 @@ function row(candidate, retained) {
     listens.append(cards(listenColumn(candidate), both));
     node.append(listens);
 
+    node.append(link(candidate.link));
     node.append(el('td', null, candidate.nature ?? '—'));
     node.append(el('td', 'rb-num', probability(candidate)));
     node.append(el('td', 'rb-num', `${candidate.providerCopies}/${candidate.consumerCopies}`));
@@ -612,6 +675,41 @@ function row(candidate, retained) {
     node.append(mark);
 
     return node;
+}
+
+/**
+ * La cellule « Lien » — le niveau, et **le compte des couples qui le fondent**.
+ *
+ * Les deux vont ensemble parce que l'étiquette seule est ambiguë dans le sens le plus dangereux :
+ * `pratique 1/6` et `pratique 6/6` portent le même mot et ne décrivent pas la même chaîne. Le
+ * dénominateur est le nombre de couples (fournisseur, écouteur) que la mesure a confrontés, jamais
+ * un nombre de cartes.
+ *
+ * Vide hors des clefs d'événement : une clef de zone ou de ressource n'a aucun déclenchement dont
+ * on puisse confronter le sujet, et y écrire « pratique » affirmerait une compatibilité que rien
+ * n'a mesurée. Une case blanche dit « la question ne se pose pas ».
+ */
+function link(level) {
+    const cell = el('td');
+    if (!level) {
+        return cell;
+    }
+
+    const known = LINK[level.level];
+    const label = el('span', 'rb-label', known ? known.label : level.level);
+    const counted = level.pairs?.[level.level];
+    const total = Object.values(level.pairs ?? {}).reduce((sum, n) => sum + n, 0);
+
+    if (known) {
+        label.title = known.hint;
+    }
+
+    cell.append(label);
+    if (typeof counted === 'number' && total > 0) {
+        cell.append(el('span', 'rb-num ms-1', `${counted}/${total}`));
+    }
+
+    return cell;
 }
 
 /**
@@ -664,9 +762,25 @@ function legend() {
             + 'toute carte jouée, mais seule celle qui en REJOUE une (règle 419.4) est comptée '
             + 'fournisseur : c\'est ce que le plafond mesure.'],
         [LISTENS.head, 'une carte dont un déclenchement attend cette clef. Les deux colonnes sont '
-            + 'appariées par la clef et par rien d\'autre : c\'est un lien NOMINAL, pas une '
-            + 'séquence — rien ici ne dit qu\'une partie enchaînera l\'une après l\'autre, ni '
-            + 'qu\'on les tirera ensemble. C\'est pourquoi il n\'y a plus de flèche entre elles.'],
+            + 'appariées par la clef ; la colonne « Lien » dit ensuite si ce que le fournisseur '
+            + 'produit satisfait vraiment la restriction de l\'écouteur. Même « pratique », rien '
+            + 'ici ne dit qu\'une partie enchaînera l\'une après l\'autre, ni qu\'on les tirera '
+            + 'ensemble — c\'est pourquoi il n\'y a pas de flèche entre elles.'],
+        ['Lien', 'ce que la clef partagée vaut RÉELLEMENT, en confrontant l\'objet que le '
+            + 'fournisseur produit aux restrictions de l\'écouteur (le sujet de son déclenchement). '
+            + 'Le chiffre est le nombre de couples fournisseur/écouteur concernés sur le total '
+            + 'confronté : « pratique 1/6 » et « pratique 6/6 » ne décrivent pas la même chaîne. '
+            + 'Vide hors des clefs d\'événement, où il n\'y a aucun déclenchement à confronter.'],
+        [LINK.practical.label, 'rien dans les deux textes n\'interdit que ce fournisseur déclenche '
+            + 'cet écouteur. C\'est un PLAFOND, comme toute cette table : pas la promesse que la '
+            + 'partie s\'y prêtera.'],
+        [LINK.nominal.label, 'une restriction écrite DÉMONTRE que le déclenchement n\'a pas lieu — '
+            + 'l\'écouteur attend un gear et le fournisseur rejoue un sort, ou il n\'écoute que sa '
+            + 'propre entrée. La ligne reste affichée : partager un événement est un signal de '
+            + 'construction, mais on ne peut pas le lire comme un déclenchement.'],
+        [LINK.indeterminate.label, 'la carte imprimée POSE une restriction que la grammaire ne '
+            + 'représente pas encore (« unrecorded », tarifé dans report-gaps). Ni oui ni non : '
+            + 'la compter comme « pratique » referait exactement l\'erreur que cette colonne corrige.'],
         [BOTH_ENDS_GLYPH + ' ' + BOTH_ENDS, 'la même carte est aux DEUX extrémités : elle fournit '
             + 'la clef et l\'écoute. Elle apparaît donc dans les deux colonnes — ce n\'est pas un '
             + 'doublon. L\'inventaire la range à part et la retire de la liste des consommateurs, '
