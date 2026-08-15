@@ -25,6 +25,37 @@ use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
  *
  * **La probabilité est indexée par tour parce que le KPI l'est**, et la lire au tour 1 est une
  * décision d'appelant : la main d'ouverture est la seule population que le mulligan interroge.
+ *
+ * <a id="auto"></a>
+ * **`selfPaired` — les cartes que la mesure connaît aux DEUX bouts, et que rien ne montrait**
+ * (défaut trouvé par Raulnet, 2026-08-15). `RiftboundDeckInteractions::derive()` intersecte les
+ * deux listes d'une clef et range le résultat dans `selfPairings`, **à part** — une carte qui
+ * alimente sa propre demande n'est pas un appariement ENTRE deux cartes, et la compter avec les
+ * autres gonflerait le plafond du deck sans qu'une interaction de plus soit possible. Il la
+ * **retire du même coup de la liste des consommateurs** publiée, si bien qu'un écran qui lit
+ * `providers` et `consumers` montre un fournisseur *pur* là où la mesure sait « fournit et
+ * consomme ».
+ *
+ * Sur `Zed Lex 1`, `event:card_played` est exactement ce cas — et c'est la clef sur laquelle la
+ * lecture s'est trompée : `sfd-140-221` est le seul fournisseur **et** l'un des consommateurs.
+ * Mesuré sur le corpus au 2026-08-15 : **19 decks sur 34** portent au moins un auto-appariement,
+ * **35 clefs** et **54 cartes**, dont **5 seulement** figuraient déjà des deux côtés (la branche
+ * où l'inventaire publie ses consommateurs entiers). Les 49 autres ne se voyaient nulle part.
+ *
+ * Deux propriétés de ce champ, et ce sont elles qui le rendent sûr :
+ *
+ * - **rien n'est recalculé** — la liste est ce que `derive()` a rendu, indexée par clef. La
+ *   redériver en réintersectant `providers` et `consumers` donnerait un second lecteur du même
+ *   fait, et sur la branche ci-dessus il ne rendrait même pas la même chose que l'inventaire ;
+ * - **aucun compteur ne la lit** — `providerCopies`, `consumerCopies`, l'assemblage, le goulot et
+ *   le plafond restent exactement ce que la mesure publie, et `unplannableReason()` ne la consulte
+ *   pas davantage. C'est un fait d'affichage rendu visible, jamais un chiffre de plus.
+ *
+ * **Une clef d'auto-appariement peut n'avoir aucun candidat**, et elle est alors absente d'ici :
+ * quand les deux extrémités d'une clef sont exactement la même carte, `derive()` ne publie aucun
+ * appariement du tout, donc aucune colonne n'a été mesurée pour elle. Une seule du corpus est dans
+ * ce cas (`Renekton Nexus` / `event:move_completed`), et lui fabriquer une ligne demanderait
+ * d'inventer les chiffres qu'elle n'a pas.
  */
 final readonly class ChainCandidate
 {
@@ -52,6 +83,8 @@ final readonly class ChainCandidate
      *                                            comptées, [telles que la mesure les a
      *                                            retenues](#population)
      * @param list<string>       $countedConsumers idem pour `consumerCopies`
+     * @param list<string>       $selfPaired      les cartes que l'inventaire a rangées AUX DEUX
+     *                                            bouts de cette clef, [telles quelles](#auto)
      */
     public function __construct(
         public string $key,
@@ -65,6 +98,7 @@ final readonly class ChainCandidate
         public bool $guaranteedRole = false,
         public array $countedProviders = [],
         public array $countedConsumers = [],
+        public array $selfPaired = [],
     ) {
     }
 

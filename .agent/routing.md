@@ -235,6 +235,31 @@ Trois choses qu'il fait autrement, et chacune pour une raison :
   Les `null` sont des aveux et tombent ensemble : une carte que la liste ne porte pas n'a ni nom,
   ni fiche, ni aperçu (défaut d'index), une carte que le corpus n'illustre pas n'a pas d'image.
   Jamais un identifiant recopié en guise de nom, jamais une image cassée, jamais un lien mort ;
+- **une candidate porte TROIS listes de cartes et non deux** : `providers`, `consumers`, et
+  `selfPaired` — les cartes que la mesure a rangées **aux deux bouts** de la clef (second défaut
+  trouvé par Raulnet le 2026-08-15). `RiftboundDeckInteractions::derive()` intersecte les deux
+  extrémités, range le résultat à part — une carte qui alimente sa propre demande n'est pas un
+  appariement *entre* deux cartes et gonflerait le plafond du deck sans qu'une interaction de plus
+  soit possible — et la **retire du même coup des consommateurs publiés**. Un écran qui lit les deux
+  premières listes montrait donc un fournisseur *pur* là où la mesure sait « fournit et consomme »,
+  ce qui est exactement la lecture qui s'est trompée sur `event:card_played` de `Zed Lex 1`
+  (`sfd-140-221` est le seul fournisseur **et** l'un des consommateurs). Mesuré : **19 decks sur
+  34**, 35 clefs, 54 cartes.
+
+  Trois propriétés, toutes tenues par un test :
+
+  - **les deux premières listes ne bougent pas.** Elles restent le miroir exact de la mesure ; la
+    colonne « Écoute » de l'écran est une **composition d'affichage** (`consumers` ∪ `selfPaired`,
+    dédupliquée), pas un champ. Un lecteur du payload voit encore ce que l'inventaire a rangé où ;
+  - **aucun compteur ne bouge.** `providerCopies`, `consumerCopies`, `bottleneckCopies`,
+    l'assemblage et le plafond sont inchangés — c'était déjà juste, seule la lecture manquait ;
+  - **une carte de `selfPaired` est décrite comme les autres**, par la même méthode et avec les
+    mêmes clefs, sinon sa vignette serait muette dans une colonne et cliquable dans l'autre.
+
+  **Une clef qu'un deck n'apparie qu'avec elle-même n'a aucune candidate** : `derive()` ne publie
+  alors pas d'appariement du tout, donc aucune colonne n'a été mesurée et il n'y a pas de ligne où
+  la poser. Une seule du corpus est dans ce cas (`Renekton Nexus` / `event:move_completed`) ; lui
+  fabriquer une ligne demanderait d'inventer les chiffres qu'elle n'a pas ;
 - **un jeu sans cette capacité répond `404 UNSUPPORTED_GAME`**, jamais une liste vide : « ce jeu ne
   dérive pas de chaînes » et « ce deck n'en a aucune » sont deux réponses opposées. L'écran, lui,
   ne demande pas — il n'affiche pas la section du tout.

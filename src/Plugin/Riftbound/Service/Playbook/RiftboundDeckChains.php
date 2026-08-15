@@ -63,6 +63,26 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * Le champ est donc l'aveu par carte, [servi par la mesure elle-même](ChainCandidate.php) : une
  * extrémité `counted: false` est une carte que la chaîne apparie **pour de bon** et qu'aucune main
  * ne peut tirer. Le taire reviendrait à demander au lecteur de deviner une exclusion.
+ *
+ * <a id="auto-appariements"></a>
+ * **`selfPaired` sert enfin ce que la mesure savait déjà : la carte qui est aux DEUX bouts**
+ * (second défaut trouvé par Raulnet, 2026-08-15, sur `event:card_played` de `Zed Lex 1`).
+ * L'inventaire range à part la carte qui alimente sa propre demande et la retire de la liste des
+ * consommateurs qu'il publie ; l'écran montrait donc un fournisseur *pur* là où la mesure sait
+ * « fournit et consomme ». Le champ est la liste que `derive()` a rendue, décrite **exactement
+ * comme les deux autres** — mêmes clefs, même méthode — pour qu'une carte ne se raconte pas
+ * autrement selon la colonne où elle tombe.
+ *
+ * Trois choses qu'il ne fait pas, et qui sont le contrat de ce champ :
+ *
+ * - **il ne fusionne pas les deux listes existantes.** `providers` et `consumers` restent mot pour
+ *   mot ce que la mesure publie ; la colonne « Écoute » de l'écran est une **composition
+ *   d'affichage**, et un lecteur du payload voit encore ce que l'inventaire a rangé où ;
+ * - **il ne déplace aucun chiffre.** Les deux colonnes de copies, l'assemblage, le goulot et le
+ *   plafond sont inchangés — c'était déjà juste, c'est la lecture qui manquait ;
+ * - **il n'invente pas de ligne.** Une clef que l'inventaire n'apparie qu'avec elle-même n'a aucun
+ *   candidat (une seule dans le corpus : `Renekton Nexus` / `event:move_completed`), donc aucune
+ *   colonne mesurée, donc rien à afficher qui ne serait pas fabriqué.
  */
 final readonly class RiftboundDeckChains implements DeckChainsInterface
 {
@@ -175,6 +195,9 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
             'carried' => $carried !== null,
             'providers' => $carried['providers'] ?? [],
             'consumers' => $carried['consumers'] ?? [],
+            // Le bloc du plan recopie la ligne retenue : la marque « fournit et consomme » y arrive
+            // donc sans un second chemin, et ne peut pas dire autre chose que la table.
+            'selfPaired' => $carried['selfPaired'] ?? [],
         ], null];
     }
 
@@ -227,6 +250,11 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
             'unplannableReason' => $candidate->unplannableReason(),
             'providers' => $this->cards($candidate->providers, $names, $candidate),
             'consumers' => $this->cards($candidate->consumers, $names, $candidate),
+            // Une TROISIÈME liste, et pas une fusion dans les deux autres : `providers` et
+            // `consumers` restent mot pour mot ce que la mesure publie, de sorte qu'un lecteur du
+            // payload voie encore ce que l'inventaire a rangé où. L'écran, lui, place ces cartes
+            // dans SES deux colonnes — c'est une composition d'affichage, pas une mesure.
+            'selfPaired' => $this->cards($candidate->selfPaired, $names, $candidate),
         ];
     }
 

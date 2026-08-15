@@ -50,6 +50,35 @@ const REASONS = {
 const UNCOUNTED = 'hors compte';
 
 /**
+ * Les deux extrémités, **nommées une seule fois** — en-têtes de colonnes de la table et titres des
+ * groupes du plan lisent les mêmes constantes.
+ *
+ * `head` porte le mot de la donnée entre parenthèses (`providers`, `consumers`) : un lecteur qui
+ * ouvre le payload retrouve la colonne qu'il regarde, ce qu'une traduction seule ne permettait pas.
+ * `verb` est ce qui s'écrit **sous une carte**, où l'en-tête serait une phrase de trop — la
+ * vignette est déjà dans sa colonne, elle n'a qu'à rappeler ce qu'elle y fait.
+ */
+const PROVIDES = { head: 'Fournit (provider)', verb: 'fournit' };
+const LISTENS = { head: 'Écoute (listen)', verb: 'écoute' };
+
+/**
+ * Ce qu'une carte **aux deux bouts** affiche — et pourquoi cette marque manquait.
+ *
+ * L'inventaire range à part la carte qui fournit ce qu'elle écoute et la **retire** de la liste des
+ * consommateurs qu'il publie (`ChainCandidate` #auto). Un écran qui lit `providers` et `consumers`
+ * montrait donc un fournisseur *pur* là où la mesure sait « fournit et consomme » — c'est la
+ * lecture qui s'est trompée sur `event:card_played` de `Zed Lex 1`, où `sfd-140-221` est le seul
+ * fournisseur ET l'un des consommateurs.
+ *
+ * La carte apparaît donc dans les DEUX colonnes, avec le glyphe en surimpression et le mot dans le
+ * survol. Le glyphe et non une couleur : §17.2 interdit qu'une information tienne à la seule
+ * teinte, et une table qui ne classe rien ne peut pas se permettre un accent qui se lirait comme
+ * une note.
+ */
+const BOTH_ENDS = 'fournit et consomme';
+const BOTH_ENDS_GLYPH = '⇄';
+
+/**
  * Pourquoi un deck n'a pas de plan — le vocabulaire fermé du serveur, traduit une seule fois.
  *
  * Un motif inconnu est affiché tel quel plutôt que masqué : un repli silencieux ferait
@@ -209,34 +238,71 @@ function plan(data) {
  * l'écrire une troisième fois sous les cinq vignettes la ferait imprimer huit fois pour une
  * chaîne qui n'a qu'une identité.
  *
+ * **Deux verbes, et un troisième cas qui n'en est pas un troisième** : une carte aux deux bouts
+ * porte « fournit et consomme », ce qui reste la donnée mot pour mot — l'inventaire l'a rangée dans
+ * les deux listes. Ce que l'écran ajoutait avant elle, c'était de la faire disparaître d'un côté.
+ *
  * <a id="pourquoi-pas-la-table"></a>
  * **La table des candidates montre elle aussi ses cartes, en MINIATURE** (demande de Raulnet,
  * 2026-08-15, qui ferme l'écart que la tranche précédente avait nommé ici). Ce que cet écart
- * protégeait n'a pas disparu — ses huit colonnes servent à comparer des chiffres ligne à ligne,
+ * protégeait n'a pas disparu — ses colonnes servent à comparer des chiffres ligne à ligne,
  * donc deux lignes doivent tenir ensemble à l'écran — mais c'est la **taille** qui y répond, pas
  * le refus : 40 px de large contre les 112 px de plancher d'une vignette de plan, sans nom sous
  * l'image. Les deux formats disent donc deux choses différentes, ce qui est la seule raison
  * d'en avoir deux : ici on identifie une carte d'un coup d'œil, là on la lit.
+ *
+ * **Les deux groupes portent les en-têtes de la table**, mot pour mot : ce bloc et la ligne que le
+ * plan distingue décrivent la même chaîne, et deux vocabulaires pour deux vues d'un même fait est
+ * précisément ce qui fait douter d'un écran.
  */
 function planEnds(plan) {
     const host = el('div', 'd-flex flex-column gap-4');
-    host.append(roleGroup('fournit', plan.key, plan.providers));
-    host.append(roleGroup('écoute', plan.key, plan.consumers));
+    const both = bothEndsIds(plan);
+
+    host.append(roleGroup(PROVIDES, plan.key, plan.providers, both));
+    host.append(roleGroup(LISTENS, plan.key, listenColumn(plan), both));
 
     return host;
 }
 
-/** Une extrémité : son verbe, la clef de la chaîne, puis ses vignettes. */
-function roleGroup(role, key, list) {
+/**
+ * Les identifiants des cartes que la mesure a rangées **aux deux bouts** de la clef.
+ *
+ * Le serveur sert la liste ; ce module n'en fait qu'un index pour marquer les vignettes. Décider
+ * ici qu'une carte est aux deux bouts — en croisant `providers` et `consumers` — donnerait une
+ * réponse *différente* de celle de l'inventaire sur la branche où il publie ses consommateurs
+ * entiers, et ce serait la seconde dérivation que tout cet écran refuse.
+ */
+function bothEndsIds(row) {
+    return new Set((row.selfPaired ?? []).map((card) => card.id));
+}
+
+/**
+ * La colonne « Écoute », **composée et non mesurée**.
+ *
+ * `consumers` est ce que l'inventaire publie, dont il a retiré les cartes qui fournissent aussi ;
+ * `selfPaired` est ce qu'il a retiré. Les réunir ici rend la colonne complète sans toucher aux deux
+ * champs du payload, qui restent le miroir exact de la mesure. La déduplication existe pour la
+ * branche où l'inventaire publie déjà ses consommateurs entiers — 5 des 54 cartes du corpus —,
+ * sans quoi la même carte s'afficherait deux fois dans une seule cellule.
+ */
+function listenColumn(row) {
+    const listed = new Set(row.consumers.map((card) => card.id));
+
+    return [...row.consumers, ...(row.selfPaired ?? []).filter((card) => !listed.has(card.id))];
+}
+
+/** Une extrémité : son en-tête, la clef de la chaîne, puis ses vignettes. */
+function roleGroup(role, key, list, both) {
     const group = el('div');
 
     const head = el('div', 'd-flex flex-wrap align-items-center gap-2 mb-2');
-    head.append(el('span', 'rb-label', role));
+    head.append(el('span', 'rb-label', role.head));
     head.append(el('span', 'rb-cardline__id', key));
     group.append(head);
 
     const grid = el('div', 'rb-cardgrid');
-    list.forEach((card) => grid.append(tile(card, role)));
+    list.forEach((card) => grid.append(tile(card, role.verb, both.has(card.id))));
     group.append(grid);
 
     return group;
@@ -267,8 +333,15 @@ function roleGroup(role, key, list) {
  * les deux routes de la fiche sont clefées sur la clef primaire, et les recomposer ici ferait
  * d'une route Symfony une constante de JavaScript. `page` et `preview` tombent ensemble quand la
  * liste ne porte pas la carte — la vignette redevient alors un cadre inerte, jamais un lien mort.
+ *
+ * <a id="deux-bouts"></a>
+ * **Une carte aux deux bouts remplace son verbe au lieu d'en accumuler deux.** Elle apparaît dans
+ * les deux groupes, donc « fournit » sous l'une et « écoute » sous l'autre auraient été deux
+ * demi-vérités posées loin l'une de l'autre ; « fournit et consomme » est la phrase entière, et
+ * elle se lit la même sous les deux. Le glyphe en surimpression la rend repérable sans lire la
+ * barre — c'est lui qui porte la marque à la taille miniature, où il n'y a pas de barre du tout.
  */
-function tile(card, role) {
+function tile(card, role, both = false) {
     // `name` vaut `null` quand la liste ne porte pas la carte que l'index apparie : un défaut
     // d'index, affiché comme tel plutôt que déguisé en nom.
     const label = card.name ?? card.id;
@@ -296,6 +369,9 @@ function tile(card, role) {
     }
 
     art.append(quantity(card));
+    if (both) {
+        art.append(bothEndsBadge());
+    }
     node.append(art);
 
     // `figcaption` n'a de sens que dans un `figure` : la vignette liée porte donc un `div`, sinon
@@ -304,11 +380,31 @@ function tile(card, role) {
     bar.append(el('div', 'rb-card-tile__name', label));
     // Le rôle et l'exclusion sur la même ligne : « écoute » dit ce que la carte fait dans la
     // chaîne, « hors compte » dit que ses exemplaires n'entrent dans aucune des deux colonnes.
-    // Les deux sont vrais en même temps, et c'est précisément ce qui se lisait mal.
-    bar.append(el('div', 'rb-label', card.counted === false ? `${role} · ${UNCOUNTED}` : role));
+    // Les deux sont vrais en même temps, et c'est précisément ce qui se lisait mal. Aux deux bouts,
+    // le verbe unique céderait la moitié de la phrase — voir [#deux-bouts](#deux-bouts).
+    const said = both ? BOTH_ENDS : role;
+    bar.append(el('div', 'rb-label', card.counted === false ? `${said} · ${UNCOUNTED}` : said));
     node.append(bar);
 
     return node;
+}
+
+/**
+ * Le glyphe des **deux bouts**, en surimpression de l'illustration.
+ *
+ * Il est là où le badge de quantité n'est pas (coin haut-gauche contre coin bas-droit) parce que
+ * les deux disent des choses différentes et doivent rester lisibles ensemble : combien
+ * d'exemplaires, et de quel côté de la chaîne. C'est aussi le seul porteur de la marque à la taille
+ * miniature, où la barre de nom ne tient pas.
+ *
+ * `title` et pas seulement un signe : un glyphe seul serait un rébus, et §17.2 refuse déjà qu'une
+ * information tienne à une seule teinte — elle ne tiendra pas davantage à un seul caractère.
+ */
+function bothEndsBadge() {
+    const badge = el('span', 'rb-chainboth', BOTH_ENDS_GLYPH);
+    badge.title = 'Cette carte est aux deux extrémités de la chaîne : elle ' + BOTH_ENDS + '.';
+
+    return badge;
 }
 
 /**
@@ -330,25 +426,6 @@ function quantity(card) {
 }
 
 /**
- * « fournisseurs → écouteurs », les deux extrémités **en images**.
- *
- * **Les deux bouts restent séparés par où ils l'étaient** : les deux verbes de l'inventaire et la
- * flèche entre eux. C'est la seule chose que l'appariement publie ([deux verbes](#deux-verbes)),
- * et la remplacer par deux colonnes ou deux couleurs inventerait une distinction que la donnée ne
- * porte pas.
- */
-function ends(providers, consumers) {
-    const row = el('div', 'd-flex flex-wrap align-items-center gap-2');
-    row.append(el('span', 'rb-label', 'fournit'));
-    row.append(cards(providers));
-    row.append(el('span', 'rb-num', '→'));
-    row.append(el('span', 'rb-label', 'écoute'));
-    row.append(cards(consumers));
-
-    return row;
-}
-
-/**
  * Les cartes d'une extrémité, en bande de miniatures — et une pastille de nom quand il n'y a pas
  * d'image à montrer.
  *
@@ -359,11 +436,17 @@ function ends(providers, consumers) {
  * n'est sans illustration ; le repli existe pour l'autre cas, celui d'une carte que l'index
  * apparie et que la liste ne porte pas — elle n'a alors ni nom, ni image, ni fiche, et la pastille
  * montre son identifiant, qui est tout ce qu'on sait d'elle.
+ *
+ * `both` est l'index des cartes que la mesure a rangées aux deux bouts, et il traverse jusqu'aux
+ * deux replis : une pastille sans illustration doit dire la même chose qu'une miniature, sinon la
+ * marque disparaîtrait précisément sur la carte la moins identifiable.
  */
-function cards(list) {
+function cards(list, both = new Set()) {
     const host = el('span', 'rb-chainstrip');
 
-    list.forEach((card) => host.append(card.image ? miniature(card) : chip(card)));
+    list.forEach((card) => host.append(
+        card.image ? miniature(card, both.has(card.id)) : chip(card, both.has(card.id)),
+    ));
 
     return host;
 }
@@ -391,11 +474,16 @@ function cards(list) {
  * aucun chemin, et la miniature redevient un `span` inerte plutôt qu'un lien mort — mais elle
  * n'aurait pas d'image non plus, donc elle passe déjà par la pastille.
  */
-function miniature(card) {
+function miniature(card, both = false) {
     const label = card.name ?? card.id;
     const linked = typeof card.page === 'string';
     const node = el(linked ? 'a' : 'span', 'rb-card-tile rb-card-tile--mini');
     node.title = label === card.id ? card.id : `${label} — ${card.id}`;
+    if (both) {
+        // Le glyphe se voit, le mot se lit : la même carte apparaît dans les deux colonnes, et
+        // sans cette phrase le lecteur croirait à un doublon d'affichage.
+        node.title += ` — ${BOTH_ENDS}`;
+    }
     if (card.counted === false) {
         // À cette taille il n'y a pas de barre pour porter un mot : le badge de quantité prend la
         // marque et le survol la nomme, ce qui garde la ligne comparable d'un coup d'œil.
@@ -418,13 +506,16 @@ function miniature(card) {
     art.append(image);
 
     art.append(quantity(card));
+    if (both) {
+        art.append(bothEndsBadge());
+    }
     node.append(art);
 
     return node;
 }
 
 /** La pastille de nom d'avant les images — le repli d'une carte sans illustration. */
-function chip(card) {
+function chip(card, both = false) {
     const node = el('span', 'rb-cardline__name');
     // `name` vaut `null` quand la liste ne porte pas la carte que l'index apparie : un défaut
     // d'index, affiché comme tel plutôt que déguisé en nom.
@@ -433,6 +524,11 @@ function chip(card) {
     node.append(el('span', 'rb-cardline__qty ms-1', `×${card.quantity}`));
     if (card.counted === false) {
         node.append(el('span', 'rb-label ms-1', UNCOUNTED));
+    }
+    if (both) {
+        // Sans illustration il n'y a pas de surimpression où poser le glyphe : la pastille écrit
+        // donc le mot entier, ce qui est de toute façon ce que le survol des deux autres dit.
+        node.append(el('span', 'rb-label ms-1', BOTH_ENDS));
     }
 
     return node;
@@ -443,6 +539,18 @@ function chip(card) {
  *
  * `table-hover` et rien d'autre : pas de `table-striped` qui suggérerait des groupes, pas de
  * classe de couleur sur une ligne qui suggérerait une valeur.
+ *
+ * <a id="deux-colonnes"></a>
+ * **Les cartes ont quitté la colonne « Chaîne » pour deux colonnes à elles** (demande de Raulnet,
+ * 2026-08-15), et la flèche a disparu avec elles. Les deux changements sont le même : une bande
+ * « fournisseurs → écouteurs » dans une seule cellule se lisait comme un **déclenchement réel**,
+ * alors que le lien est nominal — la clef apparie deux textes de cartes, elle ne dit pas qu'une
+ * partie les enchaînera. C'est précisément la lecture qui s'est trompée sur `event:card_played`,
+ * où la règle 353 fait émettre l'événement par toute carte jouée.
+ *
+ * « Chaîne » ne porte donc plus que l'IDENTITÉ de la chaîne — sa clef, et la marque du plan quand
+ * il la retient. Le reste est deux colonnes que rien ne relie visuellement, ce qui est l'état exact
+ * de la connaissance : deux extrémités, appariées par une clef, sans promesse de séquence.
  */
 function table(data) {
     const wrapper = el('div', 'table-responsive');
@@ -450,7 +558,10 @@ function table(data) {
 
     const head = el('thead');
     const headRow = el('tr');
-    ['Chaîne', 'Nature', 'Assemblage T0', 'Copies P/C', 'Goulot', 'Plafond', ''].forEach((label) => {
+    [
+        'Chaîne', PROVIDES.head, LISTENS.head,
+        'Nature', 'Assemblage T0', 'Copies P/C', 'Goulot', 'Plafond', '',
+    ].forEach((label) => {
         headRow.append(el('th', null, label));
     });
     head.append(headRow);
@@ -468,6 +579,7 @@ function table(data) {
 
 function row(candidate, retained) {
     const node = el('tr');
+    const both = bothEndsIds(candidate);
 
     const key = el('td');
     key.append(el('div', null, candidate.key));
@@ -475,8 +587,17 @@ function row(candidate, retained) {
         // Une identité, pas une note : c'est la chaîne que le plan nomme.
         key.append(el('span', 'rb-label', 'plan'));
     }
-    key.append(ends(candidate.providers, candidate.consumers));
     node.append(key);
+
+    // Une colonne par extrémité, et la carte aux deux bouts apparaît dans les deux : c'est ce que
+    // l'inventaire mesure, et la colonne unique le cachait derrière une flèche ([#deux-colonnes]).
+    const provides = el('td');
+    provides.append(cards(candidate.providers, both));
+    node.append(provides);
+
+    const listens = el('td');
+    listens.append(cards(listenColumn(candidate), both));
+    node.append(listens);
 
     node.append(el('td', null, candidate.nature ?? '—'));
     node.append(el('td', 'rb-num', probability(candidate)));
@@ -524,6 +645,13 @@ function probability(candidate) {
  *   fournisseur est plus étroit et plus intéressant : une carte dont un EFFET fait survenir
  *   l'événement — ici `Fizz, Trickster`, qui rejoue un sort du trash (419.4). D'où un plafond à 1
  *   là où « toutes les cartes jouées » n'en aurait aucun.
+ *
+ * **Une sixième est arrivée avec les deux colonnes** : `fournit et consomme`. Elle explique une
+ * carte qui s'affiche DEUX FOIS sur une même ligne, ce qui se lirait sinon comme un doublon
+ * d'affichage — et elle nomme le fait que l'inventaire mesurait sans que rien ne le montre.
+ *
+ * L'entrée « Chaîne » manque toujours et c'est voulu : la colonne ne porte plus qu'une clef, et
+ * cette clef **est** son propre libellé. Définir « la clef est la clef » ferait du bruit.
  */
 function legend() {
     const host = el('div', 'rb-kpi__note');
@@ -531,10 +659,19 @@ function legend() {
     [
         ['Assemblage T0', 'le KPI 6 posé sur les deux extrémités : tenir au moins une carte de '
             + 'CHAQUE bout dans la main d\'ouverture (4 cartes), la population que la règle 117 juge.'],
-        ['fournit', 'une carte dont un EFFET fait survenir la clef — pas le geste ordinaire de '
+        [PROVIDES.head, 'une carte dont un EFFET fait survenir la clef — pas le geste ordinaire de '
             + 'jouer une carte. Sur event:card_played, la règle 353 fait émettre l\'événement par '
             + 'toute carte jouée, mais seule celle qui en REJOUE une (règle 419.4) est comptée '
             + 'fournisseur : c\'est ce que le plafond mesure.'],
+        [LISTENS.head, 'une carte dont un déclenchement attend cette clef. Les deux colonnes sont '
+            + 'appariées par la clef et par rien d\'autre : c\'est un lien NOMINAL, pas une '
+            + 'séquence — rien ici ne dit qu\'une partie enchaînera l\'une après l\'autre, ni '
+            + 'qu\'on les tirera ensemble. C\'est pourquoi il n\'y a plus de flèche entre elles.'],
+        [BOTH_ENDS_GLYPH + ' ' + BOTH_ENDS, 'la même carte est aux DEUX extrémités : elle fournit '
+            + 'la clef et l\'écoute. Elle apparaît donc dans les deux colonnes — ce n\'est pas un '
+            + 'doublon. L\'inventaire la range à part et la retire de la liste des consommateurs, '
+            + 'donc elle passait jusqu\'ici pour un fournisseur pur. Les compteurs ne la comptent '
+            + 'pas deux fois : ils n\'ont pas bougé.'],
         ['Copies P/C', 'les exemplaires au MAIN DECK des deux extrémités — la seule population '
             + 'qu\'une pioche interroge. Les cartes hors main deck (sideboard, Chosen Champion, '
             + 'Legend, battlefields) sont des extrémités réelles dont aucun exemplaire n\'est '

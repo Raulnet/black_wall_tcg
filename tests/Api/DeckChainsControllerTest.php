@@ -35,6 +35,17 @@ final class DeckChainsControllerTest extends WebTestCase
     /** Ses consommateurs, dans le même fichier. */
     private const CONSUMERS = ['ogn-185-298', 'sfd-130-221', 'ven-095-166'];
 
+    /**
+     * Les deux cartes de `event:card_played`, **la clef sur laquelle la lecture s'est trompée**
+     * (Raulnet, 2026-08-15).
+     *
+     * `sfd-140-221` fournit la clef ET l'écoute — c'est l'auto-appariement que l'inventaire range à
+     * part —, `ogn-199-298` ne fait que l'écouter. Une liste explicite plutôt que le deck complet
+     * `Zed Lex 1` : les fixtures de ce fichier ne montent que les cartes qu'on leur nomme, et il
+     * faut ici les deux rôles d'une clef que le montage du plan ne porte pas.
+     */
+    private const BOTH_ENDS = ['sfd-140-221', 'ogn-199-298'];
+
     /** @var list<int> */
     private array $deckIds = [];
 
@@ -250,7 +261,7 @@ final class DeckChainsControllerTest extends WebTestCase
             foreach ([
                 'key', 'nature', 'assemblyAtOpening', 'assemblyAnswersTheMulligan', 'providerCopies',
                 'consumerCopies', 'bottleneckCopies', 'ceiling', 'unplannableReason', 'providers',
-                'consumers',
+                'consumers', 'selfPaired',
             ] as $column) {
                 self::assertArrayHasKey($column, $candidate);
             }
@@ -373,6 +384,99 @@ final class DeckChainsControllerTest extends WebTestCase
     }
 
     /**
+     * **La carte qui est aux DEUX bouts est enfin servie comme telle** — second défaut trouvé par
+     * Raulnet le 2026-08-15, sur cette clef exacte.
+     *
+     * `RiftboundDeckInteractions::derive()` range à part la carte qui fournit ce qu'elle écoute et
+     * la **retire** de la liste des consommateurs qu'il publie. L'écran lisait `providers` et
+     * `consumers`, donc il montrait un fournisseur **pur** là où la mesure sait « fournit et
+     * consomme ». Sur `Zed Lex 1`, `sfd-140-221` est le seul fournisseur de `event:card_played`
+     * **et** l'un de ses consommateurs.
+     *
+     * Le test tient les deux moitiés, et la seconde est celle qui aurait manqué : la carte est
+     * servie dans `selfPaired`, **et** elle est bien absente de `consumers` — sans quoi la première
+     * assertion passerait sur un payload qui n'aurait jamais eu le défaut.
+     */
+    public function test_a_card_at_both_ends_of_a_key_is_served_as_such(): void
+    {
+        $client = $this->clientWithDeck('Chains both ' . uniqid(), self::BOTH_ENDS);
+
+        $data = $this->chains($client);
+
+        $chain = $this->candidate($data, 'event:card_played');
+
+        self::assertSame(['sfd-140-221'], array_column($chain['selfPaired'], 'id'));
+
+        // Elle est du côté fournisseur, et l'inventaire l'a ôtée du côté consommateur : c'est
+        // exactement ce qui la faisait passer pour un fournisseur pur.
+        self::assertContains('sfd-140-221', array_column($chain['providers'], 'id'));
+        self::assertNotContains('sfd-140-221', array_column($chain['consumers'], 'id'));
+    }
+
+    /**
+     * **Une carte auto-appariée est décrite comme n'importe quelle autre**, sinon la colonne
+     * « Écoute » rendrait une vignette muette là où sa jumelle de « Fournit » est cliquable.
+     *
+     * Le contrat est tenu par construction — `RiftboundDeckChains` décrit les trois listes par la
+     * **même** méthode — et c'est précisément ce qu'un test doit verrouiller : une troisième liste
+     * décrite à part aurait divergé au premier champ ajouté.
+     */
+    public function test_a_self_paired_card_is_described_like_every_other(): void
+    {
+        $client = $this->clientWithDeck('Chains both ' . uniqid(), self::BOTH_ENDS);
+
+        $data = $this->chains($client);
+
+        $seen = 0;
+        foreach ($data['candidates'] as $candidate) {
+            $providers = array_column($candidate['providers'], 'id');
+
+            foreach ($candidate['selfPaired'] as $card) {
+                ++$seen;
+                foreach (['id', 'name', 'quantity', 'counted', 'image', 'page', 'preview'] as $field) {
+                    self::assertArrayHasKey($field, $card, sprintf('%s n\'a pas de %s.', $card['id'], $field));
+                }
+
+                // L'inventaire construit ses auto-appariements en intersectant les deux extrémités,
+                // donc une carte des deux bouts est TOUJOURS un fournisseur publié. L'inverse
+                // signalerait une liste reconstituée ailleurs qu'à la mesure.
+                self::assertContains($card['id'], $providers, sprintf('%s fournit sans fournir.', $card['id']));
+            }
+        }
+
+        self::assertGreaterThan(0, $seen, 'Aucun auto-appariement servi — le test ne prouve rien.');
+    }
+
+    /**
+     * **Montrer n'est pas compter : les colonnes de copies ne bougent pas d'un exemplaire.**
+     *
+     * C'est la garde de la demande. Le deck ci-dessous porte les deux cartes de la clef
+     * `event:card_played` — `sfd-140-221` fournit ET écoute, `ogn-199-298` écoute seulement — donc
+     * la colonne « Écoute » de l'écran affichera **deux** cartes. `consumerCopies`, lui, ne compte
+     * que ce que la mesure a retenu : les trois exemplaires du second.
+     *
+     * Le test vaut par son rapprochement, pas par le nombre : si un jour quelqu'un « complétait »
+     * le compteur avec les auto-appariés pour le faire coller à la colonne, cette égalité tombe.
+     */
+    public function test_serving_a_self_paired_card_moves_no_counter(): void
+    {
+        $client = $this->clientWithDeck('Chains self ' . uniqid(), self::BOTH_ENDS);
+
+        $data = $this->chains($client);
+
+        $chain = $this->candidate($data, 'event:card_played');
+
+        self::assertSame(['sfd-140-221'], array_column($chain['selfPaired'], 'id'));
+        self::assertSame(['ogn-199-298'], array_column($chain['consumers'], 'id'));
+
+        // Trois exemplaires, ceux de `ogn-199-298` seul — la carte des deux bouts n'en ajoute
+        // aucun, et le goulot reste le minimum des deux colonnes.
+        self::assertSame(3, $chain['consumerCopies']);
+        self::assertSame(3, $chain['providerCopies']);
+        self::assertSame(3, $chain['bottleneckCopies']);
+    }
+
+    /**
      * Un deck sans playbook rend ses candidates **et l'aveu**, jamais un plan par défaut.
      *
      * C'est le cas de 9 decks du corpus : aucune chaîne `trigger_enabling` ne fonde de plan, donc
@@ -436,6 +540,28 @@ final class DeckChainsControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
         self::assertFalse($body['success']);
         self::assertSame('UNSUPPORTED_GAME', $body['error']['code']);
+    }
+
+    /**
+     * La candidate d'une clef nommée — et un échec parlant quand la liste ne l'apparie plus.
+     *
+     * Chercher à la main dans `candidates` était déjà écrit deux fois dans ce fichier ; une
+     * troisième aurait été la fois de trop, et un `foreach` qui ne trouve rien laisse un `null`
+     * traverser jusqu'à une erreur de type qui ne dit pas ce qui manquait.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private function candidate(array $data, string $key): array
+    {
+        foreach ($data['candidates'] as $candidate) {
+            if ($candidate['key'] === $key) {
+                return $candidate;
+            }
+        }
+
+        self::fail(sprintf('La chaîne %s n\'est plus appariée par ce deck.', $key));
     }
 
     /** @return array<string, mixed> */

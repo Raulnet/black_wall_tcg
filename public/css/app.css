@@ -700,6 +700,42 @@ body.is-chrome-hidden .rb-play-chrome {
 }
 
 /* ----------------------------------------------------------------------------
+ * La carte qui est aux DEUX bouts d'une chaîne — second défaut trouvé par
+ * Raulnet le 2026-08-15, sur `event:card_played` de `Zed Lex 1`.
+ *
+ * L'inventaire range à part la carte qui fournit ce qu'elle écoute et la RETIRE
+ * de la liste des consommateurs qu'il publie. L'écran montrait donc un
+ * fournisseur *pur* là où la mesure sait « fournit et consomme ». Elle apparaît
+ * désormais dans les deux colonnes, ce qui demande une marque : sans elle, la
+ * même illustration deux fois sur une ligne se lit comme un doublon.
+ *
+ * Le thème n'a aucun état pour ça. Il n'a QU'UN badge en surimpression d'une
+ * vignette, `.rb-qty`, et il est pris par la quantité — les deux doivent rester
+ * lisibles ensemble (combien d'exemplaires, et de quel côté de la chaîne), d'où
+ * le coin opposé plutôt qu'une variante du même badge. À remonter au design avec
+ * la marque positive de la task-11 et `.rb-qty--uncounted` ci-dessus : ce sont
+ * les trois états de vignette que la section 9.6 ne prévoit pas.
+ *
+ * Aucune couleur n'est posée, et c'est délibéré : §17.2 interdit qu'une
+ * information tienne à la seule teinte, donc la marque est un GLYPHE, doublé du
+ * mot dans le survol et sous la vignette du plan. Fond et bordures reprennent
+ * ceux que le thème donne à `.rb-qty` (mêmes tokens, coin miroir) pour que les
+ * deux badges d'une même image se lisent comme une paire et non comme deux
+ * composants.
+ * -------------------------------------------------------------------------- */
+.rb-chainboth {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 1px 6px;
+    background: var(--rb-void);
+    border-right: 1px solid var(--rb-line-strong);
+    border-bottom: 1px solid var(--rb-line-strong);
+    font-family: var(--rb-font-mono);
+    font-size: var(--rb-fs-label);
+}
+
+/* ----------------------------------------------------------------------------
  * Collision de noms À L'INTÉRIEUR du thème — relevée le 2026-08-14, à remonter.
  * -------------------------------------------------------------------------- */
 

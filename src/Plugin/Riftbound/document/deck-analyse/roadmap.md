@@ -2721,6 +2721,14 @@ est exactement la matière du graphe de causalité (`CardKnowledge`, cycles de `
 mais le **crédit direct** (fournisseur de `card_played`) est une incohérence d'étape 12, à
 corriger ici.
 
+### Ce que l'écran a déjà réglé, et qui n'est pas cette étape
+
+Le panneau « Chaînes » a cessé le 2026-08-15 de dessiner une flèche « fournisseurs → écouteurs »
+(elle affirmait un déclenchement là où le lien est nominal — le grief même de 14.1) et il montre
+désormais les cartes que l'inventaire range **aux deux bouts** d'une clef, que rien n'affichait.
+Les deux sont de l'**affichage** : aucun appariement n'a été recalculé, aucun chiffre n'a bougé.
+14.1 et 14.2 restent entières — elles changeront ce que la mesure *dit*, pas ce qu'elle *montre*.
+
 ### Les gardes, hérités des étapes précédentes
 
 Tout changement d'un chiffre publié par l'étape 12 entraîne dans le même geste : la remesure

@@ -23,6 +23,10 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions;
  * même fait, et l'[étape 12](roadmap.md#etape-12) a payé deux fois pour apprendre qu'elles
  * divergent en silence. C'est la même propriété que `DerivedChain` tient une couche plus loin.
  *
+ * C'est aussi pourquoi les **auto-appariements** voyagent avec les appariements plutôt que d'être
+ * recalculés : `derive()` les rend dans le même retour, et l'intersection qui les a produits n'est
+ * pas reproductible depuis les deux listes publiées ([`ChainCandidate` #auto](ChainCandidate.php)).
+ *
  * <a id="kpi-6"></a>
  * **La probabilité d'assemblage n'est pas une formule neuve : c'est le KPI 6 posé sur deux
  * groupes.** Une chaîne a deux extrémités, un KPI 6 prend des groupes, et « tenir au moins une
@@ -60,10 +64,15 @@ final readonly class RiftboundChainCandidates
     public function of(Deck $deck): array
     {
         $composition = $this->compositions->build($deck);
-        $pairings = $this->interactions->derive($this->cardIdsOf($deck))['pairings'];
+        // Un SEUL appel : les appariements et les auto-appariements sont deux faces du même
+        // parcours de l'index, et les demander deux fois en ferait deux dérivations d'un fait.
+        $derived = $this->interactions->derive($this->cardIdsOf($deck));
+        $pairings = $derived['pairings'];
         if ($pairings === []) {
             return [];
         }
+
+        $selfPaired = $this->selfPairedByKey($derived['selfPairings']);
 
         $window = $this->windowFor($composition, $pairings);
         $assembly = $this->assemblyProbabilities($composition, $window, array_column($pairings, 'key'));
@@ -91,10 +100,36 @@ final readonly class RiftboundChainCandidates
                 // redériver des sections du deck donnerait un second lecteur du même fait.
                 countedProviders: $provider['cards'],
                 countedConsumers: $consumer['cards'],
+                // Recopié, jamais reconstitué : l'inventaire a déjà croisé les deux extrémités et
+                // en a retiré ces cartes de la liste des consommateurs, ce que le réintersecter
+                // ici ne saurait pas reproduire (`ChainCandidate` #auto).
+                selfPaired: $selfPaired[$pairing['key']] ?? [],
             );
         }
 
         return $candidates;
+    }
+
+    /**
+     * Les auto-appariements **indexés par clef** — un rangement de ce que `derive()` a rendu, et
+     * rien d'autre.
+     *
+     * Une clef que l'inventaire n'apparie qu'avec elle-même n'a aucun candidat à porter sa liste :
+     * elle reste dans le tableau sans trouver preneur, ce qui est exact — aucune colonne n'a été
+     * mesurée pour elle, et lui en fabriquer serait le contraire de ce que cette classe promet.
+     *
+     * @param list<array{key: string, nature: ?string, cards: list<string>}> $selfPairings
+     *
+     * @return array<string, list<string>>
+     */
+    private function selfPairedByKey(array $selfPairings): array
+    {
+        $byKey = [];
+        foreach ($selfPairings as $pairing) {
+            $byKey[$pairing['key']] = $pairing['cards'];
+        }
+
+        return $byKey;
     }
 
     /**

@@ -11,10 +11,17 @@
        classent pas — un score de synergie est le troisième interdit du dossier d'analyse. Les
        lignes gardent l'ordre de la source, et la seule ligne distinguée est celle que le PLAN
        retient : ce n'est pas un jugement, c'est une identité.
-    3. **La légende est visible, jamais dans une infobulle.** Les trois marques (`*`, « hors
-       main », « un seul bout ») sont ce qui empêche de mal lire un chiffre ; les cacher
-       derrière un survol les rendrait facultatives, et elles ne le sont pas. C'est la légende
-       que `riftbound:playbook:derive --candidates` imprime, mot pour mot.
+    3. **La légende est visible, jamais dans une infobulle.** Les marques (`*`, « hors main »,
+       « un seul bout », « fournit et consomme ») sont ce qui empêche de mal lire un chiffre —
+       ou de lire une carte affichée deux fois comme un doublon ; les cacher derrière un survol
+       les rendrait facultatives, et elles ne le sont pas. C'est la légende que
+       `riftbound:playbook:derive --candidates` imprime, mot pour mot, plus ce que l'écran
+       montre et que la console ne montre pas.
+    4. **Aucune flèche entre les deux extrémités.** Une clef apparie deux textes de cartes ; elle
+       ne dit ni qu'une partie les enchaînera, ni dans quel ordre. « fournisseurs → écouteurs »
+       affirmait un déclenchement là où le lien est nominal, et c'est la lecture qui s'est
+       trompée sur `event:card_played` (Raulnet, 2026-08-15). Deux colonnes voisines et rien
+       entre elles disent exactement ce qui est su.
 
     Coque vide à dessein : tout est chargé par `/js/deck-chains.js` depuis
     `GET /api/decks/{id}/chains`. Le serveur calcule — y compris la résolution des NOMS et des
