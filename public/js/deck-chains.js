@@ -202,19 +202,20 @@ function budgetTable(budget) {
 
     const sides = el('tr');
     sides.append(el('th', null, ''));
-    sides.append(span(el('th', null, 'Demande — ce que la liste consomme'), 2));
-    sides.append(span(el('th', null, 'Offre — ce que le deck produit'), 2));
+    sides.append(span(el('th', NUMERIC_HEAD, 'Demande — ce que la liste consomme'), 2));
+    sides.append(span(el('th', NUMERIC_HEAD, 'Offre — ce que le deck produit'), 2));
     head.append(sides);
 
     const headRow = el('tr');
-    ['Domaine', 'imprimé', 'texte', 'runes', '[Add]']
-        .forEach((label) => headRow.append(el('th', null, label)));
+    headRow.append(el('th', null, 'Domaine'));
+    ['imprimé', 'texte', 'runes', '[Add]']
+        .forEach((label) => headRow.append(el('th', NUMERIC_HEAD, label)));
     head.append(headRow);
 
     const rows = el('tbody');
     budget.byDomain.forEach((row) => {
         const line = el('tr');
-        line.append(el('td', null, row.domain));
+        line.append(domainCell(row.domain));
         line.append(el('td', 'rb-num', String(row.demand.printed)));
         line.append(el('td', 'rb-num', String(row.demand.text)));
         line.append(el('td', 'rb-num', String(row.supply.runes)));
@@ -226,6 +227,82 @@ function budgetTable(budget) {
     wrapper.append(node);
 
     return wrapper;
+}
+
+/*
+ * <a id="en-tete-a-droite"></a>
+ * **L'en-tête d'une colonne de nombres se cale sur ses nombres** (défaut relevé par Raulnet à
+ * l'écran, 2026-08-16). Le thème aligne à droite ce qui porte `rb-num` — `td` comme `th` — et les
+ * en-têtes n'en portaient aucun : le libellé restait donc à gauche pendant que son chiffre
+ * finissait à droite d'une colonne que les en-têtes groupés élargissent beaucoup. Deux ancres pour
+ * une même colonne, ce qu'une table de comparaison ne doit précisément pas faire.
+ *
+ * **Pourquoi `text-end` et non `rb-num`**, alors que le thème prévoit le second sur un `th` :
+ * `rb-num` porte AUSSI la chasse fixe et la tabulation des chiffres (« ici il y a un nombre »), ce
+ * dont un mot n'a que faire — un libellé en mono se lirait comme une donnée. `text-end` est une
+ * classe utilitaire Bootstrap, donc rien à écrire dans `app.css` ni à maintenir à la
+ * resynchronisation du thème.
+ *
+ * Les deux en-têtes groupés la prennent aussi : ils annoncent un CÔTÉ de nombres, et leur bord
+ * droit tombe alors sur la dernière colonne de leur groupe. Seule « Domaine » reste à gauche —
+ * elle porte du texte, et son badge se lit depuis le même bord que les autres cellules de texte.
+ */
+const NUMERIC_HEAD = 'text-end';
+
+/*
+ * <a id="badge-de-domaine"></a>
+ * LE DOMAINE EST UN BADGE, pas une chaîne recopiée (demande de Raulnet, 2026-08-16 — « les
+ * couleurs et icônes de domaine pour la lisibilité »). Rien n'est inventé ici : c'est le composant
+ * `.rb-domain` du thème (§2.4, §9.3) et le sprite que `base.html.twig` inline pour toute la page,
+ * les mêmes que la fiche de carte (`card/_domains.html.twig`), le deckbuilder et le plateau.
+ *
+ * Deux propriétés viennent avec le composant et méritent d'être lues, parce qu'elles interdisent
+ * la version « juste une pastille de couleur » qu'on écrirait spontanément :
+ *
+ * 1. **le symbole est l'information, la couleur un renfort** (§2.4). Passés au filtre de
+ *    deutéranopie, Fury/Body/Order convergent vers un même jaune et Chaos/Mind vers un même
+ *    bleu-violet : les six ne restent distinguables que par leur tracé. Le libellé écrit demeure
+ *    par-dessus (§17.2 : jamais d'information portée par la seule couleur) — et c'est lui que le
+ *    tri de `byDomain` suit, donc la colonne se lit toujours sans les icônes ;
+ * 2. **un domaine sans tracé n'en reçoit pas un inventé.** `colorless` est « no domain » (163.1.a)
+ *    et n'a aucune icône officielle ; il garde sa classe de teinte (qui n'existe pas, donc
+ *    `currentColor`) et son seul libellé, exactement comme la fiche de carte.
+ */
+const SYMBOLISED_DOMAINS = ['fury', 'calm', 'mind', 'body', 'order', 'chaos'];
+
+function domainCell(domain) {
+    const cell = el('td');
+    const badge = el('span', `rb-domain rb-domain--${domain}`);
+
+    if (SYMBOLISED_DOMAINS.includes(domain)) {
+        badge.append(domainSymbol(domain));
+    }
+
+    // Le libellé suit le tracé : le SVG reste `aria-hidden`, sinon le domaine serait annoncé
+    // deux fois (§17.7). C'est le contrat de `card/_domains.html.twig`, mot pour mot.
+    badge.append(document.createTextNode(domain));
+    cell.append(badge);
+
+    return cell;
+}
+
+/**
+ * `rb-sym--sm` (14 px) applique le PLANCHER de taille de §15.5 : en dessous, la découpe interne
+ * de Chaos et de Fury se referme et le symbole devient une tache. Le `1.1em` de
+ * `.rb-domain__symbol` ne suffit pas — il vaudrait 13,2 px avec `--rb-fs-label` à .75rem.
+ */
+function domainSymbol(domain) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'rb-sym rb-sym--sm rb-domain__symbol');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+
+    const use = document.createElementNS(ns, 'use');
+    use.setAttribute('href', `#rb-domain-${domain}`);
+    svg.append(use);
+
+    return svg;
 }
 
 function span(node, columns) {
@@ -637,11 +714,16 @@ function table(data) {
 
     const head = el('thead');
     const headRow = el('tr');
+    // Les quatre dernières colonnes chiffrées portent `rb-num` sur leur `td` : leur en-tête se cale
+    // sur elles ([#en-tete-a-droite]). « Lien » n'en est pas — son `td` porte une étiquette, et le
+    // `x/y` qui la suit est un `rb-num` EN LIGNE, donc la cellule se lit depuis la gauche.
     [
-        'Chaîne', PROVIDES.head, LISTENS.head,
-        'Lien', 'Nature', 'Assemblage T0', 'Copies P/C', 'Goulot', 'Plafond', '',
-    ].forEach((label) => {
-        headRow.append(el('th', null, label));
+        ['Chaîne', null], [PROVIDES.head, null], [LISTENS.head, null],
+        ['Lien', null], ['Nature', null],
+        ['Assemblage T0', NUMERIC_HEAD], ['Copies P/C', NUMERIC_HEAD],
+        ['Goulot', NUMERIC_HEAD], ['Plafond', NUMERIC_HEAD], ['', null],
+    ].forEach(([label, className]) => {
+        headRow.append(el('th', className, label));
     });
     head.append(headRow);
 
