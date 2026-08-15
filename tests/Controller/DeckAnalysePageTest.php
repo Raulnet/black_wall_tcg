@@ -265,6 +265,79 @@ final class DeckAnalysePageTest extends WebTestCase
     }
 
     /**
+     * **Le clic droit isole le voisinage** (Raulnet, 2026-08-16), et ce test lit la SOURCE du
+     * module — même idiome que `SessionPlayPageTest::test_the_turnbar_abbreviates_…`.
+     *
+     * **Ce qu'il ne prouve pas, dit avant ce qu'il prouve** : le dépôt n'a aucune chaîne d'assets
+     * et donc aucun exécuteur de JavaScript (`.agent/frontend.md`), et le dessin vit sur un
+     * `<canvas>` qu'un client HTTP ne peint pas. Aucun test d'ici ne peut constater qu'un nœud
+     * s'atténue. Il garde les quatre **disciplines** dont l'oubli produirait une faute et non un
+     * défaut d'aspect — le reste (que le trait soit joli, que l'opacité soit la bonne) est une
+     * question de rendu qui se voit à l'œil.
+     *
+     * - **le voisinage se lit dans le graphe**, jamais recomposé depuis `candidates` : `paths()`
+     *   ne connaît que les arêtes que la mesure a posées, donc un chemin affiché est un chemin
+     *   mesuré. Le recalculer serait la seconde dérivation d'un même fait que ces deux écrans
+     *   refusent partout ailleurs, et elle pourrait diverger en silence ;
+     * - **rien n'est retiré** : un `display: none` laisserait le voisinage éparpillé aux places
+     *   qu'il occupait dans l'anneau, puisque `concentric` ne recalcule jamais ses positions ;
+     * - **le dessin ne bouge pas** : un recadrage ou un second layout au clic rendrait la vue
+     *   incomparable d'une ouverture à l'autre, ce que le choix même de `concentric` refuse ;
+     * - **aucune animation**, ce qui garde `prefers-reduced-motion` structurel plutôt que
+     *   conditionnel — il n'y a pas de branche qui pourrait un jour oublier de le respecter.
+     *
+     * La cinquième discipline — le menu contextuel coupé sur un nœud et pas sur le fond — est
+     * tenue par la forme du code (`aimed` renseigné par `cxttapstart`) et demanderait d'exécuter
+     * le module pour être éprouvée. Le geste lui-même, lui, est vérifié là où un lecteur le
+     * cherche : dans la légende.
+     */
+    public function test_the_graph_isolates_a_neighbourhood_without_moving_or_removing_anything(): void
+    {
+        $source = (string) file_get_contents(\dirname(__DIR__, 2).'/public/js/deck-graph.js');
+
+        self::assertStringContainsString(
+            'closedNeighborhood()',
+            $source,
+            'Le voisinage doit être LU dans le graphe : le recomposer depuis le payload en ferait '
+            .'une seconde dérivation du même fait, qui pourrait diverger de la mesure.',
+        );
+        self::assertStringContainsString(
+            "cy.on('cxttap'",
+            $source,
+            'L’isolement est sur le clic DROIT : le laisser au clic gauche le ferait entrer en '
+            .'collision avec la modale de fiche, qui garde son bouton.',
+        );
+        self::assertStringNotContainsString(
+            "display: 'none'",
+            $source,
+            'On atténue, on ne retire pas — un nœud retiré laisserait un trou à sa place, puisque '
+            .'`concentric` ne recalcule jamais ses positions.',
+        );
+        self::assertStringNotContainsString(
+            'cy.fit(',
+            $source,
+            'Un recadrage au clic rendrait le dessin incomparable d’une ouverture à l’autre.',
+        );
+        self::assertStringNotContainsString(
+            'cy.layout(',
+            $source,
+            'Et un second layout encore plus : le graphe est dessiné UNE fois, exprès.',
+        );
+        self::assertStringNotContainsString(
+            '.animate(',
+            $source,
+            'Aucune animation : c’est ce qui rend `prefers-reduced-motion` structurel ici, donc '
+            .'impossible à oublier dans une branche.',
+        );
+        self::assertStringContainsString(
+            'clic droit',
+            $source,
+            'Un bouton secondaire ne s’essaie pas au hasard : la légende doit nommer le geste, '
+            .'sans quoi il n’existe pas pour le lecteur.',
+        );
+    }
+
+    /**
      * **L'onglet actif est adressable** — §9.4 : « un onglet non adressable ne peut pas être
      * partagé ni rechargé ».
      *

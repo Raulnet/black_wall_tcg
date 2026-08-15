@@ -43,6 +43,45 @@
  * écrire (`⇄`, pour qu'on ne lise pas un doublon d'affichage), le graphe le montre. Le mot reste
  * dans le survol — un dessin qu'on ne sait pas lire n'est pas une information.
  *
+ * <a id="focus-au-clic"></a>
+ * **Le clic DROIT isole le voisinage, et le clic gauche ne bouge pas** (demande de Raulnet,
+ * 2026-08-16, amendée le jour même). Un graphe de deck devient illisible dès qu'une liste apparie
+ * une dizaine de clefs : les anneaux se remplissent, et la question qu'on lui pose — « à quoi CETTE
+ * carte est-elle rattachée ? » — est précisément celle qu'un dessin dense ne sait plus rendre. Le
+ * clic droit y répond en atténuant tout ce qui n'est pas sur un chemin passant par le nœud visé.
+ *
+ * **Le geste existant garde son bouton**, et c'est ce qui a été amendé : la fiche de carte reste sur
+ * le clic **gauche**, elle n'est pas passée au double-clic. Un double-clic aurait obligé à retarder
+ * le simple pour distinguer les deux, donc à faire attendre le geste le plus fréquent pour servir le
+ * plus rare. Le clic droit porteur d'action a d'ailleurs un précédent maison : le plateau de jeu y
+ * recycle une rune (`session-play.js`).
+ *
+ * Les trois gestes sont écrits dans la légende, parce qu'un geste qu'on ne devine pas n'existe pas.
+ *
+ * <a id="profondeur-du-focus"></a>
+ * **La profondeur retenue est « les chemins qui passent par ce nœud », et rien de plus.** C'est une
+ * seule règle, et elle se dit une fois : le graphe est **biparti**, donc un chemin complet est
+ * toujours `carte → clef → carte`. Depuis une carte il faut donc DEUX pas (ses clefs, puis les
+ * cartes de ces clefs) ; depuis une clef, UN seul suffit à tenir ses deux bouts. C'est ce que
+ * `paths()` écrit, et c'est pourquoi cliquer une clef n'ouvre pas les autres chaînes de ses cartes :
+ * cette question-là est celle qu'on pose en cliquant la CARTE.
+ *
+ * Un troisième pas aurait ramené presque tout le deck sur les clefs larges (`zone:self:hand` touche
+ * la moitié d'une liste), c'est-à-dire annulé le focus au moment précis où il sert le plus.
+ *
+ * <a id="attenuer-jamais-masquer"></a>
+ * **On atténue, on ne masque pas — et c'est le layout `concentric` qui tranche.** Les positions sont
+ * calculées une fois au montage et ne sont jamais recalculées, délibérément ([le rendu](#le-rendu)).
+ * Un `display: none` sur le reste laisserait donc le voisinage éparpillé aux places qu'il occupait
+ * dans l'anneau, avec des trous partout ; le corriger demanderait un recadrage ou un second layout,
+ * c'est-à-dire exactement le dessin qui change à chaque ouverture que ce module refuse. L'atténuation
+ * garde le dessin **immobile** : le voisinage reste net à sa place, et le reste devient la carte du
+ * pays où il se situe — ce qu'un masquage retirerait. Rien n'est retiré, donc rien n'est à remettre.
+ *
+ * **Et aucune transition n'est animée**, ce qui rend `prefers-reduced-motion` structurel ici comme
+ * pour le layout : il n'y a pas de branche qui pourrait un jour oublier de le respecter. Les classes
+ * changent, Cytoscape repeint, c'est tout.
+ *
  * <a id="pas-de-couleur-litterale"></a>
  * **Aucune couleur littérale, ici comme dans les gabarits et le CSS.** Cytoscape peint sur un
  * `<canvas>` et ne lit donc aucune feuille de style : les teintes sont **lues** dans les tokens
@@ -68,6 +107,12 @@
  * la balise CDN avec son `integrity`, l'ancre `#graphe` — plus la moitié serveur du contrat, qui
  * est celle où une erreur serait silencieuse (`DeckChainsControllerTest`). Un graphe qui ne
  * s'afficherait pas se voit au premier coup d'œil ; un niveau de lien faux, non.
+ *
+ * **L'isolement au clic droit a ajouté une seconde sorte de test, et il faut savoir ce qu'elle
+ * vaut** : `DeckAnalysePageTest` lit désormais la SOURCE de ce fichier, comme
+ * `SessionPlayPageTest` le fait de `session-play.js`. Il ne constate toujours aucun pixel — il garde
+ * les quatre disciplines dont l'oubli produirait une **faute** et non un défaut d'aspect : le
+ * voisinage lu dans le graphe, le dessin qui ne bouge pas, rien de retiré, aucune animation.
  */
 
 import {
@@ -112,6 +157,19 @@ const EDGE = {
 
 /** Ce que la légende écrit pour une arête que rien n'a confrontée. */
 const UNMEASURED = 'non confronté';
+
+/**
+ * Les deux marques du focus, et **l'opacité de ce qui reste hors du voisinage**.
+ *
+ * La valeur est basse exprès. La plus faible opacité qu'une arête porte en temps normal est celle
+ * d'`unmeasured` (0,28), et une atténuation qui s'en approcherait rendrait « hors du voisinage » et
+ * « non confronté » indistinguables — deux vocabulaires différents qui se liraient comme un seul.
+ * À 0,07, le rapport est de quatre pour un contre la plus faible d'entre elles : ce qui reste se lit
+ * comme un fond de carte, jamais comme une arête qu'on hésiterait à suivre.
+ */
+const FOCUS = 'focus';
+const DIM = 'dim';
+const DIM_OPACITY = 0.07;
 
 /**
  * Les tokens du thème que le graphe consomme. **Tous requis** : un `undefined` passé à Cytoscape
@@ -381,6 +439,7 @@ function edge(card, candidate, role, level) {
 }
 
 /**
+ * <a id="le-rendu"></a>
  * Le rendu, **sans aucune animation et sans physique**.
  *
  * `concentric` plutôt qu'une simulation de forces : le registre du thème est sobre, et surtout un
@@ -414,8 +473,15 @@ function draw(host, palette, items) {
         boxSelectionEnabled: false,
     });
 
+    // La sélection native de Cytoscape est coupée entière, et ce n'est pas une économie : elle
+    // posait un cadre d'accent au clic gauche, donc EXACTEMENT la marque que le focus emploie
+    // maintenant pour dire tout autre chose. Deux mécanismes pour un même trait auraient fini par
+    // se contredire ; il n'en reste qu'un, et le cadre a désormais un sens.
+    cy.autounselectify(true);
+
     tooltips(cy, host);
     open(cy);
+    isolate(cy, host);
 }
 
 /**
@@ -490,10 +556,6 @@ function stylesheet(palette) {
             style: { 'border-width': 2, 'border-color': palette['--rb-accent'] },
         },
         {
-            selector: 'node:selected',
-            style: { 'border-width': 2, 'border-color': palette['--rb-accent'] },
-        },
-        {
             selector: 'edge',
             style: {
                 width: 1.5,
@@ -524,6 +586,25 @@ function stylesheet(palette) {
             },
         });
     }
+
+    // LES DEUX DERNIERS BLOCS, et l'ordre est ce qui les fait marcher : Cytoscape applique ses
+    // règles dans l'ordre du tableau et la dernière l'emporte, donc l'atténuation doit venir APRÈS
+    // les opacités par niveau qu'elle écrase. Les remonter plus haut les rendrait sans effet sur
+    // les arêtes — et sur elles seules, ce qui est le pire des deux : le focus marcherait à moitié.
+    style.push(
+        {
+            // Le nœud d'où part l'isolement. Un cadre plus épais que celui du plan (2), parce que
+            // les deux peuvent tomber sur le même nœud et qu'ils ne disent pas la même chose : l'un
+            // est une identité de la mesure, l'autre l'endroit où le lecteur a posé sa question.
+            selector: `node.${FOCUS}`,
+            style: { 'border-width': 3, 'border-color': palette['--rb-accent'] },
+        },
+        {
+            // Ni teinte ni retrait : une opacité, donc le dessin reste EXACTEMENT où il était.
+            selector: `.${DIM}`,
+            style: { opacity: DIM_OPACITY },
+        },
+    );
 
     return style;
 }
@@ -570,10 +651,20 @@ function tooltips(cy, host) {
     cy.on('pan zoom drag', hide);
 }
 
-/** Ce qu'un nœud dit au survol : son nom entier, puis ce qu'il fait dans chaque chaîne. */
+/**
+ * Ce qu'un nœud dit au survol : son nom entier, puis ce qu'il fait dans chaque chaîne — et le geste
+ * qui ne se devine pas.
+ *
+ * **Le clic droit est rappelé ici parce qu'un bouton secondaire ne s'essaie pas au hasard**, là où
+ * le clic gauche, lui, se trouve tout seul et n'a pas à être annoncé sur chaque nœud. La légende
+ * reste le porteur de l'information — l'infobulle ne fait que la placer sous la main au moment où
+ * elle sert (`#pas-daccessibilite-perdue` : rien de ce qu'elle dit n'est écrit là seulement).
+ */
 function label(node) {
+    const gesture = 'clic droit : isoler le voisinage';
+
     if (node.data('kind') === KEY) {
-        return `${node.data('label').split('\n')[0]} — ${node.data('hint')}`;
+        return `${node.data('label').split('\n')[0]} — ${node.data('hint')} · ${gesture}`;
     }
 
     const lines = [node.data('label'), ...node.data('roles')];
@@ -581,11 +672,13 @@ function label(node) {
         lines.push(`${UNCOUNTED} : hors main deck, aucun exemplaire compté par les colonnes de copies`);
     }
 
+    lines.push(gesture);
+
     return lines.join(' · ');
 }
 
 /**
- * Le clic sur une carte ouvre **la modale du dépôt**, jamais une seconde.
+ * Le clic GAUCHE sur une carte ouvre **la modale du dépôt**, jamais une seconde.
  *
  * `window.rbCardPreview` est exposé par `card-modal.js` exactement pour ça — « les vues qui n'ont
  * pas de lien à intercepter ». Un canvas n'a aucun `<a>` à cliquer, donc c'est le même cas que le
@@ -620,6 +713,93 @@ function open(cy) {
 }
 
 /**
+ * L'isolement du voisinage : le clic droit sur un nœud, et les trois façons d'en sortir.
+ *
+ * <a id="rien-nest-invente"></a>
+ * **Le voisinage se lit dans le graphe, il ne se recalcule jamais depuis le payload.** C'est le même
+ * interdit que partout ici : `paths()` ne connaît que les arêtes que `elements()` a posées, donc un
+ * chemin affiché est un chemin **mesuré** par le serveur. Le recomposer en repartant de
+ * `candidates` en ferait une seconde dérivation du même fait, qui pourrait diverger — précisément
+ * ce que `listenColumn()` refuse de faire dans l'autre sens (`chain-reading.js` #pourquoi-un-module).
+ *
+ * <a id="menu-contextuel"></a>
+ * **Le menu contextuel n'est coupé QUE sur un nœud**, ce qui est la règle de `session-play.js`
+ * (« seulement quand un geste s'applique — couper le clic droit partout prendrait à l'utilisateur
+ * son inspecteur et ses raccourcis pour rien ») portée sur un canvas, où elle est nettement plus
+ * difficile à tenir : le dessin est **un seul élément DOM**, donc l'`event.target` d'un `contextmenu`
+ * désigne toujours la même chose et ne dit jamais ce qu'il y a dessous.
+ *
+ * Ce que Cytoscape donne pour s'en sortir est `cxttapstart`, qui part sur le **mousedown** du bouton
+ * droit — donc avant le `contextmenu` que ce mousedown provoque, l'un étant la conséquence de
+ * l'autre. Le nœud visé est donc déjà connu au moment de décider, et un clic droit sur le fond garde
+ * son menu natif. Sans cette porte, il aurait fallu choisir entre couper le menu sur toute l'aire de
+ * dessin et laisser un menu s'ouvrir par-dessus chaque isolement.
+ *
+ * **Le retour à zéro a trois portes et pas une**, parce qu'aucune n'est devinable seule : le clic
+ * gauche sur le fond (le geste qu'on essaie d'instinct), un second clic droit sur le même nœud (la
+ * symétrie de l'aller), et Échap (le réflexe clavier). Le clic **droit** sur le fond, lui, ne fait
+ * rien : il ouvrirait son menu par-dessus un dessin qui vient de changer, ce qui est le seul cas où
+ * les deux gestes se gêneraient.
+ */
+function isolate(cy, host) {
+    let held = null;
+    let aimed = null;
+
+    const clear = () => {
+        held = null;
+        cy.elements().removeClass(DIM).removeClass(FOCUS);
+    };
+
+    cy.on('cxttapstart', (event) => { aimed = event.target === cy ? null : event.target; });
+
+    // Le seul `preventDefault` du module, et il ne part que sur un nœud.
+    host.addEventListener('contextmenu', (event) => {
+        if (aimed !== null) { event.preventDefault(); }
+    });
+
+    cy.on('cxttap', 'node', (event) => {
+        const node = event.target;
+        if (held === node.id()) {
+            clear();
+
+            return;
+        }
+
+        held = node.id();
+        cy.elements().addClass(DIM).removeClass(FOCUS);
+        paths(node).removeClass(DIM);
+        node.addClass(FOCUS);
+    });
+
+    cy.on('tap', (event) => { if (event.target === cy) { clear(); } });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && held !== null) { clear(); }
+    });
+}
+
+/**
+ * Les chemins qui passent par un nœud — **une seule règle, dite une fois**.
+ *
+ * Le graphe est **biparti**, donc un chemin complet est toujours `carte → clef → carte`. Depuis une
+ * clef, un pas suffit à tenir ses deux bouts ; depuis une carte, il en faut deux — ses clefs, puis
+ * les cartes de ces clefs — et le second pas est le même pas appliqué à ses clefs. C'est pour ça
+ * qu'isoler une CLEF n'ouvre pas les autres chaînes de ses cartes : cette question-là est celle
+ * qu'on pose en isolant la **carte**.
+ *
+ * **La profondeur s'arrête là**, et le troisième pas est la chose à ne pas ajouter : sur une clef
+ * large (`zone:self:hand` touche la moitié d'une liste) il ramènerait presque tout le deck, donc il
+ * annulerait le focus au moment précis où il sert le plus.
+ *
+ * L'union avec le nœud lui-même couvre le cas d'une clef qu'aucune carte n'apparie — le focus
+ * n'aurait alors plus rien à montrer, et un dessin entièrement atténué se lirait comme une panne.
+ */
+function paths(node) {
+    const keys = node.data('kind') === KEY ? node : node.neighborhood(`node[kind = "${KEY}"]`);
+
+    return keys.closedNeighborhood().union(node);
+}
+
+/**
  * La légende — **rendue, jamais mise en infobulle**, exactement comme celle du panneau Chaînes.
  *
  * Les marques sont ce qui empêche de mal lire un dessin ; derrière un survol, elles deviendraient
@@ -633,11 +813,17 @@ function legend() {
     [
         ['Nœud-carte', 'une carte de la liste. Elle est UNIQUE même quand elle tient plusieurs '
             + 'chaînes — c\'est ce que la table ne peut pas montrer, et la seule raison d\'avoir '
-            + 'un graphe. Un clic ouvre sa fiche.'],
+            + 'un graphe.'],
         ['Nœud-clef', 'la clef que l\'index apparie (event:move_completed…), avec sa nature, son '
             + 'niveau de lien et le compte des couples qui le fondent. C\'est elle qui est au '
             + 'milieu : il n\'y a jamais de trait direct d\'une carte à une autre, qui '
             + 'affirmerait un déclenchement que rien n\'a mesuré.'],
+        ['clic · clic droit · clic sur le fond', 'le clic gauche ouvre la fiche d\'une carte ; le '
+            + 'clic DROIT sur un nœud isole son voisinage — la carte, les clefs qu\'elle touche et '
+            + 'les cartes de l\'autre bout de ces clefs restent nets, tout le reste s\'atténue (sur '
+            + 'une clef, ce sont ses deux bouts). Rien n\'est retiré et le dessin ne bouge pas : ce '
+            + 'qui s\'estompe reste la carte du pays où le voisinage se situe. Un clic gauche sur le '
+            + 'fond, un second clic droit sur le même nœud, ou Échap, réaffichent tout.'],
         [PROVIDES.head, 'une arête carte → clef : un EFFET de cette carte fait survenir la clef, '
             + 'pas le geste ordinaire de jouer une carte.'],
         [LISTENS.head, 'une arête clef → carte : un déclenchement de cette carte attend la clef.'],
